@@ -1,0 +1,196 @@
+import { create } from 'zustand';
+import type { Message, DesignSession, Design } from '../types';
+import { chatService } from '../services/chat.service';
+
+interface ChatState {
+  sessions: DesignSession[];
+  currentSession: DesignSession | null;
+  messages: Message[];
+  currentDesign: Design | null;
+  streamingContent: string;
+  isStreaming: boolean;
+  isLoading: boolean;
+  abortController: AbortController | null;
+
+  loadSessions: () => Promise<void>;
+  loadSession: (sessionId: string) => Promise<void>;
+  createSession: (title: string, initialMessage: string, description?: string) => Promise<string>;
+  deleteSession: (sessionId: string) => Promise<void>;
+  sendMessage: (content: string) => void;
+  streamInitial: () => void;
+  stopStreaming: () => void;
+  setCurrentDesign: (design: Design | null) => void;
+  clearCurrentSession: () => void;
+}
+
+export const useChatStore = create<ChatState>((set, get) => ({
+  sessions: [],
+  currentSession: null,
+  messages: [],
+  currentDesign: null,
+  streamingContent: '',
+  isStreaming: false,
+  isLoading: false,
+  abortController: null,
+
+  loadSessions: async () => {
+    set({ isLoading: true });
+    try {
+      const sessions = await chatService.getSessions();
+      set({ sessions, isLoading: false });
+    } catch {
+      set({ isLoading: false });
+    }
+  },
+
+  loadSession: async (sessionId: string) => {
+    set({ isLoading: true });
+    try {
+      const session = await chatService.getSession(sessionId);
+      set({
+        currentSession: session,
+        messages: session.messages || [],
+        currentDesign: session.design || null,
+        isLoading: false,
+      });
+    } catch {
+      set({ isLoading: false });
+    }
+  },
+
+  createSession: async (title, initialMessage, description?) => {
+    const { sessionId } = await chatService.createSession(
+      title,
+      initialMessage,
+      description,
+    );
+    return sessionId;
+  },
+
+  deleteSession: async (sessionId: string) => {
+    await chatService.deleteSession(sessionId);
+    const { sessions, currentSession } = get();
+    set({
+      sessions: sessions.filter((s) => s.id !== sessionId),
+      currentSession:
+        currentSession?.id === sessionId ? null : currentSession,
+    });
+  },
+
+  sendMessage: (content: string) => {
+    const { currentSession } = get();
+    if (!currentSession) return;
+
+    // Add user message to local state immediately
+    const userMessage: Message = {
+      id: `temp-${Date.now()}`,
+      role: 'USER',
+      content,
+      sessionId: currentSession.id,
+      createdAt: new Date().toISOString(),
+    };
+
+    set((state) => ({
+      messages: [...state.messages, userMessage],
+      streamingContent: '',
+      isStreaming: true,
+    }));
+
+    const controller = chatService.streamMessage(
+      currentSession.id,
+      content,
+      (chunk) => {
+        set((state) => ({
+          streamingContent: state.streamingContent + chunk,
+        }));
+      },
+      () => {
+        const { streamingContent, messages } = get();
+        const assistantMessage: Message = {
+          id: `temp-${Date.now()}`,
+          role: 'ASSISTANT',
+          content: streamingContent,
+          sessionId: currentSession.id,
+          createdAt: new Date().toISOString(),
+        };
+        set({
+          messages: [...messages, assistantMessage],
+          streamingContent: '',
+          isStreaming: false,
+          abortController: null,
+        });
+
+        // Check if design JSON is in the response
+        if (
+          streamingContent.includes('"summary"') &&
+          streamingContent.includes('"components"')
+        ) {
+          // Reload session to get the parsed design
+          get().loadSession(currentSession.id);
+        }
+      },
+      (error) => {
+        console.error('Stream error:', error);
+        set({ isStreaming: false, abortController: null });
+      },
+    );
+
+    set({ abortController: controller });
+  },
+
+  streamInitial: () => {
+    const { currentSession } = get();
+    if (!currentSession) return;
+
+    set({ streamingContent: '', isStreaming: true });
+
+    const controller = chatService.streamInitialResponse(
+      currentSession.id,
+      (chunk) => {
+        set((state) => ({
+          streamingContent: state.streamingContent + chunk,
+        }));
+      },
+      () => {
+        const { streamingContent, messages } = get();
+        const assistantMessage: Message = {
+          id: `temp-${Date.now()}`,
+          role: 'ASSISTANT',
+          content: streamingContent,
+          sessionId: currentSession.id,
+          createdAt: new Date().toISOString(),
+        };
+        set({
+          messages: [...messages, assistantMessage],
+          streamingContent: '',
+          isStreaming: false,
+          abortController: null,
+        });
+      },
+      (error) => {
+        console.error('Stream error:', error);
+        set({ isStreaming: false, abortController: null });
+      },
+    );
+
+    set({ abortController: controller });
+  },
+
+  stopStreaming: () => {
+    const { abortController } = get();
+    if (abortController) {
+      abortController.abort();
+      set({ isStreaming: false, abortController: null });
+    }
+  },
+
+  setCurrentDesign: (design) => set({ currentDesign: design }),
+
+  clearCurrentSession: () =>
+    set({
+      currentSession: null,
+      messages: [],
+      currentDesign: null,
+      streamingContent: '',
+    }),
+}));

@@ -1,0 +1,56 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { APP_GUARD } from '@nestjs/core';
+import { PrismaModule } from './prisma/prisma.module';
+import { AuthModule } from './auth/auth.module';
+import { AiModule } from './ai/ai.module';
+import { ChatModule } from './chat/chat.module';
+import { DesignModule } from './design/design.module';
+import { TemplateModule } from './template/template.module';
+import { ScoreModule } from './score/score.module';
+import { GalleryModule } from './gallery/gallery.module';
+import { ExportModule } from './export/export.module';
+import { AppController } from './app.controller';
+import { AppService } from './app.service';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
+    ThrottlerModule.forRoot([
+      {
+        name: 'short',
+        ttl: 1000,
+        limit: 3,
+      },
+      {
+        name: 'medium',
+        ttl: 10000,
+        limit: 20,
+      },
+      {
+        name: 'long',
+        ttl: 60000,
+        limit: 60,
+      },
+    ]),
+    PrismaModule,
+    AuthModule,
+    AiModule,
+    ChatModule,
+    DesignModule,
+    TemplateModule,
+    ScoreModule,
+    GalleryModule,
+    ExportModule,
+  ],
+  controllers: [AppController],
+  providers: [
+    AppService,
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
+  ],
+})
+export class AppModule {}

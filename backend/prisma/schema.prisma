@@ -1,0 +1,159 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String            @id @default(uuid())
+  email            String            @unique
+  password         String
+  name             String
+  sessions         DesignSession[]
+  templates        Template[]
+  publishedDesigns PublishedDesign[]
+  designLikes      DesignLike[]
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+}
+
+model DesignSession {
+  id              String          @id @default(uuid())
+  title           String
+  description     String?
+  status          SessionStatus   @default(INTERVIEWING)
+  userId          String
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages        Message[]
+  design          Design?
+  publishedDesign PublishedDesign?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+}
+
+enum SessionStatus {
+  INTERVIEWING
+  GENERATING
+  COMPLETED
+}
+
+model Message {
+  id        String        @id @default(uuid())
+  role      Role
+  content   String
+  sessionId String
+  session   DesignSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  createdAt DateTime      @default(now())
+}
+
+enum Role {
+  USER
+  ASSISTANT
+  SYSTEM
+}
+
+model Design {
+  id             String          @id @default(uuid())
+  sessionId      String          @unique
+  session        DesignSession   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  summary        String
+  components     Json
+  diagrams       Json
+  databaseDesign Json
+  apiContracts   Json
+  scalingNotes   Json
+  tradeoffs      Json
+  techStack      Json
+  scores         DesignScore[]
+  versions       DesignVersion[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+}
+
+// ─── Templates ───────────────────────────────────────────────────────
+
+model Template {
+  id          String   @id @default(uuid())
+  name        String
+  description String
+  category    String
+  icon        String?
+  difficulty  String   @default("intermediate")
+  tags        String[]
+  designJson  Json
+  isPublic    Boolean  @default(true)
+  isFeatured  Boolean  @default(false)
+  usageCount  Int      @default(0)
+  authorId    String?
+  author      User?    @relation(fields: [authorId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ─── Design Scoring ──────────────────────────────────────────────────
+
+model DesignScore {
+  id              String   @id @default(uuid())
+  designId        String
+  design          Design   @relation(fields: [designId], references: [id], onDelete: Cascade)
+  overallScore    Float
+  reliability     Float
+  scalability     Float
+  security        Float
+  costEfficiency  Float
+  maintainability Float
+  performance     Float
+  feedback        Json
+  recommendations String[]
+  createdAt       DateTime @default(now())
+}
+
+// ─── Design Versioning ───────────────────────────────────────────────
+
+model DesignVersion {
+  id         String   @id @default(uuid())
+  designId   String
+  design     Design   @relation(fields: [designId], references: [id], onDelete: Cascade)
+  version    Int
+  label      String?
+  designJson Json
+  changeNote String?
+  createdAt  DateTime @default(now())
+}
+
+// ─── Public Gallery ──────────────────────────────────────────────────
+
+model PublishedDesign {
+  id          String        @id @default(uuid())
+  sessionId   String        @unique
+  session     DesignSession @relation(fields: [sessionId], references: [id])
+  authorId    String
+  author      User          @relation(fields: [authorId], references: [id])
+  title       String
+  description String
+  category    String
+  tags        String[]
+  designJson  Json
+  viewCount   Int           @default(0)
+  forkCount   Int           @default(0)
+  likeCount   Int           @default(0)
+  isPublic    Boolean       @default(true)
+  slug        String        @unique
+  likes       DesignLike[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model DesignLike {
+  id          String         @id @default(uuid())
+  userId      String
+  user        User           @relation(fields: [userId], references: [id])
+  publishedId String
+  published   PublishedDesign @relation(fields: [publishedId], references: [id], onDelete: Cascade)
+  createdAt   DateTime       @default(now())
+
+  @@unique([userId, publishedId])
+}

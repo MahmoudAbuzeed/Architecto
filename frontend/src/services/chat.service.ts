@@ -1,0 +1,151 @@
+import api from './api';
+import type { DesignSession } from '../types';
+
+export const chatService = {
+  async createSession(
+    title: string,
+    initialMessage: string,
+    description?: string,
+  ): Promise<{ sessionId: string }> {
+    const { data } = await api.post('/chat/sessions', {
+      title,
+      initialMessage,
+      description,
+    });
+    return data;
+  },
+
+  async getSessions(): Promise<DesignSession[]> {
+    const { data } = await api.get('/chat/sessions');
+    return data;
+  },
+
+  async getSession(sessionId: string): Promise<DesignSession> {
+    const { data } = await api.get(`/chat/sessions/${sessionId}`);
+    return data;
+  },
+
+  async deleteSession(sessionId: string): Promise<void> {
+    await api.delete(`/chat/sessions/${sessionId}`);
+  },
+
+  streamInitialResponse(
+    sessionId: string,
+    onChunk: (text: string) => void,
+    onDone: () => void,
+    onError: (error: string) => void,
+  ): AbortController {
+    const controller = new AbortController();
+    const token = localStorage.getItem('accessToken');
+
+    fetch(`/api/chat/sessions/${sessionId}/stream`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        const reader = response.body?.getReader();
+        if (!reader) return;
+
+        const decoder = new TextDecoder();
+        let buffer = '';
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop() || '';
+
+          for (const line of lines) {
+            if (line.startsWith('data: ')) {
+              try {
+                const data = JSON.parse(line.slice(6));
+                if (data.content) {
+                  onChunk(data.content);
+                } else if (data.done) {
+                  onDone();
+                } else if (data.error) {
+                  onError(data.error);
+                }
+              } catch {
+                // ignore parse errors
+              }
+            }
+          }
+        }
+      })
+      .catch((err) => {
+        if (err.name !== 'AbortError') {
+          onError(err.message);
+        }
+      });
+
+    return controller;
+  },
+
+  streamMessage(
+    sessionId: string,
+    content: string,
+    onChunk: (text: string) => void,
+    onDone: () => void,
+    onError: (error: string) => void,
+  ): AbortController {
+    const controller = new AbortController();
+    const token = localStorage.getItem('accessToken');
+
+    fetch(`/api/chat/sessions/${sessionId}/messages`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ content }),
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        const reader = response.body?.getReader();
+        if (!reader) return;
+
+        const decoder = new TextDecoder();
+        let buffer = '';
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop() || '';
+
+          for (const line of lines) {
+            if (line.startsWith('data: ')) {
+              try {
+                const data = JSON.parse(line.slice(6));
+                if (data.content) {
+                  onChunk(data.content);
+                } else if (data.done) {
+                  onDone();
+                } else if (data.error) {
+                  onError(data.error);
+                }
+              } catch {
+                // ignore parse errors
+              }
+            }
+          }
+        }
+      })
+      .catch((err) => {
+        if (err.name !== 'AbortError') {
+          onError(err.message);
+        }
+      });
+
+    return controller;
+  },
+};
