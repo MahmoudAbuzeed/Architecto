@@ -11,6 +11,8 @@ import { TemplateModule } from './template/template.module';
 import { ScoreModule } from './score/score.module';
 import { GalleryModule } from './gallery/gallery.module';
 import { ExportModule } from './export/export.module';
+import { CreditsModule } from './credits/credits.module';
+import { SubscriptionModule } from './subscription/subscription.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
@@ -43,6 +45,8 @@ import { AppService } from './app.service';
     ScoreModule,
     GalleryModule,
     ExportModule,
+    CreditsModule,
+    SubscriptionModule,
   ],
   controllers: [AppController],
   providers: [

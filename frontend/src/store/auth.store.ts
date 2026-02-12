@@ -12,6 +12,7 @@ interface AuthState {
   logout: () => void;
   loadUser: () => Promise<void>;
   clearError: () => void;
+  updateCredits: (credits: number) => void;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
@@ -74,4 +75,10 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   clearError: () => set({ error: null }),
+
+  updateCredits: (credits: number) => {
+    set((state) => ({
+      user: state.user ? { ...state.user, credits } : null,
+    }));
+  },
 }));

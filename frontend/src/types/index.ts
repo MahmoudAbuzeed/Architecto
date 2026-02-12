@@ -2,7 +2,61 @@ export interface User {
   id: string;
   email: string;
   name: string;
+  credits: number;
+  totalCreditsUsed: number;
   createdAt?: string;
+}
+
+// ─── Credits & Subscriptions ────────────────────────────────────────
+
+export type SubscriptionStatus = 'ACTIVE' | 'CANCELLED' | 'PAST_DUE' | 'PAUSED' | 'EXPIRED';
+export type CreditTransactionType = 'INITIAL_GRANT' | 'SUBSCRIPTION_GRANT' | 'SUBSCRIPTION_RESET' | 'TOP_UP' | 'USAGE' | 'ADMIN_ADJUSTMENT';
+
+export interface Plan {
+  slug: string;
+  name: string;
+  description: string;
+  price: number;
+  credits: number;
+  features: string[];
+}
+
+export interface TopUp {
+  slug: string;
+  name: string;
+  price: number;
+  credits: number;
+}
+
+export interface Subscription {
+  id: string;
+  userId: string;
+  planSlug: string;
+  status: SubscriptionStatus;
+  creditsPerPeriod: number;
+  currentPeriodStart: string;
+  currentPeriodEnd: string;
+  cancelledAt?: string;
+  plan?: Plan | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreditTransaction {
+  id: string;
+  userId: string;
+  amount: number;
+  type: CreditTransactionType;
+  description?: string;
+  metadata?: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface TokenUsage {
+  inputTokens: number;
+  outputTokens: number;
+  creditsUsed: number;
+  model: string;
 }
 
 export interface AuthResponse {

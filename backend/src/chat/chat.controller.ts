@@ -68,13 +68,29 @@ export class ChatController {
     res.setHeader('X-Accel-Buffering', 'no');
 
     try {
-      for await (const chunk of this.chatService.streamResponse(
+      for await (const event of this.chatService.streamResponse(
         sessionId,
         userId,
       )) {
-        res.write(`data: ${JSON.stringify({ content: chunk })}\n\n`);
+        if (event.type === 'chunk') {
+          res.write(`data: ${JSON.stringify({ content: event.content })}\n\n`);
+        } else if (event.type === 'done') {
+          res.write(
+            `data: ${JSON.stringify({
+              done: true,
+              usage: event.usage
+                ? {
+                    inputTokens: event.usage.inputTokens,
+                    outputTokens: event.usage.outputTokens,
+                    creditsUsed: event.usage.creditsUsed,
+                    model: event.usage.model,
+                  }
+                : undefined,
+              creditsRemaining: event.creditsRemaining,
+            })}\n\n`,
+          );
+        }
       }
-      res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
     } catch (error) {
       res.write(
         `data: ${JSON.stringify({ error: error.message || 'An error occurred' })}\n\n`,
@@ -98,14 +114,30 @@ export class ChatController {
     res.setHeader('X-Accel-Buffering', 'no');
 
     try {
-      for await (const chunk of this.chatService.streamResponse(
+      for await (const event of this.chatService.streamResponse(
         sessionId,
         userId,
         dto.content,
       )) {
-        res.write(`data: ${JSON.stringify({ content: chunk })}\n\n`);
+        if (event.type === 'chunk') {
+          res.write(`data: ${JSON.stringify({ content: event.content })}\n\n`);
+        } else if (event.type === 'done') {
+          res.write(
+            `data: ${JSON.stringify({
+              done: true,
+              usage: event.usage
+                ? {
+                    inputTokens: event.usage.inputTokens,
+                    outputTokens: event.usage.outputTokens,
+                    creditsUsed: event.usage.creditsUsed,
+                    model: event.usage.model,
+                  }
+                : undefined,
+              creditsRemaining: event.creditsRemaining,
+            })}\n\n`,
+          );
+        }
       }
-      res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
     } catch (error) {
       res.write(
         `data: ${JSON.stringify({ error: error.message || 'An error occurred' })}\n\n`,

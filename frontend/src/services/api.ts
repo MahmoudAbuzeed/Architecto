@@ -16,10 +16,21 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// Auth endpoints that should NOT trigger the 401 refresh/redirect logic
+const AUTH_ENDPOINTS = ['/auth/login', '/auth/register', '/auth/refresh'];
+
 // Response interceptor to handle 401
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
+    const requestUrl = error.config?.url || '';
+
+    // Skip the refresh/redirect logic for auth endpoints — let the
+    // caller handle the error directly (e.g. show "Invalid credentials")
+    if (AUTH_ENDPOINTS.some((ep) => requestUrl.includes(ep))) {
+      return Promise.reject(error);
+    }
+
     if (error.response?.status === 401) {
       const refreshToken = localStorage.getItem('refreshToken');
       if (refreshToken && !error.config._retry) {

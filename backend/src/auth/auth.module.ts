@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { JwtStrategy } from './strategies/jwt.strategy';
+import { CreditsModule } from '../credits/credits.module';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
         },
       }),
     }),
+    CreditsModule,
   ],
   controllers: [AuthController],
   providers: [AuthService, JwtStrategy],

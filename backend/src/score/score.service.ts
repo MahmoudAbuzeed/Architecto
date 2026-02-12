@@ -75,7 +75,7 @@ export class ScoreService {
       JSON.stringify(designData, null, 2);
 
     // Call AI with the custom scoring prompt
-    const aiResponse = await this.aiService.chatWithCustomPrompt(
+    const { text: aiResponse } = await this.aiService.chatWithCustomPrompt(
       SCORING_SYSTEM_PROMPT,
       [{ role: 'user', content: userMessage }],
     );

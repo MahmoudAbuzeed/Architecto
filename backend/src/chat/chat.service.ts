@@ -6,13 +6,21 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { AiService, ChatMessage } from '../ai/ai.service';
+import { AiService, ChatMessage, TokenUsage, StreamEvent } from '../ai/ai.service';
+import { CreditsService } from '../credits/credits.service';
 import { CreateSessionDto } from './dto/create-session.dto';
 import { SessionStatus } from '@prisma/client';
 import {
   checkPromptInjection,
   PROMPT_GUARD_REFUSAL,
 } from '../common/guards/prompt-guard';
+
+export interface StreamResponseEvent {
+  type: 'chunk' | 'done';
+  content?: string;
+  usage?: TokenUsage;
+  creditsRemaining?: number;
+}
 
 @Injectable()
 export class ChatService {
@@ -21,6 +29,7 @@ export class ChatService {
   constructor(
     private prisma: PrismaService,
     private aiService: AiService,
+    private creditsService: CreditsService,
   ) {}
 
   async createSession(userId: string, dto: CreateSessionDto) {
@@ -106,7 +115,11 @@ export class ChatService {
     return { message: 'Session deleted' };
   }
 
-  async *streamResponse(sessionId: string, userId: string, userMessage?: string) {
+  async *streamResponse(
+    sessionId: string,
+    userId: string,
+    userMessage?: string,
+  ): AsyncGenerator<StreamResponseEvent> {
     const session = await this.prisma.designSession.findUnique({
       where: { id: sessionId },
       include: {
@@ -122,8 +135,10 @@ export class ChatService {
       throw new ForbiddenException('Access denied');
     }
 
+    // Check credits before proceeding
+    await this.creditsService.checkBalance(userId);
+
     // --- PROMPT INJECTION GUARD ---
-    // Check new user messages BEFORE saving or sending to AI
     if (userMessage) {
       const guardResult = checkPromptInjection(userMessage);
       if (guardResult.blocked) {
@@ -131,7 +146,6 @@ export class ChatService {
           `Prompt injection blocked in session ${sessionId}: ${guardResult.reason}`,
         );
 
-        // Save the user message (for audit trail) and a canned refusal
         await this.prisma.message.create({
           data: { role: 'USER', content: userMessage, sessionId },
         });
@@ -139,12 +153,11 @@ export class ChatService {
           data: { role: 'ASSISTANT', content: PROMPT_GUARD_REFUSAL, sessionId },
         });
 
-        // Yield the refusal to the client and stop — never call Claude
-        yield PROMPT_GUARD_REFUSAL;
+        yield { type: 'chunk', content: PROMPT_GUARD_REFUSAL };
+        yield { type: 'done' };
         return;
       }
 
-      // Message is clean — save it
       await this.prisma.message.create({
         data: { role: 'USER', content: userMessage, sessionId },
       });
@@ -156,7 +169,6 @@ export class ChatService {
       orderBy: { createdAt: 'asc' },
     });
 
-    // Convert to chat format (exclude SYSTEM messages from the chat context)
     const chatMessages: ChatMessage[] = allMessages
       .filter((m) => m.role !== 'SYSTEM')
       .map((m) => ({
@@ -164,11 +176,25 @@ export class ChatService {
         content: m.content,
       }));
 
+    // Decide which model to use:
+    // Use Opus (streamDesign) when session is in GENERATING status
+    // Use Sonnet (streamChat) for everything else (conversation, Q&A)
+    const useDesignModel = session.status === SessionStatus.GENERATING;
+    const stream = useDesignModel
+      ? this.aiService.streamDesign(chatMessages)
+      : this.aiService.streamChat(chatMessages);
+
     // Stream AI response
     let fullResponse = '';
-    for await (const chunk of this.aiService.streamChat(chatMessages)) {
-      fullResponse += chunk;
-      yield chunk;
+    let tokenUsage: TokenUsage | undefined;
+
+    for await (const event of stream) {
+      if (event.type === 'chunk') {
+        fullResponse += event.text;
+        yield { type: 'chunk', content: event.text };
+      } else if (event.type === 'usage') {
+        tokenUsage = event.usage;
+      }
     }
 
     // Save the assistant's response
@@ -180,10 +206,33 @@ export class ChatService {
       },
     });
 
+    // Deduct credits based on token usage
+    let creditsRemaining = 0;
+    if (tokenUsage) {
+      creditsRemaining = await this.creditsService.deductCredits(
+        userId,
+        tokenUsage.creditsUsed,
+        {
+          sessionId,
+          inputTokens: tokenUsage.inputTokens,
+          outputTokens: tokenUsage.outputTokens,
+          model: tokenUsage.model,
+          creditMultiplier: tokenUsage.creditMultiplier,
+        },
+      );
+    }
+
     // Check if the response contains a JSON architecture block
     if (this.containsDesignJson(fullResponse)) {
       await this.parseAndSaveDesign(sessionId, fullResponse);
     }
+
+    // Send done event with usage info
+    yield {
+      type: 'done',
+      usage: tokenUsage,
+      creditsRemaining,
+    };
   }
 
   private containsDesignJson(response: string): boolean {
@@ -196,7 +245,6 @@ export class ChatService {
 
   private async parseAndSaveDesign(sessionId: string, response: string) {
     try {
-      // Extract JSON from markdown code block
       const jsonMatch = response.match(/```json\s*([\s\S]*?)\s*```/);
       if (!jsonMatch) return;
 
@@ -213,14 +261,12 @@ export class ChatService {
         techStack: designData.techStack || {},
       };
 
-      // Upsert design
       const design = await this.prisma.design.upsert({
         where: { sessionId },
         create: { sessionId, ...designFields },
         update: designFields,
       });
 
-      // Auto-version: create a new DesignVersion snapshot
       const lastVersion = await this.prisma.designVersion.findFirst({
         where: { designId: design.id },
         orderBy: { version: 'desc' },
@@ -233,11 +279,13 @@ export class ChatService {
           version: nextVersion,
           label: nextVersion === 1 ? 'Initial design' : `Revision ${nextVersion}`,
           designJson: designFields as object,
-          changeNote: nextVersion === 1 ? 'Initial architecture generated' : 'Architecture updated based on conversation',
+          changeNote:
+            nextVersion === 1
+              ? 'Initial architecture generated'
+              : 'Architecture updated based on conversation',
         },
       });
 
-      // Update session status
       await this.prisma.designSession.update({
         where: { id: sessionId },
         data: { status: SessionStatus.COMPLETED },
@@ -245,7 +293,10 @@ export class ChatService {
 
       this.logger.log(`Design v${nextVersion} saved for session ${sessionId}`);
     } catch (error) {
-      this.logger.warn(`Failed to parse design JSON for session ${sessionId}`, error);
+      this.logger.warn(
+        `Failed to parse design JSON for session ${sessionId}`,
+        error,
+      );
     }
   }
 }

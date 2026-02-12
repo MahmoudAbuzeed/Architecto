@@ -10,6 +10,7 @@ import { SessionPage } from '@/pages/SessionPage';
 import TemplatesPage from '@/pages/TemplatesPage';
 import { GalleryPage } from '@/pages/GalleryPage';
 import { GalleryDesignPage } from '@/pages/GalleryDesignPage';
+import { PricingPage } from '@/pages/PricingPage';
 import { useAuthStore } from '@/store/auth.store';
 
 function App() {
@@ -29,6 +30,7 @@ function App() {
           <Route path="/templates" element={<TemplatesPage />} />
           <Route path="/gallery" element={<GalleryPage />} />
           <Route path="/gallery/:slug" element={<GalleryDesignPage />} />
+          <Route path="/pricing" element={<PricingPage />} />
           <Route
             path="/dashboard"
             element={

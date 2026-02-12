@@ -8,16 +8,68 @@ datasource db {
 }
 
 model User {
-  id               String            @id @default(uuid())
-  email            String            @unique
-  password         String
-  name             String
-  sessions         DesignSession[]
-  templates        Template[]
-  publishedDesigns PublishedDesign[]
-  designLikes      DesignLike[]
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
+  id                 String              @id @default(uuid())
+  email              String              @unique
+  password           String
+  name               String
+  credits            Int                 @default(50000)
+  totalCreditsUsed   Int                 @default(0)
+  sessions           DesignSession[]
+  templates          Template[]
+  publishedDesigns   PublishedDesign[]
+  designLikes        DesignLike[]
+  subscription       Subscription?
+  creditTransactions CreditTransaction[]
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+}
+
+// ─── Subscriptions & Credits ────────────────────────────────────────
+
+model Subscription {
+  id                         String             @id @default(uuid())
+  userId                     String             @unique
+  user                       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planSlug                   String
+  status                     SubscriptionStatus @default(ACTIVE)
+  lemonSqueezySubscriptionId String             @unique
+  lemonSqueezyCustomerId     String
+  creditsPerPeriod           Int
+  currentPeriodStart         DateTime
+  currentPeriodEnd           DateTime
+  cancelledAt                DateTime?
+  createdAt                  DateTime           @default(now())
+  updatedAt                  DateTime           @updatedAt
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELLED
+  PAST_DUE
+  PAUSED
+  EXPIRED
+}
+
+model CreditTransaction {
+  id          String                @id @default(uuid())
+  userId      String
+  user        User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount      Int
+  type        CreditTransactionType
+  description String?
+  metadata    Json?
+  createdAt   DateTime              @default(now())
+
+  @@index([userId, createdAt])
+}
+
+enum CreditTransactionType {
+  INITIAL_GRANT
+  SUBSCRIPTION_GRANT
+  SUBSCRIPTION_RESET
+  TOP_UP
+  USAGE
+  ADMIN_ADJUSTMENT
 }
 
 model DesignSession {

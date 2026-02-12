@@ -5,11 +5,22 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { LogOut, User, LayoutDashboard, BookTemplate, Globe2 } from 'lucide-react';
+import { LogOut, User, LayoutDashboard, BookTemplate, Globe2, Coins, CreditCard } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
+
+function formatCredits(credits: number): string {
+  if (credits >= 1_000_000) {
+    return `${(credits / 1_000_000).toFixed(1)}M`;
+  }
+  if (credits >= 1_000) {
+    return `${(credits / 1_000).toFixed(1)}K`;
+  }
+  return String(credits);
+}
 
 export function Navbar() {
   const { user, isAuthenticated, logout } = useAuthStore();
@@ -19,6 +30,10 @@ export function Navbar() {
     logout();
     navigate('/');
   };
+
+  const credits = user?.credits ?? 0;
+  const isLowCredits = credits > 0 && credits < 10_000;
+  const isOutOfCredits = credits <= 0;
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -41,6 +56,12 @@ export function Navbar() {
               Gallery
             </Link>
           </Button>
+          <Button variant="ghost" size="sm" asChild>
+            <Link to="/pricing">
+              <CreditCard className="h-4 w-4 mr-1.5" />
+              Pricing
+            </Link>
+          </Button>
           {isAuthenticated ? (
             <>
               <Button variant="ghost" size="sm" asChild>
@@ -49,6 +70,22 @@ export function Navbar() {
                   Dashboard
                 </Link>
               </Button>
+
+              {/* Credits Badge */}
+              <Link
+                to="/pricing"
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
+                  isOutOfCredits
+                    ? 'bg-destructive/10 text-destructive hover:bg-destructive/20'
+                    : isLowCredits
+                      ? 'bg-yellow-500/10 text-yellow-600 hover:bg-yellow-500/20'
+                      : 'bg-primary/10 text-primary hover:bg-primary/20'
+                }`}
+              >
+                <Coins className="h-4 w-4" />
+                <span>{formatCredits(credits)}</span>
+              </Link>
+
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
@@ -71,10 +108,16 @@ export function Navbar() {
                       </p>
                     </div>
                   </div>
+                  <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={() => navigate('/dashboard')}>
                     <User className="mr-2 h-4 w-4" />
                     Dashboard
                   </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate('/pricing')}>
+                    <Coins className="mr-2 h-4 w-4" />
+                    Credits & Pricing
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleLogout}>
                     <LogOut className="mr-2 h-4 w-4" />
                     Log out

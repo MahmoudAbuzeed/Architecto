@@ -1,5 +1,10 @@
 import api from './api';
-import type { DesignSession } from '../types';
+import type { DesignSession, TokenUsage } from '../types';
+
+export interface StreamDoneData {
+  usage?: TokenUsage;
+  creditsRemaining?: number;
+}
 
 export const chatService = {
   async createSession(
@@ -32,7 +37,7 @@ export const chatService = {
   streamInitialResponse(
     sessionId: string,
     onChunk: (text: string) => void,
-    onDone: () => void,
+    onDone: (data: StreamDoneData) => void,
     onError: (error: string) => void,
   ): AbortController {
     const controller = new AbortController();
@@ -68,7 +73,10 @@ export const chatService = {
                 if (data.content) {
                   onChunk(data.content);
                 } else if (data.done) {
-                  onDone();
+                  onDone({
+                    usage: data.usage,
+                    creditsRemaining: data.creditsRemaining,
+                  });
                 } else if (data.error) {
                   onError(data.error);
                 }
@@ -92,7 +100,7 @@ export const chatService = {
     sessionId: string,
     content: string,
     onChunk: (text: string) => void,
-    onDone: () => void,
+    onDone: (data: StreamDoneData) => void,
     onError: (error: string) => void,
   ): AbortController {
     const controller = new AbortController();
@@ -129,7 +137,10 @@ export const chatService = {
                 if (data.content) {
                   onChunk(data.content);
                 } else if (data.done) {
-                  onDone();
+                  onDone({
+                    usage: data.usage,
+                    creditsRemaining: data.creditsRemaining,
+                  });
                 } else if (data.error) {
                   onError(data.error);
                 }

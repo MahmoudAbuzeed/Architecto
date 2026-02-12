@@ -100,7 +100,7 @@ export class ExportService {
       },
     ];
 
-    const code = await this.aiService.chatWithCustomPrompt(
+    const { text: code } = await this.aiService.chatWithCustomPrompt(
       systemPrompt,
       messages,
     );

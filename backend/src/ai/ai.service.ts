@@ -8,8 +8,27 @@ export interface ChatMessage {
   content: string;
 }
 
-// Claude Opus 4.6 — most intelligent model for complex reasoning & architecture
-const AI_MODEL = 'claude-opus-4-6';
+export interface TokenUsage {
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  model: string;
+  creditMultiplier: number;
+  creditsUsed: number;
+}
+
+export type StreamEvent =
+  | { type: 'chunk'; text: string }
+  | { type: 'usage'; usage: TokenUsage };
+
+// Sonnet — fast and cost-effective for conversation / Q&A
+const AI_MODEL_CHAT = 'claude-sonnet-4-20250514';
+const CHAT_CREDIT_MULTIPLIER = 1;
+
+// Opus — most intelligent model for final design generation
+const AI_MODEL_DESIGN = 'claude-opus-4-6';
+const DESIGN_CREDIT_MULTIPLIER = 5;
+
 const MAX_TOKENS = 16384;
 
 @Injectable()
@@ -23,12 +42,33 @@ export class AiService {
     });
   }
 
-  async *streamChat(messages: ChatMessage[]): AsyncGenerator<string> {
+  /**
+   * Stream chat response using Sonnet (conversation / Q&A).
+   * Yields text chunks, then a final usage event.
+   */
+  async *streamChat(messages: ChatMessage[]): AsyncGenerator<StreamEvent> {
+    yield* this.streamWithModel(AI_MODEL_CHAT, CHAT_CREDIT_MULTIPLIER, ARCHITECT_SYSTEM_PROMPT, messages);
+  }
+
+  /**
+   * Stream design generation using Opus (final architecture output).
+   * Yields text chunks, then a final usage event.
+   */
+  async *streamDesign(messages: ChatMessage[]): AsyncGenerator<StreamEvent> {
+    yield* this.streamWithModel(AI_MODEL_DESIGN, DESIGN_CREDIT_MULTIPLIER, ARCHITECT_SYSTEM_PROMPT, messages);
+  }
+
+  private async *streamWithModel(
+    model: string,
+    creditMultiplier: number,
+    systemPrompt: string,
+    messages: ChatMessage[],
+  ): AsyncGenerator<StreamEvent> {
     try {
       const stream = this.client.messages.stream({
-        model: AI_MODEL,
+        model,
         max_tokens: MAX_TOKENS,
-        system: ARCHITECT_SYSTEM_PROMPT,
+        system: systemPrompt,
         messages: messages.map((m) => ({
           role: m.role,
           content: m.content,
@@ -40,44 +80,59 @@ export class AiService {
           event.type === 'content_block_delta' &&
           event.delta.type === 'text_delta'
         ) {
-          yield event.delta.text;
+          yield { type: 'chunk', text: event.delta.text };
         }
       }
+
+      // Get final message to extract usage
+      const finalMessage = await stream.finalMessage();
+      const inputTokens = finalMessage.usage?.input_tokens ?? 0;
+      const outputTokens = finalMessage.usage?.output_tokens ?? 0;
+      const totalTokens = inputTokens + outputTokens;
+
+      yield {
+        type: 'usage',
+        usage: {
+          inputTokens,
+          outputTokens,
+          totalTokens,
+          model,
+          creditMultiplier,
+          creditsUsed: totalTokens * creditMultiplier,
+        },
+      };
     } catch (error) {
-      this.logger.error('Error streaming from Claude', error);
+      this.logger.error(`Error streaming from Claude (${model})`, error);
       throw error;
     }
   }
 
-  async chat(messages: ChatMessage[]): Promise<string> {
-    try {
-      const response = await this.client.messages.create({
-        model: AI_MODEL,
-        max_tokens: MAX_TOKENS,
-        system: ARCHITECT_SYSTEM_PROMPT,
-        messages: messages.map((m) => ({
-          role: m.role,
-          content: m.content,
-        })),
-      });
-
-      const textBlock = response.content.find(
-        (block) => block.type === 'text',
-      );
-      return textBlock ? textBlock.text : '';
-    } catch (error) {
-      this.logger.error('Error calling Claude', error);
-      throw error;
-    }
+  /**
+   * Non-streaming chat using Sonnet. Returns text + usage.
+   */
+  async chat(messages: ChatMessage[]): Promise<{ text: string; usage: TokenUsage }> {
+    return this.chatWithModel(AI_MODEL_CHAT, CHAT_CREDIT_MULTIPLIER, ARCHITECT_SYSTEM_PROMPT, messages);
   }
 
+  /**
+   * Non-streaming chat with custom prompt using Sonnet. Returns text + usage.
+   */
   async chatWithCustomPrompt(
     systemPrompt: string,
     messages: ChatMessage[],
-  ): Promise<string> {
+  ): Promise<{ text: string; usage: TokenUsage }> {
+    return this.chatWithModel(AI_MODEL_CHAT, CHAT_CREDIT_MULTIPLIER, systemPrompt, messages);
+  }
+
+  private async chatWithModel(
+    model: string,
+    creditMultiplier: number,
+    systemPrompt: string,
+    messages: ChatMessage[],
+  ): Promise<{ text: string; usage: TokenUsage }> {
     try {
       const response = await this.client.messages.create({
-        model: AI_MODEL,
+        model,
         max_tokens: MAX_TOKENS,
         system: systemPrompt,
         messages: messages.map((m) => ({
@@ -89,9 +144,25 @@ export class AiService {
       const textBlock = response.content.find(
         (block) => block.type === 'text',
       );
-      return textBlock ? textBlock.text : '';
+      const text = textBlock ? textBlock.text : '';
+
+      const inputTokens = response.usage?.input_tokens ?? 0;
+      const outputTokens = response.usage?.output_tokens ?? 0;
+      const totalTokens = inputTokens + outputTokens;
+
+      return {
+        text,
+        usage: {
+          inputTokens,
+          outputTokens,
+          totalTokens,
+          model,
+          creditMultiplier,
+          creditsUsed: totalTokens * creditMultiplier,
+        },
+      };
     } catch (error) {
-      this.logger.error('Error calling Claude with custom prompt', error);
+      this.logger.error(`Error calling Claude (${model})`, error);
       throw error;
     }
   }

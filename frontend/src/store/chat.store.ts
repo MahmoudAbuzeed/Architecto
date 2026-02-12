@@ -1,6 +1,7 @@
 import { create } from 'zustand';
-import type { Message, DesignSession, Design } from '../types';
+import type { Message, DesignSession, Design, TokenUsage } from '../types';
 import { chatService } from '../services/chat.service';
+import { useAuthStore } from './auth.store';
 
 interface ChatState {
   sessions: DesignSession[];
@@ -11,6 +12,8 @@ interface ChatState {
   isStreaming: boolean;
   isLoading: boolean;
   abortController: AbortController | null;
+  lastUsage: TokenUsage | null;
+  showOutOfCredits: boolean;
 
   loadSessions: () => Promise<void>;
   loadSession: (sessionId: string) => Promise<void>;
@@ -21,6 +24,7 @@ interface ChatState {
   stopStreaming: () => void;
   setCurrentDesign: (design: Design | null) => void;
   clearCurrentSession: () => void;
+  setShowOutOfCredits: (show: boolean) => void;
 }
 
 export const useChatStore = create<ChatState>((set, get) => ({
@@ -32,6 +36,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
   isStreaming: false,
   isLoading: false,
   abortController: null,
+  lastUsage: null,
+  showOutOfCredits: false,
 
   loadSessions: async () => {
     set({ isLoading: true });
@@ -94,6 +100,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       messages: [...state.messages, userMessage],
       streamingContent: '',
       isStreaming: true,
+      lastUsage: null,
     }));
 
     const controller = chatService.streamMessage(
@@ -104,7 +111,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
           streamingContent: state.streamingContent + chunk,
         }));
       },
-      () => {
+      (doneData) => {
         const { streamingContent, messages } = get();
         const assistantMessage: Message = {
           id: `temp-${Date.now()}`,
@@ -118,20 +125,35 @@ export const useChatStore = create<ChatState>((set, get) => ({
           streamingContent: '',
           isStreaming: false,
           abortController: null,
+          lastUsage: doneData.usage || null,
         });
+
+        // Update credits in auth store
+        if (doneData.creditsRemaining !== undefined) {
+          useAuthStore.getState().updateCredits(doneData.creditsRemaining);
+        }
+
+        // Show out of credits modal if needed
+        if (doneData.creditsRemaining !== undefined && doneData.creditsRemaining <= 0) {
+          set({ showOutOfCredits: true });
+        }
 
         // Check if design JSON is in the response
         if (
           streamingContent.includes('"summary"') &&
           streamingContent.includes('"components"')
         ) {
-          // Reload session to get the parsed design
           get().loadSession(currentSession.id);
         }
       },
       (error) => {
         console.error('Stream error:', error);
         set({ isStreaming: false, abortController: null });
+
+        // Check if it's a credits error
+        if (error.includes('credits') || error.includes('subscribe')) {
+          set({ showOutOfCredits: true });
+        }
       },
     );
 
@@ -142,7 +164,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     const { currentSession } = get();
     if (!currentSession) return;
 
-    set({ streamingContent: '', isStreaming: true });
+    set({ streamingContent: '', isStreaming: true, lastUsage: null });
 
     const controller = chatService.streamInitialResponse(
       currentSession.id,
@@ -151,7 +173,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
           streamingContent: state.streamingContent + chunk,
         }));
       },
-      () => {
+      (doneData) => {
         const { streamingContent, messages } = get();
         const assistantMessage: Message = {
           id: `temp-${Date.now()}`,
@@ -165,11 +187,25 @@ export const useChatStore = create<ChatState>((set, get) => ({
           streamingContent: '',
           isStreaming: false,
           abortController: null,
+          lastUsage: doneData.usage || null,
         });
+
+        // Update credits in auth store
+        if (doneData.creditsRemaining !== undefined) {
+          useAuthStore.getState().updateCredits(doneData.creditsRemaining);
+        }
+
+        if (doneData.creditsRemaining !== undefined && doneData.creditsRemaining <= 0) {
+          set({ showOutOfCredits: true });
+        }
       },
       (error) => {
         console.error('Stream error:', error);
         set({ isStreaming: false, abortController: null });
+
+        if (error.includes('credits') || error.includes('subscribe')) {
+          set({ showOutOfCredits: true });
+        }
       },
     );
 
@@ -186,11 +222,14 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
   setCurrentDesign: (design) => set({ currentDesign: design }),
 
+  setShowOutOfCredits: (show) => set({ showOutOfCredits: show }),
+
   clearCurrentSession: () =>
     set({
       currentSession: null,
       messages: [],
       currentDesign: null,
       streamingContent: '',
+      lastUsage: null,
     }),
 }));
