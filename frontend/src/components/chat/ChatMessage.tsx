@@ -3,7 +3,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Cpu, User } from 'lucide-react';
+import { Cpu, User, GraduationCap } from 'lucide-react';
 import { MermaidDiagram } from '@/components/diagrams/MermaidDiagram';
 import type { MessageRole } from '@/types';
 
@@ -11,6 +11,20 @@ interface ChatMessageProps {
   role: MessageRole;
   content: string;
   isStreaming?: boolean;
+  isLearnMode?: boolean;
+}
+
+/**
+ * Strip machine-readable JSON blocks (assessment/topic completion markers)
+ * from the displayed message. The backend uses these for auto-detection,
+ * but users should never see raw JSON.
+ */
+function stripSystemJson(text: string): string {
+  return text
+    .replace(/```json\s*\{[\s\S]*?"assessmentComplete"\s*:\s*true[\s\S]*?\}\s*```/g, '')
+    .replace(/```json\s*\{[\s\S]*?"topicComplete"\s*:\s*true[\s\S]*?\}\s*```/g, '')
+    .replace(/\n{3,}/g, '\n\n') // collapse excess blank lines left behind
+    .trim();
 }
 
 /**
@@ -81,8 +95,15 @@ export const ChatMessage = memo(function ChatMessage({
   role,
   content,
   isStreaming,
+  isLearnMode,
 }: ChatMessageProps) {
   const isUser = role === 'USER';
+
+  // Strip machine-data JSON from learn mode messages for display
+  const displayContent = useMemo(
+    () => (!isUser && isLearnMode ? stripSystemJson(content) : content),
+    [content, isUser, isLearnMode],
+  );
 
   // Memoize markdown components to avoid re-creating on each render
   const markdownComponents = useMemo(
@@ -129,11 +150,15 @@ export const ChatMessage = memo(function ChatMessage({
           className={cn(
             isUser
               ? 'bg-primary text-primary-foreground'
-              : 'bg-gradient-to-br from-violet-500 to-blue-500 text-white',
+              : isLearnMode
+                ? 'bg-gradient-to-br from-emerald-500 to-teal-500 text-white'
+                : 'bg-gradient-to-br from-violet-500 to-blue-500 text-white',
           )}
         >
           {isUser ? (
             <User className="h-4 w-4" />
+          ) : isLearnMode ? (
+            <GraduationCap className="h-4 w-4" />
           ) : (
             <Cpu className="h-4 w-4" />
           )}
@@ -141,18 +166,18 @@ export const ChatMessage = memo(function ChatMessage({
       </Avatar>
       <div className="flex-1 space-y-1 overflow-hidden">
         <p className="text-sm font-medium">
-          {isUser ? 'You' : 'Chief Technology Architect'}
+          {isUser ? 'You' : isLearnMode ? 'Archie' : 'Chief Technology Architect'}
         </p>
         <div className="text-sm text-foreground/90 leading-relaxed">
           {isUser ? (
-            <p className="whitespace-pre-wrap break-words">{content}</p>
+            <p className="whitespace-pre-wrap break-words">{displayContent}</p>
           ) : (
             <div className="prose prose-sm dark:prose-invert max-w-none break-words prose-p:my-1.5 prose-headings:my-2 prose-ul:my-1.5 prose-ol:my-1.5 prose-li:my-0.5 prose-pre:my-2 prose-blockquote:my-2 prose-hr:my-3">
               <ReactMarkdown
                 remarkPlugins={[remarkGfm]}
                 components={markdownComponents}
               >
-                {content}
+                {displayContent}
               </ReactMarkdown>
             </div>
           )}

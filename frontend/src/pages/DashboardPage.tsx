@@ -31,6 +31,8 @@ import {
   Loader2,
   Trash2,
   Share2,
+  GraduationCap,
+  Cpu,
 } from 'lucide-react';
 
 export function DashboardPage() {
@@ -98,6 +100,23 @@ export function DashboardPage() {
 
   return (
     <div className="container mx-auto max-w-7xl px-4 py-8">
+      {/* Mode Tabs */}
+      <div className="flex items-center gap-2 mb-6">
+        <Button variant="default" size="sm" className="gap-1.5">
+          <Cpu className="h-4 w-4" />
+          Design Mode
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          className="gap-1.5"
+          onClick={() => navigate('/learn')}
+        >
+          <GraduationCap className="h-4 w-4" />
+          Learn Mode
+        </Button>
+      </div>
+
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-3xl font-bold">Your Designs</h1>
@@ -189,7 +208,7 @@ export function DashboardPage() {
         <div className="flex items-center justify-center py-20">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
-      ) : sessions.length === 0 ? (
+      ) : sessions.filter((s) => s.mode !== 'LEARN').length === 0 ? (
         <Card className="text-center py-16">
           <CardContent>
             <MessageSquare className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
@@ -206,7 +225,7 @@ export function DashboardPage() {
         </Card>
       ) : (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {sessions.map((session) => (
+          {sessions.filter((s) => s.mode !== 'LEARN').map((session) => (
             <Card
               key={session.id}
               className="cursor-pointer hover:shadow-md transition-shadow group"

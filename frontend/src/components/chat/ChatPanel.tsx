@@ -6,6 +6,7 @@ import { Loader2 } from 'lucide-react';
 
 export function ChatPanel() {
   const {
+    currentSession,
     messages,
     streamingContent,
     isStreaming,
@@ -14,6 +15,7 @@ export function ChatPanel() {
     stopStreaming,
   } = useChatStore();
   const scrollRef = useRef<HTMLDivElement>(null);
+  const isLearnMode = currentSession?.mode === 'LEARN';
 
   // Auto-scroll to bottom when messages change or streaming content updates
   useEffect(() => {
@@ -38,14 +40,17 @@ export function ChatPanel() {
         className="flex-1 min-h-0 overflow-y-auto"
       >
         <div className="divide-y">
-          {messages.map((msg) => (
-            <ChatMessage key={msg.id} role={msg.role} content={msg.content} />
+          {messages
+            .filter((msg) => msg.role !== 'SYSTEM')
+            .map((msg) => (
+            <ChatMessage key={msg.id} role={msg.role} content={msg.content} isLearnMode={isLearnMode} />
           ))}
           {isStreaming && streamingContent && (
             <ChatMessage
               role="ASSISTANT"
               content={streamingContent}
               isStreaming
+              isLearnMode={isLearnMode}
             />
           )}
         </div>
@@ -56,7 +61,10 @@ export function ChatPanel() {
           onSend={sendMessage}
           onStop={stopStreaming}
           isStreaming={isStreaming}
-          placeholder="Describe your problem, answer questions, share your architecture, or ask anything about system design..."
+          placeholder={isLearnMode
+            ? "Type your answer or ask Archie a question..."
+            : "Describe your problem, answer questions, share your architecture, or ask anything about system design..."
+          }
         />
       </div>
     </div>

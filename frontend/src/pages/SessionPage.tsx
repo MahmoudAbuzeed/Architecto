@@ -1,11 +1,20 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useChatStore } from '@/store/chat.store';
+import { learnService } from '@/services/learn.service';
 import { ChatPanel } from '@/components/chat/ChatPanel';
 import { DesignPanel } from '@/components/design/DesignPanel';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import type { LearningTopic } from '@/types';
+import {
+  ArrowLeft,
+  Loader2,
+  GraduationCap,
+  BookOpen,
+  Target,
+  CheckCircle,
+} from 'lucide-react';
 
 export function SessionPage() {
   const { id } = useParams<{ id: string }>();
@@ -14,13 +23,27 @@ export function SessionPage() {
     currentSession,
     currentDesign,
     isLoading,
+    isStreaming,
     messages,
     loadSession,
     streamInitial,
     clearCurrentSession,
   } = useChatStore();
 
+  const [topicInfo, setTopicInfo] = useState<LearningTopic | null>(null);
+  const hasTriggeredInitial = useRef(false);
+
+  const isLearnMode = currentSession?.mode === 'LEARN';
+
+  // Memoize visible messages so the reference stays stable
+  const visibleMessages = useMemo(
+    () => messages.filter((m) => m.role !== 'SYSTEM'),
+    [messages],
+  );
+
   useEffect(() => {
+    // Reset the guard when navigating to a new session
+    hasTriggeredInitial.current = false;
     if (id) {
       loadSession(id);
     }
@@ -29,16 +52,33 @@ export function SessionPage() {
     };
   }, [id, loadSession, clearCurrentSession]);
 
-  // Once session is loaded, if there's only a user message and no assistant reply, stream the initial response
+  // Load topic info for learn mode sessions
   useEffect(() => {
-    if (
-      currentSession &&
-      messages.length === 1 &&
-      messages[0].role === 'USER'
-    ) {
+    if (currentSession?.mode === 'LEARN' && currentSession?.topicSlug) {
+      learnService.getTopics().then((topics) => {
+        const topic = topics.find((t) => t.slug === currentSession.topicSlug);
+        if (topic) setTopicInfo(topic);
+      });
+    }
+  }, [currentSession]);
+
+  // Auto-stream the initial AI response — fires exactly once per session
+  useEffect(() => {
+    if (!currentSession || isStreaming || hasTriggeredInitial.current) return;
+
+    // Design mode: stream if there's exactly 1 user message and no assistant reply yet
+    const shouldStreamDesign =
+      visibleMessages.length === 1 && visibleMessages[0].role === 'USER';
+
+    // Learn mode: stream if the AI hasn't spoken yet (no visible messages)
+    const shouldStreamLearn =
+      currentSession.mode === 'LEARN' && visibleMessages.length === 0;
+
+    if (shouldStreamDesign || shouldStreamLearn) {
+      hasTriggeredInitial.current = true;
       streamInitial();
     }
-  }, [currentSession, messages, streamInitial]);
+  }, [currentSession, visibleMessages, isStreaming, streamInitial]);
 
   if (isLoading && !currentSession) {
     return (
@@ -59,6 +99,8 @@ export function SessionPage() {
     );
   }
 
+  const backPath = isLearnMode ? '/learn' : '/dashboard';
+
   return (
     <div className="h-[calc(100vh-4rem)] flex flex-col">
       {/* Session Header */}
@@ -66,49 +108,111 @@ export function SessionPage() {
         <Button
           variant="ghost"
           size="icon"
-          onClick={() => navigate('/dashboard')}
+          onClick={() => navigate(backPath)}
         >
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div className="flex-1 min-w-0">
-          <h1 className="font-semibold truncate">{currentSession.title}</h1>
+          <div className="flex items-center gap-2">
+            {isLearnMode && <GraduationCap className="h-4 w-4 text-primary shrink-0" />}
+            <h1 className="font-semibold truncate">{currentSession.title}</h1>
+          </div>
           {currentSession.description && (
             <p className="text-xs text-muted-foreground truncate">
               {currentSession.description}
             </p>
           )}
         </div>
-        <Badge
-          variant={
-            currentSession.status === 'COMPLETED' ? 'default' : 'secondary'
-          }
-        >
-          {currentSession.status === 'INTERVIEWING'
-            ? 'In Progress'
-            : currentSession.status === 'GENERATING'
-              ? 'Generating...'
-              : 'Completed'}
-        </Badge>
+        {isLearnMode ? (
+          <Badge className="bg-primary/10 text-primary border-primary/20">
+            <GraduationCap className="h-3 w-3 mr-1" />
+            Learn Mode
+          </Badge>
+        ) : (
+          <Badge
+            variant={
+              currentSession.status === 'COMPLETED' ? 'default' : 'secondary'
+            }
+          >
+            {currentSession.status === 'INTERVIEWING'
+              ? 'In Progress'
+              : currentSession.status === 'GENERATING'
+                ? 'Generating...'
+                : 'Completed'}
+          </Badge>
+        )}
       </div>
 
-      {/* Split View */}
+      {/* Content Area */}
       <div className="flex-1 flex min-h-0">
-        {/* Chat Panel - Left */}
-        <div
-          className={
-            currentDesign
-              ? 'w-1/2 border-r flex flex-col min-h-0'
-              : 'w-full flex flex-col min-h-0'
-          }
-        >
-          <ChatPanel />
-        </div>
+        {isLearnMode ? (
+          <>
+            {/* Learn Mode: Full-width chat + optional topic sidebar */}
+            <div className={topicInfo ? 'flex-1 border-r flex flex-col min-h-0' : 'w-full flex flex-col min-h-0'}>
+              <ChatPanel />
+            </div>
 
-        {/* Design Panel - Right (shown when design is generated) */}
-        {currentDesign && (
-          <div className="w-1/2 flex flex-col min-h-0">
-            <DesignPanel design={currentDesign} />
-          </div>
+            {/* Topic Objectives Sidebar */}
+            {topicInfo && (
+              <div className="w-72 shrink-0 overflow-y-auto border-l bg-muted/30 p-4">
+                <div className="space-y-4">
+                  <div>
+                    <h3 className="font-semibold text-sm flex items-center gap-2 mb-1">
+                      <BookOpen className="h-4 w-4 text-primary" />
+                      {topicInfo.title}
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      {topicInfo.description}
+                    </p>
+                  </div>
+
+                  <div>
+                    <h4 className="text-xs font-medium uppercase text-muted-foreground mb-2 flex items-center gap-1.5">
+                      <Target className="h-3.5 w-3.5" />
+                      Learning Objectives
+                    </h4>
+                    <ul className="space-y-2">
+                      {topicInfo.learningObjectives.map((obj, i) => (
+                        <li
+                          key={i}
+                          className="text-xs text-muted-foreground flex items-start gap-2"
+                        >
+                          <CheckCircle className="h-3.5 w-3.5 text-muted-foreground/50 shrink-0 mt-0.5" />
+                          {obj}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="pt-2 border-t">
+                    <p className="text-xs text-muted-foreground">
+                      Estimated time: {topicInfo.estimatedMinutes} minutes
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            {/* Design Mode: Split view */}
+            <div
+              className={
+                currentDesign
+                  ? 'w-1/2 border-r flex flex-col min-h-0'
+                  : 'w-full flex flex-col min-h-0'
+              }
+            >
+              <ChatPanel />
+            </div>
+
+            {/* Design Panel - Right (shown when design is generated) */}
+            {currentDesign && (
+              <div className="w-1/2 flex flex-col min-h-0">
+                <DesignPanel design={currentDesign} />
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>

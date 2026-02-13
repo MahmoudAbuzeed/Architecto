@@ -16,6 +16,7 @@ import {
   Globe2,
   History,
   Code2,
+  GraduationCap,
 } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
 
@@ -45,7 +46,7 @@ export function LandingPage() {
               Production-ready designs with diagrams, failure analysis, cost
               projections, and scaling roadmaps. ¡Arquitectura con estilo!
             </p>
-            <div className="flex items-center justify-center gap-4">
+            <div className="flex items-center justify-center gap-4 flex-wrap">
               <Button size="lg" asChild>
                 <Link to={isAuthenticated ? '/dashboard' : '/register'}>
                   Start Designing
@@ -53,10 +54,16 @@ export function LandingPage() {
                 </Link>
               </Button>
               <Button size="lg" variant="outline" asChild>
-                <Link to={isAuthenticated ? '/dashboard' : '/login'}>
-                  {isAuthenticated ? 'Go to Dashboard' : 'Sign In'}
+                <Link to={isAuthenticated ? '/learn' : '/register'}>
+                  <GraduationCap className="mr-2 h-4 w-4" />
+                  Start Learning
                 </Link>
               </Button>
+              {!isAuthenticated && (
+                <Button size="lg" variant="ghost" asChild>
+                  <Link to="/login">Sign In</Link>
+                </Button>
+              )}
             </div>
           </div>
         </div>
@@ -156,6 +163,12 @@ export function LandingPage() {
 }
 
 const features = [
+  {
+    icon: GraduationCap,
+    title: 'Learn System Design',
+    description:
+      'AI-guided learning mode with a personalized assessment, structured curriculum across 18 topics, interactive lessons, and hands-on design challenges.',
+  },
   {
     icon: MessageSquare,
     title: 'Design from Scratch',

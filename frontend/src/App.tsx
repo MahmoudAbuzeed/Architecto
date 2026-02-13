@@ -11,6 +11,7 @@ import TemplatesPage from '@/pages/TemplatesPage';
 import { GalleryPage } from '@/pages/GalleryPage';
 import { GalleryDesignPage } from '@/pages/GalleryDesignPage';
 import { PricingPage } from '@/pages/PricingPage';
+import { LearnPage } from '@/pages/LearnPage';
 import { useAuthStore } from '@/store/auth.store';
 
 function App() {
@@ -36,6 +37,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <DashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/learn"
+            element={
+              <ProtectedRoute>
+                <LearnPage />
               </ProtectedRoute>
             }
           />

@@ -66,6 +66,7 @@ export interface AuthResponse {
 }
 
 export type SessionStatus = 'INTERVIEWING' | 'GENERATING' | 'COMPLETED';
+export type SessionMode = 'DESIGN' | 'LEARN';
 export type MessageRole = 'USER' | 'ASSISTANT' | 'SYSTEM';
 
 export interface Message {
@@ -81,6 +82,8 @@ export interface DesignSession {
   title: string;
   description?: string;
   status: SessionStatus;
+  mode: SessionMode;
+  topicSlug?: string;
   userId: string;
   messages: Message[];
   design?: Design | null;
@@ -245,4 +248,45 @@ export interface ExportResult {
   format: ExportFormat;
   code: string;
   filename: string;
+}
+
+// ─── Learn Mode ─────────────────────────────────────────────────────
+
+export type LearnerLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
+
+export interface LearnerProfile {
+  id: string;
+  level: LearnerLevel;
+  assessmentCompleted: boolean;
+  assessmentSummary?: {
+    level: string;
+    strengths: string[];
+    weaknesses: string[];
+    recommendedTopics: string[];
+    notes: string;
+  } | null;
+  completedTopics: string[];
+  currentTopicSlug?: string | null;
+  xp: number;
+}
+
+export interface LearnerProgress {
+  profile: LearnerProfile;
+  stats: {
+    topicsCompleted: number;
+    topicsTotal: number;
+    topicsAvailable: number;
+    percentComplete: number;
+  };
+}
+
+export interface LearningTopic {
+  slug: string;
+  title: string;
+  description: string;
+  level: LearnerLevel;
+  order: number;
+  estimatedMinutes: number;
+  learningObjectives: string[];
+  status: 'locked' | 'available' | 'completed';
 }
