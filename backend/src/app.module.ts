@@ -14,6 +14,7 @@ import { ExportModule } from './export/export.module';
 import { CreditsModule } from './credits/credits.module';
 import { SubscriptionModule } from './subscription/subscription.module';
 import { LearnModule } from './learn/learn.module';
+import { AnalyzeModule } from './analyze/analyze.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
@@ -49,6 +50,7 @@ import { AppService } from './app.service';
     CreditsModule,
     SubscriptionModule,
     LearnModule,
+    AnalyzeModule,
   ],
   controllers: [AppController],
   providers: [

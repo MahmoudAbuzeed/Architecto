@@ -16,6 +16,7 @@ export function ChatPanel() {
   } = useChatStore();
   const scrollRef = useRef<HTMLDivElement>(null);
   const isLearnMode = currentSession?.mode === 'LEARN';
+  const isAnalyzeMode = currentSession?.mode === 'ANALYZE';
 
   // Auto-scroll to bottom when messages change or streaming content updates
   useEffect(() => {
@@ -63,7 +64,9 @@ export function ChatPanel() {
           isStreaming={isStreaming}
           placeholder={isLearnMode
             ? "Type your answer or ask Archie a question..."
-            : "Describe your problem, answer questions, share your architecture, or ask anything about system design..."
+            : isAnalyzeMode
+              ? "Ask about your analysis — 'Why did you rate my caching a 4?', 'How should I fix the N+1 query?'..."
+              : "Describe your problem, answer questions, share your architecture, or ask anything about system design..."
           }
         />
       </div>

@@ -14,6 +14,7 @@ import {
   BookOpen,
   Target,
   CheckCircle,
+  ScanSearch,
 } from 'lucide-react';
 
 export function SessionPage() {
@@ -34,6 +35,7 @@ export function SessionPage() {
   const hasTriggeredInitial = useRef(false);
 
   const isLearnMode = currentSession?.mode === 'LEARN';
+  const isAnalyzeMode = currentSession?.mode === 'ANALYZE';
 
   // Memoize visible messages so the reference stays stable
   const visibleMessages = useMemo(
@@ -99,7 +101,7 @@ export function SessionPage() {
     );
   }
 
-  const backPath = isLearnMode ? '/learn' : '/dashboard';
+  const backPath = isLearnMode ? '/learn' : isAnalyzeMode ? '/analyze' : '/dashboard';
 
   return (
     <div className="h-[calc(100vh-4rem)] flex flex-col">
@@ -128,6 +130,11 @@ export function SessionPage() {
             <GraduationCap className="h-3 w-3 mr-1" />
             Learn Mode
           </Badge>
+        ) : isAnalyzeMode ? (
+          <Badge className="bg-orange-500/10 text-orange-500 border-orange-500/20">
+            <ScanSearch className="h-3 w-3 mr-1" />
+            Analyze Mode
+          </Badge>
         ) : (
           <Badge
             variant={
@@ -145,7 +152,12 @@ export function SessionPage() {
 
       {/* Content Area */}
       <div className="flex-1 flex min-h-0">
-        {isLearnMode ? (
+        {isAnalyzeMode ? (
+          /* Analyze Mode: Full-width chat for follow-up questions */
+          <div className="w-full flex flex-col min-h-0">
+            <ChatPanel />
+          </div>
+        ) : isLearnMode ? (
           <>
             {/* Learn Mode: Full-width chat + optional topic sidebar */}
             <div className={topicInfo ? 'flex-1 border-r flex flex-col min-h-0' : 'w-full flex flex-col min-h-0'}>

@@ -33,6 +33,7 @@ import {
   Share2,
   GraduationCap,
   Cpu,
+  ScanSearch,
 } from 'lucide-react';
 
 export function DashboardPage() {
@@ -114,6 +115,15 @@ export function DashboardPage() {
         >
           <GraduationCap className="h-4 w-4" />
           Learn Mode
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          className="gap-1.5"
+          onClick={() => navigate('/analyze')}
+        >
+          <ScanSearch className="h-4 w-4" />
+          Analyze Mode
         </Button>
       </div>
 
@@ -208,7 +218,7 @@ export function DashboardPage() {
         <div className="flex items-center justify-center py-20">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
-      ) : sessions.filter((s) => s.mode !== 'LEARN').length === 0 ? (
+      ) : sessions.filter((s) => s.mode === 'DESIGN').length === 0 ? (
         <Card className="text-center py-16">
           <CardContent>
             <MessageSquare className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
@@ -225,7 +235,7 @@ export function DashboardPage() {
         </Card>
       ) : (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {sessions.filter((s) => s.mode !== 'LEARN').map((session) => (
+          {sessions.filter((s) => s.mode === 'DESIGN').map((session) => (
             <Card
               key={session.id}
               className="cursor-pointer hover:shadow-md transition-shadow group"

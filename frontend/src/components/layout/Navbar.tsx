@@ -9,7 +9,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { LogOut, User, LayoutDashboard, BookTemplate, Globe2, Coins, CreditCard, GraduationCap } from 'lucide-react';
+import { LogOut, User, LayoutDashboard, BookTemplate, Globe2, Coins, CreditCard, GraduationCap, ScanSearch } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
 
 function formatCredits(credits: number): string {
@@ -74,6 +74,12 @@ export function Navbar() {
                 <Link to="/learn">
                   <GraduationCap className="h-4 w-4 mr-1.5" />
                   Learn
+                </Link>
+              </Button>
+              <Button variant="ghost" size="sm" asChild>
+                <Link to="/analyze">
+                  <ScanSearch className="h-4 w-4 mr-1.5" />
+                  Analyze
                 </Link>
               </Button>
 

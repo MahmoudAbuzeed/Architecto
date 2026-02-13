@@ -15,6 +15,6 @@ export class CreateSessionDto {
 
   @IsOptional()
   @IsString()
-  @IsIn(['DESIGN', 'LEARN'])
-  mode?: 'DESIGN' | 'LEARN';
+  @IsIn(['DESIGN', 'LEARN', 'ANALYZE'])
+  mode?: 'DESIGN' | 'LEARN' | 'ANALYZE';
 }

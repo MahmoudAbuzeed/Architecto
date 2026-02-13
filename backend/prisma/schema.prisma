@@ -85,6 +85,7 @@ model DesignSession {
   messages        Message[]
   design          Design?
   publishedDesign PublishedDesign?
+  analysisReport  AnalysisReport?
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 }
@@ -98,6 +99,7 @@ enum SessionStatus {
 enum SessionMode {
   DESIGN
   LEARN
+  ANALYZE
 }
 
 // ─── Learn Mode ─────────────────────────────────────────────────────
@@ -120,6 +122,28 @@ enum LearnerLevel {
   BEGINNER
   INTERMEDIATE
   ADVANCED
+}
+
+// ─── Analyze Mode ───────────────────────────────────────────────────
+
+model AnalysisReport {
+  id              String        @id @default(uuid())
+  sessionId       String        @unique
+  session         DesignSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  projectName     String
+  projectReport   Json
+  overallScore    Float?
+  architecture    Float?
+  scalability     Float?
+  security        Float?
+  reliability     Float?
+  maintainability Float?
+  devops          Float?
+  performance     Float?
+  findings        Json?
+  recommendations Json?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 }
 
 model Message {

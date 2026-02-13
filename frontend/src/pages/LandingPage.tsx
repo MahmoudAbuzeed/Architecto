@@ -17,6 +17,7 @@ import {
   History,
   Code2,
   GraduationCap,
+  ScanSearch,
 } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
 
@@ -57,6 +58,12 @@ export function LandingPage() {
                 <Link to={isAuthenticated ? '/learn' : '/register'}>
                   <GraduationCap className="mr-2 h-4 w-4" />
                   Start Learning
+                </Link>
+              </Button>
+              <Button size="lg" variant="outline" asChild>
+                <Link to={isAuthenticated ? '/analyze' : '/register'}>
+                  <ScanSearch className="mr-2 h-4 w-4" />
+                  Analyze Codebase
                 </Link>
               </Button>
               {!isAuthenticated && (
@@ -164,10 +171,16 @@ export function LandingPage() {
 
 const features = [
   {
+    icon: ScanSearch,
+    title: 'Analyze Your Codebase',
+    description:
+      'Run our CLI tool to deep-scan your project. AI analyzes your architecture patterns, database design, caching, security, and DevOps maturity. Get scores, findings, and prioritized recommendations.',
+  },
+  {
     icon: GraduationCap,
     title: 'Learn System Design',
     description:
-      'AI-guided learning mode with a personalized assessment, structured curriculum across 18 topics, interactive lessons, and hands-on design challenges.',
+      'AI-guided learning mode with a personalized assessment, structured curriculum across 36 topics, interactive lessons, and hands-on design challenges.',
   },
   {
     icon: MessageSquare,

@@ -1,0 +1,39 @@
+{
+  "name": "architecto-cli",
+  "version": "0.1.0",
+  "description": "CLI tool that deep-scans your codebase and sends it to Architecto for AI-powered architecture analysis",
+  "type": "module",
+  "bin": {
+    "architecto-cli": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "chalk": "^5.3.0",
+    "commander": "^12.1.0",
+    "fast-glob": "^3.3.2",
+    "node-fetch": "^3.3.2",
+    "ora": "^8.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsup": "^8.3.0",
+    "typescript": "^5.6.0"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "dist"
+  ],
+  "keywords": [
+    "architecture",
+    "system-design",
+    "code-analysis",
+    "cli"
+  ],
+  "license": "MIT"
+}

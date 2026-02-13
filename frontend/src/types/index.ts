@@ -66,7 +66,7 @@ export interface AuthResponse {
 }
 
 export type SessionStatus = 'INTERVIEWING' | 'GENERATING' | 'COMPLETED';
-export type SessionMode = 'DESIGN' | 'LEARN';
+export type SessionMode = 'DESIGN' | 'LEARN' | 'ANALYZE';
 export type MessageRole = 'USER' | 'ASSISTANT' | 'SYSTEM';
 
 export interface Message {
@@ -289,4 +289,72 @@ export interface LearningTopic {
   estimatedMinutes: number;
   learningObjectives: string[];
   status: 'locked' | 'available' | 'completed';
+}
+
+// ─── Analyze Mode ───────────────────────────────────────────────────
+
+export interface AnalysisReportSummary {
+  id: string;
+  projectName: string;
+  overallScore: number | null;
+  architecture: number | null;
+  scalability: number | null;
+  security: number | null;
+  reliability: number | null;
+  maintainability: number | null;
+  devops: number | null;
+  performance: number | null;
+  createdAt: string;
+  sessionId: string;
+}
+
+export interface ComponentFinding {
+  name: string;
+  status: 'good' | 'needs-improvement' | 'missing' | 'not-applicable';
+  score: number;
+  summary: string;
+  details: string;
+  recommendation: string;
+}
+
+export interface AnalysisStrength {
+  component: string;
+  finding: string;
+  impact: string;
+}
+
+export interface AnalysisIssue {
+  component: string;
+  severity: 'critical' | 'warning' | 'info';
+  finding: string;
+  impact: string;
+  suggestion: string;
+  tradeoffs: string;
+}
+
+export interface AnalysisFindings {
+  strengths: AnalysisStrength[];
+  issues: AnalysisIssue[];
+  componentAnalysis: ComponentFinding[];
+}
+
+export interface AnalysisRecommendation {
+  priority: number;
+  title: string;
+  description: string;
+  effort: 'low' | 'medium' | 'high';
+  impact: 'low' | 'medium' | 'high';
+  tradeoffs: string;
+  components: string[];
+}
+
+export interface AnalysisReport extends AnalysisReportSummary {
+  projectReport: Record<string, unknown>;
+  findings: AnalysisFindings | null;
+  recommendations: AnalysisRecommendation[] | null;
+  session: {
+    id: string;
+    userId: string;
+    createdAt: string;
+  };
 }

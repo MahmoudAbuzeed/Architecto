@@ -12,6 +12,9 @@ import { GalleryPage } from '@/pages/GalleryPage';
 import { GalleryDesignPage } from '@/pages/GalleryDesignPage';
 import { PricingPage } from '@/pages/PricingPage';
 import { LearnPage } from '@/pages/LearnPage';
+import { AnalyzePage } from '@/pages/AnalyzePage';
+import { AnalysisResultPage } from '@/pages/AnalysisResultPage';
+import { CliAuthPage } from '@/pages/CliAuthPage';
 import { useAuthStore } from '@/store/auth.store';
 
 function App() {
@@ -32,6 +35,7 @@ function App() {
           <Route path="/gallery" element={<GalleryPage />} />
           <Route path="/gallery/:slug" element={<GalleryDesignPage />} />
           <Route path="/pricing" element={<PricingPage />} />
+          <Route path="/cli-auth" element={<CliAuthPage />} />
           <Route
             path="/dashboard"
             element={
@@ -45,6 +49,22 @@ function App() {
             element={
               <ProtectedRoute>
                 <LearnPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/analyze"
+            element={
+              <ProtectedRoute>
+                <AnalyzePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/analyze/:id"
+            element={
+              <ProtectedRoute>
+                <AnalysisResultPage />
               </ProtectedRoute>
             }
           />

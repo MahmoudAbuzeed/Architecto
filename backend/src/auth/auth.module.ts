@@ -3,6 +3,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
+import { CliAuthService } from './cli-auth.service';
 import { AuthController } from './auth.controller';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { CreditsModule } from '../credits/credits.module';
@@ -22,7 +23,7 @@ import { CreditsModule } from '../credits/credits.module';
     CreditsModule,
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy],
+  providers: [AuthService, CliAuthService, JwtStrategy],
   exports: [AuthService],
 })
 export class AuthModule {}
