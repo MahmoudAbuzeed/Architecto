@@ -13,6 +13,7 @@ import { GalleryModule } from './gallery/gallery.module';
 import { ExportModule } from './export/export.module';
 import { CreditsModule } from './credits/credits.module';
 import { SubscriptionModule } from './subscription/subscription.module';
+import { LearnModule } from './learn/learn.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
@@ -47,6 +48,7 @@ import { AppService } from './app.service';
     ExportModule,
     CreditsModule,
     SubscriptionModule,
+    LearnModule,
   ],
   controllers: [AppController],
   providers: [

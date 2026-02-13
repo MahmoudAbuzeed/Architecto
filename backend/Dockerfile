@@ -30,4 +30,4 @@ RUN npx prisma generate
 RUN test -f ./dist/src/main.js || test -f ./dist/main.js || (echo "Missing main.js - dist contents:" && ls -laR ./dist 2>/dev/null || true && exit 1)
 
 EXPOSE 3000
-CMD ["sh", "-c", "npx prisma db push --accept-data-loss && node dist/src/main.js"]
+CMD ["sh", "-c", "npx prisma migrate deploy && node dist/src/main.js"]

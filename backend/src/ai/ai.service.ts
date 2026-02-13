@@ -58,6 +58,14 @@ export class AiService {
     yield* this.streamWithModel(AI_MODEL_DESIGN, DESIGN_CREDIT_MULTIPLIER, ARCHITECT_SYSTEM_PROMPT, messages);
   }
 
+  /**
+   * Stream chat with a custom system prompt using Sonnet (for Learn mode).
+   * Yields text chunks, then a final usage event.
+   */
+  async *streamWithCustomPrompt(systemPrompt: string, messages: ChatMessage[]): AsyncGenerator<StreamEvent> {
+    yield* this.streamWithModel(AI_MODEL_CHAT, CHAT_CREDIT_MULTIPLIER, systemPrompt, messages);
+  }
+
   private async *streamWithModel(
     model: string,
     creditMultiplier: number,

@@ -1,4 +1,4 @@
-import { IsString, MinLength, IsOptional } from 'class-validator';
+import { IsString, MinLength, IsOptional, IsIn } from 'class-validator';
 
 export class CreateSessionDto {
   @IsString()
@@ -12,4 +12,9 @@ export class CreateSessionDto {
   @IsString()
   @MinLength(1)
   initialMessage: string;
+
+  @IsOptional()
+  @IsString()
+  @IsIn(['DESIGN', 'LEARN'])
+  mode?: 'DESIGN' | 'LEARN';
 }

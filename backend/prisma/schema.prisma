@@ -20,6 +20,7 @@ model User {
   designLikes        DesignLike[]
   subscription       Subscription?
   creditTransactions CreditTransaction[]
+  learnerProfile     LearnerProfile?
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
 }
@@ -77,6 +78,8 @@ model DesignSession {
   title           String
   description     String?
   status          SessionStatus   @default(INTERVIEWING)
+  mode            SessionMode     @default(DESIGN)
+  topicSlug       String?
   userId          String
   user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   messages        Message[]
@@ -90,6 +93,33 @@ enum SessionStatus {
   INTERVIEWING
   GENERATING
   COMPLETED
+}
+
+enum SessionMode {
+  DESIGN
+  LEARN
+}
+
+// ─── Learn Mode ─────────────────────────────────────────────────────
+
+model LearnerProfile {
+  id                  String       @id @default(uuid())
+  userId              String       @unique
+  user                User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  level               LearnerLevel @default(BEGINNER)
+  assessmentCompleted Boolean      @default(false)
+  assessmentSummary   Json?
+  completedTopics     String[]
+  currentTopicSlug    String?
+  xp                  Int          @default(0)
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+}
+
+enum LearnerLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
 }
 
 model Message {
@@ -121,8 +151,22 @@ model Design {
   techStack      Json
   scores         DesignScore[]
   versions       DesignVersion[]
+  exports        DesignExport[]
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
+}
+
+// ─── Cached IAC exports (per design + format) ─────────────────────────
+
+model DesignExport {
+  id        String   @id @default(uuid())
+  designId  String
+  design    Design   @relation(fields: [designId], references: [id], onDelete: Cascade)
+  format    String
+  code      String
+  createdAt DateTime @default(now())
+
+  @@unique([designId, format])
 }
 
 // ─── Templates ───────────────────────────────────────────────────────

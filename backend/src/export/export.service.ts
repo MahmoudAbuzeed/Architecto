@@ -79,15 +79,34 @@ export class ExportService {
       throw new NotFoundException('Design not yet generated for this session');
     }
 
+    const design = session.design;
+
+    // Return cached IAC if we have one and the design hasn't changed since
+    const cached = await this.prisma.designExport.findUnique({
+      where: {
+        designId_format: { designId: design.id, format: validFormat },
+      },
+    });
+    if (
+      cached &&
+      cached.createdAt >= design.updatedAt
+    ) {
+      return {
+        format: validFormat,
+        code: cached.code,
+        filename: FILENAME_MAP[validFormat],
+      };
+    }
+
     const designData = {
-      summary: session.design.summary,
-      components: session.design.components,
-      diagrams: session.design.diagrams,
-      databaseDesign: session.design.databaseDesign,
-      apiContracts: session.design.apiContracts,
-      scalingNotes: session.design.scalingNotes,
-      tradeoffs: session.design.tradeoffs,
-      techStack: session.design.techStack,
+      summary: design.summary,
+      components: design.components,
+      diagrams: design.diagrams,
+      databaseDesign: design.databaseDesign,
+      apiContracts: design.apiContracts,
+      scalingNotes: design.scalingNotes,
+      tradeoffs: design.tradeoffs,
+      techStack: design.techStack,
     };
 
     const systemPrompt = PROMPT_MAP[validFormat];
@@ -104,6 +123,14 @@ export class ExportService {
       systemPrompt,
       messages,
     );
+
+    await this.prisma.designExport.upsert({
+      where: {
+        designId_format: { designId: design.id, format: validFormat },
+      },
+      create: { designId: design.id, format: validFormat, code },
+      update: { code },
+    });
 
     return {
       format: validFormat,

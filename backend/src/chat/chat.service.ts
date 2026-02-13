@@ -8,8 +8,9 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { AiService, ChatMessage, TokenUsage, StreamEvent } from '../ai/ai.service';
 import { CreditsService } from '../credits/credits.service';
+import { LearnService } from '../learn/learn.service';
 import { CreateSessionDto } from './dto/create-session.dto';
-import { SessionStatus } from '@prisma/client';
+import { SessionStatus, SessionMode } from '@prisma/client';
 import {
   checkPromptInjection,
   PROMPT_GUARD_REFUSAL,
@@ -30,6 +31,7 @@ export class ChatService {
     private prisma: PrismaService,
     private aiService: AiService,
     private creditsService: CreditsService,
+    private learnService: LearnService,
   ) {}
 
   async createSession(userId: string, dto: CreateSessionDto) {
@@ -49,6 +51,7 @@ export class ChatService {
         title: dto.title,
         description: dto.description,
         userId,
+        mode: dto.mode === 'LEARN' ? SessionMode.LEARN : SessionMode.DESIGN,
       },
     });
 
@@ -169,20 +172,37 @@ export class ChatService {
       orderBy: { createdAt: 'asc' },
     });
 
-    const chatMessages: ChatMessage[] = allMessages
+    let chatMessages: ChatMessage[] = allMessages
       .filter((m) => m.role !== 'SYSTEM')
       .map((m) => ({
         role: m.role.toLowerCase() as 'user' | 'assistant',
         content: m.content,
       }));
 
-    // Decide which model to use:
-    // Use Opus (streamDesign) when session is in GENERATING status
-    // Use Sonnet (streamChat) for everything else (conversation, Q&A)
-    const useDesignModel = session.status === SessionStatus.GENERATING;
-    const stream = useDesignModel
-      ? this.aiService.streamDesign(chatMessages)
-      : this.aiService.streamChat(chatMessages);
+    // For Learn mode sessions with no user messages yet, inject a starter
+    // so the AI begins the assessment or topic explanation.
+    if (session.mode === SessionMode.LEARN && chatMessages.length === 0) {
+      chatMessages = [{ role: 'user', content: 'Begin' }];
+    }
+
+    // Decide which model / prompt to use based on session mode
+    let stream: AsyncGenerator<StreamEvent>;
+
+    if (session.mode === SessionMode.LEARN) {
+      // LEARN mode: always use Sonnet with the learn system prompt
+      const learnPrompt = await this.learnService.getLearnSystemPrompt(sessionId);
+      if (learnPrompt) {
+        stream = this.aiService.streamWithCustomPrompt(learnPrompt, chatMessages);
+      } else {
+        stream = this.aiService.streamChat(chatMessages);
+      }
+    } else {
+      // DESIGN mode: Use Opus when generating, Sonnet for conversation
+      const useDesignModel = session.status === SessionStatus.GENERATING;
+      stream = useDesignModel
+        ? this.aiService.streamDesign(chatMessages)
+        : this.aiService.streamChat(chatMessages);
+    }
 
     // Stream AI response
     let fullResponse = '';
@@ -222,9 +242,15 @@ export class ChatService {
       );
     }
 
-    // Check if the response contains a JSON architecture block
-    if (this.containsDesignJson(fullResponse)) {
-      await this.parseAndSaveDesign(sessionId, fullResponse);
+    // Mode-specific post-processing
+    if (session.mode === SessionMode.LEARN) {
+      // Detect assessment completion JSON
+      await this.detectLearnCompletion(userId, sessionId, fullResponse);
+    } else {
+      // Check if the response contains a JSON architecture block
+      if (this.containsDesignJson(fullResponse)) {
+        await this.parseAndSaveDesign(sessionId, fullResponse);
+      }
     }
 
     // Send done event with usage info
@@ -233,6 +259,61 @@ export class ChatService {
       usage: tokenUsage,
       creditsRemaining,
     };
+  }
+
+  /**
+   * Detect assessment or topic completion JSON in learn mode responses.
+   */
+  private async detectLearnCompletion(
+    userId: string,
+    sessionId: string,
+    response: string,
+  ) {
+    try {
+      // Check for assessment completion
+      if (response.includes('"assessmentComplete"') && response.includes('true')) {
+        const jsonMatch = response.match(/```json\s*([\s\S]*?)\s*```/);
+        if (jsonMatch) {
+          const data = JSON.parse(jsonMatch[1]);
+          if (data.assessmentComplete) {
+            await this.learnService.completeAssessment(userId, sessionId, {
+              level: data.level,
+              strengths: data.strengths || [],
+              weaknesses: data.weaknesses || [],
+              recommendedTopics: data.recommendedTopics || [],
+              notes: data.notes || '',
+            });
+            this.logger.log(`Assessment auto-completed for user ${userId}`);
+          }
+        }
+      }
+
+      // Check for topic completion
+      if (response.includes('"topicComplete"') && response.includes('true')) {
+        const jsonMatch = response.match(/```json\s*([\s\S]*?)\s*```/);
+        if (jsonMatch) {
+          const data = JSON.parse(jsonMatch[1]);
+          if (data.topicComplete) {
+            const session = await this.prisma.designSession.findUnique({
+              where: { id: sessionId },
+              select: { topicSlug: true },
+            });
+            if (session?.topicSlug) {
+              await this.learnService.completeTopic(
+                userId,
+                session.topicSlug,
+                data.xpEarned || 75,
+              );
+              this.logger.log(
+                `Topic "${session.topicSlug}" auto-completed for user ${userId}`,
+              );
+            }
+          }
+        }
+      }
+    } catch (error) {
+      this.logger.warn(`Failed to detect learn completion in session ${sessionId}`, error);
+    }
   }
 
   private containsDesignJson(response: string): boolean {
