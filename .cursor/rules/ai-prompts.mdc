@@ -1,0 +1,44 @@
+---
+description: AI prompt engineering conventions for Claude integration
+globs: "backend/src/**/*prompt*.ts"
+alwaysApply: false
+---
+
+# AI Prompt Conventions
+
+## Prompt File Pattern
+
+Each feature that uses AI has a dedicated prompt file:
+- `backend/src/ai/system-prompt.ts` — Design mode system prompt
+- `backend/src/learn/learn-prompts.ts` — Learn mode assessment + teaching prompts
+- `backend/src/analyze/analyze-prompt.ts` — Analyze mode analysis + chat prompts
+- `backend/src/score/scoring-prompt.ts` — Design scoring prompt
+- `backend/src/export/export-prompts.ts` — Export formatting prompts
+
+## Structure
+
+```typescript
+// System prompts are template literal constants
+export const MY_SYSTEM_PROMPT = `You are an expert...`;
+
+// Dynamic prompt builders are functions
+export function buildMyUserMessage(data: object): string {
+  return `Analyze this: ${JSON.stringify(data)}`;
+}
+```
+
+## Guidelines
+
+- Keep system prompts under 2000 tokens where possible
+- Use compact JSON (`JSON.stringify(data)` not `JSON.stringify(data, null, 2)`) to minimize tokens
+- Always specify the exact output format (especially for JSON responses)
+- Include examples of good/bad output when the format is complex
+- For structured JSON responses, use `AiService.chatWithCustomPrompt()` (non-streaming)
+- For conversational responses, use `AiService.streamWithSystemPrompt()` (streaming)
+
+## Token Budget
+
+- Claude context window: 200K tokens
+- Reserve ~4K for system prompt, ~4K for AI response
+- User content must fit in remaining ~190K tokens
+- The Analyze mode is most constrained — scanner payload must stay under ~150KB

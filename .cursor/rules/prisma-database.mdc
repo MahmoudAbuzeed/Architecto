@@ -1,0 +1,55 @@
+---
+description: Prisma and database conventions
+globs: backend/prisma/**
+alwaysApply: false
+---
+
+# Prisma & Database Conventions
+
+## Schema Location
+
+`backend/prisma/schema.prisma` — single schema file for all models.
+
+## Key Models
+
+- `User` — accounts with credits balance
+- `DesignSession` — chat sessions (mode: DESIGN | LEARN | ANALYZE)
+- `Message` — chat messages (role: USER | ASSISTANT)
+- `AnalysisReport` — codebase analysis results with scores
+- `Subscription` — billing via Lemon Squeezy
+- `CreditTransaction` — credit usage audit trail
+
+## Conventions
+
+```prisma
+model MyModel {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  // ... fields
+}
+```
+
+- Always use UUID primary keys
+- Always include `createdAt` and `updatedAt`
+- Use `@relation` for explicit foreign keys
+- JSON fields: use `Json` type, handle with `Prisma.InputJsonValue` / `Prisma.JsonNull`
+- Enums: define as `enum` in schema, reference in TypeScript via `@prisma/client`
+
+## PostgreSQL Notes
+
+- PostgreSQL cannot store `\u0000` null bytes in text/jsonb — sanitize external data before saving
+- Use `Prisma.JsonNull` (not `null`) when setting a JSON field to database NULL
+
+## Migrations
+
+```bash
+# Create migration after schema changes
+npx prisma migrate dev --name descriptive_name
+
+# In production (Docker)
+npx prisma migrate deploy
+```
+
+- Migration SQL files in `backend/prisma/migrations/`
+- Never edit migration files after they've been applied

@@ -1,0 +1,65 @@
+---
+description: NestJS backend conventions and patterns
+globs: backend/**/*.ts
+alwaysApply: false
+---
+
+# Backend NestJS Conventions
+
+## Module Structure
+
+Every feature lives in `backend/src/<feature>/` with:
+- `<feature>.module.ts` — NestJS module, imports deps, exports service
+- `<feature>.controller.ts` — REST endpoints, uses guards and decorators
+- `<feature>.service.ts` — Business logic, injects PrismaService and other services
+- `dto/` — Request validation DTOs with class-validator decorators
+
+Register all modules in `app.module.ts`.
+
+## Patterns
+
+```typescript
+// Controllers: use guards, decorators, return promises
+@UseGuards(JwtAuthGuard)
+@Get('items')
+async getItems(@CurrentUser() user: { id: string }) {
+  return this.myService.getItems(user.id);
+}
+
+// Services: inject via constructor
+constructor(
+  private prisma: PrismaService,
+  private aiService: AiService,
+  private creditsService: CreditsService,
+) {}
+
+// DTOs: class-validator for input validation
+export class CreateItemDto {
+  @IsString() @IsNotEmpty()
+  title: string;
+}
+```
+
+## Auth
+
+- `JwtAuthGuard` protects endpoints — apply via `@UseGuards(JwtAuthGuard)`
+- `@CurrentUser()` decorator extracts user from JWT payload
+- User payload shape: `{ id: string; email: string; name: string }`
+
+## Credits System
+
+- Always call `creditsService.checkBalance(userId)` before AI calls
+- Deduct credits after AI response with `creditsService.deductCredits()`
+- Include `feature` name in deduction metadata
+
+## AI Integration
+
+- Use `AiService.streamWithSystemPrompt()` for streaming chat
+- Use `AiService.chatWithCustomPrompt()` for one-shot JSON responses
+- System prompts live in `<feature>/<feature>-prompt.ts` files
+- Never hardcode model names — use the constants in AiService
+
+## Error Handling
+
+- Throw NestJS exceptions: `NotFoundException`, `ForbiddenException`, `BadRequestException`
+- Always check resource ownership before returning data

@@ -1,0 +1,73 @@
+---
+description: React frontend conventions and patterns
+globs: frontend/src/**/*.{ts,tsx}
+alwaysApply: false
+---
+
+# Frontend React Conventions
+
+## File Organization
+
+```
+frontend/src/
+├── pages/          # Route-level components (one per route)
+├── components/     # Reusable UI organized by feature
+│   ├── ui/         # shadcn/ui primitives (DO NOT edit manually)
+│   ├── layout/     # Navbar, Layout
+│   ├── chat/       # ChatPanel, ChatMessage, ChatInput
+│   └── design/     # DesignPanel, ScorePanel, etc.
+├── services/       # API client functions (one per backend module)
+├── store/          # Zustand stores (auth.store.ts, chat.store.ts)
+├── hooks/          # Custom React hooks
+├── types/          # Shared TypeScript types
+└── lib/            # Utility functions (cn helper)
+```
+
+## Component Patterns
+
+- Functional components only, no class components
+- Use shadcn/ui components from `@/components/ui/` for all UI primitives
+- Use Lucide React for icons: `import { IconName } from 'lucide-react'`
+- Style with Tailwind utility classes, use `cn()` from `@/lib/utils` for conditional classes
+- Pages are default exports, components are named exports
+
+## State Management
+
+```typescript
+// Zustand store pattern
+import { create } from 'zustand';
+
+interface MyStore {
+  items: Item[];
+  setItems: (items: Item[]) => void;
+}
+
+export const useMyStore = create<MyStore>((set) => ({
+  items: [],
+  setItems: (items) => set({ items }),
+}));
+```
+
+- `useAuthStore` — user session, tokens, login/logout
+- `useChatStore` — active chat state, messages, streaming
+
+## API Calls
+
+```typescript
+// All API calls go through the Axios instance in services/api.ts
+import api from './api';
+
+export const getItems = async (): Promise<Item[]> => {
+  const { data } = await api.get('/items');
+  return data;
+};
+```
+
+- Axios interceptors handle JWT token attachment and refresh
+- Service files: one per backend module (`chat.service.ts`, `analyze.service.ts`, etc.)
+
+## Routing
+
+- React Router DOM v7
+- Protected routes wrapped in `<ProtectedRoute>`
+- Route params: `useParams()`, navigation: `useNavigate()`

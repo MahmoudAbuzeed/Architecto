@@ -1,0 +1,48 @@
+---
+description: CLI package development conventions
+globs: packages/cli/**/*.ts
+alwaysApply: false
+---
+
+# CLI Package (architecto-cli)
+
+## Structure
+
+```
+packages/cli/src/
+├── index.ts    # Commander program, CLI commands
+├── scanner.ts  # Codebase scanning logic
+├── api.ts      # HTTP client for backend API
+├── auth.ts     # Token storage (~/.architecto/config.json)
+└── fetch.ts    # Portable fetch (native or node-fetch polyfill)
+```
+
+## Build & Test
+
+```bash
+cd packages/cli
+npm run build    # tsup bundles to dist/index.js (ESM, node18 target)
+npm link         # Makes `architecto-cli` available globally for testing
+```
+
+- Output is ESM (`"type": "module"` in package.json)
+- tsup config adds `#!/usr/bin/env node` shebang banner
+- Import local modules with `.js` extension: `import { fn } from './auth.js'`
+
+## Scanner Design (3-Tier)
+
+The scanner categorizes files and sends minimal data to the AI:
+
+1. **Key files** (full content): schema, Dockerfiles, configs, entry points — max 30 files
+2. **Signatures** (imports + class/method declarations): services, controllers, middleware — max 60 files
+3. **File index** (path + category only): DTOs, utils, migrations — no content
+
+Payload limit: 150KB to stay within Claude's 200K token context window.
+
+## CLI UX
+
+- Use `chalk` for colored output
+- Use `ora` for spinners during async operations
+- Use `commander` for command definitions
+- Auth tokens stored in `~/.architecto/config.json`
+- Browser-based login flow (device auth pattern)

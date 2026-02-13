@@ -1,0 +1,48 @@
+---
+description: Docker and infrastructure conventions
+globs: "{docker-compose.yml,**/Dockerfile,**/nginx.conf}"
+alwaysApply: false
+---
+
+# Docker & Infrastructure
+
+## Docker Compose Services
+
+```yaml
+services:
+  db:        # PostgreSQL 16, port 5432, healthcheck
+  backend:   # NestJS app, port 3000, depends on db
+  frontend:  # Nginx serving React build, port 80, proxies /api to backend
+```
+
+## Build Commands
+
+```bash
+docker compose up -d --build              # Full rebuild
+docker compose up -d --build backend      # Rebuild backend only
+docker compose logs -f backend            # Tail backend logs
+```
+
+## Backend Dockerfile (multi-stage)
+
+1. `deps` — npm ci
+2. `builder` — prisma generate + nest build
+3. `runner` — slim image, copies dist + node_modules + prisma
+
+## Frontend Dockerfile
+
+1. `builder` — npm ci + vite build
+2. `runner` — nginx:alpine, copies build + nginx.conf
+
+## Nginx Config
+
+- Serves React SPA with `try_files $uri $uri/ /index.html`
+- Proxies `/api` to `http://backend:3000`
+- `client_max_body_size 2m` for codebase analysis uploads
+- Proxy timeouts: 120s (AI analysis can be slow)
+
+## Important Notes
+
+- Backend body parser limit: 2MB (`json({ limit: '2mb' })` in main.ts)
+- Always rebuild after Prisma schema changes (migration runs at container start)
+- PostgreSQL data persists via Docker volume `pgdata`
