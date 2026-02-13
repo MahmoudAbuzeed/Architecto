@@ -57,8 +57,9 @@ program
       report = await scanProject(dir, depth);
       scanSpinner.succeed(
         `Scanned ${chalk.cyan(report.stats.totalFiles)} files — ` +
-        `${chalk.cyan(report.stats.keyFilesIncluded)} key files (full), ` +
-        `${chalk.cyan(report.stats.signatureFilesIncluded)} signatures ` +
+        `${chalk.cyan(report.stats.architectureFilesIncluded)} arch files, ` +
+        `${chalk.cyan(report.apiRoutes.reduce((s, c) => s + c.routes.length, 0))} API routes, ` +
+        `${chalk.cyan(report.dependencyGraph.length)} services ` +
         `(${chalk.cyan(report.stats.payloadSizeKB + 'KB')} payload)`,
       );
     } catch (err: any) {
@@ -79,7 +80,7 @@ program
 
     // Confirm
     console.log(
-      chalk.yellow(`⚠  Architecture data (${report.stats.keyFilesIncluded} key files + ${report.stats.signatureFilesIncluded} signatures, ${report.stats.payloadSizeKB}KB) `) +
+      chalk.yellow(`⚠  Architecture metadata (${report.stats.payloadSizeKB}KB) `) +
       chalk.yellow('will be sent to the Architecto API for AI analysis.'),
     );
     console.log(chalk.dim('   Code is processed by Claude and not stored permanently.\n'));

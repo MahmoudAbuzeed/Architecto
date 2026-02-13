@@ -19,25 +19,28 @@ export interface ProjectReport {
     monitoring: string[];
     auth: string[];
   };
-  /** Full content for architecturally critical files (schema, infra, config, entry-points) */
-  keyFiles: {
+  /** Parsed dependency names + versions from package.json / requirements.txt */
+  dependencies: Record<string, Record<string, string>>;
+  /** Full content of critical architecture files (schema, Docker, entry-points) */
+  architectureFiles: {
     path: string;
-    category: string;
+    role: string;
     content: string;
-    lineCount: number;
   }[];
-  /** Signatures only (imports + class/method declarations) for services/controllers/etc. */
-  signatures: {
-    path: string;
-    category: string;
-    signature: string;
-    lineCount: number;
+  /** Extracted API routes: method, path, guards */
+  apiRoutes: {
+    controller: string;
+    prefix: string;
+    routes: { method: string; path: string; guards: string[] }[];
   }[];
-  /** Files detected but not included in detail (just paths + categories) */
-  fileIndex: {
-    path: string;
-    category: string;
+  /** Service dependency graph: what each service injects */
+  dependencyGraph: {
+    service: string;
+    file: string;
+    injects: string[];
   }[];
+  /** File count per category */
+  fileCounts: Record<string, number>;
   signals: {
     hasDocker: boolean;
     hasCICD: boolean;
@@ -57,9 +60,7 @@ export interface ProjectReport {
   stats: {
     totalFiles: number;
     totalDirectories: number;
-    keyFilesIncluded: number;
-    signatureFilesIncluded: number;
-    indexedFiles: number;
+    architectureFilesIncluded: number;
     payloadSizeKB: number;
   };
 }
@@ -81,25 +82,32 @@ const IGNORE_EXTENSIONS = new Set([
   '.lock', '.map', '.min.js', '.min.css',
 ]);
 
-const MAX_KEY_FILES = 30;       // Full content: schema, infra, config, entry-points
-const MAX_SIGNATURE_FILES = 60; // Signatures: services, controllers, middleware
-const MAX_LINES_PER_FILE = 200; // For key files
-const MAX_PAYLOAD_KB = 150;     // ~40K tokens — well within 200K context
+// Files we want FULL content for (critical for system design analysis)
+const ARCHITECTURE_FILE_PATTERNS: { pattern: RegExp; role: string; maxLines: number }[] = [
+  // Database schema
+  { pattern: /schema\.prisma$/i, role: 'database-schema', maxLines: 500 },
+  { pattern: /models?\.(py|rb)$/i, role: 'database-models', maxLines: 300 },
+  { pattern: /schema\.(sql|graphql|gql)$/i, role: 'schema', maxLines: 300 },
 
-// Categories that get FULL content (architecturally critical)
-const FULL_CONTENT_CATEGORIES = new Set([
-  'entry-point', 'schema', 'infrastructure', 'config', 'infra-client',
-]);
+  // Infrastructure
+  { pattern: /^dockerfile$/i, role: 'docker', maxLines: 100 },
+  { pattern: /docker-compose\.ya?ml$/i, role: 'docker-compose', maxLines: 150 },
+  { pattern: /nginx.*\.conf$/i, role: 'nginx-config', maxLines: 100 },
+  { pattern: /\.github\/workflows\/.*\.ya?ml$/i, role: 'ci-cd', maxLines: 150 },
+  { pattern: /\.gitlab-ci\.ya?ml$/i, role: 'ci-cd', maxLines: 150 },
+  { pattern: /\.(tf|hcl)$/i, role: 'infrastructure-as-code', maxLines: 200 },
+  { pattern: /serverless\.ya?ml$/i, role: 'serverless-config', maxLines: 150 },
+  { pattern: /k8s\/.*\.ya?ml$/i, role: 'kubernetes', maxLines: 150 },
+  { pattern: /kubernetes\/.*\.ya?ml$/i, role: 'kubernetes', maxLines: 150 },
 
-// Categories that get SIGNATURES only (imports + class/method headers)
-const SIGNATURE_CATEGORIES = new Set([
-  'service', 'controller', 'middleware', 'guard', 'module',
-]);
+  // Entry points / module registration
+  { pattern: /^(main|app|server|index)\.(ts|js)$/i, role: 'entry-point', maxLines: 80 },
+  { pattern: /app\.module\.(ts|js)$/i, role: 'module-registration', maxLines: 80 },
+  { pattern: /settings\.py$/i, role: 'app-config', maxLines: 100 },
 
-// Categories that only appear in the file index (no content)
-const INDEX_ONLY_CATEGORIES = new Set([
-  'dto', 'util', 'model', 'migration',
-]);
+  // Environment config (example only, not actual .env)
+  { pattern: /\.env\.example$/i, role: 'env-template', maxLines: 50 },
+];
 
 // ─── Dependency Detection ───────────────────────────────────────────
 
@@ -154,39 +162,20 @@ const INFRA_PATTERNS: Record<string, string> = {
 
 // ─── File Category Detection ────────────────────────────────────────
 
-type FileCategory =
-  | 'entry-point' | 'service' | 'controller' | 'model'
-  | 'middleware' | 'infra-client' | 'config' | 'schema'
-  | 'migration' | 'infrastructure' | 'module' | 'guard'
-  | 'dto' | 'util';
-
-function categorizeFile(filePath: string): FileCategory | null {
+function categorizeFile(filePath: string): string | null {
   const lower = filePath.toLowerCase();
   const base = path.basename(lower);
 
-  // Entry points
   if (/^(main|app|index|server)\.(ts|js|py|go|java|rb)$/.test(base)) return 'entry-point';
-
-  // Infrastructure files
-  if (/dockerfile|docker-compose|\.ya?ml$/.test(base) && lower.includes('.github')) return 'infrastructure';
-  if (/dockerfile/i.test(base)) return 'infrastructure';
-  if (/docker-compose/i.test(base)) return 'infrastructure';
-  if (/\.(tf|hcl)$/.test(base)) return 'infrastructure';
-  if (/jenkinsfile|\.gitlab-ci|bitbucket-pipelines/i.test(base)) return 'infrastructure';
+  if (/dockerfile/i.test(base) || /docker-compose/i.test(base)) return 'infrastructure';
+  if (/\.(tf|hcl)$/.test(base) || /jenkinsfile|\.gitlab-ci|bitbucket-pipelines/i.test(base)) return 'infrastructure';
   if (lower.includes('k8s/') || lower.includes('kubernetes/')) return 'infrastructure';
-
-  // Config files
   if (/nginx.*\.conf$/.test(base)) return 'config';
-  if (/\.env\.example$/.test(base)) return 'config';
   if (/tsconfig|jest\.config|webpack\.config|vite\.config|babel\.config/.test(base)) return 'config';
   if (base === 'package.json') return 'config';
   if (/requirements\.txt|go\.mod|pom\.xml|cargo\.toml|gemfile|pyproject\.toml/i.test(base)) return 'config';
-
-  // Schema / migration
   if (base === 'schema.prisma' || lower.includes('prisma/schema')) return 'schema';
   if (lower.includes('migration') || lower.includes('migrations/')) return 'migration';
-
-  // Source code categories by path pattern
   if (/\/(services?|usecases?|domain)\//i.test(lower)) return 'service';
   if (/\/(controllers?|routes?|handlers?|resolvers?|api)\//i.test(lower)) return 'controller';
   if (/\/(models?|entities?|schemas?|repositories?)\//i.test(lower)) return 'model';
@@ -195,8 +184,9 @@ function categorizeFile(filePath: string): FileCategory | null {
   if (/\/(modules?)\//i.test(lower) && base.includes('module')) return 'module';
   if (/\/(dtos?|dto)\//i.test(lower)) return 'dto';
   if (/\/(utils?|helpers?|lib)\//i.test(lower)) return 'util';
+  if (/\.(spec|test|e2e)\.(ts|js|py|go|java)$/i.test(base)) return 'test';
+  if (lower.includes('.github/workflows/')) return 'ci-cd';
 
-  // Infrastructure client detection by content keywords in filename
   const infraKeywords = ['redis', 'bull', 'rabbitmq', 'kafka', 'sqs', 'elasticsearch', 'grpc', 'queue', 'cache', 'socket'];
   if (infraKeywords.some(k => lower.includes(k))) return 'infra-client';
 
@@ -205,7 +195,7 @@ function categorizeFile(filePath: string): FileCategory | null {
 
 // ─── Folder Tree Builder ────────────────────────────────────────────
 
-function buildFolderTree(dir: string, maxDepth = 6, prefix = '', depth = 0): string {
+function buildFolderTree(dir: string, maxDepth = 4, prefix = '', depth = 0): string {
   if (depth >= maxDepth) return '';
 
   let result = '';
@@ -259,33 +249,39 @@ function detectLanguages(files: string[]): string[] {
   return [...langs];
 }
 
-// ─── Dependency File Parser ─────────────────────────────────────────
+// ─── Dependency File Parser (with versions) ─────────────────────────
 
-function detectFromDeps(dir: string): {
-  frameworks: string[]; databases: string[]; queues: string[]; caching: string[];
-  search: string[]; monitoring: string[]; auth: string[]; infra: string[];
-} {
-  const result = {
-    frameworks: [] as string[], databases: [] as string[], queues: [] as string[],
-    caching: [] as string[], search: [] as string[], monitoring: [] as string[],
-    auth: [] as string[], infra: [] as string[],
-  };
+function parseDependencies(dir: string): Record<string, Record<string, string>> {
+  const result: Record<string, Record<string, string>> = {};
 
-  // Try package.json
-  const pkgPath = path.join(dir, 'package.json');
-  if (fs.existsSync(pkgPath)) {
+  // Find all package.json files (root + subdirs)
+  const pkgPaths = [
+    { label: path.basename(dir), file: path.join(dir, 'package.json') },
+    ...['backend', 'server', 'api', 'frontend', 'client', 'web', 'packages'].flatMap(sub => {
+      const subDir = path.join(dir, sub);
+      if (!fs.existsSync(subDir)) return [];
+      // Check direct subdir
+      const direct = path.join(subDir, 'package.json');
+      if (fs.existsSync(direct)) return [{ label: sub, file: direct }];
+      // Check one level deeper for monorepo packages/*/
+      try {
+        return fs.readdirSync(subDir, { withFileTypes: true })
+          .filter(e => e.isDirectory())
+          .map(e => ({ label: `${sub}/${e.name}`, file: path.join(subDir, e.name, 'package.json') }))
+          .filter(({ file }) => fs.existsSync(file));
+      } catch { return []; }
+    }),
+  ];
+
+  for (const { label, file } of pkgPaths) {
     try {
-      const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf-8'));
-      const allDeps = { ...pkg.dependencies, ...pkg.devDependencies };
-      for (const dep of Object.keys(allDeps)) {
-        if (FRAMEWORK_PATTERNS[dep]) result.frameworks.push(FRAMEWORK_PATTERNS[dep]);
-        if (DB_PATTERNS[dep]) result.databases.push(DB_PATTERNS[dep]);
-        if (QUEUE_PATTERNS[dep]) result.queues.push(QUEUE_PATTERNS[dep]);
-        if (CACHE_PATTERNS[dep]) result.caching.push(CACHE_PATTERNS[dep]);
-        if (SEARCH_PATTERNS[dep]) result.search.push(SEARCH_PATTERNS[dep]);
-        if (MONITORING_PATTERNS[dep]) result.monitoring.push(MONITORING_PATTERNS[dep]);
-        if (AUTH_PATTERNS[dep]) result.auth.push(AUTH_PATTERNS[dep]);
-        if (INFRA_PATTERNS[dep]) result.infra.push(INFRA_PATTERNS[dep]);
+      const pkg = JSON.parse(fs.readFileSync(file, 'utf-8'));
+      const deps: Record<string, string> = {};
+      for (const [name, version] of Object.entries({ ...pkg.dependencies, ...pkg.devDependencies } as Record<string, string>)) {
+        deps[name] = version;
+      }
+      if (Object.keys(deps).length > 0) {
+        result[label] = deps;
       }
     } catch { /* skip */ }
   }
@@ -294,28 +290,176 @@ function detectFromDeps(dir: string): {
   const reqPath = path.join(dir, 'requirements.txt');
   if (fs.existsSync(reqPath)) {
     try {
-      const reqs = fs.readFileSync(reqPath, 'utf-8').toLowerCase();
-      if (reqs.includes('django')) result.frameworks.push('Django');
-      if (reqs.includes('flask')) result.frameworks.push('Flask');
-      if (reqs.includes('fastapi')) result.frameworks.push('FastAPI');
-      if (reqs.includes('redis')) result.caching.push('Redis');
-      if (reqs.includes('celery')) result.queues.push('Celery');
-      if (reqs.includes('sqlalchemy')) result.databases.push('SQLAlchemy');
-      if (reqs.includes('elasticsearch')) result.search.push('Elasticsearch');
-      if (reqs.includes('sentry')) result.monitoring.push('Sentry');
+      const lines = fs.readFileSync(reqPath, 'utf-8').split('\n').filter(l => l.trim() && !l.startsWith('#'));
+      const deps: Record<string, string> = {};
+      for (const line of lines) {
+        const [name, version] = line.split(/[>=<~!]+/);
+        deps[name.trim()] = version?.trim() || '*';
+      }
+      result['python'] = deps;
     } catch { /* skip */ }
   }
 
   return result;
 }
 
+function detectFromDeps(allDeps: Record<string, Record<string, string>>) {
+  const result = {
+    frameworks: [] as string[], databases: [] as string[], queues: [] as string[],
+    caching: [] as string[], search: [] as string[], monitoring: [] as string[],
+    auth: [] as string[], infra: [] as string[],
+  };
+
+  for (const deps of Object.values(allDeps)) {
+    for (const dep of Object.keys(deps)) {
+      if (FRAMEWORK_PATTERNS[dep]) result.frameworks.push(FRAMEWORK_PATTERNS[dep]);
+      if (DB_PATTERNS[dep]) result.databases.push(DB_PATTERNS[dep]);
+      if (QUEUE_PATTERNS[dep]) result.queues.push(QUEUE_PATTERNS[dep]);
+      if (CACHE_PATTERNS[dep]) result.caching.push(CACHE_PATTERNS[dep]);
+      if (SEARCH_PATTERNS[dep]) result.search.push(SEARCH_PATTERNS[dep]);
+      if (MONITORING_PATTERNS[dep]) result.monitoring.push(MONITORING_PATTERNS[dep]);
+      if (AUTH_PATTERNS[dep]) result.auth.push(AUTH_PATTERNS[dep]);
+      if (INFRA_PATTERNS[dep]) result.infra.push(INFRA_PATTERNS[dep]);
+    }
+  }
+
+  return result;
+}
+
+// ─── API Route Extraction ───────────────────────────────────────────
+
+function extractApiRoutes(absDir: string, files: string[]): ProjectReport['apiRoutes'] {
+  const controllers: ProjectReport['apiRoutes'] = [];
+
+  const controllerFiles = files.filter(f => {
+    const lower = f.toLowerCase();
+    return lower.includes('controller') && (lower.endsWith('.ts') || lower.endsWith('.js'));
+  });
+
+  for (const file of controllerFiles) {
+    try {
+      const content = fs.readFileSync(path.join(absDir, file), 'utf-8');
+      const lines = content.split('\n');
+
+      // Extract @Controller prefix
+      let prefix = '';
+      const controllerMatch = content.match(/@Controller\(\s*['"`]([^'"`]*)['"`]\s*\)/);
+      if (controllerMatch) prefix = controllerMatch[1];
+
+      const routes: { method: string; path: string; guards: string[] }[] = [];
+      let currentGuards: string[] = [];
+
+      for (const line of lines) {
+        const trimmed = line.trim();
+
+        // Collect @UseGuards
+        const guardMatch = trimmed.match(/@UseGuards\(([^)]+)\)/);
+        if (guardMatch) {
+          currentGuards = guardMatch[1].split(',').map(g => g.trim());
+        }
+
+        // Extract route decorators
+        const routeMatch = trimmed.match(/@(Get|Post|Put|Patch|Delete|Head|Options|All)\(\s*['"`]?([^'"`)]*)['"`]?\s*\)/i);
+        if (routeMatch) {
+          routes.push({
+            method: routeMatch[1].toUpperCase(),
+            path: routeMatch[2] || '/',
+            guards: [...currentGuards],
+          });
+          // Reset per-method guards (class-level guards persist)
+          if (!trimmed.startsWith('@UseGuards')) currentGuards = [];
+        }
+      }
+
+      if (routes.length > 0) {
+        controllers.push({
+          controller: path.basename(file, path.extname(file)),
+          prefix,
+          routes,
+        });
+      }
+    } catch { /* skip */ }
+  }
+
+  // Also try Express-style routes
+  if (controllers.length === 0) {
+    const routeFiles = files.filter(f => {
+      const lower = f.toLowerCase();
+      return (lower.includes('route') || lower.includes('router')) && (lower.endsWith('.ts') || lower.endsWith('.js'));
+    });
+
+    for (const file of routeFiles) {
+      try {
+        const content = fs.readFileSync(path.join(absDir, file), 'utf-8');
+        const routes: { method: string; path: string; guards: string[] }[] = [];
+        const routeMatches = content.matchAll(/\.(get|post|put|patch|delete)\(\s*['"`]([^'"`]+)['"`]/gi);
+        for (const m of routeMatches) {
+          routes.push({ method: m[1].toUpperCase(), path: m[2], guards: [] });
+        }
+        if (routes.length > 0) {
+          controllers.push({ controller: path.basename(file), prefix: '', routes });
+        }
+      } catch { /* skip */ }
+    }
+  }
+
+  return controllers;
+}
+
+// ─── Service Dependency Graph ───────────────────────────────────────
+
+function extractDependencyGraph(absDir: string, files: string[]): ProjectReport['dependencyGraph'] {
+  const graph: ProjectReport['dependencyGraph'] = [];
+
+  const serviceFiles = files.filter(f => {
+    const lower = f.toLowerCase();
+    return (lower.includes('service') || lower.includes('controller') || lower.includes('module'))
+      && (lower.endsWith('.ts') || lower.endsWith('.js'))
+      && !lower.includes('.spec.') && !lower.includes('.test.');
+  });
+
+  for (const file of serviceFiles) {
+    try {
+      const content = fs.readFileSync(path.join(absDir, file), 'utf-8');
+
+      // Match constructor DI pattern: constructor(private someService: SomeService, ...)
+      const constructorMatch = content.match(/constructor\s*\(([\s\S]*?)\)/);
+      if (!constructorMatch) continue;
+
+      const params = constructorMatch[1];
+      const injects: string[] = [];
+
+      // Match each injected dependency
+      const paramMatches = params.matchAll(/(?:private|protected|public|readonly)\s+\w+\s*:\s*(\w+)/g);
+      for (const m of paramMatches) {
+        injects.push(m[1]);
+      }
+
+      // Also check @Inject() patterns
+      const injectMatches = params.matchAll(/@Inject\(\s*['"`]?(\w+)['"`]?\s*\)/g);
+      for (const m of injectMatches) {
+        injects.push(m[1]);
+      }
+
+      if (injects.length > 0) {
+        // Extract class name
+        const classMatch = content.match(/class\s+(\w+)/);
+        const serviceName = classMatch ? classMatch[1] : path.basename(file, path.extname(file));
+
+        graph.push({ service: serviceName, file, injects });
+      }
+    } catch { /* skip */ }
+  }
+
+  return graph;
+}
+
 // ─── Signal Detection ───────────────────────────────────────────────
 
-function detectSignals(dir: string, files: string[]): ProjectReport['signals'] {
+function detectSignals(files: string[]): ProjectReport['signals'] {
   const fileSet = files.map(f => f.toLowerCase());
   const hasFile = (pattern: RegExp) => fileSet.some(f => pattern.test(f));
 
-  // Folder pattern detection
   let folderPattern = 'flat';
   const hasControllers = fileSet.some(f => f.includes('/controllers/') || f.includes('/controller/'));
   const hasServices = fileSet.some(f => f.includes('/services/') || f.includes('/service/'));
@@ -328,7 +472,6 @@ function detectSignals(dir: string, files: string[]): ProjectReport['signals'] {
   else if (hasControllers && hasServices) folderPattern = 'layered';
   else if (hasDomain) folderPattern = 'domain-driven';
 
-  // API style
   let apiStyle = 'REST';
   if (fileSet.some(f => f.includes('resolver') || f.includes('graphql'))) apiStyle = 'GraphQL';
   if (fileSet.some(f => f.includes('.proto') || f.includes('grpc'))) apiStyle = apiStyle === 'GraphQL' ? 'mixed' : 'gRPC';
@@ -351,91 +494,39 @@ function detectSignals(dir: string, files: string[]): ProjectReport['signals'] {
   };
 }
 
-// ─── Signature Extractor ─────────────────────────────────────────────
+// ─── Architecture File Reader ───────────────────────────────────────
 
-/**
- * Extract architectural signatures from a source file:
- * imports, class declarations, method/function signatures, decorators.
- * This captures the "shape" of a file without the implementation details.
- */
-function extractSignature(content: string, filePath: string): string {
-  const lines = content.split('\n');
-  const sig: string[] = [];
-  const ext = path.extname(filePath).toLowerCase();
+function readArchitectureFiles(absDir: string, files: string[]): ProjectReport['architectureFiles'] {
+  const archFiles: ProjectReport['architectureFiles'] = [];
+  const seen = new Set<string>();
 
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const trimmed = line.trim();
+  for (const file of files) {
+    const base = path.basename(file);
 
-    // Always include imports
-    if (/^import\s/.test(trimmed) || /^from\s/.test(trimmed) || /^const\s.*=\s*require/.test(trimmed)) {
-      sig.push(line);
-      continue;
-    }
+    for (const { pattern, role, maxLines } of ARCHITECTURE_FILE_PATTERNS) {
+      // Match against basename or full path
+      if (pattern.test(base) || pattern.test(file)) {
+        if (seen.has(file)) continue;
+        seen.add(file);
 
-    // Decorators (NestJS @Controller, @Injectable, @Module, etc.)
-    if (/^@\w+/.test(trimmed)) {
-      sig.push(line);
-      continue;
-    }
-
-    // Class declarations
-    if (/^(export\s+)?(abstract\s+)?class\s/.test(trimmed)) {
-      sig.push(line);
-      continue;
-    }
-
-    // Method signatures in classes (TypeScript/JS)
-    if (/^\s+(async\s+)?(private|protected|public|static)?\s*(async\s+)?\w+\s*\(/.test(line) &&
-        !trimmed.startsWith('//') && !trimmed.startsWith('*')) {
-      // Grab just the signature line (up to the opening brace)
-      const methodSig = line.replace(/\{.*$/, '{...}');
-      sig.push(methodSig);
-      continue;
-    }
-
-    // Top-level function/const exports
-    if (/^export\s+(async\s+)?function\s/.test(trimmed) || /^export\s+const\s/.test(trimmed)) {
-      const fnSig = line.replace(/\{.*$/, '{...}').replace(/=>.*$/, '=> ...');
-      sig.push(fnSig);
-      continue;
-    }
-
-    // Interface / type declarations
-    if (/^(export\s+)?(interface|type)\s/.test(trimmed)) {
-      sig.push(line);
-      // Include the next few lines for interface fields
-      let j = i + 1;
-      let braceCount = trimmed.includes('{') ? 1 : 0;
-      while (j < lines.length && j < i + 15 && braceCount > 0) {
-        sig.push(lines[j]);
-        if (lines[j].includes('{')) braceCount++;
-        if (lines[j].includes('}')) braceCount--;
-        j++;
+        try {
+          const fullPath = path.join(absDir, file);
+          const raw = fs.readFileSync(fullPath, 'utf-8');
+          const lines = raw.split('\n');
+          const truncated = lines.slice(0, maxLines).join('\n');
+          archFiles.push({ path: file, role, content: truncated });
+        } catch { /* skip */ }
+        break;
       }
-      i = j - 1;
-      continue;
-    }
-
-    // Python: class/def declarations
-    if (ext === '.py' && (/^class\s/.test(trimmed) || /^(async\s+)?def\s/.test(trimmed) || /^\s+(async\s+)?def\s/.test(line))) {
-      sig.push(line);
-      continue;
-    }
-
-    // Go: func declarations
-    if (ext === '.go' && /^func\s/.test(trimmed)) {
-      sig.push(line.replace(/\{.*$/, '{...}'));
-      continue;
     }
   }
 
-  return sig.join('\n');
+  return archFiles;
 }
 
 // ─── Main Scanner ───────────────────────────────────────────────────
 
-export async function scanProject(dir: string, treeDepth = 6): Promise<ProjectReport> {
+export async function scanProject(dir: string, treeDepth = 4): Promise<ProjectReport> {
   const absDir = path.resolve(dir);
   const projectName = path.basename(absDir);
 
@@ -447,7 +538,6 @@ export async function scanProject(dir: string, treeDepth = 6): Promise<ProjectRe
     dot: false,
   });
 
-  // Count directories
   const allDirs = await fg('**/', {
     cwd: absDir,
     ignore: [...IGNORE_DIRS].map(d => `**/${d}/**`),
@@ -455,109 +545,44 @@ export async function scanProject(dir: string, treeDepth = 6): Promise<ProjectRe
     dot: false,
   });
 
-  // 2. Build folder tree
+  // 2. Folder tree (reduced depth for compactness)
   const folderTree = `${projectName}/\n${buildFolderTree(absDir, treeDepth)}`;
 
-  // 3. Detect languages
+  // 3. Languages
   const languages = detectLanguages(allFiles);
 
-  // 4. Detect dependencies
-  const deps = detectFromDeps(absDir);
-  // Also check subdirs for monorepo
-  for (const sub of ['backend', 'server', 'api', 'frontend', 'client', 'web']) {
-    const subDir = path.join(absDir, sub);
-    if (fs.existsSync(subDir)) {
-      const subDeps = detectFromDeps(subDir);
-      deps.frameworks.push(...subDeps.frameworks);
-      deps.databases.push(...subDeps.databases);
-      deps.queues.push(...subDeps.queues);
-      deps.caching.push(...subDeps.caching);
-      deps.search.push(...subDeps.search);
-      deps.monitoring.push(...subDeps.monitoring);
-      deps.auth.push(...subDeps.auth);
-      deps.infra.push(...subDeps.infra);
-    }
-  }
+  // 4. Dependencies with versions
+  const dependencies = parseDependencies(absDir);
+  const deps = detectFromDeps(dependencies);
 
-  // 5. Detect signals
-  const signals = detectSignals(absDir, allFiles);
+  // 5. Signals
+  const signals = detectSignals(allFiles);
 
-  // 6. Categorize and read source files
-  const categorized: { path: string; category: string; priority: number }[] = [];
+  // 6. Architecture files (full content for critical files only)
+  const architectureFiles = readArchitectureFiles(absDir, allFiles);
 
+  // 7. API routes (extracted from controllers/routes — no implementation code)
+  const apiRoutes = extractApiRoutes(absDir, allFiles);
+
+  // 8. Service dependency graph (just constructor injections)
+  const dependencyGraph = extractDependencyGraph(absDir, allFiles);
+
+  // 9. File counts per category
+  const fileCounts: Record<string, number> = {};
   for (const file of allFiles) {
     const ext = path.extname(file).toLowerCase();
-
-    // Skip binary/media/test files
     if (IGNORE_EXTENSIONS.has(ext)) continue;
-    if (/\.(spec|test|e2e)\.(ts|js|py|go|java)$/i.test(file)) continue;
-    if (/\.(d\.ts|js\.map)$/.test(file)) continue;
 
-    const category = categorizeFile(file);
-    if (!category) continue;
-
-    // Assign priority (lower = more important)
-    const priorityMap: Record<string, number> = {
-      'entry-point': 1, 'schema': 2, 'module': 3, 'config': 4,
-      'infrastructure': 5, 'service': 6, 'controller': 7, 'infra-client': 8,
-      'middleware': 9, 'guard': 10, 'model': 11, 'dto': 12, 'migration': 13, 'util': 14,
-    };
-
-    categorized.push({ path: file, category, priority: priorityMap[category] ?? 15 });
+    const category = categorizeFile(file) || 'other';
+    fileCounts[category] = (fileCounts[category] || 0) + 1;
   }
 
-  // Sort by priority
-  categorized.sort((a, b) => a.priority - b.priority);
-
-  // 7. Split files into three tiers
-  const keyFiles: ProjectReport['keyFiles'] = [];
-  const signatures: ProjectReport['signatures'] = [];
-  const fileIndex: ProjectReport['fileIndex'] = [];
-  let totalPayloadBytes = 0;
-  let keyCount = 0;
-  let sigCount = 0;
-
-  for (const file of categorized) {
-    if (totalPayloadBytes > MAX_PAYLOAD_KB * 1024) {
-      // Over budget — everything else goes to index only
-      fileIndex.push({ path: file.path, category: file.category });
-      continue;
-    }
-
-    try {
-      const fullPath = path.join(absDir, file.path);
-      const raw = fs.readFileSync(fullPath, 'utf-8');
-      const lines = raw.split('\n');
-
-      if (FULL_CONTENT_CATEGORIES.has(file.category) && keyCount < MAX_KEY_FILES) {
-        // Tier 1: Full content (truncated to MAX_LINES_PER_FILE)
-        const truncated = lines.slice(0, MAX_LINES_PER_FILE).join('\n');
-        const content = truncated.length > 10000
-          ? truncated.slice(0, 10000) + '\n// ... truncated'
-          : truncated;
-        totalPayloadBytes += Buffer.byteLength(content, 'utf-8');
-        keyFiles.push({ path: file.path, category: file.category, content, lineCount: lines.length });
-        keyCount++;
-      } else if (SIGNATURE_CATEGORIES.has(file.category) && sigCount < MAX_SIGNATURE_FILES) {
-        // Tier 2: Signatures only
-        const sig = extractSignature(raw, file.path);
-        if (sig.trim()) {
-          totalPayloadBytes += Buffer.byteLength(sig, 'utf-8');
-          signatures.push({ path: file.path, category: file.category, signature: sig, lineCount: lines.length });
-          sigCount++;
-        } else {
-          fileIndex.push({ path: file.path, category: file.category });
-        }
-      } else {
-        // Tier 3: Index only
-        fileIndex.push({ path: file.path, category: file.category });
-      }
-    } catch {
-      fileIndex.push({ path: file.path, category: file.category });
-    }
+  // Calculate payload size
+  let payloadBytes = 0;
+  for (const f of architectureFiles) {
+    payloadBytes += Buffer.byteLength(f.content, 'utf-8');
   }
 
-  // 8. Build report
   return {
     name: projectName,
     scannedAt: new Date().toISOString(),
@@ -573,17 +598,17 @@ export async function scanProject(dir: string, treeDepth = 6): Promise<ProjectRe
       monitoring: [...new Set(deps.monitoring)],
       auth: [...new Set(deps.auth)],
     },
-    keyFiles,
-    signatures,
-    fileIndex,
+    dependencies,
+    architectureFiles,
+    apiRoutes,
+    dependencyGraph,
+    fileCounts,
     signals,
     stats: {
       totalFiles: allFiles.length,
       totalDirectories: allDirs.length,
-      keyFilesIncluded: keyFiles.length,
-      signatureFilesIncluded: signatures.length,
-      indexedFiles: fileIndex.length,
-      payloadSizeKB: Math.round(totalPayloadBytes / 1024),
+      architectureFilesIncluded: architectureFiles.length,
+      payloadSizeKB: Math.round(payloadBytes / 1024),
     },
   };
 }

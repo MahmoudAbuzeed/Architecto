@@ -45,7 +45,7 @@ export function LandingPage() {
               from an AI that thinks like a Chief Technology Architect who has
               built Google-scale, Netflix-grade, and Stripe-level systems.
               Production-ready designs with diagrams, failure analysis, cost
-              projections, and scaling roadmaps. ¡Arquitectura con estilo!
+              projections, and scaling roadmaps.
             </p>
             <div className="flex items-center justify-center gap-4 flex-wrap">
               <Button size="lg" asChild>
