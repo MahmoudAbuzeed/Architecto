@@ -36,15 +36,17 @@ export class ChatService {
   ) {}
 
   async createSession(userId: string, dto: CreateSessionDto) {
-    // Guard: check the initial message for prompt injection
-    const guardResult = checkPromptInjection(dto.initialMessage);
-    if (guardResult.blocked) {
-      this.logger.warn(
-        `Prompt injection blocked in session creation: ${guardResult.reason}`,
-      );
-      throw new BadRequestException(
-        'Your message could not be processed. Please describe the system you want to design.',
-      );
+    // Guard: check the initial message for prompt injection (if provided)
+    if (dto.initialMessage) {
+      const guardResult = checkPromptInjection(dto.initialMessage);
+      if (guardResult.blocked) {
+        this.logger.warn(
+          `Prompt injection blocked in session creation: ${guardResult.reason}`,
+        );
+        throw new BadRequestException(
+          'Your message could not be processed. Please describe the system you want to design.',
+        );
+      }
     }
 
     const session = await this.prisma.designSession.create({
@@ -61,14 +63,16 @@ export class ChatService {
       },
     });
 
-    // Save the initial user message
-    await this.prisma.message.create({
-      data: {
-        role: 'USER',
-        content: dto.initialMessage,
-        sessionId: session.id,
-      },
-    });
+    // Save the initial user message (if provided)
+    if (dto.initialMessage) {
+      await this.prisma.message.create({
+        data: {
+          role: 'USER',
+          content: dto.initialMessage,
+          sessionId: session.id,
+        },
+      });
+    }
 
     return session;
   }
@@ -256,6 +260,11 @@ export class ChatService {
       );
     }
 
+    // Auto-rename "New Chat" sessions based on the user's first message
+    if (session.title === 'New Chat') {
+      await this.autoRenameSession(sessionId);
+    }
+
     // Mode-specific post-processing
     if (session.mode === SessionMode.LEARN) {
       // Detect assessment completion JSON
@@ -345,6 +354,39 @@ export class ChatService {
     } catch (error) {
       this.logger.warn(`Failed to load analyze context for session ${sessionId}`, error);
       return null;
+    }
+  }
+
+  /**
+   * Auto-rename a session from "New Chat" to a meaningful title
+   * based on the user's first message.
+   */
+  private async autoRenameSession(sessionId: string) {
+    try {
+      const firstUserMsg = await this.prisma.message.findFirst({
+        where: { sessionId, role: 'USER' },
+        orderBy: { createdAt: 'asc' },
+        select: { content: true },
+      });
+      if (!firstUserMsg) return;
+
+      // Generate a short title from the first message (max 60 chars)
+      const content = firstUserMsg.content.trim();
+      let title = content.length <= 60
+        ? content
+        : content.substring(0, 57) + '...';
+
+      // Clean up: remove newlines, trim
+      title = title.replace(/\n/g, ' ').trim();
+      if (!title) return;
+
+      await this.prisma.designSession.update({
+        where: { id: sessionId },
+        data: { title },
+      });
+      this.logger.log(`Auto-renamed session ${sessionId} to "${title}"`);
+    } catch (error) {
+      this.logger.warn(`Failed to auto-rename session ${sessionId}`, error);
     }
   }
 

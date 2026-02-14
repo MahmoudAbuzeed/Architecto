@@ -1,4 +1,4 @@
-import { useEffect, useRef, useMemo, useState } from 'react';
+import { useEffect, useRef, useMemo, useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useChatStore } from '@/store/chat.store';
 import { learnService } from '@/services/learn.service';
@@ -17,6 +17,40 @@ import {
   ScanSearch,
 } from 'lucide-react';
 
+// ─── Resizable Split Hook ────────────────────────────────────────────
+function useResizablePanel(defaultPercent = 50, min = 25, max = 75) {
+  const [splitPercent, setSplitPercent] = useState(defaultPercent);
+  const isDragging = useRef(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const onMouseDown = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    isDragging.current = true;
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+
+    const onMouseMove = (ev: MouseEvent) => {
+      if (!isDragging.current || !containerRef.current) return;
+      const rect = containerRef.current.getBoundingClientRect();
+      const pct = ((ev.clientX - rect.left) / rect.width) * 100;
+      setSplitPercent(Math.min(max, Math.max(min, pct)));
+    };
+
+    const onMouseUp = () => {
+      isDragging.current = false;
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+    };
+
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+  }, [min, max]);
+
+  return { splitPercent, onMouseDown, containerRef };
+}
+
 export function SessionPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -33,6 +67,7 @@ export function SessionPage() {
 
   const [topicInfo, setTopicInfo] = useState<LearningTopic | null>(null);
   const hasTriggeredInitial = useRef(false);
+  const { splitPercent, onMouseDown, containerRef } = useResizablePanel(50, 25, 75);
 
   const isLearnMode = currentSession?.mode === 'LEARN';
   const isAnalyzeMode = currentSession?.mode === 'ANALYZE';
@@ -69,8 +104,11 @@ export function SessionPage() {
     if (!currentSession || isStreaming || hasTriggeredInitial.current) return;
 
     // Design mode: stream if there's exactly 1 user message and no assistant reply yet
+    // (For new "New Chat" sessions with 0 messages, we DON'T auto-stream — user types first)
     const shouldStreamDesign =
-      visibleMessages.length === 1 && visibleMessages[0].role === 'USER';
+      currentSession.mode !== 'LEARN' &&
+      visibleMessages.length === 1 &&
+      visibleMessages[0].role === 'USER';
 
     // Learn mode: stream if the AI hasn't spoken yet (no visible messages)
     const shouldStreamLearn =
@@ -151,7 +189,7 @@ export function SessionPage() {
       </div>
 
       {/* Content Area */}
-      <div className="flex-1 flex min-h-0">
+      <div className="flex-1 flex min-h-0" ref={containerRef}>
         {isAnalyzeMode ? (
           /* Analyze Mode: Full-width chat for follow-up questions */
           <div className="w-full flex flex-col min-h-0">
@@ -207,20 +245,31 @@ export function SessionPage() {
           </>
         ) : (
           <>
-            {/* Design Mode: Split view */}
+            {/* Design Mode: Resizable split view */}
             <div
-              className={
-                currentDesign
-                  ? 'w-1/2 border-r flex flex-col min-h-0'
-                  : 'w-full flex flex-col min-h-0'
-              }
+              className="flex flex-col min-h-0 overflow-hidden"
+              style={{ width: currentDesign ? `${splitPercent}%` : '100%' }}
             >
               <ChatPanel />
             </div>
 
+            {/* Drag handle */}
+            {currentDesign && (
+              <div
+                onMouseDown={onMouseDown}
+                className="w-1 shrink-0 bg-border hover:bg-primary/40 active:bg-primary/60 cursor-col-resize transition-colors relative group"
+              >
+                <div className="absolute inset-y-0 -left-1 -right-1" />
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1 h-8 rounded-full bg-muted-foreground/30 group-hover:bg-primary/60 transition-colors" />
+              </div>
+            )}
+
             {/* Design Panel - Right (shown when design is generated) */}
             {currentDesign && (
-              <div className="w-1/2 flex flex-col min-h-0">
+              <div
+                className="flex flex-col min-h-0 overflow-hidden"
+                style={{ width: `${100 - splitPercent}%` }}
+              >
                 <DesignPanel design={currentDesign} />
               </div>
             )}

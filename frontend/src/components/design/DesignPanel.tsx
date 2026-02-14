@@ -78,7 +78,7 @@ export function DesignPanel({ design }: DesignPanelProps) {
         </div>
       </div>
       <Tabs defaultValue="diagrams" className="flex-1 flex flex-col min-h-0">
-        <TabsList className="mx-4 mt-2 justify-start flex-wrap h-auto gap-1 shrink-0">
+        <TabsList className="mx-4 mt-2 mb-1 justify-start flex-wrap h-auto gap-1 shrink-0">
           <TabsTrigger value="diagrams" className="gap-1.5 text-xs">
             <GitBranch className="h-3.5 w-3.5" />
             Diagrams
@@ -117,7 +117,7 @@ export function DesignPanel({ design }: DesignPanelProps) {
           </TabsTrigger>
         </TabsList>
 
-        <div className="flex-1 min-h-0 overflow-y-auto p-4">
+        <div className="flex-1 min-h-0 overflow-y-auto p-4 pb-8">
           <TabsContent value="diagrams" className="mt-0 space-y-4">
             {design.diagrams?.architecture && (
               <MermaidDiagram

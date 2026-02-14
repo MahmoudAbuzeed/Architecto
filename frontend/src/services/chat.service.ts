@@ -9,14 +9,13 @@ export interface StreamDoneData {
 export const chatService = {
   async createSession(
     title: string,
-    initialMessage: string,
+    initialMessage?: string,
     description?: string,
   ): Promise<{ sessionId: string }> {
-    const { data } = await api.post('/chat/sessions', {
-      title,
-      initialMessage,
-      description,
-    });
+    const body: Record<string, string> = { title };
+    if (initialMessage) body.initialMessage = initialMessage;
+    if (description) body.description = description;
+    const { data } = await api.post('/chat/sessions', body);
     return data;
   },
 

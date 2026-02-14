@@ -40,7 +40,7 @@ export function FlowDiagram({ components, title }: FlowDiagramProps) {
 
       return {
         id: comp.name,
-        position: { x: col * 280 + 50, y: row * 180 + 50 },
+        position: { x: col * 320 + 60, y: row * 220 + 60 },
         data: {
           label: (
             <div className="text-center p-1">
@@ -74,8 +74,10 @@ export function FlowDiagram({ components, title }: FlowDiagramProps) {
             id: `${comp.name}-${target}`,
             source: comp.name,
             target: target,
+            type: 'smoothstep',
             animated: true,
-            style: { stroke: '#94a3b8' },
+            zIndex: 0,
+            style: { stroke: '#94a3b8', strokeWidth: 1.5 },
           });
         }
       });

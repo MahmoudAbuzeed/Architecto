@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Copy, Download, AlertCircle, RefreshCw, Code2 } from 'lucide-react';
 
-// Initialize mermaid v10 with permissive settings
+// Initialize mermaid v10 with permissive settings and better spacing
 mermaid.initialize({
   startOnLoad: false,
   theme: 'default',
@@ -12,13 +12,22 @@ mermaid.initialize({
   flowchart: {
     useMaxWidth: true,
     htmlLabels: true,
-    curve: 'basis',
+    curve: 'monotoneX',
+    rankSpacing: 80,
+    nodeSpacing: 60,
+    padding: 20,
+    defaultRenderer: 'dagre-wrapper',
   },
   sequence: {
     useMaxWidth: true,
     wrap: true,
+    actorMargin: 80,
+    messageFontSize: 13,
   },
   fontFamily: 'system-ui, -apple-system, sans-serif',
+  themeVariables: {
+    fontSize: '14px',
+  },
 });
 
 // ─── Global render queue ─────────────────────────────────────────────
@@ -385,7 +394,7 @@ export function MermaidDiagram({ code, title }: MermaidDiagramProps) {
         ) : (
           <div
             ref={containerRef}
-            className="overflow-x-auto [&>svg]:max-w-full [&>svg]:h-auto"
+            className="overflow-x-auto min-h-[200px] [&>svg]:max-w-full [&>svg]:h-auto [&>svg]:min-h-[200px]"
           />
         )}
       </CardContent>

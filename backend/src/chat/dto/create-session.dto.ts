@@ -10,8 +10,8 @@ export class CreateSessionDto {
   description?: string;
 
   @IsString()
-  @MinLength(1)
-  initialMessage: string;
+  @IsOptional()
+  initialMessage?: string;
 
   @IsOptional()
   @IsString()

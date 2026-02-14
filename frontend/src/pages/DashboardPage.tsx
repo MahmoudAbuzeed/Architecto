@@ -10,19 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogFooter,
-} from '@/components/ui/dialog';
 import {
   Plus,
   MessageSquare,
@@ -40,29 +28,17 @@ export function DashboardPage() {
   const { sessions, isLoading, loadSessions, createSession, deleteSession } =
     useChatStore();
   const navigate = useNavigate();
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [initialMessage, setInitialMessage] = useState('');
   const [isCreating, setIsCreating] = useState(false);
 
   useEffect(() => {
     loadSessions();
   }, [loadSessions]);
 
-  const handleCreateSession = async () => {
-    if (!title.trim() || !initialMessage.trim()) return;
+  const handleNewDesign = async () => {
+    if (isCreating) return;
     setIsCreating(true);
     try {
-      const sessionId = await createSession(
-        title.trim(),
-        initialMessage.trim(),
-        description.trim() || undefined,
-      );
-      setIsDialogOpen(false);
-      setTitle('');
-      setDescription('');
-      setInitialMessage('');
+      const sessionId = await createSession('New Chat');
       navigate(`/session/${sessionId}`);
     } catch (error) {
       console.error('Failed to create session:', error);
@@ -134,84 +110,19 @@ export function DashboardPage() {
             Create and manage your system architecture designs
           </p>
         </div>
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogTrigger asChild>
-            <Button size="lg">
+        <Button size="lg" onClick={handleNewDesign} disabled={isCreating}>
+          {isCreating ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Creating...
+            </>
+          ) : (
+            <>
               <Plus className="mr-2 h-4 w-4" />
               New Design
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-lg">
-            <DialogHeader>
-              <DialogTitle>Start New Session</DialogTitle>
-              <DialogDescription>
-                Design a new system, troubleshoot an existing architecture,
-                compare technologies, or get an expert review. Architecto&apos;s got its eye on you. 👀
-              </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
-                <Label htmlFor="title">Session Title</Label>
-                <Input
-                  id="title"
-                  placeholder="e.g., Ride-Sharing Platform, DB Scaling Issue, Monolith vs Microservices..."
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="description">
-                  Brief Context{' '}
-                  <span className="text-muted-foreground">(optional)</span>
-                </Label>
-                <Input
-                  id="description"
-                  placeholder="e.g., New project, existing system, decision review..."
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="message">
-                  What do you need help with?
-                </Label>
-                <Textarea
-                  id="message"
-                  placeholder={`Examples:\n• "Design a ride-sharing platform for 10M users..."\n• "My PostgreSQL queries are taking 5s under load, here's my setup..."\n• "Should I use Kafka or RabbitMQ for order processing?"\n• "Review my microservices architecture: [describe it]..."`}
-                  value={initialMessage}
-                  onChange={(e) => setInitialMessage(e.target.value)}
-                  rows={5}
-                />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button
-                variant="outline"
-                onClick={() => setIsDialogOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button
-                onClick={handleCreateSession}
-                disabled={
-                  !title.trim() || !initialMessage.trim() || isCreating
-                }
-              >
-                {isCreating ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Creating...
-                  </>
-                ) : (
-                  <>
-                    <MessageSquare className="mr-2 h-4 w-4" />
-                    Start Design Session
-                  </>
-                )}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+            </>
+          )}
+        </Button>
       </div>
 
       {isLoading ? (
@@ -227,7 +138,7 @@ export function DashboardPage() {
               Start your first session — design a system from scratch, solve a
               specific problem, compare technologies, or get an architecture review.
             </p>
-            <Button onClick={() => setIsDialogOpen(true)}>
+            <Button onClick={handleNewDesign} disabled={isCreating}>
               <Plus className="mr-2 h-4 w-4" />
               Create Your First Design
             </Button>
