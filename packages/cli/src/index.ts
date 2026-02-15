@@ -37,25 +37,35 @@ program
   .option('-d, --dir <path>', 'Directory to scan', '.')
   .option('--depth <number>', 'Folder tree depth', '6')
   .option('--no-open', 'Do not open browser after submission')
+  .option('--ci', 'CI mode: output JSON, set exit code based on score threshold')
+  .option('--threshold <number>', 'Minimum overall score (1-10) for CI pass (default: 5)', '5')
   .action(async (opts) => {
     const dir = opts.dir as string;
     const depth = parseInt(opts.depth as string, 10) || 6;
+    const ciMode = opts.ci === true;
+    const threshold = parseFloat(opts.threshold as string) || 5;
 
     // Check auth
     const token = getToken();
     if (!token) {
-      console.log(chalk.red('\n✗ Not authenticated. Run `architecto-cli login` first.\n'));
+      if (ciMode) {
+        console.error(JSON.stringify({ error: 'Not authenticated. Set ARCHITECTO_TOKEN environment variable.' }));
+      } else {
+        console.log(chalk.red('\n✗ Not authenticated. Run `architecto-cli login` first.\n'));
+      }
       process.exit(1);
     }
 
-    console.log(chalk.bold('\n🔍 Architecto Deep Scanner\n'));
+    if (!ciMode) {
+      console.log(chalk.bold('\n🔍 Architecto Deep Scanner\n'));
+    }
 
     // Step 1: Scan
-    const scanSpinner = ora('Scanning codebase...').start();
+    const scanSpinner = ciMode ? null : ora('Scanning codebase...').start();
     let report;
     try {
       report = await scanProject(dir, depth);
-      scanSpinner.succeed(
+      scanSpinner?.succeed(
         `Scanned ${chalk.cyan(report.stats.totalFiles)} files — ` +
         `${chalk.cyan(report.stats.architectureFilesIncluded)} arch files, ` +
         `${chalk.cyan(report.apiRoutes.reduce((s, c) => s + c.routes.length, 0))} API routes, ` +
@@ -63,46 +73,77 @@ program
         `(${chalk.cyan(report.stats.payloadSizeKB + 'KB')} payload)`,
       );
     } catch (err: any) {
-      scanSpinner.fail(`Scan failed: ${err.message}`);
+      if (ciMode) {
+        console.error(JSON.stringify({ error: `Scan failed: ${err.message}` }));
+      } else {
+        scanSpinner?.fail(`Scan failed: ${err.message}`);
+      }
       process.exit(1);
     }
 
-    // Show summary
-    console.log(chalk.dim('\n── Detected Stack ──'));
-    if (report.techStack.languages.length) console.log(`  Languages:   ${report.techStack.languages.join(', ')}`);
-    if (report.techStack.frameworks.length) console.log(`  Frameworks:  ${report.techStack.frameworks.join(', ')}`);
-    if (report.techStack.databases.length) console.log(`  Databases:   ${report.techStack.databases.join(', ')}`);
-    if (report.techStack.messageQueues.length) console.log(`  Queues:      ${report.techStack.messageQueues.join(', ')}`);
-    if (report.techStack.caching.length) console.log(`  Caching:     ${report.techStack.caching.join(', ')}`);
-    if (report.techStack.auth.length) console.log(`  Auth:        ${report.techStack.auth.join(', ')}`);
-    console.log(`  Architecture: ${report.signals.folderPattern} / ${report.signals.apiStyle}`);
-    console.log('');
+    if (!ciMode) {
+      // Show summary
+      console.log(chalk.dim('\n── Detected Stack ──'));
+      if (report.techStack.languages.length) console.log(`  Languages:   ${report.techStack.languages.join(', ')}`);
+      if (report.techStack.frameworks.length) console.log(`  Frameworks:  ${report.techStack.frameworks.join(', ')}`);
+      if (report.techStack.databases.length) console.log(`  Databases:   ${report.techStack.databases.join(', ')}`);
+      if (report.techStack.messageQueues.length) console.log(`  Queues:      ${report.techStack.messageQueues.join(', ')}`);
+      if (report.techStack.caching.length) console.log(`  Caching:     ${report.techStack.caching.join(', ')}`);
+      if (report.techStack.auth.length) console.log(`  Auth:        ${report.techStack.auth.join(', ')}`);
+      console.log(`  Architecture: ${report.signals.folderPattern} / ${report.signals.apiStyle}`);
+      console.log('');
 
-    // Confirm
-    console.log(
-      chalk.yellow(`⚠  Architecture metadata (${report.stats.payloadSizeKB}KB) `) +
-      chalk.yellow('will be sent to the Architecto API for AI analysis.'),
-    );
-    console.log(chalk.dim('   Code is processed by Claude and not stored permanently.\n'));
+      // Confirm
+      console.log(
+        chalk.yellow(`⚠  Architecture metadata (${report.stats.payloadSizeKB}KB) `) +
+        chalk.yellow('will be sent to the Architecto API for AI analysis.'),
+      );
+      console.log(chalk.dim('   Code is processed by Claude and not stored permanently.\n'));
+    }
 
     // Step 2: Submit
-    const submitSpinner = ora('Submitting to Architecto API...').start();
+    const submitSpinner = ciMode ? null : ora('Submitting to Architecto API...').start();
     try {
       const result = await submitReport(report);
-      submitSpinner.succeed('Analysis submitted successfully!');
+      submitSpinner?.succeed('Analysis submitted successfully!');
 
       const config = readConfig();
       const baseUrl = (config.apiUrl ?? 'https://architecto.dev/api').replace('/api', '');
       const resultUrl = `${baseUrl}/analyze/${result.reportId}`;
 
-      console.log(chalk.green(`\n✓ View your analysis at: ${chalk.bold(resultUrl)}\n`));
+      if (ciMode) {
+        // CI mode: output structured JSON with scores
+        const ciOutput = {
+          reportId: result.reportId,
+          sessionId: result.sessionId,
+          url: resultUrl,
+          scores: result.scores ?? null,
+          overallScore: result.overallScore ?? null,
+          threshold,
+          pass: result.overallScore != null ? result.overallScore >= threshold : null,
+          techStack: report.techStack,
+          stats: report.stats,
+        };
+        console.log(JSON.stringify(ciOutput, null, 2));
 
-      // Open browser
-      if (opts.open !== false) {
-        await openBrowser(resultUrl);
+        // Exit with non-zero if score is below threshold
+        if (result.overallScore != null && result.overallScore < threshold) {
+          process.exit(1);
+        }
+      } else {
+        console.log(chalk.green(`\n✓ View your analysis at: ${chalk.bold(resultUrl)}\n`));
+
+        // Open browser
+        if (opts.open !== false) {
+          await openBrowser(resultUrl);
+        }
       }
     } catch (err: any) {
-      submitSpinner.fail(`Submission failed: ${err.message}`);
+      if (ciMode) {
+        console.error(JSON.stringify({ error: `Submission failed: ${err.message}` }));
+      } else {
+        submitSpinner?.fail(`Submission failed: ${err.message}`);
+      }
       process.exit(1);
     }
   });

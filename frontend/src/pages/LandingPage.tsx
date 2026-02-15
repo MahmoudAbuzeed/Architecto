@@ -18,6 +18,8 @@ import {
   Code2,
   GraduationCap,
   ScanSearch,
+  Swords,
+  Users,
 } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
 
@@ -64,6 +66,12 @@ export function LandingPage() {
                 <Link to={isAuthenticated ? '/analyze' : '/register'}>
                   <ScanSearch className="mr-2 h-4 w-4" />
                   Analyze Codebase
+                </Link>
+              </Button>
+              <Button size="lg" variant="outline" asChild>
+                <Link to={isAuthenticated ? '/interview' : '/register'}>
+                  <Swords className="mr-2 h-4 w-4" />
+                  Interview Prep
                 </Link>
               </Button>
               {!isAuthenticated && (
@@ -259,6 +267,18 @@ const features = [
     title: 'Tech Stack Guidance',
     description:
       'Technology recommendations for every layer — frontend, backend, infrastructure, monitoring, CI/CD — with justifications tied to your team and constraints.',
+  },
+  {
+    icon: Swords,
+    title: 'Interview Prep Simulator',
+    description:
+      'Practice system design interviews with an AI interviewer. 16+ curated questions, structured scoring across 5 dimensions, and detailed feedback to improve.',
+  },
+  {
+    icon: Users,
+    title: 'Team Workspace',
+    description:
+      'Collaborate with your engineering team. Share designs, leave comments, create Architecture Decision Records (ADRs), and manage invite-based access.',
   },
 ];
 

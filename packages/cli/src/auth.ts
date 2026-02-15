@@ -32,11 +32,17 @@ export function writeConfig(config: Config) {
 }
 
 export function getToken(): string | null {
+  // Support ARCHITECTO_TOKEN env var for CI/CD environments
+  const envToken = process.env.ARCHITECTO_TOKEN;
+  if (envToken) return envToken;
   const config = readConfig();
   return config.token ?? null;
 }
 
 export function getApiUrl(): string {
+  // Support ARCHITECTO_API_URL env var for CI/CD environments
+  const envUrl = process.env.ARCHITECTO_API_URL;
+  if (envUrl) return envUrl;
   const config = readConfig();
   return config.apiUrl ?? 'https://architecto.dev/api';
 }

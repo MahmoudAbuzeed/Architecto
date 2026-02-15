@@ -19,7 +19,7 @@ interface ChatState {
   loadSession: (sessionId: string) => Promise<void>;
   createSession: (title: string, initialMessage?: string, description?: string) => Promise<string>;
   deleteSession: (sessionId: string) => Promise<void>;
-  sendMessage: (content: string) => void;
+  sendMessage: (content: string, whiteboardImage?: string) => void;
   streamInitial: () => void;
   stopStreaming: () => void;
   setCurrentDesign: (design: Design | null) => void;
@@ -83,7 +83,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     });
   },
 
-  sendMessage: (content: string) => {
+  sendMessage: (content: string, whiteboardImage?: string) => {
     const { currentSession } = get();
     if (!currentSession) return;
 
@@ -155,6 +155,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
           set({ showOutOfCredits: true });
         }
       },
+      whiteboardImage,
     );
 
     set({ abortController: controller });

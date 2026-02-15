@@ -9,6 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AiService, ChatMessage, TokenUsage, StreamEvent } from '../ai/ai.service';
 import { CreditsService } from '../credits/credits.service';
 import { LearnService } from '../learn/learn.service';
+import { InterviewService } from '../interview/interview.service';
 import { CreateSessionDto } from './dto/create-session.dto';
 import { SessionStatus, SessionMode } from '@prisma/client';
 import {
@@ -33,6 +34,7 @@ export class ChatService {
     private aiService: AiService,
     private creditsService: CreditsService,
     private learnService: LearnService,
+    private interviewService: InterviewService,
   ) {}
 
   async createSession(userId: string, dto: CreateSessionDto) {
@@ -59,7 +61,9 @@ export class ChatService {
             ? SessionMode.LEARN
             : dto.mode === 'ANALYZE'
               ? SessionMode.ANALYZE
-              : SessionMode.DESIGN,
+              : dto.mode === 'INTERVIEW'
+                ? SessionMode.INTERVIEW
+                : SessionMode.DESIGN,
       },
     });
 
@@ -132,6 +136,7 @@ export class ChatService {
     sessionId: string,
     userId: string,
     userMessage?: string,
+    whiteboardImage?: string,
   ): AsyncGenerator<StreamResponseEvent> {
     const session = await this.prisma.designSession.findUnique({
       where: { id: sessionId },
@@ -189,16 +194,46 @@ export class ChatService {
         content: m.content,
       }));
 
-    // For Learn mode sessions with no user messages yet, inject a starter
-    // so the AI begins the assessment or topic explanation.
-    if (session.mode === SessionMode.LEARN && chatMessages.length === 0) {
+    // For Learn/Interview mode sessions with no user messages yet, inject a starter
+    // so the AI begins the assessment/topic explanation/interview.
+    if (
+      (session.mode === SessionMode.LEARN || session.mode === SessionMode.INTERVIEW) &&
+      chatMessages.length === 0
+    ) {
       chatMessages = [{ role: 'user', content: 'Begin' }];
+    }
+
+    // Attach the whiteboard screenshot to the LAST user message (interview mode)
+    if (
+      whiteboardImage &&
+      session.mode === SessionMode.INTERVIEW &&
+      chatMessages.length > 0
+    ) {
+      const lastIdx = chatMessages.length - 1;
+      if (chatMessages[lastIdx].role === 'user') {
+        chatMessages[lastIdx] = {
+          ...chatMessages[lastIdx],
+          content: chatMessages[lastIdx].content +
+            '\n\n[The candidate has attached their current whiteboard diagram. Please review it and incorporate it into your evaluation.]',
+          imageBase64: whiteboardImage,
+          imageMediaType: 'image/png',
+        };
+      }
     }
 
     // Decide which model / prompt to use based on session mode
     let stream: AsyncGenerator<StreamEvent>;
 
-    if (session.mode === SessionMode.LEARN) {
+    if (session.mode === SessionMode.INTERVIEW) {
+      // INTERVIEW mode: use Sonnet with the interview system prompt
+      const interviewPrompt =
+        await this.interviewService.getInterviewSystemPrompt(sessionId);
+      if (interviewPrompt) {
+        stream = this.aiService.streamWithCustomPrompt(interviewPrompt, chatMessages);
+      } else {
+        stream = this.aiService.streamChat(chatMessages);
+      }
+    } else if (session.mode === SessionMode.LEARN) {
       // LEARN mode: always use Sonnet with the learn system prompt
       const learnPrompt = await this.learnService.getLearnSystemPrompt(sessionId);
       if (learnPrompt) {
@@ -266,7 +301,10 @@ export class ChatService {
     }
 
     // Mode-specific post-processing
-    if (session.mode === SessionMode.LEARN) {
+    if (session.mode === SessionMode.INTERVIEW) {
+      // Detect interview completion JSON
+      await this.detectInterviewCompletion(sessionId, fullResponse);
+    } else if (session.mode === SessionMode.LEARN) {
       // Detect assessment completion JSON
       await this.detectLearnCompletion(userId, sessionId, fullResponse);
     } else {
@@ -336,6 +374,49 @@ export class ChatService {
       }
     } catch (error) {
       this.logger.warn(`Failed to detect learn completion in session ${sessionId}`, error);
+    }
+  }
+
+  /**
+   * Detect interview completion JSON in interview mode responses.
+   */
+  private async detectInterviewCompletion(
+    sessionId: string,
+    response: string,
+  ) {
+    try {
+      if (
+        response.includes('"interviewComplete"') &&
+        response.includes('true')
+      ) {
+        const jsonMatch = response.match(/```json\s*([\s\S]*?)\s*```/);
+        if (jsonMatch) {
+          const data = JSON.parse(jsonMatch[1]);
+          if (data.interviewComplete) {
+            await this.interviewService.completeInterview(sessionId, {
+              overallScore: data.overallScore ?? 0,
+              requirements: data.requirements ?? 0,
+              highLevelDesign: data.highLevelDesign ?? 0,
+              deepDive: data.deepDive ?? 0,
+              tradeoffs: data.tradeoffs ?? 0,
+              communication: data.communication ?? 0,
+              diagramQuality: data.diagramQuality ?? undefined,
+              feedback: data.feedback ?? {},
+              strengths: data.strengths ?? [],
+              improvements: data.improvements ?? [],
+              summary: data.summary ?? '',
+            });
+            this.logger.log(
+              `Interview completed for session ${sessionId}, score: ${data.overallScore}`,
+            );
+          }
+        }
+      }
+    } catch (error) {
+      this.logger.warn(
+        `Failed to detect interview completion in session ${sessionId}`,
+        error,
+      );
     }
   }
 

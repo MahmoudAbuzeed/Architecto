@@ -49,6 +49,7 @@ export class SubscriptionService {
         price: p.price,
         credits: p.credits,
         features: p.features,
+        limits: p.limits,
       })),
       topUps: TOP_UPS.map((t) => ({
         slug: t.slug,

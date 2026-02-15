@@ -1,0 +1,453 @@
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { interviewService } from '@/services/interview.service';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import {
+  Loader2,
+  Play,
+  Trophy,
+  Clock,
+  Target,
+  BarChart3,
+  Star,
+  GraduationCap,
+  Cpu,
+  ScanSearch,
+  Swords,
+  TrendingUp,
+  ArrowRight,
+  History,
+  ExternalLink,
+  MessageSquare,
+} from 'lucide-react';
+import type { InterviewQuestion, InterviewStats, InterviewResult } from '@/types';
+
+const difficultyColors: Record<string, string> = {
+  easy: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20',
+  medium: 'bg-yellow-500/10 text-yellow-600 border-yellow-500/20',
+  hard: 'bg-red-500/10 text-red-600 border-red-500/20',
+};
+
+function ScoreDisplay({ score }: { score: number | null }) {
+  if (score === null) return null;
+  const color =
+    score >= 8
+      ? 'text-emerald-500'
+      : score >= 6
+        ? 'text-yellow-500'
+        : 'text-red-500';
+  return <span className={`font-bold ${color}`}>{score.toFixed(1)}</span>;
+}
+
+export function InterviewPage() {
+  const navigate = useNavigate();
+  const [questions, setQuestions] = useState<InterviewQuestion[]>([]);
+  const [stats, setStats] = useState<InterviewStats | null>(null);
+  const [results, setResults] = useState<InterviewResult[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [starting, setStarting] = useState<string | null>(null);
+  const [filter, setFilter] = useState<'all' | 'easy' | 'medium' | 'hard'>('all');
+  const [showHistory, setShowHistory] = useState(false);
+
+  useEffect(() => {
+    Promise.all([
+      interviewService.getQuestions(),
+      interviewService.getStats(),
+      interviewService.getResults(),
+    ])
+      .then(([q, s, r]) => {
+        setQuestions(q);
+        setStats(s);
+        setResults(r);
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  const handleStart = async (slug: string) => {
+    setStarting(slug);
+    try {
+      const { sessionId } = await interviewService.startInterview(slug);
+      navigate(`/session/${sessionId}`);
+    } catch (error) {
+      console.error('Failed to start interview:', error);
+    } finally {
+      setStarting(null);
+    }
+  };
+
+  const filtered =
+    filter === 'all'
+      ? questions
+      : questions.filter((q) => q.difficulty === filter);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="container mx-auto max-w-7xl px-4 py-8">
+      {/* Mode Tabs */}
+      <div className="flex items-center gap-2 mb-6">
+        <Button
+          variant="outline"
+          size="sm"
+          className="gap-1.5"
+          onClick={() => navigate('/dashboard')}
+        >
+          <Cpu className="h-4 w-4" />
+          Design Mode
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          className="gap-1.5"
+          onClick={() => navigate('/learn')}
+        >
+          <GraduationCap className="h-4 w-4" />
+          Learn Mode
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          className="gap-1.5"
+          onClick={() => navigate('/analyze')}
+        >
+          <ScanSearch className="h-4 w-4" />
+          Analyze Mode
+        </Button>
+        <Button variant="default" size="sm" className="gap-1.5">
+          <Swords className="h-4 w-4" />
+          Interview Prep
+        </Button>
+      </div>
+
+      {/* Header */}
+      <div className="flex items-start justify-between mb-8">
+        <div>
+          <h1 className="text-3xl font-bold flex items-center gap-3">
+            <Swords className="h-8 w-8 text-primary" />
+            System Design Interview Prep
+          </h1>
+          <p className="text-muted-foreground mt-1">
+            Practice with an AI interviewer. Get scored on 5 dimensions. Track your
+            improvement over time.
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          className="gap-1.5 shrink-0"
+          onClick={() => navigate('/leaderboard')}
+        >
+          <Trophy className="h-4 w-4 text-yellow-500" />
+          Leaderboard
+        </Button>
+      </div>
+
+      {/* Stats Cards */}
+      {stats && stats.totalInterviews > 0 && (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+          <Card>
+            <CardContent className="pt-4 pb-3">
+              <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
+                <Trophy className="h-3.5 w-3.5" />
+                Total Interviews
+              </div>
+              <p className="text-2xl font-bold">{stats.totalInterviews}</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="pt-4 pb-3">
+              <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
+                <BarChart3 className="h-3.5 w-3.5" />
+                Average Score
+              </div>
+              <p className="text-2xl font-bold">
+                {stats.averageScore !== null
+                  ? stats.averageScore.toFixed(1)
+                  : '--'}
+                <span className="text-sm text-muted-foreground font-normal">
+                  /10
+                </span>
+              </p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="pt-4 pb-3">
+              <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
+                <Star className="h-3.5 w-3.5" />
+                Best Score
+              </div>
+              <p className="text-2xl font-bold">
+                {stats.bestScore !== null
+                  ? stats.bestScore.toFixed(1)
+                  : '--'}
+                <span className="text-sm text-muted-foreground font-normal">
+                  /10
+                </span>
+              </p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="pt-4 pb-3">
+              <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
+                <TrendingUp className="h-3.5 w-3.5" />
+                Difficulty Spread
+              </div>
+              <div className="flex gap-2 mt-1">
+                {(['easy', 'medium', 'hard'] as const).map((d) => (
+                  <Badge key={d} variant="outline" className={`text-[10px] ${difficultyColors[d]}`}>
+                    {d}: {stats.byDifficulty[d].count}
+                  </Badge>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* Difficulty Filter */}
+      <div className="flex items-center gap-2 mb-6">
+        <span className="text-sm text-muted-foreground">Difficulty:</span>
+        {(['all', 'easy', 'medium', 'hard'] as const).map((d) => (
+          <Button
+            key={d}
+            variant={filter === d ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setFilter(d)}
+            className="capitalize"
+          >
+            {d === 'all' ? 'All' : d}
+            <span className="ml-1 text-xs opacity-70">
+              (
+              {d === 'all'
+                ? questions.length
+                : questions.filter((q) => q.difficulty === d).length}
+              )
+            </span>
+          </Button>
+        ))}
+      </div>
+
+      {/* Question Cards */}
+      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {filtered.map((q) => (
+          <Card
+            key={q.slug}
+            className="hover:shadow-md transition-shadow group flex flex-col"
+          >
+            <CardHeader className="pb-2">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex-1 min-w-0">
+                  <CardTitle className="text-base">{q.title}</CardTitle>
+                  <CardDescription className="mt-1 line-clamp-2 text-xs">
+                    {q.description}
+                  </CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="flex-1 flex flex-col justify-between gap-3">
+              <div>
+                <div className="flex flex-wrap gap-1.5 mb-3">
+                  <Badge className={difficultyColors[q.difficulty]}>
+                    {q.difficulty}
+                  </Badge>
+                  <Badge variant="outline" className="text-[10px]">
+                    {q.category}
+                  </Badge>
+                  <Badge variant="outline" className="text-[10px] gap-1">
+                    <Clock className="h-2.5 w-2.5" />
+                    {q.estimatedMinutes}m
+                  </Badge>
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {q.keyTopics.slice(0, 4).map((t) => (
+                    <span
+                      key={t}
+                      className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground"
+                    >
+                      {t}
+                    </span>
+                  ))}
+                  {q.keyTopics.length > 4 && (
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
+                      +{q.keyTopics.length - 4}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between pt-2 border-t">
+                <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                  {q.attemptsCount > 0 && (
+                    <span className="flex items-center gap-1">
+                      <Target className="h-3 w-3" />
+                      {q.attemptsCount} attempt{q.attemptsCount !== 1 ? 's' : ''}
+                    </span>
+                  )}
+                  {q.bestScore !== null && (
+                    <span className="flex items-center gap-1">
+                      Best: <ScoreDisplay score={q.bestScore} />
+                      /10
+                    </span>
+                  )}
+                </div>
+                <Button
+                  size="sm"
+                  onClick={() => handleStart(q.slug)}
+                  disabled={starting === q.slug}
+                  className="gap-1"
+                >
+                  {starting === q.slug ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Play className="h-3.5 w-3.5" />
+                  )}
+                  {q.attemptsCount > 0 ? 'Retry' : 'Start'}
+                  <ArrowRight className="h-3 w-3" />
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {/* Past Results History */}
+      {results.length > 0 && (
+        <div className="mt-10">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-semibold flex items-center gap-2">
+              <History className="h-5 w-5 text-muted-foreground" />
+              Past Interview Results
+            </h2>
+            {results.length > 5 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowHistory(!showHistory)}
+              >
+                {showHistory ? 'Show Less' : `Show All (${results.length})`}
+              </Button>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            {(showHistory ? results : results.slice(0, 5)).map((r) => {
+              const scoreVal = r.overallScore ?? 0;
+              const scoreClr =
+                scoreVal >= 8
+                  ? 'text-emerald-500'
+                  : scoreVal >= 6
+                    ? 'text-yellow-500'
+                    : scoreVal >= 4
+                      ? 'text-orange-500'
+                      : 'text-red-500';
+
+              return (
+                <Card
+                  key={r.id}
+                  className="hover:shadow-sm transition-shadow cursor-pointer"
+                  onClick={() => navigate(`/interview/results/${r.id}`)}
+                >
+                  <CardContent className="py-3 px-4">
+                    <div className="flex items-center gap-4">
+                      {/* Score */}
+                      <div className="text-center shrink-0 w-14">
+                        <p className={`text-xl font-bold tabular-nums ${scoreClr}`}>
+                          {scoreVal.toFixed(1)}
+                        </p>
+                        <p className="text-[10px] text-muted-foreground">/10</p>
+                      </div>
+
+                      {/* Info */}
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium truncate">
+                          {r.session?.title || r.questionSlug}
+                        </p>
+                        <div className="flex items-center gap-3 text-xs text-muted-foreground mt-0.5">
+                          <span>
+                            {r.completedAt
+                              ? new Date(r.completedAt).toLocaleDateString(undefined, {
+                                  month: 'short',
+                                  day: 'numeric',
+                                  year: 'numeric',
+                                })
+                              : 'In progress'}
+                          </span>
+                          {r.durationSeconds && (
+                            <span className="flex items-center gap-0.5">
+                              <Clock className="h-3 w-3" />
+                              {Math.floor(r.durationSeconds / 60)}m
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Score badges (compact) */}
+                      <div className="hidden sm:flex items-center gap-1.5">
+                        {r.requirements !== null && (
+                          <Badge variant="outline" className="text-[10px] py-0">
+                            Req: {r.requirements.toFixed(0)}
+                          </Badge>
+                        )}
+                        {r.highLevelDesign !== null && (
+                          <Badge variant="outline" className="text-[10px] py-0">
+                            HLD: {r.highLevelDesign.toFixed(0)}
+                          </Badge>
+                        )}
+                        {r.deepDive !== null && (
+                          <Badge variant="outline" className="text-[10px] py-0">
+                            DD: {r.deepDive.toFixed(0)}
+                          </Badge>
+                        )}
+                      </div>
+
+                      {/* Actions */}
+                      <div className="flex items-center gap-1 shrink-0">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 w-7 p-0"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/session/${r.sessionId}`);
+                          }}
+                          title="View chat transcript"
+                        >
+                          <MessageSquare className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 w-7 p-0"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/interview/results/${r.id}`);
+                          }}
+                          title="View full results"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

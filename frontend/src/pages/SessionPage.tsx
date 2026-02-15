@@ -1,12 +1,15 @@
-import { useEffect, useRef, useMemo, useState, useCallback } from 'react';
+import { useEffect, useRef, useMemo, useState, useCallback, lazy, Suspense } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useChatStore } from '@/store/chat.store';
 import { learnService } from '@/services/learn.service';
+import { interviewService } from '@/services/interview.service';
 import { ChatPanel } from '@/components/chat/ChatPanel';
 import { DesignPanel } from '@/components/design/DesignPanel';
+import { InterviewResultPanel } from '@/components/interview/InterviewResultPanel';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import type { LearningTopic } from '@/types';
+import type { LearningTopic, InterviewResult } from '@/types';
+import type { WhiteboardHandle } from '@/components/interview/InterviewWhiteboard';
 import {
   ArrowLeft,
   Loader2,
@@ -15,7 +18,17 @@ import {
   Target,
   CheckCircle,
   ScanSearch,
+  Swords,
+  PenTool,
+  Trophy,
 } from 'lucide-react';
+
+// Lazy-load the heavy Excalidraw component
+const InterviewWhiteboard = lazy(() =>
+  import('@/components/interview/InterviewWhiteboard').then((m) => ({
+    default: m.InterviewWhiteboard,
+  })),
+);
 
 // ─── Resizable Split Hook ────────────────────────────────────────────
 function useResizablePanel(defaultPercent = 50, min = 25, max = 75) {
@@ -62,15 +75,36 @@ export function SessionPage() {
     messages,
     loadSession,
     streamInitial,
+    sendMessage,
     clearCurrentSession,
   } = useChatStore();
 
   const [topicInfo, setTopicInfo] = useState<LearningTopic | null>(null);
+  const [interviewResult, setInterviewResult] = useState<InterviewResult | null>(null);
   const hasTriggeredInitial = useRef(false);
+  const whiteboardRef = useRef<WhiteboardHandle>(null);
   const { splitPercent, onMouseDown, containerRef } = useResizablePanel(50, 25, 75);
+
+  // Interview mode: capture whiteboard screenshot and send with message
+  const handleInterviewSend = useCallback(
+    async (content: string) => {
+      let screenshotBase64: string | undefined;
+      if (whiteboardRef.current) {
+        try {
+          const img = await whiteboardRef.current.getScreenshot();
+          if (img) screenshotBase64 = img;
+        } catch {
+          // If screenshot fails, proceed without it
+        }
+      }
+      sendMessage(content, screenshotBase64);
+    },
+    [sendMessage],
+  );
 
   const isLearnMode = currentSession?.mode === 'LEARN';
   const isAnalyzeMode = currentSession?.mode === 'ANALYZE';
+  const isInterviewMode = currentSession?.mode === 'INTERVIEW';
 
   // Memoize visible messages so the reference stays stable
   const visibleMessages = useMemo(
@@ -99,6 +133,40 @@ export function SessionPage() {
     }
   }, [currentSession]);
 
+  // Fetch interview result when the session is completed
+  useEffect(() => {
+    if (
+      currentSession?.mode === 'INTERVIEW' &&
+      currentSession?.status === 'COMPLETED' &&
+      !interviewResult
+    ) {
+      interviewService.getResults().then((results) => {
+        const match = results.find((r) => r.sessionId === currentSession.id);
+        if (match) setInterviewResult(match);
+      }).catch(() => {});
+    }
+  }, [currentSession, interviewResult]);
+
+  // Also detect interview completion from streaming (AI outputs the final JSON)
+  // When streaming ends and session reloads as COMPLETED, trigger result fetch
+  useEffect(() => {
+    if (
+      currentSession?.mode === 'INTERVIEW' &&
+      !isStreaming &&
+      currentSession?.status === 'COMPLETED' &&
+      !interviewResult
+    ) {
+      // Small delay to let the backend process the completion
+      const timer = setTimeout(() => {
+        interviewService.getResults().then((results) => {
+          const match = results.find((r) => r.sessionId === currentSession.id);
+          if (match) setInterviewResult(match);
+        }).catch(() => {});
+      }, 1500);
+      return () => clearTimeout(timer);
+    }
+  }, [currentSession, isStreaming, interviewResult]);
+
   // Auto-stream the initial AI response — fires exactly once per session
   useEffect(() => {
     if (!currentSession || isStreaming || hasTriggeredInitial.current) return;
@@ -114,7 +182,11 @@ export function SessionPage() {
     const shouldStreamLearn =
       currentSession.mode === 'LEARN' && visibleMessages.length === 0;
 
-    if (shouldStreamDesign || shouldStreamLearn) {
+    // Interview mode: stream if the AI hasn't spoken yet (the system prompt triggers the first question)
+    const shouldStreamInterview =
+      currentSession.mode === 'INTERVIEW' && visibleMessages.length === 0;
+
+    if (shouldStreamDesign || shouldStreamLearn || shouldStreamInterview) {
       hasTriggeredInitial.current = true;
       streamInitial();
     }
@@ -139,7 +211,13 @@ export function SessionPage() {
     );
   }
 
-  const backPath = isLearnMode ? '/learn' : isAnalyzeMode ? '/analyze' : '/dashboard';
+  const backPath = isLearnMode
+    ? '/learn'
+    : isAnalyzeMode
+      ? '/analyze'
+      : isInterviewMode
+        ? '/interview'
+        : '/dashboard';
 
   return (
     <div className="h-[calc(100vh-4rem)] flex flex-col">
@@ -173,6 +251,11 @@ export function SessionPage() {
             <ScanSearch className="h-3 w-3 mr-1" />
             Analyze Mode
           </Badge>
+        ) : isInterviewMode ? (
+          <Badge className="bg-purple-500/10 text-purple-500 border-purple-500/20">
+            <Swords className="h-3 w-3 mr-1" />
+            Interview Mode
+          </Badge>
         ) : (
           <Badge
             variant={
@@ -191,10 +274,77 @@ export function SessionPage() {
       {/* Content Area */}
       <div className="flex-1 flex min-h-0" ref={containerRef}>
         {isAnalyzeMode ? (
-          /* Analyze Mode: Full-width chat for follow-up questions */
+          /* Analyze Mode: Full-width chat */
           <div className="w-full flex flex-col min-h-0">
             <ChatPanel />
           </div>
+        ) : isInterviewMode ? (
+          /* Interview Mode: Resizable chat + whiteboard/results */
+          <>
+            <div
+              className="flex flex-col min-h-0 overflow-hidden"
+              style={{ width: `${splitPercent}%` }}
+            >
+              <ChatPanel onSendOverride={handleInterviewSend} />
+            </div>
+
+            {/* Drag handle */}
+            <div
+              onMouseDown={onMouseDown}
+              className="w-1 shrink-0 bg-border hover:bg-primary/40 active:bg-primary/60 cursor-col-resize transition-colors relative group"
+            >
+              <div className="absolute inset-y-0 -left-1 -right-1" />
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1 h-8 rounded-full bg-muted-foreground/30 group-hover:bg-primary/60 transition-colors" />
+            </div>
+
+            {/* Right Panel: Results (completed) or Whiteboard (in progress) */}
+            <div
+              className="flex flex-col min-h-0 overflow-hidden"
+              style={{ width: `${100 - splitPercent}%` }}
+            >
+              {interviewResult && interviewResult.completedAt ? (
+                /* Interview Results Panel */
+                <>
+                  <div className="flex items-center gap-2 px-3 py-1.5 border-b bg-emerald-500/5 shrink-0">
+                    <Trophy className="h-3.5 w-3.5 text-yellow-500" />
+                    <span className="text-xs font-medium text-foreground">
+                      Interview Results
+                    </span>
+                    <Badge variant="outline" className="text-[10px] ml-auto bg-emerald-500/10 text-emerald-600 border-emerald-500/20">
+                      Completed
+                    </Badge>
+                  </div>
+                  <div className="flex-1 min-h-0 overflow-y-auto">
+                    <InterviewResultPanel result={interviewResult} />
+                  </div>
+                </>
+              ) : (
+                /* Whiteboard Panel */
+                <>
+                  <div className="flex items-center gap-2 px-3 py-1.5 border-b bg-muted/30 shrink-0">
+                    <PenTool className="h-3.5 w-3.5 text-muted-foreground" />
+                    <span className="text-xs font-medium text-muted-foreground">
+                      Whiteboard
+                    </span>
+                    <span className="text-[10px] text-muted-foreground/60">
+                      — Draw your architecture diagrams here
+                    </span>
+                  </div>
+                  <div className="flex-1 min-h-0">
+                    <Suspense
+                      fallback={
+                        <div className="flex items-center justify-center h-full">
+                          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                        </div>
+                      }
+                    >
+                      <InterviewWhiteboard ref={whiteboardRef} sessionId={id!} />
+                    </Suspense>
+                  </div>
+                </>
+              )}
+            </div>
+          </>
         ) : isLearnMode ? (
           <>
             {/* Learn Mode: Full-width chat + optional topic sidebar */}

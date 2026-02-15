@@ -5,6 +5,8 @@ import type { ProjectReport } from './scanner.js';
 export interface SubmitResult {
   sessionId: string;
   reportId: string;
+  overallScore?: number | null;
+  scores?: Record<string, number | null> | null;
 }
 
 export async function submitReport(report: ProjectReport): Promise<SubmitResult> {

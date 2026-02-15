@@ -7,9 +7,10 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  DropdownMenuLabel,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { LogOut, User, LayoutDashboard, BookTemplate, Globe2, Coins, CreditCard, GraduationCap, ScanSearch } from 'lucide-react';
+import { LogOut, User, LayoutDashboard, BookTemplate, Globe2, Coins, CreditCard, GraduationCap, ScanSearch, Swords, Users, Trophy, ChevronDown, Sparkles } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
 
 function formatCredits(credits: number): string {
@@ -44,42 +45,96 @@ export function Navbar() {
         </Link>
 
         <nav className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" asChild>
-            <Link to="/templates">
-              <BookTemplate className="h-4 w-4 mr-1.5" />
-              Templates
-            </Link>
-          </Button>
-          <Button variant="ghost" size="sm" asChild>
-            <Link to="/gallery">
-              <Globe2 className="h-4 w-4 mr-1.5" />
-              Gallery
-            </Link>
-          </Button>
-          <Button variant="ghost" size="sm" asChild>
-            <Link to="/pricing">
-              <CreditCard className="h-4 w-4 mr-1.5" />
-              Pricing
-            </Link>
-          </Button>
+          {/* Explore Dropdown */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm">
+                <Globe2 className="h-4 w-4 mr-1.5" />
+                Explore
+                <ChevronDown className="h-3 w-3 ml-1 opacity-50" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuLabel>Discover</DropdownMenuLabel>
+              <DropdownMenuItem asChild>
+                <Link to="/templates" className="cursor-pointer">
+                  <BookTemplate className="mr-2 h-4 w-4" />
+                  Templates
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link to="/gallery" className="cursor-pointer">
+                  <Globe2 className="mr-2 h-4 w-4" />
+                  Gallery
+                </Link>
+              </DropdownMenuItem>
+              {isAuthenticated && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link to="/leaderboard" className="cursor-pointer">
+                      <Trophy className="mr-2 h-4 w-4" />
+                      Leaderboard
+                    </Link>
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
           {isAuthenticated ? (
             <>
+              {/* Features Dropdown */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="sm">
+                    <Sparkles className="h-4 w-4 mr-1.5" />
+                    Features
+                    <ChevronDown className="h-3 w-3 ml-1 opacity-50" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-48">
+                  <DropdownMenuLabel>Modes</DropdownMenuLabel>
+                  <DropdownMenuItem asChild>
+                    <Link to="/dashboard" className="cursor-pointer">
+                      <LayoutDashboard className="mr-2 h-4 w-4" />
+                      Dashboard
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link to="/learn" className="cursor-pointer">
+                      <GraduationCap className="mr-2 h-4 w-4" />
+                      Learn Mode
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link to="/analyze" className="cursor-pointer">
+                      <ScanSearch className="mr-2 h-4 w-4" />
+                      Analyze Mode
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link to="/interview" className="cursor-pointer">
+                      <Swords className="mr-2 h-4 w-4" />
+                      Interview Mode
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuLabel>Collaboration</DropdownMenuLabel>
+                  <DropdownMenuItem asChild>
+                    <Link to="/teams" className="cursor-pointer">
+                      <Users className="mr-2 h-4 w-4" />
+                      Teams
+                    </Link>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              {/* Pricing */}
               <Button variant="ghost" size="sm" asChild>
-                <Link to="/dashboard">
-                  <LayoutDashboard className="h-4 w-4 mr-1.5" />
-                  Dashboard
-                </Link>
-              </Button>
-              <Button variant="ghost" size="sm" asChild>
-                <Link to="/learn">
-                  <GraduationCap className="h-4 w-4 mr-1.5" />
-                  Learn
-                </Link>
-              </Button>
-              <Button variant="ghost" size="sm" asChild>
-                <Link to="/analyze">
-                  <ScanSearch className="h-4 w-4 mr-1.5" />
-                  Analyze
+                <Link to="/pricing">
+                  <CreditCard className="h-4 w-4 mr-1.5" />
+                  Pricing
                 </Link>
               </Button>
 
@@ -98,6 +153,7 @@ export function Navbar() {
                 <span>{formatCredits(credits)}</span>
               </Link>
 
+              {/* User Menu */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
@@ -111,7 +167,7 @@ export function Navbar() {
                     </Avatar>
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
+                <DropdownMenuContent align="end" className="w-56">
                   <div className="flex items-center gap-2 p-2">
                     <div className="flex flex-col space-y-1">
                       <p className="text-sm font-medium">{user?.name}</p>
@@ -139,6 +195,12 @@ export function Navbar() {
             </>
           ) : (
             <>
+              <Button variant="ghost" size="sm" asChild>
+                <Link to="/pricing">
+                  <CreditCard className="h-4 w-4 mr-1.5" />
+                  Pricing
+                </Link>
+              </Button>
               <Button variant="ghost" asChild>
                 <Link to="/login">Log in</Link>
               </Button>

@@ -12,6 +12,19 @@ export interface User {
 export type SubscriptionStatus = 'ACTIVE' | 'CANCELLED' | 'PAST_DUE' | 'PAUSED' | 'EXPIRED';
 export type CreditTransactionType = 'INITIAL_GRANT' | 'SUBSCRIPTION_GRANT' | 'SUBSCRIPTION_RESET' | 'TOP_UP' | 'USAGE' | 'ADMIN_ADJUSTMENT';
 
+export interface PlanLimits {
+  designs: number;
+  analyses: number;
+  interviewsPerMonth: number;
+  learnTopics: boolean;
+  iacExport: boolean;
+  teamSeats: number;
+  cicdIntegration: boolean;
+  sharedWorkspace: boolean;
+  adrLog: boolean;
+  priorityAi: boolean;
+}
+
 export interface Plan {
   slug: string;
   name: string;
@@ -19,6 +32,7 @@ export interface Plan {
   price: number;
   credits: number;
   features: string[];
+  limits?: PlanLimits;
 }
 
 export interface TopUp {
@@ -66,7 +80,7 @@ export interface AuthResponse {
 }
 
 export type SessionStatus = 'INTERVIEWING' | 'GENERATING' | 'COMPLETED';
-export type SessionMode = 'DESIGN' | 'LEARN' | 'ANALYZE';
+export type SessionMode = 'DESIGN' | 'LEARN' | 'ANALYZE' | 'INTERVIEW';
 export type MessageRole = 'USER' | 'ASSISTANT' | 'SYSTEM';
 
 export interface Message {
@@ -357,4 +371,145 @@ export interface AnalysisReport extends AnalysisReportSummary {
     userId: string;
     createdAt: string;
   };
+}
+
+// ─── Interview Mode ─────────────────────────────────────────────────
+
+export interface InterviewQuestion {
+  slug: string;
+  title: string;
+  description: string;
+  difficulty: 'easy' | 'medium' | 'hard';
+  category: string;
+  estimatedMinutes: number;
+  keyTopics: string[];
+  attemptsCount: number;
+  bestScore: number | null;
+  lastAttemptAt: string | null;
+}
+
+export interface InterviewResult {
+  id: string;
+  sessionId: string;
+  questionSlug: string;
+  overallScore: number | null;
+  requirements: number | null;
+  highLevelDesign: number | null;
+  deepDive: number | null;
+  tradeoffs: number | null;
+  communication: number | null;
+  diagramQuality: number | null;
+  feedback: Record<string, string> | null;
+  strengths: string[];
+  improvements: string[];
+  durationSeconds: number | null;
+  completedAt: string | null;
+  createdAt: string;
+  session?: { title: string };
+}
+
+// ─── Team & Collaboration ───────────────────────────────────────────
+
+export type TeamRole = 'OWNER' | 'ADMIN' | 'MEMBER' | 'VIEWER';
+export type DecisionStatus = 'PROPOSED' | 'ACCEPTED' | 'DEPRECATED' | 'SUPERSEDED';
+
+export interface Team {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string;
+  ownerId: string;
+  inviteCode: string;
+  owner: { name: string; email: string };
+  members: TeamMember[];
+  _count: { members: number; sessions: number; decisions: number };
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TeamMember {
+  id: string;
+  teamId: string;
+  userId: string;
+  role: TeamRole;
+  joinedAt: string;
+  user: { id: string; name: string; email: string };
+}
+
+export interface TeamSession {
+  id: string;
+  teamId: string;
+  sessionId: string;
+  sharedBy: string;
+  sharedAt: string;
+  session: {
+    id: string;
+    title: string;
+    status: SessionStatus;
+    mode: SessionMode;
+    user: { name: string };
+    design?: { id: string; summary: string } | null;
+    _count: { messages: number; comments: number };
+    createdAt: string;
+  };
+}
+
+export interface DesignComment {
+  id: string;
+  sessionId: string;
+  userId: string;
+  content: string;
+  parentId?: string | null;
+  user: { id: string; name: string };
+  replies?: DesignComment[];
+  createdAt: string;
+}
+
+export interface ArchitectureDecision {
+  id: string;
+  teamId: string;
+  title: string;
+  context: string;
+  decision: string;
+  alternatives: string[];
+  consequences: string[];
+  status: DecisionStatus;
+  authorId: string;
+  sessionId?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface InterviewStats {
+  totalInterviews: number;
+  averageScore: number | null;
+  bestScore: number | null;
+  byDifficulty: {
+    easy: { count: number; avgScore: number | null };
+    medium: { count: number; avgScore: number | null };
+    hard: { count: number; avgScore: number | null };
+  };
+  recentScores: { score: number; questionSlug: string; createdAt: string }[];
+}
+
+// ─── Leaderboard ──────────────────────────────────────────────────────
+
+export interface LeaderboardEntry {
+  rank: number;
+  userId: string;
+  userName: string;
+  totalInterviews: number;
+  averageScore: number;
+  bestScore: number;
+  totalScore: number;
+  easyCount: number;
+  mediumCount: number;
+  hardCount: number;
+  currentStreak: number;
+  longestStreak: number;
+  lastInterviewAt: string | null;
+}
+
+export interface UserRank extends LeaderboardEntry {
+  totalParticipants: number;
 }

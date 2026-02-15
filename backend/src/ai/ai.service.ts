@@ -6,6 +6,9 @@ import { ARCHITECT_SYSTEM_PROMPT } from './system-prompt';
 export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
+  /** Optional base64-encoded image (PNG/JPEG) to include with this message */
+  imageBase64?: string;
+  imageMediaType?: 'image/png' | 'image/jpeg' | 'image/webp' | 'image/gif';
 }
 
 export interface TokenUsage {
@@ -77,10 +80,32 @@ export class AiService {
         model,
         max_tokens: MAX_TOKENS,
         system: systemPrompt,
-        messages: messages.map((m) => ({
-          role: m.role,
-          content: m.content,
-        })),
+        messages: messages.map((m) => {
+          // If the message has an image, send multimodal content
+          if (m.imageBase64 && m.role === 'user') {
+            return {
+              role: m.role as 'user',
+              content: [
+                {
+                  type: 'image' as const,
+                  source: {
+                    type: 'base64' as const,
+                    media_type: m.imageMediaType || 'image/png',
+                    data: m.imageBase64,
+                  },
+                },
+                {
+                  type: 'text' as const,
+                  text: m.content,
+                },
+              ],
+            };
+          }
+          return {
+            role: m.role,
+            content: m.content,
+          };
+        }),
       });
 
       for await (const event of stream) {
@@ -143,10 +168,31 @@ export class AiService {
         model,
         max_tokens: MAX_TOKENS,
         system: systemPrompt,
-        messages: messages.map((m) => ({
-          role: m.role,
-          content: m.content,
-        })),
+        messages: messages.map((m) => {
+          if (m.imageBase64 && m.role === 'user') {
+            return {
+              role: m.role as 'user',
+              content: [
+                {
+                  type: 'image' as const,
+                  source: {
+                    type: 'base64' as const,
+                    media_type: m.imageMediaType || 'image/png',
+                    data: m.imageBase64,
+                  },
+                },
+                {
+                  type: 'text' as const,
+                  text: m.content,
+                },
+              ],
+            };
+          }
+          return {
+            role: m.role,
+            content: m.content,
+          };
+        }),
       });
 
       const textBlock = response.content.find(

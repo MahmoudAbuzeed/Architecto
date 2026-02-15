@@ -15,6 +15,9 @@ import { CreditsModule } from './credits/credits.module';
 import { SubscriptionModule } from './subscription/subscription.module';
 import { LearnModule } from './learn/learn.module';
 import { AnalyzeModule } from './analyze/analyze.module';
+import { InterviewModule } from './interview/interview.module';
+import { TeamModule } from './team/team.module';
+import { IntelligenceModule } from './intelligence/intelligence.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
@@ -51,6 +54,9 @@ import { AppService } from './app.service';
     SubscriptionModule,
     LearnModule,
     AnalyzeModule,
+    InterviewModule,
+    TeamModule,
+    IntelligenceModule,
   ],
   controllers: [AppController],
   providers: [

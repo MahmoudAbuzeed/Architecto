@@ -21,8 +21,136 @@ model User {
   subscription       Subscription?
   creditTransactions CreditTransaction[]
   learnerProfile     LearnerProfile?
+  interviewResults   InterviewResult[]
+  interviewRanking   InterviewLeaderboard?
+  teamMemberships    TeamMember[]
+  ownedTeams         Team[]
+  designComments     DesignComment[]
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
+}
+
+// ─── Teams & Collaboration ──────────────────────────────────────────
+
+model Team {
+  id          String       @id @default(uuid())
+  name        String
+  slug        String       @unique
+  description String?
+  ownerId     String
+  owner       User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  inviteCode  String       @unique @default(uuid())
+  members     TeamMember[]
+  sessions    TeamSession[]
+  decisions   ArchitectureDecision[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model TeamMember {
+  id        String   @id @default(uuid())
+  teamId    String
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      TeamRole @default(MEMBER)
+  joinedAt  DateTime @default(now())
+
+  @@unique([teamId, userId])
+}
+
+enum TeamRole {
+  OWNER
+  ADMIN
+  MEMBER
+  VIEWER
+}
+
+model TeamSession {
+  id        String        @id @default(uuid())
+  teamId    String
+  team      Team          @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  sessionId String
+  session   DesignSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  sharedBy  String
+  sharedAt  DateTime      @default(now())
+
+  @@unique([teamId, sessionId])
+}
+
+model DesignComment {
+  id        String        @id @default(uuid())
+  sessionId String
+  session   DesignSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content   String
+  parentId  String?
+  parent    DesignComment?  @relation("CommentReplies", fields: [parentId], references: [id])
+  replies   DesignComment[] @relation("CommentReplies")
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([sessionId, createdAt])
+}
+
+model ArchitectureDecision {
+  id          String   @id @default(uuid())
+  teamId      String
+  team        Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  title       String
+  context     String
+  decision    String
+  alternatives String[]
+  consequences String[]
+  status      DecisionStatus @default(PROPOSED)
+  authorId    String
+  sessionId   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([teamId, createdAt])
+}
+
+enum DecisionStatus {
+  PROPOSED
+  ACCEPTED
+  DEPRECATED
+  SUPERSEDED
+}
+
+// ─── Architecture Intelligence (Anonymized) ────────────────────────
+
+model ArchitecturePattern {
+  id              String   @id @default(uuid())
+  category        String   // e.g., "caching", "messaging", "database", "auth"
+  pattern         String   // e.g., "redis-cache-aside", "kafka-event-sourcing"
+  techStack       Json     // anonymized tech stack snapshot
+  scale           String?  // e.g., "small", "medium", "large", "enterprise"
+  industry        String?  // e.g., "e-commerce", "fintech", "social"
+  score           Float?   // associated score for this pattern usage
+  scoreDimension  String?  // which score dimension (overall, scalability, etc.)
+  sourceType      String   // "analyze" | "design"
+  createdAt       DateTime @default(now())
+
+  @@index([category, pattern])
+  @@index([scale, createdAt])
+}
+
+model ArchitectureBenchmark {
+  id              String   @id @default(uuid())
+  dimension       String   // "overall", "scalability", "security", etc.
+  scale           String   // "small", "medium", "large", "enterprise"
+  sampleCount     Int      @default(0)
+  avgScore        Float    @default(0)
+  medianScore     Float    @default(0)
+  p25Score        Float    @default(0)
+  p75Score        Float    @default(0)
+  topPatterns     Json     // most common patterns at this scale/dimension
+  updatedAt       DateTime @updatedAt
+  createdAt       DateTime @default(now())
+
+  @@unique([dimension, scale])
 }
 
 // ─── Subscriptions & Credits ────────────────────────────────────────
@@ -86,6 +214,9 @@ model DesignSession {
   design          Design?
   publishedDesign PublishedDesign?
   analysisReport  AnalysisReport?
+  interviewResult InterviewResult?
+  teamSessions    TeamSession[]
+  comments        DesignComment[]
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 }
@@ -100,6 +231,7 @@ enum SessionMode {
   DESIGN
   LEARN
   ANALYZE
+  INTERVIEW
 }
 
 // ─── Learn Mode ─────────────────────────────────────────────────────
@@ -122,6 +254,76 @@ enum LearnerLevel {
   BEGINNER
   INTERMEDIATE
   ADVANCED
+}
+
+// ─── Interview Mode ─────────────────────────────────────────────────
+
+model InterviewQuestion {
+  id                String   @id @default(uuid())
+  slug              String   @unique
+  title             String
+  description       String
+  difficulty        String   // 'easy' | 'medium' | 'hard'
+  category          String
+  estimatedMinutes  Int
+  keyTopics         String[]
+  interviewerNotes  String
+  isActive          Boolean  @default(true)
+  usageCount        Int      @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([difficulty, isActive])
+  @@index([category, isActive])
+}
+
+model InterviewResult {
+  id                  String        @id @default(uuid())
+  sessionId           String        @unique
+  session             DesignSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  userId              String
+  user                User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  questionSlug        String
+  overallScore        Float?
+  requirements        Float?
+  highLevelDesign     Float?
+  deepDive            Float?
+  tradeoffs           Float?
+  communication       Float?
+  diagramQuality      Float?
+  feedback            Json?
+  strengths           String[]
+  improvements        String[]
+  durationSeconds     Int?
+  whiteboardData      Json?
+  completedAt         DateTime?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([questionSlug])
+}
+
+model InterviewLeaderboard {
+  id                String   @id @default(uuid())
+  userId            String   @unique
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  totalInterviews   Int      @default(0)
+  averageScore      Float    @default(0)
+  bestScore         Float    @default(0)
+  totalScore        Float    @default(0)
+  easyCount         Int      @default(0)
+  mediumCount       Int      @default(0)
+  hardCount         Int      @default(0)
+  currentStreak     Int      @default(0)
+  longestStreak     Int      @default(0)
+  lastInterviewAt   DateTime?
+  updatedAt         DateTime @updatedAt
+  createdAt         DateTime @default(now())
+
+  @@index([averageScore(sort: Desc)])
+  @@index([totalInterviews(sort: Desc)])
+  @@index([bestScore(sort: Desc)])
 }
 
 // ─── Analyze Mode ───────────────────────────────────────────────────

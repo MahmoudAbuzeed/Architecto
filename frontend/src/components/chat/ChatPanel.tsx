@@ -4,7 +4,12 @@ import { ChatMessage } from './ChatMessage';
 import { ChatInput } from './ChatInput';
 import { Loader2, Cpu } from 'lucide-react';
 
-export function ChatPanel() {
+interface ChatPanelProps {
+  /** Override the default sendMessage. Used in interview mode to capture whiteboard. */
+  onSendOverride?: (content: string) => void;
+}
+
+export function ChatPanel({ onSendOverride }: ChatPanelProps = {}) {
   const {
     currentSession,
     messages,
@@ -14,10 +19,12 @@ export function ChatPanel() {
     sendMessage,
     stopStreaming,
   } = useChatStore();
+  const handleSend = onSendOverride ?? sendMessage;
   const scrollRef = useRef<HTMLDivElement>(null);
   const isLearnMode = currentSession?.mode === 'LEARN';
   const isAnalyzeMode = currentSession?.mode === 'ANALYZE';
   const isDesignMode = currentSession?.mode === 'DESIGN';
+  const isInterviewMode = currentSession?.mode === 'INTERVIEW';
 
   const visibleMessages = messages.filter((msg) => msg.role !== 'SYSTEM');
   const isNewDesignChat = isDesignMode && visibleMessages.length === 0 && !isStreaming;
@@ -63,7 +70,7 @@ export function ChatPanel() {
               ].map((suggestion) => (
                 <button
                   key={suggestion}
-                  onClick={() => sendMessage(suggestion)}
+                  onClick={() => handleSend(suggestion)}
                   className="text-left text-xs px-3 py-2.5 rounded-lg border bg-card hover:bg-accent transition-colors text-muted-foreground hover:text-foreground"
                 >
                   {suggestion}
@@ -90,16 +97,18 @@ export function ChatPanel() {
       {/* Input is pinned to the bottom — shrink-0 prevents it from shrinking */}
       <div className="shrink-0">
         <ChatInput
-          onSend={sendMessage}
+          onSend={handleSend}
           onStop={stopStreaming}
           isStreaming={isStreaming}
           placeholder={isNewDesignChat
             ? "Describe the system you want to design..."
-            : isLearnMode
-              ? "Type your answer or ask Archie a question..."
-              : isAnalyzeMode
-                ? "Ask about your analysis — 'Why did you rate my caching a 4?', 'How should I fix the N+1 query?'..."
-                : "Describe your problem, answer questions, share your architecture, or ask anything about system design..."
+            : isInterviewMode
+              ? "Answer the interviewer's question..."
+              : isLearnMode
+                ? "Type your answer or ask Archie a question..."
+                : isAnalyzeMode
+                  ? "Ask about your analysis — 'Why did you rate my caching a 4?', 'How should I fix the N+1 query?'..."
+                  : "Describe your problem, answer questions, share your architecture, or ask anything about system design..."
           }
         />
       </div>

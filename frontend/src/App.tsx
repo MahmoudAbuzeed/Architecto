@@ -14,6 +14,11 @@ import { PricingPage } from '@/pages/PricingPage';
 import { LearnPage } from '@/pages/LearnPage';
 import { AnalyzePage } from '@/pages/AnalyzePage';
 import { AnalysisResultPage } from '@/pages/AnalysisResultPage';
+import { InterviewPage } from '@/pages/InterviewPage';
+import { InterviewResultPage } from '@/pages/InterviewResultPage';
+import { LeaderboardPage } from '@/pages/LeaderboardPage';
+import { TeamsListPage, TeamDetailPage } from '@/pages/TeamPage';
+import { TeamJoinPage } from '@/pages/TeamJoinPage';
 import { CliAuthPage } from '@/pages/CliAuthPage';
 import { useAuthStore } from '@/store/auth.store';
 
@@ -65,6 +70,54 @@ function App() {
             element={
               <ProtectedRoute>
                 <AnalysisResultPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/interview"
+            element={
+              <ProtectedRoute>
+                <InterviewPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/interview/results/:id"
+            element={
+              <ProtectedRoute>
+                <InterviewResultPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/leaderboard"
+            element={
+              <ProtectedRoute>
+                <LeaderboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/teams"
+            element={
+              <ProtectedRoute>
+                <TeamsListPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/teams/:id"
+            element={
+              <ProtectedRoute>
+                <TeamDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/teams/join/:inviteCode"
+            element={
+              <ProtectedRoute>
+                <TeamJoinPage />
               </ProtectedRoute>
             }
           />

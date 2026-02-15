@@ -5,10 +5,11 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import type { Plan, TopUp, Subscription } from '@/types';
-import { Check, Coins, Zap, Crown, Users, Loader2 } from 'lucide-react';
+import { Check, X, Coins, Zap, Crown, Users, Loader2, Sparkles, Building2 } from 'lucide-react';
 
 function formatPrice(cents: number): string {
-  return `$${(cents / 100).toFixed(2)}`;
+  if (cents === 0) return 'Free';
+  return `$${(cents / 100).toFixed(0)}`;
 }
 
 function formatCredits(credits: number): string {
@@ -22,9 +23,17 @@ function formatCredits(credits: number): string {
 }
 
 const planIcons: Record<string, React.ReactNode> = {
-  starter: <Zap className="h-6 w-6" />,
+  free: <Zap className="h-6 w-6" />,
   pro: <Crown className="h-6 w-6" />,
+  'pro-plus': <Sparkles className="h-6 w-6" />,
   team: <Users className="h-6 w-6" />,
+};
+
+const planHighlight: Record<string, boolean> = {
+  free: false,
+  pro: true,
+  'pro-plus': false,
+  team: false,
 };
 
 export function PricingPage() {
@@ -56,6 +65,7 @@ export function PricingPage() {
   }, [isAuthenticated]);
 
   const handleSubscribe = async (planSlug: string) => {
+    if (planSlug === 'free') return;
     if (!isAuthenticated) {
       window.location.href = '/register';
       return;
@@ -64,13 +74,10 @@ export function PricingPage() {
     setCheckoutLoading(planSlug);
     try {
       if (subscription?.status === 'ACTIVE' && subscription.planSlug !== planSlug) {
-        // Upgrade
         await creditsService.upgradeSubscription(planSlug);
-        // Reload subscription
         const { subscription: sub } = await creditsService.getSubscription();
         setSubscription(sub);
       } else {
-        // New subscription
         const { checkoutUrl } = await creditsService.createCheckout(planSlug);
         window.location.href = checkoutUrl;
       }
@@ -86,7 +93,6 @@ export function PricingPage() {
       window.location.href = '/register';
       return;
     }
-
     setCheckoutLoading(topUpSlug);
     try {
       const { checkoutUrl } = await creditsService.createTopUpCheckout(topUpSlug);
@@ -120,15 +126,15 @@ export function PricingPage() {
   }
 
   return (
-    <div className="container mx-auto max-w-6xl px-4 py-12">
+    <div className="container mx-auto max-w-7xl px-4 py-12">
       {/* Header */}
       <div className="text-center mb-12">
         <h1 className="text-4xl font-bold tracking-tight mb-4">
-          Simple, Transparent Pricing
+          Choose Your Plan
         </h1>
         <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-          Start free with 50,000 credits. Subscribe for more credits to design
-          production-ready architectures with AI.
+          Unlimited features, not tokens. Pick the plan that matches your workflow —
+          from solo engineers to entire teams.
         </p>
 
         {isAuthenticated && user && (
@@ -148,8 +154,8 @@ export function PricingPage() {
         <div className="mb-8 rounded-lg border bg-primary/5 p-4 text-center">
           <p className="text-sm text-muted-foreground">
             You're on the{' '}
-            <strong className="text-foreground">{subscription.plan?.name}</strong>{' '}
-            plan. Credits reset on{' '}
+            <strong className="text-foreground">{subscription.plan?.name || subscription.planSlug}</strong>{' '}
+            plan. Renews on{' '}
             <strong className="text-foreground">
               {new Date(subscription.currentPeriodEnd).toLocaleDateString()}
             </strong>
@@ -162,20 +168,18 @@ export function PricingPage() {
       )}
 
       {/* Plan Cards */}
-      <div className="grid gap-6 md:grid-cols-3 mb-16">
+      <div className="grid gap-6 lg:grid-cols-4 md:grid-cols-2 mb-16">
         {plans.map((plan) => {
           const isCurrentPlan = subscription?.status === 'ACTIVE' && subscription.planSlug === plan.slug;
-          const isHigherPlan =
-            subscription?.status === 'ACTIVE' &&
-            plans.findIndex((p) => p.slug === plan.slug) >
-              plans.findIndex((p) => p.slug === subscription.planSlug);
-          const isPopular = plan.slug === 'pro';
+          const isFreePlan = plan.slug === 'free';
+          const isPopular = planHighlight[plan.slug];
+          const isUserOnFree = !subscription || subscription.status !== 'ACTIVE';
 
           return (
             <Card
               key={plan.slug}
               className={`relative flex flex-col ${
-                isPopular ? 'border-primary shadow-lg scale-[1.02]' : ''
+                isPopular ? 'border-primary shadow-lg ring-1 ring-primary/20' : ''
               } ${isCurrentPlan ? 'border-green-500' : ''}`}
             >
               {isPopular && !isCurrentPlan && (
@@ -195,47 +199,72 @@ export function PricingPage() {
                   {planIcons[plan.slug] || <Zap className="h-6 w-6" />}
                 </div>
                 <CardTitle className="text-xl">{plan.name}</CardTitle>
-                <CardDescription>{plan.description}</CardDescription>
+                <CardDescription className="text-xs">{plan.description}</CardDescription>
               </CardHeader>
               <CardContent className="flex-1">
-                <div className="text-center mb-6">
-                  <span className="text-4xl font-bold">{formatPrice(plan.price)}</span>
-                  <span className="text-muted-foreground">/month</span>
+                <div className="text-center mb-4">
+                  <span className="text-3xl font-bold">{formatPrice(plan.price)}</span>
+                  {plan.price > 0 && <span className="text-muted-foreground text-sm">/month</span>}
                 </div>
-                <div className="text-center mb-6">
-                  <Badge variant="secondary" className="text-sm">
-                    {formatCredits(plan.credits)} credits/month
-                  </Badge>
-                </div>
-                <ul className="space-y-3">
+                <ul className="space-y-2.5">
                   {plan.features.map((feature, i) => (
-                    <li key={i} className="flex items-start gap-2 text-sm">
-                      <Check className="h-4 w-4 text-green-500 mt-0.5 shrink-0" />
+                    <li key={i} className="flex items-start gap-2 text-xs">
+                      <Check className="h-3.5 w-3.5 text-green-500 mt-0.5 shrink-0" />
                       <span>{feature}</span>
                     </li>
                   ))}
                 </ul>
               </CardContent>
               <CardFooter>
-                <Button
-                  className="w-full"
-                  variant={isCurrentPlan ? 'secondary' : isPopular ? 'default' : 'outline'}
-                  disabled={isCurrentPlan || checkoutLoading === plan.slug}
-                  onClick={() => handleSubscribe(plan.slug)}
-                >
-                  {checkoutLoading === plan.slug ? (
-                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  ) : null}
-                  {isCurrentPlan
-                    ? 'Current Plan'
-                    : isHigherPlan
-                      ? 'Upgrade'
-                      : 'Subscribe'}
-                </Button>
+                {isFreePlan ? (
+                  <Button
+                    className="w-full"
+                    variant="outline"
+                    disabled={isUserOnFree}
+                    asChild={!isUserOnFree}
+                  >
+                    {isUserOnFree ? (
+                      <span>Current Plan</span>
+                    ) : (
+                      <a href="/register">Get Started Free</a>
+                    )}
+                  </Button>
+                ) : (
+                  <Button
+                    className="w-full"
+                    variant={isCurrentPlan ? 'secondary' : isPopular ? 'default' : 'outline'}
+                    disabled={isCurrentPlan || checkoutLoading === plan.slug}
+                    onClick={() => handleSubscribe(plan.slug)}
+                  >
+                    {checkoutLoading === plan.slug ? (
+                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    ) : null}
+                    {isCurrentPlan
+                      ? 'Current Plan'
+                      : subscription?.status === 'ACTIVE'
+                        ? 'Switch Plan'
+                        : 'Subscribe'}
+                  </Button>
+                )}
               </CardFooter>
             </Card>
           );
         })}
+      </div>
+
+      {/* Enterprise CTA */}
+      <div className="mb-16 text-center rounded-lg border bg-muted/30 p-8">
+        <div className="flex items-center justify-center gap-2 mb-3">
+          <Building2 className="h-6 w-6 text-primary" />
+          <h3 className="text-xl font-semibold">Enterprise</h3>
+        </div>
+        <p className="text-muted-foreground max-w-lg mx-auto mb-4">
+          Need SSO, dedicated support, on-premise analysis, custom prompts, or more than 5 seats?
+          Contact us for a custom plan.
+        </p>
+        <Button variant="outline" asChild>
+          <a href="mailto:enterprise@architecto.dev">Contact Sales</a>
+        </Button>
       </div>
 
       {/* Top-Up Section */}
@@ -243,8 +272,7 @@ export function PricingPage() {
         <div className="text-center mb-8">
           <h2 className="text-2xl font-bold mb-2">Need More Credits?</h2>
           <p className="text-muted-foreground">
-            Buy a one-time credit top-up. Credits are added to your current
-            balance instantly.
+            Buy a one-time credit top-up. Credits are added to your balance instantly.
           </p>
         </div>
         <div className="grid gap-4 md:grid-cols-3 max-w-3xl mx-auto">
@@ -255,7 +283,7 @@ export function PricingPage() {
               </CardHeader>
               <CardContent className="pb-2">
                 <div className="text-3xl font-bold mb-1">
-                  {formatPrice(topUp.price)}
+                  ${(topUp.price / 100).toFixed(2)}
                 </div>
                 <Badge variant="secondary">
                   {formatCredits(topUp.credits)} credits
@@ -287,13 +315,51 @@ export function PricingPage() {
         )}
       </div>
 
-      {/* Free Tier Info */}
-      <div className="text-center rounded-lg border bg-muted/50 p-8">
-        <h3 className="text-xl font-semibold mb-2">Free to Start</h3>
-        <p className="text-muted-foreground max-w-lg mx-auto">
-          Every new account gets <strong>50,000 free credits</strong> -- enough
-          for a full architecture session. No credit card required.
-        </p>
+      {/* Comparison Table */}
+      <div className="mb-12">
+        <h2 className="text-2xl font-bold text-center mb-6">Feature Comparison</h2>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm border-collapse">
+            <thead>
+              <tr className="border-b">
+                <th className="text-left py-3 px-4 font-medium text-muted-foreground">Feature</th>
+                <th className="text-center py-3 px-4 font-medium">Free</th>
+                <th className="text-center py-3 px-4 font-medium text-primary">Pro</th>
+                <th className="text-center py-3 px-4 font-medium">Pro+</th>
+                <th className="text-center py-3 px-4 font-medium">Team</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[
+                ['Design Sessions', '3', 'Unlimited', 'Unlimited', 'Unlimited'],
+                ['Architecture Analysis', '1', 'Unlimited', 'Unlimited', 'Unlimited'],
+                ['Learning Curriculum', 'Assessment only', 'Full access', 'Full access', 'Full access'],
+                ['Interview Prep', '--', '5/month', 'Unlimited', 'Unlimited'],
+                ['IaC Export', '--', true, true, true],
+                ['CI/CD Integration', '--', '--', '1 repo', 'Unlimited'],
+                ['Team Workspace', '--', '--', '--', '5 seats'],
+                ['Comments & ADRs', '--', '--', '--', true],
+                ['Priority AI (Opus)', '--', '--', true, true],
+                ['Architecture Benchmarks', '--', '--', true, true],
+              ].map(([feature, ...values], i) => (
+                <tr key={i} className="border-b last:border-0">
+                  <td className="py-3 px-4 text-muted-foreground">{feature}</td>
+                  {values.map((v, j) => (
+                    <td key={j} className="text-center py-3 px-4">
+                      {v === true ? (
+                        <Check className="h-4 w-4 text-green-500 mx-auto" />
+                      ) : v === '--' ? (
+                        <X className="h-4 w-4 text-muted-foreground/30 mx-auto" />
+                      ) : (
+                        <span className={j === 1 ? 'text-primary font-medium' : ''}>{v}</span>
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

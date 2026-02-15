@@ -12,6 +12,7 @@ import {
   ANALYZE_SYSTEM_PROMPT,
   buildAnalysisUserMessage,
 } from './analyze-prompt';
+import { IntelligenceService } from '../intelligence/intelligence.service';
 
 @Injectable()
 export class AnalyzeService {
@@ -21,6 +22,7 @@ export class AnalyzeService {
     private prisma: PrismaService,
     private aiService: AiService,
     private creditsService: CreditsService,
+    private intelligenceService: IntelligenceService,
   ) {}
 
   /**
@@ -52,7 +54,12 @@ export class AnalyzeService {
   async submitReport(
     userId: string,
     projectReport: Record<string, unknown>,
-  ): Promise<{ sessionId: string; reportId: string }> {
+  ): Promise<{
+    sessionId: string;
+    reportId: string;
+    overallScore: number | null;
+    scores: Record<string, number | null> | null;
+  }> {
     // Check credits
     await this.creditsService.checkBalance(userId);
 
@@ -135,6 +142,26 @@ export class AnalyzeService {
       });
     }
 
+    // Collect anonymized architecture patterns for intelligence
+    if (parsedAnalysis) {
+      const parsedScores = parsedAnalysis.scores as Record<string, number> | undefined;
+      const intelligenceScores = parsedScores
+        ? {
+            overall: parsedScores.overall ?? null,
+            architecture: parsedScores.architecture ?? null,
+            scalability: parsedScores.scalability ?? null,
+            security: parsedScores.security ?? null,
+            reliability: parsedScores.reliability ?? null,
+            maintainability: parsedScores.maintainability ?? null,
+            devops: parsedScores.devops ?? null,
+            performance: parsedScores.performance ?? null,
+          }
+        : null;
+      this.intelligenceService
+        .collectFromAnalysis(projectReport, intelligenceScores)
+        .catch(() => {});
+    }
+
     // Save the AI response as a message in the session for chat continuity
     await this.prisma.message.create({
       data: {
@@ -154,7 +181,37 @@ export class AnalyzeService {
       `Analysis report ${report.id} created for project "${projectName}" (session: ${session.id})`,
     );
 
-    return { sessionId: session.id, reportId: report.id };
+    // Fetch the updated report to return scores
+    const updatedReport = await this.prisma.analysisReport.findUnique({
+      where: { id: report.id },
+      select: {
+        overallScore: true,
+        architecture: true,
+        scalability: true,
+        security: true,
+        reliability: true,
+        maintainability: true,
+        devops: true,
+        performance: true,
+      },
+    });
+
+    return {
+      sessionId: session.id,
+      reportId: report.id,
+      overallScore: updatedReport?.overallScore ?? null,
+      scores: updatedReport
+        ? {
+            architecture: updatedReport.architecture,
+            scalability: updatedReport.scalability,
+            security: updatedReport.security,
+            reliability: updatedReport.reliability,
+            maintainability: updatedReport.maintainability,
+            devops: updatedReport.devops,
+            performance: updatedReport.performance,
+          }
+        : null,
+    };
   }
 
   /**

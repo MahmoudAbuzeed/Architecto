@@ -1,0 +1,60 @@
+# Interview Questions Management
+
+Interview questions are stored in the database (InterviewQuestion table), not static config files.
+
+## Current Status
+- **58 questions** across 22 categories
+- Easy: 12 | Medium: 21 | Hard: 25
+
+## Key Files
+- `backend/prisma/schema.prisma` - InterviewQuestion model
+- `backend/prisma/seed-questions.ts` - Seed script (58 questions)
+- `backend/prisma/add-question.ts` - Template for adding questions
+- `backend/src/interview/interview.service.ts` - Fetches from database
+
+## Management Commands
+```bash
+cd backend
+npm run questions:seed    # Reseed all questions
+npm run questions:add      # Add new question (edit script first)
+npm run db:studio          # GUI database browser
+```
+
+## Adding Questions
+To add new questions, edit `backend/prisma/seed-questions.ts` and add to the appropriate array (EASY_QUESTIONS, MEDIUM_QUESTIONS, HARD_QUESTIONS), then run `npm run questions:seed`.
+
+Question structure:
+```typescript
+{
+  slug: 'unique-kebab-case',
+  title: 'Design System Name',
+  description: 'What to build...',
+  difficulty: 'easy' | 'medium' | 'hard',
+  category: 'Category Name',
+  estimatedMinutes: 30-50,
+  keyTopics: ['Topic1', 'Topic2'],
+  interviewerNotes: 'Probe for: key areas...',
+}
+```
+
+## Categories (22 total)
+Real-time Systems (7), Infrastructure (6), Social Media (5), Media & Streaming (5), E-Commerce (5), Machine Learning (3), Financial Systems (3), Data Systems (3), Storage & Sync (3), Developer Tools (2), Geospatial (2), Object-Oriented Design (2), and 10 more specialized categories.
+
+## Database Schema
+```prisma
+model InterviewQuestion {
+  id                String   @id @default(uuid())
+  slug              String   @unique
+  title             String
+  description       String
+  difficulty        String   // 'easy' | 'medium' | 'hard'
+  category          String
+  estimatedMinutes  Int
+  keyTopics         String[]
+  interviewerNotes  String
+  isActive          Boolean  @default(true)
+  usageCount        Int      @default(0)
+}
+```
+
+No redeployment needed to add/update/remove questions - just use the database.

@@ -101,9 +101,13 @@ export const chatService = {
     onChunk: (text: string) => void,
     onDone: (data: StreamDoneData) => void,
     onError: (error: string) => void,
+    whiteboardImage?: string,
   ): AbortController {
     const controller = new AbortController();
     const token = localStorage.getItem('accessToken');
+
+    const body: Record<string, string> = { content };
+    if (whiteboardImage) body.whiteboardImage = whiteboardImage;
 
     fetch(`/api/chat/sessions/${sessionId}/messages`, {
       method: 'POST',
@@ -111,7 +115,7 @@ export const chatService = {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ content }),
+      body: JSON.stringify(body),
       signal: controller.signal,
     })
       .then(async (response) => {

@@ -11,6 +11,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { ErrorDialog } from '@/components/ui/error-dialog';
 import {
   Plus,
   MessageSquare,
@@ -22,13 +23,24 @@ import {
   GraduationCap,
   Cpu,
   ScanSearch,
+  Swords,
 } from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
 
 export function DashboardPage() {
   const { sessions, isLoading, loadSessions, createSession, deleteSession } =
     useChatStore();
   const navigate = useNavigate();
   const [isCreating, setIsCreating] = useState(false);
+  const [error, setError] = useState<{ title?: string; message: string } | null>(null);
+  const [successDialog, setSuccessDialog] = useState<{ title: string; message: string } | null>(null);
 
   useEffect(() => {
     loadSessions();
@@ -77,6 +89,32 @@ export function DashboardPage() {
 
   return (
     <div className="container mx-auto max-w-7xl px-4 py-8">
+      <ErrorDialog
+        open={!!error}
+        onOpenChange={() => setError(null)}
+        title={error?.title}
+        message={error?.message || ''}
+      />
+
+      <Dialog open={!!successDialog} onOpenChange={() => setSuccessDialog(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <div className="flex items-center gap-3 mb-2">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-500/10">
+                <CheckCircle className="h-5 w-5 text-green-600" />
+              </div>
+              <DialogTitle>{successDialog?.title}</DialogTitle>
+            </div>
+            <DialogDescription className="pt-2">
+              {successDialog?.message}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button onClick={() => setSuccessDialog(null)}>OK</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      
       {/* Mode Tabs */}
       <div className="flex items-center gap-2 mb-6">
         <Button variant="default" size="sm" className="gap-1.5">
@@ -100,6 +138,15 @@ export function DashboardPage() {
         >
           <ScanSearch className="h-4 w-4" />
           Analyze Mode
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          className="gap-1.5"
+          onClick={() => navigate('/interview')}
+        >
+          <Swords className="h-4 w-4" />
+          Interview Prep
         </Button>
       </div>
 
@@ -178,9 +225,15 @@ export function DashboardPage() {
                             description: session.description || session.title,
                             category: 'General',
                           }).then(() => {
-                            alert('Published to gallery!');
+                            setSuccessDialog({
+                              title: 'Published!',
+                              message: 'Your design has been published to the gallery successfully.',
+                            });
                           }).catch(() => {
-                            alert('Failed to publish or already published.');
+                            setError({
+                              title: 'Publish Failed',
+                              message: 'Failed to publish design. It may already be published or there was an error.',
+                            });
                           });
                         }}
                       >

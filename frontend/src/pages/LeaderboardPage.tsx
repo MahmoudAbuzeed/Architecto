@@ -1,0 +1,371 @@
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { interviewService } from '@/services/interview.service';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import {
+  Loader2,
+  Trophy,
+  Medal,
+  Crown,
+  Flame,
+  BarChart3,
+  Star,
+  Target,
+  TrendingUp,
+  ArrowLeft,
+  Minus,
+  Swords,
+} from 'lucide-react';
+import type { LeaderboardEntry, UserRank } from '@/types';
+import { useAuthStore } from '@/store/auth.store';
+
+type SortKey = 'averageScore' | 'bestScore' | 'totalInterviews';
+
+const sortOptions: { key: SortKey; label: string; icon: React.ReactNode }[] = [
+  { key: 'averageScore', label: 'Avg Score', icon: <BarChart3 className="h-3.5 w-3.5" /> },
+  { key: 'bestScore', label: 'Best Score', icon: <Star className="h-3.5 w-3.5" /> },
+  { key: 'totalInterviews', label: 'Most Interviews', icon: <Target className="h-3.5 w-3.5" /> },
+];
+
+function RankBadge({ rank }: { rank: number }) {
+  if (rank === 1) {
+    return (
+      <div className="flex items-center justify-center w-8 h-8 rounded-full bg-yellow-500/20">
+        <Crown className="h-4.5 w-4.5 text-yellow-500" />
+      </div>
+    );
+  }
+  if (rank === 2) {
+    return (
+      <div className="flex items-center justify-center w-8 h-8 rounded-full bg-slate-300/20">
+        <Medal className="h-4.5 w-4.5 text-slate-400" />
+      </div>
+    );
+  }
+  if (rank === 3) {
+    return (
+      <div className="flex items-center justify-center w-8 h-8 rounded-full bg-amber-700/20">
+        <Medal className="h-4.5 w-4.5 text-amber-700" />
+      </div>
+    );
+  }
+  return (
+    <div className="flex items-center justify-center w-8 h-8 rounded-full bg-muted">
+      <span className="text-sm font-bold text-muted-foreground">
+        {rank}
+      </span>
+    </div>
+  );
+}
+
+function ScoreBar({ score, max = 10 }: { score: number; max?: number }) {
+  const pct = Math.min((score / max) * 100, 100);
+  const color =
+    score >= 8
+      ? 'bg-emerald-500'
+      : score >= 6
+        ? 'bg-yellow-500'
+        : score >= 4
+          ? 'bg-orange-500'
+          : 'bg-red-500';
+  return (
+    <div className="flex items-center gap-2 w-full">
+      <div className="flex-1 h-2 rounded-full bg-muted overflow-hidden">
+        <div
+          className={`h-full rounded-full transition-all duration-500 ${color}`}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+      <span className="text-sm font-semibold tabular-nums w-10 text-right">
+        {score.toFixed(1)}
+      </span>
+    </div>
+  );
+}
+
+export function LeaderboardPage() {
+  const navigate = useNavigate();
+  const { user } = useAuthStore();
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const [myRank, setMyRank] = useState<UserRank | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [sortBy, setSortBy] = useState<SortKey>('averageScore');
+
+  useEffect(() => {
+    setLoading(true);
+    Promise.all([
+      interviewService.getLeaderboard(sortBy),
+      interviewService.getMyRank(),
+    ])
+      .then(([lb, rank]) => {
+        setLeaderboard(lb);
+        setMyRank(rank);
+      })
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, [sortBy]);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="container mx-auto max-w-5xl px-4 py-8">
+      {/* Back to Interview */}
+      <Button
+        variant="ghost"
+        size="sm"
+        className="gap-1.5 mb-4"
+        onClick={() => navigate('/interview')}
+      >
+        <ArrowLeft className="h-4 w-4" />
+        Back to Interview Prep
+      </Button>
+
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold flex items-center gap-3">
+          <Trophy className="h-8 w-8 text-yellow-500" />
+          Leaderboard
+        </h1>
+        <p className="text-muted-foreground mt-1">
+          Compete with other architects. Complete interviews to climb the ranks.
+        </p>
+      </div>
+
+      {/* My Rank Card */}
+      {myRank && (
+        <Card className="mb-6 border-primary/30 bg-primary/5">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-lg flex items-center gap-2">
+              <Swords className="h-5 w-5 text-primary" />
+              Your Standing
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-4">
+              <div>
+                <p className="text-xs text-muted-foreground mb-0.5">Rank</p>
+                <p className="text-2xl font-bold">
+                  #{myRank.rank}
+                  <span className="text-sm text-muted-foreground font-normal">
+                    /{myRank.totalParticipants}
+                  </span>
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground mb-0.5">Avg Score</p>
+                <p className="text-2xl font-bold">
+                  {myRank.averageScore.toFixed(1)}
+                  <span className="text-sm text-muted-foreground font-normal">/10</span>
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground mb-0.5">Best Score</p>
+                <p className="text-2xl font-bold">
+                  {myRank.bestScore.toFixed(1)}
+                  <span className="text-sm text-muted-foreground font-normal">/10</span>
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground mb-0.5">Interviews</p>
+                <p className="text-2xl font-bold">{myRank.totalInterviews}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground mb-0.5">Streak</p>
+                <p className="text-2xl font-bold flex items-center gap-1">
+                  {myRank.currentStreak > 0 && <Flame className="h-5 w-5 text-orange-500" />}
+                  {myRank.currentStreak}
+                  <span className="text-sm text-muted-foreground font-normal">days</span>
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground mb-0.5">Difficulty Spread</p>
+                <div className="flex gap-1.5 mt-1">
+                  <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-600 border-emerald-500/20">
+                    E: {myRank.easyCount}
+                  </Badge>
+                  <Badge variant="outline" className="text-[10px] bg-yellow-500/10 text-yellow-600 border-yellow-500/20">
+                    M: {myRank.mediumCount}
+                  </Badge>
+                  <Badge variant="outline" className="text-[10px] bg-red-500/10 text-red-600 border-red-500/20">
+                    H: {myRank.hardCount}
+                  </Badge>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {!myRank && (
+        <Card className="mb-6 border-dashed">
+          <CardContent className="py-6 text-center">
+            <Trophy className="h-10 w-10 text-muted-foreground mx-auto mb-2" />
+            <p className="text-muted-foreground mb-3">
+              You haven't completed any interviews yet. Finish one to appear on the leaderboard!
+            </p>
+            <Button onClick={() => navigate('/interview')} className="gap-1.5">
+              <Swords className="h-4 w-4" />
+              Start an Interview
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Sort Tabs */}
+      <div className="flex items-center gap-2 mb-4">
+        <span className="text-sm text-muted-foreground">Sort by:</span>
+        {sortOptions.map((opt) => (
+          <Button
+            key={opt.key}
+            variant={sortBy === opt.key ? 'default' : 'outline'}
+            size="sm"
+            className="gap-1.5"
+            onClick={() => setSortBy(opt.key)}
+          >
+            {opt.icon}
+            {opt.label}
+          </Button>
+        ))}
+      </div>
+
+      {/* Leaderboard Table */}
+      {leaderboard.length === 0 ? (
+        <Card>
+          <CardContent className="py-12 text-center">
+            <Trophy className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
+            <CardTitle className="text-lg mb-1">No rankings yet</CardTitle>
+            <CardDescription>
+              Be the first to complete an interview and claim the top spot!
+            </CardDescription>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card>
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b text-xs text-muted-foreground">
+                  <th className="text-left py-3 px-4 w-16">Rank</th>
+                  <th className="text-left py-3 px-2">User</th>
+                  <th className="text-left py-3 px-2 hidden sm:table-cell">Avg Score</th>
+                  <th className="text-center py-3 px-2 hidden md:table-cell">Best</th>
+                  <th className="text-center py-3 px-2">Interviews</th>
+                  <th className="text-center py-3 px-2 hidden lg:table-cell">Easy</th>
+                  <th className="text-center py-3 px-2 hidden lg:table-cell">Medium</th>
+                  <th className="text-center py-3 px-2 hidden lg:table-cell">Hard</th>
+                  <th className="text-center py-3 px-2 hidden md:table-cell">Streak</th>
+                </tr>
+              </thead>
+              <tbody>
+                {leaderboard.map((entry) => {
+                  const isMe = entry.userId === user?.id;
+                  return (
+                    <tr
+                      key={entry.userId}
+                      className={`border-b last:border-0 transition-colors ${
+                        isMe
+                          ? 'bg-primary/5 font-medium'
+                          : 'hover:bg-muted/50'
+                      }`}
+                    >
+                      <td className="py-3 px-4">
+                        <RankBadge rank={entry.rank} />
+                      </td>
+                      <td className="py-3 px-2">
+                        <div className="flex items-center gap-2">
+                          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary/40 to-primary/10 flex items-center justify-center text-sm font-bold text-primary">
+                            {entry.userName.charAt(0).toUpperCase()}
+                          </div>
+                          <div>
+                            <p className="text-sm font-medium">
+                              {entry.userName}
+                              {isMe && (
+                                <Badge variant="outline" className="ml-2 text-[10px] py-0">
+                                  You
+                                </Badge>
+                              )}
+                            </p>
+                            {entry.currentStreak > 0 && (
+                              <p className="text-[10px] text-orange-500 flex items-center gap-0.5">
+                                <Flame className="h-2.5 w-2.5" />
+                                {entry.currentStreak} day streak
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="py-3 px-2 hidden sm:table-cell w-40">
+                        <ScoreBar score={entry.averageScore} />
+                      </td>
+                      <td className="py-3 px-2 text-center hidden md:table-cell">
+                        <span className="text-sm font-semibold tabular-nums">
+                          {entry.bestScore.toFixed(1)}
+                        </span>
+                      </td>
+                      <td className="py-3 px-2 text-center">
+                        <span className="text-sm tabular-nums font-medium">
+                          {entry.totalInterviews}
+                        </span>
+                      </td>
+                      <td className="py-3 px-2 text-center hidden lg:table-cell">
+                        <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-600 border-emerald-500/20">
+                          {entry.easyCount}
+                        </Badge>
+                      </td>
+                      <td className="py-3 px-2 text-center hidden lg:table-cell">
+                        <Badge variant="outline" className="text-[10px] bg-yellow-500/10 text-yellow-600 border-yellow-500/20">
+                          {entry.mediumCount}
+                        </Badge>
+                      </td>
+                      <td className="py-3 px-2 text-center hidden lg:table-cell">
+                        <Badge variant="outline" className="text-[10px] bg-red-500/10 text-red-600 border-red-500/20">
+                          {entry.hardCount}
+                        </Badge>
+                      </td>
+                      <td className="py-3 px-2 text-center hidden md:table-cell">
+                        {entry.currentStreak > 0 ? (
+                          <span className="text-sm font-medium flex items-center justify-center gap-0.5 text-orange-500">
+                            <Flame className="h-3.5 w-3.5" />
+                            {entry.currentStreak}
+                          </span>
+                        ) : (
+                          <Minus className="h-3.5 w-3.5 mx-auto text-muted-foreground" />
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+
+      {/* CTA at bottom */}
+      <div className="mt-8 text-center">
+        <p className="text-sm text-muted-foreground mb-3">
+          Want to improve your ranking? Practice makes perfect.
+        </p>
+        <Button onClick={() => navigate('/interview')} className="gap-1.5">
+          <Swords className="h-4 w-4" />
+          Practice Now
+          <TrendingUp className="h-4 w-4" />
+        </Button>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,118 @@
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { teamService } from '@/services/team.service';
+import { Loader2, Users, CheckCircle } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { ErrorDialog } from '@/components/ui/error-dialog';
+
+export function TeamJoinPage() {
+  const { inviteCode } = useParams<{ inviteCode: string }>();
+  const navigate = useNavigate();
+  const [joining, setJoining] = useState(true);
+  const [error, setError] = useState<{ title?: string; message: string } | null>(null);
+
+  useEffect(() => {
+    if (!inviteCode) {
+      setError({
+        title: 'Invalid Link',
+        message: 'This invite link is invalid or incomplete.',
+      });
+      setJoining(false);
+      return;
+    }
+
+    // Auto-join the team
+    const joinTeam = async () => {
+      try {
+        const { teamId } = await teamService.joinByInvite(inviteCode);
+        // Show success briefly before redirecting
+        setJoining(false);
+        setTimeout(() => {
+          navigate(`/teams/${teamId}`);
+        }, 1500);
+      } catch (err: any) {
+        setJoining(false);
+        const message = err.response?.data?.message || err.message || 'Unknown error';
+        setError({
+          title: 'Join Failed',
+          message: message.includes('already a member')
+            ? 'You are already a member of this team.'
+            : 'Invalid or expired invite link. Please request a new one from your team.',
+        });
+      }
+    };
+
+    joinTeam();
+  }, [inviteCode, navigate]);
+
+  const handleErrorClose = () => {
+    setError(null);
+    navigate('/teams');
+  };
+
+  if (joining) {
+    return (
+      <div className="container mx-auto max-w-md px-4 py-20">
+        <Card>
+          <CardContent className="py-12 text-center">
+            <div className="flex justify-center mb-4">
+              <div className="relative">
+                <Users className="h-16 w-16 text-primary" />
+                <Loader2 className="h-8 w-8 text-primary animate-spin absolute -bottom-1 -right-1" />
+              </div>
+            </div>
+            <h2 className="text-xl font-semibold mb-2">Joining Team...</h2>
+            <p className="text-sm text-muted-foreground">
+              Please wait while we add you to the team.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <>
+        <ErrorDialog
+          open={true}
+          onOpenChange={handleErrorClose}
+          title={error.title}
+          message={error.message}
+        />
+        <div className="container mx-auto max-w-md px-4 py-20">
+          <Card>
+            <CardContent className="py-12 text-center">
+              <div className="flex justify-center mb-4">
+                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10">
+                  <Users className="h-8 w-8 text-destructive" />
+                </div>
+              </div>
+              <h2 className="text-xl font-semibold mb-2">{error.title}</h2>
+              <p className="text-sm text-muted-foreground">{error.message}</p>
+            </CardContent>
+          </Card>
+        </div>
+      </>
+    );
+  }
+
+  // Success state
+  return (
+    <div className="container mx-auto max-w-md px-4 py-20">
+      <Card>
+        <CardContent className="py-12 text-center">
+          <div className="flex justify-center mb-4">
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-green-500/10">
+              <CheckCircle className="h-8 w-8 text-green-600" />
+            </div>
+          </div>
+          <h2 className="text-xl font-semibold mb-2">Successfully Joined!</h2>
+          <p className="text-sm text-muted-foreground">
+            Redirecting you to the team workspace...
+          </p>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

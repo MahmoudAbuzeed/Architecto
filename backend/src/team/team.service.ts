@@ -1,0 +1,294 @@
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  ForbiddenException,
+  ConflictException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { TeamRole, DecisionStatus } from '@prisma/client';
+
+@Injectable()
+export class TeamService {
+  private readonly logger = new Logger(TeamService.name);
+
+  constructor(private prisma: PrismaService) {}
+
+  // ─── Team CRUD ─────────────────────────────────────────────────────
+
+  async createTeam(userId: string, name: string, description?: string) {
+    const slug = name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .substring(0, 50);
+
+    // Ensure unique slug
+    const existing = await this.prisma.team.findUnique({ where: { slug } });
+    const finalSlug = existing ? `${slug}-${Date.now().toString(36)}` : slug;
+
+    const team = await this.prisma.team.create({
+      data: {
+        name,
+        slug: finalSlug,
+        description,
+        ownerId: userId,
+        members: {
+          create: { userId, role: TeamRole.OWNER },
+        },
+      },
+      include: { members: { include: { user: { select: { id: true, name: true, email: true } } } } },
+    });
+
+    this.logger.log(`Team "${name}" created by user ${userId}`);
+    return team;
+  }
+
+  async getMyTeams(userId: string) {
+    return this.prisma.team.findMany({
+      where: { members: { some: { userId } } },
+      include: {
+        _count: { select: { members: true, sessions: true, decisions: true } },
+        owner: { select: { name: true, email: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async getTeam(teamId: string, userId: string) {
+    const team = await this.prisma.team.findUnique({
+      where: { id: teamId },
+      include: {
+        members: {
+          include: { user: { select: { id: true, name: true, email: true } } },
+          orderBy: { joinedAt: 'asc' },
+        },
+        owner: { select: { id: true, name: true, email: true } },
+        _count: { select: { sessions: true, decisions: true } },
+      },
+    });
+
+    if (!team) throw new NotFoundException('Team not found');
+    await this.assertMember(teamId, userId);
+    return team;
+  }
+
+  async deleteTeam(teamId: string, userId: string) {
+    const team = await this.prisma.team.findUnique({ where: { id: teamId } });
+    if (!team) throw new NotFoundException('Team not found');
+    if (team.ownerId !== userId) throw new ForbiddenException('Only the team owner can delete it');
+
+    await this.prisma.team.delete({ where: { id: teamId } });
+    this.logger.log(`Team ${teamId} deleted by owner ${userId}`);
+    return { message: 'Team deleted' };
+  }
+
+  // ─── Invites ───────────────────────────────────────────────────────
+
+  async getInviteLink(teamId: string, userId: string) {
+    await this.assertMember(teamId, userId, [TeamRole.OWNER, TeamRole.ADMIN]);
+    const team = await this.prisma.team.findUnique({
+      where: { id: teamId },
+      select: { inviteCode: true, slug: true },
+    });
+    if (!team) throw new NotFoundException('Team not found');
+    return { inviteCode: team.inviteCode, slug: team.slug };
+  }
+
+  async joinByInvite(inviteCode: string, userId: string) {
+    const team = await this.prisma.team.findUnique({
+      where: { inviteCode },
+      select: { id: true, name: true },
+    });
+    if (!team) throw new NotFoundException('Invalid invite code');
+
+    // Check if already a member
+    const existing = await this.prisma.teamMember.findUnique({
+      where: { teamId_userId: { teamId: team.id, userId } },
+    });
+    if (existing) throw new ConflictException('Already a member of this team');
+
+    await this.prisma.teamMember.create({
+      data: { teamId: team.id, userId, role: TeamRole.MEMBER },
+    });
+
+    this.logger.log(`User ${userId} joined team "${team.name}" via invite`);
+    return { teamId: team.id, teamName: team.name };
+  }
+
+  async removeMember(teamId: string, targetUserId: string, requesterId: string) {
+    await this.assertMember(teamId, requesterId, [TeamRole.OWNER, TeamRole.ADMIN]);
+    const team = await this.prisma.team.findUnique({ where: { id: teamId } });
+    if (team?.ownerId === targetUserId) throw new ForbiddenException('Cannot remove the team owner');
+
+    await this.prisma.teamMember.delete({
+      where: { teamId_userId: { teamId, userId: targetUserId } },
+    });
+    return { message: 'Member removed' };
+  }
+
+  // ─── Shared Sessions ──────────────────────────────────────────────
+
+  async shareSession(teamId: string, sessionId: string, userId: string) {
+    await this.assertMember(teamId, userId);
+
+    // Verify user owns the session
+    const session = await this.prisma.designSession.findUnique({ where: { id: sessionId } });
+    if (!session || session.userId !== userId) throw new ForbiddenException('You can only share your own sessions');
+
+    const existing = await this.prisma.teamSession.findUnique({
+      where: { teamId_sessionId: { teamId, sessionId } },
+    });
+    if (existing) throw new ConflictException('Session already shared with this team');
+
+    await this.prisma.teamSession.create({
+      data: { teamId, sessionId, sharedBy: userId },
+    });
+
+    return { message: 'Session shared with team' };
+  }
+
+  async getTeamSessions(teamId: string, userId: string) {
+    await this.assertMember(teamId, userId);
+
+    return this.prisma.teamSession.findMany({
+      where: { teamId },
+      include: {
+        session: {
+          include: {
+            user: { select: { name: true } },
+            design: { select: { id: true, summary: true } },
+            _count: { select: { messages: true, comments: true } },
+          },
+        },
+      },
+      orderBy: { sharedAt: 'desc' },
+    });
+  }
+
+  // ─── Comments ──────────────────────────────────────────────────────
+
+  async addComment(sessionId: string, userId: string, content: string, parentId?: string) {
+    // Ensure the user can access this session (own or via team)
+    const canAccess = await this.canAccessSession(sessionId, userId);
+    if (!canAccess) throw new ForbiddenException('Access denied');
+
+    return this.prisma.designComment.create({
+      data: { sessionId, userId, content, parentId },
+      include: { user: { select: { id: true, name: true } } },
+    });
+  }
+
+  async getComments(sessionId: string, userId: string) {
+    const canAccess = await this.canAccessSession(sessionId, userId);
+    if (!canAccess) throw new ForbiddenException('Access denied');
+
+    return this.prisma.designComment.findMany({
+      where: { sessionId, parentId: null },
+      include: {
+        user: { select: { id: true, name: true } },
+        replies: {
+          include: { user: { select: { id: true, name: true } } },
+          orderBy: { createdAt: 'asc' },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async deleteComment(commentId: string, userId: string) {
+    const comment = await this.prisma.designComment.findUnique({ where: { id: commentId } });
+    if (!comment || comment.userId !== userId) throw new ForbiddenException('Access denied');
+    await this.prisma.designComment.delete({ where: { id: commentId } });
+    return { message: 'Comment deleted' };
+  }
+
+  // ─── Architecture Decisions ────────────────────────────────────────
+
+  async createDecision(
+    teamId: string,
+    userId: string,
+    data: {
+      title: string;
+      context: string;
+      decision: string;
+      alternatives: string[];
+      consequences: string[];
+      sessionId?: string;
+    },
+  ) {
+    await this.assertMember(teamId, userId);
+
+    return this.prisma.architectureDecision.create({
+      data: {
+        teamId,
+        authorId: userId,
+        title: data.title,
+        context: data.context,
+        decision: data.decision,
+        alternatives: data.alternatives,
+        consequences: data.consequences,
+        sessionId: data.sessionId,
+        status: DecisionStatus.PROPOSED,
+      },
+    });
+  }
+
+  async getDecisions(teamId: string, userId: string) {
+    await this.assertMember(teamId, userId);
+
+    return this.prisma.architectureDecision.findMany({
+      where: { teamId },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async updateDecisionStatus(
+    decisionId: string,
+    userId: string,
+    status: DecisionStatus,
+  ) {
+    const decision = await this.prisma.architectureDecision.findUnique({
+      where: { id: decisionId },
+      include: { team: true },
+    });
+    if (!decision) throw new NotFoundException('Decision not found');
+    await this.assertMember(decision.teamId, userId, [TeamRole.OWNER, TeamRole.ADMIN]);
+
+    return this.prisma.architectureDecision.update({
+      where: { id: decisionId },
+      data: { status },
+    });
+  }
+
+  // ─── Helpers ───────────────────────────────────────────────────────
+
+  private async assertMember(teamId: string, userId: string, allowedRoles?: TeamRole[]) {
+    const member = await this.prisma.teamMember.findUnique({
+      where: { teamId_userId: { teamId, userId } },
+    });
+    if (!member) throw new ForbiddenException('Not a member of this team');
+    if (allowedRoles && !allowedRoles.includes(member.role)) {
+      throw new ForbiddenException('Insufficient team permissions');
+    }
+    return member;
+  }
+
+  private async canAccessSession(sessionId: string, userId: string): Promise<boolean> {
+    // Check direct ownership
+    const session = await this.prisma.designSession.findUnique({
+      where: { id: sessionId },
+      select: { userId: true },
+    });
+    if (session?.userId === userId) return true;
+
+    // Check team access
+    const teamSession = await this.prisma.teamSession.findFirst({
+      where: {
+        sessionId,
+        team: { members: { some: { userId } } },
+      },
+    });
+    return !!teamSession;
+  }
+}
