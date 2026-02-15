@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ErrorDialog } from '@/components/ui/error-dialog';
+import { ShareWithTeamDialog } from '@/components/team/ShareWithTeamDialog';
 import {
   Plus,
   MessageSquare,
@@ -24,6 +25,7 @@ import {
   Cpu,
   ScanSearch,
   Swords,
+  Users,
 } from 'lucide-react';
 import {
   Dialog,
@@ -41,6 +43,7 @@ export function DashboardPage() {
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<{ title?: string; message: string } | null>(null);
   const [successDialog, setSuccessDialog] = useState<{ title: string; message: string } | null>(null);
+  const [shareTarget, setShareTarget] = useState<{ id: string; title: string } | null>(null);
 
   useEffect(() => {
     loadSessions();
@@ -213,32 +216,45 @@ export function DashboardPage() {
                   </div>
                   <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0 ml-2">
                     {session.status === 'COMPLETED' && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        title="Publish to Gallery"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          galleryService.publish({
-                            sessionId: session.id,
-                            title: session.title,
-                            description: session.description || session.title,
-                            category: 'General',
-                          }).then(() => {
-                            setSuccessDialog({
-                              title: 'Published!',
-                              message: 'Your design has been published to the gallery successfully.',
+                      <>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          title="Share with Team"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setShareTarget({ id: session.id, title: session.title });
+                          }}
+                        >
+                          <Users className="h-4 w-4 text-blue-500" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          title="Publish to Gallery"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            galleryService.publish({
+                              sessionId: session.id,
+                              title: session.title,
+                              description: session.description || session.title,
+                              category: 'General',
+                            }).then(() => {
+                              setSuccessDialog({
+                                title: 'Published!',
+                                message: 'Your design has been published to the gallery successfully.',
+                              });
+                            }).catch(() => {
+                              setError({
+                                title: 'Publish Failed',
+                                message: 'Failed to publish design. It may already be published or there was an error.',
+                              });
                             });
-                          }).catch(() => {
-                            setError({
-                              title: 'Publish Failed',
-                              message: 'Failed to publish design. It may already be published or there was an error.',
-                            });
-                          });
-                        }}
-                      >
-                        <Share2 className="h-4 w-4 text-primary" />
-                      </Button>
+                          }}
+                        >
+                          <Share2 className="h-4 w-4 text-primary" />
+                        </Button>
+                      </>
                     )}
                     <Button
                       variant="ghost"
@@ -269,6 +285,15 @@ export function DashboardPage() {
             </Card>
           ))}
         </div>
+      )}
+      {/* Share with Team Dialog */}
+      {shareTarget && (
+        <ShareWithTeamDialog
+          open={!!shareTarget}
+          onOpenChange={(open) => { if (!open) setShareTarget(null); }}
+          sessionId={shareTarget.id}
+          sessionTitle={shareTarget.title}
+        />
       )}
     </div>
   );

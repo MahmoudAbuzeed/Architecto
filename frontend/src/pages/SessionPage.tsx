@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import type { LearningTopic, InterviewResult } from '@/types';
 import type { WhiteboardHandle } from '@/components/interview/InterviewWhiteboard';
+import { ShareWithTeamDialog } from '@/components/team/ShareWithTeamDialog';
 import {
   ArrowLeft,
   Loader2,
@@ -21,6 +22,7 @@ import {
   Swords,
   PenTool,
   Trophy,
+  Share2,
 } from 'lucide-react';
 
 // Lazy-load the heavy Excalidraw component
@@ -81,6 +83,7 @@ export function SessionPage() {
 
   const [topicInfo, setTopicInfo] = useState<LearningTopic | null>(null);
   const [interviewResult, setInterviewResult] = useState<InterviewResult | null>(null);
+  const [showShareDialog, setShowShareDialog] = useState(false);
   const hasTriggeredInitial = useRef(false);
   const whiteboardRef = useRef<WhiteboardHandle>(null);
   const { splitPercent, onMouseDown, containerRef } = useResizablePanel(50, 25, 75);
@@ -241,6 +244,19 @@ export function SessionPage() {
             </p>
           )}
         </div>
+        {/* Share with Team button (Design mode only) */}
+        {!isLearnMode && !isAnalyzeMode && !isInterviewMode && currentSession.status === 'COMPLETED' && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1.5"
+            onClick={() => setShowShareDialog(true)}
+          >
+            <Share2 className="h-3.5 w-3.5" />
+            Share
+          </Button>
+        )}
+
         {isLearnMode ? (
           <Badge className="bg-primary/10 text-primary border-primary/20">
             <GraduationCap className="h-3 w-3 mr-1" />
@@ -426,6 +442,16 @@ export function SessionPage() {
           </>
         )}
       </div>
+
+      {/* Share with Team Dialog */}
+      {currentSession && (
+        <ShareWithTeamDialog
+          open={showShareDialog}
+          onOpenChange={setShowShareDialog}
+          sessionId={currentSession.id}
+          sessionTitle={currentSession.title}
+        />
+      )}
     </div>
   );
 }

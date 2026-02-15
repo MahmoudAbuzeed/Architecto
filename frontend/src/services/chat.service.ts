@@ -11,10 +11,12 @@ export const chatService = {
     title: string,
     initialMessage?: string,
     description?: string,
+    mode?: string,
   ): Promise<{ sessionId: string }> {
     const body: Record<string, string> = { title };
     if (initialMessage) body.initialMessage = initialMessage;
     if (description) body.description = description;
+    if (mode) body.mode = mode;
     const { data } = await api.post('/chat/sessions', body);
     return data;
   },

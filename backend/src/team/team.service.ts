@@ -6,7 +6,7 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { TeamRole, DecisionStatus } from '@prisma/client';
+import { TeamRole, DecisionStatus, ReviewStatus, Prisma } from '@prisma/client';
 
 @Injectable()
 export class TeamService {
@@ -113,6 +113,7 @@ export class TeamService {
     });
 
     this.logger.log(`User ${userId} joined team "${team.name}" via invite`);
+    await this.logActivity(team.id, userId, 'member_joined', undefined, { teamName: team.name });
     return { teamId: team.id, teamName: team.name };
   }
 
@@ -145,6 +146,7 @@ export class TeamService {
       data: { teamId, sessionId, sharedBy: userId },
     });
 
+    await this.logActivity(teamId, userId, 'shared_design', sessionId, { title: session.title });
     return { message: 'Session shared with team' };
   }
 
@@ -258,6 +260,125 @@ export class TeamService {
     return this.prisma.architectureDecision.update({
       where: { id: decisionId },
       data: { status },
+    });
+  }
+
+  // ─── Review Workflow ────────────────────────────────────────────────
+
+  async requestReview(teamId: string, sessionId: string, userId: string) {
+    await this.assertMember(teamId, userId);
+    const ts = await this.prisma.teamSession.findUnique({
+      where: { teamId_sessionId: { teamId, sessionId } },
+      include: { session: { select: { title: true } } },
+    });
+    if (!ts) throw new NotFoundException('Shared session not found');
+
+    const updated = await this.prisma.teamSession.update({
+      where: { id: ts.id },
+      data: { reviewStatus: ReviewStatus.PENDING_REVIEW },
+    });
+
+    await this.logActivity(teamId, userId, 'review_requested', sessionId, { title: ts.session.title });
+    return updated;
+  }
+
+  async updateReviewStatus(teamId: string, sessionId: string, userId: string, status: ReviewStatus) {
+    await this.assertMember(teamId, userId, [TeamRole.OWNER, TeamRole.ADMIN]);
+    const ts = await this.prisma.teamSession.findUnique({
+      where: { teamId_sessionId: { teamId, sessionId } },
+      include: { session: { select: { title: true } } },
+    });
+    if (!ts) throw new NotFoundException('Shared session not found');
+
+    const updated = await this.prisma.teamSession.update({
+      where: { id: ts.id },
+      data: { reviewStatus: status },
+    });
+
+    const actionMap: Record<string, string> = {
+      APPROVED: 'approved',
+      CHANGES_REQUESTED: 'changes_requested',
+      IN_REVIEW: 'in_review',
+    };
+    await this.logActivity(teamId, userId, actionMap[status] || 'review_updated', sessionId, { title: ts.session.title, status });
+    return updated;
+  }
+
+  // ─── Role Management ──────────────────────────────────────────────
+
+  async updateMemberRole(teamId: string, targetUserId: string, requesterId: string, role: TeamRole) {
+    await this.assertMember(teamId, requesterId, [TeamRole.OWNER]);
+    const team = await this.prisma.team.findUnique({ where: { id: teamId } });
+    if (team?.ownerId === targetUserId) throw new ForbiddenException('Cannot change the owner role');
+    if (role === TeamRole.OWNER) throw new ForbiddenException('Cannot assign OWNER role');
+
+    return this.prisma.teamMember.update({
+      where: { teamId_userId: { teamId, userId: targetUserId } },
+      data: { role },
+      include: { user: { select: { id: true, name: true, email: true } } },
+    });
+  }
+
+  async leaveTeam(teamId: string, userId: string) {
+    const team = await this.prisma.team.findUnique({ where: { id: teamId } });
+    if (!team) throw new NotFoundException('Team not found');
+    if (team.ownerId === userId) throw new ForbiddenException('Owner cannot leave. Transfer ownership or delete the team.');
+
+    await this.prisma.teamMember.delete({
+      where: { teamId_userId: { teamId, userId } },
+    });
+    return { message: 'Left team successfully' };
+  }
+
+  // ─── Edit / Update ADR ────────────────────────────────────────────
+
+  async updateDecision(
+    decisionId: string,
+    userId: string,
+    data: { title?: string; context?: string; decision?: string; alternatives?: string[]; consequences?: string[]; sessionId?: string | null },
+  ) {
+    const existing = await this.prisma.architectureDecision.findUnique({ where: { id: decisionId } });
+    if (!existing) throw new NotFoundException('Decision not found');
+    if (existing.authorId !== userId) throw new ForbiddenException('Only the author can edit');
+
+    return this.prisma.architectureDecision.update({
+      where: { id: decisionId },
+      data: {
+        ...(data.title !== undefined && { title: data.title }),
+        ...(data.context !== undefined && { context: data.context }),
+        ...(data.decision !== undefined && { decision: data.decision }),
+        ...(data.alternatives !== undefined && { alternatives: data.alternatives }),
+        ...(data.consequences !== undefined && { consequences: data.consequences }),
+        ...(data.sessionId !== undefined && { sessionId: data.sessionId }),
+      },
+    });
+  }
+
+  // ─── Activity Feed ────────────────────────────────────────────────
+
+  async logActivity(teamId: string, userId: string, action: string, targetId?: string, metadata?: Record<string, unknown>) {
+    try {
+      await this.prisma.teamActivityLog.create({
+        data: {
+          teamId,
+          userId,
+          action,
+          targetId,
+          metadata: metadata as unknown as Prisma.InputJsonValue,
+        },
+      });
+    } catch {
+      this.logger.warn(`Failed to log activity: ${action} for team ${teamId}`);
+    }
+  }
+
+  async getActivityFeed(teamId: string, userId: string, limit = 30) {
+    await this.assertMember(teamId, userId);
+    return this.prisma.teamActivityLog.findMany({
+      where: { teamId },
+      include: { user: { select: { id: true, name: true } } },
+      orderBy: { createdAt: 'desc' },
+      take: limit,
     });
   }
 

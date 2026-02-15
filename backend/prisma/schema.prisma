@@ -26,6 +26,7 @@ model User {
   teamMemberships    TeamMember[]
   ownedTeams         Team[]
   designComments     DesignComment[]
+  activityLogs       TeamActivityLog[]
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
 }
@@ -43,6 +44,7 @@ model Team {
   members     TeamMember[]
   sessions    TeamSession[]
   decisions   ArchitectureDecision[]
+  activities  TeamActivityLog[]
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 }
@@ -67,15 +69,38 @@ enum TeamRole {
 }
 
 model TeamSession {
-  id        String        @id @default(uuid())
-  teamId    String
-  team      Team          @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  sessionId String
-  session   DesignSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  sharedBy  String
-  sharedAt  DateTime      @default(now())
+  id           String        @id @default(uuid())
+  teamId       String
+  team         Team          @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  sessionId    String
+  session      DesignSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  sharedBy     String
+  reviewStatus ReviewStatus  @default(DRAFT)
+  sharedAt     DateTime      @default(now())
 
   @@unique([teamId, sessionId])
+}
+
+enum ReviewStatus {
+  DRAFT
+  PENDING_REVIEW
+  IN_REVIEW
+  CHANGES_REQUESTED
+  APPROVED
+}
+
+model TeamActivityLog {
+  id        String   @id @default(uuid())
+  teamId    String
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  action    String   // "shared_design", "commented", "review_requested", "approved", "changes_requested", "adr_created", "adr_status_changed", "member_joined"
+  targetId  String?  // sessionId, decisionId, etc.
+  metadata  Json?    // { title, status, etc. }
+  createdAt DateTime @default(now())
+
+  @@index([teamId, createdAt])
 }
 
 model DesignComment {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { teamService } from '@/services/team.service';
+import { useAuthStore } from '@/store/auth.store';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -19,10 +20,21 @@ import {
   DialogTrigger,
   DialogFooter,
 } from '@/components/ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { ErrorDialog } from '@/components/ui/error-dialog';
+import { NewTeamDesignDialog } from '@/components/team/NewTeamDesignDialog';
+import { DesignCommentsPanel } from '@/components/team/DesignCommentsPanel';
+import { ReviewStatusBadge } from '@/components/team/ReviewStatusBadge';
+import { TeamActivityFeed } from '@/components/team/TeamActivityFeed';
 import {
   Users,
   Plus,
@@ -37,11 +49,23 @@ import {
   Clock,
   AlertTriangle,
   Archive,
+  MoreVertical,
+  PenTool,
+  Activity,
+  Eye,
+  LogOut,
+  UserMinus,
+  ChevronDown,
+  ChevronUp,
+  Link2,
+  Edit3,
 } from 'lucide-react';
 import type {
   Team,
   TeamSession,
   ArchitectureDecision,
+  ReviewStatus,
+  TeamRole,
 } from '@/types';
 
 const roleColors: Record<string, string> = {
@@ -268,13 +292,15 @@ export function TeamsListPage() {
 export function TeamDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const currentUser = useAuthStore((s) => s.user);
   const [team, setTeam] = useState<Team | null>(null);
   const [sessions, setSessions] = useState<TeamSession[]>([]);
   const [decisions, setDecisions] = useState<ArchitectureDecision[]>([]);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
-  const [tab, setTab] = useState<'sessions' | 'decisions' | 'members'>('sessions');
+  const [tab, setTab] = useState<'sessions' | 'decisions' | 'members' | 'activity'>('sessions');
   const [showNewDecision, setShowNewDecision] = useState(false);
+  const [showNewDesign, setShowNewDesign] = useState(false);
   const [error, setError] = useState<{ title?: string; message: string } | null>(null);
   const [newDecision, setNewDecision] = useState({
     title: '',
@@ -282,7 +308,23 @@ export function TeamDetailPage() {
     decision: '',
     alternatives: '',
     consequences: '',
+    linkedSessionId: '',
   });
+  // Comments panel
+  const [commentsSessionId, setCommentsSessionId] = useState<string | null>(null);
+  // ADR detail / editing
+  const [expandedAdr, setExpandedAdr] = useState<string | null>(null);
+  const [editingAdr, setEditingAdr] = useState<string | null>(null);
+  const [editAdrData, setEditAdrData] = useState({
+    title: '',
+    context: '',
+    decision: '',
+    alternatives: '',
+    consequences: '',
+  });
+  // Session filters
+  const [sessionFilter, setSessionFilter] = useState<'all' | ReviewStatus>('all');
+  const [sessionSort, setSessionSort] = useState<'date' | 'comments'>('date');
 
   useEffect(() => {
     if (!id) return;
@@ -303,7 +345,6 @@ export function TeamDetailPage() {
     if (!id) return;
     try {
       const { inviteCode } = await teamService.getInviteLink(id);
-      // Copy full invite URL, not just the code
       const inviteUrl = `${window.location.origin}/teams/join/${inviteCode}`;
       await navigator.clipboard.writeText(inviteUrl);
       setCopied(true);
@@ -325,17 +366,123 @@ export function TeamDetailPage() {
         decision: newDecision.decision,
         alternatives: newDecision.alternatives.split('\n').filter(Boolean),
         consequences: newDecision.consequences.split('\n').filter(Boolean),
+        sessionId: newDecision.linkedSessionId || undefined,
       });
       setDecisions((prev) => [d, ...prev]);
       setShowNewDecision(false);
-      setNewDecision({ title: '', context: '', decision: '', alternatives: '', consequences: '' });
+      setNewDecision({ title: '', context: '', decision: '', alternatives: '', consequences: '', linkedSessionId: '' });
     } catch {
-      setError({
-        title: 'Creation Failed',
-        message: 'Failed to create architecture decision record. Please try again.',
-      });
+      setError({ title: 'Creation Failed', message: 'Failed to create ADR.' });
     }
   };
+
+  const handleRequestReview = async (ts: TeamSession) => {
+    if (!id) return;
+    try {
+      await teamService.requestReview(id, ts.sessionId);
+      setSessions((prev) =>
+        prev.map((s) =>
+          s.id === ts.id ? { ...s, reviewStatus: 'PENDING_REVIEW' as ReviewStatus } : s,
+        ),
+      );
+    } catch {
+      setError({ title: 'Error', message: 'Failed to request review.' });
+    }
+  };
+
+  const handleReviewAction = async (ts: TeamSession, status: ReviewStatus) => {
+    if (!id) return;
+    try {
+      await teamService.updateReviewStatus(id, ts.sessionId, status);
+      setSessions((prev) =>
+        prev.map((s) => (s.id === ts.id ? { ...s, reviewStatus: status } : s)),
+      );
+    } catch {
+      setError({ title: 'Error', message: 'Failed to update review status.' });
+    }
+  };
+
+  const handleUpdateDecisionStatus = async (decisionId: string, status: 'PROPOSED' | 'ACCEPTED' | 'DEPRECATED' | 'SUPERSEDED') => {
+    try {
+      await teamService.updateDecisionStatus(decisionId, status);
+      setDecisions((prev) =>
+        prev.map((d) => (d.id === decisionId ? { ...d, status } : d)),
+      );
+    } catch {
+      setError({ title: 'Error', message: 'Failed to update ADR status.' });
+    }
+  };
+
+  const handleSaveAdr = async (decisionId: string) => {
+    try {
+      const updated = await teamService.updateDecision(decisionId, {
+        title: editAdrData.title,
+        context: editAdrData.context,
+        decision: editAdrData.decision,
+        alternatives: editAdrData.alternatives.split('\n').filter(Boolean),
+        consequences: editAdrData.consequences.split('\n').filter(Boolean),
+      });
+      setDecisions((prev) => prev.map((d) => (d.id === decisionId ? updated : d)));
+      setEditingAdr(null);
+    } catch {
+      setError({ title: 'Error', message: 'Failed to save ADR.' });
+    }
+  };
+
+  const handleRoleChange = async (targetUserId: string, role: TeamRole) => {
+    if (!id) return;
+    try {
+      await teamService.updateMemberRole(id, targetUserId, role);
+      setTeam((prev) =>
+        prev
+          ? {
+              ...prev,
+              members: prev.members.map((m) =>
+                m.userId === targetUserId ? { ...m, role } : m,
+              ),
+            }
+          : prev,
+      );
+    } catch {
+      setError({ title: 'Error', message: 'Failed to update role.' });
+    }
+  };
+
+  const handleRemoveMember = async (targetUserId: string) => {
+    if (!id) return;
+    try {
+      await teamService.removeMember(id, targetUserId);
+      setTeam((prev) =>
+        prev
+          ? { ...prev, members: prev.members.filter((m) => m.userId !== targetUserId) }
+          : prev,
+      );
+    } catch {
+      setError({ title: 'Error', message: 'Failed to remove member.' });
+    }
+  };
+
+  const handleLeaveTeam = async () => {
+    if (!id) return;
+    try {
+      await teamService.leaveTeam(id);
+      navigate('/teams');
+    } catch {
+      setError({ title: 'Error', message: 'Failed to leave team.' });
+    }
+  };
+
+  // Filtered and sorted sessions
+  const filteredSessions = sessions
+    .filter((s) => sessionFilter === 'all' || s.reviewStatus === sessionFilter)
+    .sort((a, b) => {
+      if (sessionSort === 'comments')
+        return (b.session._count.comments || 0) - (a.session._count.comments || 0);
+      return new Date(b.sharedAt).getTime() - new Date(a.sharedAt).getTime();
+    });
+
+  const currentMember = team?.members.find((m) => m.userId === currentUser?.id);
+  const isOwnerOrAdmin = currentMember?.role === 'OWNER' || currentMember?.role === 'ADMIN';
 
   if (loading) {
     return (
@@ -381,6 +528,17 @@ export function TeamDetailPage() {
             {copied ? <CheckCircle className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
             {copied ? 'Copied!' : 'Copy Invite'}
           </Button>
+          {currentMember && currentMember.role !== 'OWNER' && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1 text-destructive hover:text-destructive"
+              onClick={handleLeaveTeam}
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              Leave
+            </Button>
+          )}
           <Button variant="outline" size="sm" onClick={() => navigate('/teams')}>
             All Teams
           </Button>
@@ -389,7 +547,7 @@ export function TeamDetailPage() {
 
       {/* Tabs */}
       <div className="flex gap-1 mb-6 border-b">
-        {(['sessions', 'decisions', 'members'] as const).map((t) => (
+        {(['sessions', 'decisions', 'members', 'activity'] as const).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
@@ -399,54 +557,177 @@ export function TeamDetailPage() {
                 : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
-            {t === 'sessions' ? `Shared Designs (${sessions.length})` : t === 'decisions' ? `ADRs (${decisions.length})` : `Members (${team.members.length})`}
+            {t === 'sessions'
+              ? `Designs (${sessions.length})`
+              : t === 'decisions'
+                ? `ADRs (${decisions.length})`
+                : t === 'members'
+                  ? `Members (${team.members.length})`
+                  : 'Activity'}
           </button>
         ))}
       </div>
 
-      {/* Shared Sessions Tab */}
+      {/* ─── SHARED DESIGNS TAB ──────────────────────────────────────── */}
       {tab === 'sessions' && (
-        <div className="space-y-3">
-          {sessions.length === 0 ? (
+        <div className="space-y-4">
+          {/* Actions bar */}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <select
+                value={sessionFilter}
+                onChange={(e) => setSessionFilter(e.target.value as 'all' | ReviewStatus)}
+                className="text-xs border rounded px-2 py-1 bg-background"
+              >
+                <option value="all">All Status</option>
+                <option value="DRAFT">Draft</option>
+                <option value="PENDING_REVIEW">Pending Review</option>
+                <option value="IN_REVIEW">In Review</option>
+                <option value="CHANGES_REQUESTED">Changes Requested</option>
+                <option value="APPROVED">Approved</option>
+              </select>
+              <select
+                value={sessionSort}
+                onChange={(e) => setSessionSort(e.target.value as 'date' | 'comments')}
+                className="text-xs border rounded px-2 py-1 bg-background"
+              >
+                <option value="date">Sort: Date</option>
+                <option value="comments">Sort: Comments</option>
+              </select>
+            </div>
+            <Button size="sm" className="gap-1" onClick={() => setShowNewDesign(true)}>
+              <PenTool className="h-4 w-4" />
+              New Team Design
+            </Button>
+          </div>
+
+          {/* Comments slide-over */}
+          {commentsSessionId && (
             <Card>
-              <CardContent className="py-8 text-center text-muted-foreground">
-                No shared designs yet. Share a design from your dashboard to collaborate.
+              <CardHeader className="pb-2">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-sm flex items-center gap-2">
+                    <MessageSquare className="h-4 w-4" />
+                    Comments
+                  </CardTitle>
+                  <Button variant="ghost" size="sm" onClick={() => setCommentsSessionId(null)}>
+                    Close
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent className="p-0 max-h-96 overflow-hidden">
+                <DesignCommentsPanel
+                  sessionId={commentsSessionId}
+                  currentUserId={currentUser?.id}
+                />
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Session cards */}
+          {filteredSessions.length === 0 ? (
+            <Card>
+              <CardContent className="py-8 text-center">
+                <PenTool className="h-8 w-8 mx-auto text-muted-foreground/30 mb-2" />
+                <p className="text-sm text-muted-foreground mb-3">
+                  {sessions.length === 0
+                    ? 'No shared designs yet. Create a new team design or share one from your dashboard.'
+                    : 'No designs match the selected filter.'}
+                </p>
+                {sessions.length === 0 && (
+                  <Button size="sm" onClick={() => setShowNewDesign(true)}>
+                    <Plus className="h-3 w-3 mr-1" /> Create Design
+                  </Button>
+                )}
               </CardContent>
             </Card>
           ) : (
-            sessions.map((ts) => (
-              <Card
-                key={ts.id}
-                className="hover:shadow-sm transition-shadow cursor-pointer"
-                onClick={() => navigate(`/session/${ts.session.id}`)}
-              >
-                <CardContent className="py-3 flex items-center justify-between">
-                  <div>
-                    <p className="font-medium text-sm">{ts.session.title}</p>
-                    <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
-                      <span>by {ts.session.user.name}</span>
+            <div className="grid md:grid-cols-2 gap-3">
+              {filteredSessions.map((ts) => (
+                <Card
+                  key={ts.id}
+                  className="hover:shadow-md transition-shadow group"
+                >
+                  <CardContent className="py-4">
+                    <div className="flex items-start justify-between mb-2">
+                      <div
+                        className="flex-1 min-w-0 cursor-pointer"
+                        onClick={() => navigate(`/session/${ts.session.id}`)}
+                      >
+                        <p className="font-medium text-sm truncate">{ts.session.title}</p>
+                        {ts.session.design?.summary && (
+                          <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">
+                            {ts.session.design.summary}
+                          </p>
+                        )}
+                      </div>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0">
+                            <MoreVertical className="h-3.5 w-3.5" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => navigate(`/session/${ts.session.id}`)}>
+                            <ExternalLink className="h-3 w-3 mr-2" /> View Design
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => setCommentsSessionId(ts.sessionId)}>
+                            <MessageSquare className="h-3 w-3 mr-2" /> Comments
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          {ts.reviewStatus === 'DRAFT' && (
+                            <DropdownMenuItem onClick={() => handleRequestReview(ts)}>
+                              <Eye className="h-3 w-3 mr-2" /> Request Review
+                            </DropdownMenuItem>
+                          )}
+                          {isOwnerOrAdmin && ts.reviewStatus === 'PENDING_REVIEW' && (
+                            <>
+                              <DropdownMenuItem onClick={() => handleReviewAction(ts, 'APPROVED')}>
+                                <CheckCircle className="h-3 w-3 mr-2" /> Approve
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handleReviewAction(ts, 'CHANGES_REQUESTED')}>
+                                <AlertTriangle className="h-3 w-3 mr-2" /> Request Changes
+                              </DropdownMenuItem>
+                            </>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+
+                    <div className="flex items-center gap-2 flex-wrap mt-2">
+                      <ReviewStatusBadge status={ts.reviewStatus} size="sm" />
                       <Badge variant="outline" className="text-[10px]">{ts.session.mode}</Badge>
+                      <span className="text-[10px] text-muted-foreground">by {ts.session.user.name}</span>
+                    </div>
+
+                    <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
                       <span>{ts.session._count.messages} messages</span>
                       {ts.session._count.comments > 0 && (
-                        <span className="flex items-center gap-0.5">
+                        <button
+                          onClick={() => setCommentsSessionId(ts.sessionId)}
+                          className="flex items-center gap-0.5 hover:text-foreground transition-colors"
+                        >
                           <MessageSquare className="h-3 w-3" />
                           {ts.session._count.comments}
-                        </span>
+                        </button>
                       )}
+                      <span className="ml-auto">{new Date(ts.sharedAt).toLocaleDateString()}</span>
                     </div>
-                  </div>
-                  <ExternalLink className="h-4 w-4 text-muted-foreground" />
-                </CardContent>
-              </Card>
-            ))
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
           )}
         </div>
       )}
 
-      {/* Architecture Decisions Tab */}
+      {/* ─── ADRs TAB ────────────────────────────────────────────────── */}
       {tab === 'decisions' && (
         <div className="space-y-3">
-          <div className="flex justify-end">
+          <div className="flex justify-between items-center">
+            <p className="text-xs text-muted-foreground">
+              Document architecture decisions for the team to reference.
+            </p>
             <Dialog open={showNewDecision} onOpenChange={setShowNewDecision}>
               <DialogTrigger asChild>
                 <Button size="sm" className="gap-1">
@@ -457,9 +738,9 @@ export function TeamDetailPage() {
               <DialogContent className="max-w-lg">
                 <DialogHeader>
                   <DialogTitle>New Architecture Decision Record</DialogTitle>
-                  <DialogDescription>Document a key architecture decision for the team</DialogDescription>
+                  <DialogDescription>Document a key architecture decision</DialogDescription>
                 </DialogHeader>
-                <div className="space-y-3 py-2">
+                <div className="space-y-3 py-2 max-h-[60vh] overflow-y-auto">
                   <div>
                     <Label>Title</Label>
                     <Input
@@ -473,7 +754,7 @@ export function TeamDetailPage() {
                     <Textarea
                       value={newDecision.context}
                       onChange={(e) => setNewDecision((p) => ({ ...p, context: e.target.value }))}
-                      placeholder="Why are we making this decision? What problem does it solve?"
+                      placeholder="Why are we making this decision?"
                       rows={3}
                     />
                   </div>
@@ -500,10 +781,27 @@ export function TeamDetailPage() {
                     <Textarea
                       value={newDecision.consequences}
                       onChange={(e) => setNewDecision((p) => ({ ...p, consequences: e.target.value }))}
-                      placeholder="What are the implications of this decision?"
+                      placeholder="What are the implications?"
                       rows={2}
                     />
                   </div>
+                  {sessions.length > 0 && (
+                    <div>
+                      <Label>Link to Design (optional)</Label>
+                      <select
+                        value={newDecision.linkedSessionId}
+                        onChange={(e) => setNewDecision((p) => ({ ...p, linkedSessionId: e.target.value }))}
+                        className="w-full text-sm border rounded px-2 py-1.5 bg-background mt-1"
+                      >
+                        <option value="">No linked design</option>
+                        {sessions.map((s) => (
+                          <option key={s.sessionId} value={s.sessionId}>
+                            {s.session.title}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
                 </div>
                 <DialogFooter>
                   <Button onClick={handleCreateDecision} disabled={!newDecision.title.trim()}>
@@ -523,29 +821,169 @@ export function TeamDetailPage() {
           ) : (
             decisions.map((d) => {
               const StatusIcon = statusIcons[d.status] || Clock;
+              const isExpanded = expandedAdr === d.id;
+              const isEditing = editingAdr === d.id;
               return (
                 <Card key={d.id}>
                   <CardContent className="py-4">
                     <div className="flex items-start justify-between">
-                      <div className="flex-1">
+                      <div
+                        className="flex-1 cursor-pointer"
+                        onClick={() => setExpandedAdr(isExpanded ? null : d.id)}
+                      >
                         <div className="flex items-center gap-2 mb-1">
                           <h3 className="font-medium text-sm">{d.title}</h3>
                           <Badge className={`text-[10px] ${statusColors[d.status]}`}>
                             <StatusIcon className="h-2.5 w-2.5 mr-0.5" />
                             {d.status}
                           </Badge>
+                          {d.sessionId && (
+                            <Badge variant="outline" className="text-[10px] gap-0.5">
+                              <Link2 className="h-2.5 w-2.5" /> Linked
+                            </Badge>
+                          )}
+                          {isExpanded ? (
+                            <ChevronUp className="h-3 w-3 text-muted-foreground" />
+                          ) : (
+                            <ChevronDown className="h-3 w-3 text-muted-foreground" />
+                          )}
                         </div>
-                        <p className="text-xs text-muted-foreground line-clamp-2 mb-2">{d.context}</p>
-                        <p className="text-xs"><strong>Decision:</strong> {d.decision}</p>
+                        {!isExpanded && (
+                          <p className="text-xs text-muted-foreground line-clamp-1">{d.context}</p>
+                        )}
+                      </div>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0">
+                            <MoreVertical className="h-3.5 w-3.5" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          {currentUser?.id === d.authorId && (
+                            <DropdownMenuItem
+                              onClick={() => {
+                                setEditingAdr(d.id);
+                                setExpandedAdr(d.id);
+                                setEditAdrData({
+                                  title: d.title,
+                                  context: d.context,
+                                  decision: d.decision,
+                                  alternatives: d.alternatives.join('\n'),
+                                  consequences: d.consequences.join('\n'),
+                                });
+                              }}
+                            >
+                              <Edit3 className="h-3 w-3 mr-2" /> Edit
+                            </DropdownMenuItem>
+                          )}
+                          {isOwnerOrAdmin && (
+                            <>
+                              <DropdownMenuSeparator />
+                              {d.status !== 'ACCEPTED' && (
+                                <DropdownMenuItem onClick={() => handleUpdateDecisionStatus(d.id, 'ACCEPTED')}>
+                                  <CheckCircle className="h-3 w-3 mr-2" /> Accept
+                                </DropdownMenuItem>
+                              )}
+                              {d.status !== 'DEPRECATED' && (
+                                <DropdownMenuItem onClick={() => handleUpdateDecisionStatus(d.id, 'DEPRECATED')}>
+                                  <AlertTriangle className="h-3 w-3 mr-2" /> Deprecate
+                                </DropdownMenuItem>
+                              )}
+                              {d.status !== 'SUPERSEDED' && (
+                                <DropdownMenuItem onClick={() => handleUpdateDecisionStatus(d.id, 'SUPERSEDED')}>
+                                  <Archive className="h-3 w-3 mr-2" /> Supersede
+                                </DropdownMenuItem>
+                              )}
+                            </>
+                          )}
+                          {d.sessionId && (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem onClick={() => navigate(`/session/${d.sessionId}`)}>
+                                <ExternalLink className="h-3 w-3 mr-2" /> View Linked Design
+                              </DropdownMenuItem>
+                            </>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+
+                    {/* Expanded Detail View */}
+                    {isExpanded && !isEditing && (
+                      <div className="mt-3 pt-3 border-t space-y-3 text-sm">
+                        <div>
+                          <h4 className="text-xs font-semibold uppercase text-muted-foreground mb-1">Context</h4>
+                          <p className="text-xs whitespace-pre-wrap">{d.context}</p>
+                        </div>
+                        <div>
+                          <h4 className="text-xs font-semibold uppercase text-muted-foreground mb-1">Decision</h4>
+                          <p className="text-xs whitespace-pre-wrap">{d.decision}</p>
+                        </div>
                         {d.alternatives.length > 0 && (
-                          <div className="mt-1">
-                            <span className="text-[10px] text-muted-foreground">
-                              Alternatives: {d.alternatives.join(' · ')}
-                            </span>
+                          <div>
+                            <h4 className="text-xs font-semibold uppercase text-muted-foreground mb-1">Alternatives Considered</h4>
+                            <ul className="list-disc list-inside text-xs space-y-0.5">
+                              {d.alternatives.map((a, i) => (
+                                <li key={i}>{a}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                        {d.consequences.length > 0 && (
+                          <div>
+                            <h4 className="text-xs font-semibold uppercase text-muted-foreground mb-1">Consequences</h4>
+                            <ul className="list-disc list-inside text-xs space-y-0.5">
+                              {d.consequences.map((c, i) => (
+                                <li key={i}>{c}</li>
+                              ))}
+                            </ul>
                           </div>
                         )}
                       </div>
-                    </div>
+                    )}
+
+                    {/* Edit Form */}
+                    {isExpanded && isEditing && (
+                      <div className="mt-3 pt-3 border-t space-y-2">
+                        <Input
+                          value={editAdrData.title}
+                          onChange={(e) => setEditAdrData((p) => ({ ...p, title: e.target.value }))}
+                          placeholder="Title"
+                        />
+                        <Textarea
+                          value={editAdrData.context}
+                          onChange={(e) => setEditAdrData((p) => ({ ...p, context: e.target.value }))}
+                          placeholder="Context"
+                          rows={2}
+                        />
+                        <Textarea
+                          value={editAdrData.decision}
+                          onChange={(e) => setEditAdrData((p) => ({ ...p, decision: e.target.value }))}
+                          placeholder="Decision"
+                          rows={2}
+                        />
+                        <Textarea
+                          value={editAdrData.alternatives}
+                          onChange={(e) => setEditAdrData((p) => ({ ...p, alternatives: e.target.value }))}
+                          placeholder="Alternatives (one per line)"
+                          rows={2}
+                        />
+                        <Textarea
+                          value={editAdrData.consequences}
+                          onChange={(e) => setEditAdrData((p) => ({ ...p, consequences: e.target.value }))}
+                          placeholder="Consequences (one per line)"
+                          rows={2}
+                        />
+                        <div className="flex gap-2 justify-end">
+                          <Button size="sm" variant="ghost" onClick={() => setEditingAdr(null)}>
+                            Cancel
+                          </Button>
+                          <Button size="sm" onClick={() => handleSaveAdr(d.id)}>
+                            Save
+                          </Button>
+                        </div>
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               );
@@ -554,7 +992,7 @@ export function TeamDetailPage() {
         </div>
       )}
 
-      {/* Members Tab */}
+      {/* ─── MEMBERS TAB ─────────────────────────────────────────────── */}
       {tab === 'members' && (
         <div className="space-y-2">
           {team.members.map((m) => (
@@ -569,14 +1007,77 @@ export function TeamDetailPage() {
                     <p className="text-xs text-muted-foreground">{m.user.email}</p>
                   </div>
                 </div>
-                <Badge className={`text-[10px] ${roleColors[m.role]}`}>
-                  <Shield className="h-2.5 w-2.5 mr-0.5" />
-                  {m.role}
-                </Badge>
+                <div className="flex items-center gap-2">
+                  <Badge className={`text-[10px] ${roleColors[m.role]}`}>
+                    <Shield className="h-2.5 w-2.5 mr-0.5" />
+                    {m.role}
+                  </Badge>
+                  {/* Owner can manage roles of non-owners */}
+                  {isOwnerOrAdmin && m.role !== 'OWNER' && m.userId !== currentUser?.id && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-7 w-7">
+                          <MoreVertical className="h-3.5 w-3.5" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        {m.role !== 'ADMIN' && (
+                          <DropdownMenuItem onClick={() => handleRoleChange(m.userId, 'ADMIN')}>
+                            <Shield className="h-3 w-3 mr-2" /> Make Admin
+                          </DropdownMenuItem>
+                        )}
+                        {m.role !== 'MEMBER' && (
+                          <DropdownMenuItem onClick={() => handleRoleChange(m.userId, 'MEMBER')}>
+                            <Users className="h-3 w-3 mr-2" /> Make Member
+                          </DropdownMenuItem>
+                        )}
+                        {m.role !== 'VIEWER' && (
+                          <DropdownMenuItem onClick={() => handleRoleChange(m.userId, 'VIEWER')}>
+                            <Eye className="h-3 w-3 mr-2" /> Make Viewer
+                          </DropdownMenuItem>
+                        )}
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          className="text-destructive"
+                          onClick={() => handleRemoveMember(m.userId)}
+                        >
+                          <UserMinus className="h-3 w-3 mr-2" /> Remove
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
+                </div>
               </CardContent>
             </Card>
           ))}
         </div>
+      )}
+
+      {/* ─── ACTIVITY TAB ────────────────────────────────────────────── */}
+      {tab === 'activity' && id && (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm flex items-center gap-2">
+              <Activity className="h-4 w-4" />
+              Recent Activity
+            </CardTitle>
+            <CardDescription className="text-xs">
+              A chronological feed of team actions
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-0 pb-2">
+            <TeamActivityFeed teamId={id} />
+          </CardContent>
+        </Card>
+      )}
+
+      {/* New Team Design Dialog */}
+      {id && (
+        <NewTeamDesignDialog
+          open={showNewDesign}
+          onOpenChange={setShowNewDesign}
+          teamId={id}
+        />
       )}
     </div>
   );

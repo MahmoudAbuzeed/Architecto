@@ -5,6 +5,9 @@ import type {
   DesignComment,
   ArchitectureDecision,
   DecisionStatus,
+  ReviewStatus,
+  TeamRole,
+  TeamActivityLog,
 } from '../types';
 
 export const teamService = {
@@ -101,6 +104,48 @@ export const teamService = {
     status: DecisionStatus,
   ): Promise<ArchitectureDecision> {
     const { data } = await api.patch(`/teams/decisions/${decisionId}/status`, { status });
+    return data;
+  },
+
+  async updateDecision(
+    decisionId: string,
+    data: {
+      title?: string;
+      context?: string;
+      decision?: string;
+      alternatives?: string[];
+      consequences?: string[];
+      sessionId?: string | null;
+    },
+  ): Promise<ArchitectureDecision> {
+    const { data: result } = await api.patch(`/teams/decisions/${decisionId}`, data);
+    return result;
+  },
+
+  // ─── Review Workflow ───────────────────────────────────────────────
+
+  async requestReview(teamId: string, sessionId: string): Promise<void> {
+    await api.post(`/teams/${teamId}/sessions/${sessionId}/request-review`);
+  },
+
+  async updateReviewStatus(teamId: string, sessionId: string, status: ReviewStatus): Promise<void> {
+    await api.patch(`/teams/${teamId}/sessions/${sessionId}/review-status`, { status });
+  },
+
+  // ─── Role Management ──────────────────────────────────────────────
+
+  async updateMemberRole(teamId: string, targetUserId: string, role: TeamRole): Promise<void> {
+    await api.patch(`/teams/${teamId}/members/${targetUserId}/role`, { role });
+  },
+
+  async leaveTeam(teamId: string): Promise<void> {
+    await api.post(`/teams/${teamId}/leave`);
+  },
+
+  // ─── Activity Feed ─────────────────────────────────────────────────
+
+  async getActivityFeed(teamId: string): Promise<TeamActivityLog[]> {
+    const { data } = await api.get(`/teams/${teamId}/activity`);
     return data;
   },
 };

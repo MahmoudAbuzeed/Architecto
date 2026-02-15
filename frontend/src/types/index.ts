@@ -412,6 +412,7 @@ export interface InterviewResult {
 
 export type TeamRole = 'OWNER' | 'ADMIN' | 'MEMBER' | 'VIEWER';
 export type DecisionStatus = 'PROPOSED' | 'ACCEPTED' | 'DEPRECATED' | 'SUPERSEDED';
+export type ReviewStatus = 'DRAFT' | 'PENDING_REVIEW' | 'IN_REVIEW' | 'CHANGES_REQUESTED' | 'APPROVED';
 
 export interface Team {
   id: string;
@@ -441,6 +442,7 @@ export interface TeamSession {
   teamId: string;
   sessionId: string;
   sharedBy: string;
+  reviewStatus: ReviewStatus;
   sharedAt: string;
   session: {
     id: string;
@@ -452,6 +454,17 @@ export interface TeamSession {
     _count: { messages: number; comments: number };
     createdAt: string;
   };
+}
+
+export interface TeamActivityLog {
+  id: string;
+  teamId: string;
+  userId: string;
+  action: string;
+  targetId?: string | null;
+  metadata?: Record<string, unknown> | null;
+  user: { id: string; name: string };
+  createdAt: string;
 }
 
 export interface DesignComment {

@@ -12,7 +12,7 @@ import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { TeamService } from './team.service';
 import { IsString, IsOptional, IsArray, IsIn, MinLength } from 'class-validator';
-import { DecisionStatus } from '@prisma/client';
+import { DecisionStatus, ReviewStatus, TeamRole } from '@prisma/client';
 
 // ─── DTOs ────────────────────────────────────────────────────────────
 
@@ -71,6 +71,46 @@ class UpdateDecisionStatusDto {
   @IsString()
   @IsIn(['PROPOSED', 'ACCEPTED', 'DEPRECATED', 'SUPERSEDED'])
   status: DecisionStatus;
+}
+
+class UpdateReviewStatusDto {
+  @IsString()
+  @IsIn(['DRAFT', 'PENDING_REVIEW', 'IN_REVIEW', 'CHANGES_REQUESTED', 'APPROVED'])
+  status: ReviewStatus;
+}
+
+class UpdateMemberRoleDto {
+  @IsString()
+  @IsIn(['ADMIN', 'MEMBER', 'VIEWER'])
+  role: TeamRole;
+}
+
+class UpdateDecisionDto {
+  @IsString()
+  @IsOptional()
+  title?: string;
+
+  @IsString()
+  @IsOptional()
+  context?: string;
+
+  @IsString()
+  @IsOptional()
+  decision?: string;
+
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  alternatives?: string[];
+
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  consequences?: string[];
+
+  @IsString()
+  @IsOptional()
+  sessionId?: string;
 }
 
 // ─── Controller ──────────────────────────────────────────────────────
@@ -210,5 +250,65 @@ export class TeamController {
     @Body() dto: UpdateDecisionStatusDto,
   ) {
     return this.teamService.updateDecisionStatus(decisionId, userId, dto.status);
+  }
+
+  @Patch('decisions/:decisionId')
+  updateDecision(
+    @CurrentUser('id') userId: string,
+    @Param('decisionId') decisionId: string,
+    @Body() dto: UpdateDecisionDto,
+  ) {
+    return this.teamService.updateDecision(decisionId, userId, dto);
+  }
+
+  // ─── Review Workflow ──────────────────────────────────────────────
+
+  @Post(':id/sessions/:sessionId/request-review')
+  requestReview(
+    @CurrentUser('id') userId: string,
+    @Param('id') id: string,
+    @Param('sessionId') sessionId: string,
+  ) {
+    return this.teamService.requestReview(id, sessionId, userId);
+  }
+
+  @Patch(':id/sessions/:sessionId/review-status')
+  updateReviewStatus(
+    @CurrentUser('id') userId: string,
+    @Param('id') id: string,
+    @Param('sessionId') sessionId: string,
+    @Body() dto: UpdateReviewStatusDto,
+  ) {
+    return this.teamService.updateReviewStatus(id, sessionId, userId, dto.status);
+  }
+
+  // ─── Role Management ──────────────────────────────────────────────
+
+  @Patch(':id/members/:targetUserId/role')
+  updateMemberRole(
+    @CurrentUser('id') userId: string,
+    @Param('id') id: string,
+    @Param('targetUserId') targetUserId: string,
+    @Body() dto: UpdateMemberRoleDto,
+  ) {
+    return this.teamService.updateMemberRole(id, targetUserId, userId, dto.role);
+  }
+
+  @Post(':id/leave')
+  leaveTeam(
+    @CurrentUser('id') userId: string,
+    @Param('id') id: string,
+  ) {
+    return this.teamService.leaveTeam(id, userId);
+  }
+
+  // ─── Activity Feed ────────────────────────────────────────────────
+
+  @Get(':id/activity')
+  getActivityFeed(
+    @CurrentUser('id') userId: string,
+    @Param('id') id: string,
+  ) {
+    return this.teamService.getActivityFeed(id, userId);
   }
 }
