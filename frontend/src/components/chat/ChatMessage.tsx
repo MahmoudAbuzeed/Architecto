@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Cpu, User, GraduationCap } from 'lucide-react';
 import { MermaidDiagram } from '@/components/diagrams/MermaidDiagram';
+import { DiscoveryQuestionnaire, parseDiscoveryBlock } from './DiscoveryQuestionnaire';
 import type { MessageRole } from '@/types';
 
 interface ChatMessageProps {
@@ -12,6 +13,8 @@ interface ChatMessageProps {
   content: string;
   isStreaming?: boolean;
   isLearnMode?: boolean;
+  /** If true, a later message exists — show discovery as read-only */
+  hasFollowUp?: boolean;
 }
 
 /**
@@ -28,6 +31,36 @@ function stripSystemJson(text: string): string {
 }
 
 /**
+ * Split content into text segments and discovery questionnaire blocks.
+ * Returns an array of { type: 'text' | 'discovery', content: string } chunks.
+ */
+function splitDiscoveryBlocks(text: string): { type: 'text' | 'discovery'; content: string }[] {
+  const regex = /```discovery\s*\n([\s\S]*?)```/g;
+  const parts: { type: 'text' | 'discovery'; content: string }[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = regex.exec(text)) !== null) {
+    // Text before the discovery block
+    if (match.index > lastIndex) {
+      const before = text.slice(lastIndex, match.index).trim();
+      if (before) parts.push({ type: 'text', content: before });
+    }
+    // The discovery block itself
+    parts.push({ type: 'discovery', content: match[1].trim() });
+    lastIndex = match.index + match[0].length;
+  }
+
+  // Remaining text after last discovery block
+  if (lastIndex < text.length) {
+    const after = text.slice(lastIndex).trim();
+    if (after) parts.push({ type: 'text', content: after });
+  }
+
+  return parts;
+}
+
+/**
  * Custom code block renderer that detects Mermaid fenced code blocks
  * and renders them as interactive diagrams instead of raw code.
  */
@@ -40,6 +73,21 @@ function CodeBlock({
   const match = /language-(\w+)/.exec(className || '');
   const language = match ? match[1] : '';
   const codeString = String(children).replace(/\n$/, '');
+
+  // Discovery blocks — while streaming, show a placeholder
+  if (language === 'discovery') {
+    return (
+      <div className="my-3 p-4 bg-primary/5 rounded-lg border border-primary/20">
+        <div className="flex items-center gap-2 text-xs text-primary mb-1">
+          <div className="h-2 w-2 rounded-full bg-primary animate-pulse" />
+          Preparing your questionnaire...
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Options will appear here once ready.
+        </p>
+      </div>
+    );
+  }
 
   // Render Mermaid diagrams visually (but only when not streaming, to avoid flickering)
   if (language === 'mermaid' && codeString.trim()) {
@@ -96,6 +144,7 @@ export const ChatMessage = memo(function ChatMessage({
   content,
   isStreaming,
   isLearnMode,
+  hasFollowUp,
 }: ChatMessageProps) {
   const isUser = role === 'USER';
 
@@ -104,6 +153,15 @@ export const ChatMessage = memo(function ChatMessage({
     () => (!isUser && isLearnMode ? stripSystemJson(content) : content),
     [content, isUser, isLearnMode],
   );
+
+  // Split content into text + discovery blocks for AI messages
+  const contentParts = useMemo(
+    () => (!isUser && !isStreaming ? splitDiscoveryBlocks(displayContent) : null),
+    [displayContent, isUser, isStreaming],
+  );
+
+  // Check if there's a discovery block (for non-streaming AI messages)
+  const hasDiscovery = contentParts?.some((p) => p.type === 'discovery') ?? false;
 
   // Memoize markdown components to avoid re-creating on each render
   const markdownComponents = useMemo(
@@ -136,6 +194,17 @@ export const ChatMessage = memo(function ChatMessage({
       ),
     }),
     [isStreaming],
+  );
+
+  const renderMarkdown = (text: string) => (
+    <div className="prose prose-sm dark:prose-invert max-w-none break-words prose-p:my-1.5 prose-headings:my-2 prose-ul:my-1.5 prose-ol:my-1.5 prose-li:my-0.5 prose-pre:my-2 prose-blockquote:my-2 prose-hr:my-3">
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        components={markdownComponents}
+      >
+        {text}
+      </ReactMarkdown>
+    </div>
   );
 
   return (
@@ -171,15 +240,33 @@ export const ChatMessage = memo(function ChatMessage({
         <div className="text-sm text-foreground/90 leading-relaxed">
           {isUser ? (
             <p className="whitespace-pre-wrap break-words">{displayContent}</p>
+          ) : hasDiscovery && contentParts ? (
+            /* Render text and discovery blocks separately */
+            <>
+              {contentParts.map((part, i) => {
+                if (part.type === 'discovery') {
+                  const parsed = parseDiscoveryBlock(part.content);
+                  if (parsed) {
+                    return (
+                      <DiscoveryQuestionnaire
+                        key={i}
+                        data={parsed}
+                        readOnly={hasFollowUp}
+                      />
+                    );
+                  }
+                  // Fallback: render as code if parsing failed
+                  return (
+                    <pre key={i} className="text-xs bg-muted p-3 rounded-lg overflow-x-auto">
+                      {part.content}
+                    </pre>
+                  );
+                }
+                return <div key={i}>{renderMarkdown(part.content)}</div>;
+              })}
+            </>
           ) : (
-            <div className="prose prose-sm dark:prose-invert max-w-none break-words prose-p:my-1.5 prose-headings:my-2 prose-ul:my-1.5 prose-ol:my-1.5 prose-li:my-0.5 prose-pre:my-2 prose-blockquote:my-2 prose-hr:my-3">
-              <ReactMarkdown
-                remarkPlugins={[remarkGfm]}
-                components={markdownComponents}
-              >
-                {displayContent}
-              </ReactMarkdown>
-            </div>
+            renderMarkdown(displayContent)
           )}
           {isStreaming && (
             <span className="inline-block w-2 h-4 bg-primary animate-pulse ml-0.5" />

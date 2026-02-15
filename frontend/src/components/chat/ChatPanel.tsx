@@ -80,8 +80,14 @@ export function ChatPanel({ onSendOverride }: ChatPanelProps = {}) {
           </div>
         ) : (
           <div className="divide-y">
-            {visibleMessages.map((msg) => (
-              <ChatMessage key={msg.id} role={msg.role} content={msg.content} isLearnMode={isLearnMode} />
+            {visibleMessages.map((msg, idx) => (
+              <ChatMessage
+                key={msg.id}
+                role={msg.role}
+                content={msg.content}
+                isLearnMode={isLearnMode}
+                hasFollowUp={idx < visibleMessages.length - 1}
+              />
             ))}
             {isStreaming && streamingContent && (
               <ChatMessage
