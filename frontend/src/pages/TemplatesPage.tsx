@@ -159,20 +159,19 @@ export default function TemplatesPage() {
     <div className="min-h-screen bg-background">
       {/* Header */}
       <div className="border-b bg-gradient-to-b from-muted/50 to-background">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-              <LayoutTemplate className="h-5 w-5 text-primary" />
+        <div className="mx-auto max-w-7xl px-4 py-8 sm:py-12 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-3">
+            <div className="flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-lg bg-primary/10">
+              <LayoutTemplate className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
             </div>
-            <h1 className="text-3xl font-bold tracking-tight">Architecture Templates</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Architecture Templates</h1>
           </div>
-          <p className="mt-2 max-w-2xl text-muted-foreground">
-            Start your system design with battle-tested architecture templates. Choose a
-            template, customize it to your requirements, and iterate with AI assistance.
+          <p className="mt-2 max-w-2xl text-sm sm:text-base text-muted-foreground">
+            Start your system design with battle-tested architecture templates.
           </p>
 
           {/* Search */}
-          <div className="relative mt-6 max-w-md">
+          <div className="relative mt-4 sm:mt-6 max-w-md">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder="Search templates..."

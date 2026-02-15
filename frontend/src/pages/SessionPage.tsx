@@ -119,7 +119,14 @@ export function SessionPage() {
     // Reset the guard when navigating to a new session
     hasTriggeredInitial.current = false;
     if (id) {
-      loadSession(id);
+      // Force a slight delay to ensure session exists in DB
+      const timer = setTimeout(() => {
+        loadSession(id);
+      }, 50);
+      return () => {
+        clearTimeout(timer);
+        clearCurrentSession();
+      };
     }
     return () => {
       clearCurrentSession();
@@ -197,19 +204,29 @@ export function SessionPage() {
 
   if (isLoading && !currentSession) {
     return (
-      <div className="flex items-center justify-center h-[calc(100vh-4rem)]">
+      <div className="flex items-center justify-center h-[calc(100vh-3.5rem)] sm:h-[calc(100vh-4rem)]">
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
       </div>
     );
   }
 
-  if (!currentSession) {
+  if (!currentSession && !isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center h-[calc(100vh-4rem)] gap-4">
-        <p className="text-muted-foreground">Session not found</p>
-        <Button variant="outline" onClick={() => navigate('/dashboard')}>
-          Back to Dashboard
-        </Button>
+      <div className="flex flex-col items-center justify-center h-[calc(100vh-3.5rem)] sm:h-[calc(100vh-4rem)] gap-4 px-4">
+        <div className="text-center max-w-md">
+          <h3 className="font-semibold text-lg mb-2">Session Not Found</h3>
+          <p className="text-muted-foreground mb-4">
+            This session doesn't exist or you don't have access to it.
+          </p>
+          <div className="flex gap-2 justify-center">
+            <Button variant="outline" onClick={() => navigate('/dashboard')}>
+              Back to Dashboard
+            </Button>
+            <Button onClick={() => window.location.reload()}>
+              Retry
+            </Button>
+          </div>
+        </div>
       </div>
     );
   }
@@ -222,8 +239,16 @@ export function SessionPage() {
         ? '/interview'
         : '/dashboard';
 
+  if (!currentSession) {
+    return (
+      <div className="h-[calc(100vh-3.5rem)] sm:h-[calc(100vh-4rem)] flex flex-col items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
   return (
-    <div className="h-[calc(100vh-4rem)] flex flex-col">
+    <div className="h-[calc(100vh-4rem)] flex flex-col overflow-hidden">
       {/* Session Header */}
       <div className="flex items-center gap-3 px-4 py-2 border-b bg-background shrink-0">
         <Button
@@ -258,25 +283,26 @@ export function SessionPage() {
         )}
 
         {isLearnMode ? (
-          <Badge className="bg-primary/10 text-primary border-primary/20">
+          <Badge className="bg-primary/10 text-primary border-primary/20 shrink-0">
             <GraduationCap className="h-3 w-3 mr-1" />
-            Learn Mode
+            Learn
           </Badge>
         ) : isAnalyzeMode ? (
-          <Badge className="bg-orange-500/10 text-orange-500 border-orange-500/20">
+          <Badge className="bg-orange-500/10 text-orange-500 border-orange-500/20 shrink-0 text-xs">
             <ScanSearch className="h-3 w-3 mr-1" />
-            Analyze Mode
+            <span className="hidden sm:inline">Analyze</span>
           </Badge>
         ) : isInterviewMode ? (
-          <Badge className="bg-purple-500/10 text-purple-500 border-purple-500/20">
+          <Badge className="bg-purple-500/10 text-purple-500 border-purple-500/20 shrink-0 text-xs">
             <Swords className="h-3 w-3 mr-1" />
-            Interview Mode
+            <span className="hidden sm:inline">Interview</span>
           </Badge>
         ) : (
           <Badge
             variant={
               currentSession.status === 'COMPLETED' ? 'default' : 'secondary'
             }
+            className="shrink-0 text-xs"
           >
             {currentSession.status === 'INTERVIEWING'
               ? 'In Progress'
@@ -319,7 +345,6 @@ export function SessionPage() {
               style={{ width: `${100 - splitPercent}%` }}
             >
               {interviewResult && interviewResult.completedAt ? (
-                /* Interview Results Panel */
                 <>
                   <div className="flex items-center gap-2 px-3 py-1.5 border-b bg-emerald-500/5 shrink-0">
                     <Trophy className="h-3.5 w-3.5 text-yellow-500" />
@@ -330,19 +355,18 @@ export function SessionPage() {
                       Completed
                     </Badge>
                   </div>
-                  <div className="flex-1 min-h-0 overflow-y-auto">
+                  <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
                     <InterviewResultPanel result={interviewResult} />
                   </div>
                 </>
               ) : (
-                /* Whiteboard Panel */
                 <>
                   <div className="flex items-center gap-2 px-3 py-1.5 border-b bg-muted/30 shrink-0">
                     <PenTool className="h-3.5 w-3.5 text-muted-foreground" />
                     <span className="text-xs font-medium text-muted-foreground">
                       Whiteboard
                     </span>
-                    <span className="text-[10px] text-muted-foreground/60">
+                    <span className="text-[10px] text-muted-foreground/60 hidden sm:inline">
                       — Draw your architecture diagrams here
                     </span>
                   </div>
@@ -411,32 +435,36 @@ export function SessionPage() {
           </>
         ) : (
           <>
-            {/* Design Mode: Resizable split view */}
+            {/* Design Mode: Resizable chat + design panels */}
             <div
               className="flex flex-col min-h-0 overflow-hidden"
-              style={{ width: currentDesign ? `${splitPercent}%` : '100%' }}
+              style={{ width: `${splitPercent}%` }}
             >
               <ChatPanel />
             </div>
 
             {/* Drag handle */}
-            {currentDesign && (
-              <div
-                onMouseDown={onMouseDown}
-                className="w-1 shrink-0 bg-border hover:bg-primary/40 active:bg-primary/60 cursor-col-resize transition-colors relative group"
-              >
-                <div className="absolute inset-y-0 -left-1 -right-1" />
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1 h-8 rounded-full bg-muted-foreground/30 group-hover:bg-primary/60 transition-colors" />
-              </div>
-            )}
+            <div
+              onMouseDown={onMouseDown}
+              className="w-1 shrink-0 bg-border hover:bg-primary/40 active:bg-primary/60 cursor-col-resize transition-colors relative group"
+            >
+              <div className="absolute inset-y-0 -left-1 -right-1" />
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1 h-8 rounded-full bg-muted-foreground/30 group-hover:bg-primary/60 transition-colors" />
+            </div>
 
-            {/* Design Panel - Right (shown when design is generated) */}
-            {currentDesign && (
+            {currentDesign ? (
               <div
                 className="flex flex-col min-h-0 overflow-hidden"
                 style={{ width: `${100 - splitPercent}%` }}
               >
                 <DesignPanel design={currentDesign} />
+              </div>
+            ) : (
+              <div
+                className="flex items-center justify-center text-muted-foreground text-sm p-8"
+                style={{ width: `${100 - splitPercent}%` }}
+              >
+                Complete the Session to see your generated design
               </div>
             )}
           </>

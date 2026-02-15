@@ -111,8 +111,10 @@ export function TeamsListPage() {
     if (!newTeamName.trim()) return;
     setCreating(true);
     try {
-      const team = await teamService.createTeam(newTeamName, newTeamDesc || undefined);
-      setTeams((prev) => [team, ...prev]);
+      await teamService.createTeam(newTeamName, newTeamDesc || undefined);
+      // Reload teams to get full data with _count fields
+      const updatedTeams = await teamService.getMyTeams();
+      setTeams(updatedTeams);
       setShowCreate(false);
       setNewTeamName('');
       setNewTeamDesc('');
@@ -154,22 +156,22 @@ export function TeamsListPage() {
         message={error?.message || ''}
       />
       
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-3xl font-bold flex items-center gap-3">
-            <Users className="h-8 w-8 text-primary" />
+          <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2 sm:gap-3">
+            <Users className="h-6 sm:h-8 w-6 sm:w-8 text-primary" />
             Team Workspaces
           </h1>
-          <p className="text-muted-foreground mt-1">
+          <p className="text-muted-foreground mt-1 text-sm sm:text-base">
             Collaborate on architecture designs with your team
           </p>
         </div>
         <div className="flex gap-2">
           <Dialog>
             <DialogTrigger asChild>
-              <Button variant="outline" size="sm" className="gap-1">
+              <Button variant="outline" size="sm" className="gap-1 flex-1 sm:flex-none">
                 <UserPlus className="h-4 w-4" />
-                Join Team
+                <span className="hidden sm:inline">Join</span>
               </Button>
             </DialogTrigger>
             <DialogContent>
@@ -177,13 +179,15 @@ export function TeamsListPage() {
                 <DialogTitle>Join a Team</DialogTitle>
                 <DialogDescription>Enter the invite code to join an existing team</DialogDescription>
               </DialogHeader>
-              <div className="space-y-3 py-4">
-                <Label>Invite Code</Label>
-                <Input
-                  value={joinCode}
-                  onChange={(e) => setJoinCode(e.target.value)}
-                  placeholder="Paste invite code here..."
-                />
+              <div className="space-y-4 py-6">
+                <div className="space-y-2">
+                  <Label>Invite Code</Label>
+                  <Input
+                    value={joinCode}
+                    onChange={(e) => setJoinCode(e.target.value)}
+                    placeholder="Paste invite code here..."
+                  />
+                </div>
               </div>
               <DialogFooter>
                 <Button onClick={handleJoin} disabled={joining || !joinCode.trim()}>
@@ -196,9 +200,9 @@ export function TeamsListPage() {
 
           <Dialog open={showCreate} onOpenChange={setShowCreate}>
             <DialogTrigger asChild>
-              <Button size="sm" className="gap-1">
+              <Button size="sm" className="gap-1 flex-1 sm:flex-none">
                 <Plus className="h-4 w-4" />
-                Create Team
+                <span className="hidden sm:inline">Create</span>
               </Button>
             </DialogTrigger>
             <DialogContent>
@@ -206,8 +210,8 @@ export function TeamsListPage() {
                 <DialogTitle>Create a Team</DialogTitle>
                 <DialogDescription>Create a new team workspace for architecture collaboration</DialogDescription>
               </DialogHeader>
-              <div className="space-y-3 py-4">
-                <div>
+              <div className="space-y-4 py-6">
+                <div className="space-y-2">
                   <Label>Team Name</Label>
                   <Input
                     value={newTeamName}
@@ -215,7 +219,7 @@ export function TeamsListPage() {
                     placeholder="e.g., Backend Team"
                   />
                 </div>
-                <div>
+                <div className="space-y-2">
                   <Label>Description (optional)</Label>
                   <Textarea
                     value={newTeamDesc}
@@ -255,12 +259,12 @@ export function TeamsListPage() {
               onClick={() => navigate(`/teams/${team.id}`)}
             >
               <CardHeader className="pb-2">
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <Users className="h-5 w-5 text-primary" />
-                  {team.name}
+                <CardTitle className="text-lg flex items-center gap-2 min-w-0">
+                  <Users className="h-5 w-5 text-primary shrink-0" />
+                  <span className="truncate">{team.name}</span>
                 </CardTitle>
                 {team.description && (
-                  <CardDescription className="line-clamp-2">{team.description}</CardDescription>
+                  <CardDescription className="line-clamp-2 break-words">{team.description}</CardDescription>
                 )}
               </CardHeader>
               <CardContent>
@@ -328,6 +332,10 @@ export function TeamDetailPage() {
 
   useEffect(() => {
     if (!id) return;
+    
+    setLoading(true);
+    setError(null);
+    
     Promise.all([
       teamService.getTeam(id),
       teamService.getTeamSessions(id),
@@ -337,8 +345,16 @@ export function TeamDetailPage() {
         setTeam(t);
         setSessions(s);
         setDecisions(d);
+        setLoading(false);
       })
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        console.error('Failed to load team:', err);
+        setLoading(false);
+        setError({
+          title: 'Failed to Load Team',
+          message: 'Could not load team data. Please try refreshing the page.',
+        });
+      });
   }, [id]);
 
   const handleCopyInvite = async () => {
@@ -492,11 +508,33 @@ export function TeamDetailPage() {
     );
   }
 
-  if (!team) {
+  if (!team && !loading) {
     return (
-      <div className="text-center py-20 text-muted-foreground">Team not found</div>
+      <div className="container mx-auto max-w-md px-4 py-20">
+        <ErrorDialog
+          open={!!error}
+          onOpenChange={() => setError(null)}
+          title={error?.title}
+          message={error?.message || ''}
+        />
+        <Card>
+          <CardContent className="py-12 text-center">
+            <Users className="h-12 w-12 mx-auto text-muted-foreground/30 mb-4" />
+            <h3 className="font-semibold mb-2">Team Not Found</h3>
+            <p className="text-sm text-muted-foreground mb-4">
+              This team doesn't exist or you don't have access to it.
+            </p>
+            <Button onClick={() => navigate('/teams')}>
+              Back to Teams
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
     );
   }
+
+  // TypeScript guard - team is guaranteed to be non-null after the check above
+  if (!team) return null;
 
   return (
     <div className="container mx-auto max-w-6xl px-4 py-8">
@@ -508,17 +546,17 @@ export function TeamDetailPage() {
       />
       
       {/* Header */}
-      <div className="flex items-start justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <Users className="h-6 w-6 text-primary" />
-            {team.name}
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">
+        <div className="min-w-0 flex-1">
+          <h1 className="text-xl sm:text-2xl font-bold flex items-center gap-2">
+            <Users className="h-5 sm:h-6 w-5 sm:w-6 text-primary shrink-0" />
+            <span className="truncate">{team!.name}</span>
           </h1>
-          {team.description && (
-            <p className="text-muted-foreground text-sm mt-1">{team.description}</p>
+          {team!.description && (
+            <p className="text-muted-foreground text-sm mt-1">{team!.description}</p>
           )}
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 shrink-0">
           <Button
             variant="outline"
             size="sm"
@@ -526,7 +564,7 @@ export function TeamDetailPage() {
             onClick={handleCopyInvite}
           >
             {copied ? <CheckCircle className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-            {copied ? 'Copied!' : 'Copy Invite'}
+            <span className="hidden sm:inline">{copied ? 'Copied!' : 'Copy Invite'}</span>
           </Button>
           {currentMember && currentMember.role !== 'OWNER' && (
             <Button
@@ -546,12 +584,12 @@ export function TeamDetailPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 mb-6 border-b">
+      <div className="flex gap-1 mb-6 border-b overflow-x-auto scrollbar-hide -mx-4 px-4 sm:mx-0 sm:px-0">
         {(['sessions', 'decisions', 'members', 'activity'] as const).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors capitalize ${
+            className={`px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium border-b-2 transition-colors capitalize whitespace-nowrap shrink-0 ${
               tab === t
                 ? 'border-primary text-primary'
                 : 'border-transparent text-muted-foreground hover:text-foreground'
@@ -562,7 +600,7 @@ export function TeamDetailPage() {
               : t === 'decisions'
                 ? `ADRs (${decisions.length})`
                 : t === 'members'
-                  ? `Members (${team.members.length})`
+                  ? `Members (${team!.members.length})`
                   : 'Activity'}
           </button>
         ))}
@@ -572,32 +610,32 @@ export function TeamDetailPage() {
       {tab === 'sessions' && (
         <div className="space-y-4">
           {/* Actions bar */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide">
               <select
                 value={sessionFilter}
                 onChange={(e) => setSessionFilter(e.target.value as 'all' | ReviewStatus)}
-                className="text-xs border rounded px-2 py-1 bg-background"
+                className="text-xs border rounded px-2 py-1.5 bg-background shrink-0"
               >
                 <option value="all">All Status</option>
                 <option value="DRAFT">Draft</option>
-                <option value="PENDING_REVIEW">Pending Review</option>
+                <option value="PENDING_REVIEW">Pending</option>
                 <option value="IN_REVIEW">In Review</option>
-                <option value="CHANGES_REQUESTED">Changes Requested</option>
+                <option value="CHANGES_REQUESTED">Changes</option>
                 <option value="APPROVED">Approved</option>
               </select>
               <select
                 value={sessionSort}
                 onChange={(e) => setSessionSort(e.target.value as 'date' | 'comments')}
-                className="text-xs border rounded px-2 py-1 bg-background"
+                className="text-xs border rounded px-2 py-1.5 bg-background shrink-0"
               >
                 <option value="date">Sort: Date</option>
                 <option value="comments">Sort: Comments</option>
               </select>
             </div>
-            <Button size="sm" className="gap-1" onClick={() => setShowNewDesign(true)}>
+            <Button size="sm" className="gap-1 w-full sm:w-auto shrink-0" onClick={() => setShowNewDesign(true)}>
               <PenTool className="h-4 w-4" />
-              New Team Design
+              <span className="sm:inline">New Team Design</span>
             </Button>
           </div>
 
@@ -740,8 +778,8 @@ export function TeamDetailPage() {
                   <DialogTitle>New Architecture Decision Record</DialogTitle>
                   <DialogDescription>Document a key architecture decision</DialogDescription>
                 </DialogHeader>
-                <div className="space-y-3 py-2 max-h-[60vh] overflow-y-auto">
-                  <div>
+                <div className="space-y-4 py-6 max-h-[60vh] overflow-y-auto">
+                  <div className="space-y-2">
                     <Label>Title</Label>
                     <Input
                       value={newDecision.title}
@@ -749,7 +787,7 @@ export function TeamDetailPage() {
                       placeholder="e.g., Use PostgreSQL for primary database"
                     />
                   </div>
-                  <div>
+                  <div className="space-y-2">
                     <Label>Context</Label>
                     <Textarea
                       value={newDecision.context}
@@ -758,7 +796,7 @@ export function TeamDetailPage() {
                       rows={3}
                     />
                   </div>
-                  <div>
+                  <div className="space-y-2">
                     <Label>Decision</Label>
                     <Textarea
                       value={newDecision.decision}
@@ -767,7 +805,7 @@ export function TeamDetailPage() {
                       rows={3}
                     />
                   </div>
-                  <div>
+                  <div className="space-y-2">
                     <Label>Alternatives (one per line)</Label>
                     <Textarea
                       value={newDecision.alternatives}
@@ -776,7 +814,7 @@ export function TeamDetailPage() {
                       rows={2}
                     />
                   </div>
-                  <div>
+                  <div className="space-y-2">
                     <Label>Consequences (one per line)</Label>
                     <Textarea
                       value={newDecision.consequences}
@@ -786,12 +824,12 @@ export function TeamDetailPage() {
                     />
                   </div>
                   {sessions.length > 0 && (
-                    <div>
+                    <div className="space-y-2">
                       <Label>Link to Design (optional)</Label>
                       <select
                         value={newDecision.linkedSessionId}
                         onChange={(e) => setNewDecision((p) => ({ ...p, linkedSessionId: e.target.value }))}
-                        className="w-full text-sm border rounded px-2 py-1.5 bg-background mt-1"
+                        className="w-full text-sm border rounded px-2 py-1.5 bg-background"
                       >
                         <option value="">No linked design</option>
                         {sessions.map((s) => (
@@ -995,19 +1033,19 @@ export function TeamDetailPage() {
       {/* ─── MEMBERS TAB ─────────────────────────────────────────────── */}
       {tab === 'members' && (
         <div className="space-y-2">
-          {team.members.map((m) => (
+          {team!.members.map((m) => (
             <Card key={m.id}>
-              <CardContent className="py-3 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-sm font-medium text-primary">
+              <CardContent className="py-3 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-sm font-medium text-primary shrink-0">
                     {m.user.name.charAt(0).toUpperCase()}
                   </div>
-                  <div>
-                    <p className="text-sm font-medium">{m.user.name}</p>
-                    <p className="text-xs text-muted-foreground">{m.user.email}</p>
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium truncate">{m.user.name}</p>
+                    <p className="text-xs text-muted-foreground truncate">{m.user.email}</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1 sm:gap-2 shrink-0">
                   <Badge className={`text-[10px] ${roleColors[m.role]}`}>
                     <Shield className="h-2.5 w-2.5 mr-0.5" />
                     {m.role}

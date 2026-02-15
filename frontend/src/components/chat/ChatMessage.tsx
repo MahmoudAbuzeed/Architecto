@@ -18,16 +18,57 @@ interface ChatMessageProps {
 }
 
 /**
- * Strip machine-readable JSON blocks (assessment/topic completion markers)
- * from the displayed message. The backend uses these for auto-detection,
+ * Strip machine-readable JSON blocks (assessment/topic completion markers
+ * AND architecture design JSON) from the displayed message.
+ * The backend uses these for auto-detection / design panel rendering,
  * but users should never see raw JSON.
  */
 function stripSystemJson(text: string): string {
   return text
     .replace(/```json\s*\{[\s\S]*?"assessmentComplete"\s*:\s*true[\s\S]*?\}\s*```/g, '')
     .replace(/```json\s*\{[\s\S]*?"topicComplete"\s*:\s*true[\s\S]*?\}\s*```/g, '')
-    .replace(/\n{3,}/g, '\n\n') // collapse excess blank lines left behind
+    .replace(/\n{3,}/g, '\n\n')
     .trim();
+}
+
+/** Strip design architecture JSON from completed messages — the design panel renders it visually */
+function stripDesignJson(text: string): string {
+  return text
+    .replace(/```json\s*\{[\s\S]*?"summary"[\s\S]*?"components"[\s\S]*?\}\s*```/g, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+/** Check if a JSON code block contains design architecture data */
+function isDesignJson(code: string): boolean {
+  return code.includes('"summary"') && code.includes('"components"') && code.includes('"diagrams"');
+}
+
+/** Estimate progress from streamed JSON content (rough heuristic) */
+function estimateDesignProgress(code: string): { percent: number; stage: string } {
+  // Check which major sections have appeared
+  const stages = [
+    { key: '"summary"', label: 'Writing summary', weight: 10 },
+    { key: '"components"', label: 'Defining components', weight: 25 },
+    { key: '"diagrams"', label: 'Creating diagrams', weight: 40 },
+    { key: '"databaseDesign"', label: 'Designing database', weight: 55 },
+    { key: '"apiContracts"', label: 'Defining API contracts', weight: 70 },
+    { key: '"scalingNotes"', label: 'Planning scaling strategy', weight: 80 },
+    { key: '"tradeoffs"', label: 'Analyzing tradeoffs', weight: 90 },
+    { key: '"techStack"', label: 'Finalizing tech stack', weight: 95 },
+  ];
+
+  let percent = 5;
+  let stage = 'Starting architecture generation';
+
+  for (const s of stages) {
+    if (code.includes(s.key)) {
+      percent = s.weight;
+      stage = s.label;
+    }
+  }
+
+  return { percent, stage };
 }
 
 /**
@@ -58,6 +99,95 @@ function splitDiscoveryBlocks(text: string): { type: 'text' | 'discovery'; conte
   }
 
   return parts;
+}
+
+/**
+ * Beautiful animated indicator shown while the AI generates the architecture JSON.
+ * Shows a progress bar, current stage, and animated dots.
+ */
+function DesignGeneratingIndicator({ percent, stage }: { percent: number; stage: string }) {
+  return (
+    <div className="my-4 rounded-xl overflow-hidden border border-primary/20 bg-gradient-to-br from-primary/5 via-background to-blue-500/5">
+      {/* Header */}
+      <div className="px-4 pt-4 pb-3">
+        <div className="flex items-center gap-3 mb-3">
+          <div className="relative">
+            <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+              <svg className="w-5 h-5 text-primary animate-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.455 2.456L21.75 6l-1.036.259a3.375 3.375 0 00-2.455 2.456z" />
+              </svg>
+            </div>
+            {/* Spinning ring */}
+            <div className="absolute inset-0 w-10 h-10 rounded-xl border-2 border-primary/20 border-t-primary animate-spin" style={{ animationDuration: '2s' }} />
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-foreground">
+              Generating Architecture
+              <span className="inline-flex ml-1">
+                <span className="animate-bounce" style={{ animationDelay: '0ms', animationDuration: '1.4s' }}>.</span>
+                <span className="animate-bounce" style={{ animationDelay: '200ms', animationDuration: '1.4s' }}>.</span>
+                <span className="animate-bounce" style={{ animationDelay: '400ms', animationDuration: '1.4s' }}>.</span>
+              </span>
+            </p>
+            <p className="text-xs text-muted-foreground mt-0.5">{stage}</p>
+          </div>
+        </div>
+
+        {/* Progress bar */}
+        <div className="w-full h-2 rounded-full bg-muted/80 overflow-hidden">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-primary via-blue-500 to-violet-500 transition-all duration-700 ease-out relative"
+            style={{ width: `${percent}%` }}
+          >
+            {/* Shimmer effect */}
+            <div
+              className="absolute inset-0 bg-gradient-to-r from-transparent via-white/25 to-transparent"
+              style={{
+                animation: 'shimmer 1.5s ease-in-out infinite',
+                backgroundSize: '200% 100%',
+              }}
+            />
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between mt-1.5">
+          <p className="text-[10px] text-muted-foreground">{percent}% complete</p>
+          <p className="text-[10px] text-muted-foreground">Building your system design</p>
+        </div>
+      </div>
+
+      {/* Stage indicators */}
+      <div className="px-4 pb-3 flex flex-wrap gap-1.5">
+        {[
+          { label: 'Summary', key: 10 },
+          { label: 'Components', key: 25 },
+          { label: 'Diagrams', key: 40 },
+          { label: 'Database', key: 55 },
+          { label: 'APIs', key: 70 },
+          { label: 'Scaling', key: 80 },
+          { label: 'Tradeoffs', key: 90 },
+          { label: 'Tech Stack', key: 95 },
+        ].map((s) => (
+          <span
+            key={s.label}
+            className={cn(
+              'text-[10px] px-2 py-0.5 rounded-full border transition-all duration-500',
+              percent >= s.key
+                ? 'bg-primary/10 border-primary/30 text-primary font-medium'
+                : 'bg-muted/50 border-border/50 text-muted-foreground/50',
+            )}
+          >
+            {percent >= s.key && (
+              <svg className="w-2.5 h-2.5 inline mr-0.5 -mt-px" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            )}
+            {s.label}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 /**
@@ -112,6 +242,32 @@ function CodeBlock({
     );
   }
 
+  // Design JSON — show generating animation during streaming, hide when complete
+  if (language === 'json' && isDesignJson(codeString)) {
+    if (isStreaming) {
+      const { percent, stage } = estimateDesignProgress(codeString);
+      return <DesignGeneratingIndicator percent={percent} stage={stage} />;
+    }
+    // When not streaming, hide the JSON entirely — the design panel shows it
+    return (
+      <div className="my-3 p-4 rounded-xl bg-gradient-to-r from-green-500/10 to-emerald-500/10 border border-green-500/20">
+        <div className="flex items-center gap-2">
+          <div className="w-6 h-6 rounded-full bg-green-500/20 flex items-center justify-center">
+            <svg className="w-3.5 h-3.5 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
+          <span className="text-sm font-medium text-green-700 dark:text-green-400">
+            Architecture generated successfully!
+          </span>
+          <span className="text-xs text-green-600/70 dark:text-green-500/70 ml-auto">
+            View in the design panel →
+          </span>
+        </div>
+      </div>
+    );
+  }
+
   // Regular code blocks — render with syntax highlighting styles
   if (language) {
     return (
@@ -148,11 +304,37 @@ export const ChatMessage = memo(function ChatMessage({
 }: ChatMessageProps) {
   const isUser = role === 'USER';
 
-  // Strip machine-data JSON from learn mode messages for display
-  const displayContent = useMemo(
-    () => (!isUser && isLearnMode ? stripSystemJson(content) : content),
-    [content, isUser, isLearnMode],
-  );
+  // Strip machine-data JSON from messages for display:
+  // - Learn mode: strip assessment/topic JSON
+  // - Design mode (non-streaming): strip architecture JSON (design panel shows it visually)
+  const displayContent = useMemo(() => {
+    if (isUser) return content;
+    let cleaned = content;
+    if (isLearnMode) cleaned = stripSystemJson(cleaned);
+    if (!isStreaming) cleaned = stripDesignJson(cleaned);
+    return cleaned;
+  }, [content, isUser, isLearnMode, isStreaming]);
+
+  // During streaming, detect if the AI is currently generating design JSON
+  // and extract progress info while hiding the raw JSON from the user
+  const streamingDesignState = useMemo(() => {
+    if (!isStreaming || isUser) return null;
+    // Look for an open ```json block containing design markers (may not be closed yet)
+    const jsonBlockStart = content.indexOf('```json');
+    if (jsonBlockStart === -1) return null;
+    const jsonContent = content.slice(jsonBlockStart);
+    if (!jsonContent.includes('"summary"') && !jsonContent.includes('"components"')) return null;
+    return estimateDesignProgress(jsonContent);
+  }, [content, isStreaming, isUser]);
+
+  // For streaming content, strip the partial design JSON so it doesn't appear as raw text
+  const streamingDisplayContent = useMemo(() => {
+    if (!isStreaming || !streamingDesignState) return displayContent;
+    // Remove everything from ```json onwards
+    const jsonBlockStart = displayContent.indexOf('```json');
+    if (jsonBlockStart === -1) return displayContent;
+    return displayContent.slice(0, jsonBlockStart).trim();
+  }, [displayContent, isStreaming, streamingDesignState]);
 
   // Split content into text + discovery blocks for AI messages
   const contentParts = useMemo(
@@ -197,7 +379,7 @@ export const ChatMessage = memo(function ChatMessage({
   );
 
   const renderMarkdown = (text: string) => (
-    <div className="prose prose-sm dark:prose-invert max-w-none break-words prose-p:my-1.5 prose-headings:my-2 prose-ul:my-1.5 prose-ol:my-1.5 prose-li:my-0.5 prose-pre:my-2 prose-blockquote:my-2 prose-hr:my-3">
+    <div className="prose prose-sm dark:prose-invert max-w-none break-words overflow-hidden prose-p:my-1.5 prose-headings:my-2 prose-ul:my-1.5 prose-ol:my-1.5 prose-li:my-0.5 prose-pre:my-2 prose-blockquote:my-2 prose-hr:my-3 prose-pre:overflow-x-auto prose-pre:max-w-full">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={markdownComponents}
@@ -210,11 +392,11 @@ export const ChatMessage = memo(function ChatMessage({
   return (
     <div
       className={cn(
-        'flex gap-3 py-4 px-4',
+        'flex gap-2 sm:gap-3 py-3 sm:py-4 px-3 sm:px-4 min-w-0',
         isUser ? 'bg-transparent' : 'bg-muted/50',
       )}
     >
-      <Avatar className="h-8 w-8 shrink-0 mt-0.5">
+      <Avatar className="h-7 w-7 sm:h-8 sm:w-8 shrink-0 mt-0.5">
         <AvatarFallback
           className={cn(
             isUser
@@ -225,19 +407,19 @@ export const ChatMessage = memo(function ChatMessage({
           )}
         >
           {isUser ? (
-            <User className="h-4 w-4" />
+            <User className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           ) : isLearnMode ? (
-            <GraduationCap className="h-4 w-4" />
+            <GraduationCap className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           ) : (
-            <Cpu className="h-4 w-4" />
+            <Cpu className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           )}
         </AvatarFallback>
       </Avatar>
-      <div className="flex-1 space-y-1 overflow-hidden">
-        <p className="text-sm font-medium">
+      <div className="flex-1 min-w-0 space-y-1 overflow-hidden">
+        <p className="text-xs sm:text-sm font-medium truncate">
           {isUser ? 'You' : isLearnMode ? 'Archie' : 'Chief Technology Architect'}
         </p>
-        <div className="text-sm text-foreground/90 leading-relaxed">
+        <div className="text-xs sm:text-sm text-foreground/90 leading-relaxed overflow-hidden">
           {isUser ? (
             <p className="whitespace-pre-wrap break-words">{displayContent}</p>
           ) : hasDiscovery && contentParts ? (
@@ -266,9 +448,15 @@ export const ChatMessage = memo(function ChatMessage({
               })}
             </>
           ) : (
-            renderMarkdown(displayContent)
+            renderMarkdown(isStreaming ? streamingDisplayContent : displayContent)
           )}
-          {isStreaming && (
+          {isStreaming && streamingDesignState && (
+            <DesignGeneratingIndicator
+              percent={streamingDesignState.percent}
+              stage={streamingDesignState.stage}
+            />
+          )}
+          {isStreaming && !streamingDesignState && (
             <span className="inline-block w-2 h-4 bg-primary animate-pulse ml-0.5" />
           )}
         </div>

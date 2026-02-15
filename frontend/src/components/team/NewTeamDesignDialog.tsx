@@ -50,7 +50,12 @@ export function NewTeamDesignDialog({
         // Session created but sharing failed -- user can share manually
       }
       onOpenChange(false);
-      navigate(`/session/${sessionId}`);
+      setDescription('');
+      setDesignType(null);
+      // Small delay to ensure session is fully created before navigation
+      setTimeout(() => {
+        navigate(`/session/${sessionId}`);
+      }, 100);
     } finally {
       setCreating(false);
     }
@@ -75,12 +80,12 @@ export function NewTeamDesignDialog({
         </DialogHeader>
 
         {!designType ? (
-          <div className="grid grid-cols-2 gap-3 py-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 py-4">
             <button
               onClick={() => setDesignType('scratch')}
-              className="flex flex-col items-center gap-3 p-6 rounded-xl border-2 border-dashed hover:border-primary hover:bg-primary/5 transition-all cursor-pointer"
+              className="flex flex-col items-center gap-2 sm:gap-3 p-4 sm:p-6 rounded-xl border-2 border-dashed hover:border-primary hover:bg-primary/5 transition-all cursor-pointer"
             >
-              <PenTool className="h-8 w-8 text-primary" />
+              <PenTool className="h-6 sm:h-8 w-6 sm:w-8 text-primary" />
               <div className="text-center">
                 <p className="font-semibold text-sm">Design from Scratch</p>
                 <p className="text-xs text-muted-foreground mt-1">
@@ -90,9 +95,9 @@ export function NewTeamDesignDialog({
             </button>
             <button
               onClick={() => setDesignType('issue')}
-              className="flex flex-col items-center gap-3 p-6 rounded-xl border-2 border-dashed hover:border-orange-500 hover:bg-orange-500/5 transition-all cursor-pointer"
+              className="flex flex-col items-center gap-2 sm:gap-3 p-4 sm:p-6 rounded-xl border-2 border-dashed hover:border-orange-500 hover:bg-orange-500/5 transition-all cursor-pointer"
             >
-              <Wrench className="h-8 w-8 text-orange-500" />
+              <Wrench className="h-6 sm:h-8 w-6 sm:w-8 text-orange-500" />
               <div className="text-center">
                 <p className="font-semibold text-sm">Solve an Issue</p>
                 <p className="text-xs text-muted-foreground mt-1">
@@ -102,7 +107,7 @@ export function NewTeamDesignDialog({
             </button>
           </div>
         ) : (
-          <div className="space-y-3 py-2">
+          <div className="space-y-4 py-6">
             <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted/50 text-sm">
               {designType === 'scratch' ? (
                 <PenTool className="h-4 w-4 text-primary" />
@@ -122,7 +127,7 @@ export function NewTeamDesignDialog({
               </button>
             </div>
 
-            <div>
+            <div className="space-y-2">
               <Label>
                 {designType === 'scratch'
                   ? 'Describe the system you want to design'
@@ -137,7 +142,6 @@ export function NewTeamDesignDialog({
                     : 'e.g., Our API gateway is becoming a bottleneck with 5000 rps, we need to redesign the routing layer...'
                 }
                 rows={4}
-                className="mt-1"
               />
             </div>
 

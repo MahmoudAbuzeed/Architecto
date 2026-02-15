@@ -99,55 +99,55 @@ export function InterviewPage() {
   return (
     <div className="container mx-auto max-w-7xl px-4 py-8">
       {/* Mode Tabs */}
-      <div className="flex items-center gap-2 mb-6">
+      <div className="flex items-center gap-2 mb-6 overflow-x-auto pb-2 -mx-4 px-4 scrollbar-hide">
         <Button
           variant="outline"
           size="sm"
-          className="gap-1.5"
+          className="gap-1.5 shrink-0"
           onClick={() => navigate('/dashboard')}
         >
           <Cpu className="h-4 w-4" />
-          Design Mode
+          <span className="hidden sm:inline">Design</span>
         </Button>
         <Button
           variant="outline"
           size="sm"
-          className="gap-1.5"
+          className="gap-1.5 shrink-0"
           onClick={() => navigate('/learn')}
         >
           <GraduationCap className="h-4 w-4" />
-          Learn Mode
+          <span className="hidden sm:inline">Learn</span>
         </Button>
         <Button
           variant="outline"
           size="sm"
-          className="gap-1.5"
+          className="gap-1.5 shrink-0"
           onClick={() => navigate('/analyze')}
         >
           <ScanSearch className="h-4 w-4" />
-          Analyze Mode
+          <span className="hidden sm:inline">Analyze</span>
         </Button>
-        <Button variant="default" size="sm" className="gap-1.5">
+        <Button variant="default" size="sm" className="gap-1.5 shrink-0">
           <Swords className="h-4 w-4" />
-          Interview Prep
+          <span className="hidden sm:inline">Interview</span>
         </Button>
       </div>
 
       {/* Header */}
-      <div className="flex items-start justify-between mb-8">
-        <div>
-          <h1 className="text-3xl font-bold flex items-center gap-3">
-            <Swords className="h-8 w-8 text-primary" />
-            System Design Interview Prep
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-8">
+        <div className="flex-1 min-w-0">
+          <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2 sm:gap-3">
+            <Swords className="h-6 sm:h-8 w-6 sm:w-8 text-primary shrink-0" />
+            <span className="truncate">Interview Prep</span>
           </h1>
-          <p className="text-muted-foreground mt-1">
-            Practice with an AI interviewer. Get scored on 5 dimensions. Track your
-            improvement over time.
+          <p className="text-muted-foreground mt-1 text-sm sm:text-base">
+            Practice with an AI interviewer. Get scored on 5 dimensions.
           </p>
         </div>
         <Button
           variant="outline"
-          className="gap-1.5 shrink-0"
+          size="sm"
+          className="gap-1.5 shrink-0 w-full sm:w-auto"
           onClick={() => navigate('/leaderboard')}
         >
           <Trophy className="h-4 w-4 text-yellow-500" />
@@ -157,58 +157,58 @@ export function InterviewPage() {
 
       {/* Stats Cards */}
       {stats && stats.totalInterviews > 0 && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-8">
           <Card>
-            <CardContent className="pt-4 pb-3">
-              <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
-                <Trophy className="h-3.5 w-3.5" />
-                Total Interviews
+            <CardContent className="pt-3 sm:pt-4 pb-2 sm:pb-3 px-3 sm:px-6">
+              <div className="flex items-center gap-1.5 text-muted-foreground text-[10px] sm:text-xs mb-1">
+                <Trophy className="h-3 sm:h-3.5 w-3 sm:w-3.5 shrink-0" />
+                <span className="truncate">Interviews</span>
               </div>
-              <p className="text-2xl font-bold">{stats.totalInterviews}</p>
+              <p className="text-xl sm:text-2xl font-bold">{stats.totalInterviews}</p>
             </CardContent>
           </Card>
           <Card>
-            <CardContent className="pt-4 pb-3">
-              <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
-                <BarChart3 className="h-3.5 w-3.5" />
-                Average Score
+            <CardContent className="pt-3 sm:pt-4 pb-2 sm:pb-3 px-3 sm:px-6">
+              <div className="flex items-center gap-1.5 text-muted-foreground text-[10px] sm:text-xs mb-1">
+                <BarChart3 className="h-3 sm:h-3.5 w-3 sm:w-3.5 shrink-0" />
+                <span className="truncate">Avg Score</span>
               </div>
-              <p className="text-2xl font-bold">
+              <p className="text-xl sm:text-2xl font-bold">
                 {stats.averageScore !== null
                   ? stats.averageScore.toFixed(1)
                   : '--'}
-                <span className="text-sm text-muted-foreground font-normal">
+                <span className="text-xs sm:text-sm text-muted-foreground font-normal">
                   /10
                 </span>
               </p>
             </CardContent>
           </Card>
           <Card>
-            <CardContent className="pt-4 pb-3">
-              <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
-                <Star className="h-3.5 w-3.5" />
-                Best Score
+            <CardContent className="pt-3 sm:pt-4 pb-2 sm:pb-3 px-3 sm:px-6">
+              <div className="flex items-center gap-1.5 text-muted-foreground text-[10px] sm:text-xs mb-1">
+                <Star className="h-3 sm:h-3.5 w-3 sm:w-3.5 shrink-0" />
+                <span className="truncate">Best Score</span>
               </div>
-              <p className="text-2xl font-bold">
+              <p className="text-xl sm:text-2xl font-bold">
                 {stats.bestScore !== null
                   ? stats.bestScore.toFixed(1)
                   : '--'}
-                <span className="text-sm text-muted-foreground font-normal">
+                <span className="text-xs sm:text-sm text-muted-foreground font-normal">
                   /10
                 </span>
               </p>
             </CardContent>
           </Card>
           <Card>
-            <CardContent className="pt-4 pb-3">
-              <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
-                <TrendingUp className="h-3.5 w-3.5" />
-                Difficulty Spread
+            <CardContent className="pt-3 sm:pt-4 pb-2 sm:pb-3 px-3 sm:px-6">
+              <div className="flex items-center gap-1.5 text-muted-foreground text-[10px] sm:text-xs mb-1">
+                <TrendingUp className="h-3 sm:h-3.5 w-3 sm:w-3.5 shrink-0" />
+                <span className="truncate">Difficulty</span>
               </div>
-              <div className="flex gap-2 mt-1">
+              <div className="flex gap-1 sm:gap-2 mt-1 flex-wrap">
                 {(['easy', 'medium', 'hard'] as const).map((d) => (
-                  <Badge key={d} variant="outline" className={`text-[10px] ${difficultyColors[d]}`}>
-                    {d}: {stats.byDifficulty[d].count}
+                  <Badge key={d} variant="outline" className={`text-[9px] sm:text-[10px] px-1 sm:px-1.5 ${difficultyColors[d]}`}>
+                    {d.charAt(0).toUpperCase()}: {stats.byDifficulty[d].count}
                   </Badge>
                 ))}
               </div>
@@ -218,8 +218,8 @@ export function InterviewPage() {
       )}
 
       {/* Difficulty Filter */}
-      <div className="flex items-center gap-2 mb-6">
-        <span className="text-sm text-muted-foreground">Difficulty:</span>
+      <div className="flex items-center gap-2 mb-6 overflow-x-auto pb-1 scrollbar-hide">
+        <span className="text-sm text-muted-foreground shrink-0">Difficulty:</span>
         {(['all', 'easy', 'medium', 'hard'] as const).map((d) => (
           <Button
             key={d}

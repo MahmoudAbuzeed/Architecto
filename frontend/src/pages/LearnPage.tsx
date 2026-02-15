@@ -99,18 +99,18 @@ export function LearnPage() {
       {/* Header with Level + XP */}
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-8 gap-4">
         <div>
-          <div className="flex items-center gap-3 mb-2">
-            <GraduationCap className="h-8 w-8 text-primary" />
-            <h1 className="text-3xl font-bold">Learn Mode</h1>
+          <div className="flex items-center gap-2 sm:gap-3 mb-2">
+            <GraduationCap className="h-6 sm:h-8 w-6 sm:w-8 text-primary" />
+            <h1 className="text-2xl sm:text-3xl font-bold">Learn Mode</h1>
           </div>
-          <p className="text-muted-foreground">
-            Master system design through AI-guided lessons and challenges
+          <p className="text-muted-foreground text-sm sm:text-base">
+            Master system design through AI-guided lessons
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
           <LevelBadge level={progress!.profile.level} />
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-yellow-500/10 text-yellow-600 text-sm font-medium">
-            <Star className="h-4 w-4" />
+          <div className="flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-full bg-yellow-500/10 text-yellow-600 text-xs sm:text-sm font-medium">
+            <Star className="h-3.5 sm:h-4 w-3.5 sm:w-4" />
             {progress!.profile.xp} XP
           </div>
           <Button
@@ -118,9 +118,10 @@ export function LearnPage() {
             size="sm"
             onClick={handleStartAssessment}
             disabled={isStarting}
+            className="text-xs sm:text-sm"
           >
             <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
-            Retake Assessment
+            <span className="hidden sm:inline">Retake </span>Assessment
           </Button>
         </div>
       </div>

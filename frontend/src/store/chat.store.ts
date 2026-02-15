@@ -59,8 +59,13 @@ export const useChatStore = create<ChatState>((set, get) => ({
         currentDesign: session.design || null,
         isLoading: false,
       });
-    } catch {
-      set({ isLoading: false });
+    } catch (error) {
+      set({ 
+        isLoading: false,
+        currentSession: null,
+        messages: [],
+        currentDesign: null,
+      });
     }
   },
 

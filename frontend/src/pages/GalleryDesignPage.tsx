@@ -256,7 +256,7 @@ export function GalleryDesignPage() {
       </div>
 
       {/* ──── Stats Bar ──── */}
-      <div className="flex items-center gap-6 rounded-lg border bg-muted/30 px-5 py-3 mb-6">
+      <div className="flex items-center gap-4 sm:gap-6 rounded-lg border bg-muted/30 px-3 sm:px-5 py-3 mb-6 overflow-x-auto scrollbar-hide">
         <StatItem icon={<Eye className="h-4 w-4" />} label="Views" value={design.viewCount} />
         <StatItem icon={<GitFork className="h-4 w-4" />} label="Forks" value={design.forkCount} />
         <StatItem icon={<Heart className="h-4 w-4" />} label="Likes" value={likeCount} />

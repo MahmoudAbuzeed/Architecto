@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
 import { Button } from '@/components/ui/button';
@@ -10,7 +11,7 @@ import {
   DropdownMenuLabel,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { LogOut, User, LayoutDashboard, BookTemplate, Globe2, Coins, CreditCard, GraduationCap, ScanSearch, Swords, Users, Trophy, ChevronDown, Sparkles } from 'lucide-react';
+import { LogOut, User, LayoutDashboard, BookTemplate, Globe2, Coins, CreditCard, GraduationCap, ScanSearch, Swords, Users, Trophy, ChevronDown, Sparkles, Menu, X } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
 
 function formatCredits(credits: number): string {
@@ -26,32 +27,40 @@ function formatCredits(credits: number): string {
 export function Navbar() {
   const { user, isAuthenticated, logout } = useAuthStore();
   const navigate = useNavigate();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const handleLogout = () => {
     logout();
     navigate('/');
+    setMobileMenuOpen(false);
   };
 
   const credits = user?.credits ?? 0;
   const isLowCredits = credits > 0 && credits < 10_000;
   const isOutOfCredits = credits <= 0;
 
+  const mobileNavigate = (path: string) => {
+    navigate(path);
+    setMobileMenuOpen(false);
+  };
+
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="container flex h-16 items-center justify-between px-4 mx-auto max-w-7xl">
-        <Link to="/" className="flex items-center gap-2 font-bold text-xl">
+      <div className="container flex h-14 sm:h-16 items-center justify-between px-4 mx-auto max-w-7xl">
+        <Link to="/" className="flex items-center gap-2 font-bold text-lg sm:text-xl shrink-0">
           <OjitectoLogo size={28} className="shrink-0" />
-          <span>Architecto</span>
+          <span className="hidden sm:inline">Architecto</span>
         </Link>
 
-        <nav className="flex items-center gap-2">
+        {/* Desktop Navigation */}
+        <nav className="hidden md:flex items-center gap-1 sm:gap-2">
           {/* Explore Dropdown */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm">
-                <Globe2 className="h-4 w-4 mr-1.5" />
-                Explore
-                <ChevronDown className="h-3 w-3 ml-1 opacity-50" />
+                <Globe2 className="h-4 w-4 sm:mr-1.5" />
+                <span className="hidden sm:inline">Explore</span>
+                <ChevronDown className="h-3 w-3 ml-0.5 sm:ml-1 opacity-50" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
@@ -88,9 +97,9 @@ export function Navbar() {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="sm">
-                    <Sparkles className="h-4 w-4 mr-1.5" />
-                    Features
-                    <ChevronDown className="h-3 w-3 ml-1 opacity-50" />
+                    <Sparkles className="h-4 w-4 sm:mr-1.5" />
+                    <span className="hidden sm:inline">Features</span>
+                    <ChevronDown className="h-3 w-3 ml-0.5 sm:ml-1 opacity-50" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="w-48">
@@ -141,7 +150,7 @@ export function Navbar() {
               {/* Credits Badge */}
               <Link
                 to="/pricing"
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
+                className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors ${
                   isOutOfCredits
                     ? 'bg-destructive/10 text-destructive hover:bg-destructive/20'
                     : isLowCredits
@@ -169,9 +178,9 @@ export function Navbar() {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
                   <div className="flex items-center gap-2 p-2">
-                    <div className="flex flex-col space-y-1">
-                      <p className="text-sm font-medium">{user?.name}</p>
-                      <p className="text-xs text-muted-foreground">
+                    <div className="flex flex-col space-y-1 min-w-0">
+                      <p className="text-sm font-medium truncate">{user?.name}</p>
+                      <p className="text-xs text-muted-foreground truncate">
                         {user?.email}
                       </p>
                     </div>
@@ -201,16 +210,139 @@ export function Navbar() {
                   Pricing
                 </Link>
               </Button>
-              <Button variant="ghost" asChild>
+              <Button variant="ghost" size="sm" asChild>
                 <Link to="/login">Log in</Link>
               </Button>
-              <Button asChild>
+              <Button size="sm" asChild>
                 <Link to="/register">Get Started</Link>
               </Button>
             </>
           )}
         </nav>
+
+        {/* Mobile: Credits + Menu Button */}
+        <div className="flex md:hidden items-center gap-2">
+          {isAuthenticated && (
+            <Link
+              to="/pricing"
+              className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium transition-colors ${
+                isOutOfCredits
+                  ? 'bg-destructive/10 text-destructive'
+                  : isLowCredits
+                    ? 'bg-yellow-500/10 text-yellow-600'
+                    : 'bg-primary/10 text-primary'
+              }`}
+            >
+              <Coins className="h-3.5 w-3.5" />
+              <span>{formatCredits(credits)}</span>
+            </Link>
+          )}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-9 w-9"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          >
+            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </Button>
+        </div>
       </div>
+
+      {/* Mobile Menu */}
+      {mobileMenuOpen && (
+        <div className="md:hidden border-t bg-background absolute left-0 right-0 top-full shadow-lg max-h-[calc(100vh-3.5rem)] overflow-y-auto z-50">
+          <div className="px-4 py-3 space-y-1">
+            {isAuthenticated ? (
+              <>
+                {/* User info */}
+                <div className="flex items-center gap-3 py-3 border-b mb-2">
+                  <Avatar className="h-10 w-10">
+                    <AvatarFallback className="bg-primary text-primary-foreground">
+                      {user?.name?.charAt(0).toUpperCase() || 'U'}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium truncate">{user?.name}</p>
+                    <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
+                  </div>
+                </div>
+
+                {/* Main nav links */}
+                <p className="text-[10px] uppercase font-semibold text-muted-foreground px-2 pt-2">Modes</p>
+                <button onClick={() => mobileNavigate('/dashboard')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
+                  <LayoutDashboard className="h-4 w-4 text-muted-foreground" />
+                  Dashboard
+                </button>
+                <button onClick={() => mobileNavigate('/learn')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
+                  <GraduationCap className="h-4 w-4 text-muted-foreground" />
+                  Learn Mode
+                </button>
+                <button onClick={() => mobileNavigate('/analyze')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
+                  <ScanSearch className="h-4 w-4 text-muted-foreground" />
+                  Analyze Mode
+                </button>
+                <button onClick={() => mobileNavigate('/interview')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
+                  <Swords className="h-4 w-4 text-muted-foreground" />
+                  Interview Mode
+                </button>
+
+                <p className="text-[10px] uppercase font-semibold text-muted-foreground px-2 pt-3">Discover</p>
+                <button onClick={() => mobileNavigate('/templates')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
+                  <BookTemplate className="h-4 w-4 text-muted-foreground" />
+                  Templates
+                </button>
+                <button onClick={() => mobileNavigate('/gallery')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
+                  <Globe2 className="h-4 w-4 text-muted-foreground" />
+                  Gallery
+                </button>
+                <button onClick={() => mobileNavigate('/leaderboard')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
+                  <Trophy className="h-4 w-4 text-muted-foreground" />
+                  Leaderboard
+                </button>
+
+                <p className="text-[10px] uppercase font-semibold text-muted-foreground px-2 pt-3">Collaborate</p>
+                <button onClick={() => mobileNavigate('/teams')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
+                  <Users className="h-4 w-4 text-muted-foreground" />
+                  Teams
+                </button>
+
+                <div className="border-t my-2" />
+                <button onClick={() => mobileNavigate('/pricing')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
+                  <CreditCard className="h-4 w-4 text-muted-foreground" />
+                  Pricing & Credits
+                </button>
+                <button onClick={handleLogout} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm text-destructive">
+                  <LogOut className="h-4 w-4" />
+                  Log out
+                </button>
+              </>
+            ) : (
+              <>
+                <button onClick={() => mobileNavigate('/templates')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
+                  <BookTemplate className="h-4 w-4 text-muted-foreground" />
+                  Templates
+                </button>
+                <button onClick={() => mobileNavigate('/gallery')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
+                  <Globe2 className="h-4 w-4 text-muted-foreground" />
+                  Gallery
+                </button>
+                <button onClick={() => mobileNavigate('/pricing')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
+                  <CreditCard className="h-4 w-4 text-muted-foreground" />
+                  Pricing
+                </button>
+                <div className="border-t my-2" />
+                <button onClick={() => mobileNavigate('/login')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
+                  <User className="h-4 w-4 text-muted-foreground" />
+                  Log in
+                </button>
+                <Button className="w-full mt-2" onClick={() => mobileNavigate('/register')}>
+                  Get Started
+                </Button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </header>
   );
 }

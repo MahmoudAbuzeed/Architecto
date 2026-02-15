@@ -152,13 +152,12 @@ export function GalleryPage() {
   return (
     <div className="container mx-auto max-w-7xl px-4 py-8">
       {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold tracking-tight">
+      <div className="mb-6 sm:mb-8">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
           Architecture Gallery
         </h1>
-        <p className="text-muted-foreground mt-2 max-w-2xl">
-          Browse community-designed system architectures. Fork and customize for
-          your own projects.
+        <p className="text-muted-foreground mt-2 max-w-2xl text-sm sm:text-base">
+          Browse community-designed system architectures.
         </p>
       </div>
 

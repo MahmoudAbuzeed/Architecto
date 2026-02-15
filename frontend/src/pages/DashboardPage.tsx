@@ -119,48 +119,48 @@ export function DashboardPage() {
       </Dialog>
       
       {/* Mode Tabs */}
-      <div className="flex items-center gap-2 mb-6">
-        <Button variant="default" size="sm" className="gap-1.5">
+      <div className="flex items-center gap-2 mb-6 overflow-x-auto pb-2 -mx-4 px-4 scrollbar-hide">
+        <Button variant="default" size="sm" className="gap-1.5 shrink-0">
           <Cpu className="h-4 w-4" />
-          Design Mode
+          <span className="hidden sm:inline">Design</span>
         </Button>
         <Button
           variant="outline"
           size="sm"
-          className="gap-1.5"
+          className="gap-1.5 shrink-0"
           onClick={() => navigate('/learn')}
         >
           <GraduationCap className="h-4 w-4" />
-          Learn Mode
+          <span className="hidden sm:inline">Learn</span>
         </Button>
         <Button
           variant="outline"
           size="sm"
-          className="gap-1.5"
+          className="gap-1.5 shrink-0"
           onClick={() => navigate('/analyze')}
         >
           <ScanSearch className="h-4 w-4" />
-          Analyze Mode
+          <span className="hidden sm:inline">Analyze</span>
         </Button>
         <Button
           variant="outline"
           size="sm"
-          className="gap-1.5"
+          className="gap-1.5 shrink-0"
           onClick={() => navigate('/interview')}
         >
           <Swords className="h-4 w-4" />
-          Interview Prep
+          <span className="hidden sm:inline">Interview</span>
         </Button>
       </div>
 
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-3xl font-bold">Your Designs</h1>
-          <p className="text-muted-foreground mt-1">
+          <h1 className="text-2xl sm:text-3xl font-bold">Your Designs</h1>
+          <p className="text-muted-foreground mt-1 text-sm sm:text-base">
             Create and manage your system architecture designs
           </p>
         </div>
-        <Button size="lg" onClick={handleNewDesign} disabled={isCreating}>
+        <Button size="lg" onClick={handleNewDesign} disabled={isCreating} className="w-full sm:w-auto">
           {isCreating ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -203,18 +203,18 @@ export function DashboardPage() {
               onClick={() => navigate(`/session/${session.id}`)}
             >
               <CardHeader className="pb-3">
-                <div className="flex items-start justify-between">
-                  <div className="flex-1 min-w-0">
-                    <CardTitle className="text-lg truncate">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex-1 min-w-0 overflow-hidden">
+                    <CardTitle className="text-lg truncate block">
                       {session.title}
                     </CardTitle>
                     {session.description && (
-                      <CardDescription className="mt-1 line-clamp-2">
+                      <CardDescription className="mt-1 line-clamp-2 break-words">
                         {session.description}
                       </CardDescription>
                     )}
                   </div>
-                  <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0 ml-2">
+                  <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
                     {session.status === 'COMPLETED' && (
                       <>
                         <Button

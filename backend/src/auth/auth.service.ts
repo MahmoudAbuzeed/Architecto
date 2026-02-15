@@ -118,7 +118,7 @@ export class AuthService {
 
     const [accessToken, refreshToken] = await Promise.all([
       this.jwtService.signAsync(payload, {
-        expiresIn: this.configService.get('JWT_EXPIRATION', '15m'),
+        expiresIn: this.configService.get('JWT_EXPIRATION', '1h'),
       }),
       this.jwtService.signAsync(payload, {
         expiresIn: this.configService.get('JWT_REFRESH_EXPIRATION', '7d'),

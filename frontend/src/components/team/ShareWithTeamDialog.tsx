@@ -68,7 +68,7 @@ export function ShareWithTeamDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-2 py-2 max-h-64 overflow-y-auto">
+        <div className="space-y-2 py-4 max-h-64 overflow-y-auto">
           {loading ? (
             <div className="flex items-center justify-center py-8">
               <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />

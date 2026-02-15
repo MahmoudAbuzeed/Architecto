@@ -126,13 +126,13 @@ export function PricingPage() {
   }
 
   return (
-    <div className="container mx-auto max-w-7xl px-4 py-12">
+    <div className="container mx-auto max-w-7xl px-4 py-8 sm:py-12">
       {/* Header */}
-      <div className="text-center mb-12">
-        <h1 className="text-4xl font-bold tracking-tight mb-4">
+      <div className="text-center mb-8 sm:mb-12">
+        <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight mb-3 sm:mb-4">
           Choose Your Plan
         </h1>
-        <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+        <p className="text-sm sm:text-lg text-muted-foreground max-w-2xl mx-auto">
           Unlimited features, not tokens. Pick the plan that matches your workflow —
           from solo engineers to entire teams.
         </p>
@@ -168,7 +168,7 @@ export function PricingPage() {
       )}
 
       {/* Plan Cards */}
-      <div className="grid gap-6 lg:grid-cols-4 md:grid-cols-2 mb-16">
+      <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 mb-10 sm:mb-16">
         {plans.map((plan) => {
           const isCurrentPlan = subscription?.status === 'ACTIVE' && subscription.planSlug === plan.slug;
           const isFreePlan = plan.slug === 'free';

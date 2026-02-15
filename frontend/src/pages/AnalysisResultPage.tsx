@@ -231,58 +231,60 @@ export function AnalysisResultPage() {
   return (
     <div className="container max-w-6xl mx-auto px-4 py-8">
       {/* Header */}
-      <div className="flex items-center gap-3 mb-6">
-        <Button variant="ghost" size="sm" onClick={() => navigate('/analyze')}>
+      <div className="flex items-center gap-2 sm:gap-3 mb-6">
+        <Button variant="ghost" size="icon" className="shrink-0" onClick={() => navigate('/analyze')}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
-        <div className="flex-1">
-          <h1 className="text-2xl font-bold">{report.projectName}</h1>
-          <p className="text-sm text-muted-foreground">
+        <div className="flex-1 min-w-0">
+          <h1 className="text-lg sm:text-2xl font-bold truncate">{report.projectName}</h1>
+          <p className="text-xs sm:text-sm text-muted-foreground truncate">
             Analyzed {new Date(report.createdAt).toLocaleDateString()} at{' '}
             {new Date(report.createdAt).toLocaleTimeString()}
           </p>
         </div>
         <div
-          className={`flex items-center justify-center h-16 w-16 rounded-xl border-2 ${getGradeBg(report.overallScore)}`}
+          className={`flex items-center justify-center h-12 w-12 sm:h-16 sm:w-16 rounded-xl border-2 shrink-0 ${getGradeBg(report.overallScore)}`}
         >
-          <span className={`text-2xl font-bold ${getGradeColor(report.overallScore)}`}>
+          <span className={`text-xl sm:text-2xl font-bold ${getGradeColor(report.overallScore)}`}>
             {getLetterGrade(report.overallScore)}
           </span>
         </div>
       </div>
 
       <Tabs defaultValue="overview">
-        <TabsList className="mb-6">
-          <TabsTrigger value="overview">
-            <Eye className="h-4 w-4 mr-1.5" />
-            Overview
-          </TabsTrigger>
-          <TabsTrigger value="components">
-            <Server className="h-4 w-4 mr-1.5" />
-            Components
-          </TabsTrigger>
-          <TabsTrigger value="issues">
-            <AlertTriangle className="h-4 w-4 mr-1.5" />
-            Issues
-            {criticalCount > 0 && (
-              <Badge variant="destructive" className="ml-1.5 text-[10px] px-1.5 py-0">
-                {criticalCount}
-              </Badge>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="recommendations">
-            <Lightbulb className="h-4 w-4 mr-1.5" />
-            Recommendations
-          </TabsTrigger>
-          <TabsTrigger value="chat" onClick={handleOpenChat}>
-            <MessageSquare className="h-4 w-4 mr-1.5" />
-            Chat
-          </TabsTrigger>
-        </TabsList>
+        <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 mb-6 scrollbar-hide">
+          <TabsList className="w-max sm:w-auto">
+            <TabsTrigger value="overview">
+              <Eye className="h-4 w-4 sm:mr-1.5" />
+              <span className="hidden sm:inline">Overview</span>
+            </TabsTrigger>
+            <TabsTrigger value="components">
+              <Server className="h-4 w-4 sm:mr-1.5" />
+              <span className="hidden sm:inline">Components</span>
+            </TabsTrigger>
+            <TabsTrigger value="issues">
+              <AlertTriangle className="h-4 w-4 sm:mr-1.5" />
+              <span className="hidden sm:inline">Issues</span>
+              {criticalCount > 0 && (
+                <Badge variant="destructive" className="ml-1 sm:ml-1.5 text-[10px] px-1.5 py-0">
+                  {criticalCount}
+                </Badge>
+              )}
+            </TabsTrigger>
+            <TabsTrigger value="recommendations">
+              <Lightbulb className="h-4 w-4 sm:mr-1.5" />
+              <span className="hidden sm:inline">Recommendations</span>
+            </TabsTrigger>
+            <TabsTrigger value="chat" onClick={handleOpenChat}>
+              <MessageSquare className="h-4 w-4 sm:mr-1.5" />
+              <span className="hidden sm:inline">Chat</span>
+            </TabsTrigger>
+          </TabsList>
+        </div>
 
         {/* ─── Overview Tab ────────────────────────────────────────── */}
         <TabsContent value="overview">
-          <div className="grid gap-6 md:grid-cols-[1fr_320px]">
+          <div className="grid gap-4 sm:gap-6 grid-cols-1 md:grid-cols-[1fr_280px] lg:grid-cols-[1fr_320px]">
             {/* Score dimensions */}
             <Card>
               <CardHeader>
@@ -397,19 +399,19 @@ export function AnalysisResultPage() {
                       onClick={() => toggleComponent(comp.name)}
                     >
                       <CardContent className="p-4">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-3 min-w-0 flex-1">
                             {getStatusIcon(comp.status)}
-                            <div>
-                              <h3 className="text-sm font-semibold">{comp.name}</h3>
-                              <p className="text-xs text-muted-foreground mt-0.5">
+                            <div className="min-w-0">
+                              <h3 className="text-sm font-semibold truncate">{comp.name}</h3>
+                              <p className="text-xs text-muted-foreground mt-0.5 truncate">
                                 {comp.summary}
                               </p>
                             </div>
                           </div>
-                          <div className="flex items-center gap-3">
+                          <div className="flex items-center gap-3 shrink-0">
                             <div className="flex items-center gap-2">
-                              <div className={`h-2 w-16 rounded-full overflow-hidden ${getBarTrackColor(comp.score)}`}>
+                              <div className={`h-2 w-12 sm:w-16 rounded-full overflow-hidden ${getBarTrackColor(comp.score)}`}>
                                 <div
                                   className={`h-full rounded-full ${getBarColor(comp.score)}`}
                                   style={{ width: `${(comp.score / 10) * 100}%` }}
@@ -435,14 +437,14 @@ export function AnalysisResultPage() {
                           <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">
                             Details
                           </p>
-                          <p className="text-sm leading-relaxed">{comp.details}</p>
+                          <p className="text-sm leading-relaxed break-words">{comp.details}</p>
                         </div>
                         {comp.recommendation && (
                           <div>
                             <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">
                               Recommendation
                             </p>
-                            <p className="text-sm leading-relaxed text-primary/90">
+                            <p className="text-sm leading-relaxed text-primary/90 break-words">
                               {comp.recommendation}
                             </p>
                           </div>
@@ -465,7 +467,7 @@ export function AnalysisResultPage() {
         {/* ─── Issues Tab ──────────────────────────────────────────── */}
         <TabsContent value="issues">
           {/* Severity filter */}
-          <div className="flex gap-2 mb-4">
+          <div className="flex gap-2 mb-4 overflow-x-auto pb-1 scrollbar-hide">
             <Button
               variant={severityFilter === null ? 'default' : 'outline'}
               size="sm"
@@ -516,8 +518,8 @@ export function AnalysisResultPage() {
                           </span>
                           <span className="text-xs text-muted-foreground">{issue.component}</span>
                         </div>
-                        <p className="text-sm font-medium">{issue.finding}</p>
-                        <p className="text-xs text-muted-foreground mt-1">{issue.impact}</p>
+                        <p className="text-sm font-medium break-words">{issue.finding}</p>
+                        <p className="text-xs text-muted-foreground mt-1 break-words">{issue.impact}</p>
                       </div>
                     </div>
                     <div className="ml-7 space-y-2">
@@ -615,7 +617,7 @@ export function AnalysisResultPage() {
         </TabsContent>
 
         {/* ─── Chat Tab ────────────────────────────────────────────── */}
-        <TabsContent value="chat" className="h-[600px]">
+        <TabsContent value="chat" className="h-[400px] sm:h-[500px] md:h-[600px]">
           <Card className="h-full">
             <CardContent className="h-full p-0">
               <ChatPanel />

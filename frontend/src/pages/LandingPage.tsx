@@ -29,14 +29,14 @@ export function LandingPage() {
   return (
     <div className="flex flex-col">
       {/* Hero Section */}
-      <section className="relative overflow-hidden py-24 md:py-32">
+      <section className="relative overflow-hidden py-16 sm:py-24 md:py-32">
         <div className="container mx-auto max-w-7xl px-4 text-center">
           <div className="mx-auto max-w-3xl space-y-6">
             <div className="inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-medium bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800">
               <OjitectoLogo size={20} />
               <span>Like perfecto, but for your architecture 👀</span>
             </div>
-            <h1 className="text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl">
+            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl lg:text-6xl">
               Design System Architecture{' '}
               <span className="text-primary">
                 With Architecto
@@ -49,33 +49,35 @@ export function LandingPage() {
               Production-ready designs with diagrams, failure analysis, cost
               projections, and scaling roadmaps.
             </p>
-            <div className="flex items-center justify-center gap-4 flex-wrap">
-              <Button size="lg" asChild>
+            <div className="flex items-center justify-center gap-3 sm:gap-4 flex-wrap">
+              <Button size="lg" asChild className="w-full sm:w-auto">
                 <Link to={isAuthenticated ? '/dashboard' : '/register'}>
                   Start Designing
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
               </Button>
-              <Button size="lg" variant="outline" asChild>
-                <Link to={isAuthenticated ? '/learn' : '/register'}>
-                  <GraduationCap className="mr-2 h-4 w-4" />
-                  Start Learning
-                </Link>
-              </Button>
-              <Button size="lg" variant="outline" asChild>
-                <Link to={isAuthenticated ? '/analyze' : '/register'}>
-                  <ScanSearch className="mr-2 h-4 w-4" />
-                  Analyze Codebase
-                </Link>
-              </Button>
-              <Button size="lg" variant="outline" asChild>
-                <Link to={isAuthenticated ? '/interview' : '/register'}>
-                  <Swords className="mr-2 h-4 w-4" />
-                  Interview Prep
-                </Link>
-              </Button>
+              <div className="flex gap-2 sm:gap-3 w-full sm:w-auto flex-wrap justify-center">
+                <Button size="sm" className="sm:h-10 sm:px-6" variant="outline" asChild>
+                  <Link to={isAuthenticated ? '/learn' : '/register'}>
+                    <GraduationCap className="mr-1.5 sm:mr-2 h-4 w-4" />
+                    Learn
+                  </Link>
+                </Button>
+                <Button size="sm" className="sm:h-10 sm:px-6" variant="outline" asChild>
+                  <Link to={isAuthenticated ? '/analyze' : '/register'}>
+                    <ScanSearch className="mr-1.5 sm:mr-2 h-4 w-4" />
+                    Analyze
+                  </Link>
+                </Button>
+                <Button size="sm" className="sm:h-10 sm:px-6" variant="outline" asChild>
+                  <Link to={isAuthenticated ? '/interview' : '/register'}>
+                    <Swords className="mr-1.5 sm:mr-2 h-4 w-4" />
+                    Interview
+                  </Link>
+                </Button>
+              </div>
               {!isAuthenticated && (
-                <Button size="lg" variant="ghost" asChild>
+                <Button size="lg" variant="ghost" asChild className="hidden sm:flex">
                   <Link to="/login">Sign In</Link>
                 </Button>
               )}
@@ -85,10 +87,10 @@ export function LandingPage() {
       </section>
 
       {/* Features Section */}
-      <section className="py-20 bg-muted/50">
+      <section className="py-12 sm:py-20 bg-muted/50">
         <div className="container mx-auto max-w-7xl px-4">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold tracking-tight">
+          <div className="text-center mb-8 sm:mb-12">
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
               Everything You Need to Design at Scale
             </h2>
             <p className="mt-3 text-muted-foreground text-lg">
@@ -115,10 +117,10 @@ export function LandingPage() {
       </section>
 
       {/* How It Works Section */}
-      <section className="py-20">
+      <section className="py-12 sm:py-20">
         <div className="container mx-auto max-w-7xl px-4">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold tracking-tight">How It Works</h2>
+          <div className="text-center mb-8 sm:mb-12">
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">How It Works</h2>
             <p className="mt-3 text-muted-foreground text-lg">
               Three simple steps to your complete system architecture
             </p>
@@ -138,9 +140,9 @@ export function LandingPage() {
       </section>
 
       {/* CTA Section */}
-      <section className="py-20 bg-primary text-primary-foreground">
+      <section className="py-12 sm:py-20 bg-primary text-primary-foreground">
         <div className="container mx-auto max-w-7xl px-4 text-center">
-          <h2 className="text-3xl font-bold tracking-tight">
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
             Ready to Architect Your Next System?
           </h2>
           <p className="mt-3 text-lg opacity-90 max-w-xl mx-auto">
@@ -162,13 +164,13 @@ export function LandingPage() {
       </section>
 
       {/* Footer */}
-      <footer className="border-t py-8">
-        <div className="container mx-auto max-w-7xl px-4 flex items-center justify-between">
+      <footer className="border-t py-6 sm:py-8">
+        <div className="container mx-auto max-w-7xl px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <OjitectoLogo size={24} />
             <span className="font-semibold">Architecto</span>
           </div>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-xs sm:text-sm text-muted-foreground text-center">
             Built for engineers who think at scale. 👀
           </p>
         </div>

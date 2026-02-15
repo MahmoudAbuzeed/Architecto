@@ -89,13 +89,13 @@ export function AnalyzePage() {
     <div className="container max-w-6xl mx-auto px-4 py-8">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-primary/10">
-            <ScanSearch className="h-7 w-7 text-primary" />
+        <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2 sm:gap-3">
+          <div className="p-1.5 sm:p-2 rounded-lg bg-primary/10">
+            <ScanSearch className="h-5 sm:h-7 w-5 sm:w-7 text-primary" />
           </div>
           Analyze Mode
         </h1>
-        <p className="text-muted-foreground mt-2 text-lg">
+        <p className="text-muted-foreground mt-2 text-sm sm:text-lg">
           Get AI-powered architecture analysis of your codebase
         </p>
       </div>
@@ -174,7 +174,7 @@ export function AnalyzePage() {
             <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
               What gets analyzed
             </p>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
               {[
                 'Architecture patterns',
                 'Database design',

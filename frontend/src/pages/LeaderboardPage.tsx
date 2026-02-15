@@ -131,16 +131,17 @@ export function LeaderboardPage() {
         onClick={() => navigate('/interview')}
       >
         <ArrowLeft className="h-4 w-4" />
-        Back to Interview Prep
+        <span className="hidden sm:inline">Back to Interview Prep</span>
+        <span className="sm:hidden">Back</span>
       </Button>
 
       {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold flex items-center gap-3">
-          <Trophy className="h-8 w-8 text-yellow-500" />
+      <div className="mb-6 sm:mb-8">
+        <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2 sm:gap-3">
+          <Trophy className="h-6 sm:h-8 w-6 sm:w-8 text-yellow-500" />
           Leaderboard
         </h1>
-        <p className="text-muted-foreground mt-1">
+        <p className="text-muted-foreground mt-1 text-sm sm:text-base">
           Compete with other architects. Complete interviews to climb the ranks.
         </p>
       </div>
@@ -155,53 +156,53 @@ export function LeaderboardPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-4">
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-3 sm:gap-4">
               <div>
-                <p className="text-xs text-muted-foreground mb-0.5">Rank</p>
-                <p className="text-2xl font-bold">
+                <p className="text-[10px] sm:text-xs text-muted-foreground mb-0.5">Rank</p>
+                <p className="text-lg sm:text-2xl font-bold">
                   #{myRank.rank}
-                  <span className="text-sm text-muted-foreground font-normal">
+                  <span className="text-xs sm:text-sm text-muted-foreground font-normal">
                     /{myRank.totalParticipants}
                   </span>
                 </p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground mb-0.5">Avg Score</p>
-                <p className="text-2xl font-bold">
+                <p className="text-[10px] sm:text-xs text-muted-foreground mb-0.5">Avg Score</p>
+                <p className="text-lg sm:text-2xl font-bold">
                   {myRank.averageScore.toFixed(1)}
-                  <span className="text-sm text-muted-foreground font-normal">/10</span>
+                  <span className="text-xs sm:text-sm text-muted-foreground font-normal">/10</span>
                 </p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground mb-0.5">Best Score</p>
-                <p className="text-2xl font-bold">
+                <p className="text-[10px] sm:text-xs text-muted-foreground mb-0.5">Best</p>
+                <p className="text-lg sm:text-2xl font-bold">
                   {myRank.bestScore.toFixed(1)}
-                  <span className="text-sm text-muted-foreground font-normal">/10</span>
+                  <span className="text-xs sm:text-sm text-muted-foreground font-normal">/10</span>
                 </p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground mb-0.5">Interviews</p>
-                <p className="text-2xl font-bold">{myRank.totalInterviews}</p>
+                <p className="text-[10px] sm:text-xs text-muted-foreground mb-0.5">Interviews</p>
+                <p className="text-lg sm:text-2xl font-bold">{myRank.totalInterviews}</p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground mb-0.5">Streak</p>
-                <p className="text-2xl font-bold flex items-center gap-1">
-                  {myRank.currentStreak > 0 && <Flame className="h-5 w-5 text-orange-500" />}
+                <p className="text-[10px] sm:text-xs text-muted-foreground mb-0.5">Streak</p>
+                <p className="text-lg sm:text-2xl font-bold flex items-center gap-1">
+                  {myRank.currentStreak > 0 && <Flame className="h-4 sm:h-5 w-4 sm:w-5 text-orange-500" />}
                   {myRank.currentStreak}
-                  <span className="text-sm text-muted-foreground font-normal">days</span>
+                  <span className="text-xs sm:text-sm text-muted-foreground font-normal">d</span>
                 </p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground mb-0.5">Difficulty Spread</p>
-                <div className="flex gap-1.5 mt-1">
-                  <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-600 border-emerald-500/20">
-                    E: {myRank.easyCount}
+                <p className="text-[10px] sm:text-xs text-muted-foreground mb-0.5">Difficulty</p>
+                <div className="flex gap-1 mt-1 flex-wrap">
+                  <Badge variant="outline" className="text-[9px] sm:text-[10px] px-1 bg-emerald-500/10 text-emerald-600 border-emerald-500/20">
+                    E:{myRank.easyCount}
                   </Badge>
-                  <Badge variant="outline" className="text-[10px] bg-yellow-500/10 text-yellow-600 border-yellow-500/20">
-                    M: {myRank.mediumCount}
+                  <Badge variant="outline" className="text-[9px] sm:text-[10px] px-1 bg-yellow-500/10 text-yellow-600 border-yellow-500/20">
+                    M:{myRank.mediumCount}
                   </Badge>
-                  <Badge variant="outline" className="text-[10px] bg-red-500/10 text-red-600 border-red-500/20">
-                    H: {myRank.hardCount}
+                  <Badge variant="outline" className="text-[9px] sm:text-[10px] px-1 bg-red-500/10 text-red-600 border-red-500/20">
+                    H:{myRank.hardCount}
                   </Badge>
                 </div>
               </div>
@@ -226,8 +227,8 @@ export function LeaderboardPage() {
       )}
 
       {/* Sort Tabs */}
-      <div className="flex items-center gap-2 mb-4">
-        <span className="text-sm text-muted-foreground">Sort by:</span>
+      <div className="flex items-center gap-2 mb-4 overflow-x-auto pb-1 scrollbar-hide">
+        <span className="text-sm text-muted-foreground shrink-0">Sort by:</span>
         {sortOptions.map((opt) => (
           <Button
             key={opt.key}
