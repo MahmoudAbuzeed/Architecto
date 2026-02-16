@@ -40,8 +40,8 @@ export function RegisterPage() {
     <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <div className="flex justify-center mb-2">
-            <OjitectoLogo size={40} />
+          <div className="flex justify-center mb-3">
+            <OjitectoLogo size={64} />
           </div>
           <CardTitle className="text-2xl">Create Your Account</CardTitle>
           <CardDescription>

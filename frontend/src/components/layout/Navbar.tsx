@@ -48,7 +48,7 @@ export function Navbar() {
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-14 sm:h-16 items-center justify-between px-4 mx-auto max-w-7xl">
         <Link to="/" className="flex items-center gap-2 font-bold text-lg sm:text-xl shrink-0">
-          <OjitectoLogo size={28} className="shrink-0" />
+          <OjitectoLogo size={40} className="shrink-0" />
           <span className="hidden sm:inline">Architecto</span>
         </Link>
 
