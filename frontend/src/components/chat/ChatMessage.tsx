@@ -1,9 +1,9 @@
-import { memo, useMemo } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Cpu, User, GraduationCap } from 'lucide-react';
+import { Cpu, User, GraduationCap, CheckCircle2, ChevronDown } from 'lucide-react';
 import { MermaidDiagram } from '@/components/diagrams/MermaidDiagram';
 import { DiscoveryQuestionnaire, parseDiscoveryBlock } from './DiscoveryQuestionnaire';
 import type { MessageRole } from '@/types';
@@ -190,6 +190,156 @@ function DesignGeneratingIndicator({ percent, stage }: { percent: number; stage:
   );
 }
 
+const ARCHITECTURE_TIPS = [
+  'Netflix processes 400B+ events per day using event-driven architecture',
+  'The CAP theorem means you can only pick 2 of 3: Consistency, Availability, Partition tolerance',
+  'Discord stores trillions of messages using Cassandra for its write-heavy workload',
+  'Uber processes 1M+ location updates per second with Apache Kafka',
+  'Instagram serves 2B+ users from just 3 engineers on their backend team (initially)',
+  'Google serves 8.5B searches/day using MapReduce and distributed systems',
+  'Slack moved from PHP to Go for their real-time messaging backend',
+  'Twitter adopted GraphQL Federation to scale across 1000+ microservices',
+  'Redis can handle 100K+ operations per second on a single node',
+  'Load balancers can use round-robin, least-connections, or IP-hash strategies',
+];
+
+function DiscoveryLoadingPlaceholder() {
+  const [tipIdx, setTipIdx] = useState(() => Math.floor(Math.random() * ARCHITECTURE_TIPS.length));
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setTipIdx((prev) => (prev + 1) % ARCHITECTURE_TIPS.length);
+    }, 3500);
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <div className="my-4 rounded-xl border border-primary/20 bg-gradient-to-br from-primary/5 via-background to-violet-500/5 overflow-hidden">
+      <div className="px-4 pt-4 pb-2">
+        <div className="flex items-center gap-3 mb-3">
+          <div className="relative">
+            <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+              <svg className="w-5 h-5 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" />
+              </svg>
+            </div>
+            <div className="absolute inset-0 w-10 h-10 rounded-xl border-2 border-primary/20 border-t-primary animate-spin" style={{ animationDuration: '2s' }} />
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-foreground">
+              Preparing Design Questions
+              <span className="inline-flex ml-1">
+                <span className="animate-bounce" style={{ animationDelay: '0ms', animationDuration: '1.4s' }}>.</span>
+                <span className="animate-bounce" style={{ animationDelay: '200ms', animationDuration: '1.4s' }}>.</span>
+                <span className="animate-bounce" style={{ animationDelay: '400ms', animationDuration: '1.4s' }}>.</span>
+              </span>
+            </p>
+            <p className="text-xs text-muted-foreground mt-0.5">Tailoring questions to your project</p>
+          </div>
+        </div>
+
+        {/* Rotating architecture tip */}
+        <div className="mb-3 px-3 py-2 rounded-lg bg-amber-500/5 border border-amber-500/15">
+          <p className="text-[11px] text-amber-700 dark:text-amber-400 leading-relaxed transition-all duration-500">
+            <span className="font-semibold mr-1">Did you know?</span>
+            {ARCHITECTURE_TIPS[tipIdx]}
+          </p>
+        </div>
+      </div>
+
+      {/* Skeleton question cards with wave animation */}
+      <div className="px-4 pb-4 space-y-2.5">
+        {[0, 1, 2, 3].map((i) => (
+          <div
+            key={i}
+            className="flex items-center gap-3 p-3 rounded-lg border border-border/50 bg-muted/30"
+            style={{ animation: `wave-pulse 2s ease-in-out ${i * 200}ms infinite` }}
+          >
+            <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+              <span className="text-[10px] font-bold text-primary/40">{i + 1}</span>
+            </div>
+            <div className="flex-1 space-y-1.5">
+              <div className="h-3 rounded-full bg-muted-foreground/10 shimmer-skeleton" style={{ width: `${85 - i * 10}%` }} />
+              <div className="flex gap-1.5">
+                {[1, 2, 3].map((j) => (
+                  <div key={j} className="h-6 rounded-md bg-muted-foreground/5 shimmer-skeleton flex-1" style={{ animationDelay: `${(i * 3 + j) * 100}ms` }} />
+                ))}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <style>{`
+        .shimmer-skeleton {
+          background: linear-gradient(90deg, transparent, rgba(var(--primary-rgb, 99 102 241) / 0.08), transparent);
+          background-size: 200% 100%;
+          animation: skeleton-shimmer 1.5s ease-in-out infinite;
+        }
+        @keyframes skeleton-shimmer {
+          0% { background-position: 200% 0; }
+          100% { background-position: -200% 0; }
+        }
+        @keyframes wave-pulse {
+          0%, 100% { opacity: 1; }
+          50% { opacity: 0.7; }
+        }
+      `}</style>
+    </div>
+  );
+}
+
+/** Parse "Here are my selections:" messages into structured Q/A pairs */
+function parseSelections(text: string): { question: string; answer: string }[] | null {
+  if (!text.startsWith('Here are my selections:')) return null;
+  const lines = text.split('\n').filter((l) => l.trim());
+  const pairs: { question: string; answer: string }[] = [];
+  for (const line of lines) {
+    const match = line.match(/^\*\*(.+?)\*\*\s+(.+)$/);
+    if (match) pairs.push({ question: match[1], answer: match[2] });
+  }
+  return pairs.length > 0 ? pairs : null;
+}
+
+function SelectionsSummaryCard({ pairs }: { pairs: { question: string; answer: string }[] }) {
+  const [expanded, setExpanded] = useState(false);
+  const preview = pairs.slice(0, 2);
+  const hasMore = pairs.length > 2;
+
+  return (
+    <div className="rounded-xl border border-primary/20 bg-gradient-to-br from-primary/5 via-background to-violet-500/5 overflow-hidden">
+      <div className="px-4 py-3 flex items-center gap-3">
+        <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+          <CheckCircle2 className="w-4 h-4 text-primary" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-semibold text-foreground">Design Preferences Submitted</p>
+          <p className="text-[11px] text-muted-foreground">{pairs.length} preferences configured</p>
+        </div>
+      </div>
+      <div className="px-4 pb-3 space-y-1.5">
+        {(expanded ? pairs : preview).map((p, i) => (
+          <div key={i} className="flex items-baseline gap-2 text-xs">
+            <span className="text-muted-foreground truncate shrink-0 max-w-[45%]">{p.question}</span>
+            <span className="h-px flex-1 bg-border/50 min-w-[12px] self-center" />
+            <span className="text-xs font-medium text-primary bg-primary/8 px-2 py-0.5 rounded-full truncate max-w-[50%]">
+              {p.answer}
+            </span>
+          </div>
+        ))}
+        {hasMore && (
+          <button
+            onClick={() => setExpanded(!expanded)}
+            className="flex items-center gap-1 text-[11px] text-primary hover:text-primary/80 font-medium mt-1"
+          >
+            <ChevronDown className={cn('w-3 h-3 transition-transform', expanded && 'rotate-180')} />
+            {expanded ? 'Show less' : `Show ${pairs.length - 2} more`}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /**
  * Custom code block renderer that detects Mermaid fenced code blocks
  * and renders them as interactive diagrams instead of raw code.
@@ -204,19 +354,8 @@ function CodeBlock({
   const language = match ? match[1] : '';
   const codeString = String(children).replace(/\n$/, '');
 
-  // Discovery blocks — while streaming, show a placeholder
   if (language === 'discovery') {
-    return (
-      <div className="my-3 p-4 bg-primary/5 rounded-lg border border-primary/20">
-        <div className="flex items-center gap-2 text-xs text-primary mb-1">
-          <div className="h-2 w-2 rounded-full bg-primary animate-pulse" />
-          Preparing your questionnaire...
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Options will appear here once ready.
-        </p>
-      </div>
-    );
+    return <DiscoveryLoadingPlaceholder />;
   }
 
   // Render Mermaid diagrams visually (but only when not streaming, to avoid flickering)
@@ -327,13 +466,25 @@ export const ChatMessage = memo(function ChatMessage({
     return estimateDesignProgress(jsonContent);
   }, [content, isStreaming, isUser]);
 
-  // For streaming content, strip the partial design JSON so it doesn't appear as raw text
+  // For streaming content, strip partial design JSON and partial discovery blocks
   const streamingDisplayContent = useMemo(() => {
-    if (!isStreaming || !streamingDesignState) return displayContent;
-    // Remove everything from ```json onwards
-    const jsonBlockStart = displayContent.indexOf('```json');
-    if (jsonBlockStart === -1) return displayContent;
-    return displayContent.slice(0, jsonBlockStart).trim();
+    if (!isStreaming) return displayContent;
+    let cleaned = displayContent;
+
+    // Strip partial discovery blocks (open ```discovery that hasn't closed)
+    const discoveryOpen = cleaned.indexOf('```discovery');
+    if (discoveryOpen !== -1) {
+      const afterOpen = cleaned.indexOf('```', discoveryOpen + 12);
+      if (afterOpen === -1) {
+        cleaned = cleaned.slice(0, discoveryOpen).trim();
+      }
+    }
+
+    if (!streamingDesignState) return cleaned;
+
+    const jsonBlockStart = cleaned.indexOf('```json');
+    if (jsonBlockStart === -1) return cleaned;
+    return cleaned.slice(0, jsonBlockStart).trim();
   }, [displayContent, isStreaming, streamingDesignState]);
 
   // Split content into text + discovery blocks for AI messages
@@ -420,9 +571,11 @@ export const ChatMessage = memo(function ChatMessage({
           {isUser ? 'You' : isLearnMode ? 'Archie' : 'Chief Technology Architect'}
         </p>
         <div className="text-xs sm:text-sm text-foreground/90 leading-relaxed overflow-hidden">
-          {isUser ? (
-            <p className="whitespace-pre-wrap break-words">{displayContent}</p>
-          ) : hasDiscovery && contentParts ? (
+          {isUser ? (() => {
+            const selPairs = parseSelections(displayContent);
+            if (selPairs) return <SelectionsSummaryCard pairs={selPairs} />;
+            return <p className="whitespace-pre-wrap break-words">{displayContent}</p>;
+          })() : hasDiscovery && contentParts ? (
             /* Render text and discovery blocks separately */
             <>
               {contentParts.map((part, i) => {

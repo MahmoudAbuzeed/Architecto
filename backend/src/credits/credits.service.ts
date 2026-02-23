@@ -1,12 +1,19 @@
 import { Injectable, Logger, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { MailService } from '../mail/mail.service';
 import { CreditTransactionType, Prisma } from '@prisma/client';
+
+const LOW_CREDIT_THRESHOLD = 5_000;
 
 @Injectable()
 export class CreditsService {
   private readonly logger = new Logger(CreditsService.name);
+  private readonly lowCreditNotified = new Set<string>();
 
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private mailService: MailService,
+  ) {}
 
   async getBalance(userId: string): Promise<{ credits: number; totalCreditsUsed: number }> {
     const user = await this.prisma.user.findUnique({
@@ -58,6 +65,19 @@ export class CreditsService {
     });
 
     this.logger.log(`Deducted ${amount} credits from user ${userId}. Remaining: ${result}`);
+
+    // Send low-credit warning once per session (avoid spamming)
+    if (result > 0 && result <= LOW_CREDIT_THRESHOLD && !this.lowCreditNotified.has(userId)) {
+      this.lowCreditNotified.add(userId);
+      const user = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { email: true, name: true },
+      });
+      if (user) {
+        this.mailService.sendLowCreditsEmail(user.email, user.name, result).catch(() => {});
+      }
+    }
+
     return result;
   }
 

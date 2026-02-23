@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
+import { MailService } from '../mail/mail.service';
 import { TeamRole, DecisionStatus, ReviewStatus, Prisma } from '@prisma/client';
 
 @Injectable()
@@ -16,6 +17,7 @@ export class TeamService {
   constructor(
     private prisma: PrismaService,
     private planLimitService: PlanLimitService,
+    private mailService: MailService,
   ) {}
 
   // ─── Team CRUD ─────────────────────────────────────────────────────
@@ -123,6 +125,16 @@ export class TeamService {
 
     this.logger.log(`User ${userId} joined team "${team.name}" via invite`);
     await this.logActivity(team.id, userId, 'member_joined', undefined, { teamName: team.name });
+
+    // Notify team owner that a new member joined
+    const [newMember, owner] = await Promise.all([
+      this.prisma.user.findUnique({ where: { id: userId }, select: { name: true } }),
+      this.prisma.user.findUnique({ where: { id: team.ownerId }, select: { email: true, name: true } }),
+    ]);
+    if (owner && newMember) {
+      this.mailService.sendTeamMemberJoinedEmail(owner.email, newMember.name, team.name).catch(() => {});
+    }
+
     return { teamId: team.id, teamName: team.name };
   }
 
@@ -157,6 +169,22 @@ export class TeamService {
     });
 
     await this.logActivity(teamId, userId, 'shared_design', sessionId, { title: session.title });
+
+    // Notify team members about shared design (non-blocking)
+    const [sharer, teamMembers] = await Promise.all([
+      this.prisma.user.findUnique({ where: { id: userId }, select: { name: true } }),
+      this.prisma.teamMember.findMany({
+        where: { teamId, userId: { not: userId } },
+        include: { user: { select: { email: true } } },
+      }),
+    ]);
+    const team = await this.prisma.team.findUnique({ where: { id: teamId }, select: { name: true } });
+    if (sharer && team) {
+      for (const member of teamMembers) {
+        this.mailService.sendDesignSharedEmail(member.user.email, sharer.name, session.title, team.name).catch(() => {});
+      }
+    }
+
     return { message: 'Session shared with team' };
   }
 

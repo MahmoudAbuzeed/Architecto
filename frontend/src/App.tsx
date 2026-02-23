@@ -20,6 +20,9 @@ import { LeaderboardPage } from '@/pages/LeaderboardPage';
 import { TeamsListPage, TeamDetailPage } from '@/pages/TeamPage';
 import { TeamJoinPage } from '@/pages/TeamJoinPage';
 import { CICDPage } from '@/pages/CICDPage';
+import { VerifyEmailPage } from '@/pages/VerifyEmailPage';
+import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage';
+import { ResetPasswordPage } from '@/pages/ResetPasswordPage';
 import { CliAuthPage } from '@/pages/CliAuthPage';
 import { useAuthStore } from '@/store/auth.store';
 
@@ -41,6 +44,9 @@ function App() {
           <Route path="/gallery" element={<GalleryPage />} />
           <Route path="/gallery/:slug" element={<GalleryDesignPage />} />
           <Route path="/pricing" element={<PricingPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route path="/cli-auth" element={<CliAuthPage />} />
           <Route
             path="/dashboard"

@@ -19,6 +19,7 @@ import { InterviewModule } from './interview/interview.module';
 import { TeamModule } from './team/team.module';
 import { IntelligenceModule } from './intelligence/intelligence.module';
 import { RepositoryModule } from './repository/repository.module';
+import { MailModule } from './mail/mail.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
@@ -42,6 +43,7 @@ import { AppService } from './app.service';
         limit: 60,
       },
     ]),
+    MailModule,
     PrismaModule,
     AuthModule,
     AiModule,

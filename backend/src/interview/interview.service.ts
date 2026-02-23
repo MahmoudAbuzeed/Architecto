@@ -1,6 +1,7 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
+import { MailService } from '../mail/mail.service';
 import { SessionMode, Prisma } from '@prisma/client';
 import { buildInterviewPrompt } from './interview-prompts';
 
@@ -40,6 +41,7 @@ export class InterviewService {
   constructor(
     private prisma: PrismaService,
     private planLimitService: PlanLimitService,
+    private mailService: MailService,
   ) {}
 
   /**
@@ -234,13 +236,32 @@ export class InterviewService {
       `Interview completed for session ${sessionId}, score: ${scores.overallScore}/10`,
     );
 
-    // Refresh leaderboard entry in the background
+    // Refresh leaderboard entry and send notification email in the background
     const result = await this.prisma.interviewResult.findUnique({
       where: { sessionId },
-      select: { userId: true },
+      select: { userId: true, questionSlug: true },
     });
     if (result) {
       this.refreshLeaderboardEntry(result.userId).catch(() => {});
+
+      // Send interview complete email
+      const user = await this.prisma.user.findUnique({
+        where: { id: result.userId },
+        select: { email: true, name: true },
+      });
+      const question = await this.prisma.interviewQuestion.findUnique({
+        where: { slug: result.questionSlug },
+        select: { title: true },
+      });
+      if (user && question) {
+        this.mailService.sendInterviewCompleteEmail(user.email, user.name, {
+          questionTitle: question.title,
+          overallScore: scores.overallScore,
+          strengths: scores.strengths,
+          improvements: scores.improvements,
+          sessionId,
+        }).catch(() => {});
+      }
     }
   }
 

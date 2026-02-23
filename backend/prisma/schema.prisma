@@ -8,28 +8,33 @@ datasource db {
 }
 
 model User {
-  id                 String              @id @default(uuid())
-  email              String              @unique
-  password           String
-  name               String
-  credits            Int                 @default(50000)
-  totalCreditsUsed   Int                 @default(0)
-  sessions           DesignSession[]
-  templates          Template[]
-  publishedDesigns   PublishedDesign[]
-  designLikes        DesignLike[]
-  subscription       Subscription?
-  creditTransactions CreditTransaction[]
-  learnerProfile     LearnerProfile?
-  interviewResults   InterviewResult[]
-  interviewRanking   InterviewLeaderboard?
-  teamMemberships    TeamMember[]
-  ownedTeams         Team[]
-  designComments     DesignComment[]
-  activityLogs       TeamActivityLog[]
-  repositories       Repository[]
-  createdAt          DateTime            @default(now())
-  updatedAt          DateTime            @updatedAt
+  id                      String              @id @default(uuid())
+  email                   String              @unique
+  password                String
+  name                    String
+  credits                 Int                 @default(50000)
+  totalCreditsUsed        Int                 @default(0)
+  isEmailVerified         Boolean             @default(false)
+  emailVerificationToken  String?
+  emailVerificationExpiry DateTime?
+  passwordResetToken      String?
+  passwordResetExpiry     DateTime?
+  sessions                DesignSession[]
+  templates               Template[]
+  publishedDesigns        PublishedDesign[]
+  designLikes             DesignLike[]
+  subscription            Subscription?
+  creditTransactions      CreditTransaction[]
+  learnerProfile          LearnerProfile?
+  interviewResults        InterviewResult[]
+  interviewRanking        InterviewLeaderboard?
+  teamMemberships         TeamMember[]
+  ownedTeams              Team[]
+  designComments          DesignComment[]
+  activityLogs            TeamActivityLog[]
+  repositories            Repository[]
+  createdAt               DateTime            @default(now())
+  updatedAt               DateTime            @updatedAt
 }
 
 // ─── Teams & Collaboration ──────────────────────────────────────────

@@ -23,6 +23,7 @@ import {
   updateSubscription,
 } from '@lemonsqueezy/lemonsqueezy.js';
 import * as crypto from 'crypto';
+import { MailService } from '../mail/mail.service';
 
 @Injectable()
 export class SubscriptionService {
@@ -32,6 +33,7 @@ export class SubscriptionService {
     private prisma: PrismaService,
     private configService: ConfigService,
     private creditsService: CreditsService,
+    private mailService: MailService,
   ) {
     // Initialize Lemon Squeezy SDK
     const apiKey = this.configService.get<string>('LEMONSQUEEZY_API_KEY');
@@ -354,6 +356,15 @@ export class SubscriptionService {
     );
 
     this.logger.log(`Subscription created for user ${userId}: ${plan.name} (${userCredits} credits)`);
+
+    // Send subscription activated email
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { email: true, name: true },
+    });
+    if (user) {
+      this.mailService.sendSubscriptionActivatedEmail(user.email, user.name, plan.name).catch(() => {});
+    }
   }
 
   private async handleSubscriptionUpdated(payload: any) {
@@ -441,6 +452,16 @@ export class SubscriptionService {
     });
 
     this.logger.log(`Monthly credit reset for user ${subscription.userId}: ${subscription.creditsPerPeriod} credits`);
+
+    // Send renewal email
+    const user = await this.prisma.user.findUnique({
+      where: { id: subscription.userId },
+      select: { email: true, name: true },
+    });
+    const plan = getPlanBySlug(subscription.planSlug);
+    if (user && plan) {
+      this.mailService.sendSubscriptionRenewedEmail(user.email, user.name, plan.name, subscription.creditsPerPeriod).catch(() => {});
+    }
   }
 
   private async handleSubscriptionEnded(payload: any, eventName: string) {
@@ -469,6 +490,16 @@ export class SubscriptionService {
     });
 
     this.logger.log(`Subscription ${eventName} for user ${subscription.userId}`);
+
+    // Send cancellation email
+    const user = await this.prisma.user.findUnique({
+      where: { id: subscription.userId },
+      select: { email: true, name: true },
+    });
+    const plan = getPlanBySlug(subscription.planSlug);
+    if (user && plan) {
+      this.mailService.sendSubscriptionCancelledEmail(user.email, user.name, plan.name).catch(() => {});
+    }
   }
 
   private async handleOrderCreated(payload: any) {

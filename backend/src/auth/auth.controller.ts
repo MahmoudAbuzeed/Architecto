@@ -44,45 +44,64 @@ export class AuthController {
     return this.authService.getProfile(userId);
   }
 
-  /** Alias so the CLI `whoami` call to /auth/me works */
   @UseGuards(JwtAuthGuard)
   @Get('me')
   getMe(@CurrentUser('id') userId: string) {
     return this.authService.getProfile(userId);
   }
 
+  // ─── Email Verification ────────────────────────────────────────
+
+  @Post('verify-email')
+  verifyEmail(@Body('token') token: string) {
+    if (!token) throw new BadRequestException('Token is required');
+    return this.authService.verifyEmail(token);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('resend-verification')
+  resendVerification(@CurrentUser('id') userId: string) {
+    return this.authService.resendVerification(userId);
+  }
+
+  // ─── Password Reset ────────────────────────────────────────────
+
+  @Post('forgot-password')
+  forgotPassword(@Body('email') email: string) {
+    if (!email) throw new BadRequestException('Email is required');
+    return this.authService.forgotPassword(email);
+  }
+
+  @Post('reset-password')
+  resetPassword(
+    @Body('token') token: string,
+    @Body('password') password: string,
+  ) {
+    if (!token) throw new BadRequestException('Token is required');
+    if (!password || password.length < 6) {
+      throw new BadRequestException('Password must be at least 6 characters');
+    }
+    return this.authService.resetPassword(token, password);
+  }
+
   // ─── CLI Device Auth Flow ────────────────────────────────────────
 
-  /**
-   * Step 1: CLI calls this to create a pending session.
-   * Returns a short code the user will see in the browser.
-   */
   @Post('cli/code')
   createCliSession() {
     return this.cliAuthService.createSession();
   }
 
-  /**
-   * Step 2: CLI polls this every few seconds to check if the user approved.
-   */
   @Get('cli/poll/:code')
   @SkipThrottle()
   pollCliSession(@Param('code') code: string) {
     return this.cliAuthService.poll(code);
   }
 
-  /**
-   * Step 2b: Frontend calls this to verify a code is valid before showing the approve button.
-   */
   @Get('cli/verify/:code')
   verifyCliCode(@Param('code') code: string) {
     return this.cliAuthService.verify(code);
   }
 
-  /**
-   * Step 3: Authenticated user in the browser approves the CLI session.
-   * This generates fresh tokens for the CLI and attaches them to the session.
-   */
   @UseGuards(JwtAuthGuard)
   @Post('cli/approve')
   async approveCliSession(
@@ -93,7 +112,6 @@ export class AuthController {
       throw new BadRequestException('Code is required');
     }
 
-    // Generate tokens for the CLI (long-lived for convenience)
     const profile = await this.authService.getProfile(userId);
     const tokens = await this.authService.refreshToken(userId);
 

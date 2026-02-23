@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { MermaidDiagram } from '@/components/diagrams/MermaidDiagram';
 import { FlowDiagram } from '@/components/diagrams/FlowDiagram';
+import { ArchitectureDiagram } from '@/components/diagrams/ArchitectureDiagram';
+import { DataFlowDiagram } from '@/components/diagrams/DataFlowDiagram';
 import { ComponentsTable } from './ComponentsTable';
 import { DatabaseDesignPanel } from './DatabaseDesignPanel';
 import { ApiContractsPanel } from './ApiContractsPanel';
@@ -119,9 +121,9 @@ export function DesignPanel({ design }: DesignPanelProps) {
 
         <div className="flex-1 min-h-0 overflow-y-auto p-4 pb-8">
           <TabsContent value="diagrams" className="mt-0 space-y-4">
-            {design.diagrams?.architecture && (
-              <MermaidDiagram
-                code={design.diagrams.architecture}
+            {design.components && design.components.length > 0 && (
+              <ArchitectureDiagram
+                components={design.components}
                 title="System Architecture"
               />
             )}
@@ -137,9 +139,9 @@ export function DesignPanel({ design }: DesignPanelProps) {
                 title="Sequence Diagram"
               />
             )}
-            {design.diagrams?.dataFlow && (
-              <MermaidDiagram
-                code={design.diagrams.dataFlow}
+            {design.components && design.components.length > 0 && (
+              <DataFlowDiagram
+                components={design.components}
                 title="Data Flow"
               />
             )}

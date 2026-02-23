@@ -102,7 +102,7 @@ Write a brief greeting, then immediately output the discovery block:
 **RULES FOR THE QUESTIONNAIRE:**
 - Include **6-8 questions** — enough to understand the project, not so many it feels overwhelming.
 - Each question should have **3-6 options** that cover the most common answers.
-- Set \`allowCustom: true\` on questions where the user might have an answer not in the list (e.g., "What are you building?").
+- ALWAYS set \`allowCustom: true\` on every question -- users should always have the option to provide their own answer.
 - Set \`allowMultiple: true\` for questions where multiple answers make sense (e.g., "Which integrations do you need?").
 - The \`hint\` field briefly explains why you're asking — this builds trust and engagement.
 - Make options concise but descriptive. Include a brief \`description\` for options that need clarification.

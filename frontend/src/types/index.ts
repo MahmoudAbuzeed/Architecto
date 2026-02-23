@@ -4,6 +4,7 @@ export interface User {
   name: string;
   credits: number;
   totalCreditsUsed: number;
+  isEmailVerified?: boolean;
   createdAt?: string;
 }
 

@@ -15,6 +15,7 @@ import {
   buildAnalysisUserMessage,
 } from './analyze-prompt';
 import { IntelligenceService } from '../intelligence/intelligence.service';
+import { MailService } from '../mail/mail.service';
 
 @Injectable()
 export class AnalyzeService {
@@ -27,6 +28,7 @@ export class AnalyzeService {
     private planLimitService: PlanLimitService,
     private repositoryService: RepositoryService,
     private intelligenceService: IntelligenceService,
+    private mailService: MailService,
   ) {}
 
   /**
@@ -187,6 +189,22 @@ export class AnalyzeService {
     this.logger.log(
       `Analysis report ${report.id} created for project "${projectName}" (session: ${session.id})`,
     );
+
+    // Send analysis complete email (non-blocking)
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { email: true, name: true },
+    });
+    if (user) {
+      const finalScore = parsedAnalysis
+        ? (parsedAnalysis.scores as Record<string, number> | undefined)?.overall ?? null
+        : null;
+      this.mailService.sendAnalysisCompleteEmail(user.email, user.name, {
+        projectName,
+        overallScore: finalScore,
+        reportId: report.id,
+      }).catch(() => {});
+    }
 
     // Fetch the updated report to return scores
     const updatedReport = await this.prisma.analysisReport.findUnique({

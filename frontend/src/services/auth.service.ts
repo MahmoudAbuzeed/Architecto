@@ -23,4 +23,24 @@ export const authService = {
     const { data } = await api.get<User>('/auth/profile');
     return data;
   },
+
+  async verifyEmail(token: string): Promise<{ message: string }> {
+    const { data } = await api.post<{ message: string }>('/auth/verify-email', { token });
+    return data;
+  },
+
+  async resendVerification(): Promise<{ message: string }> {
+    const { data } = await api.post<{ message: string }>('/auth/resend-verification');
+    return data;
+  },
+
+  async forgotPassword(email: string): Promise<{ message: string }> {
+    const { data } = await api.post<{ message: string }>('/auth/forgot-password', { email });
+    return data;
+  },
+
+  async resetPassword(token: string, password: string): Promise<{ message: string }> {
+    const { data } = await api.post<{ message: string }>('/auth/reset-password', { token, password });
+    return data;
+  },
 };

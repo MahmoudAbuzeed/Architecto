@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   UnauthorizedException,
@@ -6,8 +7,10 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcrypt';
+import * as crypto from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreditsService } from '../credits/credits.service';
+import { MailService } from '../mail/mail.service';
 import { CreditTransactionType } from '@prisma/client';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
@@ -19,6 +22,7 @@ export class AuthService {
     private jwtService: JwtService,
     private configService: ConfigService,
     private creditsService: CreditsService,
+    private mailService: MailService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -32,27 +36,145 @@ export class AuthService {
 
     const hashedPassword = await bcrypt.hash(dto.password, 12);
 
+    const verificationToken = crypto.randomBytes(32).toString('hex');
+    const verificationExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24h
+
     const user = await this.prisma.user.create({
       data: {
         name: dto.name,
         email: dto.email,
         password: hashedPassword,
-        // credits default to 50000 from the schema
+        emailVerificationToken: verificationToken,
+        emailVerificationExpiry: verificationExpiry,
       },
-      select: { id: true, email: true, name: true, credits: true, totalCreditsUsed: true },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        credits: true,
+        totalCreditsUsed: true,
+        isEmailVerified: true,
+      },
     });
 
-    // Log the initial credit grant
     await this.creditsService.addCredits(
       user.id,
-      0, // Credits are already set by default, just log the transaction
+      0,
       CreditTransactionType.INITIAL_GRANT,
       'Welcome bonus: 50,000 free credits',
     );
 
+    // Send verification + welcome emails (non-blocking)
+    this.mailService.sendVerificationEmail(user.email, user.name, verificationToken).catch(() => {});
+    this.mailService.sendWelcomeEmail(user.email, user.name).catch(() => {});
+
     const tokens = await this.generateTokens(user.id, user.email);
 
     return { user, ...tokens };
+  }
+
+  async verifyEmail(token: string) {
+    const user = await this.prisma.user.findFirst({
+      where: {
+        emailVerificationToken: token,
+        emailVerificationExpiry: { gte: new Date() },
+      },
+    });
+
+    if (!user) {
+      throw new BadRequestException('Invalid or expired verification link');
+    }
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        isEmailVerified: true,
+        emailVerificationToken: null,
+        emailVerificationExpiry: null,
+      },
+    });
+
+    return { message: 'Email verified successfully' };
+  }
+
+  async resendVerification(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { email: true, name: true, isEmailVerified: true },
+    });
+
+    if (!user) throw new UnauthorizedException();
+    if (user.isEmailVerified) {
+      return { message: 'Email is already verified' };
+    }
+
+    const token = crypto.randomBytes(32).toString('hex');
+    const expiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        emailVerificationToken: token,
+        emailVerificationExpiry: expiry,
+      },
+    });
+
+    this.mailService.sendVerificationEmail(user.email, user.name, token).catch(() => {});
+
+    return { message: 'Verification email sent' };
+  }
+
+  async forgotPassword(email: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { email },
+      select: { id: true, name: true, email: true },
+    });
+
+    // Always return success to prevent email enumeration
+    if (!user) {
+      return { message: 'If an account exists with that email, a reset link has been sent.' };
+    }
+
+    const token = crypto.randomBytes(32).toString('hex');
+    const expiry = new Date(Date.now() + 60 * 60 * 1000); // 1h
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        passwordResetToken: token,
+        passwordResetExpiry: expiry,
+      },
+    });
+
+    this.mailService.sendPasswordResetEmail(user.email, user.name, token).catch(() => {});
+
+    return { message: 'If an account exists with that email, a reset link has been sent.' };
+  }
+
+  async resetPassword(token: string, newPassword: string) {
+    const user = await this.prisma.user.findFirst({
+      where: {
+        passwordResetToken: token,
+        passwordResetExpiry: { gte: new Date() },
+      },
+    });
+
+    if (!user) {
+      throw new BadRequestException('Invalid or expired reset link');
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 12);
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        password: hashedPassword,
+        passwordResetToken: null,
+        passwordResetExpiry: null,
+      },
+    });
+
+    return { message: 'Password reset successfully' };
   }
 
   async login(dto: LoginDto) {
@@ -79,6 +201,7 @@ export class AuthService {
         name: user.name,
         credits: user.credits,
         totalCreditsUsed: user.totalCreditsUsed,
+        isEmailVerified: user.isEmailVerified,
       },
       ...tokens,
     };
@@ -87,7 +210,14 @@ export class AuthService {
   async refreshToken(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, email: true, name: true, credits: true, totalCreditsUsed: true },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        credits: true,
+        totalCreditsUsed: true,
+        isEmailVerified: true,
+      },
     });
 
     if (!user) {
@@ -108,6 +238,7 @@ export class AuthService {
         name: true,
         credits: true,
         totalCreditsUsed: true,
+        isEmailVerified: true,
         createdAt: true,
       },
     });
