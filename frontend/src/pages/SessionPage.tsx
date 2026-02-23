@@ -69,6 +69,15 @@ function useResizablePanel(defaultPercent = 50, min = 25, max = 75) {
 export function SessionPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+
+  // Prevent /session/undefined or missing id
+  useEffect(() => {
+    if (!id || id === 'undefined') {
+      navigate('/interview', { replace: true });
+      return;
+    }
+  }, [id, navigate]);
+
   const {
     currentSession,
     currentDesign,
@@ -115,13 +124,15 @@ export function SessionPage() {
     [messages],
   );
 
+  const isValidId = id && id !== 'undefined';
+
   useEffect(() => {
     // Reset the guard when navigating to a new session
     hasTriggeredInitial.current = false;
-    if (id) {
+    if (isValidId) {
       // Force a slight delay to ensure session exists in DB
       const timer = setTimeout(() => {
-        loadSession(id);
+        loadSession(id!);
       }, 50);
       return () => {
         clearTimeout(timer);
@@ -131,7 +142,7 @@ export function SessionPage() {
     return () => {
       clearCurrentSession();
     };
-  }, [id, loadSession, clearCurrentSession]);
+  }, [id, isValidId, loadSession, clearCurrentSession]);
 
   // Load topic info for learn mode sessions
   useEffect(() => {
@@ -201,6 +212,14 @@ export function SessionPage() {
       streamInitial();
     }
   }, [currentSession, visibleMessages, isStreaming, streamInitial]);
+
+  if (!isValidId) {
+    return (
+      <div className="flex items-center justify-center min-h-[50vh]">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
 
   if (isLoading && !currentSession) {
     return (

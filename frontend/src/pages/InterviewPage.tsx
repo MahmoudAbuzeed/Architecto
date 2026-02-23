@@ -74,8 +74,13 @@ export function InterviewPage() {
   const handleStart = async (slug: string) => {
     setStarting(slug);
     try {
-      const { sessionId } = await interviewService.startInterview(slug);
-      navigate(`/session/${sessionId}`);
+      const res = await interviewService.startInterview(slug);
+      const sessionId = res?.sessionId;
+      if (sessionId) {
+        navigate(`/session/${sessionId}`);
+      } else {
+        console.error('Start interview did not return sessionId', res);
+      }
     } catch (error) {
       console.error('Failed to start interview:', error);
     } finally {
@@ -421,7 +426,11 @@ export function InterviewPage() {
                           className="h-7 w-7 p-0"
                           onClick={(e) => {
                             e.stopPropagation();
-                            navigate(`/session/${r.sessionId}`);
+                            if (r.sessionId) {
+                              navigate(`/session/${r.sessionId}`);
+                            } else {
+                              navigate(`/interview/results/${r.id}`);
+                            }
                           }}
                           title="View chat transcript"
                         >
