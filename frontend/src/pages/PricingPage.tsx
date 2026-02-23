@@ -421,7 +421,7 @@ export function PricingPage() {
             </thead>
             <tbody>
               {[
-                ['Monthly Credits', '35K', '1.4M', '2.4M', '1.47M/seat'],
+                ['Monthly Credits', '50K', '1.4M', '2.4M', '1.47M/seat'],
                 ['Design Sessions', '3', 'Unlimited', 'Unlimited', 'Unlimited'],
                 ['Architecture Analysis', '1', 'Unlimited', 'Unlimited', 'Unlimited'],
                 ['Learning Curriculum', 'Assessment only', 'Full access', 'Full access', 'Full access'],

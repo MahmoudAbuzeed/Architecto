@@ -38,9 +38,9 @@ export const PLANS: PlanConfig[] = [
     name: 'Free',
     description: 'Get started with system design',
     price: 0,
-    credits: 35_000,
+    credits: 50_000,
     features: [
-      '35K credits',
+      '50K credits',
       '3 design sessions',
       '1 architecture analysis',
       'Basic learning (assessment only)',
