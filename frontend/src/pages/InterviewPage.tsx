@@ -56,6 +56,7 @@ export function InterviewPage() {
   const [starting, setStarting] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'easy' | 'medium' | 'hard'>('all');
   const [showHistory, setShowHistory] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
 
   useEffect(() => {
     Promise.all([
@@ -72,6 +73,7 @@ export function InterviewPage() {
   }, []);
 
   const handleStart = async (slug: string) => {
+    setStartError(null);
     setStarting(slug);
     try {
       const res = await interviewService.startInterview(slug);
@@ -79,9 +81,19 @@ export function InterviewPage() {
       if (sessionId) {
         navigate(`/session/${sessionId}`);
       } else {
+        const msg =
+          (res as { message?: string })?.message ||
+          (res as { error?: string })?.error ||
+          'Could not start interview. You may have reached your plan limit.';
+        setStartError(msg);
         console.error('Start interview did not return sessionId', res);
       }
-    } catch (error) {
+    } catch (error: unknown) {
+      const msg =
+        (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+        (error as { message?: string })?.message ||
+        'Failed to start interview. Try again or check your plan limit.';
+      setStartError(msg);
       console.error('Failed to start interview:', error);
     } finally {
       setStarting(null);
@@ -219,6 +231,16 @@ export function InterviewPage() {
               </div>
             </CardContent>
           </Card>
+        </div>
+      )}
+
+      {/* Start interview error (e.g. plan limit or API returned HTML) */}
+      {startError && (
+        <div className="mb-4 rounded-lg border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive flex items-center justify-between gap-2">
+          <span>{startError}</span>
+          <Button variant="ghost" size="sm" className="shrink-0 h-7" onClick={() => setStartError(null)}>
+            Dismiss
+          </Button>
         </div>
       )}
 

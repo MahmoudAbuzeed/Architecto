@@ -80,9 +80,9 @@ if [ "$DEPLOY_BACKEND" = true ]; then
   echo "Pushing to ECR..."
   docker push "${ECR_URI}:latest"
 
-  # Update task definition with current CloudFront domain
+  # Update task definition with current frontend URL (custom domain or CloudFront)
   DATABASE_URL="postgresql://${RDS_USERNAME}:${RDS_PASSWORD}@${RDS_ENDPOINT}:5432/${RDS_DB_NAME}?schema=public"
-  FRONTEND_URL="https://${CF_DOMAIN}"
+  FRONTEND_URL="${FRONTEND_URL:-https://${CF_DOMAIN}}"
 
   cat > "/tmp/${APP_NAME}-task-def.json" <<TASKDEF
 {
