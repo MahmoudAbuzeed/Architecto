@@ -7,6 +7,8 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { AiService } from '../ai/ai.service';
 import { CreditsService } from '../credits/credits.service';
+import { PlanLimitService } from '../subscription/plan-limit.service';
+import { RepositoryService } from '../repository/repository.service';
 import { SessionMode, SessionStatus, Prisma } from '@prisma/client';
 import {
   ANALYZE_SYSTEM_PROMPT,
@@ -22,6 +24,8 @@ export class AnalyzeService {
     private prisma: PrismaService,
     private aiService: AiService,
     private creditsService: CreditsService,
+    private planLimitService: PlanLimitService,
+    private repositoryService: RepositoryService,
     private intelligenceService: IntelligenceService,
   ) {}
 
@@ -60,7 +64,7 @@ export class AnalyzeService {
     overallScore: number | null;
     scores: Record<string, number | null> | null;
   }> {
-    // Check credits
+    await this.planLimitService.checkUsageLimit(userId, 'analyses');
     await this.creditsService.checkBalance(userId);
 
     const projectName =
@@ -77,14 +81,17 @@ export class AnalyzeService {
       },
     });
 
-    // 2. Create the AnalysisReport (initially without scores)
-    // Sanitize the project report to strip \u0000 null bytes (PostgreSQL rejects them)
+    // 2. Auto-link to a repository (creates one if needed)
+    const repositoryId = await this.repositoryService.findOrCreateByName(userId, projectName);
+
+    // 3. Create the AnalysisReport (initially without scores)
     const sanitizedReport = this.sanitize(projectReport);
     const report = await this.prisma.analysisReport.create({
       data: {
         sessionId: session.id,
         projectName,
         projectReport: sanitizedReport as object,
+        repositoryId,
       },
     });
 

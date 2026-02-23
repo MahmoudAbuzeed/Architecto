@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiService, ChatMessage } from '../ai/ai.service';
+import { PlanLimitService } from '../subscription/plan-limit.service';
 import {
   DOCKER_COMPOSE_PROMPT,
   TERRAFORM_PROMPT,
@@ -45,6 +46,7 @@ export class ExportService {
   constructor(
     private prisma: PrismaService,
     private aiService: AiService,
+    private planLimitService: PlanLimitService,
   ) {}
 
   async exportDesign(
@@ -52,6 +54,8 @@ export class ExportService {
     userId: string,
     format: string,
   ) {
+    await this.planLimitService.checkFeatureAccess(userId, 'iacExport');
+
     // Validate format
     if (!VALID_FORMATS.includes(format as ExportFormat)) {
       throw new BadRequestException(

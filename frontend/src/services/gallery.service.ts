@@ -1,6 +1,17 @@
 import api from './api';
 import type { PublishedDesign } from '@/types';
 
+export interface GalleryComment {
+  id: string;
+  sessionId: string;
+  userId: string;
+  content: string;
+  parentId: string | null;
+  createdAt: string;
+  user: { id: string; name: string };
+  replies?: GalleryComment[];
+}
+
 export const galleryService = {
   browse: (params: {
     category?: string;
@@ -34,4 +45,16 @@ export const galleryService = {
 
   isLiked: (slug: string) =>
     api.get<{ liked: boolean }>(`/gallery/${slug}/liked`).then((r) => r.data),
+
+  getComments: (slug: string) =>
+    api.get<GalleryComment[]>(`/gallery/${slug}/comments`).then((r) => r.data),
+
+  getCommentCount: (slug: string) =>
+    api.get<{ count: number }>(`/gallery/${slug}/comments/count`).then((r) => r.data),
+
+  addComment: (slug: string, content: string, parentId?: string) =>
+    api.post<GalleryComment>(`/gallery/${slug}/comments`, { content, parentId }).then((r) => r.data),
+
+  deleteComment: (commentId: string) =>
+    api.delete(`/gallery/comments/${commentId}`).then((r) => r.data),
 };

@@ -2,8 +2,11 @@ export interface PlanConfig {
   slug: string;
   name: string;
   description: string;
-  price: number; // in cents (0 = free)
-  credits: number;
+  price: number;            // regular monthly price in cents (0 = free)
+  offerPrice?: number;      // limited-time launch offer price in cents
+  annualPrice?: number;     // annual price in cents (2 months free)
+  credits: number;          // monthly credit allocation
+  creditsPerSeat?: number;  // per-seat allocation (Team plan only)
   features: string[];
   limits: {
     designs: number;       // -1 = unlimited
@@ -18,6 +21,7 @@ export interface PlanConfig {
     priorityAi: boolean;
   };
   variantEnvKey: string;
+  annualVariantEnvKey?: string;
 }
 
 export interface TopUpConfig {
@@ -34,8 +38,9 @@ export const PLANS: PlanConfig[] = [
     name: 'Free',
     description: 'Get started with system design',
     price: 0,
-    credits: 50_000,
+    credits: 35_000,
     features: [
+      '35K credits',
       '3 design sessions',
       '1 architecture analysis',
       'Basic learning (assessment only)',
@@ -53,15 +58,18 @@ export const PLANS: PlanConfig[] = [
       adrLog: false,
       priorityAi: false,
     },
-    variantEnvKey: '', // Free tier — no payment
+    variantEnvKey: '',
   },
   {
     slug: 'pro',
     name: 'Pro',
     description: 'For serious engineers and interview prep',
     price: 2900,
-    credits: 2_000_000,
+    offerPrice: 1500,
+    annualPrice: 29000,
+    credits: 1_430_000,
     features: [
+      '1.4M credits/month',
       'Unlimited design sessions',
       'Unlimited architecture analyses',
       'Full learning curriculum',
@@ -83,14 +91,18 @@ export const PLANS: PlanConfig[] = [
       priorityAi: false,
     },
     variantEnvKey: 'LEMONSQUEEZY_PRO_VARIANT_ID',
+    annualVariantEnvKey: 'LEMONSQUEEZY_PRO_ANNUAL_VARIANT_ID',
   },
   {
     slug: 'pro-plus',
     name: 'Pro+',
     description: 'Maximum individual power',
     price: 4900,
-    credits: 5_000_000,
+    offerPrice: 2500,
+    annualPrice: 49000,
+    credits: 2_420_000,
     features: [
+      '2.4M credits/month',
       'Everything in Pro',
       'Unlimited interview prep',
       'Priority AI (Opus for all modes)',
@@ -111,14 +123,19 @@ export const PLANS: PlanConfig[] = [
       priorityAi: true,
     },
     variantEnvKey: 'LEMONSQUEEZY_PRO_PLUS_VARIANT_ID',
+    annualVariantEnvKey: 'LEMONSQUEEZY_PRO_PLUS_ANNUAL_VARIANT_ID',
   },
   {
     slug: 'team',
     name: 'Team',
     description: 'Collaborate with your engineering team',
     price: 14900,
-    credits: 10_000_000,
+    offerPrice: 11000,
+    annualPrice: 149000,
+    credits: 7_360_000,
+    creditsPerSeat: 1_470_000,
     features: [
+      '~1.47M credits per seat/month',
       'Everything in Pro+',
       '5 team seats included',
       'Shared design workspace',
@@ -141,6 +158,7 @@ export const PLANS: PlanConfig[] = [
       priorityAi: true,
     },
     variantEnvKey: 'LEMONSQUEEZY_TEAM_VARIANT_ID',
+    annualVariantEnvKey: 'LEMONSQUEEZY_TEAM_ANNUAL_VARIANT_ID',
   },
 ];
 
@@ -149,21 +167,21 @@ export const TOP_UPS: TopUpConfig[] = [
     slug: 'topup-small',
     name: 'Small Top-Up',
     price: 499,
-    credits: 150_000,
+    credits: 250_000,
     variantEnvKey: 'LEMONSQUEEZY_TOPUP_SMALL_VARIANT_ID',
   },
   {
     slug: 'topup-medium',
     name: 'Medium Top-Up',
     price: 999,
-    credits: 350_000,
+    credits: 500_000,
     variantEnvKey: 'LEMONSQUEEZY_TOPUP_MEDIUM_VARIANT_ID',
   },
   {
     slug: 'topup-large',
     name: 'Large Top-Up',
     price: 1999,
-    credits: 800_000,
+    credits: 1_000_000,
     variantEnvKey: 'LEMONSQUEEZY_TOPUP_LARGE_VARIANT_ID',
   },
 ];
@@ -173,7 +191,11 @@ export function getPlanBySlug(slug: string): PlanConfig | undefined {
 }
 
 export function getPlanByVariantId(variantId: string, getEnv: (key: string) => string | undefined): PlanConfig | undefined {
-  return PLANS.find((p) => getEnv(p.variantEnvKey) === variantId);
+  return PLANS.find((p) => {
+    if (p.variantEnvKey && getEnv(p.variantEnvKey) === variantId) return true;
+    if (p.annualVariantEnvKey && getEnv(p.annualVariantEnvKey) === variantId) return true;
+    return false;
+  });
 }
 
 export function getTopUpByVariantId(variantId: string, getEnv: (key: string) => string | undefined): TopUpConfig | undefined {

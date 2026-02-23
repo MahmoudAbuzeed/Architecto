@@ -27,6 +27,7 @@ model User {
   ownedTeams         Team[]
   designComments     DesignComment[]
   activityLogs       TeamActivityLog[]
+  repositories       Repository[]
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
 }
@@ -351,12 +352,34 @@ model InterviewLeaderboard {
   @@index([bestScore(sort: Desc)])
 }
 
+// ─── Repositories (CI/CD) ───────────────────────────────────────────
+
+model Repository {
+  id            String           @id @default(uuid())
+  userId        String
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  teamId        String?
+  name          String
+  fullName      String?
+  provider      String           @default("github")
+  defaultBranch String           @default("main")
+  isActive      Boolean          @default(true)
+  analyses      AnalysisReport[]
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@unique([userId, name])
+  @@index([userId, isActive])
+}
+
 // ─── Analyze Mode ───────────────────────────────────────────────────
 
 model AnalysisReport {
   id              String        @id @default(uuid())
   sessionId       String        @unique
   session         DesignSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  repositoryId    String?
+  repository      Repository?   @relation(fields: [repositoryId], references: [id], onDelete: SetNull)
   projectName     String
   projectReport   Json
   overallScore    Float?
@@ -371,6 +394,8 @@ model AnalysisReport {
   recommendations Json?
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
+
+  @@index([repositoryId, createdAt])
 }
 
 model Message {

@@ -320,4 +320,78 @@ export class GalleryService {
 
     return { liked: !!like };
   }
+
+  // ─── Gallery Comments ──────────────────────────────────────────────
+
+  async getComments(slug: string) {
+    const published = await this.prisma.publishedDesign.findUnique({
+      where: { slug },
+      select: { sessionId: true },
+    });
+
+    if (!published) {
+      throw new NotFoundException('Published design not found');
+    }
+
+    return this.prisma.designComment.findMany({
+      where: { sessionId: published.sessionId, parentId: null },
+      include: {
+        user: { select: { id: true, name: true } },
+        replies: {
+          include: { user: { select: { id: true, name: true } } },
+          orderBy: { createdAt: 'asc' },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async getCommentCount(slug: string) {
+    const published = await this.prisma.publishedDesign.findUnique({
+      where: { slug },
+      select: { sessionId: true },
+    });
+
+    if (!published) return { count: 0 };
+
+    const count = await this.prisma.designComment.count({
+      where: { sessionId: published.sessionId },
+    });
+
+    return { count };
+  }
+
+  async addComment(slug: string, userId: string, content: string, parentId?: string) {
+    const published = await this.prisma.publishedDesign.findUnique({
+      where: { slug },
+      select: { sessionId: true },
+    });
+
+    if (!published) {
+      throw new NotFoundException('Published design not found');
+    }
+
+    return this.prisma.designComment.create({
+      data: {
+        sessionId: published.sessionId,
+        userId,
+        content,
+        parentId,
+      },
+      include: { user: { select: { id: true, name: true } } },
+    });
+  }
+
+  async deleteComment(commentId: string, userId: string) {
+    const comment = await this.prisma.designComment.findUnique({
+      where: { id: commentId },
+    });
+
+    if (!comment || comment.userId !== userId) {
+      throw new ForbiddenException('Access denied');
+    }
+
+    await this.prisma.designComment.delete({ where: { id: commentId } });
+    return { message: 'Comment deleted' };
+  }
 }

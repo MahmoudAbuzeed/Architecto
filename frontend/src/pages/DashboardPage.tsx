@@ -204,8 +204,8 @@ export function DashboardPage() {
             >
               <CardHeader className="pb-3">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex-1 min-w-0 overflow-hidden">
-                    <CardTitle className="text-lg truncate block">
+                  <div className="flex-1 min-w-0">
+                    <CardTitle className="text-lg line-clamp-2 break-words">
                       {session.title}
                     </CardTitle>
                     {session.description && (

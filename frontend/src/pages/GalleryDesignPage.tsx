@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { galleryService } from '@/services/gallery.service';
+import { galleryService, type GalleryComment } from '@/services/gallery.service';
 import { useAuthStore } from '@/store/auth.store';
 import type { PublishedDesign } from '@/types';
 import { DesignPanel } from '@/components/design/DesignPanel';
@@ -24,6 +24,10 @@ import {
   User,
   AlertCircle,
   LogIn,
+  MessageCircle,
+  Send,
+  Trash2,
+  Reply,
 } from 'lucide-react';
 
 function formatCount(count: number): string {
@@ -40,10 +44,22 @@ function formatDate(dateStr: string): string {
   });
 }
 
+function timeAgo(dateStr: string): string {
+  const diff = Date.now() - new Date(dateStr).getTime();
+  const minutes = Math.floor(diff / 60000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 30) return `${days}d ago`;
+  return formatDate(dateStr);
+}
+
 export function GalleryDesignPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
-  const { isAuthenticated } = useAuthStore();
+  const { isAuthenticated, user } = useAuthStore();
 
   const [design, setDesign] = useState<PublishedDesign | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -54,7 +70,16 @@ export function GalleryDesignPage() {
   const [isTogglingLike, setIsTogglingLike] = useState(false);
   const [isForking, setIsForking] = useState(false);
   const [showAuthDialog, setShowAuthDialog] = useState(false);
-  const [authAction, setAuthAction] = useState<'like' | 'fork'>('like');
+  const [authAction, setAuthAction] = useState<'like' | 'fork' | 'comment'>('like');
+
+  // Comments state
+  const [comments, setComments] = useState<GalleryComment[]>([]);
+  const [commentCount, setCommentCount] = useState(0);
+  const [commentsLoading, setCommentsLoading] = useState(false);
+  const [newComment, setNewComment] = useState('');
+  const [replyingTo, setReplyingTo] = useState<string | null>(null);
+  const [replyContent, setReplyContent] = useState('');
+  const [submittingComment, setSubmittingComment] = useState(false);
 
   const loadDesign = useCallback(async () => {
     if (!slug) return;
@@ -71,26 +96,38 @@ export function GalleryDesignPage() {
     }
   }, [slug]);
 
-  // Check if the current user has liked this design
   const checkLiked = useCallback(async () => {
     if (!slug || !isAuthenticated) return;
     try {
       const { liked } = await galleryService.isLiked(slug);
       setIsLiked(liked);
     } catch {
-      // Silently fail — non-critical
+      // non-critical
     }
   }, [slug, isAuthenticated]);
 
-  useEffect(() => {
-    loadDesign();
-  }, [loadDesign]);
+  const loadComments = useCallback(async () => {
+    if (!slug) return;
+    setCommentsLoading(true);
+    try {
+      const [commentsData, { count }] = await Promise.all([
+        galleryService.getComments(slug),
+        galleryService.getCommentCount(slug),
+      ]);
+      setComments(commentsData);
+      setCommentCount(count);
+    } catch {
+      // non-critical
+    } finally {
+      setCommentsLoading(false);
+    }
+  }, [slug]);
 
-  useEffect(() => {
-    checkLiked();
-  }, [checkLiked]);
+  useEffect(() => { loadDesign(); }, [loadDesign]);
+  useEffect(() => { checkLiked(); }, [checkLiked]);
+  useEffect(() => { loadComments(); }, [loadComments]);
 
-  const requireAuth = (action: 'like' | 'fork'): boolean => {
+  const requireAuth = (action: 'like' | 'fork' | 'comment'): boolean => {
     if (!isAuthenticated) {
       setAuthAction(action);
       setShowAuthDialog(true);
@@ -129,6 +166,44 @@ export function GalleryDesignPage() {
       setError('Failed to fork design. Please try again.');
     } finally {
       setIsForking(false);
+    }
+  };
+
+  const handleAddComment = async () => {
+    if (!slug || !newComment.trim() || !requireAuth('comment')) return;
+    setSubmittingComment(true);
+    try {
+      await galleryService.addComment(slug, newComment.trim());
+      setNewComment('');
+      await loadComments();
+    } catch {
+      // handled silently
+    } finally {
+      setSubmittingComment(false);
+    }
+  };
+
+  const handleReply = async (parentId: string) => {
+    if (!slug || !replyContent.trim() || !requireAuth('comment')) return;
+    setSubmittingComment(true);
+    try {
+      await galleryService.addComment(slug, replyContent.trim(), parentId);
+      setReplyContent('');
+      setReplyingTo(null);
+      await loadComments();
+    } catch {
+      // handled silently
+    } finally {
+      setSubmittingComment(false);
+    }
+  };
+
+  const handleDeleteComment = async (commentId: string) => {
+    try {
+      await galleryService.deleteComment(commentId);
+      await loadComments();
+    } catch {
+      // handled silently
     }
   };
 
@@ -260,11 +335,96 @@ export function GalleryDesignPage() {
         <StatItem icon={<Eye className="h-4 w-4" />} label="Views" value={design.viewCount} />
         <StatItem icon={<GitFork className="h-4 w-4" />} label="Forks" value={design.forkCount} />
         <StatItem icon={<Heart className="h-4 w-4" />} label="Likes" value={likeCount} />
+        <StatItem icon={<MessageCircle className="h-4 w-4" />} label="Comments" value={commentCount} />
       </div>
 
       {/* ──── Design Panel ──── */}
       <div className="rounded-lg border bg-card overflow-hidden">
         <DesignPanel design={design.designJson} />
+      </div>
+
+      {/* ──── Comments Section ──── */}
+      <div className="mt-8 rounded-lg border bg-card p-4 sm:p-6">
+        <h2 className="text-lg font-semibold flex items-center gap-2 mb-4">
+          <MessageCircle className="h-5 w-5" />
+          Community Discussion
+          {commentCount > 0 && (
+            <Badge variant="secondary" className="text-xs">
+              {commentCount}
+            </Badge>
+          )}
+        </h2>
+
+        {/* Add comment form */}
+        <div className="mb-6">
+          {isAuthenticated ? (
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={newComment}
+                onChange={(e) => setNewComment(e.target.value)}
+                placeholder="Share your thoughts on this design..."
+                className="flex-1 rounded-md border bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    handleAddComment();
+                  }
+                }}
+              />
+              <Button
+                size="sm"
+                onClick={handleAddComment}
+                disabled={!newComment.trim() || submittingComment}
+              >
+                {submittingComment ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Send className="h-4 w-4" />
+                )}
+              </Button>
+            </div>
+          ) : (
+            <div className="rounded-md border border-dashed p-4 text-center">
+              <p className="text-sm text-muted-foreground mb-2">
+                Sign in to join the discussion
+              </p>
+              <Button size="sm" variant="outline" onClick={() => navigate('/login')}>
+                <LogIn className="h-4 w-4 mr-1.5" />
+                Sign In
+              </Button>
+            </div>
+          )}
+        </div>
+
+        {/* Comments list */}
+        {commentsLoading ? (
+          <div className="flex justify-center py-8">
+            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+          </div>
+        ) : comments.length === 0 ? (
+          <p className="text-center text-sm text-muted-foreground py-8">
+            No comments yet. Be the first to share your thoughts!
+          </p>
+        ) : (
+          <div className="space-y-4">
+            {comments.map((comment) => (
+              <CommentThread
+                key={comment.id}
+                comment={comment}
+                currentUserId={user?.id}
+                replyingTo={replyingTo}
+                replyContent={replyContent}
+                submittingComment={submittingComment}
+                onSetReplyingTo={setReplyingTo}
+                onSetReplyContent={setReplyContent}
+                onReply={handleReply}
+                onDelete={handleDeleteComment}
+                onRequireAuth={() => requireAuth('comment')}
+              />
+            ))}
+          </div>
+        )}
       </div>
 
       {/* ──── Auth Dialog ──── */}
@@ -277,8 +437,8 @@ export function GalleryDesignPage() {
             </DialogTitle>
             <DialogDescription>
               You need to be signed in to{' '}
-              {authAction === 'like' ? 'like' : 'fork'} designs. Create a free
-              account or log in to continue.
+              {authAction === 'like' ? 'like' : authAction === 'fork' ? 'fork' : 'comment on'}{' '}
+              designs. Create a free account or log in to continue.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-0">
@@ -292,6 +452,133 @@ export function GalleryDesignPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+/* ─── Comment Thread ──────────────────────────────────────────────── */
+
+function CommentThread({
+  comment,
+  currentUserId,
+  replyingTo,
+  replyContent,
+  submittingComment,
+  onSetReplyingTo,
+  onSetReplyContent,
+  onReply,
+  onDelete,
+  onRequireAuth,
+}: {
+  comment: GalleryComment;
+  currentUserId?: string;
+  replyingTo: string | null;
+  replyContent: string;
+  submittingComment: boolean;
+  onSetReplyingTo: (id: string | null) => void;
+  onSetReplyContent: (s: string) => void;
+  onReply: (parentId: string) => void;
+  onDelete: (commentId: string) => void;
+  onRequireAuth: () => boolean;
+}) {
+  return (
+    <div className="border-b last:border-0 pb-4 last:pb-0">
+      <div className="flex items-start gap-3">
+        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-medium shrink-0">
+          {comment.user.name?.[0]?.toUpperCase() ?? '?'}
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-sm font-medium">{comment.user.name}</span>
+            <span className="text-xs text-muted-foreground">{timeAgo(comment.createdAt)}</span>
+          </div>
+          <p className="text-sm mt-1 break-words">{comment.content}</p>
+          <div className="flex items-center gap-2 mt-1.5">
+            <button
+              onClick={() => {
+                if (!onRequireAuth()) return;
+                onSetReplyingTo(replyingTo === comment.id ? null : comment.id);
+                onSetReplyContent('');
+              }}
+              className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"
+            >
+              <Reply className="h-3 w-3" />
+              Reply
+            </button>
+            {currentUserId === comment.userId && (
+              <button
+                onClick={() => onDelete(comment.id)}
+                className="text-xs text-muted-foreground hover:text-destructive flex items-center gap-1"
+              >
+                <Trash2 className="h-3 w-3" />
+                Delete
+              </button>
+            )}
+          </div>
+
+          {/* Reply form */}
+          {replyingTo === comment.id && (
+            <div className="flex gap-2 mt-2">
+              <input
+                type="text"
+                value={replyContent}
+                onChange={(e) => onSetReplyContent(e.target.value)}
+                placeholder={`Reply to ${comment.user.name}...`}
+                className="flex-1 rounded-md border bg-background px-3 py-1.5 text-xs placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    onReply(comment.id);
+                  }
+                }}
+                autoFocus
+              />
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 px-2"
+                onClick={() => onReply(comment.id)}
+                disabled={!replyContent.trim() || submittingComment}
+              >
+                {submittingComment ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  <Send className="h-3 w-3" />
+                )}
+              </Button>
+            </div>
+          )}
+
+          {/* Replies */}
+          {comment.replies && comment.replies.length > 0 && (
+            <div className="mt-3 ml-4 border-l-2 pl-3 space-y-3">
+              {comment.replies.map((reply) => (
+                <div key={reply.id} className="flex items-start gap-2">
+                  <div className="flex h-6 w-6 items-center justify-center rounded-full bg-muted text-xs font-medium shrink-0">
+                    {reply.user.name?.[0]?.toUpperCase() ?? '?'}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-xs font-medium">{reply.user.name}</span>
+                      <span className="text-[11px] text-muted-foreground">{timeAgo(reply.createdAt)}</span>
+                    </div>
+                    <p className="text-xs mt-0.5 break-words">{reply.content}</p>
+                    {currentUserId === reply.userId && (
+                      <button
+                        onClick={() => onDelete(reply.id)}
+                        className="text-[11px] text-muted-foreground hover:text-destructive flex items-center gap-0.5 mt-1"
+                      >
+                        <Trash2 className="h-2.5 w-2.5" />
+                        Delete
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

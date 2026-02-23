@@ -83,4 +83,36 @@ export class GalleryController {
   ) {
     return this.galleryService.isLiked(slug, userId);
   }
+
+  // ─── Gallery Comments ──────────────────────────────────────────────
+
+  @Get(':slug/comments')
+  getComments(@Param('slug') slug: string) {
+    return this.galleryService.getComments(slug);
+  }
+
+  @Get(':slug/comments/count')
+  getCommentCount(@Param('slug') slug: string) {
+    return this.galleryService.getCommentCount(slug);
+  }
+
+  @Post(':slug/comments')
+  @UseGuards(JwtAuthGuard)
+  addComment(
+    @Param('slug') slug: string,
+    @CurrentUser('id') userId: string,
+    @Body('content') content: string,
+    @Body('parentId') parentId?: string,
+  ) {
+    return this.galleryService.addComment(slug, userId, content, parentId);
+  }
+
+  @Delete('comments/:commentId')
+  @UseGuards(JwtAuthGuard)
+  deleteComment(
+    @Param('commentId') commentId: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.galleryService.deleteComment(commentId, userId);
+  }
 }

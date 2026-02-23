@@ -32,8 +32,8 @@ export const creditsService = {
     return data;
   },
 
-  async createCheckout(planSlug: string): Promise<{ checkoutUrl: string }> {
-    const { data } = await api.post('/subscription/checkout', { planSlug });
+  async createCheckout(planSlug: string, billing: 'monthly' | 'annual' = 'monthly'): Promise<{ checkoutUrl: string }> {
+    const { data } = await api.post('/subscription/checkout', { planSlug, billing });
     return data;
   },
 

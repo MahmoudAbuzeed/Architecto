@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiService } from '../ai/ai.service';
+import { CreditsService } from '../credits/credits.service';
 import { SCORING_SYSTEM_PROMPT } from './scoring-prompt';
 
 interface ScoreResponse {
@@ -35,6 +36,7 @@ export class ScoreService {
   constructor(
     private prisma: PrismaService,
     private aiService: AiService,
+    private creditsService: CreditsService,
   ) {}
 
   async scoreDesign(sessionId: string, userId: string) {
@@ -74,13 +76,22 @@ export class ScoreService {
       'Here is the architecture design to evaluate:\n\n' +
       JSON.stringify(designData, null, 2);
 
-    // Call AI with the custom scoring prompt
-    const { text: aiResponse } = await this.aiService.chatWithCustomPrompt(
+    await this.creditsService.checkBalance(userId);
+
+    const { text: aiResponse, usage } = await this.aiService.chatWithCustomPrompt(
       SCORING_SYSTEM_PROMPT,
       [{ role: 'user', content: userMessage }],
     );
 
-    // Parse the AI response
+    await this.creditsService.deductCredits(userId, usage.creditsUsed, {
+      feature: 'score',
+      sessionId,
+      inputTokens: usage.inputTokens,
+      outputTokens: usage.outputTokens,
+      model: usage.model,
+      creditMultiplier: usage.creditMultiplier,
+    });
+
     const scoreData = this.parseScoreResponse(aiResponse);
 
     // Persist the score

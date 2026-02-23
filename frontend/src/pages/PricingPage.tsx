@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import type { Plan, TopUp, Subscription } from '@/types';
-import { Check, X, Coins, Zap, Crown, Users, Loader2, Sparkles, Building2 } from 'lucide-react';
+import { Check, X, Coins, Zap, Crown, Users, Loader2, Sparkles, Building2, Tag } from 'lucide-react';
 
 function formatPrice(cents: number): string {
   if (cents === 0) return 'Free';
@@ -14,7 +14,8 @@ function formatPrice(cents: number): string {
 
 function formatCredits(credits: number): string {
   if (credits >= 1_000_000) {
-    return `${(credits / 1_000_000).toFixed(0)}M`;
+    const val = credits / 1_000_000;
+    return val % 1 === 0 ? `${val}M` : `${val.toFixed(1)}M`;
   }
   if (credits >= 1_000) {
     return `${(credits / 1_000).toFixed(0)}K`;
@@ -43,6 +44,7 @@ export function PricingPage() {
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
+  const [billingPeriod, setBillingPeriod] = useState<'monthly' | 'annual'>('monthly');
 
   useEffect(() => {
     const load = async () => {
@@ -78,7 +80,7 @@ export function PricingPage() {
         const { subscription: sub } = await creditsService.getSubscription();
         setSubscription(sub);
       } else {
-        const { checkoutUrl } = await creditsService.createCheckout(planSlug);
+        const { checkoutUrl } = await creditsService.createCheckout(planSlug, billingPeriod);
         window.location.href = checkoutUrl;
       }
     } catch (err) {
@@ -117,6 +119,22 @@ export function PricingPage() {
     }
   };
 
+  const getDisplayPrice = (plan: Plan): { main: number; original?: number; savingsLabel?: string } => {
+    if (billingPeriod === 'annual' && plan.annualPrice) {
+      const monthlyEquivalent = Math.round(plan.annualPrice / 12);
+      const savedPerYear = plan.price * 12 - plan.annualPrice;
+      return {
+        main: monthlyEquivalent,
+        original: plan.price,
+        savingsLabel: `Save ${formatPrice(savedPerYear)}/yr`,
+      };
+    }
+    if (plan.offerPrice !== undefined) {
+      return { main: plan.offerPrice, original: plan.price };
+    }
+    return { main: plan.price };
+  };
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -133,8 +151,8 @@ export function PricingPage() {
           Choose Your Plan
         </h1>
         <p className="text-sm sm:text-lg text-muted-foreground max-w-2xl mx-auto">
-          Unlimited features, not tokens. Pick the plan that matches your workflow —
-          from solo engineers to entire teams.
+          Credits power every AI interaction — design, learn, analyze, interview, and score.
+          Pick the plan that matches your workflow.
         </p>
 
         {isAuthenticated && user && (
@@ -147,6 +165,33 @@ export function PricingPage() {
             </span>
           </div>
         )}
+      </div>
+
+      {/* Billing Toggle */}
+      <div className="flex items-center justify-center gap-3 mb-8">
+        <button
+          onClick={() => setBillingPeriod('monthly')}
+          className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
+            billingPeriod === 'monthly'
+              ? 'bg-primary text-primary-foreground'
+              : 'bg-muted text-muted-foreground hover:text-foreground'
+          }`}
+        >
+          Monthly
+        </button>
+        <button
+          onClick={() => setBillingPeriod('annual')}
+          className={`px-4 py-2 rounded-full text-sm font-medium transition-colors flex items-center gap-1.5 ${
+            billingPeriod === 'annual'
+              ? 'bg-primary text-primary-foreground'
+              : 'bg-muted text-muted-foreground hover:text-foreground'
+          }`}
+        >
+          Annual
+          <Badge className="bg-emerald-500 text-white border-0 text-[10px] px-1.5 py-0">
+            2 months free
+          </Badge>
+        </button>
       </div>
 
       {/* Active Subscription Banner */}
@@ -174,6 +219,8 @@ export function PricingPage() {
           const isFreePlan = plan.slug === 'free';
           const isPopular = planHighlight[plan.slug];
           const isUserOnFree = !subscription || subscription.status !== 'ACTIVE';
+          const pricing = getDisplayPrice(plan);
+          const hasOffer = billingPeriod === 'monthly' && plan.offerPrice !== undefined;
 
           return (
             <Card
@@ -182,8 +229,24 @@ export function PricingPage() {
                 isPopular ? 'border-primary shadow-lg ring-1 ring-primary/20' : ''
               } ${isCurrentPlan ? 'border-green-500' : ''}`}
             >
+              {/* Top badges */}
+              {hasOffer && !isCurrentPlan && !isFreePlan && (
+                <div className="absolute -top-3 right-3">
+                  <Badge className="bg-gradient-to-r from-orange-500 to-red-500 text-white border-0 gap-1">
+                    <Tag className="h-3 w-3" />
+                    Limited Offer
+                  </Badge>
+                </div>
+              )}
+              {billingPeriod === 'annual' && pricing.savingsLabel && !isCurrentPlan && !isFreePlan && (
+                <div className="absolute -top-3 right-3">
+                  <Badge className="bg-emerald-500 text-white border-0">
+                    {pricing.savingsLabel}
+                  </Badge>
+                </div>
+              )}
               {isPopular && !isCurrentPlan && (
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2">
+                <div className="absolute -top-3 left-3">
                   <Badge className="bg-primary text-primary-foreground">
                     Most Popular
                   </Badge>
@@ -194,6 +257,7 @@ export function PricingPage() {
                   <Badge className="bg-green-600 text-white">Current Plan</Badge>
                 </div>
               )}
+
               <CardHeader className="text-center pb-2">
                 <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
                   {planIcons[plan.slug] || <Zap className="h-6 w-6" />}
@@ -203,8 +267,34 @@ export function PricingPage() {
               </CardHeader>
               <CardContent className="flex-1">
                 <div className="text-center mb-4">
-                  <span className="text-3xl font-bold">{formatPrice(plan.price)}</span>
-                  {plan.price > 0 && <span className="text-muted-foreground text-sm">/month</span>}
+                  {pricing.original && !isFreePlan ? (
+                    <div>
+                      <span className="text-lg text-muted-foreground line-through mr-2">
+                        {formatPrice(pricing.original)}
+                      </span>
+                      <span className="text-3xl font-bold">{formatPrice(pricing.main)}</span>
+                      <span className="text-muted-foreground text-sm">/mo</span>
+                    </div>
+                  ) : (
+                    <div>
+                      <span className="text-3xl font-bold">{formatPrice(pricing.main)}</span>
+                      {pricing.main > 0 && <span className="text-muted-foreground text-sm">/mo</span>}
+                    </div>
+                  )}
+                  {billingPeriod === 'annual' && plan.annualPrice && !isFreePlan && (
+                    <p className="text-[11px] text-muted-foreground mt-1">
+                      Billed {formatPrice(plan.annualPrice)}/year
+                    </p>
+                  )}
+                  {/* Credit amount badge */}
+                  {!isFreePlan && (
+                    <Badge variant="secondary" className="mt-2 text-xs">
+                      <Coins className="h-3 w-3 mr-1" />
+                      {plan.creditsPerSeat
+                        ? `${formatCredits(plan.creditsPerSeat)}/seat/mo`
+                        : `${formatCredits(plan.credits)}/mo`}
+                    </Badge>
+                  )}
                 </div>
                 <ul className="space-y-2.5">
                   {plan.features.map((feature, i) => (
@@ -331,6 +421,7 @@ export function PricingPage() {
             </thead>
             <tbody>
               {[
+                ['Monthly Credits', '35K', '1.4M', '2.4M', '1.47M/seat'],
                 ['Design Sessions', '3', 'Unlimited', 'Unlimited', 'Unlimited'],
                 ['Architecture Analysis', '1', 'Unlimited', 'Unlimited', 'Unlimited'],
                 ['Learning Curriculum', 'Assessment only', 'Full access', 'Full access', 'Full access'],

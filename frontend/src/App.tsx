@@ -19,6 +19,7 @@ import { InterviewResultPage } from '@/pages/InterviewResultPage';
 import { LeaderboardPage } from '@/pages/LeaderboardPage';
 import { TeamsListPage, TeamDetailPage } from '@/pages/TeamPage';
 import { TeamJoinPage } from '@/pages/TeamJoinPage';
+import { CICDPage } from '@/pages/CICDPage';
 import { CliAuthPage } from '@/pages/CliAuthPage';
 import { useAuthStore } from '@/store/auth.store';
 
@@ -118,6 +119,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <TeamJoinPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/cicd"
+            element={
+              <ProtectedRoute>
+                <CICDPage />
               </ProtectedRoute>
             }
           />

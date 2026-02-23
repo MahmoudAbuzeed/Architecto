@@ -1,5 +1,6 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { PlanLimitService } from '../subscription/plan-limit.service';
 import { SessionMode, Prisma } from '@prisma/client';
 import { buildInterviewPrompt } from './interview-prompts';
 
@@ -36,7 +37,10 @@ export interface InterviewStats {
 export class InterviewService {
   private readonly logger = new Logger(InterviewService.name);
 
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private planLimitService: PlanLimitService,
+  ) {}
 
   /**
    * Get all interview questions with user attempt stats.
@@ -109,6 +113,8 @@ export class InterviewService {
     userId: string,
     questionSlug: string,
   ): Promise<{ sessionId: string; question: InterviewQuestion }> {
+    await this.planLimitService.checkUsageLimit(userId, 'interviewsPerMonth');
+
     const dbQuestion = await this.prisma.interviewQuestion.findUnique({
       where: { slug: questionSlug, isActive: true },
     });

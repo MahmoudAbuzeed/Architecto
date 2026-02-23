@@ -11,7 +11,7 @@ import {
   DropdownMenuLabel,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { LogOut, User, LayoutDashboard, BookTemplate, Globe2, Coins, CreditCard, GraduationCap, ScanSearch, Swords, Users, Trophy, ChevronDown, Sparkles, Menu, X } from 'lucide-react';
+import { LogOut, User, LayoutDashboard, BookTemplate, Globe2, Coins, CreditCard, GraduationCap, ScanSearch, Swords, Users, Trophy, ChevronDown, Sparkles, Menu, X, Activity } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
 
 function formatCredits(credits: number): string {
@@ -134,6 +134,12 @@ export function Navbar() {
                     <Link to="/teams" className="cursor-pointer">
                       <Users className="mr-2 h-4 w-4" />
                       Teams
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link to="/cicd" className="cursor-pointer">
+                      <Activity className="mr-2 h-4 w-4" />
+                      CI/CD
                     </Link>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -304,6 +310,10 @@ export function Navbar() {
                 <button onClick={() => mobileNavigate('/teams')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
                   <Users className="h-4 w-4 text-muted-foreground" />
                   Teams
+                </button>
+                <button onClick={() => mobileNavigate('/cicd')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
+                  <Activity className="h-4 w-4 text-muted-foreground" />
+                  CI/CD
                 </button>
 
                 <div className="border-t my-2" />

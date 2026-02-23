@@ -47,7 +47,10 @@ export class SubscriptionService {
         name: p.name,
         description: p.description,
         price: p.price,
+        offerPrice: p.offerPrice,
+        annualPrice: p.annualPrice,
         credits: p.credits,
+        creditsPerSeat: p.creditsPerSeat,
         features: p.features,
         limits: p.limits,
       })),
@@ -60,13 +63,17 @@ export class SubscriptionService {
     };
   }
 
-  async createCheckoutUrl(userId: string, planSlug: string): Promise<string> {
+  async createCheckoutUrl(userId: string, planSlug: string, billing: 'monthly' | 'annual' = 'monthly'): Promise<string> {
     const plan = getPlanBySlug(planSlug);
     if (!plan) {
       throw new BadRequestException(`Invalid plan: ${planSlug}`);
     }
 
-    const variantId = this.configService.get<string>(plan.variantEnvKey);
+    const envKey = billing === 'annual' && plan.annualVariantEnvKey
+      ? plan.annualVariantEnvKey
+      : plan.variantEnvKey;
+
+    const variantId = this.configService.get<string>(envKey);
     const storeId = this.configService.get<string>('LEMONSQUEEZY_STORE_ID');
 
     if (!variantId || !storeId) {
@@ -89,6 +96,7 @@ export class SubscriptionService {
         custom: {
           user_id: userId,
           plan_slug: planSlug,
+          billing,
         },
       },
       productOptions: {
@@ -306,6 +314,9 @@ export class SubscriptionService {
     const lsSubscriptionId = String(payload.data.id);
     const lsCustomerId = String(attrs.customer_id);
 
+    // Team plan: each user gets per-seat credits, not the full pool
+    const userCredits = plan.creditsPerSeat ?? plan.credits;
+
     await this.prisma.subscription.upsert({
       where: { userId },
       create: {
@@ -314,7 +325,7 @@ export class SubscriptionService {
         status: SubscriptionStatus.ACTIVE,
         lemonSqueezySubscriptionId: lsSubscriptionId,
         lemonSqueezyCustomerId: lsCustomerId,
-        creditsPerPeriod: plan.credits,
+        creditsPerPeriod: userCredits,
         currentPeriodStart: new Date(attrs.created_at),
         currentPeriodEnd: new Date(attrs.renews_at),
       },
@@ -323,27 +334,26 @@ export class SubscriptionService {
         status: SubscriptionStatus.ACTIVE,
         lemonSqueezySubscriptionId: lsSubscriptionId,
         lemonSqueezyCustomerId: lsCustomerId,
-        creditsPerPeriod: plan.credits,
+        creditsPerPeriod: userCredits,
         currentPeriodStart: new Date(attrs.created_at),
         currentPeriodEnd: new Date(attrs.renews_at),
         cancelledAt: null,
       },
     });
 
-    // Set credits to plan amount
     await this.prisma.user.update({
       where: { id: userId },
-      data: { credits: plan.credits },
+      data: { credits: userCredits },
     });
 
     await this.creditsService.addCredits(
       userId,
-      plan.credits,
+      userCredits,
       CreditTransactionType.SUBSCRIPTION_GRANT,
       `Subscribed to ${plan.name} plan`,
     );
 
-    this.logger.log(`Subscription created for user ${userId}: ${plan.name}`);
+    this.logger.log(`Subscription created for user ${userId}: ${plan.name} (${userCredits} credits)`);
   }
 
   private async handleSubscriptionUpdated(payload: any) {

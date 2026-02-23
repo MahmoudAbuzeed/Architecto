@@ -18,6 +18,7 @@ import { AnalyzeModule } from './analyze/analyze.module';
 import { InterviewModule } from './interview/interview.module';
 import { TeamModule } from './team/team.module';
 import { IntelligenceModule } from './intelligence/intelligence.module';
+import { RepositoryModule } from './repository/repository.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
@@ -57,6 +58,7 @@ import { AppService } from './app.service';
     InterviewModule,
     TeamModule,
     IntelligenceModule,
+    RepositoryModule,
   ],
   controllers: [AppController],
   providers: [

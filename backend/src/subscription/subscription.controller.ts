@@ -32,11 +32,12 @@ export class SubscriptionController {
   async createCheckout(
     @CurrentUser('id') userId: string,
     @Body('planSlug') planSlug: string,
+    @Body('billing') billing?: 'monthly' | 'annual',
   ) {
     if (!planSlug) {
       throw new BadRequestException('planSlug is required');
     }
-    const url = await this.subscriptionService.createCheckoutUrl(userId, planSlug);
+    const url = await this.subscriptionService.createCheckoutUrl(userId, planSlug, billing || 'monthly');
     return { checkoutUrl: url };
   }
 

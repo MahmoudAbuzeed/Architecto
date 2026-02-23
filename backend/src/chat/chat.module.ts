@@ -3,11 +3,12 @@ import { ChatService } from './chat.service';
 import { ChatController } from './chat.controller';
 import { AiModule } from '../ai/ai.module';
 import { CreditsModule } from '../credits/credits.module';
+import { SubscriptionModule } from '../subscription/subscription.module';
 import { LearnModule } from '../learn/learn.module';
 import { InterviewModule } from '../interview/interview.module';
 
 @Module({
-  imports: [AiModule, CreditsModule, LearnModule, InterviewModule],
+  imports: [AiModule, CreditsModule, SubscriptionModule, LearnModule, InterviewModule],
   controllers: [ChatController],
   providers: [ChatService],
 })

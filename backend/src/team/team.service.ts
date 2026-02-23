@@ -6,17 +6,23 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { PlanLimitService } from '../subscription/plan-limit.service';
 import { TeamRole, DecisionStatus, ReviewStatus, Prisma } from '@prisma/client';
 
 @Injectable()
 export class TeamService {
   private readonly logger = new Logger(TeamService.name);
 
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private planLimitService: PlanLimitService,
+  ) {}
 
   // ─── Team CRUD ─────────────────────────────────────────────────────
 
   async createTeam(userId: string, name: string, description?: string) {
+    await this.planLimitService.checkFeatureAccess(userId, 'sharedWorkspace');
+
     const slug = name
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
@@ -98,7 +104,7 @@ export class TeamService {
   async joinByInvite(inviteCode: string, userId: string) {
     const team = await this.prisma.team.findUnique({
       where: { inviteCode },
-      select: { id: true, name: true },
+      select: { id: true, name: true, ownerId: true },
     });
     if (!team) throw new NotFoundException('Invalid invite code');
 
@@ -107,6 +113,9 @@ export class TeamService {
       where: { teamId_userId: { teamId: team.id, userId } },
     });
     if (existing) throw new ConflictException('Already a member of this team');
+
+    // Enforce seat limit based on team owner's plan
+    await this.planLimitService.checkTeamSeatLimit(team.id, team.ownerId);
 
     await this.prisma.teamMember.create({
       data: { teamId: team.id, userId, role: TeamRole.MEMBER },
@@ -132,6 +141,7 @@ export class TeamService {
 
   async shareSession(teamId: string, sessionId: string, userId: string) {
     await this.assertMember(teamId, userId);
+    await this.planLimitService.checkFeatureAccess(userId, 'sharedWorkspace');
 
     // Verify user owns the session
     const session = await this.prisma.designSession.findUnique({ where: { id: sessionId } });
@@ -220,6 +230,7 @@ export class TeamService {
     },
   ) {
     await this.assertMember(teamId, userId);
+    await this.planLimitService.checkFeatureAccess(userId, 'adrLog');
 
     return this.prisma.architectureDecision.create({
       data: {

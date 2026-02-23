@@ -30,7 +30,10 @@ export interface Plan {
   name: string;
   description: string;
   price: number;
+  offerPrice?: number;
+  annualPrice?: number;
   credits: number;
+  creditsPerSeat?: number;
   features: string[];
   limits?: PlanLimits;
 }
