@@ -28,5 +28,9 @@ npm-debug.log*
 # Prisma
 backend/generated/
 
+# Deploy secrets and keys
+deploy/*.pem
+deploy/.bastion-output
+
 # Misc
 *.tsbuildinfo
