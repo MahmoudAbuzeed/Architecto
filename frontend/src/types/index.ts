@@ -5,6 +5,7 @@ export interface User {
   credits: number;
   totalCreditsUsed: number;
   isEmailVerified?: boolean;
+  isAdmin?: boolean;
   createdAt?: string;
 }
 

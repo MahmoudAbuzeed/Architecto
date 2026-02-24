@@ -54,6 +54,7 @@ export class AuthService {
         credits: true,
         totalCreditsUsed: true,
         isEmailVerified: true,
+        isAdmin: true,
       },
     });
 
@@ -64,11 +65,12 @@ export class AuthService {
       'Welcome bonus: 50,000 free credits',
     );
 
-    // Send verification + welcome emails (non-blocking)
-    this.mailService.sendVerificationEmail(user.email, user.name, verificationToken).catch(() => {});
-    this.mailService.sendWelcomeEmail(user.email, user.name).catch(() => {});
-
+    // Generate tokens BEFORE sending emails (in case email fails)
     const tokens = await this.generateTokens(user.id, user.email);
+
+    // Send verification email only (non-blocking, fire-and-forget)
+    // Welcome email will be sent after email verification
+    this.mailService.sendVerificationEmail(user.email, user.name, verificationToken).catch(() => {});
 
     return { user, ...tokens };
   }
@@ -93,6 +95,9 @@ export class AuthService {
         emailVerificationExpiry: null,
       },
     });
+
+    // Send welcome email after successful email verification (non-blocking, fire-and-forget)
+    this.mailService.sendWelcomeEmail(user.email, user.name).catch(() => {});
 
     return { message: 'Email verified successfully' };
   }
@@ -202,6 +207,7 @@ export class AuthService {
         credits: user.credits,
         totalCreditsUsed: user.totalCreditsUsed,
         isEmailVerified: user.isEmailVerified,
+        isAdmin: user.isAdmin,
       },
       ...tokens,
     };
@@ -217,6 +223,7 @@ export class AuthService {
         credits: true,
         totalCreditsUsed: true,
         isEmailVerified: true,
+        isAdmin: true,
       },
     });
 
@@ -239,6 +246,7 @@ export class AuthService {
         credits: true,
         totalCreditsUsed: true,
         isEmailVerified: true,
+        isAdmin: true,
         createdAt: true,
       },
     });

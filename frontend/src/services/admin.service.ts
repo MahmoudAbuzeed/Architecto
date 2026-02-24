@@ -1,0 +1,56 @@
+import api from './api';
+
+export const adminService = {
+  // Dashboard
+  getStats: () => api.get('/admin/stats').then((r) => r.data),
+
+  // Users
+  getUsers: (params?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    plan?: string;
+    sortBy?: string;
+    sortOrder?: string;
+  }) => api.get('/admin/users', { params }).then((r) => r.data),
+
+  getUserDetail: (id: string) => api.get(`/admin/users/${id}`).then((r) => r.data),
+
+  updateUserSubscription: (id: string, planSlug: string) =>
+    api.patch(`/admin/users/${id}/subscription`, { planSlug }).then((r) => r.data),
+
+  adjustCredits: (id: string, amount: number, description: string) =>
+    api.post(`/admin/users/${id}/credits`, { amount, description }).then((r) => r.data),
+
+  toggleAdmin: (id: string, isAdmin: boolean) =>
+    api.patch(`/admin/users/${id}/admin`, { isAdmin }).then((r) => r.data),
+
+  // Subscriptions
+  getSubscriptions: (params?: {
+    page?: number;
+    limit?: number;
+    plan?: string;
+    status?: string;
+  }) => api.get('/admin/subscriptions', { params }).then((r) => r.data),
+
+  // AI Cost
+  getAICost: (params?: { startDate?: string; endDate?: string }) =>
+    api.get('/admin/ai-cost', { params }).then((r) => r.data),
+
+  // Content
+  getTemplates: () => api.get('/admin/templates').then((r) => r.data),
+  updateTemplate: (id: string, data: { isPublic?: boolean; isFeatured?: boolean; category?: string }) =>
+    api.patch(`/admin/templates/${id}`, data).then((r) => r.data),
+
+  getQuestions: () => api.get('/admin/questions').then((r) => r.data),
+  updateQuestion: (id: string, data: { isActive?: boolean; difficulty?: string }) =>
+    api.patch(`/admin/questions/${id}`, data).then((r) => r.data),
+
+  getGallery: (params?: { page?: number; limit?: number }) =>
+    api.get('/admin/gallery', { params }).then((r) => r.data),
+  deleteGalleryDesign: (id: string) => api.delete(`/admin/gallery/${id}`).then((r) => r.data),
+
+  // Activity
+  getActivity: (params?: { page?: number; limit?: number }) =>
+    api.get('/admin/activity', { params }).then((r) => r.data),
+};

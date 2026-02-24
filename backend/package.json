@@ -13,6 +13,7 @@
     "questions:seed": "ts-node prisma/seed-questions.ts",
     "questions:add": "ts-node prisma/add-question.ts",
     "script:grant-proplus": "ts-node scripts/grant-proplus.ts",
+    "script:make-admin": "ts-node scripts/make-admin.ts",
     "build": "nest build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",

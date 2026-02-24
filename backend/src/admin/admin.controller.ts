@@ -1,0 +1,165 @@
+import {
+  Controller,
+  Get,
+  Patch,
+  Post,
+  Delete,
+  Param,
+  Query,
+  Body,
+  UseGuards,
+} from '@nestjs/common';
+import { AdminGuard } from '../common/guards/admin.guard';
+import { AdminService } from './admin.service';
+
+@Controller('admin')
+@UseGuards(AdminGuard)
+export class AdminController {
+  constructor(private readonly adminService: AdminService) {}
+
+  // ─── Dashboard ────────────────────────────────────────────────────
+
+  @Get('stats')
+  getStats() {
+    return this.adminService.getStats();
+  }
+
+  // ─── Users ────────────────────────────────────────────────────────
+
+  @Get('users')
+  getUsers(
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+    @Query('search') search?: string,
+    @Query('plan') planFilter?: string,
+    @Query('sortBy') sortBy?: string,
+    @Query('sortOrder') sortOrder?: 'asc' | 'desc',
+  ) {
+    return this.adminService.getUsers({
+      page: page ? +page : undefined,
+      limit: limit ? +limit : undefined,
+      search,
+      planFilter,
+      sortBy,
+      sortOrder,
+    });
+  }
+
+  @Get('users/:id')
+  getUserDetail(@Param('id') id: string) {
+    return this.adminService.getUserDetail(id);
+  }
+
+  @Patch('users/:id/subscription')
+  updateUserSubscription(
+    @Param('id') id: string,
+    @Body('planSlug') planSlug: string,
+  ) {
+    return this.adminService.updateUserSubscription(id, planSlug);
+  }
+
+  @Post('users/:id/credits')
+  adjustCredits(
+    @Param('id') id: string,
+    @Body('amount') amount: number,
+    @Body('description') description: string,
+  ) {
+    return this.adminService.adjustCredits(id, amount, description);
+  }
+
+  @Patch('users/:id/admin')
+  toggleAdmin(
+    @Param('id') id: string,
+    @Body('isAdmin') isAdmin: boolean,
+  ) {
+    return this.adminService.toggleAdmin(id, isAdmin);
+  }
+
+  // ─── Subscriptions ────────────────────────────────────────────────
+
+  @Get('subscriptions')
+  getSubscriptions(
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+    @Query('plan') planFilter?: string,
+    @Query('status') statusFilter?: string,
+  ) {
+    return this.adminService.getSubscriptions({
+      page: page ? +page : undefined,
+      limit: limit ? +limit : undefined,
+      planFilter,
+      statusFilter,
+    });
+  }
+
+  // ─── AI Cost ──────────────────────────────────────────────────────
+
+  @Get('ai-cost')
+  getAICost(
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
+  ) {
+    return this.adminService.getAICost({ startDate, endDate });
+  }
+
+  // ─── Content: Templates ───────────────────────────────────────────
+
+  @Get('templates')
+  getTemplates() {
+    return this.adminService.getTemplates();
+  }
+
+  @Patch('templates/:id')
+  updateTemplate(
+    @Param('id') id: string,
+    @Body() data: { isPublic?: boolean; isFeatured?: boolean; category?: string },
+  ) {
+    return this.adminService.updateTemplate(id, data);
+  }
+
+  // ─── Content: Interview Questions ─────────────────────────────────
+
+  @Get('questions')
+  getQuestions() {
+    return this.adminService.getQuestions();
+  }
+
+  @Patch('questions/:id')
+  updateQuestion(
+    @Param('id') id: string,
+    @Body() data: { isActive?: boolean; difficulty?: string },
+  ) {
+    return this.adminService.updateQuestion(id, data);
+  }
+
+  // ─── Content: Gallery ─────────────────────────────────────────────
+
+  @Get('gallery')
+  getGallery(
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.adminService.getGallery({
+      page: page ? +page : undefined,
+      limit: limit ? +limit : undefined,
+    });
+  }
+
+  @Delete('gallery/:id')
+  deleteGalleryDesign(@Param('id') id: string) {
+    return this.adminService.deleteGalleryDesign(id);
+  }
+
+  // ─── Activity ─────────────────────────────────────────────────────
+
+  @Get('activity')
+  getActivity(
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.adminService.getActivity({
+      page: page ? +page : undefined,
+      limit: limit ? +limit : undefined,
+    });
+  }
+}

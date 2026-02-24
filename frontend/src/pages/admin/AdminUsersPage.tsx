@@ -1,0 +1,343 @@
+import { useEffect, useState, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { adminService } from '@/services/admin.service';
+import { Loader2, Search, ChevronLeft, ChevronRight, Shield, Coins, ArrowUpDown } from 'lucide-react';
+
+interface UserRow {
+  id: string;
+  email: string;
+  name: string;
+  credits: number;
+  totalCreditsUsed: number;
+  isAdmin: boolean;
+  isEmailVerified: boolean;
+  createdAt: string;
+  subscription: { planSlug: string; status: string; creditsPerPeriod: number } | null;
+  _count: { sessions: number; interviewResults: number };
+}
+
+const PLANS = ['free', 'pro', 'pro-plus', 'team'];
+
+export function AdminUsersPage() {
+  const navigate = useNavigate();
+  const [users, setUsers] = useState<UserRow[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [search, setSearch] = useState('');
+  const [planFilter, setPlanFilter] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  const [creditDialog, setCreditDialog] = useState<{ userId: string; name: string } | null>(null);
+  const [creditAmount, setCreditAmount] = useState('');
+  const [creditDesc, setCreditDesc] = useState('');
+  const [planDialog, setPlanDialog] = useState<{ userId: string; name: string; current: string } | null>(null);
+  const [selectedPlan, setSelectedPlan] = useState('');
+  const [adminDialog, setAdminDialog] = useState<{ userId: string; name: string; isCurrentAdmin: boolean } | null>(null);
+  const [actionLoading, setActionLoading] = useState(false);
+
+  const loadUsers = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await adminService.getUsers({
+        page,
+        limit: 20,
+        search: search || undefined,
+        plan: planFilter || undefined,
+      });
+      setUsers(data.users);
+      setTotal(data.total);
+      setTotalPages(data.totalPages);
+    } finally {
+      setLoading(false);
+    }
+  }, [page, search, planFilter]);
+
+  useEffect(() => {
+    loadUsers();
+  }, [loadUsers]);
+
+  const handleToggleAdmin = async (userId: string, current: boolean) => {
+    setActionLoading(true);
+    try {
+      await adminService.toggleAdmin(userId, !current);
+      setAdminDialog(null);
+      loadUsers();
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleAdjustCredits = async () => {
+    if (!creditDialog || !creditAmount) return;
+    setActionLoading(true);
+    try {
+      await adminService.adjustCredits(creditDialog.userId, +creditAmount, creditDesc);
+      setCreditDialog(null);
+      setCreditAmount('');
+      setCreditDesc('');
+      loadUsers();
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleChangePlan = async () => {
+    if (!planDialog || !selectedPlan) return;
+    setActionLoading(true);
+    try {
+      await adminService.updateUserSubscription(planDialog.userId, selectedPlan);
+      setPlanDialog(null);
+      setSelectedPlan('');
+      loadUsers();
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h1 className="text-2xl font-bold">Users</h1>
+        <p className="text-muted-foreground">{total} total users</p>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search by name or email..."
+            className="pl-9"
+            value={search}
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+          />
+        </div>
+        <select
+          className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+          value={planFilter}
+          onChange={(e) => { setPlanFilter(e.target.value); setPage(1); }}
+        >
+          <option value="">All Plans</option>
+          {PLANS.map((p) => (
+            <option key={p} value={p}>{p === 'pro-plus' ? 'Pro+' : p.charAt(0).toUpperCase() + p.slice(1)}</option>
+          ))}
+        </select>
+      </div>
+
+      <Card>
+        <CardContent className="p-0">
+          {loading ? (
+            <div className="flex justify-center p-8">
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b bg-muted/50">
+                    <th className="text-left p-3 font-medium">Name</th>
+                    <th className="text-left p-3 font-medium">Email</th>
+                    <th className="text-left p-3 font-medium">Plan</th>
+                    <th className="text-right p-3 font-medium">Credits</th>
+                    <th className="text-right p-3 font-medium">Sessions</th>
+                    <th className="text-left p-3 font-medium">Joined</th>
+                    <th className="text-right p-3 font-medium">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {users.map((u) => (
+                    <tr
+                      key={u.id}
+                      className="border-b hover:bg-muted/30 cursor-pointer"
+                      onClick={() => navigate(`/admin/users/${u.id}`)}
+                    >
+                      <td className="p-3">
+                        <div className="flex items-center gap-2">
+                          {u.name}
+                          {u.isAdmin && (
+                            <Badge variant="outline" className="text-xs">Admin</Badge>
+                          )}
+                        </div>
+                      </td>
+                      <td className="p-3 text-muted-foreground">{u.email}</td>
+                      <td className="p-3">
+                        <Badge variant={u.subscription ? 'default' : 'secondary'}>
+                          {u.subscription?.planSlug?.replace('-', ' ') || 'Free'}
+                        </Badge>
+                      </td>
+                      <td className="p-3 text-right font-mono">{u.credits.toLocaleString()}</td>
+                      <td className="p-3 text-right">{u._count.sessions}</td>
+                      <td className="p-3 text-muted-foreground">
+                        {new Date(u.createdAt).toLocaleDateString()}
+                      </td>
+                      <td className="p-3 text-right" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center gap-1 justify-end">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            title="Change plan"
+                            onClick={() => {
+                              setPlanDialog({ userId: u.id, name: u.name, current: u.subscription?.planSlug || 'free' });
+                              setSelectedPlan(u.subscription?.planSlug || 'free');
+                            }}
+                          >
+                            <ArrowUpDown className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            title="Adjust credits"
+                            onClick={() => setCreditDialog({ userId: u.id, name: u.name })}
+                          >
+                            <Coins className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            title={u.isAdmin ? 'Remove admin' : 'Make admin'}
+                            onClick={() => setAdminDialog({ userId: u.id, name: u.name, isCurrentAdmin: u.isAdmin })}
+                          >
+                            <Shield className={`h-3.5 w-3.5 ${u.isAdmin ? 'text-primary' : ''}`} />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-muted-foreground">
+          Page {page} of {totalPages}
+        </p>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+            <ChevronLeft className="h-4 w-4" />
+          </Button>
+          <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
+
+      {/* Credit Adjustment Dialog */}
+      <Dialog open={!!creditDialog} onOpenChange={() => setCreditDialog(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Adjust Credits for {creditDialog?.name}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div>
+              <label className="text-sm font-medium">Amount (positive to add, negative to remove)</label>
+              <Input
+                type="number"
+                value={creditAmount}
+                onChange={(e) => setCreditAmount(e.target.value)}
+                placeholder="e.g. 50000 or -10000"
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium">Description</label>
+              <Input
+                value={creditDesc}
+                onChange={(e) => setCreditDesc(e.target.value)}
+                placeholder="Reason for adjustment"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCreditDialog(null)}>Cancel</Button>
+            <Button onClick={handleAdjustCredits} disabled={actionLoading || !creditAmount}>
+              {actionLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Apply'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Plan Change Dialog */}
+      <Dialog open={!!planDialog} onOpenChange={() => setPlanDialog(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Change Plan for {planDialog?.name}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <p className="text-sm text-muted-foreground">
+              Current plan: <Badge variant="secondary">{planDialog?.current}</Badge>
+            </p>
+            <div>
+              <label className="text-sm font-medium">New Plan</label>
+              <select
+                className="mt-1 w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
+                value={selectedPlan}
+                onChange={(e) => setSelectedPlan(e.target.value)}
+              >
+                {PLANS.map((p) => (
+                  <option key={p} value={p}>{p === 'pro-plus' ? 'Pro+' : p.charAt(0).toUpperCase() + p.slice(1)}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPlanDialog(null)}>Cancel</Button>
+            <Button onClick={handleChangePlan} disabled={actionLoading}>
+              {actionLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Update Plan'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Admin Toggle Confirmation Dialog */}
+      {adminDialog && (
+        <Dialog open={!!adminDialog} onOpenChange={() => setAdminDialog(null)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>
+                {adminDialog.isCurrentAdmin ? 'Remove Admin Privileges' : 'Grant Admin Privileges'}
+              </DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <p className="text-sm">
+                {adminDialog.isCurrentAdmin ? (
+                  <>
+                    Are you sure you want to remove admin privileges from <strong>{adminDialog.name}</strong>? 
+                    They will no longer have access to the admin panel.
+                  </>
+                ) : (
+                  <>
+                    Are you sure you want to make <strong>{adminDialog.name}</strong> an admin? 
+                    They will have access to all admin features.
+                  </>
+                )}
+              </p>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setAdminDialog(null)}>Cancel</Button>
+              <Button 
+                variant={adminDialog.isCurrentAdmin ? 'destructive' : 'default'}
+                onClick={() => handleToggleAdmin(adminDialog.userId, adminDialog.isCurrentAdmin)}
+                disabled={actionLoading}
+              >
+                {actionLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : (adminDialog.isCurrentAdmin ? 'Remove Admin' : 'Make Admin')}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
+    </div>
+  );
+}
