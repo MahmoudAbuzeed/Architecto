@@ -1,26 +1,22 @@
 import api from './api';
-import type { LearnerProgress, LearningTopic } from '@/types';
+import type { CategoryMeta, LearnerProgress, LearningTopic } from '@/types';
 
 export const learnService = {
-  /**
-   * Get the learner's profile and progress.
-   */
-  async getProfile(): Promise<LearnerProgress> {
-    const { data } = await api.get('/learn/profile');
+  async getCategories(): Promise<CategoryMeta[]> {
+    const { data } = await api.get('/learn/categories');
     return data;
   },
 
-  /**
-   * Start an assessment session.
-   */
-  async startAssessment(): Promise<{ sessionId: string }> {
-    const { data } = await api.post('/learn/assess');
+  async getProfile(category?: string): Promise<LearnerProgress> {
+    const { data } = await api.get('/learn/profile', { params: { category } });
     return data;
   },
 
-  /**
-   * Complete assessment with parsed data.
-   */
+  async startAssessment(category?: string): Promise<{ sessionId: string }> {
+    const { data } = await api.post('/learn/assess', { category });
+    return data;
+  },
+
   async completeAssessment(body: {
     sessionId: string;
     level: string;
@@ -28,32 +24,24 @@ export const learnService = {
     weaknesses: string[];
     recommendedTopics: string[];
     notes: string;
+    category?: string;
   }) {
     const { data } = await api.post('/learn/assess/complete', body);
     return data;
   },
 
-  /**
-   * Get curriculum with completion status.
-   */
-  async getTopics(): Promise<LearningTopic[]> {
-    const { data } = await api.get('/learn/topics');
+  async getTopics(category?: string): Promise<LearningTopic[]> {
+    const { data } = await api.get('/learn/topics', { params: { category } });
     return data;
   },
 
-  /**
-   * Start a topic learning session.
-   */
-  async startTopic(slug: string): Promise<{ sessionId: string; topic: LearningTopic }> {
-    const { data } = await api.post(`/learn/topics/${slug}/start`);
+  async startTopic(slug: string, category?: string): Promise<{ sessionId: string; topic: LearningTopic }> {
+    const { data } = await api.post(`/learn/topics/${slug}/start`, { category });
     return data;
   },
 
-  /**
-   * Mark a topic as completed.
-   */
-  async completeTopic(slug: string, xpEarned?: number) {
-    const { data } = await api.post(`/learn/topics/${slug}/complete`, { xpEarned });
+  async completeTopic(slug: string, xpEarned?: number, category?: string) {
+    const { data } = await api.post(`/learn/topics/${slug}/complete`, { xpEarned, category });
     return data;
   },
 };

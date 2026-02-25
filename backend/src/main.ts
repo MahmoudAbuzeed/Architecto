@@ -5,7 +5,9 @@ import { json, urlencoded } from 'express';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, {
+    rawBody: true,
+  });
 
   // Allow large payloads for codebase analysis reports (~2MB)
   app.use(json({ limit: '2mb' }));

@@ -4,6 +4,7 @@ import {
   Post,
   Param,
   Body,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { LearnService } from './learn.service';
@@ -15,25 +16,27 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 export class LearnController {
   constructor(private learnService: LearnService) {}
 
-  /**
-   * GET /learn/profile -- get learner profile + progress
-   */
+  @Get('categories')
+  getCategories() {
+    return this.learnService.getCategories();
+  }
+
   @Get('profile')
-  getProfile(@CurrentUser('id') userId: string) {
-    return this.learnService.getProgress(userId);
+  getProfile(
+    @CurrentUser('id') userId: string,
+    @Query('category') category?: string,
+  ) {
+    return this.learnService.getProgress(userId, category);
   }
 
-  /**
-   * POST /learn/assess -- start assessment session
-   */
   @Post('assess')
-  startAssessment(@CurrentUser('id') userId: string) {
-    return this.learnService.startAssessment(userId);
+  startAssessment(
+    @CurrentUser('id') userId: string,
+    @Body() body: { category?: string },
+  ) {
+    return this.learnService.startAssessment(userId, body.category);
   }
 
-  /**
-   * POST /learn/assess/complete -- complete assessment, parse and save level
-   */
   @Post('assess/complete')
   completeAssessment(
     @CurrentUser('id') userId: string,
@@ -45,6 +48,7 @@ export class LearnController {
       weaknesses: string[];
       recommendedTopics: string[];
       notes: string;
+      category?: string;
     },
   ) {
     return this.learnService.completeAssessment(userId, body.sessionId, {
@@ -53,37 +57,32 @@ export class LearnController {
       weaknesses: body.weaknesses,
       recommendedTopics: body.recommendedTopics,
       notes: body.notes,
-    });
+    }, body.category);
   }
 
-  /**
-   * GET /learn/topics -- get curriculum with completion status
-   */
   @Get('topics')
-  getTopics(@CurrentUser('id') userId: string) {
-    return this.learnService.getTopics(userId);
+  getTopics(
+    @CurrentUser('id') userId: string,
+    @Query('category') category?: string,
+  ) {
+    return this.learnService.getTopics(userId, category);
   }
 
-  /**
-   * POST /learn/topics/:slug/start -- start a topic session
-   */
   @Post('topics/:slug/start')
   startTopic(
     @CurrentUser('id') userId: string,
     @Param('slug') slug: string,
+    @Body() body: { category?: string },
   ) {
-    return this.learnService.startTopic(userId, slug);
+    return this.learnService.startTopic(userId, slug, body.category);
   }
 
-  /**
-   * POST /learn/topics/:slug/complete -- mark topic done
-   */
   @Post('topics/:slug/complete')
   completeTopic(
     @CurrentUser('id') userId: string,
     @Param('slug') slug: string,
-    @Body() body: { xpEarned?: number },
+    @Body() body: { xpEarned?: number; category?: string },
   ) {
-    return this.learnService.completeTopic(userId, slug, body.xpEarned ?? 75);
+    return this.learnService.completeTopic(userId, slug, body.xpEarned ?? 75, body.category);
   }
 }

@@ -23,8 +23,13 @@ import {
   ArrowLeft,
   Minus,
   Swords,
+  LayoutGrid,
+  Server,
+  Puzzle,
+  Boxes,
+  Blocks,
 } from 'lucide-react';
-import type { LeaderboardEntry, UserRank } from '@/types';
+import type { LeaderboardEntry, UserRank, LearnCategory } from '@/types';
 import { useAuthStore } from '@/store/auth.store';
 
 type SortKey = 'averageScore' | 'bestScore' | 'totalInterviews';
@@ -33,6 +38,16 @@ const sortOptions: { key: SortKey; label: string; icon: React.ReactNode }[] = [
   { key: 'averageScore', label: 'Avg Score', icon: <BarChart3 className="h-3.5 w-3.5" /> },
   { key: 'bestScore', label: 'Best Score', icon: <Star className="h-3.5 w-3.5" /> },
   { key: 'totalInterviews', label: 'Most Interviews', icon: <Target className="h-3.5 w-3.5" /> },
+];
+
+type CategoryFilter = 'ALL' | LearnCategory;
+
+const categoryOptions: { key: CategoryFilter; label: string; icon: React.ReactNode }[] = [
+  { key: 'ALL', label: 'All', icon: <LayoutGrid className="h-3.5 w-3.5" /> },
+  { key: 'SYSTEM_DESIGN', label: 'System Design', icon: <Server className="h-3.5 w-3.5" /> },
+  { key: 'PROBLEM_SOLVING', label: 'Problem Solving', icon: <Puzzle className="h-3.5 w-3.5" /> },
+  { key: 'DATA_STRUCTURES', label: 'Data Structures', icon: <Boxes className="h-3.5 w-3.5" /> },
+  { key: 'DESIGN_PATTERNS', label: 'Design Patterns', icon: <Blocks className="h-3.5 w-3.5" /> },
 ];
 
 function RankBadge({ rank }: { rank: number }) {
@@ -98,12 +113,16 @@ export function LeaderboardPage() {
   const [myRank, setMyRank] = useState<UserRank | null>(null);
   const [loading, setLoading] = useState(true);
   const [sortBy, setSortBy] = useState<SortKey>('averageScore');
+  const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>('ALL');
+
+  const categoryParam = selectedCategory === 'ALL' ? undefined : selectedCategory;
+  const categoryLabel = categoryOptions.find((c) => c.key === selectedCategory)!.label;
 
   useEffect(() => {
     setLoading(true);
     Promise.all([
-      interviewService.getLeaderboard(sortBy),
-      interviewService.getMyRank(),
+      interviewService.getLeaderboard(sortBy, 50, categoryParam),
+      interviewService.getMyRank(categoryParam),
     ])
       .then(([lb, rank]) => {
         setLeaderboard(lb);
@@ -111,7 +130,7 @@ export function LeaderboardPage() {
       })
       .catch(console.error)
       .finally(() => setLoading(false));
-  }, [sortBy]);
+  }, [sortBy, selectedCategory]);
 
   if (loading) {
     return (
@@ -143,7 +162,26 @@ export function LeaderboardPage() {
         </h1>
         <p className="text-muted-foreground mt-1 text-sm sm:text-base">
           Compete with other architects. Complete interviews to climb the ranks.
+          {selectedCategory !== 'ALL' && (
+            <span className="ml-1 font-medium text-foreground">— {categoryLabel}</span>
+          )}
         </p>
+      </div>
+
+      {/* Category Filter */}
+      <div className="flex items-center gap-2 mb-6 overflow-x-auto pb-1 scrollbar-hide">
+        {categoryOptions.map((cat) => (
+          <Button
+            key={cat.key}
+            variant={selectedCategory === cat.key ? 'default' : 'outline'}
+            size="sm"
+            className="gap-1.5 shrink-0"
+            onClick={() => setSelectedCategory(cat.key)}
+          >
+            {cat.icon}
+            {cat.label}
+          </Button>
+        ))}
       </div>
 
       {/* My Rank Card */}
@@ -160,7 +198,7 @@ export function LeaderboardPage() {
               <div>
                 <p className="text-[10px] sm:text-xs text-muted-foreground mb-0.5">Rank</p>
                 <p className="text-lg sm:text-2xl font-bold">
-                  #{myRank.rank}
+                  {myRank.rank != null ? `#${myRank.rank}` : 'N/A'}
                   <span className="text-xs sm:text-sm text-muted-foreground font-normal">
                     /{myRank.totalParticipants}
                   </span>

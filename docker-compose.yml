@@ -29,6 +29,7 @@ services:
       - ./backend/.env
     environment:
       DATABASE_URL: postgresql://architect:architect_secret@postgres:5432/ai_architect?schema=public
+      PRISMA_USE_DB_PUSH: "true"
       JWT_SECRET: ${JWT_SECRET:-change-me-to-a-real-secret-in-production}
       JWT_EXPIRATION: ${JWT_EXPIRATION:-15m}
       JWT_REFRESH_EXPIRATION: ${JWT_REFRESH_EXPIRATION:-7d}

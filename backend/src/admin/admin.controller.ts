@@ -132,6 +132,61 @@ export class AdminController {
     return this.adminService.updateQuestion(id, data);
   }
 
+  // ─── Content: Learn Topics ─────────────────────────────────────────
+
+  @Get('learn-topics')
+  getLearnTopics(
+    @Query('category') category?: string,
+    @Query('level') level?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.adminService.getLearnTopics({
+      category,
+      level,
+      page: page ? +page : undefined,
+      limit: limit ? +limit : undefined,
+    });
+  }
+
+  @Post('learn-topics')
+  createLearnTopic(
+    @Body() data: {
+      slug: string;
+      title: string;
+      description: string;
+      category: string;
+      level: string;
+      order: number;
+      estimatedMinutes: number;
+      learningObjectives: string[];
+    },
+  ) {
+    return this.adminService.createLearnTopic(data);
+  }
+
+  @Patch('learn-topics/:id')
+  updateLearnTopic(
+    @Param('id') id: string,
+    @Body() data: {
+      title?: string;
+      description?: string;
+      category?: string;
+      level?: string;
+      order?: number;
+      estimatedMinutes?: number;
+      learningObjectives?: string[];
+      isActive?: boolean;
+    },
+  ) {
+    return this.adminService.updateLearnTopic(id, data);
+  }
+
+  @Delete('learn-topics/:id')
+  deleteLearnTopic(@Param('id') id: string) {
+    return this.adminService.deleteLearnTopic(id);
+  }
+
   // ─── Content: Gallery ─────────────────────────────────────────────
 
   @Get('gallery')

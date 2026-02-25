@@ -10,6 +10,7 @@
     "db:seed": "prisma db seed",
     "db:migrate:seed": "prisma migrate deploy && prisma db seed",
     "db:studio": "prisma studio",
+    "topics:seed": "ts-node prisma/seed-topics.ts",
     "questions:seed": "ts-node prisma/seed-questions.ts",
     "questions:add": "ts-node prisma/add-question.ts",
     "script:grant-proplus": "ts-node scripts/grant-proplus.ts",
@@ -29,7 +30,6 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.74.0",
-    "@lemonsqueezy/lemonsqueezy.js": "^4.0.0",
     "@nestjs-modules/mailer": "^2.0.2",
     "@nestjs/common": "^11.0.1",
     "@nestjs/config": "^4.0.3",
@@ -49,7 +49,8 @@
     "passport-jwt": "^4.0.1",
     "prisma": "^5.22.0",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.1"
+    "rxjs": "^7.8.1",
+    "stripe": "^20.3.1"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",
@@ -79,7 +80,7 @@
     "typescript-eslint": "^8.20.0"
   },
   "prisma": {
-    "seed": "ts-node prisma/seed.ts"
+    "seed": "ts-node -P tsconfig.seed.json prisma/seed.ts"
   },
   "jest": {
     "moduleFileExtensions": [

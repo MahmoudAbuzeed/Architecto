@@ -13,21 +13,32 @@ import {
   PLANS,
   TOP_UPS,
   getPlanBySlug,
-  getPlanByVariantId,
-  getTopUpByVariantId,
+  getPlanByPriceId,
 } from './plans.config';
-import {
-  lemonSqueezySetup,
-  createCheckout,
-  cancelSubscription as lsCancelSubscription,
-  updateSubscription,
-} from '@lemonsqueezy/lemonsqueezy.js';
-import * as crypto from 'crypto';
+import Stripe from 'stripe';
 import { MailService } from '../mail/mail.service';
+
+function getSubPeriod(stripeSub: Stripe.Subscription): { start: number; end: number } {
+  const item = stripeSub.items?.data?.[0];
+  if (item) {
+    return { start: item.current_period_start, end: item.current_period_end };
+  }
+  return { start: Math.floor(Date.now() / 1000), end: Math.floor(Date.now() / 1000) + 30 * 86400 };
+}
+
+function getInvoiceSubscriptionId(invoice: Stripe.Invoice): string | null {
+  const parent = invoice.parent as any;
+  if (parent?.subscription_details?.subscription) {
+    const sub = parent.subscription_details.subscription;
+    return typeof sub === 'string' ? sub : sub.id;
+  }
+  return null;
+}
 
 @Injectable()
 export class SubscriptionService {
   private readonly logger = new Logger(SubscriptionService.name);
+  private stripe: Stripe;
 
   constructor(
     private prisma: PrismaService,
@@ -35,11 +46,8 @@ export class SubscriptionService {
     private creditsService: CreditsService,
     private mailService: MailService,
   ) {
-    // Initialize Lemon Squeezy SDK
-    const apiKey = this.configService.get<string>('LEMONSQUEEZY_API_KEY');
-    if (apiKey) {
-      lemonSqueezySetup({ apiKey });
-    }
+    const secretKey = this.configService.get<string>('STRIPE_SECRET_KEY');
+    this.stripe = new Stripe(secretKey || '');
   }
 
   getPlans() {
@@ -71,14 +79,12 @@ export class SubscriptionService {
       throw new BadRequestException(`Invalid plan: ${planSlug}`);
     }
 
-    const envKey = billing === 'annual' && plan.annualVariantEnvKey
-      ? plan.annualVariantEnvKey
-      : plan.variantEnvKey;
+    const envKey = billing === 'annual' && plan.stripeAnnualPriceEnvKey
+      ? plan.stripeAnnualPriceEnvKey
+      : plan.stripePriceEnvKey;
 
-    const variantId = this.configService.get<string>(envKey);
-    const storeId = this.configService.get<string>('LEMONSQUEEZY_STORE_ID');
-
-    if (!variantId || !storeId) {
+    const priceId = this.configService.get<string>(envKey);
+    if (!priceId) {
       throw new BadRequestException('Payment configuration is incomplete');
     }
 
@@ -91,27 +97,51 @@ export class SubscriptionService {
       throw new NotFoundException('User not found');
     }
 
-    const { data, error } = await createCheckout(storeId, variantId, {
-      checkoutData: {
+    const existingSub = await this.prisma.subscription.findUnique({
+      where: { userId },
+    });
+
+    let customerId: string | undefined;
+    if (existingSub?.stripeCustomerId && !existingSub.stripeCustomerId.startsWith('admin-') && !existingSub.stripeCustomerId.startsWith('manual-')) {
+      customerId = existingSub.stripeCustomerId;
+    }
+
+    if (!customerId) {
+      const customer = await this.stripe.customers.create({
         email: user.email,
         name: user.name,
-        custom: {
+        metadata: { userId },
+      });
+      customerId = customer.id;
+    }
+
+    const frontendUrl = this.configService.get('FRONTEND_URL', 'http://localhost:5173');
+
+    const session = await this.stripe.checkout.sessions.create({
+      customer: customerId,
+      mode: 'subscription',
+      line_items: [{ price: priceId, quantity: 1 }],
+      success_url: `${frontendUrl}/dashboard?checkout=success`,
+      cancel_url: `${frontendUrl}/pricing`,
+      metadata: {
+        user_id: userId,
+        plan_slug: planSlug,
+        billing,
+      },
+      subscription_data: {
+        metadata: {
           user_id: userId,
           plan_slug: planSlug,
           billing,
         },
       },
-      productOptions: {
-        redirectUrl: `${this.configService.get('FRONTEND_URL', 'http://localhost:5173')}/dashboard?checkout=success`,
-      },
     });
 
-    if (error) {
-      this.logger.error('Failed to create checkout', error);
+    if (!session.url) {
       throw new BadRequestException('Failed to create checkout session');
     }
 
-    return data.data.attributes.url;
+    return session.url;
   }
 
   async createTopUpCheckout(userId: string, topUpSlug: string): Promise<string> {
@@ -120,10 +150,8 @@ export class SubscriptionService {
       throw new BadRequestException(`Invalid top-up: ${topUpSlug}`);
     }
 
-    const variantId = this.configService.get<string>(topUp.variantEnvKey);
-    const storeId = this.configService.get<string>('LEMONSQUEEZY_STORE_ID');
-
-    if (!variantId || !storeId) {
+    const priceId = this.configService.get<string>(topUp.stripePriceEnvKey);
+    if (!priceId) {
       throw new BadRequestException('Payment configuration is incomplete');
     }
 
@@ -136,26 +164,43 @@ export class SubscriptionService {
       throw new NotFoundException('User not found');
     }
 
-    const { data, error } = await createCheckout(storeId, variantId, {
-      checkoutData: {
+    const existingSub = await this.prisma.subscription.findUnique({
+      where: { userId },
+    });
+
+    let customerId: string | undefined;
+    if (existingSub?.stripeCustomerId && !existingSub.stripeCustomerId.startsWith('admin-') && !existingSub.stripeCustomerId.startsWith('manual-')) {
+      customerId = existingSub.stripeCustomerId;
+    }
+
+    if (!customerId) {
+      const customer = await this.stripe.customers.create({
         email: user.email,
         name: user.name,
-        custom: {
-          user_id: userId,
-          topup_slug: topUpSlug,
-        },
-      },
-      productOptions: {
-        redirectUrl: `${this.configService.get('FRONTEND_URL', 'http://localhost:5173')}/dashboard?topup=success`,
+        metadata: { userId },
+      });
+      customerId = customer.id;
+    }
+
+    const frontendUrl = this.configService.get('FRONTEND_URL', 'http://localhost:5173');
+
+    const session = await this.stripe.checkout.sessions.create({
+      customer: customerId,
+      mode: 'payment',
+      line_items: [{ price: priceId, quantity: 1 }],
+      success_url: `${frontendUrl}/dashboard?topup=success`,
+      cancel_url: `${frontendUrl}/pricing`,
+      metadata: {
+        user_id: userId,
+        topup_slug: topUpSlug,
       },
     });
 
-    if (error) {
-      this.logger.error('Failed to create top-up checkout', error);
-      throw new BadRequestException('Failed to create top-up checkout session');
+    if (!session.url) {
+      throw new BadRequestException('Failed to create checkout session');
     }
 
-    return data.data.attributes.url;
+    return session.url;
   }
 
   async upgradeSubscription(userId: string, newPlanSlug: string): Promise<string> {
@@ -177,26 +222,30 @@ export class SubscriptionService {
       throw new BadRequestException('Can only upgrade to a higher plan');
     }
 
-    const newVariantId = this.configService.get<string>(newPlan.variantEnvKey);
-    if (!newVariantId) {
+    if (subscription.stripeSubscriptionId.startsWith('admin-') || subscription.stripeSubscriptionId.startsWith('manual-')) {
+      throw new BadRequestException('Cannot upgrade a manually created subscription via API. Use admin panel or create a new checkout.');
+    }
+
+    const newPriceId = this.configService.get<string>(newPlan.stripePriceEnvKey);
+    if (!newPriceId) {
       throw new BadRequestException('Payment configuration is incomplete');
     }
 
-    // Update via Lemon Squeezy API
-    const { error } = await updateSubscription(
-      subscription.lemonSqueezySubscriptionId,
-      {
-        variantId: parseInt(newVariantId, 10),
-        invoiceImmediately: true,
-      },
-    );
-
-    if (error) {
-      this.logger.error('Failed to upgrade subscription', error);
-      throw new BadRequestException('Failed to upgrade subscription');
+    const stripeSub = await this.stripe.subscriptions.retrieve(subscription.stripeSubscriptionId);
+    const itemId = stripeSub.items.data[0]?.id;
+    if (!itemId) {
+      throw new BadRequestException('Could not find subscription item to upgrade');
     }
 
-    // Credit difference will be applied when the subscription_updated webhook fires
+    await this.stripe.subscriptions.update(subscription.stripeSubscriptionId, {
+      items: [{ id: itemId, price: newPriceId }],
+      proration_behavior: 'always_invoice',
+      metadata: {
+        user_id: userId,
+        plan_slug: newPlanSlug,
+      },
+    });
+
     return 'Subscription upgrade initiated. Credits will be updated shortly.';
   }
 
@@ -237,14 +286,20 @@ export class SubscriptionService {
       throw new ForbiddenException('Subscription is not active');
     }
 
-    const { error } = await lsCancelSubscription(
-      subscription.lemonSqueezySubscriptionId,
-    );
-
-    if (error) {
-      this.logger.error('Failed to cancel subscription', error);
-      throw new BadRequestException('Failed to cancel subscription');
+    if (subscription.stripeSubscriptionId.startsWith('admin-') || subscription.stripeSubscriptionId.startsWith('manual-')) {
+      await this.prisma.subscription.update({
+        where: { id: subscription.id },
+        data: {
+          status: SubscriptionStatus.CANCELLED,
+          cancelledAt: new Date(),
+        },
+      });
+      return { message: 'Subscription cancelled.' };
     }
+
+    await this.stripe.subscriptions.update(subscription.stripeSubscriptionId, {
+      cancel_at_period_end: true,
+    });
 
     await this.prisma.subscription.update({
       where: { id: subscription.id },
@@ -257,66 +312,68 @@ export class SubscriptionService {
     return { message: 'Subscription cancelled. You will retain access until the end of the current billing period.' };
   }
 
-  // ─── Webhook Handling ─────────────────────────────────────────
+  // ─── Stripe Webhook Handling ─────────────────────────────────────
 
-  verifyWebhookSignature(rawBody: string, signature: string): boolean {
-    const secret = this.configService.get<string>('LEMONSQUEEZY_WEBHOOK_SECRET');
-    if (!secret) return false;
-
-    const hmac = crypto.createHmac('sha256', secret);
-    const digest = hmac.update(rawBody).digest('hex');
-    return crypto.timingSafeEqual(
-      Buffer.from(signature),
-      Buffer.from(digest),
-    );
+  constructWebhookEvent(rawBody: Buffer, signature: string): Stripe.Event {
+    const secret = this.configService.get<string>('STRIPE_WEBHOOK_SECRET');
+    if (!secret) {
+      throw new BadRequestException('Webhook secret not configured');
+    }
+    return this.stripe.webhooks.constructEvent(rawBody, signature, secret);
   }
 
-  async handleWebhook(eventName: string, payload: any) {
-    this.logger.log(`Processing webhook event: ${eventName}`);
+  async handleWebhook(event: Stripe.Event) {
+    this.logger.log(`Processing Stripe webhook: ${event.type}`);
 
-    switch (eventName) {
-      case 'subscription_created':
-        await this.handleSubscriptionCreated(payload);
+    switch (event.type) {
+      case 'checkout.session.completed':
+        await this.handleCheckoutCompleted(event.data.object as Stripe.Checkout.Session);
         break;
-      case 'subscription_updated':
-        await this.handleSubscriptionUpdated(payload);
+      case 'customer.subscription.updated':
+        await this.handleSubscriptionUpdated(event.data.object as Stripe.Subscription);
         break;
-      case 'subscription_payment_success':
-        await this.handleSubscriptionPaymentSuccess(payload);
+      case 'customer.subscription.deleted':
+        await this.handleSubscriptionDeleted(event.data.object as Stripe.Subscription);
         break;
-      case 'subscription_cancelled':
-      case 'subscription_expired':
-        await this.handleSubscriptionEnded(payload, eventName);
+      case 'invoice.paid':
+        await this.handleInvoicePaid(event.data.object as Stripe.Invoice);
         break;
-      case 'order_created':
-        await this.handleOrderCreated(payload);
+      case 'invoice.payment_failed':
+        await this.handlePaymentFailed(event.data.object as Stripe.Invoice);
         break;
       default:
-        this.logger.warn(`Unhandled webhook event: ${eventName}`);
+        this.logger.log(`Unhandled Stripe event: ${event.type}`);
     }
   }
 
-  private async handleSubscriptionCreated(payload: any) {
-    const attrs = payload.data.attributes;
-    const customData = attrs.first_subscription_item?.custom_data ?? payload.meta?.custom_data ?? {};
-    const userId = customData.user_id;
-    const planSlug = customData.plan_slug;
+  private async handleCheckoutCompleted(session: Stripe.Checkout.Session) {
+    const userId = session.metadata?.user_id;
+    const topUpSlug = session.metadata?.topup_slug;
 
-    if (!userId || !planSlug) {
-      this.logger.error('Missing user_id or plan_slug in subscription_created webhook');
+    if (topUpSlug && userId) {
+      await this.handleTopUpPayment(userId, topUpSlug);
+      return;
+    }
+
+    if (session.mode !== 'subscription' || !userId) return;
+
+    const planSlug = session.metadata?.plan_slug;
+    const stripeSubscriptionId = session.subscription as string;
+    const stripeCustomerId = session.customer as string;
+
+    if (!planSlug || !stripeSubscriptionId) {
+      this.logger.error('Missing plan_slug or subscription ID in checkout.session.completed');
       return;
     }
 
     const plan = getPlanBySlug(planSlug);
     if (!plan) {
-      this.logger.error(`Unknown plan slug in webhook: ${planSlug}`);
+      this.logger.error(`Unknown plan slug: ${planSlug}`);
       return;
     }
 
-    const lsSubscriptionId = String(payload.data.id);
-    const lsCustomerId = String(attrs.customer_id);
-
-    // Team plan: each user gets per-seat credits, not the full pool
+    const stripeSub = await this.stripe.subscriptions.retrieve(stripeSubscriptionId);
+    const period = getSubPeriod(stripeSub);
     const userCredits = plan.creditsPerSeat ?? plan.credits;
 
     await this.prisma.subscription.upsert({
@@ -325,20 +382,20 @@ export class SubscriptionService {
         userId,
         planSlug,
         status: SubscriptionStatus.ACTIVE,
-        lemonSqueezySubscriptionId: lsSubscriptionId,
-        lemonSqueezyCustomerId: lsCustomerId,
+        stripeSubscriptionId,
+        stripeCustomerId,
         creditsPerPeriod: userCredits,
-        currentPeriodStart: new Date(attrs.created_at),
-        currentPeriodEnd: new Date(attrs.renews_at),
+        currentPeriodStart: new Date(period.start * 1000),
+        currentPeriodEnd: new Date(period.end * 1000),
       },
       update: {
         planSlug,
         status: SubscriptionStatus.ACTIVE,
-        lemonSqueezySubscriptionId: lsSubscriptionId,
-        lemonSqueezyCustomerId: lsCustomerId,
+        stripeSubscriptionId,
+        stripeCustomerId,
         creditsPerPeriod: userCredits,
-        currentPeriodStart: new Date(attrs.created_at),
-        currentPeriodEnd: new Date(attrs.renews_at),
+        currentPeriodStart: new Date(period.start * 1000),
+        currentPeriodEnd: new Date(period.end * 1000),
         cancelledAt: null,
       },
     });
@@ -357,7 +414,6 @@ export class SubscriptionService {
 
     this.logger.log(`Subscription created for user ${userId}: ${plan.name} (${userCredits} credits)`);
 
-    // Send subscription activated email
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { email: true, name: true },
@@ -367,26 +423,26 @@ export class SubscriptionService {
     }
   }
 
-  private async handleSubscriptionUpdated(payload: any) {
-    const lsSubscriptionId = String(payload.data.id);
-    const attrs = payload.data.attributes;
+  private async handleSubscriptionUpdated(stripeSub: Stripe.Subscription) {
+    const stripeSubId = stripeSub.id;
 
     const subscription = await this.prisma.subscription.findUnique({
-      where: { lemonSqueezySubscriptionId: lsSubscriptionId },
+      where: { stripeSubscriptionId: stripeSubId },
     });
 
     if (!subscription) {
-      this.logger.warn(`Subscription not found for LS ID: ${lsSubscriptionId}`);
+      this.logger.warn(`Subscription not found for Stripe ID: ${stripeSubId}`);
       return;
     }
 
-    // Determine new plan from variant ID
-    const variantId = String(attrs.variant_id);
+    const priceId = stripeSub.items.data[0]?.price?.id;
+    if (!priceId) return;
+
     const getEnv = (key: string) => this.configService.get<string>(key);
-    const newPlan = getPlanByVariantId(variantId, getEnv);
+    const newPlan = getPlanByPriceId(priceId, getEnv);
+    const period = getSubPeriod(stripeSub);
 
     if (newPlan && newPlan.slug !== subscription.planSlug) {
-      // Plan upgrade: add the credit difference
       const oldPlan = getPlanBySlug(subscription.planSlug);
       const creditDifference = newPlan.credits - (oldPlan?.credits ?? 0);
 
@@ -395,7 +451,7 @@ export class SubscriptionService {
         data: {
           planSlug: newPlan.slug,
           creditsPerPeriod: newPlan.credits,
-          currentPeriodEnd: new Date(attrs.renews_at),
+          currentPeriodEnd: new Date(period.end * 1000),
         },
       });
 
@@ -408,90 +464,37 @@ export class SubscriptionService {
         );
       }
 
-      this.logger.log(
-        `Subscription upgraded for user ${subscription.userId}: ${oldPlan?.name} → ${newPlan.name}`,
-      );
+      this.logger.log(`Subscription upgraded for user ${subscription.userId}: ${oldPlan?.name} → ${newPlan.name}`);
     } else {
-      // General update (e.g., payment info change)
       await this.prisma.subscription.update({
         where: { id: subscription.id },
         data: {
-          currentPeriodEnd: new Date(attrs.renews_at),
+          currentPeriodEnd: new Date(period.end * 1000),
         },
       });
     }
   }
 
-  private async handleSubscriptionPaymentSuccess(payload: any) {
-    const lsSubscriptionId = String(payload.data.attributes.subscription_id);
-
-    const subscription = await this.prisma.subscription.findFirst({
-      where: { lemonSqueezySubscriptionId: lsSubscriptionId },
-    });
-
-    if (!subscription) {
-      this.logger.warn(`Subscription not found for payment: ${lsSubscriptionId}`);
-      return;
-    }
-
-    // Monthly reset: SET credits to plan amount (not additive)
-    await this.creditsService.resetCredits(
-      subscription.userId,
-      subscription.creditsPerPeriod,
-    );
-
-    // Update period dates
-    const attrs = payload.data.attributes;
-    await this.prisma.subscription.update({
-      where: { id: subscription.id },
-      data: {
-        status: SubscriptionStatus.ACTIVE,
-        currentPeriodStart: new Date(attrs.created_at),
-        currentPeriodEnd: new Date(attrs.renews_at ?? attrs.created_at),
-      },
-    });
-
-    this.logger.log(`Monthly credit reset for user ${subscription.userId}: ${subscription.creditsPerPeriod} credits`);
-
-    // Send renewal email
-    const user = await this.prisma.user.findUnique({
-      where: { id: subscription.userId },
-      select: { email: true, name: true },
-    });
-    const plan = getPlanBySlug(subscription.planSlug);
-    if (user && plan) {
-      this.mailService.sendSubscriptionRenewedEmail(user.email, user.name, plan.name, subscription.creditsPerPeriod).catch(() => {});
-    }
-  }
-
-  private async handleSubscriptionEnded(payload: any, eventName: string) {
-    const lsSubscriptionId = String(payload.data.id);
-
+  private async handleSubscriptionDeleted(stripeSub: Stripe.Subscription) {
     const subscription = await this.prisma.subscription.findUnique({
-      where: { lemonSqueezySubscriptionId: lsSubscriptionId },
+      where: { stripeSubscriptionId: stripeSub.id },
     });
 
     if (!subscription) {
-      this.logger.warn(`Subscription not found: ${lsSubscriptionId}`);
+      this.logger.warn(`Subscription not found for deletion: ${stripeSub.id}`);
       return;
     }
-
-    const newStatus =
-      eventName === 'subscription_cancelled'
-        ? SubscriptionStatus.CANCELLED
-        : SubscriptionStatus.EXPIRED;
 
     await this.prisma.subscription.update({
       where: { id: subscription.id },
       data: {
-        status: newStatus,
-        cancelledAt: newStatus === SubscriptionStatus.CANCELLED ? new Date() : undefined,
+        status: SubscriptionStatus.EXPIRED,
+        cancelledAt: new Date(),
       },
     });
 
-    this.logger.log(`Subscription ${eventName} for user ${subscription.userId}`);
+    this.logger.log(`Subscription deleted for user ${subscription.userId}`);
 
-    // Send cancellation email
     const user = await this.prisma.user.findUnique({
       where: { id: subscription.userId },
       select: { email: true, name: true },
@@ -502,16 +505,70 @@ export class SubscriptionService {
     }
   }
 
-  private async handleOrderCreated(payload: any) {
-    const customData = payload.meta?.custom_data ?? {};
-    const userId = customData.user_id;
-    const topUpSlug = customData.topup_slug;
+  private async handleInvoicePaid(invoice: Stripe.Invoice) {
+    const stripeSubId = getInvoiceSubscriptionId(invoice);
+    if (!stripeSubId) return;
 
-    if (!userId || !topUpSlug) {
-      // Not a top-up order, might be a subscription initial order
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { stripeSubscriptionId: stripeSubId },
+    });
+
+    if (!subscription) {
+      this.logger.warn(`Subscription not found for invoice: ${stripeSubId}`);
       return;
     }
 
+    if (invoice.billing_reason === 'subscription_create') {
+      return;
+    }
+
+    await this.creditsService.resetCredits(
+      subscription.userId,
+      subscription.creditsPerPeriod,
+    );
+
+    const stripeSub = await this.stripe.subscriptions.retrieve(stripeSubId);
+    const period = getSubPeriod(stripeSub);
+    await this.prisma.subscription.update({
+      where: { id: subscription.id },
+      data: {
+        status: SubscriptionStatus.ACTIVE,
+        currentPeriodStart: new Date(period.start * 1000),
+        currentPeriodEnd: new Date(period.end * 1000),
+      },
+    });
+
+    this.logger.log(`Monthly credit reset for user ${subscription.userId}: ${subscription.creditsPerPeriod} credits`);
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: subscription.userId },
+      select: { email: true, name: true },
+    });
+    const plan = getPlanBySlug(subscription.planSlug);
+    if (user && plan) {
+      this.mailService.sendSubscriptionRenewedEmail(user.email, user.name, plan.name, subscription.creditsPerPeriod).catch(() => {});
+    }
+  }
+
+  private async handlePaymentFailed(invoice: Stripe.Invoice) {
+    const stripeSubId = getInvoiceSubscriptionId(invoice);
+    if (!stripeSubId) return;
+
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { stripeSubscriptionId: stripeSubId },
+    });
+
+    if (!subscription) return;
+
+    await this.prisma.subscription.update({
+      where: { id: subscription.id },
+      data: { status: SubscriptionStatus.PAST_DUE },
+    });
+
+    this.logger.warn(`Payment failed for user ${subscription.userId}, subscription marked PAST_DUE`);
+  }
+
+  private async handleTopUpPayment(userId: string, topUpSlug: string) {
     const topUp = TOP_UPS.find((t) => t.slug === topUpSlug);
     if (!topUp) {
       this.logger.error(`Unknown top-up slug: ${topUpSlug}`);

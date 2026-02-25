@@ -4,14 +4,51 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { adminService } from '@/services/admin.service';
-import { Loader2, Star, Eye, EyeOff, Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Loader2, Star, Eye, EyeOff, Trash2, ChevronLeft, ChevronRight, Plus, Pencil, BookOpen } from 'lucide-react';
+
+const CATEGORY_LABELS: Record<string, string> = {
+  SYSTEM_DESIGN: 'System Design',
+  PROBLEM_SOLVING: 'Problem Solving',
+  DATA_STRUCTURES: 'Data Structures',
+  DESIGN_PATTERNS: 'Design Patterns',
+};
+
+const LEVEL_COLORS: Record<string, string> = {
+  BEGINNER: 'bg-green-100 text-green-800',
+  INTERMEDIATE: 'bg-amber-100 text-amber-800',
+  ADVANCED: 'bg-red-100 text-red-800',
+};
 
 export function AdminContentPage() {
   const [templates, setTemplates] = useState<any[]>([]);
   const [questions, setQuestions] = useState<any[]>([]);
   const [gallery, setGallery] = useState<any>(null);
   const [galleryPage, setGalleryPage] = useState(1);
-  const [loading, setLoading] = useState({ templates: true, questions: true, gallery: true });
+  const [loading, setLoading] = useState({ templates: true, questions: true, gallery: true, topics: true });
+
+  const [topicsData, setTopicsData] = useState<any>(null);
+  const [topicCategory, setTopicCategory] = useState<string>('');
+  const [topicLevel, setTopicLevel] = useState<string>('');
+  const [topicsPage, setTopicsPage] = useState(1);
+  const [editingTopic, setEditingTopic] = useState<any>(null);
+  const [showTopicForm, setShowTopicForm] = useState(false);
+  const [topicForm, setTopicForm] = useState({
+    slug: '', title: '', description: '', category: 'SYSTEM_DESIGN',
+    level: 'BEGINNER', order: 1, estimatedMinutes: 25, learningObjectives: '',
+  });
+
+  const loadTopics = () => {
+    setLoading((l) => ({ ...l, topics: true }));
+    adminService
+      .getLearnTopics({
+        category: topicCategory || undefined,
+        level: topicLevel || undefined,
+        page: topicsPage,
+        limit: 50,
+      })
+      .then(setTopicsData)
+      .finally(() => setLoading((l) => ({ ...l, topics: false })));
+  };
 
   useEffect(() => {
     adminService.getTemplates().then(setTemplates).finally(() =>
@@ -20,7 +57,12 @@ export function AdminContentPage() {
     adminService.getQuestions().then(setQuestions).finally(() =>
       setLoading((l) => ({ ...l, questions: false })),
     );
+    loadTopics();
   }, []);
+
+  useEffect(() => {
+    loadTopics();
+  }, [topicCategory, topicLevel, topicsPage]);
 
   useEffect(() => {
     setLoading((l) => ({ ...l, gallery: true }));
@@ -60,6 +102,55 @@ export function AdminContentPage() {
     }));
   };
 
+  const toggleTopicActive = async (id: string, current: boolean) => {
+    await adminService.updateLearnTopic(id, { isActive: !current });
+    loadTopics();
+  };
+
+  const deleteTopic = async (id: string) => {
+    if (!confirm('Delete this learning topic?')) return;
+    await adminService.deleteLearnTopic(id);
+    loadTopics();
+  };
+
+  const openEditTopic = (topic: any) => {
+    setEditingTopic(topic);
+    setTopicForm({
+      slug: topic.slug,
+      title: topic.title,
+      description: topic.description,
+      category: topic.category,
+      level: topic.level,
+      order: topic.order,
+      estimatedMinutes: topic.estimatedMinutes,
+      learningObjectives: topic.learningObjectives.join('\n'),
+    });
+    setShowTopicForm(true);
+  };
+
+  const openNewTopic = () => {
+    setEditingTopic(null);
+    setTopicForm({
+      slug: '', title: '', description: '', category: 'SYSTEM_DESIGN',
+      level: 'BEGINNER', order: 1, estimatedMinutes: 25, learningObjectives: '',
+    });
+    setShowTopicForm(true);
+  };
+
+  const saveTopic = async () => {
+    const data = {
+      ...topicForm,
+      learningObjectives: topicForm.learningObjectives.split('\n').map((s) => s.trim()).filter(Boolean),
+    };
+    if (editingTopic) {
+      await adminService.updateLearnTopic(editingTopic.id, data);
+    } else {
+      await adminService.createLearnTopic(data as any);
+    }
+    setShowTopicForm(false);
+    loadTopics();
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -71,6 +162,10 @@ export function AdminContentPage() {
         <TabsList>
           <TabsTrigger value="templates">Templates ({templates.length})</TabsTrigger>
           <TabsTrigger value="questions">Questions ({questions.length})</TabsTrigger>
+          <TabsTrigger value="topics">
+            <BookOpen className="h-4 w-4 mr-1" />
+            Learn Topics ({topicsData?.total || 0})
+          </TabsTrigger>
           <TabsTrigger value="gallery">Gallery ({gallery?.total || 0})</TabsTrigger>
         </TabsList>
 
@@ -199,6 +294,206 @@ export function AdminContentPage() {
                 </div>
               </CardContent>
             </Card>
+          )}
+        </TabsContent>
+
+        <TabsContent value="topics" className="mt-4">
+          {showTopicForm && (
+            <Card className="mb-4">
+              <CardContent className="p-4 space-y-3">
+                <h3 className="font-semibold">{editingTopic ? 'Edit Topic' : 'New Topic'}</h3>
+                <div className="grid grid-cols-2 gap-3">
+                  <input
+                    className="border rounded px-3 py-2 text-sm bg-background"
+                    placeholder="slug (e.g. my-topic)"
+                    value={topicForm.slug}
+                    disabled={!!editingTopic}
+                    onChange={(e) => setTopicForm({ ...topicForm, slug: e.target.value })}
+                  />
+                  <input
+                    className="border rounded px-3 py-2 text-sm bg-background"
+                    placeholder="Title"
+                    value={topicForm.title}
+                    onChange={(e) => setTopicForm({ ...topicForm, title: e.target.value })}
+                  />
+                  <select
+                    className="border rounded px-3 py-2 text-sm bg-background"
+                    value={topicForm.category}
+                    onChange={(e) => setTopicForm({ ...topicForm, category: e.target.value })}
+                  >
+                    {Object.entries(CATEGORY_LABELS).map(([k, v]) => (
+                      <option key={k} value={k}>{v}</option>
+                    ))}
+                  </select>
+                  <select
+                    className="border rounded px-3 py-2 text-sm bg-background"
+                    value={topicForm.level}
+                    onChange={(e) => setTopicForm({ ...topicForm, level: e.target.value })}
+                  >
+                    <option value="BEGINNER">Beginner</option>
+                    <option value="INTERMEDIATE">Intermediate</option>
+                    <option value="ADVANCED">Advanced</option>
+                  </select>
+                  <input
+                    className="border rounded px-3 py-2 text-sm bg-background"
+                    type="number"
+                    placeholder="Order"
+                    value={topicForm.order}
+                    onChange={(e) => setTopicForm({ ...topicForm, order: +e.target.value })}
+                  />
+                  <input
+                    className="border rounded px-3 py-2 text-sm bg-background"
+                    type="number"
+                    placeholder="Est. Minutes"
+                    value={topicForm.estimatedMinutes}
+                    onChange={(e) => setTopicForm({ ...topicForm, estimatedMinutes: +e.target.value })}
+                  />
+                </div>
+                <textarea
+                  className="border rounded px-3 py-2 text-sm w-full bg-background"
+                  rows={2}
+                  placeholder="Description"
+                  value={topicForm.description}
+                  onChange={(e) => setTopicForm({ ...topicForm, description: e.target.value })}
+                />
+                <textarea
+                  className="border rounded px-3 py-2 text-sm w-full bg-background"
+                  rows={4}
+                  placeholder="Learning objectives (one per line)"
+                  value={topicForm.learningObjectives}
+                  onChange={(e) => setTopicForm({ ...topicForm, learningObjectives: e.target.value })}
+                />
+                <div className="flex gap-2">
+                  <Button size="sm" onClick={saveTopic}>
+                    {editingTopic ? 'Update' : 'Create'}
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => setShowTopicForm(false)}>
+                    Cancel
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          <div className="flex items-center gap-3 mb-4">
+            <select
+              className="border rounded px-3 py-2 text-sm bg-background"
+              value={topicCategory}
+              onChange={(e) => { setTopicCategory(e.target.value); setTopicsPage(1); }}
+            >
+              <option value="">All Categories</option>
+              {Object.entries(CATEGORY_LABELS).map(([k, v]) => (
+                <option key={k} value={k}>{v}</option>
+              ))}
+            </select>
+            <select
+              className="border rounded px-3 py-2 text-sm bg-background"
+              value={topicLevel}
+              onChange={(e) => { setTopicLevel(e.target.value); setTopicsPage(1); }}
+            >
+              <option value="">All Levels</option>
+              <option value="BEGINNER">Beginner</option>
+              <option value="INTERMEDIATE">Intermediate</option>
+              <option value="ADVANCED">Advanced</option>
+            </select>
+            <div className="flex-1" />
+            <Button size="sm" onClick={openNewTopic}>
+              <Plus className="h-4 w-4 mr-1" /> Add Topic
+            </Button>
+          </div>
+
+          {loading.topics ? (
+            <div className="flex justify-center p-8">
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : (
+            <>
+              <Card>
+                <CardContent className="p-0">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="border-b bg-muted/50">
+                          <th className="text-left p-3 font-medium">Order</th>
+                          <th className="text-left p-3 font-medium">Title</th>
+                          <th className="text-left p-3 font-medium">Category</th>
+                          <th className="text-left p-3 font-medium">Level</th>
+                          <th className="text-right p-3 font-medium">Minutes</th>
+                          <th className="text-center p-3 font-medium">Active</th>
+                          <th className="text-center p-3 font-medium">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {topicsData?.topics?.map((t: any) => (
+                          <tr key={t.id} className="border-b hover:bg-muted/30">
+                            <td className="p-3 text-muted-foreground">{t.order}</td>
+                            <td className="p-3">
+                              <div className="font-medium">{t.title}</div>
+                              <div className="text-xs text-muted-foreground truncate max-w-xs">{t.slug}</div>
+                            </td>
+                            <td className="p-3">
+                              <Badge variant="outline">{CATEGORY_LABELS[t.category] || t.category}</Badge>
+                            </td>
+                            <td className="p-3">
+                              <span className={`text-xs font-medium px-2 py-0.5 rounded ${LEVEL_COLORS[t.level] || ''}`}>
+                                {t.level}
+                              </span>
+                            </td>
+                            <td className="p-3 text-right">{t.estimatedMinutes}m</td>
+                            <td className="p-3 text-center">
+                              <Button variant="ghost" size="sm" onClick={() => toggleTopicActive(t.id, t.isActive)}>
+                                {t.isActive ? (
+                                  <Eye className="h-4 w-4 text-green-600" />
+                                ) : (
+                                  <EyeOff className="h-4 w-4 text-muted-foreground" />
+                                )}
+                              </Button>
+                            </td>
+                            <td className="p-3 text-center">
+                              <div className="flex justify-center gap-1">
+                                <Button variant="ghost" size="sm" onClick={() => openEditTopic(t)}>
+                                  <Pencil className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="text-destructive hover:text-destructive"
+                                  onClick={() => deleteTopic(t.id)}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                        {topicsData?.topics?.length === 0 && (
+                          <tr>
+                            <td colSpan={7} className="p-8 text-center text-muted-foreground">
+                              No topics found
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </CardContent>
+              </Card>
+              {(topicsData?.totalPages || 1) > 1 && (
+                <div className="flex items-center justify-between mt-4">
+                  <p className="text-sm text-muted-foreground">
+                    Page {topicsPage} of {topicsData?.totalPages || 1} ({topicsData?.total} topics)
+                  </p>
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" disabled={topicsPage <= 1} onClick={() => setTopicsPage(topicsPage - 1)}>
+                      <ChevronLeft className="h-4 w-4" />
+                    </Button>
+                    <Button variant="outline" size="sm" disabled={topicsPage >= (topicsData?.totalPages || 1)} onClick={() => setTopicsPage(topicsPage + 1)}>
+                      <ChevronRight className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </TabsContent>
 

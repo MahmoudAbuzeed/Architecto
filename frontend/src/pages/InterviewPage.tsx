@@ -27,8 +27,21 @@ import {
   History,
   ExternalLink,
   MessageSquare,
+  LayoutGrid,
+  Server,
+  Puzzle,
+  Boxes,
+  Blocks,
 } from 'lucide-react';
-import type { InterviewQuestion, InterviewStats, InterviewResult } from '@/types';
+import type { InterviewQuestion, InterviewStats, InterviewResult, LearnCategory } from '@/types';
+
+const categoryOptions: { value: 'ALL' | LearnCategory; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { value: 'ALL', label: 'All', icon: LayoutGrid },
+  { value: 'SYSTEM_DESIGN', label: 'System Design', icon: Server },
+  { value: 'PROBLEM_SOLVING', label: 'Problem Solving', icon: Puzzle },
+  { value: 'DATA_STRUCTURES', label: 'Data Structures', icon: Boxes },
+  { value: 'DESIGN_PATTERNS', label: 'Design Patterns', icon: Blocks },
+];
 
 const difficultyColors: Record<string, string> = {
   easy: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20',
@@ -55,22 +68,42 @@ export function InterviewPage() {
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'easy' | 'medium' | 'hard'>('all');
+  const [selectedCategory, setSelectedCategory] = useState<'ALL' | LearnCategory>('ALL');
   const [showHistory, setShowHistory] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const categoryParam = selectedCategory === 'ALL' ? undefined : selectedCategory;
+
+  const loadData = () => {
+    setLoading(true);
+    setLoadError(null);
     Promise.all([
-      interviewService.getQuestions(),
-      interviewService.getStats(),
-      interviewService.getResults(),
+      interviewService.getQuestions(categoryParam),
+      interviewService.getStats(categoryParam),
+      interviewService.getResults(categoryParam),
     ])
       .then(([q, s, r]) => {
-        setQuestions(q);
-        setStats(s);
-        setResults(r);
+        setQuestions(Array.isArray(q) ? q : []);
+        setStats(s ?? null);
+        setResults(Array.isArray(r) ? r : []);
+      })
+      .catch((err) => {
+        const msg =
+          err?.response?.data?.message ||
+          err?.message ||
+          'Could not load interview data. Sign in and try again.';
+        setLoadError(msg);
+        setQuestions([]);
+        setStats(null);
+        setResults([]);
       })
       .finally(() => setLoading(false));
-  }, []);
+  };
+
+  useEffect(() => {
+    loadData();
+  }, [selectedCategory]);
 
   const handleStart = async (slug: string) => {
     setStartError(null);
@@ -148,6 +181,22 @@ export function InterviewPage() {
           <Swords className="h-4 w-4" />
           <span className="hidden sm:inline">Interview</span>
         </Button>
+      </div>
+
+      {/* Category Pills */}
+      <div className="flex items-center gap-2 mb-6 overflow-x-auto pb-1 scrollbar-hide">
+        {categoryOptions.map(({ value, label, icon: Icon }) => (
+          <Button
+            key={value}
+            variant={selectedCategory === value ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setSelectedCategory(value)}
+            className="gap-1.5 shrink-0"
+          >
+            <Icon className="h-3.5 w-3.5" />
+            {label}
+          </Button>
+        ))}
       </div>
 
       {/* Header */}
@@ -234,6 +283,21 @@ export function InterviewPage() {
         </div>
       )}
 
+      {/* Load error (e.g. API down or not signed in) */}
+      {loadError && (
+        <div className="mb-4 rounded-lg border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive flex flex-wrap items-center justify-between gap-2">
+          <span>{loadError}</span>
+          <div className="flex gap-2 shrink-0">
+            <Button variant="outline" size="sm" className="h-7" onClick={() => loadData()}>
+              Retry
+            </Button>
+            <Button variant="ghost" size="sm" className="h-7" onClick={() => setLoadError(null)}>
+              Dismiss
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* Start interview error (e.g. plan limit or API returned HTML) */}
       {startError && (
         <div className="mb-4 rounded-lg border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive flex items-center justify-between gap-2">
@@ -268,6 +332,22 @@ export function InterviewPage() {
       </div>
 
       {/* Question Cards */}
+      {filtered.length === 0 && !loadError ? (
+        <Card className="p-8 sm:p-12 text-center">
+          <CardContent className="pt-0">
+            <Swords className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+            <h3 className="text-lg font-semibold mb-2">No questions available</h3>
+            <p className="text-muted-foreground text-sm max-w-md mx-auto mb-4">
+              {selectedCategory === 'ALL'
+                ? 'Interview questions are not loaded yet. Try another category or refresh the page.'
+                : `No questions in this category yet. Try "All" or another category.`}
+            </p>
+            <Button variant="outline" size="sm" onClick={() => loadData()}>
+              Refresh
+            </Button>
+          </CardContent>
+        </Card>
+      ) : (
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
         {filtered.map((q) => (
           <Card
@@ -349,6 +429,7 @@ export function InterviewPage() {
           </Card>
         ))}
       </div>
+      )}
 
       {/* Past Results History */}
       {results.length > 0 && (

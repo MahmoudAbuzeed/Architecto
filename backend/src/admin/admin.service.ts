@@ -154,7 +154,7 @@ export class AdminService {
         createdAt: true,
         updatedAt: true,
         subscription: true,
-        learnerProfile: true,
+        learnerProfiles: true,
         _count: {
           select: {
             sessions: true,
@@ -237,8 +237,8 @@ export class AdminService {
         userId,
         planSlug,
         status: 'ACTIVE',
-        lemonSqueezySubscriptionId: `admin-${Date.now()}`,
-        lemonSqueezyCustomerId: `admin-${userId}`,
+        stripeSubscriptionId: `admin-${Date.now()}`,
+        stripeCustomerId: `admin-${userId}`,
         creditsPerPeriod: credits,
         currentPeriodStart: now,
         currentPeriodEnd: periodEnd,
@@ -493,6 +493,80 @@ export class AdminService {
 
   async deleteGalleryDesign(id: string) {
     return this.prisma.publishedDesign.delete({ where: { id } });
+  }
+
+  // ─── Content: Learn Topics ───────────────────────────────────────
+
+  async getLearnTopics(params: { category?: string; level?: string; page?: number; limit?: number }) {
+    const { category, level, page = 1, limit = 50 } = params;
+    const skip = (page - 1) * limit;
+
+    const where: any = {};
+    if (category) where.category = category;
+    if (level) where.level = level;
+
+    const [topics, total] = await Promise.all([
+      this.prisma.learnTopic.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: [{ category: 'asc' }, { level: 'asc' }, { order: 'asc' }],
+      }),
+      this.prisma.learnTopic.count({ where }),
+    ]);
+
+    return { topics, total, page, totalPages: Math.ceil(total / limit) };
+  }
+
+  async createLearnTopic(data: {
+    slug: string;
+    title: string;
+    description: string;
+    category: string;
+    level: string;
+    order: number;
+    estimatedMinutes: number;
+    learningObjectives: string[];
+  }) {
+    return this.prisma.learnTopic.create({
+      data: {
+        slug: data.slug,
+        title: data.title,
+        description: data.description,
+        category: data.category as any,
+        level: data.level as any,
+        order: data.order,
+        estimatedMinutes: data.estimatedMinutes,
+        learningObjectives: data.learningObjectives,
+      },
+    });
+  }
+
+  async updateLearnTopic(id: string, data: {
+    title?: string;
+    description?: string;
+    category?: string;
+    level?: string;
+    order?: number;
+    estimatedMinutes?: number;
+    learningObjectives?: string[];
+    isActive?: boolean;
+  }) {
+    const update: any = {};
+    if (data.title !== undefined) update.title = data.title;
+    if (data.description !== undefined) update.description = data.description;
+    if (data.category !== undefined) update.category = data.category;
+    if (data.level !== undefined) update.level = data.level;
+    if (data.order !== undefined) update.order = data.order;
+    if (data.estimatedMinutes !== undefined) update.estimatedMinutes = data.estimatedMinutes;
+    if (data.learningObjectives !== undefined) update.learningObjectives = data.learningObjectives;
+    if (data.isActive !== undefined) update.isActive = data.isActive;
+
+    return this.prisma.learnTopic.update({ where: { id }, data: update });
+  }
+
+  async deleteLearnTopic(id: string) {
+    return this.prisma.learnTopic.delete({ where: { id } });
   }
 
   // ─── Activity ─────────────────────────────────────────────────────

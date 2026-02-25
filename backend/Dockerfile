@@ -29,5 +29,9 @@ RUN npx prisma generate
 # Nest build outputs to dist/src/ when rootDir is inferred in Docker
 RUN test -f ./dist/src/main.js || test -f ./dist/main.js || (echo "Missing main.js - dist contents:" && ls -laR ./dist 2>/dev/null || true && exit 1)
 
+COPY docker-entrypoint.sh ./
+RUN chmod +x docker-entrypoint.sh
+
 EXPOSE 3000
-CMD ["sh", "-c", "npx prisma db push --skip-generate && node dist/src/main.js"]
+# Entrypoint: migrate deploy in prod, db push when PRISMA_USE_DB_PUSH=true (local Docker)
+CMD ["./docker-entrypoint.sh"]

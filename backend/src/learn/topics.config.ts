@@ -576,11 +576,35 @@ const ADVANCED_TOPICS: TopicConfig[] = [
 
 // ─── Exports ────────────────────────────────────────────────────────
 
-export const ALL_TOPICS: TopicConfig[] = [
+import { PROBLEM_SOLVING_TOPICS } from './topics-problem-solving.config';
+import { DATA_STRUCTURES_TOPICS } from './topics-data-structures.config';
+import { DESIGN_PATTERNS_TOPICS } from './topics-design-patterns.config';
+
+export const SYSTEM_DESIGN_TOPICS: TopicConfig[] = [
   ...BEGINNER_TOPICS,
   ...INTERMEDIATE_TOPICS,
   ...ADVANCED_TOPICS,
 ];
+
+export const ALL_TOPICS: TopicConfig[] = [
+  ...SYSTEM_DESIGN_TOPICS,
+  ...PROBLEM_SOLVING_TOPICS,
+  ...DATA_STRUCTURES_TOPICS,
+  ...DESIGN_PATTERNS_TOPICS,
+];
+
+export type LearnCategorySlug = 'SYSTEM_DESIGN' | 'PROBLEM_SOLVING' | 'DATA_STRUCTURES' | 'DESIGN_PATTERNS';
+
+const CATEGORY_TOPICS: Record<LearnCategorySlug, TopicConfig[]> = {
+  SYSTEM_DESIGN: SYSTEM_DESIGN_TOPICS,
+  PROBLEM_SOLVING: PROBLEM_SOLVING_TOPICS,
+  DATA_STRUCTURES: DATA_STRUCTURES_TOPICS,
+  DESIGN_PATTERNS: DESIGN_PATTERNS_TOPICS,
+};
+
+export function getTopicsByCategory(category: LearnCategorySlug): TopicConfig[] {
+  return CATEGORY_TOPICS[category] ?? SYSTEM_DESIGN_TOPICS;
+}
 
 export function getTopicBySlug(slug: string): TopicConfig | undefined {
   return ALL_TOPICS.find((t) => t.slug === slug);
@@ -588,4 +612,11 @@ export function getTopicBySlug(slug: string): TopicConfig | undefined {
 
 export function getTopicsByLevel(level: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED'): TopicConfig[] {
   return ALL_TOPICS.filter((t) => t.level === level);
+}
+
+export function getCategoryForSlug(slug: string): LearnCategorySlug | undefined {
+  for (const [cat, topics] of Object.entries(CATEGORY_TOPICS)) {
+    if (topics.some((t) => t.slug === slug)) return cat as LearnCategorySlug;
+  }
+  return undefined;
 }

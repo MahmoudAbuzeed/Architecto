@@ -10,7 +10,7 @@ import {
   HttpStatus,
   BadRequestException,
 } from '@nestjs/common';
-import type { Request, Response } from 'express';
+// Express types used via @Req()/@Res() decorators
 import { SkipThrottle } from '@nestjs/throttler';
 import { SubscriptionService } from './subscription.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
@@ -20,13 +20,11 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 export class SubscriptionController {
   constructor(private subscriptionService: SubscriptionService) {}
 
-  /** Public — list available plans and top-ups */
   @Get('plans')
   getPlans() {
     return this.subscriptionService.getPlans();
   }
 
-  /** Create a subscription checkout URL */
   @Post('checkout')
   @UseGuards(JwtAuthGuard)
   async createCheckout(
@@ -41,7 +39,6 @@ export class SubscriptionController {
     return { checkoutUrl: url };
   }
 
-  /** Create a top-up one-time purchase checkout URL */
   @Post('topup')
   @UseGuards(JwtAuthGuard)
   async createTopUpCheckout(
@@ -55,7 +52,6 @@ export class SubscriptionController {
     return { checkoutUrl: url };
   }
 
-  /** Upgrade to a higher plan */
   @Post('upgrade')
   @UseGuards(JwtAuthGuard)
   async upgradeSubscription(
@@ -69,7 +65,6 @@ export class SubscriptionController {
     return { message: result };
   }
 
-  /** Get current subscription */
   @Get()
   @UseGuards(JwtAuthGuard)
   async getSubscription(@CurrentUser('id') userId: string) {
@@ -77,39 +72,35 @@ export class SubscriptionController {
     return { subscription };
   }
 
-  /** Cancel subscription */
   @Post('cancel')
   @UseGuards(JwtAuthGuard)
   async cancelSubscription(@CurrentUser('id') userId: string) {
     return this.subscriptionService.cancelSubscription(userId);
   }
 
-  /** Lemon Squeezy webhook — no auth, uses signature verification */
   @SkipThrottle()
   @Post('webhook')
   @HttpCode(HttpStatus.OK)
-  async handleWebhook(@Req() req: Request, @Res() res: Response) {
-    const signature = req.headers['x-signature'] as string;
-    const rawBody = typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
+  async handleWebhook(@Req() req: any, @Res() res: any) {
+    const signature = req.headers['stripe-signature'] as string;
 
-    if (!signature || !this.subscriptionService.verifyWebhookSignature(rawBody, signature)) {
-      res.status(401).json({ error: 'Invalid signature' });
+    if (!signature) {
+      res.status(400).json({ error: 'Missing stripe-signature header' });
       return;
     }
 
     try {
-      const payload = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
-      const eventName = payload.meta?.event_name;
-
-      if (!eventName) {
-        res.status(400).json({ error: 'Missing event name' });
+      const rawBody = req.rawBody as Buffer;
+      if (!rawBody) {
+        res.status(400).json({ error: 'Raw body not available — ensure rawBody is enabled in NestFactory' });
         return;
       }
 
-      await this.subscriptionService.handleWebhook(eventName, payload);
+      const event = this.subscriptionService.constructWebhookEvent(rawBody, signature);
+      await this.subscriptionService.handleWebhook(event);
       res.json({ received: true });
-    } catch (error) {
-      res.status(500).json({ error: 'Webhook processing failed' });
+    } catch (error: any) {
+      res.status(400).json({ error: `Webhook error: ${error.message}` });
     }
   }
 }

@@ -17,13 +17,14 @@ import { InterviewService } from './interview.service';
 export class InterviewController {
   constructor(private interviewService: InterviewService) {}
 
-  /** List all interview questions with user attempt stats */
   @Get('questions')
-  getQuestions(@CurrentUser('id') userId: string) {
-    return this.interviewService.getQuestions(userId);
+  getQuestions(
+    @CurrentUser('id') userId: string,
+    @Query('category') category?: string,
+  ) {
+    return this.interviewService.getQuestions(userId, category);
   }
 
-  /** Start a new interview for a question */
   @Post('start/:slug')
   startInterview(
     @CurrentUser('id') userId: string,
@@ -32,13 +33,14 @@ export class InterviewController {
     return this.interviewService.startInterview(userId, slug);
   }
 
-  /** Get interview history (completed results) */
   @Get('results')
-  getResults(@CurrentUser('id') userId: string) {
-    return this.interviewService.getResults(userId);
+  getResults(
+    @CurrentUser('id') userId: string,
+    @Query('category') category?: string,
+  ) {
+    return this.interviewService.getResults(userId, category);
   }
 
-  /** Get a single interview result */
   @Get('results/:id')
   getResult(
     @CurrentUser('id') userId: string,
@@ -47,13 +49,14 @@ export class InterviewController {
     return this.interviewService.getResult(id, userId);
   }
 
-  /** Get interview statistics */
   @Get('stats')
-  getStats(@CurrentUser('id') userId: string) {
-    return this.interviewService.getStats(userId);
+  getStats(
+    @CurrentUser('id') userId: string,
+    @Query('category') category?: string,
+  ) {
+    return this.interviewService.getStats(userId, category);
   }
 
-  /** Save whiteboard state for an interview session */
   @Put('whiteboard/:sessionId')
   saveWhiteboard(
     @CurrentUser('id') userId: string,
@@ -63,7 +66,6 @@ export class InterviewController {
     return this.interviewService.saveWhiteboard(sessionId, userId, body.data);
   }
 
-  /** Load whiteboard state for an interview session */
   @Get('whiteboard/:sessionId')
   loadWhiteboard(
     @CurrentUser('id') userId: string,
@@ -72,19 +74,21 @@ export class InterviewController {
     return this.interviewService.loadWhiteboard(sessionId, userId);
   }
 
-  /** Get global leaderboard */
   @Get('leaderboard')
   getLeaderboard(
     @Query('sortBy') sortBy?: 'averageScore' | 'bestScore' | 'totalInterviews',
     @Query('limit') limit?: string,
+    @Query('category') category?: string,
   ) {
     const parsedLimit = limit ? Math.min(parseInt(limit, 10) || 50, 100) : 50;
-    return this.interviewService.getLeaderboard(sortBy || 'averageScore', parsedLimit);
+    return this.interviewService.getLeaderboard(sortBy || 'averageScore', parsedLimit, category);
   }
 
-  /** Get the current user's rank */
   @Get('leaderboard/me')
-  getUserRank(@CurrentUser('id') userId: string) {
-    return this.interviewService.getUserRank(userId);
+  getUserRank(
+    @CurrentUser('id') userId: string,
+    @Query('category') category?: string,
+  ) {
+    return this.interviewService.getUserRank(userId, category);
   }
 }

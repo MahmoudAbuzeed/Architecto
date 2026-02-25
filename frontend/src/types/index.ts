@@ -273,8 +273,20 @@ export interface ExportResult {
 
 export type LearnerLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
 
+export type LearnCategory = 'SYSTEM_DESIGN' | 'PROBLEM_SOLVING' | 'DATA_STRUCTURES' | 'DESIGN_PATTERNS';
+
+export interface CategoryMeta {
+  slug: LearnCategory;
+  name: string;
+  description: string;
+  icon: string;
+  tutorName: string;
+  tutorTitle: string;
+}
+
 export interface LearnerProfile {
   id: string;
+  category: LearnCategory;
   level: LearnerLevel;
   assessmentCompleted: boolean;
   assessmentSummary?: {
@@ -386,6 +398,7 @@ export interface InterviewQuestion {
   description: string;
   difficulty: 'easy' | 'medium' | 'hard';
   category: string;
+  interviewCategory: LearnCategory;
   estimatedMinutes: number;
   keyTopics: string[];
   attemptsCount: number;
@@ -397,6 +410,7 @@ export interface InterviewResult {
   id: string;
   sessionId: string;
   questionSlug: string;
+  interviewCategory: LearnCategory;
   overallScore: number | null;
   requirements: number | null;
   highLevelDesign: number | null;
@@ -516,6 +530,7 @@ export interface LeaderboardEntry {
   rank: number;
   userId: string;
   userName: string;
+  interviewCategory: string;
   totalInterviews: number;
   averageScore: number;
   bestScore: number;

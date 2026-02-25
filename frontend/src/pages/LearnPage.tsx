@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState, useCallback } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { learnService } from '@/services/learn.service';
-import type { LearnerProgress, LearningTopic } from '@/types';
+import type { CategoryMeta, LearnCategory, LearnerProgress, LearningTopic } from '@/types';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -21,29 +21,79 @@ import {
   CheckCircle,
   Play,
   ArrowRight,
+  ArrowLeft,
   Loader2,
   RefreshCw,
   Zap,
   Target,
+  Server,
+  Puzzle,
+  Boxes,
+  Blocks,
 } from 'lucide-react';
+
+const CATEGORY_ICONS: Record<string, React.ElementType> = {
+  Server,
+  Puzzle,
+  Boxes,
+  Blocks,
+};
+
+const CATEGORY_COLORS: Record<LearnCategory, string> = {
+  SYSTEM_DESIGN: 'from-blue-500/20 to-cyan-500/20 border-blue-500/30',
+  PROBLEM_SOLVING: 'from-orange-500/20 to-amber-500/20 border-orange-500/30',
+  DATA_STRUCTURES: 'from-green-500/20 to-emerald-500/20 border-green-500/30',
+  DESIGN_PATTERNS: 'from-purple-500/20 to-violet-500/20 border-purple-500/30',
+};
+
+const CATEGORY_ICON_COLORS: Record<LearnCategory, string> = {
+  SYSTEM_DESIGN: 'text-blue-500',
+  PROBLEM_SOLVING: 'text-orange-500',
+  DATA_STRUCTURES: 'text-green-500',
+  DESIGN_PATTERNS: 'text-purple-500',
+};
 
 export function LearnPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [categories, setCategories] = useState<CategoryMeta[]>([]);
+  const [selectedCategory, setSelectedCategory] = useState<LearnCategory | null>(null);
   const [progress, setProgress] = useState<LearnerProgress | null>(null);
   const [topics, setTopics] = useState<LearningTopic[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isStarting, setIsStarting] = useState(false);
 
   useEffect(() => {
-    loadData();
+    const cat = searchParams.get('category') as LearnCategory | null;
+    if (cat && ['SYSTEM_DESIGN', 'PROBLEM_SOLVING', 'DATA_STRUCTURES', 'DESIGN_PATTERNS'].includes(cat)) {
+      setSelectedCategory(cat);
+    }
+    loadCategories();
   }, []);
 
-  const loadData = async () => {
+  useEffect(() => {
+    if (selectedCategory) {
+      loadCategoryData(selectedCategory);
+    }
+  }, [selectedCategory]);
+
+  const loadCategories = async () => {
+    try {
+      const cats = await learnService.getCategories();
+      setCategories(cats);
+    } catch (error) {
+      console.error('Failed to load categories:', error);
+    } finally {
+      if (!searchParams.get('category')) setIsLoading(false);
+    }
+  };
+
+  const loadCategoryData = async (cat: LearnCategory) => {
     try {
       setIsLoading(true);
       const [progressData, topicsData] = await Promise.all([
-        learnService.getProfile(),
-        learnService.getTopics(),
+        learnService.getProfile(cat),
+        learnService.getTopics(cat),
       ]);
       setProgress(progressData);
       setTopics(topicsData);
@@ -54,29 +104,43 @@ export function LearnPage() {
     }
   };
 
-  const handleStartAssessment = async () => {
+  const handleSelectCategory = (cat: LearnCategory) => {
+    setSelectedCategory(cat);
+    setSearchParams({ category: cat });
+  };
+
+  const handleBack = () => {
+    setSelectedCategory(null);
+    setProgress(null);
+    setTopics([]);
+    setSearchParams({});
+  };
+
+  const handleStartAssessment = useCallback(async () => {
+    if (!selectedCategory) return;
     try {
       setIsStarting(true);
-      const { sessionId } = await learnService.startAssessment();
+      const { sessionId } = await learnService.startAssessment(selectedCategory);
       navigate(`/session/${sessionId}`);
     } catch (error) {
       console.error('Failed to start assessment:', error);
     } finally {
       setIsStarting(false);
     }
-  };
+  }, [selectedCategory, navigate]);
 
-  const handleStartTopic = async (slug: string) => {
+  const handleStartTopic = useCallback(async (slug: string) => {
+    if (!selectedCategory) return;
     try {
       setIsStarting(true);
-      const { sessionId } = await learnService.startTopic(slug);
+      const { sessionId } = await learnService.startTopic(slug, selectedCategory);
       navigate(`/session/${sessionId}`);
     } catch (error) {
       console.error('Failed to start topic:', error);
     } finally {
       setIsStarting(false);
     }
-  };
+  }, [selectedCategory, navigate]);
 
   if (isLoading) {
     return (
@@ -86,25 +150,42 @@ export function LearnPage() {
     );
   }
 
-  const assessmentDone = progress?.profile.assessmentCompleted;
-
-  // If no assessment done, show welcome screen
-  if (!assessmentDone) {
-    return <AssessmentWelcome onStart={handleStartAssessment} isStarting={isStarting} />;
+  if (!selectedCategory) {
+    return <CategorySelector categories={categories} onSelect={handleSelectCategory} />;
   }
 
-  // After assessment: show full learn dashboard
+  const assessmentDone = progress?.profile.assessmentCompleted;
+  const meta = categories.find((c) => c.slug === selectedCategory);
+
+  if (!assessmentDone) {
+    return (
+      <AssessmentWelcome
+        category={selectedCategory}
+        meta={meta}
+        onStart={handleStartAssessment}
+        onBack={handleBack}
+        isStarting={isStarting}
+      />
+    );
+  }
+
   return (
     <div className="container mx-auto max-w-7xl px-4 py-8">
-      {/* Header with Level + XP */}
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-8 gap-4">
         <div>
+          <Button variant="ghost" size="sm" onClick={handleBack} className="mb-2 -ml-2 text-muted-foreground">
+            <ArrowLeft className="h-4 w-4 mr-1" />
+            All Categories
+          </Button>
           <div className="flex items-center gap-2 sm:gap-3 mb-2">
-            <GraduationCap className="h-6 sm:h-8 w-6 sm:w-8 text-primary" />
-            <h1 className="text-2xl sm:text-3xl font-bold">Learn Mode</h1>
+            {meta && CATEGORY_ICONS[meta.icon] && (() => {
+              const Icon = CATEGORY_ICONS[meta.icon];
+              return <Icon className={`h-6 sm:h-8 w-6 sm:w-8 ${CATEGORY_ICON_COLORS[selectedCategory]}`} />;
+            })()}
+            <h1 className="text-2xl sm:text-3xl font-bold">{meta?.name ?? 'Learn Mode'}</h1>
           </div>
           <p className="text-muted-foreground text-sm sm:text-base">
-            Master system design through AI-guided lessons
+            Guided by <span className="font-medium text-foreground">{meta?.tutorName}</span>, {meta?.tutorTitle}
           </p>
         </div>
         <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
@@ -126,8 +207,7 @@ export function LearnPage() {
         </div>
       </div>
 
-      {/* Progress Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
         <Card>
           <CardContent className="pt-6">
             <div className="flex items-center gap-3">
@@ -182,7 +262,6 @@ export function LearnPage() {
         </Card>
       </div>
 
-      {/* XP Progress Bar */}
       <Card className="mb-8">
         <CardContent className="pt-6">
           <div className="flex items-center justify-between mb-2">
@@ -200,7 +279,6 @@ export function LearnPage() {
         </CardContent>
       </Card>
 
-      {/* Assessment Summary */}
       {progress!.profile.assessmentSummary && (
         <Card className="mb-8">
           <CardHeader>
@@ -238,7 +316,6 @@ export function LearnPage() {
         </Card>
       )}
 
-      {/* Curriculum Grid */}
       {(['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] as const).map((level) => {
         const levelTopics = topics.filter((t) => t.level === level);
         if (levelTopics.length === 0) return null;
@@ -248,12 +325,7 @@ export function LearnPage() {
             <div className="flex items-center gap-2 mb-4">
               <LevelBadge level={level} size="sm" />
               <h2 className="text-xl font-semibold">
-                {level === 'BEGINNER'
-                  ? 'Beginner'
-                  : level === 'INTERMEDIATE'
-                    ? 'Intermediate'
-                    : 'Advanced'}{' '}
-                Topics
+                {level === 'BEGINNER' ? 'Beginner' : level === 'INTERMEDIATE' ? 'Intermediate' : 'Advanced'} Topics
               </h2>
             </div>
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -273,26 +345,102 @@ export function LearnPage() {
   );
 }
 
-// ─── Sub-components ─────────────────────────────────────────────────
+// ─── Category Selector ──────────────────────────────────────────────
+
+function CategorySelector({
+  categories,
+  onSelect,
+}: {
+  categories: CategoryMeta[];
+  onSelect: (cat: LearnCategory) => void;
+}) {
+  return (
+    <div className="container mx-auto max-w-5xl px-4 py-12">
+      <div className="text-center mb-12">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 mb-4">
+          <GraduationCap className="h-8 w-8 text-primary" />
+        </div>
+        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight mb-3">Learn Mode</h1>
+        <p className="text-lg text-muted-foreground max-w-xl mx-auto">
+          Choose a track and learn from expert AI tutors. Each category has its own assessment,
+          curriculum, and progress tracking.
+        </p>
+      </div>
+
+      <div className="grid sm:grid-cols-2 gap-6">
+        {categories.map((cat) => {
+          const Icon = CATEGORY_ICONS[cat.icon] ?? BookOpen;
+          const colorClass = CATEGORY_COLORS[cat.slug] ?? '';
+          const iconColor = CATEGORY_ICON_COLORS[cat.slug] ?? 'text-primary';
+
+          return (
+            <Card
+              key={cat.slug}
+              className={`cursor-pointer transition-all hover:shadow-lg hover:scale-[1.02] border bg-gradient-to-br ${colorClass}`}
+              onClick={() => onSelect(cat.slug)}
+            >
+              <CardHeader>
+                <div className="flex items-center gap-3 mb-2">
+                  <div className="rounded-xl bg-background/80 p-3">
+                    <Icon className={`h-7 w-7 ${iconColor}`} />
+                  </div>
+                  <div>
+                    <CardTitle className="text-xl">{cat.name}</CardTitle>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Tutor: <span className="font-medium text-foreground">{cat.tutorName}</span> — {cat.tutorTitle}
+                    </p>
+                  </div>
+                </div>
+                <CardDescription className="text-sm">{cat.description}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-muted-foreground">36 topics across 3 levels</span>
+                  <Button variant="ghost" size="sm" className="gap-1">
+                    Start Learning <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ─── Assessment Welcome ─────────────────────────────────────────────
 
 function AssessmentWelcome({
+  category,
+  meta,
   onStart,
+  onBack,
   isStarting,
 }: {
+  category: LearnCategory;
+  meta?: CategoryMeta;
   onStart: () => void;
+  onBack: () => void;
   isStarting: boolean;
 }) {
+  const Icon = meta ? (CATEGORY_ICONS[meta.icon] ?? GraduationCap) : GraduationCap;
+  const iconColor = CATEGORY_ICON_COLORS[category] ?? 'text-primary';
+
   return (
     <div className="container mx-auto max-w-3xl px-4 py-16">
       <div className="text-center space-y-6">
-        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-primary/10">
-          <GraduationCap className="h-10 w-10 text-primary" />
+        <Button variant="ghost" size="sm" onClick={onBack} className="mb-2 text-muted-foreground">
+          <ArrowLeft className="h-4 w-4 mr-1" />
+          All Categories
+        </Button>
+
+        <div className={`mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-primary/10`}>
+          <Icon className={`h-10 w-10 ${iconColor}`} />
         </div>
-        <h1 className="text-4xl font-bold tracking-tight">Welcome to Learn Mode</h1>
+        <h1 className="text-4xl font-bold tracking-tight">{meta?.name ?? 'Learn'}</h1>
         <p className="text-lg text-muted-foreground max-w-xl mx-auto">
-          Master system design and architecture through AI-guided lessons,
-          real-world examples, and hands-on design challenges. Let's start by
-          understanding where you are.
+          {meta?.description ?? 'Start your learning journey with an AI-guided assessment.'}
         </p>
 
         <Card className="text-left max-w-lg mx-auto">
@@ -308,8 +456,8 @@ function AssessmentWelcome({
                 1
               </div>
               <p className="text-sm text-muted-foreground">
-                <strong className="text-foreground">Quick Assessment</strong> — The AI asks
-                5-8 open-ended questions to gauge your system design knowledge.
+                <strong className="text-foreground">Quick Assessment</strong> — {meta?.tutorName ?? 'The AI'} asks
+                6 scenario-based questions to gauge your level.
               </p>
             </div>
             <div className="flex items-start gap-3">
@@ -318,7 +466,7 @@ function AssessmentWelcome({
               </div>
               <p className="text-sm text-muted-foreground">
                 <strong className="text-foreground">Personalized Curriculum</strong> — Based
-                on your level, you get a structured learning path with 18 topics.
+                on your level, unlock 36 topics across beginner, intermediate, and advanced.
               </p>
             </div>
             <div className="flex items-start gap-3">
@@ -327,7 +475,7 @@ function AssessmentWelcome({
               </div>
               <p className="text-sm text-muted-foreground">
                 <strong className="text-foreground">Learn & Practice</strong> — Each topic
-                includes AI explanations, diagrams, examples, and a mini design challenge.
+                includes AI explanations, diagrams, examples, and a hands-on challenge.
               </p>
             </div>
           </CardContent>
@@ -354,6 +502,8 @@ function AssessmentWelcome({
   );
 }
 
+// ─── Sub-components ─────────────────────────────────────────────────
+
 function LevelBadge({
   level,
   size = 'default',
@@ -362,18 +512,9 @@ function LevelBadge({
   size?: 'sm' | 'default';
 }) {
   const config = {
-    BEGINNER: {
-      label: 'Beginner',
-      className: 'bg-green-500/10 text-green-600 border-green-500/20',
-    },
-    INTERMEDIATE: {
-      label: 'Intermediate',
-      className: 'bg-blue-500/10 text-blue-600 border-blue-500/20',
-    },
-    ADVANCED: {
-      label: 'Advanced',
-      className: 'bg-purple-500/10 text-purple-600 border-purple-500/20',
-    },
+    BEGINNER: { label: 'Beginner', className: 'bg-green-500/10 text-green-600 border-green-500/20' },
+    INTERMEDIATE: { label: 'Intermediate', className: 'bg-blue-500/10 text-blue-600 border-blue-500/20' },
+    ADVANCED: { label: 'Advanced', className: 'bg-purple-500/10 text-purple-600 border-purple-500/20' },
   }[level] ?? { label: level, className: '' };
 
   return (
@@ -428,23 +569,13 @@ function TopicCard({
             </span>
           </div>
           {!isLocked && !isCompleted && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={onStart}
-              disabled={isStarting}
-            >
+            <Button size="sm" variant="outline" onClick={onStart} disabled={isStarting}>
               <Play className="h-3.5 w-3.5 mr-1" />
               Start
             </Button>
           )}
           {isCompleted && (
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={onStart}
-              disabled={isStarting}
-            >
+            <Button size="sm" variant="ghost" onClick={onStart} disabled={isStarting}>
               <RefreshCw className="h-3.5 w-3.5 mr-1" />
               Revisit
             </Button>

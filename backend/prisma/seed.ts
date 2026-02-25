@@ -1,4 +1,6 @@
 import { PrismaClient } from '@prisma/client';
+import { execSync } from 'child_process';
+import path from 'path';
 
 const prisma = new PrismaClient();
 
@@ -482,6 +484,20 @@ async function main() {
   }
 
   console.log(`Seeded ${templates.length} templates successfully.`);
+
+  // Seed interview questions and learn topics (same DB, run after templates)
+  const root = path.resolve(__dirname, '..');
+  const tsNodeCmd = 'npx ts-node -P tsconfig.seed.json';
+  try {
+    execSync(`${tsNodeCmd} prisma/seed-questions.ts`, { stdio: 'inherit', cwd: root });
+  } catch (e) {
+    console.warn('seed-questions failed (non-fatal):', e);
+  }
+  try {
+    execSync(`${tsNodeCmd} prisma/seed-topics.ts`, { stdio: 'inherit', cwd: root });
+  } catch (e) {
+    console.warn('seed-topics failed (non-fatal):', e);
+  }
 }
 
 main()

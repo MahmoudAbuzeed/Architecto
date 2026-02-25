@@ -46,6 +46,23 @@ export const adminService = {
   updateQuestion: (id: string, data: { isActive?: boolean; difficulty?: string }) =>
     api.patch(`/admin/questions/${id}`, data).then((r) => r.data),
 
+  // Learn Topics
+  getLearnTopics: (params?: { category?: string; level?: string; page?: number; limit?: number }) =>
+    api.get('/admin/learn-topics', { params }).then((r) => r.data),
+  createLearnTopic: (data: {
+    slug: string;
+    title: string;
+    description: string;
+    category: string;
+    level: string;
+    order: number;
+    estimatedMinutes: number;
+    learningObjectives: string[];
+  }) => api.post('/admin/learn-topics', data).then((r) => r.data),
+  updateLearnTopic: (id: string, data: Record<string, any>) =>
+    api.patch(`/admin/learn-topics/${id}`, data).then((r) => r.data),
+  deleteLearnTopic: (id: string) => api.delete(`/admin/learn-topics/${id}`).then((r) => r.data),
+
   getGallery: (params?: { page?: number; limit?: number }) =>
     api.get('/admin/gallery', { params }).then((r) => r.data),
   deleteGalleryDesign: (id: string) => api.delete(`/admin/gallery/${id}`).then((r) => r.data),

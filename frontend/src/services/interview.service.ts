@@ -8,8 +8,8 @@ import type {
 } from '../types';
 
 export const interviewService = {
-  async getQuestions(): Promise<InterviewQuestion[]> {
-    const { data } = await api.get('/interview/questions');
+  async getQuestions(category?: string): Promise<InterviewQuestion[]> {
+    const { data } = await api.get('/interview/questions', { params: { category } });
     return data;
   },
 
@@ -18,8 +18,8 @@ export const interviewService = {
     return data;
   },
 
-  async getResults(): Promise<InterviewResult[]> {
-    const { data } = await api.get('/interview/results');
+  async getResults(category?: string): Promise<InterviewResult[]> {
+    const { data } = await api.get('/interview/results', { params: { category } });
     return data;
   },
 
@@ -28,23 +28,24 @@ export const interviewService = {
     return data;
   },
 
-  async getStats(): Promise<InterviewStats> {
-    const { data } = await api.get('/interview/stats');
+  async getStats(category?: string): Promise<InterviewStats> {
+    const { data } = await api.get('/interview/stats', { params: { category } });
     return data;
   },
 
   async getLeaderboard(
     sortBy: 'averageScore' | 'bestScore' | 'totalInterviews' = 'averageScore',
     limit = 50,
+    category?: string,
   ): Promise<LeaderboardEntry[]> {
     const { data } = await api.get('/interview/leaderboard', {
-      params: { sortBy, limit },
+      params: { sortBy, limit, category },
     });
     return data;
   },
 
-  async getMyRank(): Promise<UserRank | null> {
-    const { data } = await api.get('/interview/leaderboard/me');
+  async getMyRank(category?: string): Promise<UserRank | null> {
+    const { data } = await api.get('/interview/leaderboard/me', { params: { category } });
     return data;
   },
 

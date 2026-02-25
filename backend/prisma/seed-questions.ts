@@ -8,6 +8,7 @@ interface QuestionData {
   description: string;
   difficulty: 'easy' | 'medium' | 'hard';
   category: string;
+  interviewCategory: 'SYSTEM_DESIGN' | 'PROBLEM_SOLVING' | 'DATA_STRUCTURES' | 'DESIGN_PATTERNS';
   estimatedMinutes: number;
   keyTopics: string[];
   interviewerNotes: string;
@@ -23,6 +24,7 @@ const EASY_QUESTIONS: QuestionData[] = [
       'Design a service like bit.ly that takes long URLs and creates short, unique aliases. The system should handle redirects, analytics, and custom aliases.',
     difficulty: 'easy',
     category: 'Web Services',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 35,
     keyTopics: ['Hashing', 'Database design', 'Read-heavy system', 'Caching', 'Analytics'],
     interviewerNotes:
@@ -35,6 +37,7 @@ const EASY_QUESTIONS: QuestionData[] = [
       'Design a text-sharing service like Pastebin where users can store and share plain text. Support expiration, syntax highlighting, and access control.',
     difficulty: 'easy',
     category: 'Web Services',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 30,
     keyTopics: ['Object storage', 'CDN', 'Expiration', 'Access control'],
     interviewerNotes:
@@ -47,6 +50,7 @@ const EASY_QUESTIONS: QuestionData[] = [
       'Design a distributed rate limiting service that can handle millions of requests per second across multiple servers. Support different rate limiting strategies.',
     difficulty: 'easy',
     category: 'Infrastructure',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 30,
     keyTopics: ['Token bucket', 'Sliding window', 'Distributed systems', 'Redis'],
     interviewerNotes:
@@ -59,6 +63,7 @@ const EASY_QUESTIONS: QuestionData[] = [
       'Design a distributed key-value store like Redis or DynamoDB. Support basic CRUD operations with high availability and partition tolerance.',
     difficulty: 'easy',
     category: 'Databases',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 35,
     keyTopics: ['Consistent hashing', 'Replication', 'Partitioning', 'CAP theorem'],
     interviewerNotes:
@@ -71,6 +76,7 @@ const EASY_QUESTIONS: QuestionData[] = [
       'Design a scalable URL shortening service that converts long URLs to short codes and redirects users. Handle high read traffic and analytics.',
     difficulty: 'easy',
     category: 'Web Services',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 30,
     keyTopics: ['Base62 encoding', 'Database design', 'Caching', 'Load balancing'],
     interviewerNotes:
@@ -83,6 +89,7 @@ const EASY_QUESTIONS: QuestionData[] = [
       'Design a parking lot management system that handles vehicle entry/exit, spot allocation, fee calculation, and capacity tracking.',
     difficulty: 'easy',
     category: 'Object-Oriented Design',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 30,
     keyTopics: ['OOP design', 'State management', 'Algorithms', 'Database schema'],
     interviewerNotes:
@@ -95,6 +102,7 @@ const EASY_QUESTIONS: QuestionData[] = [
       'Design a distributed task scheduling system that executes jobs at specified times, handles retries, and monitors execution.',
     difficulty: 'easy',
     category: 'Infrastructure',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 35,
     keyTopics: ['Priority queues', 'Distributed timing', 'Failure handling', 'Idempotency'],
     interviewerNotes:
@@ -107,6 +115,7 @@ const EASY_QUESTIONS: QuestionData[] = [
       'Design a service like Imgur for uploading, storing, and serving images with thumbnails, CDN delivery, and basic analytics.',
     difficulty: 'easy',
     category: 'Media & Storage',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 30,
     keyTopics: ['Object storage', 'CDN', 'Image processing', 'Metadata'],
     interviewerNotes:
@@ -119,6 +128,7 @@ const EASY_QUESTIONS: QuestionData[] = [
       'Design a vending machine system that handles product selection, payment processing, inventory tracking, and change dispensing.',
     difficulty: 'easy',
     category: 'Object-Oriented Design',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 30,
     keyTopics: ['State machine', 'OOP', 'Transaction handling', 'Inventory'],
     interviewerNotes:
@@ -131,6 +141,7 @@ const EASY_QUESTIONS: QuestionData[] = [
       'Design a simple hotel room booking system with room availability, reservations, check-in/check-out, and basic pricing.',
     difficulty: 'easy',
     category: 'E-Commerce',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 30,
     keyTopics: ['Availability', 'Booking', 'Calendar', 'Pricing'],
     interviewerNotes:
@@ -143,6 +154,7 @@ const EASY_QUESTIONS: QuestionData[] = [
       'Design an API gateway that routes requests to microservices, handles authentication, rate limiting, and request/response transformation.',
     difficulty: 'easy',
     category: 'Infrastructure',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 35,
     keyTopics: ['Routing', 'Authentication', 'Rate limiting', 'Load balancing'],
     interviewerNotes:
@@ -155,6 +167,7 @@ const EASY_QUESTIONS: QuestionData[] = [
       'Design a basic file storage service like Dropbox or Box for uploading, storing, and downloading files with folder organization.',
     difficulty: 'easy',
     category: 'Storage & Sync',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 30,
     keyTopics: ['File metadata', 'Chunking', 'Storage', 'API design'],
     interviewerNotes:
@@ -172,6 +185,7 @@ const MEDIUM_QUESTIONS: QuestionData[] = [
       'Design a social media platform where users can post tweets, follow others, and see a personalized timeline. Handle millions of users and high write throughput.',
     difficulty: 'medium',
     category: 'Social Media',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 45,
     keyTopics: ['Fan-out', 'Timeline generation', 'Caching', 'Message queues', 'Database sharding'],
     interviewerNotes:
@@ -184,6 +198,7 @@ const MEDIUM_QUESTIONS: QuestionData[] = [
       'Design a photo-sharing social network. Handle image uploads, news feed generation, stories, and real-time notifications at scale.',
     difficulty: 'medium',
     category: 'Social Media',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 45,
     keyTopics: ['CDN', 'Image processing', 'Feed generation', 'Object storage', 'Caching'],
     interviewerNotes:
@@ -196,6 +211,7 @@ const MEDIUM_QUESTIONS: QuestionData[] = [
       'Design a ride-sharing platform that matches riders with drivers in real-time, handles surge pricing, and provides ETA calculations.',
     difficulty: 'medium',
     category: 'Real-time Systems',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 45,
     keyTopics: ['Geospatial indexing', 'Real-time matching', 'Surge pricing', 'ETA', 'WebSockets'],
     interviewerNotes:
@@ -208,6 +224,7 @@ const MEDIUM_QUESTIONS: QuestionData[] = [
       'Design a real-time messaging system supporting 1:1 and group chats, message delivery guarantees, read receipts, and end-to-end encryption.',
     difficulty: 'medium',
     category: 'Real-time Systems',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 45,
     keyTopics: ['WebSockets', 'Message ordering', 'Delivery guarantees', 'E2E encryption', 'Presence'],
     interviewerNotes:
@@ -220,6 +237,7 @@ const MEDIUM_QUESTIONS: QuestionData[] = [
       'Design a notification system supporting push, email, SMS, and in-app notifications with prioritization, deduplication, and rate limiting.',
     difficulty: 'medium',
     category: 'Infrastructure',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 40,
     keyTopics: ['Message queues', 'Priority handling', 'Rate limiting', 'Template engine', 'Multi-channel'],
     interviewerNotes:
@@ -232,6 +250,7 @@ const MEDIUM_QUESTIONS: QuestionData[] = [
       'Design a distributed web crawler that can crawl billions of pages, handle politeness policies, and detect duplicate content.',
     difficulty: 'medium',
     category: 'Data Systems',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 40,
     keyTopics: ['URL frontier', 'Distributed crawling', 'Politeness', 'Deduplication', 'Robots.txt'],
     interviewerNotes:
@@ -244,6 +263,7 @@ const MEDIUM_QUESTIONS: QuestionData[] = [
       'Design a web search engine or product search system with indexing, ranking, autocomplete, and spell correction.',
     difficulty: 'medium',
     category: 'Data Systems',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 45,
     keyTopics: ['Inverted index', 'Ranking (TF-IDF/BM25)', 'Autocomplete', 'Spell correction', 'Sharding'],
     interviewerNotes:
@@ -256,6 +276,7 @@ const MEDIUM_QUESTIONS: QuestionData[] = [
       'Design an e-commerce system like Amazon with product catalog, shopping cart, checkout, inventory management, and order processing.',
     difficulty: 'medium',
     category: 'E-Commerce',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 45,
     keyTopics: ['Inventory management', 'Cart', 'Payment', 'Order processing', 'Microservices'],
     interviewerNotes:
@@ -268,6 +289,7 @@ const MEDIUM_QUESTIONS: QuestionData[] = [
       'Design a ticket booking system for concerts and events. Handle high concurrency, seat selection, payment processing, and ticket delivery.',
     difficulty: 'medium',
     category: 'E-Commerce',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 45,
     keyTopics: ['Concurrency control', 'Seat locking', 'Payment', 'Queuing', 'High availability'],
     interviewerNotes:
@@ -280,6 +302,7 @@ const MEDIUM_QUESTIONS: QuestionData[] = [
       'Design a professional networking platform with profiles, connections, job postings, news feed, and messaging.',
     difficulty: 'medium',
     category: 'Social Media',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 45,
     keyTopics: ['Graph database', 'Feed generation', 'Search', 'Recommendations', 'Messaging'],
     interviewerNotes:
@@ -292,6 +315,7 @@ const MEDIUM_QUESTIONS: QuestionData[] = [
       'Design a video streaming platform with content delivery, personalized recommendations, viewing history, and multi-device support.',
     difficulty: 'medium',
     category: 'Media & Streaming',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 45,
     keyTopics: ['CDN', 'Adaptive streaming', 'Recommendations', 'DRM', 'Analytics'],
     interviewerNotes:
@@ -304,6 +328,7 @@ const MEDIUM_QUESTIONS: QuestionData[] = [
       'Design a local business review platform with location-based search, reviews, ratings, and business profiles.',
     difficulty: 'medium',
     category: 'Geospatial',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 40,
     keyTopics: ['Geospatial search', 'Indexing', 'Aggregation', 'Caching', 'Spam detection'],
     interviewerNotes:
@@ -316,6 +341,7 @@ const MEDIUM_QUESTIONS: QuestionData[] = [
       'Design a social news aggregation platform with subreddits, voting, comments, and trending content algorithms.',
     difficulty: 'medium',
     category: 'Social Media',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 45,
     keyTopics: ['Voting system', 'Ranking algorithm', 'Comments tree', 'Caching', 'Moderation'],
     interviewerNotes:
@@ -328,6 +354,7 @@ const MEDIUM_QUESTIONS: QuestionData[] = [
       'Design a food delivery platform connecting restaurants, delivery drivers, and customers with real-time tracking and order management.',
     difficulty: 'medium',
     category: 'Real-time Systems',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 45,
     keyTopics: ['Order matching', 'Real-time tracking', 'Geospatial', 'Payment', 'Routing'],
     interviewerNotes:
@@ -340,6 +367,7 @@ const MEDIUM_QUESTIONS: QuestionData[] = [
       'Design a calendar and scheduling system with event creation, invitations, reminders, recurring events, and availability checking.',
     difficulty: 'medium',
     category: 'Productivity',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 40,
     keyTopics: ['Event storage', 'Recurring events', 'Conflict detection', 'Notifications', 'Timezones'],
     interviewerNotes:
@@ -352,6 +380,7 @@ const MEDIUM_QUESTIONS: QuestionData[] = [
       'Design a video conferencing platform with real-time video/audio, screen sharing, recording, and meeting management.',
     difficulty: 'medium',
     category: 'Real-time Systems',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 45,
     keyTopics: ['WebRTC', 'Signaling', 'Media servers', 'Recording', 'Scalability'],
     interviewerNotes:
@@ -364,6 +393,7 @@ const MEDIUM_QUESTIONS: QuestionData[] = [
       'Design an online coding platform that allows users to submit code, runs test cases, and provides instant feedback.',
     difficulty: 'medium',
     category: 'Developer Tools',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 40,
     keyTopics: ['Code execution', 'Sandboxing', 'Queue', 'Security', 'Leaderboard'],
     interviewerNotes:
@@ -376,6 +406,7 @@ const MEDIUM_QUESTIONS: QuestionData[] = [
       'Design a music streaming service with playlists, recommendations, offline mode, and social features.',
     difficulty: 'medium',
     category: 'Media & Streaming',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 45,
     keyTopics: ['Audio streaming', 'Recommendations', 'Offline sync', 'Licensing', 'Playlists'],
     interviewerNotes:
@@ -388,6 +419,7 @@ const MEDIUM_QUESTIONS: QuestionData[] = [
       'Design a content moderation system that detects and flags inappropriate content (text, images, videos) at scale.',
     difficulty: 'medium',
     category: 'Machine Learning',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 40,
     keyTopics: ['ML models', 'Queue processing', 'Human review', 'Appeals', 'Real-time'],
     interviewerNotes:
@@ -400,6 +432,7 @@ const MEDIUM_QUESTIONS: QuestionData[] = [
       'Design a news feed aggregator like Feedly that collects, indexes, and ranks articles from multiple sources with personalization.',
     difficulty: 'medium',
     category: 'Data Systems',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 40,
     keyTopics: ['RSS parsing', 'Deduplication', 'Ranking', 'Personalization', 'Caching'],
     interviewerNotes:
@@ -412,6 +445,7 @@ const MEDIUM_QUESTIONS: QuestionData[] = [
       'Design a real-time polling system where users can create polls, vote, and see live results with authentication and analytics.',
     difficulty: 'medium',
     category: 'Real-time Systems',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 35,
     keyTopics: ['Real-time updates', 'Vote aggregation', 'Duplicate prevention', 'Analytics'],
     interviewerNotes:
@@ -429,6 +463,7 @@ const HARD_QUESTIONS: QuestionData[] = [
       'Design a video streaming platform handling uploads, transcoding, adaptive bitrate streaming, recommendations, and content delivery at global scale.',
     difficulty: 'hard',
     category: 'Media & Streaming',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 50,
     keyTopics: ['Video transcoding', 'CDN', 'Adaptive bitrate', 'Recommendation engine', 'DAG processing'],
     interviewerNotes:
@@ -441,6 +476,7 @@ const HARD_QUESTIONS: QuestionData[] = [
       'Design a navigation and mapping service with routing, real-time traffic, ETA calculations, and location search.',
     difficulty: 'hard',
     category: 'Geospatial',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 50,
     keyTopics: ['Graph algorithms', 'Geospatial indexing', 'Real-time traffic', 'Tile rendering', 'ETA'],
     interviewerNotes:
@@ -453,6 +489,7 @@ const HARD_QUESTIONS: QuestionData[] = [
       'Design a cloud file storage and sync service supporting real-time sync, file versioning, sharing, and collaboration.',
     difficulty: 'hard',
     category: 'Storage & Sync',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 50,
     keyTopics: ['File sync', 'Block-level dedup', 'Conflict resolution', 'Versioning', 'Metadata DB'],
     interviewerNotes:
@@ -465,6 +502,7 @@ const HARD_QUESTIONS: QuestionData[] = [
       'Design a distributed message queue like Kafka supporting topics, partitions, consumer groups, ordering guarantees, and exactly-once semantics.',
     difficulty: 'hard',
     category: 'Infrastructure',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 50,
     keyTopics: ['Partitioning', 'Replication', 'Consumer groups', 'Ordering', 'Exactly-once'],
     interviewerNotes:
@@ -477,6 +515,7 @@ const HARD_QUESTIONS: QuestionData[] = [
       'Design a stock trading platform with order matching, real-time price feeds, order book management, and regulatory compliance.',
     difficulty: 'hard',
     category: 'Financial Systems',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 50,
     keyTopics: ['Order matching', 'Low latency', 'Event sourcing', 'CQRS', 'Regulatory compliance'],
     interviewerNotes:
@@ -489,6 +528,7 @@ const HARD_QUESTIONS: QuestionData[] = [
       'Design the infrastructure for a team communication platform with channels, threads, file sharing, search, and real-time presence across multiple regions.',
     difficulty: 'hard',
     category: 'Real-time Systems',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 50,
     keyTopics: ['Multi-region', 'WebSockets at scale', 'Search', 'File storage', 'Presence'],
     interviewerNotes:
@@ -501,6 +541,7 @@ const HARD_QUESTIONS: QuestionData[] = [
       'Design a payment gateway like Stripe handling transactions, fraud detection, reconciliation, and multi-currency support.',
     difficulty: 'hard',
     category: 'Financial Systems',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 50,
     keyTopics: ['Distributed transactions', 'Idempotency', 'Fraud detection', 'PCI compliance', 'Reconciliation'],
     interviewerNotes:
@@ -513,6 +554,7 @@ const HARD_QUESTIONS: QuestionData[] = [
       'Design a vacation rental platform with property listings, search, booking, payments, reviews, and host/guest messaging.',
     difficulty: 'hard',
     category: 'E-Commerce',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 50,
     keyTopics: ['Geospatial search', 'Availability calendar', 'Booking conflicts', 'Payment splits', 'Search ranking'],
     interviewerNotes:
@@ -525,6 +567,7 @@ const HARD_QUESTIONS: QuestionData[] = [
       'Design a music streaming service with playback, playlists, recommendations, offline mode, and social features.',
     difficulty: 'hard',
     category: 'Media & Streaming',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 50,
     keyTopics: ['Audio streaming', 'CDN', 'Caching', 'Recommendations', 'Offline sync'],
     interviewerNotes:
@@ -537,6 +580,7 @@ const HARD_QUESTIONS: QuestionData[] = [
       'Design a hotel booking platform with search, availability, pricing, reservations, and integration with property management systems.',
     difficulty: 'hard',
     category: 'E-Commerce',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 50,
     keyTopics: ['Inventory management', 'Dynamic pricing', 'Distributed transactions', 'Search', 'Caching'],
     interviewerNotes:
@@ -549,6 +593,7 @@ const HARD_QUESTIONS: QuestionData[] = [
       'Design a code hosting platform with Git repository management, pull requests, CI/CD, issue tracking, and collaboration features.',
     difficulty: 'hard',
     category: 'Developer Tools',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 50,
     keyTopics: ['Git internals', 'Large file storage', 'Code search', 'Access control', 'Webhooks'],
     interviewerNotes:
@@ -561,6 +606,7 @@ const HARD_QUESTIONS: QuestionData[] = [
       'Design a distributed caching system like Memcached or Redis with high availability, partitioning, and eviction policies.',
     difficulty: 'hard',
     category: 'Infrastructure',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 50,
     keyTopics: ['Consistent hashing', 'Replication', 'Eviction policies', 'Hot keys', 'Failure recovery'],
     interviewerNotes:
@@ -573,6 +619,7 @@ const HARD_QUESTIONS: QuestionData[] = [
       'Design a short-form video platform with video upload, processing, recommendation feed, likes, comments, and viral content discovery.',
     difficulty: 'hard',
     category: 'Social Media',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 50,
     keyTopics: ['Video processing', 'Recommendation feed', 'CDN', 'Analytics', 'Viral detection'],
     interviewerNotes:
@@ -585,6 +632,7 @@ const HARD_QUESTIONS: QuestionData[] = [
       'Design a collaborative document editing system supporting real-time co-editing, conflict resolution, version history, and commenting.',
     difficulty: 'hard',
     category: 'Real-time Systems',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 50,
     keyTopics: ['OT/CRDT', 'Real-time sync', 'Conflict resolution', 'Version control', 'Presence'],
     interviewerNotes:
@@ -597,6 +645,7 @@ const HARD_QUESTIONS: QuestionData[] = [
       'Design a highly durable, scalable object storage service with versioning, access control, and multi-region replication.',
     difficulty: 'hard',
     category: 'Storage & Sync',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 50,
     keyTopics: ['Object storage', 'Durability', 'Versioning', 'Replication', 'Access control'],
     interviewerNotes:
@@ -609,6 +658,7 @@ const HARD_QUESTIONS: QuestionData[] = [
       'Design a recommendation system like Amazon product recommendations or Netflix movie suggestions using collaborative and content-based filtering.',
     difficulty: 'hard',
     category: 'Machine Learning',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 50,
     keyTopics: ['Collaborative filtering', 'Content-based', 'Matrix factorization', 'Real-time', 'Cold start'],
     interviewerNotes:
@@ -621,6 +671,7 @@ const HARD_QUESTIONS: QuestionData[] = [
       'Design a real-time multiplayer gaming platform like Steam or Epic Games with matchmaking, leaderboards, and low-latency networking.',
     difficulty: 'hard',
     category: 'Gaming',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 50,
     keyTopics: ['Low latency', 'Matchmaking', 'State sync', 'Cheating prevention', 'Leaderboards'],
     interviewerNotes:
@@ -633,6 +684,7 @@ const HARD_QUESTIONS: QuestionData[] = [
       'Design a real-time bidding and ad serving platform like Google Ads with targeting, budget management, and fraud detection.',
     difficulty: 'hard',
     category: 'Ad Tech',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 50,
     keyTopics: ['Real-time bidding', 'Targeting', 'Budget pacing', 'Fraud detection', 'Analytics'],
     interviewerNotes:
@@ -645,6 +697,7 @@ const HARD_QUESTIONS: QuestionData[] = [
       'Design a live streaming platform with ultra-low latency video, chat, subscriptions, and content discovery.',
     difficulty: 'hard',
     category: 'Media & Streaming',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 50,
     keyTopics: ['Low-latency streaming', 'Chat at scale', 'Transcoding', 'CDN', 'Monetization'],
     interviewerNotes:
@@ -657,6 +710,7 @@ const HARD_QUESTIONS: QuestionData[] = [
       'Design an IoT platform that ingests data from millions of devices, processes telemetry, triggers alerts, and provides real-time dashboards.',
     difficulty: 'hard',
     category: 'IoT',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 50,
     keyTopics: ['Time-series DB', 'Message ingestion', 'Device management', 'Alerting', 'Analytics'],
     interviewerNotes:
@@ -669,6 +723,7 @@ const HARD_QUESTIONS: QuestionData[] = [
       'Design a secure electronic health records (EHR) system with patient data, appointments, prescriptions, and HIPAA compliance.',
     difficulty: 'hard',
     category: 'Healthcare',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 50,
     keyTopics: ['Security', 'Compliance', 'Data privacy', 'Audit logs', 'Interoperability'],
     interviewerNotes:
@@ -681,6 +736,7 @@ const HARD_QUESTIONS: QuestionData[] = [
       'Design a real-time fraud detection system for e-commerce or banking that analyzes transactions and flags suspicious activity.',
     difficulty: 'hard',
     category: 'Machine Learning',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 50,
     keyTopics: ['Real-time ML', 'Anomaly detection', 'Rule engine', 'Graph analysis', 'False positives'],
     interviewerNotes:
@@ -693,6 +749,7 @@ const HARD_QUESTIONS: QuestionData[] = [
       'Design a supply chain platform tracking inventory, shipments, warehouses, and logistics across multiple regions.',
     difficulty: 'hard',
     category: 'Enterprise',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 50,
     keyTopics: ['Inventory tracking', 'Logistics', 'Forecasting', 'Multi-region', 'Analytics'],
     interviewerNotes:
@@ -705,6 +762,7 @@ const HARD_QUESTIONS: QuestionData[] = [
       'Design a blockchain-based system with consensus mechanism, transaction validation, smart contracts, and distributed ledger.',
     difficulty: 'hard',
     category: 'Blockchain',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 50,
     keyTopics: ['Consensus', 'Distributed ledger', 'Smart contracts', 'Transaction validation', 'Mining'],
     interviewerNotes:
@@ -717,6 +775,7 @@ const HARD_QUESTIONS: QuestionData[] = [
       'Design a cryptocurrency trading platform with order matching, wallet management, trading pairs, and security measures.',
     difficulty: 'hard',
     category: 'Financial Systems',
+    interviewCategory: 'SYSTEM_DESIGN',
     estimatedMinutes: 50,
     keyTopics: ['Order matching', 'Wallet security', 'Trading engine', 'Liquidity', 'Compliance'],
     interviewerNotes:
@@ -724,10 +783,876 @@ const HARD_QUESTIONS: QuestionData[] = [
   },
 ];
 
+// ─── Problem Solving: Easy ───────────────────────────────────────────
+
+const PS_EASY_QUESTIONS: QuestionData[] = [
+  {
+    slug: 'ps-two-sum',
+    title: 'Two Sum',
+    description:
+      'Given an array of integers and a target value, find two numbers that add up to the target. Return their indices and optimize for time complexity.',
+    difficulty: 'easy',
+    category: 'Arrays',
+    interviewCategory: 'PROBLEM_SOLVING',
+    estimatedMinutes: 30,
+    keyTopics: ['Hash maps', 'Array traversal', 'Time complexity', 'Space tradeoffs'],
+    interviewerNotes:
+      'Probe for: brute force vs hash map approach, handling duplicates, single-pass vs two-pass, edge cases (empty array, no solution), time/space complexity analysis.',
+  },
+  {
+    slug: 'ps-valid-parentheses',
+    title: 'Valid Parentheses',
+    description:
+      'Determine if a string containing bracket characters is valid. Every open bracket must have a corresponding close bracket in the correct order.',
+    difficulty: 'easy',
+    category: 'Stacks',
+    interviewCategory: 'PROBLEM_SOLVING',
+    estimatedMinutes: 30,
+    keyTopics: ['Stack', 'String parsing', 'Character matching', 'Edge cases'],
+    interviewerNotes:
+      'Probe for: stack-based approach, mapping open to close brackets, edge cases (empty string, single bracket, nested vs sequential), early termination optimization.',
+  },
+  {
+    slug: 'ps-merge-sorted-arrays',
+    title: 'Merge Two Sorted Arrays',
+    description:
+      'Merge two sorted integer arrays into a single sorted array. Optimize for in-place merging when one array has enough trailing space.',
+    difficulty: 'easy',
+    category: 'Arrays',
+    interviewCategory: 'PROBLEM_SOLVING',
+    estimatedMinutes: 30,
+    keyTopics: ['Two pointers', 'Sorting', 'In-place algorithms', 'Edge cases'],
+    interviewerNotes:
+      'Probe for: two-pointer technique, merging from the end for in-place, handling unequal lengths, empty arrays, time complexity O(m+n), stability of merge.',
+  },
+  {
+    slug: 'ps-palindrome-check',
+    title: 'Palindrome Check',
+    description:
+      'Determine whether a given string is a palindrome, considering only alphanumeric characters and ignoring cases. Handle various edge cases.',
+    difficulty: 'easy',
+    category: 'Strings',
+    interviewCategory: 'PROBLEM_SOLVING',
+    estimatedMinutes: 30,
+    keyTopics: ['Two pointers', 'String manipulation', 'Character filtering', 'Recursion'],
+    interviewerNotes:
+      'Probe for: two-pointer approach, character normalization, recursive vs iterative, Unicode handling, empty string edge case, follow-up with palindrome number.',
+  },
+  {
+    slug: 'ps-fizzbuzz-variants',
+    title: 'FizzBuzz Variants',
+    description:
+      'Implement FizzBuzz with extensible rules: given a set of divisor-label pairs, output the correct labels for numbers 1 to N. Design for easy rule addition.',
+    difficulty: 'easy',
+    category: 'Logic',
+    interviewCategory: 'PROBLEM_SOLVING',
+    estimatedMinutes: 30,
+    keyTopics: ['Modular arithmetic', 'Clean code', 'Extensibility', 'Design patterns'],
+    interviewerNotes:
+      'Probe for: extensible design (map of divisors to labels), order of rule evaluation, separation of concerns, testing strategy, follow-up with custom rule engine.',
+  },
+  {
+    slug: 'ps-binary-search',
+    title: 'Binary Search',
+    description:
+      'Implement binary search on a sorted array. Handle variations like finding the first/last occurrence, or searching in a rotated sorted array.',
+    difficulty: 'easy',
+    category: 'Search',
+    interviewCategory: 'PROBLEM_SOLVING',
+    estimatedMinutes: 30,
+    keyTopics: ['Binary search', 'Divide and conquer', 'Edge cases', 'Variants'],
+    interviewerNotes:
+      'Probe for: iterative vs recursive, off-by-one errors, finding boundaries (first/last occurrence), rotated array variant, time complexity proof, integer overflow in mid calculation.',
+  },
+  {
+    slug: 'ps-anagram-detection',
+    title: 'Anagram Detection',
+    description:
+      'Determine if two strings are anagrams of each other. Extend to find all anagram groups in a list of strings efficiently.',
+    difficulty: 'easy',
+    category: 'Strings',
+    interviewCategory: 'PROBLEM_SOLVING',
+    estimatedMinutes: 30,
+    keyTopics: ['Hash maps', 'Sorting', 'Character frequency', 'Grouping'],
+    interviewerNotes:
+      'Probe for: sorting vs frequency count approach, Unicode/case handling, group anagrams using sorted key or frequency signature, time/space complexity comparison.',
+  },
+];
+
+// ─── Problem Solving: Medium ────────────────────────────────────────
+
+const PS_MEDIUM_QUESTIONS: QuestionData[] = [
+  {
+    slug: 'ps-lru-cache',
+    title: 'LRU Cache Implementation',
+    description:
+      'Design and implement a Least Recently Used cache with O(1) get and put operations. Handle capacity limits and eviction policies.',
+    difficulty: 'medium',
+    category: 'Design',
+    interviewCategory: 'PROBLEM_SOLVING',
+    estimatedMinutes: 40,
+    keyTopics: ['Hash map', 'Doubly linked list', 'Cache eviction', 'O(1) operations', 'Thread safety'],
+    interviewerNotes:
+      'Probe for: hash map + doubly linked list combination, node promotion on access, eviction from tail, capacity management, thread safety considerations, follow-up with LFU cache.',
+  },
+  {
+    slug: 'ps-longest-substring',
+    title: 'Longest Substring Without Repeating Characters',
+    description:
+      'Find the length of the longest substring without repeating characters. Optimize from brute force to sliding window approach.',
+    difficulty: 'medium',
+    category: 'Strings',
+    interviewCategory: 'PROBLEM_SOLVING',
+    estimatedMinutes: 35,
+    keyTopics: ['Sliding window', 'Hash set', 'Two pointers', 'String processing'],
+    interviewerNotes:
+      'Probe for: sliding window technique, hash set for tracking characters, window shrinking strategy, handling edge cases (empty, all unique, all same), time complexity O(n).',
+  },
+  {
+    slug: 'ps-word-break',
+    title: 'Word Break',
+    description:
+      'Given a string and a dictionary of words, determine if the string can be segmented into space-separated dictionary words. Return all valid segmentations.',
+    difficulty: 'medium',
+    category: 'Dynamic Programming',
+    interviewCategory: 'PROBLEM_SOLVING',
+    estimatedMinutes: 40,
+    keyTopics: ['Dynamic programming', 'Memoization', 'Backtracking', 'Trie optimization'],
+    interviewerNotes:
+      'Probe for: DP vs recursive approach, boolean DP table, backtracking for all solutions, memoization, trie optimization for dictionary lookup, time complexity analysis.',
+  },
+  {
+    slug: 'ps-coin-change',
+    title: 'Coin Change',
+    description:
+      'Given coin denominations and a target amount, find the minimum number of coins needed. Extend to count all possible combinations.',
+    difficulty: 'medium',
+    category: 'Dynamic Programming',
+    interviewCategory: 'PROBLEM_SOLVING',
+    estimatedMinutes: 35,
+    keyTopics: ['Dynamic programming', 'BFS', 'Greedy pitfalls', 'Bottom-up vs top-down'],
+    interviewerNotes:
+      'Probe for: why greedy fails, bottom-up DP table construction, BFS alternative, tracking which coins to use, handling impossible cases, coin combinations variant.',
+  },
+  {
+    slug: 'ps-course-schedule',
+    title: 'Course Schedule',
+    description:
+      'Determine if you can finish all courses given prerequisite pairs. Detect cycles in a directed graph and find a valid course ordering.',
+    difficulty: 'medium',
+    category: 'Graphs',
+    interviewCategory: 'PROBLEM_SOLVING',
+    estimatedMinutes: 40,
+    keyTopics: ['Topological sort', 'Cycle detection', 'DFS', 'BFS (Kahn\'s algorithm)'],
+    interviewerNotes:
+      'Probe for: graph representation (adjacency list), DFS with coloring for cycle detection, Kahn\'s algorithm (BFS), topological ordering, handling disconnected components.',
+  },
+  {
+    slug: 'ps-kth-largest',
+    title: 'Kth Largest Element',
+    description:
+      'Find the kth largest element in an unsorted array. Compare quickselect, heap, and sorting approaches with their tradeoffs.',
+    difficulty: 'medium',
+    category: 'Sorting',
+    interviewCategory: 'PROBLEM_SOLVING',
+    estimatedMinutes: 35,
+    keyTopics: ['Quickselect', 'Min heap', 'Partitioning', 'Average vs worst case'],
+    interviewerNotes:
+      'Probe for: quickselect algorithm (O(n) average), min heap of size k, randomized pivot selection, worst case mitigation, streaming variant with heap, comparison of approaches.',
+  },
+  {
+    slug: 'ps-rotate-matrix',
+    title: 'Rotate Image (Matrix)',
+    description:
+      'Rotate an N x N matrix 90 degrees clockwise in-place. Extend to handle arbitrary rotation angles and rectangular matrices.',
+    difficulty: 'medium',
+    category: 'Arrays',
+    interviewCategory: 'PROBLEM_SOLVING',
+    estimatedMinutes: 35,
+    keyTopics: ['Matrix manipulation', 'In-place transforms', 'Transpose', 'Layer-by-layer rotation'],
+    interviewerNotes:
+      'Probe for: transpose + reverse approach, layer-by-layer rotation, in-place constraint, 4-way swap, handling odd dimensions, extending to 180/270 degrees, rectangular matrix case.',
+  },
+];
+
+// ─── Problem Solving: Hard ──────────────────────────────────────────
+
+const PS_HARD_QUESTIONS: QuestionData[] = [
+  {
+    slug: 'ps-median-two-sorted',
+    title: 'Median of Two Sorted Arrays',
+    description:
+      'Find the median of two sorted arrays in O(log(min(m,n))) time. Handle arrays of different sizes and edge cases with empty arrays.',
+    difficulty: 'hard',
+    category: 'Binary Search',
+    interviewCategory: 'PROBLEM_SOLVING',
+    estimatedMinutes: 45,
+    keyTopics: ['Binary search', 'Partitioning', 'Edge cases', 'Complexity analysis'],
+    interviewerNotes:
+      'Probe for: binary search on smaller array, partition logic, handling even/odd total length, edge cases (empty array, single element), why O(log(min(m,n))) and not O(log(m+n)).',
+  },
+  {
+    slug: 'ps-word-ladder',
+    title: 'Word Ladder',
+    description:
+      'Find the shortest transformation sequence from a begin word to an end word, changing one letter at a time. Each intermediate word must exist in the dictionary.',
+    difficulty: 'hard',
+    category: 'Graphs',
+    interviewCategory: 'PROBLEM_SOLVING',
+    estimatedMinutes: 45,
+    keyTopics: ['BFS', 'Graph modeling', 'Bidirectional search', 'Word patterns'],
+    interviewerNotes:
+      'Probe for: BFS for shortest path, graph construction (wildcard patterns), bidirectional BFS optimization, tracking the path, time/space complexity, handling large dictionaries.',
+  },
+  {
+    slug: 'ps-regex-matching',
+    title: 'Regular Expression Matching',
+    description:
+      'Implement regular expression matching supporting "." (any single character) and "*" (zero or more of preceding element). Handle full pattern matching.',
+    difficulty: 'hard',
+    category: 'Dynamic Programming',
+    interviewCategory: 'PROBLEM_SOLVING',
+    estimatedMinutes: 45,
+    keyTopics: ['Dynamic programming', 'Recursion with memoization', 'State transitions', 'Pattern matching'],
+    interviewerNotes:
+      'Probe for: recursive approach with memoization, DP table construction, handling ".*" pattern, state transition logic for "*", base cases, NFA/DFA approach for bonus.',
+  },
+  {
+    slug: 'ps-trapping-rain-water',
+    title: 'Trapping Rain Water',
+    description:
+      'Given an elevation map represented by an array, compute how much water can be trapped after raining. Solve with multiple approaches.',
+    difficulty: 'hard',
+    category: 'Arrays',
+    interviewCategory: 'PROBLEM_SOLVING',
+    estimatedMinutes: 40,
+    keyTopics: ['Two pointers', 'Stack', 'Dynamic programming', 'Prefix/suffix max'],
+    interviewerNotes:
+      'Probe for: brute force per-bar approach, DP with prefix/suffix max arrays, stack-based approach, optimal two-pointer O(1) space, 2D extension for bonus discussion.',
+  },
+  {
+    slug: 'ps-serialize-binary-tree',
+    title: 'Serialize and Deserialize Binary Tree',
+    description:
+      'Design an algorithm to serialize a binary tree to a string and deserialize it back. Handle null nodes and preserve the exact tree structure.',
+    difficulty: 'hard',
+    category: 'Trees',
+    interviewCategory: 'PROBLEM_SOLVING',
+    estimatedMinutes: 40,
+    keyTopics: ['Tree traversal', 'Serialization', 'BFS vs DFS', 'String parsing'],
+    interviewerNotes:
+      'Probe for: preorder DFS vs level-order BFS approach, null sentinel handling, delimiter choice, deserialization with queue/index, handling edge cases (empty tree, skewed tree), space efficiency.',
+  },
+  {
+    slug: 'ps-skyline-problem',
+    title: 'The Skyline Problem',
+    description:
+      'Given a list of buildings with positions and heights, compute the skyline silhouette. Output the key points where the height changes.',
+    difficulty: 'hard',
+    category: 'Sorting',
+    interviewCategory: 'PROBLEM_SOLVING',
+    estimatedMinutes: 50,
+    keyTopics: ['Sweep line', 'Priority queue', 'Event processing', 'Coordinate compression'],
+    interviewerNotes:
+      'Probe for: event-based sweep line approach, max heap for active buildings, handling overlapping buildings, start/end event ordering, duplicate height handling, divide and conquer alternative.',
+  },
+];
+
+// ─── Data Structures: Easy ───────────────────────────────────────────
+
+const DS_EASY_QUESTIONS: QuestionData[] = [
+  {
+    slug: 'ds-stack-with-queue',
+    title: 'Implement Stack Using Queues',
+    description:
+      'Implement a last-in-first-out stack using only two queues. Support push, pop, top, and isEmpty operations with analysis of each approach.',
+    difficulty: 'easy',
+    category: 'Stacks & Queues',
+    interviewCategory: 'DATA_STRUCTURES',
+    estimatedMinutes: 30,
+    keyTopics: ['Queue operations', 'Stack semantics', 'Amortized complexity', 'Two-queue technique'],
+    interviewerNotes:
+      'Probe for: push-costly vs pop-costly approach, why two queues needed, amortized time analysis, single-queue optimization, comparison with native stack performance.',
+  },
+  {
+    slug: 'ds-min-stack',
+    title: 'Min Stack',
+    description:
+      'Design a stack that supports push, pop, top, and retrieving the minimum element in constant time. Handle duplicate minimums correctly.',
+    difficulty: 'easy',
+    category: 'Stacks & Queues',
+    interviewCategory: 'DATA_STRUCTURES',
+    estimatedMinutes: 30,
+    keyTopics: ['Auxiliary stack', 'O(1) minimum', 'Space optimization', 'Invariant maintenance'],
+    interviewerNotes:
+      'Probe for: auxiliary min stack approach, when to push/pop from min stack, handling duplicate minimums, single-stack encoding trick for O(1) extra space, thread safety.',
+  },
+  {
+    slug: 'ds-circular-queue',
+    title: 'Design a Circular Queue',
+    description:
+      'Implement a circular queue (ring buffer) with fixed capacity. Support enqueue, dequeue, front, rear, isEmpty, and isFull operations.',
+    difficulty: 'easy',
+    category: 'Stacks & Queues',
+    interviewCategory: 'DATA_STRUCTURES',
+    estimatedMinutes: 30,
+    keyTopics: ['Ring buffer', 'Modular arithmetic', 'Head/tail pointers', 'Capacity management'],
+    interviewerNotes:
+      'Probe for: head/tail pointer management, modular arithmetic for wrapping, full vs empty distinction, dynamic resizing extension, thread-safe variant, array vs linked list backing.',
+  },
+  {
+    slug: 'ds-hash-map',
+    title: 'Hash Map from Scratch',
+    description:
+      'Implement a hash map supporting get, put, and remove operations. Handle collisions, resizing, and load factor management.',
+    difficulty: 'easy',
+    category: 'Hash Tables',
+    interviewCategory: 'DATA_STRUCTURES',
+    estimatedMinutes: 35,
+    keyTopics: ['Hash function', 'Collision resolution', 'Load factor', 'Dynamic resizing'],
+    interviewerNotes:
+      'Probe for: hash function design, chaining vs open addressing, load factor threshold, resizing strategy (rehashing), key equality vs hash equality, distribution analysis.',
+  },
+  {
+    slug: 'ds-linked-list-ops',
+    title: 'Linked List Operations',
+    description:
+      'Implement a singly and doubly linked list with insert, delete, search, and reverse operations. Detect cycles and find the middle node.',
+    difficulty: 'easy',
+    category: 'Linked Lists',
+    interviewCategory: 'DATA_STRUCTURES',
+    estimatedMinutes: 35,
+    keyTopics: ['Pointer manipulation', 'Cycle detection', 'Two pointers', 'Reversal'],
+    interviewerNotes:
+      'Probe for: singly vs doubly linked list tradeoffs, Floyd\'s cycle detection, fast/slow pointer for middle, in-place reversal, sentinel node pattern, memory management.',
+  },
+  {
+    slug: 'ds-queue-with-stack',
+    title: 'Implement Queue Using Stacks',
+    description:
+      'Implement a first-in-first-out queue using only two stacks. Achieve amortized O(1) time for enqueue and dequeue operations.',
+    difficulty: 'easy',
+    category: 'Stacks & Queues',
+    interviewCategory: 'DATA_STRUCTURES',
+    estimatedMinutes: 30,
+    keyTopics: ['Stack operations', 'Queue semantics', 'Amortized analysis', 'Lazy transfer'],
+    interviewerNotes:
+      'Probe for: input/output stack approach, lazy transfer strategy, amortized O(1) proof, when transfer happens, comparison to circular buffer queue, peek optimization.',
+  },
+  {
+    slug: 'ds-design-set',
+    title: 'Design a Set Data Structure',
+    description:
+      'Implement a set supporting add, remove, contains, and getRandom in O(1) average time. Handle the getRandom requirement carefully.',
+    difficulty: 'easy',
+    category: 'Hash Tables',
+    interviewCategory: 'DATA_STRUCTURES',
+    estimatedMinutes: 30,
+    keyTopics: ['Hash map', 'Array', 'Random access', 'Swap-and-pop deletion'],
+    interviewerNotes:
+      'Probe for: hash map + array combination for O(1) random, swap-and-pop for O(1) removal, index mapping maintenance, handling duplicates variant, iterator invalidation.',
+  },
+];
+
+// ─── Data Structures: Medium ────────────────────────────────────────
+
+const DS_MEDIUM_QUESTIONS: QuestionData[] = [
+  {
+    slug: 'ds-trie',
+    title: 'Implement a Trie (Prefix Tree)',
+    description:
+      'Build a trie data structure supporting insert, search, and prefix matching. Extend with autocomplete and wildcard search capabilities.',
+    difficulty: 'medium',
+    category: 'Trees',
+    interviewCategory: 'DATA_STRUCTURES',
+    estimatedMinutes: 40,
+    keyTopics: ['Trie nodes', 'Prefix matching', 'Autocomplete', 'Space optimization'],
+    interviewerNotes:
+      'Probe for: node structure (array vs hash map children), word-end marking, prefix search vs exact search, autocomplete with DFS, compressed trie optimization, wildcard "." search.',
+  },
+  {
+    slug: 'ds-lru-cache',
+    title: 'LRU Cache (Data Structure Focus)',
+    description:
+      'Design an LRU cache combining a hash map with a doubly linked list. Focus on the data structure invariants and node lifecycle management.',
+    difficulty: 'medium',
+    category: 'Linked Lists',
+    interviewCategory: 'DATA_STRUCTURES',
+    estimatedMinutes: 40,
+    keyTopics: ['Doubly linked list', 'Hash map integration', 'Node lifecycle', 'Eviction policy'],
+    interviewerNotes:
+      'Probe for: sentinel head/tail nodes, node promotion (move to front), eviction (remove from tail), hash map key-to-node mapping, capacity tracking, extending to LFU.',
+  },
+  {
+    slug: 'ds-binary-heap',
+    title: 'Binary Heap Implementation',
+    description:
+      'Implement a binary min-heap and max-heap with insert, extract-min/max, and heapify operations. Support building a heap from an array.',
+    difficulty: 'medium',
+    category: 'Heaps',
+    interviewCategory: 'DATA_STRUCTURES',
+    estimatedMinutes: 40,
+    keyTopics: ['Array representation', 'Sift up/down', 'Heapify', 'Priority queue'],
+    interviewerNotes:
+      'Probe for: array-based representation (parent/child index formulas), sift-up for insert, sift-down for extract, O(n) heapify proof, heap sort derivation, d-ary heap extension.',
+  },
+  {
+    slug: 'ds-bst-iterator',
+    title: 'BST Iterator',
+    description:
+      'Implement an iterator over a binary search tree that returns elements in sorted order. Use O(h) memory where h is the tree height.',
+    difficulty: 'medium',
+    category: 'Trees',
+    interviewCategory: 'DATA_STRUCTURES',
+    estimatedMinutes: 35,
+    keyTopics: ['In-order traversal', 'Controlled recursion', 'Stack-based iteration', 'Space efficiency'],
+    interviewerNotes:
+      'Probe for: stack-based controlled traversal, pushing left spine, next() and hasNext() implementation, O(h) space guarantee, amortized O(1) next(), Morris traversal for O(1) space.',
+  },
+  {
+    slug: 'ds-graph-bfs-dfs',
+    title: 'Graph BFS/DFS Implementation',
+    description:
+      'Implement breadth-first and depth-first search for graphs. Support adjacency list/matrix representations and handle both directed and undirected graphs.',
+    difficulty: 'medium',
+    category: 'Graphs',
+    interviewCategory: 'DATA_STRUCTURES',
+    estimatedMinutes: 40,
+    keyTopics: ['BFS queue', 'DFS stack/recursion', 'Visited set', 'Graph representations'],
+    interviewerNotes:
+      'Probe for: adjacency list vs matrix tradeoffs, BFS for shortest path in unweighted graphs, DFS for cycle detection, iterative vs recursive DFS, connected components, topological sort extension.',
+  },
+  {
+    slug: 'ds-deque',
+    title: 'Design a Deque (Double-Ended Queue)',
+    description:
+      'Implement a double-ended queue supporting O(1) insertion and removal at both ends. Use a circular buffer with dynamic resizing.',
+    difficulty: 'medium',
+    category: 'Stacks & Queues',
+    interviewCategory: 'DATA_STRUCTURES',
+    estimatedMinutes: 35,
+    keyTopics: ['Circular buffer', 'Dynamic resizing', 'Front/back operations', 'Amortized analysis'],
+    interviewerNotes:
+      'Probe for: circular buffer with head/tail, growth strategy (doubling), shrinking policy, modular arithmetic for wrapping, amortized O(1) proof, comparison with doubly linked list implementation.',
+  },
+  {
+    slug: 'ds-priority-queue',
+    title: 'Priority Queue with Decrease-Key',
+    description:
+      'Implement a priority queue that supports insert, extract-min, and decrease-key operations. Discuss applications in graph algorithms like Dijkstra.',
+    difficulty: 'medium',
+    category: 'Heaps',
+    interviewCategory: 'DATA_STRUCTURES',
+    estimatedMinutes: 40,
+    keyTopics: ['Binary heap', 'Index tracking', 'Decrease-key', 'Dijkstra integration'],
+    interviewerNotes:
+      'Probe for: heap with position map for O(log n) decrease-key, index tracking on swap, application in Dijkstra\'s algorithm, Fibonacci heap mention for O(1) amortized decrease-key, merge operation.',
+  },
+];
+
+// ─── Data Structures: Hard ──────────────────────────────────────────
+
+const DS_HARD_QUESTIONS: QuestionData[] = [
+  {
+    slug: 'ds-skip-list',
+    title: 'Skip List Implementation',
+    description:
+      'Implement a skip list providing O(log n) average search, insertion, and deletion. Handle probabilistic level generation and multi-level traversal.',
+    difficulty: 'hard',
+    category: 'Probabilistic',
+    interviewCategory: 'DATA_STRUCTURES',
+    estimatedMinutes: 50,
+    keyTopics: ['Probabilistic balancing', 'Multi-level linked list', 'Coin flip levels', 'Concurrent skip list'],
+    interviewerNotes:
+      'Probe for: probabilistic level assignment (coin flip), search path through levels, insertion with level generation, expected O(log n) analysis, comparison to balanced BST, concurrent skip list (CAS).',
+  },
+  {
+    slug: 'ds-segment-tree',
+    title: 'Segment Tree with Lazy Propagation',
+    description:
+      'Build a segment tree supporting range queries and range updates with lazy propagation. Handle sum, min, max, and custom merge operations.',
+    difficulty: 'hard',
+    category: 'Trees',
+    interviewCategory: 'DATA_STRUCTURES',
+    estimatedMinutes: 50,
+    keyTopics: ['Range queries', 'Lazy propagation', 'Tree construction', 'Custom merge functions'],
+    interviewerNotes:
+      'Probe for: tree construction from array, range query decomposition, lazy propagation for range updates, push-down mechanism, merge function abstraction, persistent segment tree extension.',
+  },
+  {
+    slug: 'ds-persistent-stack',
+    title: 'Persistent (Immutable) Stack',
+    description:
+      'Design a persistent stack where push/pop return new versions without modifying previous ones. Achieve structural sharing for space efficiency.',
+    difficulty: 'hard',
+    category: 'Functional',
+    interviewCategory: 'DATA_STRUCTURES',
+    estimatedMinutes: 45,
+    keyTopics: ['Structural sharing', 'Immutability', 'Path copying', 'Version management'],
+    interviewerNotes:
+      'Probe for: linked list with structural sharing, O(1) push/pop with new head, version tree, garbage collection of unreachable versions, extending to persistent queue/deque, fat node vs path copying.',
+  },
+  {
+    slug: 'ds-lock-free-queue',
+    title: 'Lock-Free Queue',
+    description:
+      'Implement a lock-free concurrent queue using compare-and-swap (CAS) operations. Handle the ABA problem and ensure linearizability.',
+    difficulty: 'hard',
+    category: 'Concurrent',
+    interviewCategory: 'DATA_STRUCTURES',
+    estimatedMinutes: 50,
+    keyTopics: ['CAS operations', 'ABA problem', 'Linearizability', 'Memory reclamation'],
+    interviewerNotes:
+      'Probe for: Michael-Scott queue algorithm, CAS on head/tail pointers, ABA problem and tagged pointers, memory reclamation (hazard pointers/epoch-based), linearizability proof sketch.',
+  },
+  {
+    slug: 'ds-b-tree',
+    title: 'B-Tree Operations',
+    description:
+      'Implement a B-tree with search, insertion (with node splitting), and deletion (with merging and redistribution). Discuss database indexing applications.',
+    difficulty: 'hard',
+    category: 'Trees',
+    interviewCategory: 'DATA_STRUCTURES',
+    estimatedMinutes: 50,
+    keyTopics: ['Node splitting', 'Merge/redistribute', 'Disk-oriented design', 'Database indexing'],
+    interviewerNotes:
+      'Probe for: B-tree properties (min/max keys), search traversal, insertion with proactive splitting, deletion with redistribution/merging, disk I/O optimization, B+ tree variant for databases.',
+  },
+  {
+    slug: 'ds-red-black-tree',
+    title: 'Red-Black Tree Insertion',
+    description:
+      'Implement insertion into a red-black tree with all rebalancing cases (recoloring and rotations). Maintain all five red-black tree invariants.',
+    difficulty: 'hard',
+    category: 'Trees',
+    interviewCategory: 'DATA_STRUCTURES',
+    estimatedMinutes: 50,
+    keyTopics: ['Self-balancing BST', 'Rotations', 'Recoloring', 'Invariant maintenance'],
+    interviewerNotes:
+      'Probe for: five RB-tree properties, uncle-based case analysis, left/right rotations, recoloring propagation, insertion fixup cases, comparison with AVL tree balance guarantees.',
+  },
+  {
+    slug: 'ds-bloom-filter',
+    title: 'Bloom Filter',
+    description:
+      'Implement a space-efficient Bloom filter for probabilistic set membership testing. Analyze false positive rates and optimize hash function count.',
+    difficulty: 'hard',
+    category: 'Probabilistic',
+    interviewCategory: 'DATA_STRUCTURES',
+    estimatedMinutes: 45,
+    keyTopics: ['Bit array', 'Multiple hash functions', 'False positive rate', 'Space efficiency'],
+    interviewerNotes:
+      'Probe for: bit array with k hash functions, false positive probability formula, optimal k calculation, no false negatives guarantee, counting Bloom filter for deletion, practical applications (caching, spell check).',
+  },
+];
+
+// ─── Design Patterns: Easy ──────────────────────────────────────────
+
+const DP_EASY_QUESTIONS: QuestionData[] = [
+  {
+    slug: 'dp-singleton',
+    title: 'Implement Thread-Safe Singleton',
+    description:
+      'Implement the Singleton pattern ensuring only one instance exists. Handle thread safety, lazy initialization, and discuss when singletons are appropriate.',
+    difficulty: 'easy',
+    category: 'Creational',
+    interviewCategory: 'DESIGN_PATTERNS',
+    estimatedMinutes: 30,
+    keyTopics: ['Lazy initialization', 'Thread safety', 'Double-checked locking', 'Anti-pattern awareness'],
+    interviewerNotes:
+      'Probe for: eager vs lazy initialization, double-checked locking, volatile keyword necessity, enum-based singleton, testing difficulties, dependency injection as alternative, when NOT to use.',
+  },
+  {
+    slug: 'dp-observer',
+    title: 'Observer Pattern for Event System',
+    description:
+      'Design an event system using the Observer pattern where publishers notify subscribers of changes. Support event filtering and unsubscription.',
+    difficulty: 'easy',
+    category: 'Behavioral',
+    interviewCategory: 'DESIGN_PATTERNS',
+    estimatedMinutes: 30,
+    keyTopics: ['Publish-subscribe', 'Event filtering', 'Decoupling', 'Memory leak prevention'],
+    interviewerNotes:
+      'Probe for: subject/observer interfaces, registration/deregistration, event type filtering, notification ordering, memory leaks from forgotten unsubscribe, weak references, async notification.',
+  },
+  {
+    slug: 'dp-strategy',
+    title: 'Strategy Pattern for Payment Processing',
+    description:
+      'Apply the Strategy pattern to implement interchangeable payment processing algorithms (credit card, PayPal, crypto). Support runtime strategy switching.',
+    difficulty: 'easy',
+    category: 'Behavioral',
+    interviewCategory: 'DESIGN_PATTERNS',
+    estimatedMinutes: 30,
+    keyTopics: ['Interface abstraction', 'Runtime selection', 'Open/closed principle', 'Composition over inheritance'],
+    interviewerNotes:
+      'Probe for: strategy interface design, context class holding strategy, runtime switching, factory for strategy creation, comparison with if/else chains, testing with mock strategies.',
+  },
+  {
+    slug: 'dp-factory',
+    title: 'Factory Pattern for Database Connectors',
+    description:
+      'Implement Factory and Abstract Factory patterns to create database connectors (PostgreSQL, MySQL, MongoDB) without exposing instantiation logic.',
+    difficulty: 'easy',
+    category: 'Creational',
+    interviewCategory: 'DESIGN_PATTERNS',
+    estimatedMinutes: 30,
+    keyTopics: ['Factory method', 'Abstract factory', 'Dependency inversion', 'Product families'],
+    interviewerNotes:
+      'Probe for: simple factory vs factory method vs abstract factory, when to use each, dependency inversion principle, product family consistency, registration-based factory, configuration-driven creation.',
+  },
+  {
+    slug: 'dp-builder',
+    title: 'Builder Pattern for Query Builder',
+    description:
+      'Design a fluent query builder using the Builder pattern. Support method chaining, validation, and building complex SQL or API queries step by step.',
+    difficulty: 'easy',
+    category: 'Creational',
+    interviewCategory: 'DESIGN_PATTERNS',
+    estimatedMinutes: 30,
+    keyTopics: ['Fluent interface', 'Method chaining', 'Step-by-step construction', 'Immutable building'],
+    interviewerNotes:
+      'Probe for: fluent API design, required vs optional parameters, validation before build, director class usage, telescoping constructor problem, immutable vs mutable builder.',
+  },
+  {
+    slug: 'dp-adapter',
+    title: 'Adapter Pattern for Legacy API Integration',
+    description:
+      'Use the Adapter pattern to integrate a legacy API with a modern interface. Handle data transformation, error mapping, and protocol differences.',
+    difficulty: 'easy',
+    category: 'Structural',
+    interviewCategory: 'DESIGN_PATTERNS',
+    estimatedMinutes: 30,
+    keyTopics: ['Interface adaptation', 'Object vs class adapter', 'Data transformation', 'Legacy integration'],
+    interviewerNotes:
+      'Probe for: object adapter vs class adapter (composition vs inheritance), two-way adapter, data format transformation, error code mapping, when adapter becomes too complex (facade instead).',
+  },
+  {
+    slug: 'dp-decorator-logging',
+    title: 'Decorator Pattern for Logging',
+    description:
+      'Apply the Decorator pattern to add logging, timing, and retry behavior to service calls without modifying the original service code.',
+    difficulty: 'easy',
+    category: 'Structural',
+    interviewCategory: 'DESIGN_PATTERNS',
+    estimatedMinutes: 30,
+    keyTopics: ['Wrapping behavior', 'Composition', 'Transparent decoration', 'Stacking decorators'],
+    interviewerNotes:
+      'Probe for: decorator implementing same interface, composition chain, order of decoration matters, comparison with inheritance, TypeScript/Python decorator syntax, stacking multiple decorators.',
+  },
+];
+
+// ─── Design Patterns: Medium ────────────────────────────────────────
+
+const DP_MEDIUM_QUESTIONS: QuestionData[] = [
+  {
+    slug: 'dp-command-undo-redo',
+    title: 'Command Pattern with Undo/Redo',
+    description:
+      'Implement the Command pattern with full undo/redo support for a text editor or drawing application. Handle command history and macro commands.',
+    difficulty: 'medium',
+    category: 'Behavioral',
+    interviewCategory: 'DESIGN_PATTERNS',
+    estimatedMinutes: 40,
+    keyTopics: ['Command encapsulation', 'Undo stack', 'Redo stack', 'Macro commands'],
+    interviewerNotes:
+      'Probe for: command interface (execute/undo), command history stack, redo stack invalidation on new command, macro/composite commands, memento for complex undo, serializable commands for replay.',
+  },
+  {
+    slug: 'dp-decorator-caching',
+    title: 'Decorator Pattern for Caching Layer',
+    description:
+      'Build a caching decorator that wraps data access services with transparent caching. Support TTL, cache invalidation, and cache-aside pattern.',
+    difficulty: 'medium',
+    category: 'Structural',
+    interviewCategory: 'DESIGN_PATTERNS',
+    estimatedMinutes: 40,
+    keyTopics: ['Transparent caching', 'TTL management', 'Cache invalidation', 'Stacking with other decorators'],
+    interviewerNotes:
+      'Probe for: cache-aside pattern implementation, TTL-based expiration, cache key generation, invalidation strategies (write-through vs write-behind), decorator ordering (cache before retry?), distributed cache considerations.',
+  },
+  {
+    slug: 'dp-state-machine',
+    title: 'State Pattern for Order Workflow',
+    description:
+      'Model an order processing workflow using the State pattern. Handle states like pending, confirmed, shipped, delivered, and cancelled with valid transitions.',
+    difficulty: 'medium',
+    category: 'Behavioral',
+    interviewCategory: 'DESIGN_PATTERNS',
+    estimatedMinutes: 40,
+    keyTopics: ['State transitions', 'Guard conditions', 'Event-driven states', 'Persistence'],
+    interviewerNotes:
+      'Probe for: state interface with transition methods, context class delegating to current state, invalid transition handling, guard conditions, event-driven triggers, persisting state, state history.',
+  },
+  {
+    slug: 'dp-composite-filesystem',
+    title: 'Composite Pattern for File System',
+    description:
+      'Model a file system hierarchy using the Composite pattern where files and directories share a common interface. Support recursive operations like size calculation.',
+    difficulty: 'medium',
+    category: 'Structural',
+    interviewCategory: 'DESIGN_PATTERNS',
+    estimatedMinutes: 35,
+    keyTopics: ['Tree structure', 'Uniform interface', 'Recursive operations', 'Leaf vs composite'],
+    interviewerNotes:
+      'Probe for: component interface (File/Directory), recursive size/search operations, add/remove children, transparency vs safety tradeoff, visitor pattern integration, cycle detection.',
+  },
+  {
+    slug: 'dp-proxy-lazy-loading',
+    title: 'Proxy Pattern for Lazy Loading',
+    description:
+      'Implement a virtual proxy that defers expensive object creation until first access. Support protection proxies for access control and logging proxies.',
+    difficulty: 'medium',
+    category: 'Structural',
+    interviewCategory: 'DESIGN_PATTERNS',
+    estimatedMinutes: 35,
+    keyTopics: ['Virtual proxy', 'Protection proxy', 'Lazy initialization', 'Access control'],
+    interviewerNotes:
+      'Probe for: virtual proxy for lazy loading, protection proxy for auth, remote proxy for RPC, caching proxy overlap with decorator, ES6 Proxy/Java dynamic proxy, smart reference counting.',
+  },
+  {
+    slug: 'dp-mediator-chat',
+    title: 'Mediator Pattern for Chat System',
+    description:
+      'Design a chat room system using the Mediator pattern where users communicate through a central mediator. Support rooms, private messages, and user presence.',
+    difficulty: 'medium',
+    category: 'Behavioral',
+    interviewCategory: 'DESIGN_PATTERNS',
+    estimatedMinutes: 40,
+    keyTopics: ['Central coordination', 'Decoupled colleagues', 'Message routing', 'Event handling'],
+    interviewerNotes:
+      'Probe for: mediator interface, colleague registration, message routing logic, room-based isolation, private messaging, presence tracking, mediator becoming a god object risk, event bus alternative.',
+  },
+  {
+    slug: 'dp-chain-of-responsibility',
+    title: 'Chain of Responsibility for Middleware',
+    description:
+      'Build an HTTP middleware pipeline using the Chain of Responsibility pattern. Support authentication, logging, rate limiting, and CORS as composable handlers.',
+    difficulty: 'medium',
+    category: 'Behavioral',
+    interviewCategory: 'DESIGN_PATTERNS',
+    estimatedMinutes: 40,
+    keyTopics: ['Handler chain', 'Request pipeline', 'Short-circuit behavior', 'Composability'],
+    interviewerNotes:
+      'Probe for: handler interface with next(), chain construction, short-circuiting (auth failure), handler ordering importance, Express/Koa middleware comparison, async handler support, error handling in chain.',
+  },
+];
+
+// ─── Design Patterns: Hard ──────────────────────────────────────────
+
+const DP_HARD_QUESTIONS: QuestionData[] = [
+  {
+    slug: 'dp-plugin-architecture',
+    title: 'Plugin Architecture System',
+    description:
+      'Design a plugin architecture that allows third-party extensions to add functionality at defined extension points. Handle lifecycle, dependencies, and isolation.',
+    difficulty: 'hard',
+    category: 'Architectural',
+    interviewCategory: 'DESIGN_PATTERNS',
+    estimatedMinutes: 50,
+    keyTopics: ['Extension points', 'Plugin lifecycle', 'Dependency resolution', 'Sandboxing'],
+    interviewerNotes:
+      'Probe for: plugin interface/contract, extension points (hooks), plugin discovery and loading, dependency resolution between plugins, versioning, sandboxing/isolation, hot reload, real examples (VS Code, webpack).',
+  },
+  {
+    slug: 'dp-cqrs-event-sourcing',
+    title: 'CQRS with Event Sourcing',
+    description:
+      'Design a system using Command Query Responsibility Segregation with Event Sourcing. Separate read and write models with event-driven state reconstruction.',
+    difficulty: 'hard',
+    category: 'Architectural',
+    interviewCategory: 'DESIGN_PATTERNS',
+    estimatedMinutes: 50,
+    keyTopics: ['Command/query separation', 'Event store', 'Projections', 'Eventual consistency'],
+    interviewerNotes:
+      'Probe for: command vs query model separation, event store design, event replay for state reconstruction, projections for read models, eventual consistency handling, snapshotting for performance, saga pattern for multi-aggregate transactions.',
+  },
+  {
+    slug: 'dp-saga-distributed',
+    title: 'Saga Pattern for Distributed Transactions',
+    description:
+      'Implement the Saga pattern to manage distributed transactions across microservices. Support both choreography and orchestration approaches with compensating actions.',
+    difficulty: 'hard',
+    category: 'Architectural',
+    interviewCategory: 'DESIGN_PATTERNS',
+    estimatedMinutes: 50,
+    keyTopics: ['Choreography vs orchestration', 'Compensating transactions', 'Idempotency', 'Failure handling'],
+    interviewerNotes:
+      'Probe for: choreography (events) vs orchestration (coordinator), compensating transactions for rollback, idempotent operations, timeout handling, saga execution coordinator, status tracking, comparison with 2PC.',
+  },
+  {
+    slug: 'dp-actor-model',
+    title: 'Actor Model for Chat Application',
+    description:
+      'Design a chat system using the Actor Model where each user/room is an actor processing messages sequentially. Handle supervision, message delivery, and scaling.',
+    difficulty: 'hard',
+    category: 'Concurrency',
+    interviewCategory: 'DESIGN_PATTERNS',
+    estimatedMinutes: 50,
+    keyTopics: ['Message passing', 'Actor hierarchy', 'Supervision trees', 'Location transparency'],
+    interviewerNotes:
+      'Probe for: actor encapsulation (state + behavior + mailbox), message passing semantics, supervision strategies (restart, escalate), location transparency for distribution, backpressure handling, comparison with thread-per-connection.',
+  },
+  {
+    slug: 'dp-service-mesh',
+    title: 'Service Mesh Pattern',
+    description:
+      'Design a service mesh providing cross-cutting concerns (discovery, load balancing, circuit breaking, observability) as infrastructure. Implement the sidecar proxy pattern.',
+    difficulty: 'hard',
+    category: 'Architectural',
+    interviewCategory: 'DESIGN_PATTERNS',
+    estimatedMinutes: 50,
+    keyTopics: ['Sidecar proxy', 'Service discovery', 'Circuit breaking', 'Observability'],
+    interviewerNotes:
+      'Probe for: sidecar proxy pattern, control plane vs data plane, service discovery mechanism, load balancing strategies, circuit breaker implementation, distributed tracing, mTLS, comparison with API gateway, Istio/Linkerd examples.',
+  },
+  {
+    slug: 'dp-circuit-breaker',
+    title: 'Circuit Breaker Implementation',
+    description:
+      'Implement the Circuit Breaker pattern with closed, open, and half-open states. Handle failure thresholds, timeout-based recovery, and fallback strategies.',
+    difficulty: 'hard',
+    category: 'Resilience',
+    interviewCategory: 'DESIGN_PATTERNS',
+    estimatedMinutes: 45,
+    keyTopics: ['State machine', 'Failure thresholds', 'Recovery probing', 'Fallback strategies'],
+    interviewerNotes:
+      'Probe for: three-state machine (closed/open/half-open), failure counting and threshold, timeout for open-to-half-open transition, success threshold for recovery, fallback responses, bulkhead pattern combination, monitoring/alerting.',
+  },
+  {
+    slug: 'dp-repository-unit-of-work',
+    title: 'Repository Pattern with Unit of Work',
+    description:
+      'Implement the Repository pattern with Unit of Work for managing database operations. Handle transaction boundaries, change tracking, and identity mapping.',
+    difficulty: 'hard',
+    category: 'Data Access',
+    interviewCategory: 'DESIGN_PATTERNS',
+    estimatedMinutes: 45,
+    keyTopics: ['Repository abstraction', 'Transaction management', 'Change tracking', 'Identity map'],
+    interviewerNotes:
+      'Probe for: repository interface (CRUD abstraction), unit of work transaction scope, change tracking (dirty checking), identity map to prevent duplicate loading, commit/rollback semantics, specification pattern for queries, ORM comparison.',
+  },
+];
+
+// ─── Main Seeding Function ──────────────────────────────────────────
+
 async function main() {
   console.log('🌱 Seeding interview questions...');
 
-  const allQuestions = [...EASY_QUESTIONS, ...MEDIUM_QUESTIONS, ...HARD_QUESTIONS];
+  const allQuestions = [
+    ...EASY_QUESTIONS,
+    ...MEDIUM_QUESTIONS,
+    ...HARD_QUESTIONS,
+    ...PS_EASY_QUESTIONS,
+    ...PS_MEDIUM_QUESTIONS,
+    ...PS_HARD_QUESTIONS,
+    ...DS_EASY_QUESTIONS,
+    ...DS_MEDIUM_QUESTIONS,
+    ...DS_HARD_QUESTIONS,
+    ...DP_EASY_QUESTIONS,
+    ...DP_MEDIUM_QUESTIONS,
+    ...DP_HARD_QUESTIONS,
+  ];
 
   for (const question of allQuestions) {
     await prisma.interviewQuestion.upsert({
@@ -737,6 +1662,7 @@ async function main() {
         description: question.description,
         difficulty: question.difficulty,
         category: question.category,
+        interviewCategory: question.interviewCategory,
         estimatedMinutes: question.estimatedMinutes,
         keyTopics: question.keyTopics,
         interviewerNotes: question.interviewerNotes,
@@ -747,6 +1673,7 @@ async function main() {
         description: question.description,
         difficulty: question.difficulty,
         category: question.category,
+        interviewCategory: question.interviewCategory,
         estimatedMinutes: question.estimatedMinutes,
         keyTopics: question.keyTopics,
         interviewerNotes: question.interviewerNotes,
@@ -755,9 +1682,10 @@ async function main() {
   }
 
   console.log(`✅ Seeded ${allQuestions.length} interview questions`);
-  console.log(`   - Easy: ${EASY_QUESTIONS.length}`);
-  console.log(`   - Medium: ${MEDIUM_QUESTIONS.length}`);
-  console.log(`   - Hard: ${HARD_QUESTIONS.length}`);
+  console.log(`   System Design — Easy: ${EASY_QUESTIONS.length}, Medium: ${MEDIUM_QUESTIONS.length}, Hard: ${HARD_QUESTIONS.length}`);
+  console.log(`   Problem Solving — Easy: ${PS_EASY_QUESTIONS.length}, Medium: ${PS_MEDIUM_QUESTIONS.length}, Hard: ${PS_HARD_QUESTIONS.length}`);
+  console.log(`   Data Structures — Easy: ${DS_EASY_QUESTIONS.length}, Medium: ${DS_MEDIUM_QUESTIONS.length}, Hard: ${DS_HARD_QUESTIONS.length}`);
+  console.log(`   Design Patterns — Easy: ${DP_EASY_QUESTIONS.length}, Medium: ${DP_MEDIUM_QUESTIONS.length}, Hard: ${DP_HARD_QUESTIONS.length}`);
 }
 
 main()

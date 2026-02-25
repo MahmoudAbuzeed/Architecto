@@ -20,8 +20,8 @@ export interface PlanConfig {
     adrLog: boolean;
     priorityAi: boolean;
   };
-  variantEnvKey: string;
-  annualVariantEnvKey?: string;
+  stripePriceEnvKey: string;
+  stripeAnnualPriceEnvKey?: string;
 }
 
 export interface TopUpConfig {
@@ -29,7 +29,7 @@ export interface TopUpConfig {
   name: string;
   price: number; // in cents
   credits: number;
-  variantEnvKey: string;
+  stripePriceEnvKey: string;
 }
 
 export const PLANS: PlanConfig[] = [
@@ -58,7 +58,7 @@ export const PLANS: PlanConfig[] = [
       adrLog: false,
       priorityAi: false,
     },
-    variantEnvKey: '',
+    stripePriceEnvKey: '',
   },
   {
     slug: 'pro',
@@ -90,8 +90,8 @@ export const PLANS: PlanConfig[] = [
       adrLog: false,
       priorityAi: false,
     },
-    variantEnvKey: 'LEMONSQUEEZY_PRO_VARIANT_ID',
-    annualVariantEnvKey: 'LEMONSQUEEZY_PRO_ANNUAL_VARIANT_ID',
+    stripePriceEnvKey: 'STRIPE_PRO_PRICE_ID',
+    stripeAnnualPriceEnvKey: 'STRIPE_PRO_ANNUAL_PRICE_ID',
   },
   {
     slug: 'pro-plus',
@@ -122,8 +122,8 @@ export const PLANS: PlanConfig[] = [
       adrLog: false,
       priorityAi: true,
     },
-    variantEnvKey: 'LEMONSQUEEZY_PRO_PLUS_VARIANT_ID',
-    annualVariantEnvKey: 'LEMONSQUEEZY_PRO_PLUS_ANNUAL_VARIANT_ID',
+    stripePriceEnvKey: 'STRIPE_PRO_PLUS_PRICE_ID',
+    stripeAnnualPriceEnvKey: 'STRIPE_PRO_PLUS_ANNUAL_PRICE_ID',
   },
   {
     slug: 'team',
@@ -157,8 +157,8 @@ export const PLANS: PlanConfig[] = [
       adrLog: true,
       priorityAi: true,
     },
-    variantEnvKey: 'LEMONSQUEEZY_TEAM_VARIANT_ID',
-    annualVariantEnvKey: 'LEMONSQUEEZY_TEAM_ANNUAL_VARIANT_ID',
+    stripePriceEnvKey: 'STRIPE_TEAM_PRICE_ID',
+    stripeAnnualPriceEnvKey: 'STRIPE_TEAM_ANNUAL_PRICE_ID',
   },
 ];
 
@@ -168,21 +168,21 @@ export const TOP_UPS: TopUpConfig[] = [
     name: 'Small Top-Up',
     price: 499,
     credits: 250_000,
-    variantEnvKey: 'LEMONSQUEEZY_TOPUP_SMALL_VARIANT_ID',
+    stripePriceEnvKey: 'STRIPE_TOPUP_SMALL_PRICE_ID',
   },
   {
     slug: 'topup-medium',
     name: 'Medium Top-Up',
     price: 999,
     credits: 500_000,
-    variantEnvKey: 'LEMONSQUEEZY_TOPUP_MEDIUM_VARIANT_ID',
+    stripePriceEnvKey: 'STRIPE_TOPUP_MEDIUM_PRICE_ID',
   },
   {
     slug: 'topup-large',
     name: 'Large Top-Up',
     price: 1999,
     credits: 1_000_000,
-    variantEnvKey: 'LEMONSQUEEZY_TOPUP_LARGE_VARIANT_ID',
+    stripePriceEnvKey: 'STRIPE_TOPUP_LARGE_PRICE_ID',
   },
 ];
 
@@ -190,14 +190,14 @@ export function getPlanBySlug(slug: string): PlanConfig | undefined {
   return PLANS.find((p) => p.slug === slug);
 }
 
-export function getPlanByVariantId(variantId: string, getEnv: (key: string) => string | undefined): PlanConfig | undefined {
+export function getPlanByPriceId(priceId: string, getEnv: (key: string) => string | undefined): PlanConfig | undefined {
   return PLANS.find((p) => {
-    if (p.variantEnvKey && getEnv(p.variantEnvKey) === variantId) return true;
-    if (p.annualVariantEnvKey && getEnv(p.annualVariantEnvKey) === variantId) return true;
+    if (p.stripePriceEnvKey && getEnv(p.stripePriceEnvKey) === priceId) return true;
+    if (p.stripeAnnualPriceEnvKey && getEnv(p.stripeAnnualPriceEnvKey) === priceId) return true;
     return false;
   });
 }
 
-export function getTopUpByVariantId(variantId: string, getEnv: (key: string) => string | undefined): TopUpConfig | undefined {
-  return TOP_UPS.find((t) => getEnv(t.variantEnvKey) === variantId);
+export function getTopUpByPriceId(priceId: string, getEnv: (key: string) => string | undefined): TopUpConfig | undefined {
+  return TOP_UPS.find((t) => getEnv(t.stripePriceEnvKey) === priceId);
 }

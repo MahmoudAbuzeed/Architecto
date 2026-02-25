@@ -1,16 +1,25 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { ALL_TOPICS, getTopicBySlug, getTopicsByLevel, TopicConfig } from './topics.config';
-import { LearnerLevel, SessionMode } from '@prisma/client';
-import { ASSESSMENT_SYSTEM_PROMPT, buildTeachingPrompt } from './learn-prompts';
+import { LearnerLevel, LearnCategory, SessionMode, LearnTopic } from '@prisma/client';
+import { getAssessmentPrompt, buildTeachingPrompt, CATEGORY_META } from './learn-prompts';
 
-export interface TopicWithStatus extends TopicConfig {
+export interface TopicWithStatus {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  level: string;
+  order: number;
+  estimatedMinutes: number;
+  learningObjectives: string[];
+  category: string;
   status: 'locked' | 'available' | 'completed';
 }
 
 export interface LearnerProgress {
   profile: {
     id: string;
+    category: LearnCategory;
     level: LearnerLevel;
     assessmentCompleted: boolean;
     assessmentSummary: unknown;
@@ -26,64 +35,73 @@ export interface LearnerProgress {
   };
 }
 
+function toLearnCategory(cat?: string): LearnCategory {
+  const valid: LearnCategory[] = ['SYSTEM_DESIGN', 'PROBLEM_SOLVING', 'DATA_STRUCTURES', 'DESIGN_PATTERNS'];
+  const upper = (cat ?? 'SYSTEM_DESIGN').toUpperCase() as LearnCategory;
+  return valid.includes(upper) ? upper : LearnCategory.SYSTEM_DESIGN;
+}
+
 @Injectable()
 export class LearnService {
   private readonly logger = new Logger(LearnService.name);
 
   constructor(private prisma: PrismaService) {}
 
-  /**
-   * Get or create a learner profile for the user.
-   */
-  async getOrCreateProfile(userId: string) {
+  private async getTopicsByCategory(category: LearnCategory): Promise<LearnTopic[]> {
+    return this.prisma.learnTopic.findMany({
+      where: { category, isActive: true },
+      orderBy: [{ level: 'asc' }, { order: 'asc' }],
+    });
+  }
+
+  private async getTopicBySlug(slug: string): Promise<LearnTopic | null> {
+    return this.prisma.learnTopic.findUnique({ where: { slug } });
+  }
+
+  async getOrCreateProfile(userId: string, category?: string) {
+    const cat = toLearnCategory(category);
+
     let profile = await this.prisma.learnerProfile.findUnique({
-      where: { userId },
+      where: { userId_category: { userId, category: cat } },
     });
 
     if (!profile) {
       profile = await this.prisma.learnerProfile.create({
-        data: { userId },
+        data: { userId, category: cat },
       });
-      this.logger.log(`Created learner profile for user ${userId}`);
+      this.logger.log(`Created learner profile for user ${userId} / ${cat}`);
     }
 
     return profile;
   }
 
-  /**
-   * Start an assessment session. Creates a LEARN session with the assessment system prompt.
-   */
-  async startAssessment(userId: string) {
-    const profile = await this.getOrCreateProfile(userId);
+  async startAssessment(userId: string, category?: string) {
+    const cat = toLearnCategory(category);
+    const profile = await this.getOrCreateProfile(userId, cat);
+    const meta = CATEGORY_META[cat];
 
-    // Create a learn session for the assessment
     const session = await this.prisma.designSession.create({
       data: {
-        title: 'System Design Assessment',
-        description: 'AI-guided assessment to determine your system design knowledge level',
+        title: `${meta.name} Assessment`,
+        description: `AI-guided assessment to determine your ${meta.name.toLowerCase()} knowledge level`,
         userId,
         mode: SessionMode.LEARN,
       },
     });
 
-    // Save the assessment system prompt as a SYSTEM message
     await this.prisma.message.create({
       data: {
         role: 'SYSTEM',
-        content: ASSESSMENT_SYSTEM_PROMPT,
+        content: getAssessmentPrompt(cat),
         sessionId: session.id,
       },
     });
 
-    this.logger.log(`Started assessment session ${session.id} for user ${userId}`);
+    this.logger.log(`Started ${cat} assessment session ${session.id} for user ${userId}`);
 
-    return { sessionId: session.id, profile };
+    return { sessionId: session.id, profile, category: cat };
   }
 
-  /**
-   * Complete the assessment. Parse the AI's assessment JSON from the conversation,
-   * update the learner profile with the level, strengths, and weaknesses.
-   */
   async completeAssessment(
     userId: string,
     sessionId: string,
@@ -94,11 +112,15 @@ export class LearnService {
       recommendedTopics: string[];
       notes: string;
     },
+    category?: string,
   ) {
+    const cat = toLearnCategory(category);
     const level = this.parseLevel(assessmentData.level);
 
+    await this.getOrCreateProfile(userId, cat);
+
     const profile = await this.prisma.learnerProfile.update({
-      where: { userId },
+      where: { userId_category: { userId, category: cat } },
       data: {
         level,
         assessmentCompleted: true,
@@ -106,56 +128,63 @@ export class LearnService {
       },
     });
 
-    this.logger.log(`Assessment completed for user ${userId}: level=${level}`);
-
+    this.logger.log(`Assessment completed for user ${userId} / ${cat}: level=${level}`);
     return profile;
   }
 
-  /**
-   * Get the curriculum with completion status for the user.
-   */
-  async getTopics(userId: string): Promise<TopicWithStatus[]> {
-    const profile = await this.getOrCreateProfile(userId);
+  async getTopics(userId: string, category?: string): Promise<TopicWithStatus[]> {
+    const cat = toLearnCategory(category);
+    const profile = await this.getOrCreateProfile(userId, cat);
     const completedSet = new Set(profile.completedTopics);
+    const topics = await this.getTopicsByCategory(cat);
 
-    return ALL_TOPICS.map((topic) => {
+    return topics.map((topic) => {
       let status: 'locked' | 'available' | 'completed' = 'available';
 
       if (completedSet.has(topic.slug)) {
         status = 'completed';
       } else if (!profile.assessmentCompleted) {
-        // If assessment not done, only beginner topics are available
         status = topic.level === 'BEGINNER' ? 'available' : 'locked';
       } else {
-        // After assessment, topics at or below user's level are available
         const levelOrder = { BEGINNER: 0, INTERMEDIATE: 1, ADVANCED: 2 };
         const userLevelOrder = levelOrder[profile.level];
         const topicLevelOrder = levelOrder[topic.level];
         status = topicLevelOrder <= userLevelOrder ? 'available' : 'locked';
       }
 
-      return { ...topic, status };
+      return {
+        id: topic.id,
+        slug: topic.slug,
+        title: topic.title,
+        description: topic.description,
+        level: topic.level,
+        order: topic.order,
+        estimatedMinutes: topic.estimatedMinutes,
+        learningObjectives: topic.learningObjectives,
+        category: topic.category,
+        status,
+      };
     });
   }
 
-  /**
-   * Start a topic learning session. Creates a LEARN session with the topic-specific teaching prompt.
-   */
-  async startTopic(userId: string, topicSlug: string) {
-    const topic = getTopicBySlug(topicSlug);
+  async startTopic(userId: string, topicSlug: string, category?: string) {
+    const topic = await this.getTopicBySlug(topicSlug);
     if (!topic) {
       throw new NotFoundException(`Topic "${topicSlug}" not found`);
     }
 
-    const profile = await this.getOrCreateProfile(userId);
+    const cat = toLearnCategory(category);
+    const profile = await this.getOrCreateProfile(userId, cat);
+    const systemPrompt = buildTeachingPrompt(
+      { slug: topic.slug, title: topic.title, description: topic.description, level: topic.level, order: topic.order, estimatedMinutes: topic.estimatedMinutes, learningObjectives: topic.learningObjectives },
+      profile.level,
+      cat,
+    );
 
-    // Build teaching prompt
-    const systemPrompt = buildTeachingPrompt(topic, profile.level);
-
-    // Create a learn session for this topic
+    const meta = CATEGORY_META[cat];
     const session = await this.prisma.designSession.create({
       data: {
-        title: `Learn: ${topic.title}`,
+        title: `${meta.name}: ${topic.title}`,
         description: topic.description,
         userId,
         mode: SessionMode.LEARN,
@@ -163,7 +192,6 @@ export class LearnService {
       },
     });
 
-    // Save teaching system prompt
     await this.prisma.message.create({
       data: {
         role: 'SYSTEM',
@@ -172,31 +200,27 @@ export class LearnService {
       },
     });
 
-    // Update current topic
     await this.prisma.learnerProfile.update({
-      where: { userId },
+      where: { userId_category: { userId, category: cat } },
       data: { currentTopicSlug: topicSlug },
     });
 
-    this.logger.log(`Started topic "${topicSlug}" session ${session.id} for user ${userId}`);
-
-    return { sessionId: session.id, topic };
+    this.logger.log(`Started topic "${topicSlug}" session ${session.id} for user ${userId} / ${cat}`);
+    return { sessionId: session.id, topic, category: cat };
   }
 
-  /**
-   * Mark a topic as completed and award XP.
-   */
-  async completeTopic(userId: string, topicSlug: string, xpEarned: number) {
-    const topic = getTopicBySlug(topicSlug);
+  async completeTopic(userId: string, topicSlug: string, xpEarned: number, category?: string) {
+    const topic = await this.getTopicBySlug(topicSlug);
     if (!topic) {
       throw new NotFoundException(`Topic "${topicSlug}" not found`);
     }
 
-    const profile = await this.getOrCreateProfile(userId);
+    const cat = toLearnCategory(category);
+    const profile = await this.getOrCreateProfile(userId, cat);
     const completedTopics = [...new Set([...profile.completedTopics, topicSlug])];
 
     const updated = await this.prisma.learnerProfile.update({
-      where: { userId },
+      where: { userId_category: { userId, category: cat } },
       data: {
         completedTopics,
         xp: { increment: xpEarned },
@@ -204,31 +228,26 @@ export class LearnService {
       },
     });
 
-    this.logger.log(`Topic "${topicSlug}" completed by user ${userId}. +${xpEarned} XP`);
+    this.logger.log(`Topic "${topicSlug}" completed by user ${userId} / ${cat}. +${xpEarned} XP`);
 
-    // Find next recommended topic
-    const levelTopics = getTopicsByLevel(profile.level);
+    const catTopics = await this.getTopicsByCategory(cat);
+    const levelTopics = catTopics.filter((t) => t.level === profile.level);
     const nextTopic = levelTopics.find((t) => !completedTopics.includes(t.slug));
 
-    return {
-      profile: updated,
-      nextTopic: nextTopic || null,
-    };
+    return { profile: updated, nextTopic: nextTopic || null };
   }
 
-  /**
-   * Get the learner's full progress summary.
-   */
-  async getProgress(userId: string): Promise<LearnerProgress> {
-    const profile = await this.getOrCreateProfile(userId);
+  async getProgress(userId: string, category?: string): Promise<LearnerProgress> {
+    const cat = toLearnCategory(category);
+    const profile = await this.getOrCreateProfile(userId, cat);
+    const catTopics = await this.getTopicsByCategory(cat);
 
     const topicsCompleted = profile.completedTopics.length;
-    const topicsTotal = ALL_TOPICS.length;
+    const topicsTotal = catTopics.length;
 
-    // Count available topics
     const levelOrder = { BEGINNER: 0, INTERMEDIATE: 1, ADVANCED: 2 };
     const userLevelOrder = levelOrder[profile.level];
-    const topicsAvailable = ALL_TOPICS.filter((t) => {
+    const topicsAvailable = catTopics.filter((t) => {
       const topicLevelOrder = levelOrder[t.level];
       return topicLevelOrder <= userLevelOrder && !profile.completedTopics.includes(t.slug);
     }).length;
@@ -236,6 +255,7 @@ export class LearnService {
     return {
       profile: {
         id: profile.id,
+        category: profile.category,
         level: profile.level,
         assessmentCompleted: profile.assessmentCompleted,
         assessmentSummary: profile.assessmentSummary,
@@ -252,15 +272,16 @@ export class LearnService {
     };
   }
 
-  /**
-   * Get the system prompt for a learn session (used by chat.service for mode-aware prompts).
-   */
   async getLearnSystemPrompt(sessionId: string): Promise<string | null> {
     const systemMsg = await this.prisma.message.findFirst({
       where: { sessionId, role: 'SYSTEM' },
       orderBy: { createdAt: 'asc' },
     });
     return systemMsg?.content ?? null;
+  }
+
+  getCategories() {
+    return Object.values(CATEGORY_META);
   }
 
   private parseLevel(level: string): LearnerLevel {
