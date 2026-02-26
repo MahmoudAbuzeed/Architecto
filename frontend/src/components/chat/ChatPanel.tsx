@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { useChatStore } from '@/store/chat.store';
+import { useAuthStore } from '@/store/auth.store';
 import { ChatMessage } from './ChatMessage';
 import { ChatInput } from './ChatInput';
-import { Loader2, Cpu } from 'lucide-react';
+import { Loader2, Cpu, Coins } from 'lucide-react';
 
 interface ChatPanelProps {
   /** Override the default sendMessage. Used in interview mode to capture whiteboard. */
@@ -16,9 +17,11 @@ export function ChatPanel({ onSendOverride }: ChatPanelProps = {}) {
     streamingContent,
     isStreaming,
     isLoading,
+    lastUsage,
     sendMessage,
     stopStreaming,
   } = useChatStore();
+  const credits = useAuthStore((s) => s.user?.credits ?? 0);
   const handleSend = onSendOverride ?? sendMessage;
   const scrollRef = useRef<HTMLDivElement>(null);
   const isLearnMode = currentSession?.mode === 'LEARN';
@@ -100,6 +103,28 @@ export function ChatPanel({ onSendOverride }: ChatPanelProps = {}) {
           </div>
         )}
       </div>
+      {/* Per-message credit usage pill — shown after each completed response */}
+      {lastUsage && !isStreaming && (
+        <div className="shrink-0 flex items-center gap-2 px-3 py-1 border-t bg-muted/20">
+          <Coins className="h-3 w-3 text-muted-foreground/60 shrink-0" />
+          <span className="text-[10px] text-muted-foreground/70">
+            Last response used{' '}
+            <span className="font-medium text-foreground/80">
+              {lastUsage.creditsUsed.toLocaleString()}
+            </span>{' '}
+            credits
+            {lastUsage.inputTokens > 0 && (
+              <span className="ml-1">
+                ({lastUsage.inputTokens.toLocaleString()} in / {lastUsage.outputTokens.toLocaleString()} out tokens)
+              </span>
+            )}
+          </span>
+          <span className="ml-auto text-[10px] text-muted-foreground/60 shrink-0">
+            Balance: <span className="font-medium">{credits >= 1_000_000 ? `${(credits / 1_000_000).toFixed(2)}M` : credits >= 1_000 ? `${(credits / 1_000).toFixed(1)}K` : credits.toLocaleString()}</span>
+          </span>
+        </div>
+      )}
+
       {/* Input is pinned to the bottom — shrink-0 prevents it from shrinking */}
       <div className="shrink-0">
         <ChatInput

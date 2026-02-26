@@ -17,12 +17,12 @@ import { OjitectoLogo } from '@/components/OjitectoLogo';
 
 function formatCredits(credits: number): string {
   if (credits >= 1_000_000) {
-    return `${(credits / 1_000_000).toFixed(1)}M`;
+    return `${(credits / 1_000_000).toFixed(2)}M`;
   }
   if (credits >= 1_000) {
     return `${(credits / 1_000).toFixed(1)}K`;
   }
-  return String(credits);
+  return credits.toLocaleString();
 }
 
 export function Navbar() {
