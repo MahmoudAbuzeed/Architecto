@@ -91,6 +91,7 @@ export function InterviewPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [totalQuestions, setTotalQuestions] = useState(0);
   const [sortBy, setSortBy] = useState<QuestionSortBy>('difficulty');
+  const [countsByDifficulty, setCountsByDifficulty] = useState({ easy: 0, medium: 0, hard: 0 });
 
   const categoryParam = selectedCategory === 'ALL' ? undefined : selectedCategory;
 
@@ -98,7 +99,7 @@ export function InterviewPage() {
     setLoading(true);
     setLoadError(null);
     Promise.all([
-      interviewService.getQuestions(categoryParam, page, PAGE_SIZE, sortBy),
+      interviewService.getQuestions(categoryParam, filter, page, PAGE_SIZE, sortBy),
       interviewService.getStats(categoryParam),
       interviewService.getResults(categoryParam),
     ])
@@ -106,6 +107,7 @@ export function InterviewPage() {
         setQuestions(paginated.questions ?? []);
         setTotalQuestions(paginated.total ?? 0);
         setTotalPages(paginated.totalPages ?? 1);
+        setCountsByDifficulty(paginated.countsByDifficulty ?? { easy: 0, medium: 0, hard: 0 });
         setStats(s ?? null);
         setResults(Array.isArray(r) ? r : []);
       })
@@ -126,11 +128,11 @@ export function InterviewPage() {
 
   useEffect(() => {
     setPage(1);
-  }, [selectedCategory, sortBy]);
+  }, [selectedCategory, sortBy, filter]);
 
   useEffect(() => {
     loadData();
-  }, [selectedCategory, page, sortBy]);
+  }, [selectedCategory, page, sortBy, filter]);
 
   const handleStart = async (slug: string) => {
     setStartError(null);
@@ -164,10 +166,7 @@ export function InterviewPage() {
     }
   };
 
-  const filtered =
-    filter === 'all'
-      ? questions
-      : questions.filter((q) => q.difficulty === filter);
+  const displayedQuestions = questions;
 
   if (teamSettings?.hideInterview === true) {
     return (
@@ -386,8 +385,8 @@ export function InterviewPage() {
               <span className="ml-1 text-xs opacity-70">
                 (
                 {d === 'all'
-                  ? questions.length
-                  : questions.filter((q) => q.difficulty === d).length}
+                  ? totalQuestions
+                  : countsByDifficulty[d]}
                 )
               </span>
             </Button>
@@ -396,7 +395,7 @@ export function InterviewPage() {
       </div>
 
       {/* Question Cards */}
-      {filtered.length === 0 && !loadError ? (
+      {displayedQuestions.length === 0 && !loadError ? (
         <Card className="p-8 sm:p-12 text-center">
           <CardContent className="pt-0">
             <Swords className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
@@ -413,7 +412,7 @@ export function InterviewPage() {
         </Card>
       ) : (
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {filtered.map((q) => (
+        {displayedQuestions.map((q) => (
           <Card
             key={q.slug}
             className="hover:shadow-md transition-shadow group flex flex-col"
@@ -502,7 +501,7 @@ export function InterviewPage() {
       )}
 
       {/* Pagination */}
-      {totalPages > 1 && filtered.length > 0 && (
+      {totalPages > 1 && displayedQuestions.length > 0 && (
         <div className="flex items-center justify-center gap-2 mt-6">
           <Button
             variant="outline"

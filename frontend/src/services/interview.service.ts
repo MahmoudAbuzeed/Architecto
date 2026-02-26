@@ -15,18 +15,20 @@ export interface PaginatedQuestions {
   page: number;
   limit: number;
   totalPages: number;
+  countsByDifficulty: { easy: number; medium: number; hard: number };
 }
 
 export const interviewService = {
   async getQuestions(
     category?: string,
+    difficulty?: 'all' | 'easy' | 'medium' | 'hard',
     page = 1,
     limit = 12,
     sortBy: QuestionSortBy = 'difficulty',
   ): Promise<PaginatedQuestions> {
-    const { data } = await api.get('/interview/questions', {
-      params: { category, page, limit, sortBy },
-    });
+    const params: Record<string, string | number> = { category, page, limit, sortBy };
+    if (difficulty && difficulty !== 'all') params.difficulty = difficulty;
+    const { data } = await api.get('/interview/questions', { params });
     return data;
   },
 

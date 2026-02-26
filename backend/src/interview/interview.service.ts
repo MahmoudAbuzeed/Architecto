@@ -60,14 +60,23 @@ export class InterviewService {
   async getQuestions(
     userId: string,
     category?: string,
+    difficulty?: 'easy' | 'medium' | 'hard',
     page = 1,
     limit = 100,
     sortBy: 'difficulty' | 'title' | 'category' | 'estimatedMinutes' | 'usageCount' = 'difficulty',
-  ): Promise<{ questions: InterviewQuestionWithStatus[]; total: number; page: number; limit: number; totalPages: number }> {
+  ): Promise<{
+    questions: InterviewQuestionWithStatus[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+    countsByDifficulty: { easy: number; medium: number; hard: number };
+  }> {
     const cat = toLearnCategory(category);
 
     const where: Prisma.InterviewQuestionWhereInput = { isActive: true };
     if (cat) where.interviewCategory = cat;
+    if (difficulty) where.difficulty = difficulty;
 
     const orderByMap: Record<string, Prisma.InterviewQuestionOrderByWithRelationInput[]> = {
       difficulty: [{ difficulty: 'asc' }, { category: 'asc' }],
@@ -78,7 +87,8 @@ export class InterviewService {
     };
     const orderBy = orderByMap[sortBy] ?? orderByMap.difficulty;
 
-    const [questions, total] = await Promise.all([
+    const baseWhere = { isActive: true, ...(cat ? { interviewCategory: cat } : {}) };
+    const [questions, total, easyCount, mediumCount, hardCount] = await Promise.all([
       this.prisma.interviewQuestion.findMany({
         where,
         orderBy,
@@ -86,6 +96,9 @@ export class InterviewService {
         take: limit,
       }),
       this.prisma.interviewQuestion.count({ where }),
+      this.prisma.interviewQuestion.count({ where: { ...baseWhere, difficulty: 'easy' } }),
+      this.prisma.interviewQuestion.count({ where: { ...baseWhere, difficulty: 'medium' } }),
+      this.prisma.interviewQuestion.count({ where: { ...baseWhere, difficulty: 'hard' } }),
     ]);
 
     const resultWhere: Prisma.InterviewResultWhereInput = { userId };
@@ -140,6 +153,7 @@ export class InterviewService {
       page,
       limit,
       totalPages,
+      countsByDifficulty: { easy: easyCount, medium: mediumCount, hard: hardCount },
     };
   }
 
