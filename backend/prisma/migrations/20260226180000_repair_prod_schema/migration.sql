@@ -35,6 +35,8 @@ CREATE INDEX IF NOT EXISTS "InterviewResult_interviewCategory_idx" ON "Interview
 
 -- InterviewLeaderboard: add interviewCategory and fix unique
 ALTER TABLE "InterviewLeaderboard" ADD COLUMN IF NOT EXISTS "interviewCategory" "LearnCategory" NOT NULL DEFAULT 'SYSTEM_DESIGN';
+ALTER TABLE "InterviewLeaderboard" ADD COLUMN IF NOT EXISTS "problemsSolved" INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE "InterviewLeaderboard" ADD COLUMN IF NOT EXISTS "acceptanceRate" DOUBLE PRECISION NOT NULL DEFAULT 0;
 ALTER TABLE "InterviewLeaderboard" DROP CONSTRAINT IF EXISTS "InterviewLeaderboard_userId_key";
 DROP INDEX IF EXISTS "InterviewLeaderboard_userId_interviewCategory_key";
 CREATE UNIQUE INDEX IF NOT EXISTS "InterviewLeaderboard_userId_interviewCategory_key" ON "InterviewLeaderboard"("userId", "interviewCategory");
