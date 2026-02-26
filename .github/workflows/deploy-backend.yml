@@ -21,6 +21,7 @@ jobs:
   deploy:
     name: Build, Push & Deploy to ECS Fargate
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - name: Checkout
@@ -50,6 +51,15 @@ jobs:
           docker push $ECR_REGISTRY/$ECR_REPOSITORY:latest
           echo "image=$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" >> $GITHUB_OUTPUT
 
+      - name: Ensure deployment circuit breaker is enabled
+        run: |
+          aws ecs update-service \
+            --cluster ${{ env.ECS_CLUSTER }} \
+            --service ${{ env.ECS_SERVICE }} \
+            --deployment-configuration "deploymentCircuitBreaker={enable=true,rollback=true},maximumPercent=200,minimumHealthyPercent=100" \
+            --region ${{ env.AWS_REGION }} \
+            --no-cli-pager > /dev/null 2>&1 || true
+
       - name: Download current task definition
         run: |
           aws ecs describe-task-definition \
@@ -66,10 +76,52 @@ jobs:
           image: ${{ steps.build-image.outputs.image }}
 
       - name: Deploy to ECS
+        id: deploy
         uses: aws-actions/amazon-ecs-deploy-task-definition@v2
         with:
           task-definition: ${{ steps.render-task-def.outputs.task-definition }}
           service: ${{ env.ECS_SERVICE }}
           cluster: ${{ env.ECS_CLUSTER }}
           wait-for-service-stability: true
-      # Migrations run automatically when the new container starts (prisma migrate deploy in Dockerfile CMD)
+          wait-for-minutes: 15
+
+      - name: Dump ECS service events on failure
+        if: failure() && steps.deploy.outcome == 'failure'
+        run: |
+          echo "=== ECS Service Events ==="
+          aws ecs describe-services \
+            --cluster ${{ env.ECS_CLUSTER }} \
+            --services ${{ env.ECS_SERVICE }} \
+            --query "services[0].events[:10]" \
+            --output table --region ${{ env.AWS_REGION }} || true
+
+          echo ""
+          echo "=== Latest Stopped Task ==="
+          TASK_ARN=$(aws ecs list-tasks \
+            --cluster ${{ env.ECS_CLUSTER }} \
+            --service-name ${{ env.ECS_SERVICE }} \
+            --desired-status STOPPED \
+            --query "taskArns[0]" --output text --region ${{ env.AWS_REGION }} 2>/dev/null || echo "")
+
+          if [ -n "$TASK_ARN" ] && [ "$TASK_ARN" != "None" ]; then
+            aws ecs describe-tasks \
+              --cluster ${{ env.ECS_CLUSTER }} \
+              --tasks "$TASK_ARN" \
+              --query "tasks[0].{stopCode:stopCode,stoppedReason:stoppedReason,containerStatus:containers[0].{exitCode:exitCode,reason:reason,lastStatus:lastStatus}}" \
+              --output json --region ${{ env.AWS_REGION }} || true
+          fi
+
+          echo ""
+          echo "=== Recent CloudWatch Logs ==="
+          LOG_STREAM=$(aws logs describe-log-streams \
+            --log-group-name /ecs/architecto \
+            --order-by LastEventTime --descending --limit 1 \
+            --query "logStreams[0].logStreamName" --output text --region ${{ env.AWS_REGION }} 2>/dev/null || echo "")
+
+          if [ -n "$LOG_STREAM" ] && [ "$LOG_STREAM" != "None" ]; then
+            aws logs get-log-events \
+              --log-group-name /ecs/architecto \
+              --log-stream-name "$LOG_STREAM" \
+              --limit 50 \
+              --query "events[*].message" --output text --region ${{ env.AWS_REGION }} || true
+          fi

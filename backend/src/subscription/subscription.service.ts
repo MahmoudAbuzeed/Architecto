@@ -47,7 +47,12 @@ export class SubscriptionService {
     private mailService: MailService,
   ) {
     const secretKey = this.configService.get<string>('STRIPE_SECRET_KEY');
-    this.stripe = new Stripe(secretKey || '');
+    if (secretKey) {
+      this.stripe = new Stripe(secretKey);
+    } else {
+      this.logger.warn('STRIPE_SECRET_KEY not set — payment features disabled');
+      this.stripe = null as any;
+    }
   }
 
   getPlans() {

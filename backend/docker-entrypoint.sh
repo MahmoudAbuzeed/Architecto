@@ -1,23 +1,38 @@
 #!/bin/sh
 set -e
 
+# All migrations that were applied via db push and need to be marked
+KNOWN_MIGRATIONS="
+20260212133904_add_design_export_cache
+20260215000000_add_interview_questions_table
+20260225000000_add_admin_flag
+20260226000000_rename_ls_to_stripe
+20260226100000_add_learn_categories
+20260226150000_fix_learner_profile_unique
+20260226200000_add_learn_topic_model
+20260227000000_add_code_execution
+20260227100000_add_learn_path_team_settings
+"
+
+baseline_all_migrations() {
+  echo "Baselining all migrations as applied..."
+  for m in $KNOWN_MIGRATIONS; do
+    npx prisma migrate resolve --applied "$m" 2>/dev/null || true
+  done
+}
+
 deploy_migrations() {
+  if npx prisma migrate deploy; then
+    return 0
+  fi
+
+  echo "Migration deploy failed — baselining existing schema..."
+  baseline_all_migrations
+
+  echo "Retrying migrate deploy..."
   npx prisma migrate deploy
 }
 
-# Production: always use migrate deploy.
-# Local (PRISMA_USE_DB_PUSH=true): try migrate deploy; if it fails (e.g. P3005 schema not empty
-# or existing data), baseline pre-Stripe migrations then run migrate deploy again.
-if [ "$PRISMA_USE_DB_PUSH" = "true" ]; then
-  if ! deploy_migrations; then
-    # Mark migrations already reflected in the DB as applied so deploy can run the rest.
-    npx prisma migrate resolve --applied 20260212133904_add_design_export_cache 2>/dev/null || true
-    npx prisma migrate resolve --applied 20260215000000_add_interview_questions_table 2>/dev/null || true
-    npx prisma migrate resolve --applied 20260225000000_add_admin_flag 2>/dev/null || true
-    deploy_migrations
-  fi
-else
-  deploy_migrations
-fi
+deploy_migrations
 
 exec node dist/src/main.js

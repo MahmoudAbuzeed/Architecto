@@ -142,8 +142,9 @@ if [ "$TG_ARN" = "None" ] || [ -z "$TG_ARN" ]; then
     --target-type ip \
     --health-check-path "/api" \
     --health-check-interval-seconds 30 \
+    --health-check-timeout-seconds 10 \
     --healthy-threshold-count 2 \
-    --unhealthy-threshold-count 3 \
+    --unhealthy-threshold-count 5 \
     --query "TargetGroups[0].TargetGroupArn" --output text --region "$AWS_REGION")
   echo "Created target group: $TG_ARN"
 else
@@ -174,14 +175,21 @@ cat > "/tmp/${APP_NAME}-task-def.json" <<TASKDEF
   "family": "${APP_NAME}-backend",
   "networkMode": "awsvpc",
   "requiresCompatibilities": ["FARGATE"],
-  "cpu": "256",
-  "memory": "512",
+  "cpu": "512",
+  "memory": "1024",
   "executionRoleArn": "${EXEC_ROLE_ARN}",
   "containerDefinitions": [{
     "name": "${APP_NAME}-backend",
     "image": "${ECR_URI}:latest",
     "essential": true,
     "portMappings": [{ "containerPort": 3000, "protocol": "tcp" }],
+    "healthCheck": {
+      "command": ["CMD-SHELL", "curl -f http://localhost:3000/api/health || exit 1"],
+      "interval": 30,
+      "timeout": 10,
+      "retries": 5,
+      "startPeriod": 120
+    },
     "environment": [
       { "name": "DATABASE_URL", "value": "${DATABASE_URL}" },
       { "name": "JWT_SECRET", "value": "${JWT_SECRET}" },
@@ -241,6 +249,7 @@ if [ "$SERVICE_STATUS" = "MISSING" ] || [ "$SERVICE_STATUS" = "INACTIVE" ] || [ 
     --task-definition "${APP_NAME}-backend" \
     --desired-count 1 \
     --launch-type FARGATE \
+    --deployment-configuration "deploymentCircuitBreaker={enable=true,rollback=true},maximumPercent=200,minimumHealthyPercent=100" \
     --network-configuration "awsvpcConfiguration={subnets=[$(echo "$SUBNET_IDS" | tr '\t' ',')],securityGroups=[$ECS_SG_ID],assignPublicIp=ENABLED}" \
     --load-balancers "targetGroupArn=${TG_ARN},containerName=${APP_NAME}-backend,containerPort=3000" \
     --region "$AWS_REGION" >/dev/null
