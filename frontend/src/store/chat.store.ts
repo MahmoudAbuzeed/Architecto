@@ -231,12 +231,19 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
   setShowOutOfCredits: (show) => set({ showOutOfCredits: show }),
 
-  clearCurrentSession: () =>
+  clearCurrentSession: () => {
+    const { abortController } = get();
+    if (abortController) {
+      abortController.abort();
+    }
     set({
       currentSession: null,
       messages: [],
       currentDesign: null,
       streamingContent: '',
+      isStreaming: false,
+      abortController: null,
       lastUsage: null,
-    }),
+    });
+  },
 }));

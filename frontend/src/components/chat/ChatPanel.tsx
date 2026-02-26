@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { useChatStore } from '@/store/chat.store';
 import { useAuthStore } from '@/store/auth.store';
 import { ChatMessage } from './ChatMessage';
@@ -6,8 +6,51 @@ import { ChatInput } from './ChatInput';
 import { Loader2, Cpu, Coins } from 'lucide-react';
 
 interface ChatPanelProps {
-  /** Override the default sendMessage. Used in interview mode to capture whiteboard. */
   onSendOverride?: (content: string) => void;
+}
+
+const ARCHITECTURE_TIPS = [
+  'Netflix processes 400B+ events per day using event-driven architecture',
+  'The CAP theorem: you can only pick 2 of 3 — Consistency, Availability, Partition tolerance',
+  'Discord stores trillions of messages using Cassandra for its write-heavy workload',
+  'Uber processes 1M+ location updates per second with Apache Kafka',
+  'Redis can handle 100K+ operations per second on a single node',
+  'Load balancers can use round-robin, least-connections, or IP-hash strategies',
+];
+
+function StreamingPlaceholder() {
+  const [tipIdx, setTipIdx] = useState(() => Math.floor(Math.random() * ARCHITECTURE_TIPS.length));
+  const [dots, setDots] = useState('');
+
+  useEffect(() => {
+    const dotTimer = setInterval(() => setDots((d) => (d.length >= 3 ? '' : d + '.')), 500);
+    const tipTimer = setInterval(() => setTipIdx((i) => (i + 1) % ARCHITECTURE_TIPS.length), 4000);
+    return () => { clearInterval(dotTimer); clearInterval(tipTimer); };
+  }, []);
+
+  return (
+    <div className="flex gap-3 py-4 px-4 bg-muted/50">
+      <div className="h-8 w-8 rounded-full bg-gradient-to-br from-violet-500 to-blue-500 flex items-center justify-center shrink-0">
+        <Cpu className="h-4 w-4 text-white" />
+      </div>
+      <div className="flex-1 space-y-3 pt-1">
+        <div className="flex items-center gap-2">
+          <div className="flex gap-1">
+            <span className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: '0ms' }} />
+            <span className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: '150ms' }} />
+            <span className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: '300ms' }} />
+          </div>
+          <span className="text-sm text-muted-foreground">
+            Thinking{dots}
+          </span>
+        </div>
+        <div className="text-[11px] text-muted-foreground/70 px-3 py-2 rounded-lg bg-muted/60 border border-border/30 max-w-md">
+          <span className="font-medium text-amber-600 dark:text-amber-400 mr-1">Tip:</span>
+          {ARCHITECTURE_TIPS[tipIdx]}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export function ChatPanel({ onSendOverride }: ChatPanelProps = {}) {
@@ -24,6 +67,7 @@ export function ChatPanel({ onSendOverride }: ChatPanelProps = {}) {
   const credits = useAuthStore((s) => s.user?.credits ?? 0);
   const handleSend = onSendOverride ?? sendMessage;
   const scrollRef = useRef<HTMLDivElement>(null);
+  const userScrolledUp = useRef(false);
   const isLearnMode = currentSession?.mode === 'LEARN';
   const isAnalyzeMode = currentSession?.mode === 'ANALYZE';
   const isDesignMode = currentSession?.mode === 'DESIGN';
@@ -32,9 +76,15 @@ export function ChatPanel({ onSendOverride }: ChatPanelProps = {}) {
   const visibleMessages = messages.filter((msg) => msg.role !== 'SYSTEM');
   const isNewDesignChat = isDesignMode && visibleMessages.length === 0 && !isStreaming;
 
-  // Auto-scroll to bottom when messages change or streaming content updates
+  const handleScroll = useCallback(() => {
+    if (!scrollRef.current) return;
+    const { scrollTop, scrollHeight, clientHeight } = scrollRef.current;
+    const nearBottom = scrollHeight - scrollTop - clientHeight < 120;
+    userScrolledUp.current = !nearBottom;
+  }, []);
+
   useEffect(() => {
-    if (scrollRef.current) {
+    if (scrollRef.current && !userScrolledUp.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages, streamingContent]);
@@ -49,13 +99,12 @@ export function ChatPanel({ onSendOverride }: ChatPanelProps = {}) {
 
   return (
     <div className="flex flex-col h-full min-h-0">
-      {/* Scrollable messages area — min-h-0 + overflow-y-auto is the key */}
       <div
         ref={scrollRef}
+        onScroll={handleScroll}
         className="flex-1 min-h-0 overflow-y-auto"
       >
         {isNewDesignChat ? (
-          /* Welcome screen for new design sessions */
           <div className="flex flex-col items-center justify-center h-full px-6 text-center">
             <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
               <Cpu className="h-7 w-7 text-primary" />
@@ -89,6 +138,7 @@ export function ChatPanel({ onSendOverride }: ChatPanelProps = {}) {
                 role={msg.role}
                 content={msg.content}
                 isLearnMode={isLearnMode}
+                isDesignMode={isDesignMode}
                 hasFollowUp={idx < visibleMessages.length - 1}
               />
             ))}
@@ -98,12 +148,16 @@ export function ChatPanel({ onSendOverride }: ChatPanelProps = {}) {
                 content={streamingContent}
                 isStreaming
                 isLearnMode={isLearnMode}
+                isDesignMode={isDesignMode}
               />
+            )}
+            {isStreaming && !streamingContent && (
+              <StreamingPlaceholder />
             )}
           </div>
         )}
       </div>
-      {/* Per-message credit usage pill — shown after each completed response */}
+
       {lastUsage && !isStreaming && (
         <div className="shrink-0 flex items-center gap-2 px-3 py-1 border-t bg-muted/20">
           <Coins className="h-3 w-3 text-muted-foreground/60 shrink-0" />
@@ -125,7 +179,6 @@ export function ChatPanel({ onSendOverride }: ChatPanelProps = {}) {
         </div>
       )}
 
-      {/* Input is pinned to the bottom — shrink-0 prevents it from shrinking */}
       <div className="shrink-0">
         <ChatInput
           onSend={handleSend}

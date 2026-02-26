@@ -113,7 +113,15 @@ export class ChatService {
     }
 
     if (session.userId !== userId) {
-      throw new ForbiddenException('Access denied');
+      const teamAccess = await this.prisma.teamSession.findFirst({
+        where: {
+          sessionId,
+          team: { members: { some: { userId } } },
+        },
+      });
+      if (!teamAccess) {
+        throw new ForbiddenException('Access denied');
+      }
     }
 
     return session;
@@ -157,7 +165,15 @@ export class ChatService {
     }
 
     if (session.userId !== userId) {
-      throw new ForbiddenException('Access denied');
+      const teamAccess = await this.prisma.teamSession.findFirst({
+        where: {
+          sessionId,
+          team: { members: { some: { userId } } },
+        },
+      });
+      if (!teamAccess) {
+        throw new ForbiddenException('Access denied');
+      }
     }
 
     // Check credits before proceeding

@@ -13,16 +13,10 @@ interface ChatMessageProps {
   content: string;
   isStreaming?: boolean;
   isLearnMode?: boolean;
-  /** If true, a later message exists — show discovery as read-only */
+  isDesignMode?: boolean;
   hasFollowUp?: boolean;
 }
 
-/**
- * Strip machine-readable JSON blocks (assessment/topic completion markers
- * AND architecture design JSON) from the displayed message.
- * The backend uses these for auto-detection / design panel rendering,
- * but users should never see raw JSON.
- */
 function stripSystemJson(text: string): string {
   return text
     .replace(/```json\s*\{[\s\S]*?"assessmentComplete"\s*:\s*true[\s\S]*?\}\s*```/g, '')
@@ -31,22 +25,26 @@ function stripSystemJson(text: string): string {
     .trim();
 }
 
-/** Strip design architecture JSON from completed messages — the design panel renders it visually */
 function stripDesignJson(text: string): string {
   return text
     .replace(/```json\s*\{[\s\S]*?"summary"[\s\S]*?"components"[\s\S]*?\}\s*```/g, '')
+    .replace(/```json\s*\{[\s\S]*?"summary"[\s\S]*$/g, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
 
-/** Check if a JSON code block contains design architecture data */
+function stripMermaidBlocks(text: string): string {
+  return text
+    .replace(/```mermaid\s*\n[\s\S]*?```/g, '\n> *Diagram available in the Design Panel*\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 function isDesignJson(code: string): boolean {
   return code.includes('"summary"') && code.includes('"components"') && code.includes('"diagrams"');
 }
 
-/** Estimate progress from streamed JSON content (rough heuristic) */
 function estimateDesignProgress(code: string): { percent: number; stage: string } {
-  // Check which major sections have appeared
   const stages = [
     { key: '"summary"', label: 'Writing summary', weight: 10 },
     { key: '"components"', label: 'Defining components', weight: 25 },
@@ -71,10 +69,6 @@ function estimateDesignProgress(code: string): { percent: number; stage: string 
   return { percent, stage };
 }
 
-/**
- * Split content into text segments and discovery questionnaire blocks.
- * Returns an array of { type: 'text' | 'discovery', content: string } chunks.
- */
 function splitDiscoveryBlocks(text: string): { type: 'text' | 'discovery'; content: string }[] {
   const regex = /```discovery\s*\n([\s\S]*?)```/g;
   const parts: { type: 'text' | 'discovery'; content: string }[] = [];
@@ -82,17 +76,14 @@ function splitDiscoveryBlocks(text: string): { type: 'text' | 'discovery'; conte
   let match: RegExpExecArray | null;
 
   while ((match = regex.exec(text)) !== null) {
-    // Text before the discovery block
     if (match.index > lastIndex) {
       const before = text.slice(lastIndex, match.index).trim();
       if (before) parts.push({ type: 'text', content: before });
     }
-    // The discovery block itself
     parts.push({ type: 'discovery', content: match[1].trim() });
     lastIndex = match.index + match[0].length;
   }
 
-  // Remaining text after last discovery block
   if (lastIndex < text.length) {
     const after = text.slice(lastIndex).trim();
     if (after) parts.push({ type: 'text', content: after });
@@ -101,14 +92,9 @@ function splitDiscoveryBlocks(text: string): { type: 'text' | 'discovery'; conte
   return parts;
 }
 
-/**
- * Beautiful animated indicator shown while the AI generates the architecture JSON.
- * Shows a progress bar, current stage, and animated dots.
- */
 function DesignGeneratingIndicator({ percent, stage }: { percent: number; stage: string }) {
   return (
     <div className="my-4 rounded-xl overflow-hidden border border-primary/20 bg-gradient-to-br from-primary/5 via-background to-blue-500/5">
-      {/* Header */}
       <div className="px-4 pt-4 pb-3">
         <div className="flex items-center gap-3 mb-3">
           <div className="relative">
@@ -117,7 +103,6 @@ function DesignGeneratingIndicator({ percent, stage }: { percent: number; stage:
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.455 2.456L21.75 6l-1.036.259a3.375 3.375 0 00-2.455 2.456z" />
               </svg>
             </div>
-            {/* Spinning ring */}
             <div className="absolute inset-0 w-10 h-10 rounded-xl border-2 border-primary/20 border-t-primary animate-spin" style={{ animationDuration: '2s' }} />
           </div>
           <div>
@@ -133,19 +118,14 @@ function DesignGeneratingIndicator({ percent, stage }: { percent: number; stage:
           </div>
         </div>
 
-        {/* Progress bar */}
         <div className="w-full h-2 rounded-full bg-muted/80 overflow-hidden">
           <div
             className="h-full rounded-full bg-gradient-to-r from-primary via-blue-500 to-violet-500 transition-all duration-700 ease-out relative"
             style={{ width: `${percent}%` }}
           >
-            {/* Shimmer effect */}
             <div
               className="absolute inset-0 bg-gradient-to-r from-transparent via-white/25 to-transparent"
-              style={{
-                animation: 'shimmer 1.5s ease-in-out infinite',
-                backgroundSize: '200% 100%',
-              }}
+              style={{ animation: 'shimmer 1.5s ease-in-out infinite', backgroundSize: '200% 100%' }}
             />
           </div>
         </div>
@@ -156,7 +136,6 @@ function DesignGeneratingIndicator({ percent, stage }: { percent: number; stage:
         </div>
       </div>
 
-      {/* Stage indicators */}
       <div className="px-4 pb-3 flex flex-wrap gap-1.5">
         {[
           { label: 'Summary', key: 10 },
@@ -238,7 +217,6 @@ function DiscoveryLoadingPlaceholder() {
           </div>
         </div>
 
-        {/* Rotating architecture tip */}
         <div className="mb-3 px-3 py-2 rounded-lg bg-amber-500/5 border border-amber-500/15">
           <p className="text-[11px] text-amber-700 dark:text-amber-400 leading-relaxed transition-all duration-500">
             <span className="font-semibold mr-1">Did you know?</span>
@@ -247,7 +225,6 @@ function DiscoveryLoadingPlaceholder() {
         </div>
       </div>
 
-      {/* Skeleton question cards with wave animation */}
       <div className="px-4 pb-4 space-y-2.5">
         {[0, 1, 2, 3].map((i) => (
           <div
@@ -288,7 +265,6 @@ function DiscoveryLoadingPlaceholder() {
   );
 }
 
-/** Parse "Here are my selections:" messages into structured Q/A pairs */
 function parseSelections(text: string): { question: string; answer: string }[] | null {
   if (!text.startsWith('Here are my selections:')) return null;
   const lines = text.split('\n').filter((l) => l.trim());
@@ -340,30 +316,37 @@ function SelectionsSummaryCard({ pairs }: { pairs: { question: string; answer: s
   );
 }
 
-/**
- * Custom code block renderer that detects Mermaid fenced code blocks
- * and renders them as interactive diagrams instead of raw code.
- */
 function CodeBlock({
   className,
   children,
   isStreaming,
+  isDesignMode,
   ...props
-}: React.HTMLAttributes<HTMLElement> & { isStreaming?: boolean }) {
+}: React.HTMLAttributes<HTMLElement> & { isStreaming?: boolean; isDesignMode?: boolean }) {
   const match = /language-(\w+)/.exec(className || '');
   const language = match ? match[1] : '';
   const codeString = String(children).replace(/\n$/, '');
-  // Detect multi-line fenced blocks that have no language specifier
   const isMultilineBlock = !language && codeString.includes('\n');
 
   if (language === 'discovery') {
     return <DiscoveryLoadingPlaceholder />;
   }
 
-  // Render Mermaid diagrams visually (but only when not streaming, to avoid flickering)
   if (language === 'mermaid' && codeString.trim()) {
+    if (isDesignMode) {
+      return (
+        <div className="my-2 px-3 py-2 rounded-lg bg-blue-500/5 border border-blue-500/15 flex items-center gap-2">
+          <svg className="w-4 h-4 text-blue-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+          </svg>
+          <span className="text-xs text-blue-600 dark:text-blue-400 font-medium">
+            Diagram generated — view in the Design Panel
+          </span>
+        </div>
+      );
+    }
+
     if (isStreaming) {
-      // While streaming, show a placeholder so it doesn't flicker
       return (
         <div className="my-3 p-4 bg-muted/50 rounded-lg border border-border/50">
           <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
@@ -383,13 +366,11 @@ function CodeBlock({
     );
   }
 
-  // Design JSON — show generating animation during streaming, hide when complete
   if (language === 'json' && isDesignJson(codeString)) {
     if (isStreaming) {
       const { percent, stage } = estimateDesignProgress(codeString);
       return <DesignGeneratingIndicator percent={percent} stage={stage} />;
     }
-    // When not streaming, hide the JSON entirely — the design panel shows it
     return (
       <div className="my-3 p-4 rounded-xl bg-gradient-to-r from-green-500/10 to-emerald-500/10 border border-green-500/20">
         <div className="flex items-center gap-2">
@@ -402,14 +383,13 @@ function CodeBlock({
             Architecture generated successfully!
           </span>
           <span className="text-xs text-green-600/70 dark:text-green-500/70 ml-auto">
-            View in the design panel →
+            View in the design panel
           </span>
         </div>
       </div>
     );
   }
 
-  // Regular code blocks with a language — show language label header
   if (language) {
     return (
       <div className="my-2 rounded-lg overflow-hidden border border-border/50">
@@ -425,7 +405,6 @@ function CodeBlock({
     );
   }
 
-  // Multi-line fenced block without a language — render as a plain styled code block
   if (isMultilineBlock) {
     return (
       <pre className="my-2 p-3 overflow-x-auto bg-muted/40 rounded-lg border border-border/50 !border !rounded-lg">
@@ -436,7 +415,6 @@ function CodeBlock({
     );
   }
 
-  // Inline code
   return (
     <code
       className="bg-muted px-1.5 py-0.5 rounded text-sm font-mono text-foreground/90"
@@ -452,26 +430,22 @@ export const ChatMessage = memo(function ChatMessage({
   content,
   isStreaming,
   isLearnMode,
+  isDesignMode,
   hasFollowUp,
 }: ChatMessageProps) {
   const isUser = role === 'USER';
 
-  // Strip machine-data JSON from messages for display:
-  // - Learn mode: strip assessment/topic JSON
-  // - Design mode (non-streaming): strip architecture JSON (design panel shows it visually)
   const displayContent = useMemo(() => {
     if (isUser) return content;
     let cleaned = content;
     if (isLearnMode) cleaned = stripSystemJson(cleaned);
     if (!isStreaming) cleaned = stripDesignJson(cleaned);
+    if (isDesignMode && !isStreaming) cleaned = stripMermaidBlocks(cleaned);
     return cleaned;
-  }, [content, isUser, isLearnMode, isStreaming]);
+  }, [content, isUser, isLearnMode, isDesignMode, isStreaming]);
 
-  // During streaming, detect if the AI is currently generating design JSON
-  // and extract progress info while hiding the raw JSON from the user
   const streamingDesignState = useMemo(() => {
     if (!isStreaming || isUser) return null;
-    // Look for an open ```json block containing design markers (may not be closed yet)
     const jsonBlockStart = content.indexOf('```json');
     if (jsonBlockStart === -1) return null;
     const jsonContent = content.slice(jsonBlockStart);
@@ -479,12 +453,10 @@ export const ChatMessage = memo(function ChatMessage({
     return estimateDesignProgress(jsonContent);
   }, [content, isStreaming, isUser]);
 
-  // For streaming content, strip partial design JSON and partial discovery blocks
   const streamingDisplayContent = useMemo(() => {
     if (!isStreaming) return displayContent;
     let cleaned = displayContent;
 
-    // Strip partial discovery blocks (open ```discovery that hasn't closed)
     const discoveryOpen = cleaned.indexOf('```discovery');
     if (discoveryOpen !== -1) {
       const afterOpen = cleaned.indexOf('```', discoveryOpen + 12);
@@ -493,37 +465,32 @@ export const ChatMessage = memo(function ChatMessage({
       }
     }
 
+    if (isDesignMode) cleaned = stripMermaidBlocks(cleaned);
+
     if (!streamingDesignState) return cleaned;
 
     const jsonBlockStart = cleaned.indexOf('```json');
     if (jsonBlockStart === -1) return cleaned;
     return cleaned.slice(0, jsonBlockStart).trim();
-  }, [displayContent, isStreaming, streamingDesignState]);
+  }, [displayContent, isStreaming, streamingDesignState, isDesignMode]);
 
-  // Split content into text + discovery blocks for AI messages
   const contentParts = useMemo(
     () => (!isUser && !isStreaming ? splitDiscoveryBlocks(displayContent) : null),
     [displayContent, isUser, isStreaming],
   );
 
-  // Check if there's a discovery block (for non-streaming AI messages)
   const hasDiscovery = contentParts?.some((p) => p.type === 'discovery') ?? false;
 
-  // Memoize markdown components to avoid re-creating on each render
   const markdownComponents = useMemo(
     () => ({
-      // Override code blocks to handle Mermaid diagrams
       code: (props: React.HTMLAttributes<HTMLElement>) => (
-        <CodeBlock {...props} isStreaming={isStreaming} />
+        <CodeBlock {...props} isStreaming={isStreaming} isDesignMode={isDesignMode} />
       ),
-      // Override pre to prevent prose from applying its own dark background / text color.
-      // Our CodeBlock component handles all visual styling of code blocks itself.
       pre: ({ children, ...props }: React.HTMLAttributes<HTMLPreElement>) => (
         <div className="not-prose" {...(props as React.HTMLAttributes<HTMLDivElement>)}>
           {children}
         </div>
       ),
-      // Style tables nicely
       table: (props: React.HTMLAttributes<HTMLTableElement>) => (
         <div className="my-3 overflow-x-auto rounded-lg border border-border">
           <table className="min-w-full text-sm" {...props} />
@@ -538,7 +505,6 @@ export const ChatMessage = memo(function ChatMessage({
       td: (props: React.HTMLAttributes<HTMLTableCellElement>) => (
         <td className="px-3 py-2 border-b border-border/50" {...props} />
       ),
-      // Nicer blockquotes
       blockquote: (props: React.HTMLAttributes<HTMLQuoteElement>) => (
         <blockquote
           className="border-l-4 border-primary/30 pl-4 my-2 text-muted-foreground italic"
@@ -546,7 +512,7 @@ export const ChatMessage = memo(function ChatMessage({
         />
       ),
     }),
-    [isStreaming],
+    [isStreaming, isDesignMode],
   );
 
   const renderMarkdown = (text: string) => (
@@ -596,7 +562,6 @@ export const ChatMessage = memo(function ChatMessage({
             if (selPairs) return <SelectionsSummaryCard pairs={selPairs} />;
             return <p className="whitespace-pre-wrap break-words">{displayContent}</p>;
           })() : hasDiscovery && contentParts ? (
-            /* Render text and discovery blocks separately */
             <>
               {contentParts.map((part, i) => {
                 if (part.type === 'discovery') {
@@ -610,7 +575,6 @@ export const ChatMessage = memo(function ChatMessage({
                       />
                     );
                   }
-                  // Fallback: render as code if parsing failed
                   return (
                     <pre key={i} className="text-xs bg-muted p-3 rounded-lg overflow-x-auto">
                       {part.content}
@@ -629,7 +593,7 @@ export const ChatMessage = memo(function ChatMessage({
               stage={streamingDesignState.stage}
             />
           )}
-          {isStreaming && !streamingDesignState && (
+          {isStreaming && !streamingDesignState && !streamingDisplayContent && (
             <span className="inline-block w-2 h-4 bg-primary animate-pulse ml-0.5" />
           )}
         </div>

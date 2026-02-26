@@ -252,6 +252,66 @@ export class AuthService {
     });
   }
 
+  async googleLogin(profile: { email: string; name: string; googleId: string }) {
+    if (!profile.email) {
+      throw new BadRequestException('Google account has no email');
+    }
+
+    let user = await this.prisma.user.findUnique({
+      where: { email: profile.email },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        credits: true,
+        totalCreditsUsed: true,
+        isEmailVerified: true,
+        isAdmin: true,
+      },
+    });
+
+    if (!user) {
+      const randomPassword = crypto.randomBytes(32).toString('hex');
+      const hashedPassword = await bcrypt.hash(randomPassword, 12);
+
+      user = await this.prisma.user.create({
+        data: {
+          name: profile.name || profile.email.split('@')[0],
+          email: profile.email,
+          password: hashedPassword,
+          isEmailVerified: true,
+        },
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          credits: true,
+          totalCreditsUsed: true,
+          isEmailVerified: true,
+          isAdmin: true,
+        },
+      });
+
+      await this.creditsService.addCredits(
+        user.id,
+        0,
+        CreditTransactionType.INITIAL_GRANT,
+        'Welcome bonus: 50,000 free credits',
+      );
+
+      this.mailService.sendWelcomeEmail(user.email, user.name).catch(() => {});
+    } else if (!user.isEmailVerified) {
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: { isEmailVerified: true },
+      });
+      user = { ...user, isEmailVerified: true };
+    }
+
+    const tokens = await this.generateTokens(user.id, user.email);
+    return { user, ...tokens };
+  }
+
   private async generateTokens(userId: string, email: string) {
     const payload = { sub: userId, email };
 

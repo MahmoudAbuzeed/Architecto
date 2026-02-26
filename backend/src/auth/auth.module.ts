@@ -6,6 +6,7 @@ import { AuthService } from './auth.service';
 import { CliAuthService } from './cli-auth.service';
 import { AuthController } from './auth.controller';
 import { JwtStrategy } from './strategies/jwt.strategy';
+import { GoogleStrategy } from './strategies/google.strategy';
 import { CreditsModule } from '../credits/credits.module';
 
 @Module({
@@ -23,7 +24,7 @@ import { CreditsModule } from '../credits/credits.module';
     CreditsModule,
   ],
   controllers: [AuthController],
-  providers: [AuthService, CliAuthService, JwtStrategy],
+  providers: [AuthService, CliAuthService, JwtStrategy, GoogleStrategy],
   exports: [AuthService],
 })
 export class AuthModule {}

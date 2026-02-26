@@ -4,10 +4,15 @@ import {
   Get,
   Post,
   Param,
+  Req,
+  Res,
   UseGuards,
   BadRequestException,
 } from '@nestjs/common';
+import type { Request, Response } from 'express';
 import { SkipThrottle } from '@nestjs/throttler';
+import { AuthGuard } from '@nestjs/passport';
+import { ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
 import { CliAuthService } from './cli-auth.service';
 import { RegisterDto } from './dto/register.dto';
@@ -20,6 +25,7 @@ export class AuthController {
   constructor(
     private authService: AuthService,
     private cliAuthService: CliAuthService,
+    private configService: ConfigService,
   ) {}
 
   @Post('register')
@@ -82,6 +88,27 @@ export class AuthController {
       throw new BadRequestException('Password must be at least 6 characters');
     }
     return this.authService.resetPassword(token, password);
+  }
+
+  // ─── Google OAuth ────────────────────────────────────────────────
+
+  @Get('google')
+  @UseGuards(AuthGuard('google'))
+  googleAuth() {
+    // Guard redirects to Google
+  }
+
+  @Get('google/callback')
+  @UseGuards(AuthGuard('google'))
+  async googleCallback(@Req() req: Request, @Res() res: Response) {
+    const profile = req.user as { email: string; name: string; googleId: string };
+    const result = await this.authService.googleLogin(profile);
+    const frontendUrl = this.configService.get<string>('FRONTEND_URL', 'http://localhost:5173');
+    const params = new URLSearchParams({
+      accessToken: result.accessToken,
+      refreshToken: result.refreshToken,
+    });
+    res.redirect(`${frontendUrl}/auth/callback?${params.toString()}`);
   }
 
   // ─── CLI Device Auth Flow ────────────────────────────────────────
