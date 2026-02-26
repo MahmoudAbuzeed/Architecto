@@ -6,6 +6,16 @@ interface SendMailOptions {
   to: string;
   subject: string;
   html: string;
+  text?: string;
+}
+
+interface EmailTheme {
+  gradient: string;
+  emoji: string;
+  title: string;
+  btnColor: string;
+  btnHover: string;
+  accentColor: string;
 }
 
 @Injectable()
@@ -15,6 +25,7 @@ export class MailService {
   private readonly fromEmail: string;
   private readonly fromName: string;
   private readonly frontendUrl: string;
+  private readonly year = new Date().getFullYear();
 
   constructor(private configService: ConfigService) {
     this.fromEmail = this.configService.get('MAIL_FROM', 'noreply@archeticto.com');
@@ -49,6 +60,7 @@ export class MailService {
         to: options.to,
         subject: options.subject,
         html: options.html,
+        ...(options.text && { text: options.text }),
       });
       this.logger.log(`Email sent to ${options.to}: ${options.subject}`);
     } catch (err) {
@@ -56,96 +68,201 @@ export class MailService {
     }
   }
 
-  private wrap(title: string, body: string): string {
-    return `<!DOCTYPE html>
-<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>
-  body{margin:0;padding:0;background:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
-  .container{max-width:560px;margin:40px auto;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.1)}
-  .header{background:linear-gradient(135deg,#6366f1,#8b5cf6);padding:24px;text-align:center}
-  .header h1{color:#fff;margin:0;font-size:24px;font-weight:700}
-  .body{padding:32px 24px}
-  .body h2{margin:0 0 16px;font-size:20px;color:#18181b}
-  .body p{margin:0 0 16px;color:#52525b;line-height:1.6;font-size:15px}
-  .btn{display:inline-block;padding:12px 28px;background:#6366f1;color:#fff!important;text-decoration:none;border-radius:8px;font-weight:600;font-size:15px;margin:8px 0}
-  .btn:hover{background:#4f46e5}
-  .footer{padding:16px 24px;text-align:center;color:#a1a1aa;font-size:12px;border-top:1px solid #f4f4f5}
-  .score-badge{display:inline-block;padding:4px 12px;border-radius:20px;font-weight:700;font-size:18px}
-  .score-green{background:#dcfce7;color:#16a34a}
-  .score-yellow{background:#fef9c3;color:#ca8a04}
-  .score-red{background:#fee2e2;color:#dc2626}
-  .dim-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f4f4f5}
-  .dim-label{color:#52525b;font-size:14px}
-  .dim-value{font-weight:600;font-size:14px;color:#18181b}
-  .info-box{background:#f4f4f5;border-radius:8px;padding:16px;margin:16px 0}
-</style></head>
-<body><div class="container">
-  <div class="header"><h1>${title}</h1></div>
-  <div class="body">${body}</div>
-  <div class="footer">
-    <p>&copy; ${new Date().getFullYear()} Architecto. All rights reserved.</p>
-    <p><a href="${this.frontendUrl}" style="color:#6366f1">architecto.dev</a></p>
-  </div>
-</div></body></html>`;
+  private preheader(text: string): string {
+    return `<div style="display:none;font-size:1px;color:#f4f4f5;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden">${text}${'&zwnj;&nbsp;'.repeat(30)}</div>`;
   }
 
-  // ─── Email Verification ─────────────────────────────────────────
+  private footer(): string {
+    return `
+    <table role="presentation" width="100%" style="border-collapse:collapse">
+      <tr><td style="padding:0"><div style="height:1px;background:linear-gradient(90deg,transparent,#e4e4e7,transparent);margin:0 24px"></div></td></tr>
+      <tr><td style="padding:20px 24px 24px;text-align:center">
+        <p style="margin:0 0 8px;font-size:11px;color:#a1a1aa;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">
+          Made with \u{1F9E0} by the Architecto team
+        </p>
+        <p style="margin:0 0 4px;font-size:11px;color:#a1a1aa;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">
+          &copy; ${this.year} Architecto. All rights reserved.
+        </p>
+        <p style="margin:0">
+          <a href="${this.frontendUrl}" style="color:#6366f1;font-size:11px;text-decoration:none;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">archeticto.com</a>
+        </p>
+      </td></tr>
+    </table>`;
+  }
+
+  private btn(href: string, label: string, color: string, hoverColor: string): string {
+    return `<table role="presentation" width="100%" style="border-collapse:collapse"><tr><td style="text-align:center;padding:8px 0">
+      <a href="${href}" style="display:inline-block;padding:14px 32px;background:${color};color:#ffffff!important;text-decoration:none;border-radius:10px;font-weight:700;font-size:15px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;letter-spacing:0.3px;mso-padding-alt:14px 32px" target="_blank">${label}</a>
+    </td></tr></table>`;
+  }
+
+  private baseLayout(theme: EmailTheme, preheaderText: string, body: string): string {
+    return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">
+<style>
+  @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+  @keyframes glow{0%,100%{box-shadow:0 0 8px rgba(99,102,241,.2)}50%{box-shadow:0 0 20px rgba(99,102,241,.4)}}
+  @media(prefers-color-scheme:dark){
+    .email-bg{background:#18181b!important}
+    .email-card{background:#27272a!important;box-shadow:0 4px 24px rgba(0,0,0,.4)!important}
+    .text-main{color:#fafafa!important}
+    .text-sub{color:#a1a1aa!important}
+    .card-inner{background:#323238!important;border-color:#3f3f46!important}
+  }
+</style>
+</head>
+<body style="margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased">
+${this.preheader(preheaderText)}
+<table role="presentation" width="100%" style="border-collapse:collapse" class="email-bg"><tr><td style="background:#f4f4f5;padding:32px 16px">
+<table role="presentation" style="border-collapse:collapse;max-width:560px;width:100%;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.08)" class="email-card">
+  <!-- Header -->
+  <tr><td style="background:${theme.gradient};padding:32px 24px;text-align:center">
+    <div style="font-size:48px;line-height:1;margin-bottom:12px;animation:float 3s ease-in-out infinite">${theme.emoji}</div>
+    <h1 style="margin:0;color:#ffffff;font-size:22px;font-weight:800;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;letter-spacing:-0.3px">${theme.title}</h1>
+  </td></tr>
+  <!-- Body -->
+  <tr><td style="padding:32px 24px 16px">${body}</td></tr>
+  <!-- Footer -->
+  <tr><td>${this.footer()}</td></tr>
+</table>
+</td></tr></table>
+</body></html>`;
+  }
+
+  // ─── 1. Email Verification ────────────────────────────────────────
 
   async sendVerificationEmail(to: string, name: string, token: string): Promise<void> {
     const link = `${this.frontendUrl}/verify-email?token=${token}`;
+    const theme: EmailTheme = {
+      gradient: 'linear-gradient(135deg,#6366f1 0%,#8b5cf6 50%,#a78bfa 100%)',
+      emoji: '\u{2709}\u{FE0F}',
+      title: "You're Almost There!",
+      btnColor: '#6366f1',
+      btnHover: '#4f46e5',
+      accentColor: '#6366f1',
+    };
     await this.send({
       to,
-      subject: 'Verify your email - Architecto',
-      html: this.wrap('Architecto', `
-        <h2>Welcome, ${name}!</h2>
-        <p>Thanks for signing up for Architecto. Please verify your email address to unlock all features.</p>
-        <p style="text-align:center"><a class="btn" href="${link}">Verify Email</a></p>
-        <p style="font-size:13px;color:#a1a1aa">This link expires in 24 hours. If you didn't create an account, you can ignore this email.</p>
+      subject: "\u{2728} One click to unlock Architecto",
+      html: this.baseLayout(theme, `Hey ${name}! Verify your email to start designing amazing architectures.`, `
+        <h2 style="margin:0 0 8px;font-size:20px;color:#18181b;font-weight:700" class="text-main">Hey ${name}! \u{1F44B}</h2>
+        <p style="margin:0 0 20px;color:#52525b;line-height:1.7;font-size:15px" class="text-sub">
+          You're <strong>one click away</strong> from designing world-class architectures. We're genuinely excited to have you here!
+        </p>
+
+        <div style="background:linear-gradient(135deg,#ede9fe,#e0e7ff);border-radius:12px;padding:20px;text-align:center;margin:0 0 20px">
+          <p style="margin:0 0 4px;font-size:13px;color:#6366f1;font-weight:600;text-transform:uppercase;letter-spacing:1px">Verify & Unlock</p>
+          <p style="margin:0 0 16px;font-size:14px;color:#4c1d95">\u{1F680} Your AI-powered design studio awaits</p>
+          ${this.btn(link, '\u{2705} Verify My Email', '#6366f1', '#4f46e5')}
+        </div>
+
+        <p style="margin:0;font-size:12px;color:#a1a1aa;text-align:center" class="text-sub">
+          This link expires in 24 hours. Didn't sign up? Just ignore this email.
+        </p>
       `),
+      text: `Hey ${name}! Verify your email to start using Architecto: ${link}`,
     });
   }
 
-  // ─── Password Reset ─────────────────────────────────────────────
+  // ─── 2. Password Reset ────────────────────────────────────────────
 
   async sendPasswordResetEmail(to: string, name: string, token: string): Promise<void> {
     const link = `${this.frontendUrl}/reset-password?token=${token}`;
+    const theme: EmailTheme = {
+      gradient: 'linear-gradient(135deg,#334155 0%,#475569 50%,#64748b 100%)',
+      emoji: '\u{1F512}',
+      title: 'Password Reset',
+      btnColor: '#475569',
+      btnHover: '#334155',
+      accentColor: '#475569',
+    };
     await this.send({
       to,
-      subject: 'Reset your password - Architecto',
-      html: this.wrap('Architecto', `
-        <h2>Password Reset</h2>
-        <p>Hi ${name}, we received a request to reset your password.</p>
-        <p style="text-align:center"><a class="btn" href="${link}">Reset Password</a></p>
-        <p style="font-size:13px;color:#a1a1aa">This link expires in 1 hour. If you didn't request a password reset, you can safely ignore this email.</p>
+      subject: '\u{1F512} Reset your password - Architecto',
+      html: this.baseLayout(theme, `Hi ${name}, here's your password reset link.`, `
+        <h2 style="margin:0 0 8px;font-size:20px;color:#18181b;font-weight:700" class="text-main">No worries, ${name}! \u{1F60C}</h2>
+        <p style="margin:0 0 20px;color:#52525b;line-height:1.7;font-size:15px" class="text-sub">
+          Happens to the best of us. Click below to set a new password and get back to building amazing things.
+        </p>
+
+        <div style="background:#f1f5f9;border:2px dashed #cbd5e1;border-radius:12px;padding:20px;text-align:center;margin:0 0 20px">
+          <p style="margin:0 0 4px;font-size:28px;line-height:1">\u{1F6E1}\u{FE0F}</p>
+          <p style="margin:0 0 16px;font-size:14px;color:#475569;font-weight:500">Secure password reset</p>
+          ${this.btn(link, '\u{1F510} Set New Password', '#475569', '#334155')}
+        </div>
+
+        <div style="background:#fef3c7;border-radius:8px;padding:12px 16px;margin:0 0 8px">
+          <p style="margin:0;font-size:13px;color:#92400e">\u{23F0} This link expires in <strong>1 hour</strong> for your security.</p>
+        </div>
+        <p style="margin:0;font-size:12px;color:#a1a1aa;text-align:center" class="text-sub">
+          Didn't request this? No action needed -- your account is safe.
+        </p>
       `),
+      text: `Hi ${name}, reset your password here: ${link} (expires in 1 hour)`,
     });
   }
 
-  // ─── Welcome Email ──────────────────────────────────────────────
+  // ─── 3. Welcome Email ─────────────────────────────────────────────
 
   async sendWelcomeEmail(to: string, name: string): Promise<void> {
+    const theme: EmailTheme = {
+      gradient: 'linear-gradient(135deg,#6366f1 0%,#ec4899 40%,#f59e0b 100%)',
+      emoji: '\u{1F680}',
+      title: 'Welcome Aboard!',
+      btnColor: '#6366f1',
+      btnHover: '#4f46e5',
+      accentColor: '#6366f1',
+    };
+    const features = [
+      { emoji: '\u{1F3D7}\u{FE0F}', label: 'Design', desc: 'AI-guided system architecture' },
+      { emoji: '\u{1F3AF}', label: 'Interview', desc: 'Mock system design interviews' },
+      { emoji: '\u{1F50D}', label: 'Analyze', desc: 'Scan your codebase architecture' },
+      { emoji: '\u{1F4DA}', label: 'Learn', desc: 'Interactive design concepts' },
+    ];
+    const featuresHtml = features.map(f =>
+      `<tr><td style="padding:6px 0">
+        <table role="presentation" style="border-collapse:collapse;width:100%"><tr>
+          <td style="width:36px;vertical-align:top"><div style="width:32px;height:32px;background:#ede9fe;border-radius:8px;text-align:center;line-height:32px;font-size:16px">${f.emoji}</div></td>
+          <td style="padding-left:12px;vertical-align:top">
+            <p style="margin:0;font-size:14px;font-weight:700;color:#18181b" class="text-main">${f.label}</p>
+            <p style="margin:2px 0 0;font-size:13px;color:#71717a" class="text-sub">${f.desc}</p>
+          </td>
+        </tr></table>
+      </td></tr>`
+    ).join('');
+
     await this.send({
       to,
-      subject: 'Welcome to Architecto!',
-      html: this.wrap('Welcome to Architecto!', `
-        <h2>Hey ${name}, great to have you!</h2>
-        <p>You've just joined the platform that helps engineers master system design through AI-powered tools.</p>
-        <div class="info-box">
-          <p style="margin:0"><strong>Here's what you can do:</strong></p>
-          <ul style="margin:8px 0;padding-left:20px;color:#52525b">
-            <li>Design system architectures with AI guidance</li>
-            <li>Practice mock system design interviews</li>
-            <li>Analyze your codebase architecture via CLI</li>
-            <li>Learn system design concepts interactively</li>
-          </ul>
+      subject: '\u{1F680} Houston, we have a developer! Welcome to Architecto',
+      html: this.baseLayout(theme, `${name} just joined Architecto! 50,000 free credits are ready to go.`, `
+        <h2 style="margin:0 0 8px;font-size:22px;color:#18181b;font-weight:800" class="text-main">Houston, we have ${name}! \u{1F468}\u{200D}\u{1F680}</h2>
+        <p style="margin:0 0 24px;color:#52525b;line-height:1.7;font-size:15px" class="text-sub">
+          You've just joined the most fun way to master system design. We built this for engineers like you who love building things right.
+        </p>
+
+        <div style="background:linear-gradient(135deg,#faf5ff,#eef2ff);border:1px solid #e9d5ff;border-radius:12px;padding:16px;margin:0 0 20px">
+          <p style="margin:0 0 12px;font-size:13px;font-weight:700;color:#6366f1;text-transform:uppercase;letter-spacing:1px">\u{2728} Your superpowers</p>
+          <table role="presentation" style="border-collapse:collapse;width:100%">${featuresHtml}</table>
         </div>
-        <p style="text-align:center"><a class="btn" href="${this.frontendUrl}/dashboard">Go to Dashboard</a></p>
-        <p>You've been granted <strong>50,000 free credits</strong> to get started. Happy designing!</p>
+
+        <div style="background:linear-gradient(135deg,#ecfdf5,#d1fae5);border-radius:12px;padding:16px;text-align:center;margin:0 0 20px">
+          <p style="margin:0;font-size:36px;font-weight:800;color:#059669;letter-spacing:-1px">50,000</p>
+          <p style="margin:4px 0 0;font-size:13px;color:#065f46;font-weight:600">free credits to get you started \u{26A1}</p>
+        </div>
+
+        ${this.btn(`${this.frontendUrl}/dashboard`, '\u{1F3AF} Launch Dashboard', '#6366f1', '#4f46e5')}
+
+        <p style="margin:16px 0 0;font-size:13px;color:#a1a1aa;text-align:center" class="text-sub">
+          Pro tip: Try "Design a ride-sharing platform" to see the magic \u{2728}
+        </p>
       `),
+      text: `Welcome to Architecto, ${name}! You have 50,000 free credits. Start designing: ${this.frontendUrl}/dashboard`,
     });
   }
 
-  // ─── Interview Completed ────────────────────────────────────────
+  // ─── 4. Interview Complete ────────────────────────────────────────
 
   async sendInterviewCompleteEmail(
     to: string,
@@ -158,87 +275,222 @@ export class MailService {
       sessionId: string;
     },
   ): Promise<void> {
-    const scoreClass = data.overallScore >= 7.5 ? 'score-green' : data.overallScore >= 5 ? 'score-yellow' : 'score-red';
-    const strengthsHtml = data.strengths.slice(0, 3).map((s) => `<li>${s}</li>`).join('');
-    const improvementsHtml = data.improvements.slice(0, 3).map((s) => `<li>${s}</li>`).join('');
+    const isGreat = data.overallScore >= 7.5;
+    const isOkay = data.overallScore >= 5;
+    const scoreGradient = isGreat
+      ? 'linear-gradient(135deg,#059669 0%,#10b981 50%,#34d399 100%)'
+      : isOkay
+        ? 'linear-gradient(135deg,#d97706 0%,#f59e0b 50%,#fbbf24 100%)'
+        : 'linear-gradient(135deg,#dc2626 0%,#ef4444 50%,#f87171 100%)';
+    const scoreEmoji = isGreat ? '\u{1F3C6}' : isOkay ? '\u{1F4AA}' : '\u{1F4A1}';
+    const scoreMessage = isGreat
+      ? "Crushed it! You're interview-ready!"
+      : isOkay
+        ? 'Solid performance! A bit more practice and you\'ll nail it.'
+        : 'Great learning experience! Every pro started here.';
+    const scoreBg = isGreat ? '#dcfce7' : isOkay ? '#fef9c3' : '#fee2e2';
+    const scoreTextColor = isGreat ? '#065f46' : isOkay ? '#713f12' : '#7f1d1d';
+    const scoreBadgeBg = isGreat ? '#059669' : isOkay ? '#d97706' : '#dc2626';
+
+    const theme: EmailTheme = {
+      gradient: scoreGradient,
+      emoji: scoreEmoji,
+      title: 'Interview Results',
+      btnColor: isGreat ? '#059669' : isOkay ? '#d97706' : '#6366f1',
+      btnHover: isGreat ? '#047857' : isOkay ? '#b45309' : '#4f46e5',
+      accentColor: isGreat ? '#059669' : isOkay ? '#d97706' : '#dc2626',
+    };
+
+    const strengthsHtml = data.strengths.slice(0, 3).map(s =>
+      `<tr><td style="padding:4px 0"><span style="color:#059669;font-size:14px">\u{2705}</span> <span style="font-size:14px;color:#18181b" class="text-main">${s}</span></td></tr>`
+    ).join('');
+    const improvementsHtml = data.improvements.slice(0, 3).map(s =>
+      `<tr><td style="padding:4px 0"><span style="color:#f59e0b;font-size:14px">\u{1F4A1}</span> <span style="font-size:14px;color:#18181b" class="text-main">${s}</span></td></tr>`
+    ).join('');
 
     await this.send({
       to,
-      subject: `Interview Results: ${data.questionTitle} - ${data.overallScore.toFixed(1)}/10`,
-      html: this.wrap('Interview Complete', `
-        <h2>${data.questionTitle}</h2>
-        <p style="text-align:center"><span class="score-badge ${scoreClass}">${data.overallScore.toFixed(1)}/10</span></p>
-        <p>Great effort, ${name}! Here's a quick summary:</p>
-        ${data.strengths.length ? `<p><strong>Strengths:</strong></p><ul style="color:#16a34a">${strengthsHtml}</ul>` : ''}
-        ${data.improvements.length ? `<p><strong>Areas to improve:</strong></p><ul style="color:#ca8a04">${improvementsHtml}</ul>` : ''}
-        <p style="text-align:center"><a class="btn" href="${this.frontendUrl}/interview/results/${data.sessionId}">View Full Results</a></p>
+      subject: `${scoreEmoji} ${data.questionTitle} - ${data.overallScore.toFixed(1)}/10`,
+      html: this.baseLayout(theme, `${name} scored ${data.overallScore.toFixed(1)}/10 on "${data.questionTitle}"`, `
+        <h2 style="margin:0 0 4px;font-size:18px;color:#18181b;font-weight:700" class="text-main">${data.questionTitle}</h2>
+        <p style="margin:0 0 20px;font-size:14px;color:#71717a" class="text-sub">${scoreMessage}</p>
+
+        <div style="background:${scoreBg};border-radius:16px;padding:24px;text-align:center;margin:0 0 20px">
+          <div style="display:inline-block;background:${scoreBadgeBg};color:#fff;font-size:32px;font-weight:800;padding:12px 28px;border-radius:16px;letter-spacing:-1px;animation:pulse 2s ease-in-out infinite">
+            ${data.overallScore.toFixed(1)}<span style="font-size:18px;font-weight:400;opacity:.8">/10</span>
+          </div>
+          <p style="margin:8px 0 0;font-size:12px;color:${scoreTextColor};font-weight:600">\u{2B50} Overall Score</p>
+        </div>
+
+        ${data.strengths.length ? `
+        <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:14px 16px;margin:0 0 12px">
+          <p style="margin:0 0 8px;font-size:13px;font-weight:700;color:#059669">\u{1F4AA} Strengths</p>
+          <table role="presentation" style="border-collapse:collapse;width:100%">${strengthsHtml}</table>
+        </div>` : ''}
+
+        ${data.improvements.length ? `
+        <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:14px 16px;margin:0 0 20px">
+          <p style="margin:0 0 8px;font-size:13px;font-weight:700;color:#d97706">\u{1F680} Areas to Level Up</p>
+          <table role="presentation" style="border-collapse:collapse;width:100%">${improvementsHtml}</table>
+        </div>` : ''}
+
+        ${this.btn(`${this.frontendUrl}/interview/results/${data.sessionId}`, '\u{1F4CA} View Full Breakdown', theme.btnColor, theme.btnHover)}
       `),
+      text: `Interview Results: ${data.questionTitle} - ${data.overallScore.toFixed(1)}/10. View: ${this.frontendUrl}/interview/results/${data.sessionId}`,
     });
   }
 
-  // ─── Analysis Completed ─────────────────────────────────────────
+  // ─── 5. Analysis Complete ─────────────────────────────────────────
 
   async sendAnalysisCompleteEmail(
     to: string,
     name: string,
-    data: {
-      projectName: string;
-      overallScore: number | null;
-      reportId: string;
-    },
+    data: { projectName: string; overallScore: number | null; reportId: string },
   ): Promise<void> {
+    const score = data.overallScore ?? 0;
     const scoreText = data.overallScore !== null ? `${data.overallScore.toFixed(1)}/10` : 'N/A';
-    const scoreClass = (data.overallScore ?? 0) >= 7.5 ? 'score-green' : (data.overallScore ?? 0) >= 5 ? 'score-yellow' : 'score-red';
+    const scoreBadgeBg = score >= 7.5 ? '#0891b2' : score >= 5 ? '#0284c7' : '#6366f1';
+    const theme: EmailTheme = {
+      gradient: 'linear-gradient(135deg,#0e7490 0%,#06b6d4 50%,#22d3ee 100%)',
+      emoji: '\u{1F52C}',
+      title: 'Analysis Complete',
+      btnColor: '#0891b2',
+      btnHover: '#0e7490',
+      accentColor: '#0891b2',
+    };
 
     await this.send({
       to,
-      subject: `Analysis Complete: ${data.projectName} - ${scoreText}`,
-      html: this.wrap('Analysis Complete', `
-        <h2>${data.projectName}</h2>
-        <p style="text-align:center"><span class="score-badge ${scoreClass}">${scoreText}</span></p>
-        <p>Hi ${name}, your architecture analysis is ready. View the full report for detailed scores, findings, and recommendations.</p>
-        <p style="text-align:center"><a class="btn" href="${this.frontendUrl}/analyze/${data.reportId}">View Report</a></p>
+      subject: `\u{1F52C} ${data.projectName} - Architecture Score: ${scoreText}`,
+      html: this.baseLayout(theme, `${name}, your architecture analysis for ${data.projectName} is ready!`, `
+        <h2 style="margin:0 0 4px;font-size:20px;color:#18181b;font-weight:700" class="text-main">${data.projectName}</h2>
+        <p style="margin:0 0 20px;font-size:14px;color:#71717a" class="text-sub">Your architecture has been X-rayed! Here's the diagnosis \u{1F9EA}</p>
+
+        <div style="background:linear-gradient(135deg,#ecfeff,#cffafe);border-radius:16px;padding:24px;text-align:center;margin:0 0 20px">
+          <div style="display:inline-block;background:${scoreBadgeBg};color:#fff;font-size:32px;font-weight:800;padding:12px 28px;border-radius:16px;letter-spacing:-1px">
+            ${scoreText}
+          </div>
+          <p style="margin:8px 0 0;font-size:12px;color:#155e75;font-weight:600">\u{1F3AF} Architecture Health Score</p>
+        </div>
+
+        <p style="margin:0 0 20px;color:#52525b;line-height:1.7;font-size:14px" class="text-sub">
+          Your full report includes component analysis, dependency mapping, scaling recommendations, and actionable improvements.
+        </p>
+
+        ${this.btn(`${this.frontendUrl}/analyze/${data.reportId}`, '\u{1F50E} View Full Report', '#0891b2', '#0e7490')}
       `),
+      text: `Analysis complete for ${data.projectName}: ${scoreText}. View report: ${this.frontendUrl}/analyze/${data.reportId}`,
     });
   }
 
-  // ─── Team Notifications ─────────────────────────────────────────
+  // ─── 6. Team Invite ───────────────────────────────────────────────
 
   async sendTeamInviteEmail(to: string, name: string, teamName: string, inviteLink: string): Promise<void> {
+    const theme: EmailTheme = {
+      gradient: 'linear-gradient(135deg,#ea580c 0%,#f97316 50%,#fb923c 100%)',
+      emoji: '\u{1F91D}',
+      title: 'Team Invite',
+      btnColor: '#ea580c',
+      btnHover: '#c2410c',
+      accentColor: '#ea580c',
+    };
+
     await this.send({
       to,
-      subject: `You've been invited to join "${teamName}" on Architecto`,
-      html: this.wrap('Team Invite', `
-        <h2>Join ${teamName}</h2>
-        <p>Hi ${name}, you've been invited to join the team <strong>${teamName}</strong> on Architecto.</p>
-        <p style="text-align:center"><a class="btn" href="${inviteLink}">Accept Invite</a></p>
+      subject: `\u{1F91D} ${name}, you're invited to join "${teamName}"!`,
+      html: this.baseLayout(theme, `${name}, join ${teamName} on Architecto and collaborate on system designs!`, `
+        <h2 style="margin:0 0 8px;font-size:20px;color:#18181b;font-weight:700" class="text-main">The crew is calling! \u{1F4E3}</h2>
+        <p style="margin:0 0 20px;color:#52525b;line-height:1.7;font-size:15px" class="text-sub">
+          Hey ${name}, you've been invited to collaborate on system architectures with the best.
+        </p>
+
+        <div style="background:linear-gradient(135deg,#fff7ed,#ffedd5);border:2px solid #fed7aa;border-radius:14px;padding:20px;text-align:center;margin:0 0 20px">
+          <p style="margin:0 0 4px;font-size:13px;color:#9a3412;text-transform:uppercase;letter-spacing:1px;font-weight:600">You're invited to</p>
+          <p style="margin:0;font-size:24px;font-weight:800;color:#c2410c">${teamName}</p>
+        </div>
+
+        ${this.btn(inviteLink, '\u{1F680} Join the Squad', '#ea580c', '#c2410c')}
+
+        <p style="margin:16px 0 0;font-size:13px;color:#a1a1aa;text-align:center" class="text-sub">
+          You'll be able to share designs, leave comments, and review architectures together.
+        </p>
       `),
+      text: `Hi ${name}, join ${teamName} on Architecto: ${inviteLink}`,
     });
   }
+
+  // ─── 7. Team Member Joined ────────────────────────────────────────
 
   async sendTeamMemberJoinedEmail(to: string, memberName: string, teamName: string): Promise<void> {
+    const theme: EmailTheme = {
+      gradient: 'linear-gradient(135deg,#059669 0%,#10b981 50%,#34d399 100%)',
+      emoji: '\u{1F389}',
+      title: 'New Team Member!',
+      btnColor: '#059669',
+      btnHover: '#047857',
+      accentColor: '#059669',
+    };
+
     await this.send({
       to,
-      subject: `${memberName} joined "${teamName}"`,
-      html: this.wrap('New Team Member', `
-        <h2>New Team Member</h2>
-        <p><strong>${memberName}</strong> has joined your team <strong>${teamName}</strong>.</p>
-        <p style="text-align:center"><a class="btn" href="${this.frontendUrl}/teams">View Team</a></p>
+      subject: `\u{1F389} ${memberName} just joined ${teamName}!`,
+      html: this.baseLayout(theme, `${memberName} has joined your team ${teamName}. Say hello!`, `
+        <div style="text-align:center;margin-bottom:20px">
+          <div style="display:inline-block;width:64px;height:64px;background:linear-gradient(135deg,#d1fae5,#a7f3d0);border-radius:50%;line-height:64px;font-size:28px;font-weight:800;color:#059669;border:3px solid #6ee7b7">
+            ${memberName.charAt(0).toUpperCase()}
+          </div>
+        </div>
+
+        <h2 style="margin:0 0 8px;font-size:20px;color:#18181b;font-weight:700;text-align:center" class="text-main">${memberName} just landed! \u{1F6EC}</h2>
+        <p style="margin:0 0 20px;color:#52525b;line-height:1.7;font-size:15px;text-align:center" class="text-sub">
+          Your team <strong>${teamName}</strong> just got stronger. Time to build something amazing together!
+        </p>
+
+        <div style="background:#ecfdf5;border-radius:10px;padding:14px;text-align:center;margin:0 0 20px">
+          <p style="margin:0;font-size:24px">\u{1F44B}\u{1F389}\u{1F680}</p>
+          <p style="margin:6px 0 0;font-size:13px;color:#065f46;font-weight:500">Welcome aboard, ${memberName}!</p>
+        </div>
+
+        ${this.btn(`${this.frontendUrl}/teams`, '\u{1F465} View Team', '#059669', '#047857')}
       `),
+      text: `${memberName} joined ${teamName}! View team: ${this.frontendUrl}/teams`,
     });
   }
 
+  // ─── 8. Design Shared ─────────────────────────────────────────────
+
   async sendDesignSharedEmail(to: string, sharerName: string, designTitle: string, teamName: string): Promise<void> {
+    const theme: EmailTheme = {
+      gradient: 'linear-gradient(135deg,#7c3aed 0%,#a855f7 50%,#c084fc 100%)',
+      emoji: '\u{1F3A8}',
+      title: 'Design Shared',
+      btnColor: '#7c3aed',
+      btnHover: '#6d28d9',
+      accentColor: '#7c3aed',
+    };
+
     await this.send({
       to,
-      subject: `New design shared: "${designTitle}" in ${teamName}`,
-      html: this.wrap('Design Shared', `
-        <h2>${designTitle}</h2>
-        <p><strong>${sharerName}</strong> shared a design in <strong>${teamName}</strong>.</p>
-        <p style="text-align:center"><a class="btn" href="${this.frontendUrl}/teams">View Design</a></p>
+      subject: `\u{1F3A8} Fresh architecture dropped: "${designTitle}"`,
+      html: this.baseLayout(theme, `${sharerName} shared "${designTitle}" in ${teamName}.`, `
+        <h2 style="margin:0 0 8px;font-size:20px;color:#18181b;font-weight:700" class="text-main">Fresh architecture just dropped! \u{1F525}</h2>
+        <p style="margin:0 0 20px;color:#52525b;line-height:1.7;font-size:15px" class="text-sub">
+          <strong>${sharerName}</strong> shared a new design in <strong>${teamName}</strong>.
+        </p>
+
+        <div style="background:linear-gradient(135deg,#faf5ff,#f3e8ff);border:2px solid #e9d5ff;border-radius:14px;padding:20px;margin:0 0 20px">
+          <p style="margin:0 0 4px;font-size:11px;color:#7c3aed;text-transform:uppercase;letter-spacing:1px;font-weight:600">\u{1F4D0} Blueprint</p>
+          <p style="margin:0;font-size:18px;font-weight:700;color:#4c1d95">${designTitle}</p>
+          <p style="margin:8px 0 0;font-size:12px;color:#7c3aed">by ${sharerName} \u{00B7} in ${teamName}</p>
+        </div>
+
+        ${this.btn(`${this.frontendUrl}/teams`, '\u{1F440} Review Design', '#7c3aed', '#6d28d9')}
       `),
+      text: `${sharerName} shared "${designTitle}" in ${teamName}. View: ${this.frontendUrl}/teams`,
     });
   }
+
+  // ─── 9. Review Status Update ──────────────────────────────────────
 
   async sendReviewStatusEmail(
     to: string,
@@ -248,16 +500,47 @@ export class MailService {
     teamName: string,
   ): Promise<void> {
     const statusLabel = status.replace(/_/g, ' ').toLowerCase();
+    const isApproved = status === 'APPROVED';
+    const isChanges = status === 'CHANGES_REQUESTED';
+    const statusEmoji = isApproved ? '\u{2705}' : isChanges ? '\u{1F4DD}' : '\u{1F50D}';
+    const statusColor = isApproved ? '#059669' : isChanges ? '#d97706' : '#3b82f6';
+    const statusBg = isApproved ? '#dcfce7' : isChanges ? '#fef9c3' : '#dbeafe';
+    const statusBorder = isApproved ? '#bbf7d0' : isChanges ? '#fde68a' : '#bfdbfe';
+
+    const theme: EmailTheme = {
+      gradient: isApproved
+        ? 'linear-gradient(135deg,#059669 0%,#10b981 100%)'
+        : isChanges
+          ? 'linear-gradient(135deg,#d97706 0%,#f59e0b 100%)'
+          : 'linear-gradient(135deg,#2563eb 0%,#3b82f6 100%)',
+      emoji: '\u{1F4CB}',
+      title: 'Review Update',
+      btnColor: statusColor,
+      btnHover: isApproved ? '#047857' : isChanges ? '#b45309' : '#1d4ed8',
+      accentColor: statusColor,
+    };
+
     await this.send({
       to,
-      subject: `Design ${statusLabel}: "${designTitle}" in ${teamName}`,
-      html: this.wrap('Review Update', `
-        <h2>${designTitle}</h2>
-        <p><strong>${reviewerName}</strong> marked this design as <strong>${statusLabel}</strong> in <strong>${teamName}</strong>.</p>
-        <p style="text-align:center"><a class="btn" href="${this.frontendUrl}/teams">View Details</a></p>
+      subject: `${statusEmoji} Design ${statusLabel}: "${designTitle}"`,
+      html: this.baseLayout(theme, `${reviewerName} ${statusLabel} "${designTitle}" in ${teamName}`, `
+        <h2 style="margin:0 0 8px;font-size:20px;color:#18181b;font-weight:700" class="text-main">${designTitle}</h2>
+        <p style="margin:0 0 20px;color:#52525b;line-height:1.7;font-size:15px" class="text-sub">
+          <strong>${reviewerName}</strong> reviewed this design in <strong>${teamName}</strong>.
+        </p>
+
+        <div style="background:${statusBg};border:2px solid ${statusBorder};border-radius:14px;padding:20px;text-align:center;margin:0 0 20px">
+          <p style="margin:0;font-size:36px;line-height:1">${statusEmoji}</p>
+          <p style="margin:8px 0 0;font-size:16px;font-weight:700;color:${statusColor};text-transform:capitalize">${statusLabel}</p>
+        </div>
+
+        ${this.btn(`${this.frontendUrl}/teams`, '\u{1F4AC} View Details', statusColor, theme.btnHover)}
       `),
+      text: `Design ${statusLabel}: "${designTitle}" by ${reviewerName} in ${teamName}. View: ${this.frontendUrl}/teams`,
     });
   }
+
+  // ─── 10. Comment Notification ─────────────────────────────────────
 
   async sendCommentNotificationEmail(
     to: string,
@@ -265,70 +548,192 @@ export class MailService {
     designTitle: string,
     commentPreview: string,
   ): Promise<void> {
+    const theme: EmailTheme = {
+      gradient: 'linear-gradient(135deg,#0284c7 0%,#38bdf8 50%,#7dd3fc 100%)',
+      emoji: '\u{1F4AC}',
+      title: 'New Comment',
+      btnColor: '#0284c7',
+      btnHover: '#0369a1',
+      accentColor: '#0284c7',
+    };
+
+    const preview = commentPreview.substring(0, 200) + (commentPreview.length > 200 ? '...' : '');
+
     await this.send({
       to,
-      subject: `New comment on "${designTitle}"`,
-      html: this.wrap('New Comment', `
-        <h2>${designTitle}</h2>
-        <p><strong>${commenterName}</strong> commented:</p>
-        <div class="info-box"><p style="margin:0;font-style:italic;color:#52525b">"${commentPreview.substring(0, 200)}${commentPreview.length > 200 ? '...' : ''}"</p></div>
-        <p style="text-align:center"><a class="btn" href="${this.frontendUrl}/teams">View Comment</a></p>
+      subject: `\u{1F4AC} ${commenterName} commented on "${designTitle}"`,
+      html: this.baseLayout(theme, `${commenterName} left a comment on "${designTitle}".`, `
+        <h2 style="margin:0 0 8px;font-size:20px;color:#18181b;font-weight:700" class="text-main">Someone's talking about your design! \u{1F4A1}</h2>
+        <p style="margin:0 0 20px;color:#52525b;line-height:1.7;font-size:15px" class="text-sub">
+          <strong>${commenterName}</strong> left a comment on <strong>${designTitle}</strong>.
+        </p>
+
+        <div style="position:relative;margin:0 0 20px">
+          <div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:14px 14px 14px 4px;padding:16px 20px">
+            <p style="margin:0 0 8px;font-size:12px;color:#0284c7;font-weight:700">${commenterName}</p>
+            <p style="margin:0;font-size:14px;color:#0c4a6e;line-height:1.6;font-style:italic">"${preview}"</p>
+          </div>
+        </div>
+
+        ${this.btn(`${this.frontendUrl}/teams`, '\u{1F4AC} View & Reply', '#0284c7', '#0369a1')}
       `),
+      text: `${commenterName} commented on "${designTitle}": "${preview}". View: ${this.frontendUrl}/teams`,
     });
   }
 
-  // ─── Subscription Notifications ─────────────────────────────────
+  // ─── 11. Subscription Activated ───────────────────────────────────
 
   async sendSubscriptionActivatedEmail(to: string, name: string, planName: string): Promise<void> {
+    const theme: EmailTheme = {
+      gradient: 'linear-gradient(135deg,#b45309 0%,#d97706 30%,#f59e0b 60%,#fbbf24 100%)',
+      emoji: '\u{1F451}',
+      title: `${planName} Activated!`,
+      btnColor: '#d97706',
+      btnHover: '#b45309',
+      accentColor: '#d97706',
+    };
+
     await this.send({
       to,
-      subject: `Your ${planName} plan is active - Architecto`,
-      html: this.wrap('Subscription Activated', `
-        <h2>You're on the ${planName} plan!</h2>
-        <p>Hi ${name}, your subscription is now active. You have access to all ${planName} features and your credits have been allocated.</p>
-        <p style="text-align:center"><a class="btn" href="${this.frontendUrl}/dashboard">Start Designing</a></p>
+      subject: `\u{1F451} You're officially ${planName} royalty!`,
+      html: this.baseLayout(theme, `Congrats ${name}! Your ${planName} plan is now active on Architecto.`, `
+        <h2 style="margin:0 0 8px;font-size:22px;color:#18181b;font-weight:800;text-align:center" class="text-main">Welcome to the VIP lounge! \u{2728}</h2>
+        <p style="margin:0 0 24px;color:#52525b;line-height:1.7;font-size:15px;text-align:center" class="text-sub">
+          ${name}, you just unlocked the full power of Architecto. Your <strong>${planName}</strong> plan is live and your credits are loaded.
+        </p>
+
+        <div style="background:linear-gradient(135deg,#fffbeb,#fef3c7);border:2px solid #fde68a;border-radius:16px;padding:24px;text-align:center;margin:0 0 20px;animation:glow 3s ease-in-out infinite">
+          <p style="margin:0;font-size:48px;line-height:1">\u{1F451}</p>
+          <p style="margin:8px 0 0;font-size:20px;font-weight:800;color:#92400e">${planName}</p>
+          <p style="margin:4px 0 0;font-size:12px;color:#b45309">All features unlocked \u{00B7} Credits allocated</p>
+        </div>
+
+        ${this.btn(`${this.frontendUrl}/dashboard`, '\u{1F680} Start Building', '#d97706', '#b45309')}
       `),
+      text: `Congrats ${name}! Your ${planName} plan is active. Start: ${this.frontendUrl}/dashboard`,
     });
   }
+
+  // ─── 12. Subscription Renewed (Credits Refreshed) ─────────────────
 
   async sendSubscriptionRenewedEmail(to: string, name: string, planName: string, credits: number): Promise<void> {
     const formatted = credits >= 1_000_000 ? `${(credits / 1_000_000).toFixed(1)}M` : `${(credits / 1_000).toFixed(0)}K`;
+    const theme: EmailTheme = {
+      gradient: 'linear-gradient(135deg,#059669 0%,#10b981 50%,#34d399 100%)',
+      emoji: '\u{26A1}',
+      title: 'Credits Refreshed!',
+      btnColor: '#059669',
+      btnHover: '#047857',
+      accentColor: '#059669',
+    };
+
     await this.send({
       to,
-      subject: `Monthly credits refreshed - ${formatted} credits added`,
-      html: this.wrap('Credits Refreshed', `
-        <h2>Credits Refreshed</h2>
-        <p>Hi ${name}, your ${planName} credits have been reset for this billing period. You now have <strong>${formatted} credits</strong>.</p>
-        <p style="text-align:center"><a class="btn" href="${this.frontendUrl}/dashboard">Continue Designing</a></p>
+      subject: `\u{26A1} ${formatted} credits loaded -- you're fully charged!`,
+      html: this.baseLayout(theme, `${name}, your ${planName} credits have been refreshed! ${formatted} credits ready to go.`, `
+        <h2 style="margin:0 0 8px;font-size:20px;color:#18181b;font-weight:700;text-align:center" class="text-main">Fully charged! \u{1F50B}</h2>
+        <p style="margin:0 0 24px;color:#52525b;line-height:1.7;font-size:15px;text-align:center" class="text-sub">
+          Your <strong>${planName}</strong> credits just got a monthly top-up. Time to build something incredible!
+        </p>
+
+        <div style="background:linear-gradient(135deg,#ecfdf5,#d1fae5);border-radius:16px;padding:24px;text-align:center;margin:0 0 20px">
+          <p style="margin:0;font-size:14px;color:#065f46;font-weight:600">\u{26A1} Credits Available</p>
+          <p style="margin:8px 0 0;font-size:42px;font-weight:800;color:#059669;letter-spacing:-2px">${formatted}</p>
+          <div style="width:100%;height:8px;background:#bbf7d0;border-radius:4px;margin:12px 0 0;overflow:hidden">
+            <div style="width:100%;height:100%;background:linear-gradient(90deg,#059669,#34d399);border-radius:4px;background-size:200% 100%;animation:shimmer 2s linear infinite"></div>
+          </div>
+        </div>
+
+        ${this.btn(`${this.frontendUrl}/dashboard`, '\u{1F3AF} Continue Designing', '#059669', '#047857')}
       `),
+      text: `Hi ${name}, your ${planName} credits refreshed: ${formatted} credits available. Go: ${this.frontendUrl}/dashboard`,
     });
   }
+
+  // ─── 13. Subscription Cancelled ───────────────────────────────────
 
   async sendSubscriptionCancelledEmail(to: string, name: string, planName: string): Promise<void> {
+    const theme: EmailTheme = {
+      gradient: 'linear-gradient(135deg,#71717a 0%,#a1a1aa 100%)',
+      emoji: '\u{1F44B}',
+      title: 'Until Next Time',
+      btnColor: '#6366f1',
+      btnHover: '#4f46e5',
+      accentColor: '#71717a',
+    };
+
     await this.send({
       to,
-      subject: `Your ${planName} subscription has ended - Architecto`,
-      html: this.wrap('Subscription Ended', `
-        <h2>We're sorry to see you go</h2>
-        <p>Hi ${name}, your ${planName} subscription has been cancelled. You'll continue to have access to the free tier features.</p>
-        <p>If you change your mind, you can resubscribe anytime.</p>
-        <p style="text-align:center"><a class="btn" href="${this.frontendUrl}/pricing">View Plans</a></p>
+      subject: `\u{1F44B} We'll keep the lights on for you, ${name}`,
+      html: this.baseLayout(theme, `${name}, your ${planName} subscription has ended. You're always welcome back!`, `
+        <h2 style="margin:0 0 8px;font-size:20px;color:#18181b;font-weight:700;text-align:center" class="text-main">We'll miss you! \u{1F49C}</h2>
+        <p style="margin:0 0 20px;color:#52525b;line-height:1.7;font-size:15px;text-align:center" class="text-sub">
+          Hi ${name}, your <strong>${planName}</strong> plan has ended. No hard feelings -- we're grateful you gave us a shot.
+        </p>
+
+        <div style="background:#fafafa;border:1px solid #e4e4e7;border-radius:12px;padding:16px;margin:0 0 20px">
+          <p style="margin:0 0 8px;font-size:13px;color:#71717a;font-weight:600">\u{2728} You'll still have access to:</p>
+          <table role="presentation" style="border-collapse:collapse;width:100%">
+            <tr><td style="padding:3px 0;font-size:14px;color:#52525b" class="text-sub">\u{2705} Free-tier design sessions</td></tr>
+            <tr><td style="padding:3px 0;font-size:14px;color:#52525b" class="text-sub">\u{2705} Public gallery browsing</td></tr>
+            <tr><td style="padding:3px 0;font-size:14px;color:#52525b" class="text-sub">\u{2705} Leaderboard participation</td></tr>
+          </table>
+        </div>
+
+        <p style="margin:0 0 20px;color:#71717a;font-size:14px;text-align:center" class="text-sub">
+          Changed your mind? You can resubscribe anytime -- your data is safe with us \u{1F512}
+        </p>
+
+        ${this.btn(`${this.frontendUrl}/pricing`, '\u{1F504} View Plans', '#6366f1', '#4f46e5')}
       `),
+      text: `Hi ${name}, your ${planName} plan has ended. You can resubscribe anytime: ${this.frontendUrl}/pricing`,
     });
   }
 
-  // ─── Credit Warnings ────────────────────────────────────────────
+  // ─── 14. Low Credits Warning ──────────────────────────────────────
 
   async sendLowCreditsEmail(to: string, name: string, remainingCredits: number): Promise<void> {
     const formatted = remainingCredits >= 1_000 ? `${(remainingCredits / 1_000).toFixed(0)}K` : String(remainingCredits);
+    const fuelPercent = Math.max(5, Math.min(100, (remainingCredits / 50_000) * 100));
+    const isVeryLow = remainingCredits < 2_000;
+    const theme: EmailTheme = {
+      gradient: isVeryLow
+        ? 'linear-gradient(135deg,#dc2626 0%,#ef4444 50%,#f87171 100%)'
+        : 'linear-gradient(135deg,#d97706 0%,#f59e0b 50%,#fbbf24 100%)',
+      emoji: '\u{26FD}',
+      title: 'Low Credits',
+      btnColor: isVeryLow ? '#dc2626' : '#d97706',
+      btnHover: isVeryLow ? '#b91c1c' : '#b45309',
+      accentColor: isVeryLow ? '#dc2626' : '#d97706',
+    };
+    const barColor = isVeryLow ? '#dc2626' : '#f59e0b';
+    const barBg = isVeryLow ? '#fee2e2' : '#fef9c3';
+
     await this.send({
       to,
-      subject: 'Low credits warning - Architecto',
-      html: this.wrap('Low Credits', `
-        <h2>Running low on credits</h2>
-        <p>Hi ${name}, you have <strong>${formatted} credits</strong> remaining. You may run out soon if you continue using AI features.</p>
-        <p style="text-align:center"><a class="btn" href="${this.frontendUrl}/pricing">Top Up or Upgrade</a></p>
+      subject: `\u{26FD} Running on fumes! ${formatted} credits left`,
+      html: this.baseLayout(theme, `${name}, you have ${formatted} credits remaining on Architecto.`, `
+        <h2 style="margin:0 0 8px;font-size:20px;color:#18181b;font-weight:700;text-align:center" class="text-main">Running on fumes! \u{1F4A8}</h2>
+        <p style="margin:0 0 24px;color:#52525b;line-height:1.7;font-size:15px;text-align:center" class="text-sub">
+          ${name}, your credits are getting low. Top up to keep the designs flowing!
+        </p>
+
+        <div style="background:${barBg};border-radius:16px;padding:24px;text-align:center;margin:0 0 20px">
+          <p style="margin:0 0 4px;font-size:14px;color:${isVeryLow ? '#991b1b' : '#92400e'};font-weight:600">\u{26FD} Credits Remaining</p>
+          <p style="margin:0 0 16px;font-size:36px;font-weight:800;color:${barColor};letter-spacing:-1px">${formatted}</p>
+          <div style="width:100%;height:12px;background:#e5e7eb;border-radius:6px;overflow:hidden">
+            <div style="width:${fuelPercent}%;height:100%;background:linear-gradient(90deg,${barColor},${isVeryLow ? '#f87171' : '#fbbf24'});border-radius:6px;transition:width 1s"></div>
+          </div>
+          <p style="margin:8px 0 0;font-size:11px;color:#71717a">${isVeryLow ? '\u{1F6A8} Critically low -- top up now!' : '\u{26A0}\u{FE0F} Running low'}</p>
+        </div>
+
+        ${this.btn(`${this.frontendUrl}/pricing`, '\u{26A1} Top Up Credits', theme.btnColor, theme.btnHover)}
+
+        <p style="margin:16px 0 0;font-size:12px;color:#a1a1aa;text-align:center" class="text-sub">
+          Tip: Upgrade your plan for more monthly credits and premium features!
+        </p>
       `),
+      text: `Hi ${name}, you have ${formatted} credits remaining. Top up: ${this.frontendUrl}/pricing`,
     });
   }
 }
