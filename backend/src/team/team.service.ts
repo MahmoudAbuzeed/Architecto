@@ -393,6 +393,29 @@ export class TeamService {
     });
   }
 
+  // ─── Team Settings ────────────────────────────────────────────────
+
+  async getTeamSettings(teamId: string, userId: string) {
+    await this.assertMember(teamId, userId);
+    const team = await this.prisma.team.findUnique({
+      where: { id: teamId },
+      select: { settings: true },
+    });
+    if (!team) throw new NotFoundException('Team not found');
+    return team.settings ?? {};
+  }
+
+  async updateTeamSettings(teamId: string, userId: string, settings: Record<string, unknown>) {
+    await this.assertMember(teamId, userId, [TeamRole.OWNER, TeamRole.ADMIN]);
+    const team = await this.prisma.team.update({
+      where: { id: teamId },
+      data: { settings: settings as object },
+      select: { id: true, settings: true },
+    });
+    this.logger.log(`Team ${teamId} settings updated by ${userId}`);
+    return team;
+  }
+
   // ─── Activity Feed ────────────────────────────────────────────────
 
   async logActivity(teamId: string, userId: string, action: string, targetId?: string, metadata?: Record<string, unknown>) {

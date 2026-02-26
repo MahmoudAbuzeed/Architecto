@@ -290,14 +290,16 @@ export interface LearnerProfile {
   level: LearnerLevel;
   assessmentCompleted: boolean;
   assessmentSummary?: {
+    skipped?: boolean;
     level: string;
-    strengths: string[];
-    weaknesses: string[];
-    recommendedTopics: string[];
-    notes: string;
+    strengths?: string[];
+    weaknesses?: string[];
+    recommendedTopics?: string[];
+    notes?: string;
   } | null;
   completedTopics: string[];
   currentTopicSlug?: string | null;
+  customTopicOrder: string[];
   xp: number;
 }
 
@@ -319,6 +321,7 @@ export interface LearningTopic {
   order: number;
   estimatedMinutes: number;
   learningObjectives: string[];
+  category: LearnCategory;
   status: 'locked' | 'available' | 'completed';
 }
 
@@ -404,6 +407,11 @@ export interface InterviewQuestion {
   attemptsCount: number;
   bestScore: number | null;
   lastAttemptAt: string | null;
+  isCodingQuestion?: boolean;
+  functionSignature?: string | null;
+  constraints?: string | null;
+  examples?: { input: string; output: string; explanation?: string }[];
+  starterCode?: Record<string, string>;
 }
 
 export interface InterviewResult {
@@ -429,6 +437,11 @@ export interface InterviewResult {
 
 // ─── Team & Collaboration ───────────────────────────────────────────
 
+export interface TeamSettings {
+  hideInterview?: boolean;
+  learningPath?: { category: string; topicOrder: string[] }[];
+}
+
 export type TeamRole = 'OWNER' | 'ADMIN' | 'MEMBER' | 'VIEWER';
 export type DecisionStatus = 'PROPOSED' | 'ACCEPTED' | 'DEPRECATED' | 'SUPERSEDED';
 export type ReviewStatus = 'DRAFT' | 'PENDING_REVIEW' | 'IN_REVIEW' | 'CHANGES_REQUESTED' | 'APPROVED';
@@ -440,6 +453,7 @@ export interface Team {
   description?: string;
   ownerId: string;
   inviteCode: string;
+  settings?: TeamSettings | null;
   owner: { name: string; email: string };
   members: TeamMember[];
   _count: { members: number; sessions: number; decisions: number };
@@ -540,6 +554,8 @@ export interface LeaderboardEntry {
   hardCount: number;
   currentStreak: number;
   longestStreak: number;
+  problemsSolved?: number;
+  acceptanceRate?: number;
   lastInterviewAt: string | null;
 }
 

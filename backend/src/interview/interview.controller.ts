@@ -33,6 +33,14 @@ export class InterviewController {
     return this.interviewService.startInterview(userId, slug);
   }
 
+  @Get('session/:sessionId/question')
+  getSessionQuestion(
+    @CurrentUser('id') userId: string,
+    @Param('sessionId') sessionId: string,
+  ) {
+    return this.interviewService.getSessionQuestion(sessionId, userId);
+  }
+
   @Get('results')
   getResults(
     @CurrentUser('id') userId: string,

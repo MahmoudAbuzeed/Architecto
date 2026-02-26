@@ -34,6 +34,7 @@ model User {
   designComments          DesignComment[]
   activityLogs            TeamActivityLog[]
   repositories            Repository[]
+  codeSubmissions         CodeSubmission[]
   createdAt               DateTime            @default(now())
   updatedAt               DateTime            @updatedAt
 }
@@ -48,6 +49,7 @@ model Team {
   ownerId     String
   owner       User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   inviteCode  String       @unique @default(uuid())
+  settings    Json?
   members     TeamMember[]
   sessions    TeamSession[]
   decisions   ArchitectureDecision[]
@@ -247,6 +249,7 @@ model DesignSession {
   publishedDesign PublishedDesign?
   analysisReport  AnalysisReport?
   interviewResult InterviewResult?
+  codeSubmissions CodeSubmission[]
   teamSessions    TeamSession[]
   comments        DesignComment[]
   createdAt       DateTime        @default(now())
@@ -278,6 +281,7 @@ model LearnerProfile {
   assessmentSummary   Json?
   completedTopics     String[]
   currentTopicSlug    String?
+  customTopicOrder    String[]
   xp                  Int           @default(0)
   createdAt           DateTime      @default(now())
   updatedAt           DateTime      @updatedAt
@@ -331,12 +335,70 @@ model InterviewQuestion {
   interviewerNotes    String
   isActive            Boolean       @default(true)
   usageCount          Int           @default(0)
+  isCodingQuestion    Boolean       @default(false)
+  starterCode         Json?
+  solutionCode        Json?
+  functionSignature   String?
+  constraints         String?
+  examples            Json?
+  testCases           TestCase[]
+  codeSubmissions     CodeSubmission[]
   createdAt           DateTime      @default(now())
   updatedAt           DateTime      @updatedAt
 
   @@index([difficulty, isActive])
   @@index([category, isActive])
   @@index([interviewCategory, isActive])
+  @@index([isCodingQuestion, isActive])
+}
+
+model TestCase {
+  id              String            @id @default(uuid())
+  questionId      String
+  question        InterviewQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  input           String
+  expectedOutput  String
+  isHidden        Boolean           @default(false)
+  order           Int               @default(0)
+  explanation     String?
+  timeLimit       Int               @default(5000)
+  memoryLimit     Int               @default(256)
+  createdAt       DateTime          @default(now())
+
+  @@index([questionId, isHidden, order])
+}
+
+model CodeSubmission {
+  id              String              @id @default(uuid())
+  userId          String
+  user            User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  questionId      String
+  question        InterviewQuestion   @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  sessionId       String?
+  session         DesignSession?      @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  language        String
+  code            String
+  status          SubmissionStatus    @default(PENDING)
+  testCasesPassed Int                 @default(0)
+  totalTestCases  Int                 @default(0)
+  results         Json?
+  runtime         Int?
+  memory          Int?
+  isSubmission    Boolean             @default(false)
+  createdAt       DateTime            @default(now())
+
+  @@index([userId, questionId, createdAt])
+  @@index([userId, status])
+}
+
+enum SubmissionStatus {
+  PENDING
+  RUNNING
+  ACCEPTED
+  WRONG_ANSWER
+  RUNTIME_ERROR
+  TIME_LIMIT_EXCEEDED
+  COMPILATION_ERROR
 }
 
 model InterviewResult {
@@ -382,6 +444,8 @@ model InterviewLeaderboard {
   hardCount         Int           @default(0)
   currentStreak     Int           @default(0)
   longestStreak     Int           @default(0)
+  problemsSolved    Int           @default(0)
+  acceptanceRate    Float         @default(0)
   lastInterviewAt   DateTime?
   updatedAt         DateTime      @updatedAt
   createdAt         DateTime      @default(now())

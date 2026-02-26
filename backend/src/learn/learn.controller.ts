@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Post,
+  Patch,
   Param,
   Body,
   Query,
@@ -10,11 +11,15 @@ import {
 import { LearnService } from './learn.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { PrismaService } from '../prisma/prisma.service';
 
 @Controller('learn')
 @UseGuards(JwtAuthGuard)
 export class LearnController {
-  constructor(private learnService: LearnService) {}
+  constructor(
+    private learnService: LearnService,
+    private prisma: PrismaService,
+  ) {}
 
   @Get('categories')
   getCategories() {
@@ -35,6 +40,14 @@ export class LearnController {
     @Body() body: { category?: string },
   ) {
     return this.learnService.startAssessment(userId, body.category);
+  }
+
+  @Post('assess/skip')
+  skipAssessment(
+    @CurrentUser('id') userId: string,
+    @Body() body: { category?: string },
+  ) {
+    return this.learnService.skipAssessment(userId, body.category);
   }
 
   @Post('assess/complete')
@@ -60,12 +73,34 @@ export class LearnController {
     }, body.category);
   }
 
+  @Get('topic/:slug')
+  getTopicBySlug(
+    @Param('slug') slug: string,
+  ) {
+    return this.learnService.getTopicBySlug(slug);
+  }
+
   @Get('topics')
-  getTopics(
+  async getTopics(
     @CurrentUser('id') userId: string,
     @Query('category') category?: string,
   ) {
-    return this.learnService.getTopics(userId, category);
+    // Check if user belongs to a team with a configured learning path
+    const membership = await this.prisma.teamMember.findFirst({
+      where: { userId },
+      include: { team: { select: { settings: true } } },
+      orderBy: { joinedAt: 'desc' },
+    });
+    const teamSettings = membership?.team?.settings as { hideInterview?: boolean; learningPath?: { category: string; topicOrder: string[] }[] } | null;
+    return this.learnService.getTopics(userId, category, teamSettings);
+  }
+
+  @Patch('path')
+  updatePath(
+    @CurrentUser('id') userId: string,
+    @Body() body: { category: string; topicOrder: string[] },
+  ) {
+    return this.learnService.updateCustomPath(userId, body.category, body.topicOrder);
   }
 
   @Post('topics/:slug/start')

@@ -54,8 +54,12 @@ export class LearnService {
     });
   }
 
-  private async getTopicBySlug(slug: string): Promise<LearnTopic | null> {
-    return this.prisma.learnTopic.findUnique({ where: { slug } });
+  /** Public: return a topic by slug — used by frontend to detect category without profile lookup. */
+  async getTopicBySlug(slug: string) {
+    return this.prisma.learnTopic.findUnique({
+      where: { slug },
+      select: { slug: true, title: true, category: true, estimatedMinutes: true, level: true, order: true, description: true, learningObjectives: true },
+    });
   }
 
   async getOrCreateProfile(userId: string, category?: string) {
@@ -102,6 +106,50 @@ export class LearnService {
     return { sessionId: session.id, profile, category: cat };
   }
 
+  async skipAssessment(userId: string, category?: string) {
+    const cat = toLearnCategory(category);
+    const meta = CATEGORY_META[cat];
+
+    // Upsert profile as BEGINNER with assessment skipped
+    const profile = await this.prisma.learnerProfile.upsert({
+      where: { userId_category: { userId, category: cat } },
+      create: {
+        userId,
+        category: cat,
+        level: LearnerLevel.BEGINNER,
+        assessmentCompleted: true,
+        assessmentSummary: { skipped: true, level: 'BEGINNER' },
+      },
+      update: {
+        level: LearnerLevel.BEGINNER,
+        assessmentCompleted: true,
+        assessmentSummary: { skipped: true, level: 'BEGINNER' },
+      },
+    });
+
+    const welcomePrompt = `You are ${meta.tutorName}, ${meta.tutorTitle}. The user has chosen to skip the assessment and start as a beginner. Welcome them warmly, give a brief overview of what they'll learn in the ${meta.name} curriculum, and invite them to pick their first topic. Keep it concise and encouraging.`;
+
+    const session = await this.prisma.designSession.create({
+      data: {
+        title: `${meta.name} — Welcome`,
+        description: `Getting started with ${meta.name.toLowerCase()} as a beginner`,
+        userId,
+        mode: SessionMode.LEARN,
+      },
+    });
+
+    await this.prisma.message.create({
+      data: {
+        role: 'SYSTEM',
+        content: welcomePrompt,
+        sessionId: session.id,
+      },
+    });
+
+    this.logger.log(`User ${userId} skipped ${cat} assessment, started as BEGINNER`);
+    return { sessionId: session.id, profile, category: cat };
+  }
+
   async completeAssessment(
     userId: string,
     sessionId: string,
@@ -132,11 +180,29 @@ export class LearnService {
     return profile;
   }
 
-  async getTopics(userId: string, category?: string): Promise<TopicWithStatus[]> {
+  async getTopics(userId: string, category?: string, teamSettings?: { learningPath?: { category: string; topicOrder: string[] }[] } | null): Promise<TopicWithStatus[]> {
     const cat = toLearnCategory(category);
     const profile = await this.getOrCreateProfile(userId, cat);
     const completedSet = new Set(profile.completedTopics);
-    const topics = await this.getTopicsByCategory(cat);
+    const rawTopics = await this.getTopicsByCategory(cat);
+
+    // Determine effective ordering: team path > individual custom path > default
+    const teamPath = teamSettings?.learningPath?.find((p) => p.category === cat);
+    const effectiveOrder: string[] = teamPath?.topicOrder.length
+      ? teamPath.topicOrder
+      : profile.customTopicOrder?.length
+        ? profile.customTopicOrder
+        : [];
+
+    let topics = rawTopics;
+    if (effectiveOrder.length > 0) {
+      const orderMap = new Map(effectiveOrder.map((slug, i) => [slug, i]));
+      topics = [...rawTopics].sort((a, b) => {
+        const ai = orderMap.has(a.slug) ? orderMap.get(a.slug)! : rawTopics.indexOf(a) + effectiveOrder.length;
+        const bi = orderMap.has(b.slug) ? orderMap.get(b.slug)! : rawTopics.indexOf(b) + effectiveOrder.length;
+        return ai - bi;
+      });
+    }
 
     return topics.map((topic) => {
       let status: 'locked' | 'available' | 'completed' = 'available';
@@ -165,6 +231,19 @@ export class LearnService {
         status,
       };
     });
+  }
+
+  async updateCustomPath(userId: string, category: string, topicOrder: string[]) {
+    const cat = toLearnCategory(category);
+    await this.getOrCreateProfile(userId, cat);
+
+    const profile = await this.prisma.learnerProfile.update({
+      where: { userId_category: { userId, category: cat } },
+      data: { customTopicOrder: topicOrder },
+    });
+
+    this.logger.log(`User ${userId} updated custom path for ${cat}: ${topicOrder.length} topics`);
+    return profile;
   }
 
   async startTopic(userId: string, topicSlug: string, category?: string) {

@@ -15,6 +15,11 @@ export interface InterviewQuestion {
   estimatedMinutes: number;
   keyTopics: string[];
   interviewerNotes: string;
+  isCodingQuestion?: boolean;
+  functionSignature?: string | null;
+  constraints?: string | null;
+  examples?: unknown;
+  starterCode?: unknown;
 }
 
 export interface InterviewQuestionWithStatus extends InterviewQuestion {
@@ -97,6 +102,11 @@ export class InterviewService {
         estimatedMinutes: q.estimatedMinutes,
         keyTopics: q.keyTopics,
         interviewerNotes: q.interviewerNotes,
+        isCodingQuestion: q.isCodingQuestion,
+        functionSignature: q.functionSignature,
+        constraints: q.constraints,
+        examples: q.examples,
+        starterCode: q.starterCode,
         attemptsCount: stats?.count ?? 0,
         bestScore: stats?.bestScore ?? null,
         lastAttemptAt: stats?.lastAttempt ?? null,
@@ -128,6 +138,11 @@ export class InterviewService {
       estimatedMinutes: dbQuestion.estimatedMinutes,
       keyTopics: dbQuestion.keyTopics,
       interviewerNotes: dbQuestion.interviewerNotes,
+      isCodingQuestion: dbQuestion.isCodingQuestion,
+      functionSignature: dbQuestion.functionSignature,
+      constraints: dbQuestion.constraints,
+      examples: dbQuestion.examples,
+      starterCode: dbQuestion.starterCode,
     };
 
     const session = await this.prisma.designSession.create({
@@ -244,6 +259,37 @@ export class InterviewService {
         }).catch(() => {});
       }
     }
+  }
+
+  /** Return the question info for any interview session (in-progress or completed). */
+  async getSessionQuestion(sessionId: string, userId: string): Promise<InterviewQuestion | null> {
+    const result = await this.prisma.interviewResult.findFirst({
+      where: { sessionId, userId },
+      select: { questionSlug: true },
+    });
+    if (!result) return null;
+
+    const q = await this.prisma.interviewQuestion.findUnique({
+      where: { slug: result.questionSlug },
+    });
+    if (!q) return null;
+
+    return {
+      slug: q.slug,
+      title: q.title,
+      description: q.description,
+      difficulty: q.difficulty as 'easy' | 'medium' | 'hard',
+      category: q.category,
+      interviewCategory: q.interviewCategory,
+      estimatedMinutes: q.estimatedMinutes,
+      keyTopics: q.keyTopics,
+      interviewerNotes: q.interviewerNotes,
+      isCodingQuestion: q.isCodingQuestion,
+      functionSignature: q.functionSignature,
+      constraints: q.constraints,
+      examples: q.examples,
+      starterCode: q.starterCode as Record<string, string> | undefined,
+    };
   }
 
   async getResults(userId: string, category?: string) {
@@ -485,6 +531,8 @@ export class InterviewService {
       hardCount: e.hardCount,
       currentStreak: e.currentStreak,
       longestStreak: e.longestStreak,
+      problemsSolved: e.problemsSolved,
+      acceptanceRate: e.acceptanceRate,
       lastInterviewAt: e.lastInterviewAt?.toISOString() ?? null,
     }));
   }
@@ -522,6 +570,8 @@ export class InterviewService {
         hardCount: entry.hardCount,
         currentStreak: entry.currentStreak,
         longestStreak: entry.longestStreak,
+        problemsSolved: entry.problemsSolved,
+        acceptanceRate: entry.acceptanceRate,
         lastInterviewAt: entry.lastInterviewAt?.toISOString() ?? null,
       };
     }
@@ -559,6 +609,8 @@ export class InterviewService {
       hardCount: entries.reduce((s, e) => s + e.hardCount, 0),
       currentStreak: Math.max(...entries.map((e) => e.currentStreak)),
       longestStreak: Math.max(...entries.map((e) => e.longestStreak)),
+      problemsSolved: entries.reduce((s, e) => s + e.problemsSolved, 0),
+      acceptanceRate: entries.length > 0 ? Math.round(entries.reduce((s, e) => s + e.acceptanceRate, 0) / entries.length * 100) / 100 : 0,
       lastInterviewAt: entries[0].lastInterviewAt?.toISOString() ?? null,
     };
   }

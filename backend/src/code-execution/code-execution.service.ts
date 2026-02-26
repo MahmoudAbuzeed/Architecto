@@ -1,0 +1,535 @@
+import { Injectable, Logger, BadRequestException, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { SubmissionStatus, Prisma } from '@prisma/client';
+
+interface PistonRunResult {
+  run: { stdout: string; stderr: string; code: number; signal: string | null; output: string };
+  compile?: { stdout: string; stderr: string; code: number; signal: string | null; output: string };
+  language: string;
+  version: string;
+}
+
+export interface TestCaseResult {
+  testCaseId: string;
+  order: number;
+  input: string;
+  expectedOutput: string;
+  actualOutput: string;
+  passed: boolean;
+  isHidden: boolean;
+  explanation?: string | null;
+  runtime: number;
+  error?: string;
+}
+
+const LANGUAGE_MAP: Record<string, { language: string; version: string }> = {
+  javascript: { language: 'javascript', version: '18.15.0' },
+  typescript: { language: 'typescript', version: '5.0.3' },
+  python: { language: 'python', version: '3.10.0' },
+  java: { language: 'java', version: '15.0.2' },
+  cpp: { language: 'c++', version: '10.2.0' },
+  go: { language: 'go', version: '1.16.2' },
+};
+
+@Injectable()
+export class CodeExecutionService {
+  private readonly logger = new Logger(CodeExecutionService.name);
+  private readonly pistonUrl: string;
+
+  constructor(private prisma: PrismaService) {
+    this.pistonUrl = process.env.PISTON_API_URL || 'https://emkc.org/api/v2/piston';
+  }
+
+  getSupportedLanguages() {
+    return Object.entries(LANGUAGE_MAP).map(([key, val]) => ({
+      id: key,
+      name: key.charAt(0).toUpperCase() + key.slice(1),
+      language: val.language,
+      version: val.version,
+    }));
+  }
+
+  private async resolveQuestion(questionIdOrSlug: string) {
+    let question = await this.prisma.interviewQuestion.findUnique({
+      where: { id: questionIdOrSlug },
+    });
+    if (!question) {
+      question = await this.prisma.interviewQuestion.findUnique({
+        where: { slug: questionIdOrSlug },
+      });
+    }
+    return question;
+  }
+
+  async runCode(
+    userId: string,
+    questionId: string,
+    code: string,
+    language: string,
+    sessionId?: string,
+  ) {
+    const langConfig = LANGUAGE_MAP[language];
+    if (!langConfig) throw new BadRequestException(`Unsupported language: ${language}`);
+
+    const question = await this.resolveQuestion(questionId);
+    if (!question || !question.isCodingQuestion) {
+      throw new NotFoundException('Coding question not found');
+    }
+
+    const testCases = await this.prisma.testCase.findMany({
+      where: { questionId: question.id, isHidden: false },
+      orderBy: { order: 'asc' },
+    });
+
+    if (testCases.length === 0) {
+      throw new BadRequestException('No test cases available for this question');
+    }
+
+    const results = await this.executeAgainstTestCases(code, language, testCases);
+    const passed = results.filter((r) => r.passed).length;
+
+    const submission = await this.prisma.codeSubmission.create({
+      data: {
+        userId,
+        questionId: question.id,
+        sessionId: sessionId || null,
+        language,
+        code,
+        status: this.determineStatus(results, passed, testCases.length),
+        testCasesPassed: passed,
+        totalTestCases: testCases.length,
+        results: results as unknown as Prisma.InputJsonValue,
+        runtime: Math.round(results.reduce((sum, r) => sum + r.runtime, 0)),
+        isSubmission: false,
+      },
+    });
+
+    return {
+      submissionId: submission.id,
+      status: submission.status,
+      testCasesPassed: passed,
+      totalTestCases: testCases.length,
+      results: results.map((r) => ({
+        ...r,
+        expectedOutput: r.expectedOutput,
+        actualOutput: r.actualOutput,
+      })),
+      runtime: submission.runtime,
+    };
+  }
+
+  async submitCode(
+    userId: string,
+    questionId: string,
+    code: string,
+    language: string,
+    sessionId?: string,
+  ) {
+    const langConfig = LANGUAGE_MAP[language];
+    if (!langConfig) throw new BadRequestException(`Unsupported language: ${language}`);
+
+    const question = await this.resolveQuestion(questionId);
+    if (!question || !question.isCodingQuestion) {
+      throw new NotFoundException('Coding question not found');
+    }
+
+    const allTestCases = await this.prisma.testCase.findMany({
+      where: { questionId: question.id },
+      orderBy: { order: 'asc' },
+    });
+
+    if (allTestCases.length === 0) {
+      throw new BadRequestException('No test cases available');
+    }
+
+    const results = await this.executeAgainstTestCases(code, language, allTestCases);
+    const passed = results.filter((r) => r.passed).length;
+    const status = this.determineStatus(results, passed, allTestCases.length);
+
+    const submission = await this.prisma.codeSubmission.create({
+      data: {
+        userId,
+        questionId: question.id,
+        sessionId: sessionId || null,
+        language,
+        code,
+        status,
+        testCasesPassed: passed,
+        totalTestCases: allTestCases.length,
+        results: results as unknown as Prisma.InputJsonValue,
+        runtime: Math.round(results.reduce((sum, r) => sum + r.runtime, 0)),
+        isSubmission: true,
+      },
+    });
+
+    if (status === 'ACCEPTED') {
+      this.refreshCodingLeaderboard(userId, question.id).catch(() => {});
+    }
+
+    const visibleResults = results.map((r) =>
+      r.isHidden
+        ? { testCaseId: r.testCaseId, order: r.order, passed: r.passed, isHidden: true, runtime: r.runtime }
+        : r,
+    );
+
+    return {
+      submissionId: submission.id,
+      status,
+      testCasesPassed: passed,
+      totalTestCases: allTestCases.length,
+      results: visibleResults,
+      runtime: submission.runtime,
+    };
+  }
+
+  async getSubmissions(userId: string, questionIdOrSlug: string, limit = 20) {
+    const question = await this.resolveQuestion(questionIdOrSlug);
+    if (!question) return [];
+
+    return this.prisma.codeSubmission.findMany({
+      where: { userId, questionId: question.id, isSubmission: true },
+      orderBy: { createdAt: 'desc' },
+      take: limit,
+      select: {
+        id: true,
+        language: true,
+        status: true,
+        testCasesPassed: true,
+        totalTestCases: true,
+        runtime: true,
+        createdAt: true,
+      },
+    });
+  }
+
+  async getQuestionTestCases(questionIdOrSlug: string) {
+    const question = await this.resolveQuestion(questionIdOrSlug);
+    if (!question) return [];
+
+    return this.prisma.testCase.findMany({
+      where: { questionId: question.id, isHidden: false },
+      orderBy: { order: 'asc' },
+      select: {
+        id: true,
+        input: true,
+        expectedOutput: true,
+        order: true,
+        explanation: true,
+      },
+    });
+  }
+
+  private async executeAgainstTestCases(
+    code: string,
+    language: string,
+    testCases: { id: string; input: string; expectedOutput: string; isHidden: boolean; order: number; explanation: string | null; timeLimit: number }[],
+  ): Promise<TestCaseResult[]> {
+    const results: TestCaseResult[] = [];
+
+    for (const tc of testCases) {
+      const start = Date.now();
+      try {
+        const wrapped = this.wrapCodeWithHarness(code, language, tc.input);
+        const result = await this.executePiston(language, wrapped, '', tc.timeLimit);
+        const elapsed = Date.now() - start;
+
+        if (result.compile && result.compile.code !== 0) {
+          results.push({
+            testCaseId: tc.id,
+            order: tc.order,
+            input: tc.input,
+            expectedOutput: tc.expectedOutput,
+            actualOutput: '',
+            passed: false,
+            isHidden: tc.isHidden,
+            explanation: tc.explanation,
+            runtime: elapsed,
+            error: result.compile.stderr || result.compile.output,
+          });
+          continue;
+        }
+
+        if (result.run.code !== 0 && result.run.stderr) {
+          const isTimeout = result.run.signal === 'SIGKILL' || elapsed > tc.timeLimit;
+          results.push({
+            testCaseId: tc.id,
+            order: tc.order,
+            input: tc.input,
+            expectedOutput: tc.expectedOutput,
+            actualOutput: '',
+            passed: false,
+            isHidden: tc.isHidden,
+            explanation: tc.explanation,
+            runtime: elapsed,
+            error: isTimeout ? 'Time Limit Exceeded' : (result.run.stderr || result.run.output),
+          });
+          continue;
+        }
+
+        const actualOutput = result.run.stdout.trim();
+        const expected = tc.expectedOutput.trim();
+        const passed = actualOutput === expected;
+
+        results.push({
+          testCaseId: tc.id,
+          order: tc.order,
+          input: tc.input,
+          expectedOutput: tc.expectedOutput,
+          actualOutput,
+          passed,
+          isHidden: tc.isHidden,
+          explanation: tc.explanation,
+          runtime: elapsed,
+        });
+      } catch (err) {
+        results.push({
+          testCaseId: tc.id,
+          order: tc.order,
+          input: tc.input,
+          expectedOutput: tc.expectedOutput,
+          actualOutput: '',
+          passed: false,
+          isHidden: tc.isHidden,
+          explanation: tc.explanation,
+          runtime: Date.now() - start,
+          error: err instanceof Error ? err.message : 'Execution failed',
+        });
+      }
+    }
+
+    return results;
+  }
+
+  private wrapCodeWithHarness(code: string, language: string, input: string): string {
+    const escapedInput = JSON.stringify(input);
+
+    switch (language) {
+      case 'python':
+        return `import sys, json
+_INPUT_DATA = json.loads(${escapedInput})
+${code}
+
+if __name__ == "__main__":
+    if isinstance(_INPUT_DATA, dict):
+        result = solution(**_INPUT_DATA)
+    elif isinstance(_INPUT_DATA, list):
+        result = solution(*_INPUT_DATA)
+    else:
+        result = solution(_INPUT_DATA)
+    print(json.dumps(result))
+`;
+
+      case 'javascript':
+        return `const _INPUT_DATA = JSON.parse(${escapedInput});
+${code}
+
+if (typeof _INPUT_DATA === 'object' && !Array.isArray(_INPUT_DATA)) {
+  const keys = Object.keys(_INPUT_DATA);
+  console.log(JSON.stringify(solution(...keys.map(k => _INPUT_DATA[k]))));
+} else if (Array.isArray(_INPUT_DATA)) {
+  console.log(JSON.stringify(solution(..._INPUT_DATA)));
+} else {
+  console.log(JSON.stringify(solution(_INPUT_DATA)));
+}
+`;
+
+      case 'typescript':
+        return `const _INPUT_DATA = JSON.parse(${escapedInput});
+${code}
+
+if (typeof _INPUT_DATA === 'object' && !Array.isArray(_INPUT_DATA)) {
+  const keys = Object.keys(_INPUT_DATA);
+  console.log(JSON.stringify(solution(...keys.map((k: string) => _INPUT_DATA[k]))));
+} else if (Array.isArray(_INPUT_DATA)) {
+  console.log(JSON.stringify(solution(..._INPUT_DATA)));
+} else {
+  console.log(JSON.stringify(solution(_INPUT_DATA)));
+}
+`;
+
+      case 'java':
+        return `import com.google.gson.*;
+import java.util.*;
+
+${code}
+
+class Main {
+    public static void main(String[] args) {
+        String input = ${escapedInput};
+        JsonElement parsed = JsonParser.parseString(input);
+        Solution sol = new Solution();
+        // Direct execution - solution class handles parsing
+        System.out.println(new Gson().toJson(sol.solve(parsed)));
+    }
+}
+`;
+
+      case 'cpp':
+        return `#include <iostream>
+#include <string>
+#include <vector>
+#include <algorithm>
+#include <sstream>
+using namespace std;
+
+${code}
+
+int main() {
+    string input = ${escapedInput};
+    // User code should define a solution() function
+    return 0;
+}
+`;
+
+      case 'go':
+        return `package main
+
+import (
+    "encoding/json"
+    "fmt"
+)
+
+${code}
+
+func main() {
+    input := ${escapedInput}
+    var data interface{}
+    json.Unmarshal([]byte(input), &data)
+    result := solution(data)
+    out, _ := json.Marshal(result)
+    fmt.Println(string(out))
+}
+`;
+
+      default:
+        return code;
+    }
+  }
+
+  private async executePiston(
+    language: string,
+    code: string,
+    stdin: string,
+    timeLimit: number,
+  ): Promise<PistonRunResult> {
+    const langConfig = LANGUAGE_MAP[language];
+    if (!langConfig) throw new BadRequestException(`Unsupported language: ${language}`);
+
+    const timeout = Math.min(timeLimit, 30000);
+
+    try {
+      const response = await fetch(`${this.pistonUrl}/execute`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          language: langConfig.language,
+          version: langConfig.version,
+          files: [{ name: `solution.${this.getExtension(language)}`, content: code }],
+          stdin,
+          run_timeout: timeout,
+          compile_timeout: 15000,
+          compile_memory_limit: 256 * 1024 * 1024,
+          run_memory_limit: 256 * 1024 * 1024,
+        }),
+        signal: AbortSignal.timeout(timeout + 5000),
+      });
+
+      if (!response.ok) {
+        const text = await response.text();
+        this.logger.error(`Piston API error: ${response.status} - ${text}`);
+        throw new Error(`Code execution service unavailable (${response.status})`);
+      }
+
+      return response.json() as Promise<PistonRunResult>;
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        throw new Error('Code execution timed out');
+      }
+      throw err;
+    }
+  }
+
+  private getExtension(language: string): string {
+    const extensions: Record<string, string> = {
+      javascript: 'js',
+      typescript: 'ts',
+      python: 'py',
+      java: 'java',
+      cpp: 'cpp',
+      go: 'go',
+    };
+    return extensions[language] || 'txt';
+  }
+
+  private determineStatus(
+    results: TestCaseResult[],
+    passed: number,
+    total: number,
+  ): SubmissionStatus {
+    if (passed === total) return SubmissionStatus.ACCEPTED;
+
+    const hasCompileError = results.some(
+      (r) => r.error && (r.error.includes('SyntaxError') || r.error.includes('compilation')),
+    );
+    if (hasCompileError) return SubmissionStatus.COMPILATION_ERROR;
+
+    const hasTimeout = results.some(
+      (r) => r.error === 'Time Limit Exceeded',
+    );
+    if (hasTimeout) return SubmissionStatus.TIME_LIMIT_EXCEEDED;
+
+    const hasRuntimeError = results.some(
+      (r) => r.error && !r.passed,
+    );
+    if (hasRuntimeError && passed === 0) return SubmissionStatus.RUNTIME_ERROR;
+
+    return SubmissionStatus.WRONG_ANSWER;
+  }
+
+  private async refreshCodingLeaderboard(userId: string, questionId: string) {
+    try {
+      const question = await this.prisma.interviewQuestion.findUnique({
+        where: { id: questionId },
+        select: { interviewCategory: true },
+      });
+      if (!question) return;
+
+      const acceptedQuestions = await this.prisma.codeSubmission.findMany({
+        where: { userId, status: 'ACCEPTED', isSubmission: true },
+        distinct: ['questionId'],
+        select: { questionId: true },
+      });
+
+      const totalSubmissions = await this.prisma.codeSubmission.count({
+        where: { userId, isSubmission: true },
+      });
+
+      const acceptedSubmissions = await this.prisma.codeSubmission.count({
+        where: { userId, status: 'ACCEPTED', isSubmission: true },
+      });
+
+      const rate = totalSubmissions > 0 ? Math.round((acceptedSubmissions / totalSubmissions) * 10000) / 100 : 0;
+
+      await this.prisma.interviewLeaderboard.upsert({
+        where: {
+          userId_interviewCategory: {
+            userId,
+            interviewCategory: question.interviewCategory,
+          },
+        },
+        create: {
+          userId,
+          interviewCategory: question.interviewCategory,
+          problemsSolved: acceptedQuestions.length,
+          acceptanceRate: rate,
+        },
+        update: {
+          problemsSolved: acceptedQuestions.length,
+          acceptanceRate: rate,
+        },
+      });
+    } catch (err) {
+      this.logger.warn(`Failed to refresh coding leaderboard for user ${userId}`, err);
+    }
+  }
+}

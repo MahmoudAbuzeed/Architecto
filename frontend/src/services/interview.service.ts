@@ -18,6 +18,11 @@ export const interviewService = {
     return data;
   },
 
+  async getSessionQuestion(sessionId: string): Promise<InterviewQuestion | null> {
+    const { data } = await api.get(`/interview/session/${sessionId}/question`);
+    return data;
+  },
+
   async getResults(category?: string): Promise<InterviewResult[]> {
     const { data } = await api.get('/interview/results', { params: { category } });
     return data;

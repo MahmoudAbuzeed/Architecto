@@ -21,6 +21,7 @@ import { IntelligenceModule } from './intelligence/intelligence.module';
 import { RepositoryModule } from './repository/repository.module';
 import { MailModule } from './mail/mail.module';
 import { AdminModule } from './admin/admin.module';
+import { CodeExecutionModule } from './code-execution/code-execution.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
@@ -63,6 +64,7 @@ import { AppService } from './app.service';
     IntelligenceModule,
     RepositoryModule,
     AdminModule,
+    CodeExecutionModule,
   ],
   controllers: [AppController],
   providers: [

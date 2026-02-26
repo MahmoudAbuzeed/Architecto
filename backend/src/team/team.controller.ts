@@ -311,4 +311,23 @@ export class TeamController {
   ) {
     return this.teamService.getActivityFeed(id, userId);
   }
+
+  // ─── Team Settings ───────────────────────────────────────────────
+
+  @Get(':id/settings')
+  getTeamSettings(
+    @CurrentUser('id') userId: string,
+    @Param('id') id: string,
+  ) {
+    return this.teamService.getTeamSettings(id, userId);
+  }
+
+  @Patch(':id/settings')
+  updateTeamSettings(
+    @CurrentUser('id') userId: string,
+    @Param('id') id: string,
+    @Body() body: { settings: Record<string, unknown> },
+  ) {
+    return this.teamService.updateTeamSettings(id, userId, body.settings);
+  }
 }

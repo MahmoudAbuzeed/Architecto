@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
+import { useTeamSettings } from '@/hooks/useTeamSettings';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -28,6 +29,8 @@ export function Navbar() {
   const { user, isAuthenticated, logout } = useAuthStore();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { settings: teamSettings } = useTeamSettings();
+  const hideInterview = teamSettings?.hideInterview === true;
 
   const handleLogout = () => {
     logout();
@@ -122,12 +125,14 @@ export function Navbar() {
                       Analyze Mode
                     </Link>
                   </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link to="/interview" className="cursor-pointer">
-                      <Swords className="mr-2 h-4 w-4" />
-                      Interview Mode
-                    </Link>
-                  </DropdownMenuItem>
+                  {!hideInterview && (
+                    <DropdownMenuItem asChild>
+                      <Link to="/interview" className="cursor-pointer">
+                        <Swords className="mr-2 h-4 w-4" />
+                        Interview Mode
+                      </Link>
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuSeparator />
                   <DropdownMenuLabel>Collaboration</DropdownMenuLabel>
                   <DropdownMenuItem asChild>
@@ -296,10 +301,12 @@ export function Navbar() {
                   <ScanSearch className="h-4 w-4 text-muted-foreground" />
                   Analyze Mode
                 </button>
-                <button onClick={() => mobileNavigate('/interview')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
-                  <Swords className="h-4 w-4 text-muted-foreground" />
-                  Interview Mode
-                </button>
+                {!hideInterview && (
+                  <button onClick={() => mobileNavigate('/interview')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
+                    <Swords className="h-4 w-4 text-muted-foreground" />
+                    Interview Mode
+                  </button>
+                )}
 
                 <p className="text-[10px] uppercase font-semibold text-muted-foreground px-2 pt-3">Discover</p>
                 <button onClick={() => mobileNavigate('/templates')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">

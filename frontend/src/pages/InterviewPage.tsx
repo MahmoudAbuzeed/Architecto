@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { interviewService } from '@/services/interview.service';
+import { useTeamSettings } from '@/hooks/useTeamSettings';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -32,6 +33,7 @@ import {
   Puzzle,
   Boxes,
   Blocks,
+  Code2,
 } from 'lucide-react';
 import type { InterviewQuestion, InterviewStats, InterviewResult, LearnCategory } from '@/types';
 
@@ -62,6 +64,7 @@ function ScoreDisplay({ score }: { score: number | null }) {
 
 export function InterviewPage() {
   const navigate = useNavigate();
+  const { settings: teamSettings } = useTeamSettings();
   const [questions, setQuestions] = useState<InterviewQuestion[]>([]);
   const [stats, setStats] = useState<InterviewStats | null>(null);
   const [results, setResults] = useState<InterviewResult[]>([]);
@@ -112,6 +115,10 @@ export function InterviewPage() {
       const res = await interviewService.startInterview(slug);
       const sessionId = res?.sessionId;
       if (sessionId) {
+        // Cache question info so SessionPage can immediately show the right UI
+        if (res.question) {
+          sessionStorage.setItem(`interview-question-${sessionId}`, JSON.stringify(res.question));
+        }
         navigate(`/session/${sessionId}`);
       } else {
         const msg =
@@ -137,6 +144,23 @@ export function InterviewPage() {
     filter === 'all'
       ? questions
       : questions.filter((q) => q.difficulty === filter);
+
+  if (teamSettings?.hideInterview === true) {
+    return (
+      <div className="container mx-auto max-w-md px-4 py-20 text-center">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-muted mb-4">
+          <Swords className="h-8 w-8 text-muted-foreground" />
+        </div>
+        <h2 className="text-xl font-semibold mb-2">Interview Mode Unavailable</h2>
+        <p className="text-muted-foreground text-sm">
+          Interview mode has been disabled for your team. Contact your team owner if you have questions.
+        </p>
+        <Button className="mt-6" variant="outline" onClick={() => navigate('/learn')}>
+          Go to Learn Mode
+        </Button>
+      </div>
+    );
+  }
 
   if (loading) {
     return (
@@ -377,6 +401,12 @@ export function InterviewPage() {
                     <Clock className="h-2.5 w-2.5" />
                     {q.estimatedMinutes}m
                   </Badge>
+                  {q.isCodingQuestion && (
+                    <Badge className="bg-blue-500/10 text-blue-600 border-blue-500/20 text-[10px] gap-1">
+                      <Code2 className="h-2.5 w-2.5" />
+                      Coding
+                    </Badge>
+                  )}
                 </div>
                 <div className="flex flex-wrap gap-1">
                   {q.keyTopics.slice(0, 4).map((t) => (

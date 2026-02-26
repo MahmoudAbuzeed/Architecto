@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { learnService } from '@/services/learn.service';
 import type { CategoryMeta, LearnCategory, LearnerProgress, LearningTopic } from '@/types';
@@ -30,6 +30,11 @@ import {
   Puzzle,
   Boxes,
   Blocks,
+  GripVertical,
+  RotateCcw,
+  Save,
+  Pencil,
+  X,
 } from 'lucide-react';
 
 const CATEGORY_ICONS: Record<string, React.ElementType> = {
@@ -62,6 +67,10 @@ export function LearnPage() {
   const [topics, setTopics] = useState<LearningTopic[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isStarting, setIsStarting] = useState(false);
+  const [isEditingPath, setIsEditingPath] = useState(false);
+  const [editTopics, setEditTopics] = useState<LearningTopic[]>([]);
+  const [isSavingPath, setIsSavingPath] = useState(false);
+  const dragIndex = useRef<number | null>(null);
 
   useEffect(() => {
     const cat = searchParams.get('category') as LearnCategory | null;
@@ -129,11 +138,28 @@ export function LearnPage() {
     }
   }, [selectedCategory, navigate]);
 
+  const handleSkipAssessment = useCallback(async () => {
+    if (!selectedCategory) return;
+    try {
+      setIsStarting(true);
+      const { sessionId } = await learnService.skipAssessment(selectedCategory);
+      navigate(`/session/${sessionId}`);
+    } catch (error) {
+      console.error('Failed to skip assessment:', error);
+    } finally {
+      setIsStarting(false);
+    }
+  }, [selectedCategory, navigate]);
+
   const handleStartTopic = useCallback(async (slug: string) => {
     if (!selectedCategory) return;
     try {
       setIsStarting(true);
-      const { sessionId } = await learnService.startTopic(slug, selectedCategory);
+      const { sessionId, topic } = await learnService.startTopic(slug, selectedCategory);
+      // Cache topic info so SessionPage can immediately show the correct layout
+      if (topic) {
+        sessionStorage.setItem(`learn-topic-${sessionId}`, JSON.stringify(topic));
+      }
       navigate(`/session/${sessionId}`);
     } catch (error) {
       console.error('Failed to start topic:', error);
@@ -141,6 +167,58 @@ export function LearnPage() {
       setIsStarting(false);
     }
   }, [selectedCategory, navigate]);
+
+  const handleStartEditPath = () => {
+    setEditTopics([...topics]);
+    setIsEditingPath(true);
+  };
+
+  const handleCancelEditPath = () => {
+    setIsEditingPath(false);
+    setEditTopics([]);
+  };
+
+  const handleDragStart = (index: number) => {
+    dragIndex.current = index;
+  };
+
+  const handleDragOver = (e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    if (dragIndex.current === null || dragIndex.current === index) return;
+    const reordered = [...editTopics];
+    const [moved] = reordered.splice(dragIndex.current, 1);
+    reordered.splice(index, 0, moved);
+    dragIndex.current = index;
+    setEditTopics(reordered);
+  };
+
+  const handleSavePath = async () => {
+    if (!selectedCategory) return;
+    try {
+      setIsSavingPath(true);
+      await learnService.updatePath(selectedCategory, editTopics.map((t) => t.slug));
+      setTopics(editTopics);
+      setIsEditingPath(false);
+    } catch (error) {
+      console.error('Failed to save path:', error);
+    } finally {
+      setIsSavingPath(false);
+    }
+  };
+
+  const handleResetPath = async () => {
+    if (!selectedCategory) return;
+    try {
+      setIsSavingPath(true);
+      await learnService.updatePath(selectedCategory, []);
+      await loadCategoryData(selectedCategory);
+      setIsEditingPath(false);
+    } catch (error) {
+      console.error('Failed to reset path:', error);
+    } finally {
+      setIsSavingPath(false);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -163,6 +241,7 @@ export function LearnPage() {
         category={selectedCategory}
         meta={meta}
         onStart={handleStartAssessment}
+        onSkip={handleSkipAssessment}
         onBack={handleBack}
         isStarting={isStarting}
       />
@@ -194,16 +273,44 @@ export function LearnPage() {
             <Star className="h-3.5 sm:h-4 w-3.5 sm:w-4" />
             {progress!.profile.xp} XP
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleStartAssessment}
-            disabled={isStarting}
-            className="text-xs sm:text-sm"
-          >
-            <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
-            <span className="hidden sm:inline">Retake </span>Assessment
-          </Button>
+          {isEditingPath ? (
+            <>
+              <Button size="sm" onClick={handleSavePath} disabled={isSavingPath} className="text-xs sm:text-sm">
+                {isSavingPath ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <Save className="h-3.5 w-3.5 mr-1.5" />}
+                Save Path
+              </Button>
+              <Button size="sm" variant="outline" onClick={handleResetPath} disabled={isSavingPath} className="text-xs sm:text-sm">
+                <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
+                Reset
+              </Button>
+              <Button size="sm" variant="ghost" onClick={handleCancelEditPath} disabled={isSavingPath} className="text-xs sm:text-sm">
+                <X className="h-3.5 w-3.5 mr-1.5" />
+                Cancel
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleStartEditPath}
+                className="text-xs sm:text-sm"
+              >
+                <Pencil className="h-3.5 w-3.5 mr-1.5" />
+                Edit Path
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleStartAssessment}
+                disabled={isStarting}
+                className="text-xs sm:text-sm"
+              >
+                <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
+                <span className="hidden sm:inline">Retake </span>Assessment
+              </Button>
+            </>
+          )}
         </div>
       </div>
 
@@ -279,7 +386,7 @@ export function LearnPage() {
         </CardContent>
       </Card>
 
-      {progress!.profile.assessmentSummary && (
+      {progress!.profile.assessmentSummary && !progress!.profile.assessmentSummary.skipped && (
         <Card className="mb-8">
           <CardHeader>
             <CardTitle className="text-lg">Your Assessment Summary</CardTitle>
@@ -292,7 +399,7 @@ export function LearnPage() {
               <div>
                 <h4 className="font-medium text-sm mb-2 text-green-600">Strengths</h4>
                 <ul className="space-y-1">
-                  {progress!.profile.assessmentSummary.strengths.map((s, i) => (
+                  {(progress!.profile.assessmentSummary.strengths ?? []).map((s, i) => (
                     <li key={i} className="text-sm text-muted-foreground flex items-center gap-2">
                       <CheckCircle className="h-3.5 w-3.5 text-green-500 shrink-0" />
                       {s}
@@ -303,7 +410,7 @@ export function LearnPage() {
               <div>
                 <h4 className="font-medium text-sm mb-2 text-orange-600">Areas to Improve</h4>
                 <ul className="space-y-1">
-                  {progress!.profile.assessmentSummary.weaknesses.map((w, i) => (
+                  {(progress!.profile.assessmentSummary.weaknesses ?? []).map((w, i) => (
                     <li key={i} className="text-sm text-muted-foreground flex items-center gap-2">
                       <Zap className="h-3.5 w-3.5 text-orange-500 shrink-0" />
                       {w}
@@ -316,31 +423,63 @@ export function LearnPage() {
         </Card>
       )}
 
-      {(['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] as const).map((level) => {
-        const levelTopics = topics.filter((t) => t.level === level);
-        if (levelTopics.length === 0) return null;
-
-        return (
-          <div key={level} className="mb-8">
-            <div className="flex items-center gap-2 mb-4">
-              <LevelBadge level={level} size="sm" />
-              <h2 className="text-xl font-semibold">
-                {level === 'BEGINNER' ? 'Beginner' : level === 'INTERMEDIATE' ? 'Intermediate' : 'Advanced'} Topics
-              </h2>
-            </div>
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {levelTopics.map((topic) => (
-                <TopicCard
-                  key={topic.slug}
-                  topic={topic}
-                  onStart={() => handleStartTopic(topic.slug)}
-                  isStarting={isStarting}
-                />
-              ))}
-            </div>
+      {isEditingPath ? (
+        <div className="mb-8">
+          <div className="flex items-center gap-2 mb-4">
+            <GripVertical className="h-5 w-5 text-muted-foreground" />
+            <h2 className="text-xl font-semibold">Reorder Your Learning Path</h2>
+            <span className="text-sm text-muted-foreground ml-2">Drag topics to customize your order</span>
           </div>
-        );
-      })}
+          <div className="flex flex-col gap-2">
+            {editTopics.map((topic, index) => (
+              <div
+                key={topic.slug}
+                draggable
+                onDragStart={() => handleDragStart(index)}
+                onDragOver={(e) => handleDragOver(e, index)}
+                className="flex items-center gap-3 p-3 rounded-lg border bg-card hover:shadow-sm cursor-grab active:cursor-grabbing transition-shadow"
+              >
+                <GripVertical className="h-4 w-4 text-muted-foreground shrink-0" />
+                <span className="text-sm w-6 text-center text-muted-foreground font-mono">{index + 1}</span>
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium text-sm truncate">{topic.title}</p>
+                  <p className="text-xs text-muted-foreground truncate">{topic.description}</p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <LevelBadge level={topic.level} size="sm" />
+                  <span className="text-xs text-muted-foreground">{topic.estimatedMinutes}m</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        (['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] as const).map((level) => {
+          const levelTopics = topics.filter((t) => t.level === level);
+          if (levelTopics.length === 0) return null;
+
+          return (
+            <div key={level} className="mb-8">
+              <div className="flex items-center gap-2 mb-4">
+                <LevelBadge level={level} size="sm" />
+                <h2 className="text-xl font-semibold">
+                  {level === 'BEGINNER' ? 'Beginner' : level === 'INTERMEDIATE' ? 'Intermediate' : 'Advanced'} Topics
+                </h2>
+              </div>
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {levelTopics.map((topic) => (
+                  <TopicCard
+                    key={topic.slug}
+                    topic={topic}
+                    onStart={() => handleStartTopic(topic.slug)}
+                    isStarting={isStarting}
+                  />
+                ))}
+              </div>
+            </div>
+          );
+        })
+      )}
     </div>
   );
 }
@@ -415,12 +554,14 @@ function AssessmentWelcome({
   category,
   meta,
   onStart,
+  onSkip,
   onBack,
   isStarting,
 }: {
   category: LearnCategory;
   meta?: CategoryMeta;
   onStart: () => void;
+  onSkip: () => void;
   onBack: () => void;
   isStarting: boolean;
 }) {
@@ -481,19 +622,30 @@ function AssessmentWelcome({
           </CardContent>
         </Card>
 
-        <Button size="lg" onClick={onStart} disabled={isStarting}>
-          {isStarting ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Starting...
-            </>
-          ) : (
-            <>
-              Start Assessment
-              <ArrowRight className="ml-2 h-4 w-4" />
-            </>
-          )}
-        </Button>
+        <div className="flex flex-col items-center gap-3">
+          <Button size="lg" onClick={onStart} disabled={isStarting}>
+            {isStarting ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Starting...
+              </>
+            ) : (
+              <>
+                Start Assessment
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </>
+            )}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onSkip}
+            disabled={isStarting}
+            className="text-muted-foreground hover:text-foreground"
+          >
+            Skip & Start as Beginner
+          </Button>
+        </div>
         <p className="text-xs text-muted-foreground">
           Takes about 5-10 minutes. No wrong answers — it's a conversation, not an exam.
         </p>

@@ -28,6 +28,8 @@ import {
   Puzzle,
   Boxes,
   Blocks,
+  Code2,
+  CheckCircle,
 } from 'lucide-react';
 import type { LeaderboardEntry, UserRank, LearnCategory } from '@/types';
 import { useAuthStore } from '@/store/auth.store';
@@ -117,6 +119,7 @@ export function LeaderboardPage() {
 
   const categoryParam = selectedCategory === 'ALL' ? undefined : selectedCategory;
   const categoryLabel = categoryOptions.find((c) => c.key === selectedCategory)!.label;
+  const isCodingCategory = ['PROBLEM_SOLVING', 'DATA_STRUCTURES', 'DESIGN_PATTERNS'].includes(selectedCategory);
 
   useEffect(() => {
     setLoading(true);
@@ -244,6 +247,24 @@ export function LeaderboardPage() {
                   </Badge>
                 </div>
               </div>
+              {isCodingCategory && myRank.problemsSolved !== undefined && (
+                <>
+                  <div>
+                    <p className="text-[10px] sm:text-xs text-muted-foreground mb-0.5">Solved</p>
+                    <p className="text-lg sm:text-2xl font-bold flex items-center gap-1">
+                      <Code2 className="h-4 sm:h-5 w-4 sm:w-5 text-blue-500" />
+                      {myRank.problemsSolved}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] sm:text-xs text-muted-foreground mb-0.5">Acceptance</p>
+                    <p className="text-lg sm:text-2xl font-bold flex items-center gap-1">
+                      <CheckCircle className="h-4 sm:h-5 w-4 sm:w-5 text-emerald-500" />
+                      {(myRank.acceptanceRate ?? 0).toFixed(0)}%
+                    </p>
+                  </div>
+                </>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -307,6 +328,12 @@ export function LeaderboardPage() {
                   <th className="text-center py-3 px-2 hidden lg:table-cell">Medium</th>
                   <th className="text-center py-3 px-2 hidden lg:table-cell">Hard</th>
                   <th className="text-center py-3 px-2 hidden md:table-cell">Streak</th>
+                  {isCodingCategory && (
+                    <>
+                      <th className="text-center py-3 px-2 hidden lg:table-cell">Solved</th>
+                      <th className="text-center py-3 px-2 hidden lg:table-cell">Accept %</th>
+                    </>
+                  )}
                 </tr>
               </thead>
               <tbody>
@@ -385,6 +412,20 @@ export function LeaderboardPage() {
                           <Minus className="h-3.5 w-3.5 mx-auto text-muted-foreground" />
                         )}
                       </td>
+                      {isCodingCategory && (
+                        <>
+                          <td className="py-3 px-2 text-center hidden lg:table-cell">
+                            <span className="text-sm font-semibold tabular-nums text-blue-600">
+                              {entry.problemsSolved ?? 0}
+                            </span>
+                          </td>
+                          <td className="py-3 px-2 text-center hidden lg:table-cell">
+                            <span className="text-sm tabular-nums">
+                              {(entry.acceptanceRate ?? 0).toFixed(0)}%
+                            </span>
+                          </td>
+                        </>
+                      )}
                     </tr>
                   );
                 })}

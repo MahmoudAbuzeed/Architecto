@@ -6,6 +6,7 @@ import { interviewService } from '@/services/interview.service';
 import { ChatPanel } from '@/components/chat/ChatPanel';
 import { DesignPanel } from '@/components/design/DesignPanel';
 import { InterviewResultPanel } from '@/components/interview/InterviewResultPanel';
+import { CodingWorkspace } from '@/components/code/CodingWorkspace';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import type { LearningTopic, InterviewResult } from '@/types';
@@ -21,6 +22,7 @@ import {
   ScanSearch,
   Swords,
   PenTool,
+  Code2,
   Trophy,
   Share2,
 } from 'lucide-react';
@@ -30,7 +32,10 @@ const InterviewWhiteboard = lazy(() =>
   import('@/components/interview/InterviewWhiteboard').then((m) => ({
     default: m.InterviewWhiteboard,
   })),
+
 );
+
+const CODING_CATEGORIES = ['PROBLEM_SOLVING', 'DATA_STRUCTURES', 'DESIGN_PATTERNS'];
 
 // ─── Resizable Split Hook ────────────────────────────────────────────
 function useResizablePanel(defaultPercent = 50, min = 25, max = 75) {
@@ -93,6 +98,14 @@ export function SessionPage() {
   const [topicInfo, setTopicInfo] = useState<LearningTopic | null>(null);
   const [interviewResult, setInterviewResult] = useState<InterviewResult | null>(null);
   const [showShareDialog, setShowShareDialog] = useState(false);
+  const [codingQuestionInfo, setCodingQuestionInfo] = useState<{
+    /** null = discussion question in coding category (free editor, no test cases) */
+    questionId: string | null;
+    starterCode?: Record<string, string>;
+    functionSignature?: string | null;
+    constraints?: string | null;
+    examples?: { input: string; output: string; explanation?: string }[];
+  } | null>(null);
   const hasTriggeredInitial = useRef(false);
   const whiteboardRef = useRef<WhiteboardHandle>(null);
   const { splitPercent, onMouseDown, containerRef } = useResizablePanel(50, 25, 75);
@@ -117,6 +130,9 @@ export function SessionPage() {
   const isLearnMode = currentSession?.mode === 'LEARN';
   const isAnalyzeMode = currentSession?.mode === 'ANALYZE';
   const isInterviewMode = currentSession?.mode === 'INTERVIEW';
+  const isCodingInterview = isInterviewMode && codingQuestionInfo !== null;
+  // Show code editor in Learn mode for coding-category topics
+  const isCodingLearn = isLearnMode && topicInfo !== null && CODING_CATEGORIES.includes(topicInfo.category);
 
   // Memoize visible messages so the reference stays stable
   const visibleMessages = useMemo(
@@ -144,15 +160,77 @@ export function SessionPage() {
     };
   }, [id, isValidId, loadSession, clearCurrentSession]);
 
-  // Load topic info for learn mode sessions
+  // Load topic info for learn mode sessions.
+  // Priority: sessionStorage (set by LearnPage on start) → API by slug → fallback
   useEffect(() => {
-    if (currentSession?.mode === 'LEARN' && currentSession?.topicSlug) {
-      learnService.getTopics().then((topics) => {
-        const topic = topics.find((t) => t.slug === currentSession.topicSlug);
-        if (topic) setTopicInfo(topic);
-      });
+    if (!currentSession || currentSession.mode !== 'LEARN' || !currentSession.topicSlug) return;
+    if (topicInfo) return;
+
+    const cacheKey = `learn-topic-${currentSession.id}`;
+    const cached = sessionStorage.getItem(cacheKey);
+    if (cached) {
+      try {
+        setTopicInfo(JSON.parse(cached));
+        return;
+      } catch {
+        sessionStorage.removeItem(cacheKey);
+      }
     }
-  }, [currentSession]);
+
+    // API fallback: fetch topic directly by slug (no profile lookup, works for any category)
+    learnService.getTopicBySlug(currentSession.topicSlug).then((topic) => {
+      if (topic) {
+        setTopicInfo(topic);
+        sessionStorage.setItem(cacheKey, JSON.stringify(topic));
+      }
+    }).catch(() => {});
+  }, [currentSession, topicInfo]);
+
+  // Detect if this is a coding-category interview and load question info.
+  // For PROBLEM_SOLVING / DATA_STRUCTURES / DESIGN_PATTERNS we always show the
+  // code editor. If the specific question has isCodingQuestion=true we also
+  // load test cases; otherwise the editor runs in "free coding" mode.
+  // Priority: sessionStorage → API (covers page refresh / direct URL).
+  useEffect(() => {
+    if (!currentSession || currentSession.mode !== 'INTERVIEW' || codingQuestionInfo !== null) return;
+
+    const cacheKey = `interview-question-${currentSession.id}`;
+
+    // Try sessionStorage first (instant, no network)
+    const cached = sessionStorage.getItem(cacheKey);
+    if (cached) {
+      try {
+        const q = JSON.parse(cached);
+        if (CODING_CATEGORIES.includes(q.interviewCategory)) {
+          setCodingQuestionInfo({
+            questionId: q.isCodingQuestion ? q.slug : null,
+            starterCode: q.starterCode,
+            functionSignature: q.functionSignature,
+            constraints: q.constraints,
+            examples: q.examples,
+          });
+        }
+        return;
+      } catch {
+        sessionStorage.removeItem(cacheKey);
+      }
+    }
+
+    // Fall back to API (covers direct navigation / page refresh)
+    interviewService.getSessionQuestion(currentSession.id).then((q) => {
+      if (q && CODING_CATEGORIES.includes(q.interviewCategory)) {
+        setCodingQuestionInfo({
+          questionId: q.isCodingQuestion ? q.slug : null,
+          starterCode: q.starterCode as Record<string, string> | undefined,
+          functionSignature: q.functionSignature,
+          constraints: q.constraints,
+          examples: q.examples as { input: string; output: string; explanation?: string }[] | undefined,
+        });
+        // Cache so subsequent renders don't re-fetch
+        sessionStorage.setItem(cacheKey, JSON.stringify(q));
+      }
+    }).catch(() => {});
+  }, [currentSession, codingQuestionInfo]);
 
   // Fetch interview result when the session is completed
   useEffect(() => {
@@ -358,7 +436,7 @@ export function SessionPage() {
               <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1 h-8 rounded-full bg-muted-foreground/30 group-hover:bg-primary/60 transition-colors" />
             </div>
 
-            {/* Right Panel: Results (completed) or Whiteboard (in progress) */}
+            {/* Right Panel: Results (completed) or Whiteboard/Code Editor (in progress) */}
             <div
               className="flex flex-col min-h-0 overflow-hidden"
               style={{ width: `${100 - splitPercent}%` }}
@@ -376,6 +454,28 @@ export function SessionPage() {
                   </div>
                   <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
                     <InterviewResultPanel result={interviewResult} />
+                  </div>
+                </>
+              ) : isCodingInterview ? (
+                <>
+                  <div className="flex items-center gap-2 px-3 py-1.5 border-b bg-blue-500/5 shrink-0">
+                    <Code2 className="h-3.5 w-3.5 text-blue-500" />
+                    <span className="text-xs font-medium text-foreground">
+                      Code Editor
+                    </span>
+                    <span className="text-[10px] text-muted-foreground/60 hidden sm:inline">
+                      — Write and test your solution
+                    </span>
+                  </div>
+                  <div className="flex-1 min-h-0">
+                    <CodingWorkspace
+                      questionId={codingQuestionInfo.questionId}
+                      sessionId={id}
+                      starterCode={codingQuestionInfo.starterCode}
+                      functionSignature={codingQuestionInfo.functionSignature}
+                      constraints={codingQuestionInfo.constraints}
+                      examples={codingQuestionInfo.examples}
+                    />
                   </div>
                 </>
               ) : (
@@ -405,53 +505,100 @@ export function SessionPage() {
             </div>
           </>
         ) : isLearnMode ? (
-          <>
-            {/* Learn Mode: Full-width chat + optional topic sidebar */}
-            <div className={topicInfo ? 'flex-1 border-r flex flex-col min-h-0' : 'w-full flex flex-col min-h-0'}>
-              <ChatPanel />
-            </div>
+          isCodingLearn ? (
+            /* Coding Learn Mode: Resizable chat + code editor (same layout as coding interview) */
+            <>
+              <div
+                className="flex flex-col min-h-0 overflow-hidden"
+                style={{ width: `${splitPercent}%` }}
+              >
+                <ChatPanel />
+              </div>
 
-            {/* Topic Objectives Sidebar */}
-            {topicInfo && (
-              <div className="w-72 shrink-0 overflow-y-auto border-l bg-muted/30 p-4">
-                <div className="space-y-4">
-                  <div>
-                    <h3 className="font-semibold text-sm flex items-center gap-2 mb-1">
-                      <BookOpen className="h-4 w-4 text-primary" />
+              {/* Drag handle */}
+              <div
+                onMouseDown={onMouseDown}
+                className="w-1 shrink-0 bg-border hover:bg-primary/40 active:bg-primary/60 cursor-col-resize transition-colors relative group"
+              >
+                <div className="absolute inset-y-0 -left-1 -right-1" />
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1 h-8 rounded-full bg-muted-foreground/30 group-hover:bg-primary/60 transition-colors" />
+              </div>
+
+              <div
+                className="flex flex-col min-h-0 overflow-hidden"
+                style={{ width: `${100 - splitPercent}%` }}
+              >
+                <div className="flex items-center gap-2 px-3 py-1.5 border-b bg-emerald-500/5 shrink-0">
+                  <Code2 className="h-3.5 w-3.5 text-emerald-500" />
+                  <span className="text-xs font-medium text-foreground">
+                    Code Playground
+                  </span>
+                  <span className="text-[10px] text-muted-foreground/60 hidden sm:inline">
+                    — Practice what you learn
+                  </span>
+                  {topicInfo && (
+                    <span className="ml-auto text-[10px] text-muted-foreground/60 truncate max-w-[120px]">
                       {topicInfo.title}
-                    </h3>
-                    <p className="text-xs text-muted-foreground">
-                      {topicInfo.description}
-                    </p>
-                  </div>
-
-                  <div>
-                    <h4 className="text-xs font-medium uppercase text-muted-foreground mb-2 flex items-center gap-1.5">
-                      <Target className="h-3.5 w-3.5" />
-                      Learning Objectives
-                    </h4>
-                    <ul className="space-y-2">
-                      {topicInfo.learningObjectives.map((obj, i) => (
-                        <li
-                          key={i}
-                          className="text-xs text-muted-foreground flex items-start gap-2"
-                        >
-                          <CheckCircle className="h-3.5 w-3.5 text-muted-foreground/50 shrink-0 mt-0.5" />
-                          {obj}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div className="pt-2 border-t">
-                    <p className="text-xs text-muted-foreground">
-                      Estimated time: {topicInfo.estimatedMinutes} minutes
-                    </p>
-                  </div>
+                    </span>
+                  )}
+                </div>
+                <div className="flex-1 min-h-0">
+                  <CodingWorkspace
+                    questionId={null}
+                    sessionId={id}
+                  />
                 </div>
               </div>
-            )}
-          </>
+            </>
+          ) : (
+            <>
+              {/* Non-coding Learn Mode: Full-width chat + optional topic sidebar */}
+              <div className={topicInfo ? 'flex-1 border-r flex flex-col min-h-0' : 'w-full flex flex-col min-h-0'}>
+                <ChatPanel />
+              </div>
+
+              {/* Topic Objectives Sidebar */}
+              {topicInfo && (
+                <div className="w-72 shrink-0 overflow-y-auto border-l bg-muted/30 p-4">
+                  <div className="space-y-4">
+                    <div>
+                      <h3 className="font-semibold text-sm flex items-center gap-2 mb-1">
+                        <BookOpen className="h-4 w-4 text-primary" />
+                        {topicInfo.title}
+                      </h3>
+                      <p className="text-xs text-muted-foreground">
+                        {topicInfo.description}
+                      </p>
+                    </div>
+
+                    <div>
+                      <h4 className="text-xs font-medium uppercase text-muted-foreground mb-2 flex items-center gap-1.5">
+                        <Target className="h-3.5 w-3.5" />
+                        Learning Objectives
+                      </h4>
+                      <ul className="space-y-2">
+                        {topicInfo.learningObjectives.map((obj, i) => (
+                          <li
+                            key={i}
+                            className="text-xs text-muted-foreground flex items-start gap-2"
+                          >
+                            <CheckCircle className="h-3.5 w-3.5 text-muted-foreground/50 shrink-0 mt-0.5" />
+                            {obj}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="pt-2 border-t">
+                      <p className="text-xs text-muted-foreground">
+                        Estimated time: {topicInfo.estimatedMinutes} minutes
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </>
+          )
         ) : (
           <>
             {/* Design Mode: Resizable chat + design panels */}

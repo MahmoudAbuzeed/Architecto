@@ -498,6 +498,11 @@ async function main() {
   } catch (e) {
     console.warn('seed-topics failed (non-fatal):', e);
   }
+  try {
+    execSync(`${tsNodeCmd} prisma/seed-coding-questions.ts`, { stdio: 'inherit', cwd: root });
+  } catch (e) {
+    console.warn('seed-coding-questions failed (non-fatal):', e);
+  }
 }
 
 main()

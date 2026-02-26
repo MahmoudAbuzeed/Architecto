@@ -17,6 +17,15 @@ export const learnService = {
     return data;
   },
 
+  async skipAssessment(category?: string): Promise<{ sessionId: string }> {
+    const { data } = await api.post('/learn/assess/skip', { category });
+    return data;
+  },
+
+  async updatePath(category: string, topicOrder: string[]): Promise<void> {
+    await api.patch('/learn/path', { category, topicOrder });
+  },
+
   async completeAssessment(body: {
     sessionId: string;
     level: string;
@@ -32,6 +41,11 @@ export const learnService = {
 
   async getTopics(category?: string): Promise<LearningTopic[]> {
     const { data } = await api.get('/learn/topics', { params: { category } });
+    return data;
+  },
+
+  async getTopicBySlug(slug: string): Promise<LearningTopic | null> {
+    const { data } = await api.get(`/learn/topic/${slug}`);
     return data;
   },
 

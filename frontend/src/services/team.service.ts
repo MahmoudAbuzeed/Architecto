@@ -8,6 +8,7 @@ import type {
   ReviewStatus,
   TeamRole,
   TeamActivityLog,
+  TeamSettings,
 } from '../types';
 
 export const teamService = {
@@ -140,6 +141,17 @@ export const teamService = {
 
   async leaveTeam(teamId: string): Promise<void> {
     await api.post(`/teams/${teamId}/leave`);
+  },
+
+  // ─── Team Settings ─────────────────────────────────────────────────
+
+  async getTeamSettings(teamId: string): Promise<TeamSettings> {
+    const { data } = await api.get(`/teams/${teamId}/settings`);
+    return data;
+  },
+
+  async updateTeamSettings(teamId: string, settings: TeamSettings): Promise<void> {
+    await api.patch(`/teams/${teamId}/settings`, { settings });
   },
 
   // ─── Activity Feed ─────────────────────────────────────────────────

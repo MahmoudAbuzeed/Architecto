@@ -353,6 +353,8 @@ function CodeBlock({
   const match = /language-(\w+)/.exec(className || '');
   const language = match ? match[1] : '';
   const codeString = String(children).replace(/\n$/, '');
+  // Detect multi-line fenced blocks that have no language specifier
+  const isMultilineBlock = !language && codeString.includes('\n');
 
   if (language === 'discovery') {
     return <DiscoveryLoadingPlaceholder />;
@@ -407,15 +409,15 @@ function CodeBlock({
     );
   }
 
-  // Regular code blocks — render with syntax highlighting styles
+  // Regular code blocks with a language — show language label header
   if (language) {
     return (
       <div className="my-2 rounded-lg overflow-hidden border border-border/50">
         <div className="flex items-center justify-between bg-muted/80 px-3 py-1.5 text-xs text-muted-foreground">
           <span>{language}</span>
         </div>
-        <pre className="p-3 overflow-x-auto bg-muted/30">
-          <code className={className} {...props}>
+        <pre className="p-3 overflow-x-auto bg-muted/30 !my-0 !rounded-none !border-0">
+          <code className={cn('text-sm font-mono text-foreground/90', className)} {...props}>
             {children}
           </code>
         </pre>
@@ -423,10 +425,21 @@ function CodeBlock({
     );
   }
 
+  // Multi-line fenced block without a language — render as a plain styled code block
+  if (isMultilineBlock) {
+    return (
+      <pre className="my-2 p-3 overflow-x-auto bg-muted/40 rounded-lg border border-border/50 !border !rounded-lg">
+        <code className="text-sm font-mono text-foreground/85 whitespace-pre" {...props}>
+          {children}
+        </code>
+      </pre>
+    );
+  }
+
   // Inline code
   return (
     <code
-      className="bg-muted px-1.5 py-0.5 rounded text-sm font-mono"
+      className="bg-muted px-1.5 py-0.5 rounded text-sm font-mono text-foreground/90"
       {...props}
     >
       {children}
@@ -502,6 +515,13 @@ export const ChatMessage = memo(function ChatMessage({
       // Override code blocks to handle Mermaid diagrams
       code: (props: React.HTMLAttributes<HTMLElement>) => (
         <CodeBlock {...props} isStreaming={isStreaming} />
+      ),
+      // Override pre to prevent prose from applying its own dark background / text color.
+      // Our CodeBlock component handles all visual styling of code blocks itself.
+      pre: ({ children, ...props }: React.HTMLAttributes<HTMLPreElement>) => (
+        <div className="not-prose" {...(props as React.HTMLAttributes<HTMLDivElement>)}>
+          {children}
+        </div>
       ),
       // Style tables nicely
       table: (props: React.HTMLAttributes<HTMLTableElement>) => (
