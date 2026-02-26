@@ -17,7 +17,7 @@ export class MailService {
   private readonly frontendUrl: string;
 
   constructor(private configService: ConfigService) {
-    this.fromEmail = this.configService.get('MAIL_FROM', 'noreply@architecto.dev');
+    this.fromEmail = this.configService.get('MAIL_FROM', 'noreply@archeticto.com');
     this.fromName = this.configService.get('MAIL_FROM_NAME', 'Architecto');
     this.frontendUrl = this.configService.get('FRONTEND_URL', 'http://localhost:5173');
 
