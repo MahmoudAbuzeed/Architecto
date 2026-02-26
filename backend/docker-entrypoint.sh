@@ -35,4 +35,11 @@ deploy_migrations() {
 
 deploy_migrations
 
+# Seed interview questions, learn topics, etc. (idempotent upserts)
+if npx prisma db seed; then
+  echo "Database seed completed."
+else
+  echo "Database seed failed (non-fatal) — app will start anyway."
+fi
+
 exec node dist/src/main.js

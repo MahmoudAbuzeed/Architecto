@@ -57,16 +57,36 @@ export class InterviewService {
     private mailService: MailService,
   ) {}
 
-  async getQuestions(userId: string, category?: string): Promise<InterviewQuestionWithStatus[]> {
+  async getQuestions(
+    userId: string,
+    category?: string,
+    page = 1,
+    limit = 100,
+    sortBy: 'difficulty' | 'title' | 'category' | 'estimatedMinutes' | 'usageCount' = 'difficulty',
+  ): Promise<{ questions: InterviewQuestionWithStatus[]; total: number; page: number; limit: number; totalPages: number }> {
     const cat = toLearnCategory(category);
 
     const where: Prisma.InterviewQuestionWhereInput = { isActive: true };
     if (cat) where.interviewCategory = cat;
 
-    const questions = await this.prisma.interviewQuestion.findMany({
-      where,
-      orderBy: [{ difficulty: 'asc' }, { category: 'asc' }],
-    });
+    const orderByMap: Record<string, Prisma.InterviewQuestionOrderByWithRelationInput[]> = {
+      difficulty: [{ difficulty: 'asc' }, { category: 'asc' }],
+      title: [{ title: 'asc' }],
+      category: [{ category: 'asc' }, { difficulty: 'asc' }],
+      estimatedMinutes: [{ estimatedMinutes: 'asc' }],
+      usageCount: [{ usageCount: 'desc' }],
+    };
+    const orderBy = orderByMap[sortBy] ?? orderByMap.difficulty;
+
+    const [questions, total] = await Promise.all([
+      this.prisma.interviewQuestion.findMany({
+        where,
+        orderBy,
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.interviewQuestion.count({ where }),
+    ]);
 
     const resultWhere: Prisma.InterviewResultWhereInput = { userId };
     if (cat) resultWhere.interviewCategory = cat;
@@ -90,7 +110,7 @@ export class InterviewService {
       }
     }
 
-    return questions.map((q) => {
+    const questionsWithStatus = questions.map((q) => {
       const stats = resultsBySlug.get(q.slug);
       return {
         slug: q.slug,
@@ -112,6 +132,15 @@ export class InterviewService {
         lastAttemptAt: stats?.lastAttempt ?? null,
       };
     });
+
+    const totalPages = Math.ceil(total / limit) || 1;
+    return {
+      questions: questionsWithStatus,
+      total,
+      page,
+      limit,
+      totalPages,
+    };
   }
 
   async startInterview(
@@ -499,8 +528,9 @@ export class InterviewService {
 
   async getLeaderboard(
     sortBy: 'averageScore' | 'bestScore' | 'totalInterviews' = 'averageScore',
-    limit = 50,
+    limit = 25,
     category?: string,
+    page = 1,
   ) {
     const cat = toLearnCategory(category);
     const orderBy: Record<string, 'desc'> = { [sortBy]: 'desc' };
@@ -510,31 +540,44 @@ export class InterviewService {
       where.interviewCategory = cat;
     }
 
-    const entries = await this.prisma.interviewLeaderboard.findMany({
-      where,
-      orderBy,
-      take: limit,
-      include: { user: { select: { id: true, name: true } } },
-    });
+    const skip = (page - 1) * limit;
+    const [entries, total] = await Promise.all([
+      this.prisma.interviewLeaderboard.findMany({
+        where,
+        orderBy,
+        skip,
+        take: limit,
+        include: { user: { select: { id: true, name: true } } },
+      }),
+      this.prisma.interviewLeaderboard.count({ where }),
+    ]);
 
-    return entries.map((e, index) => ({
-      rank: index + 1,
-      userId: e.userId,
-      userName: e.user.name,
-      interviewCategory: e.interviewCategory,
-      totalInterviews: e.totalInterviews,
-      averageScore: e.averageScore,
-      bestScore: e.bestScore,
-      totalScore: e.totalScore,
-      easyCount: e.easyCount,
-      mediumCount: e.mediumCount,
-      hardCount: e.hardCount,
-      currentStreak: e.currentStreak,
-      longestStreak: e.longestStreak,
-      problemsSolved: e.problemsSolved,
-      acceptanceRate: e.acceptanceRate,
-      lastInterviewAt: e.lastInterviewAt?.toISOString() ?? null,
-    }));
+    const totalPages = Math.ceil(total / limit) || 1;
+
+    return {
+      entries: entries.map((e, index) => ({
+        rank: skip + index + 1,
+        userId: e.userId,
+        userName: e.user.name,
+        interviewCategory: e.interviewCategory,
+        totalInterviews: e.totalInterviews,
+        averageScore: e.averageScore,
+        bestScore: e.bestScore,
+        totalScore: e.totalScore,
+        easyCount: e.easyCount,
+        mediumCount: e.mediumCount,
+        hardCount: e.hardCount,
+        currentStreak: e.currentStreak,
+        longestStreak: e.longestStreak,
+        problemsSolved: e.problemsSolved,
+        acceptanceRate: e.acceptanceRate,
+        lastInterviewAt: e.lastInterviewAt?.toISOString() ?? null,
+      })),
+      total,
+      page,
+      limit,
+      totalPages,
+    };
   }
 
   async getUserRank(userId: string, category?: string) {

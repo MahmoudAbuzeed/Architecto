@@ -30,6 +30,8 @@ import {
   Blocks,
   Code2,
   CheckCircle,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import type { LeaderboardEntry, UserRank, LearnCategory } from '@/types';
 import { useAuthStore } from '@/store/auth.store';
@@ -116,24 +118,33 @@ export function LeaderboardPage() {
   const [loading, setLoading] = useState(true);
   const [sortBy, setSortBy] = useState<SortKey>('averageScore');
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>('ALL');
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalEntries, setTotalEntries] = useState(0);
 
   const categoryParam = selectedCategory === 'ALL' ? undefined : selectedCategory;
   const categoryLabel = categoryOptions.find((c) => c.key === selectedCategory)!.label;
   const isCodingCategory = ['PROBLEM_SOLVING', 'DATA_STRUCTURES', 'DESIGN_PATTERNS'].includes(selectedCategory);
 
   useEffect(() => {
+    setPage(1);
+  }, [sortBy, selectedCategory]);
+
+  useEffect(() => {
     setLoading(true);
     Promise.all([
-      interviewService.getLeaderboard(sortBy, 50, categoryParam),
+      interviewService.getLeaderboard(sortBy, 25, categoryParam, page),
       interviewService.getMyRank(categoryParam),
     ])
-      .then(([lb, rank]) => {
-        setLeaderboard(lb);
+      .then(([res, rank]) => {
+        setLeaderboard(res.entries);
+        setTotalPages(res.totalPages);
+        setTotalEntries(res.total);
         setMyRank(rank);
       })
       .catch(console.error)
       .finally(() => setLoading(false));
-  }, [sortBy, selectedCategory]);
+  }, [sortBy, selectedCategory, page]);
 
   if (loading) {
     return (
@@ -433,6 +444,38 @@ export function LeaderboardPage() {
             </table>
           </div>
         </Card>
+      )}
+
+      {/* Pagination */}
+      {totalPages > 1 && leaderboard.length > 0 && (
+        <div className="flex items-center justify-center gap-2 mt-6">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={page <= 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+          >
+            <ChevronLeft className="h-4 w-4" />
+            Previous
+          </Button>
+          <span className="text-sm text-muted-foreground">
+            Page {page} of {totalPages}
+            {totalEntries > 0 && (
+              <span className="ml-1">
+                ({totalEntries} total)
+              </span>
+            )}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={page >= totalPages}
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+          >
+            Next
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+        </div>
       )}
 
       {/* CTA at bottom */}

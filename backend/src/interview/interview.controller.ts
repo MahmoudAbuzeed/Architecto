@@ -21,8 +21,13 @@ export class InterviewController {
   getQuestions(
     @CurrentUser('id') userId: string,
     @Query('category') category?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+    @Query('sortBy') sortBy?: 'difficulty' | 'title' | 'category' | 'estimatedMinutes' | 'usageCount',
   ) {
-    return this.interviewService.getQuestions(userId, category);
+    const p = page ? Math.max(1, parseInt(page, 10) || 1) : 1;
+    const l = limit ? Math.min(100, Math.max(1, parseInt(limit, 10) || 12)) : 100;
+    return this.interviewService.getQuestions(userId, category, p, l, sortBy);
   }
 
   @Post('start/:slug')
@@ -86,10 +91,12 @@ export class InterviewController {
   getLeaderboard(
     @Query('sortBy') sortBy?: 'averageScore' | 'bestScore' | 'totalInterviews',
     @Query('limit') limit?: string,
+    @Query('page') page?: string,
     @Query('category') category?: string,
   ) {
-    const parsedLimit = limit ? Math.min(parseInt(limit, 10) || 50, 100) : 50;
-    return this.interviewService.getLeaderboard(sortBy || 'averageScore', parsedLimit, category);
+    const parsedLimit = limit ? Math.min(parseInt(limit, 10) || 50, 100) : 25;
+    const p = page ? Math.max(1, parseInt(page, 10) || 1) : 1;
+    return this.interviewService.getLeaderboard(sortBy || 'averageScore', parsedLimit, category, p);
   }
 
   @Get('leaderboard/me')

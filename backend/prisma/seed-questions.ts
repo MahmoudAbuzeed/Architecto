@@ -1018,6 +1018,32 @@ const PS_HARD_QUESTIONS: QuestionData[] = [
       'Probe for: recursive approach with memoization, DP table construction, handling ".*" pattern, state transition logic for "*", base cases, NFA/DFA approach for bonus.',
   },
   {
+    slug: 'ps-serialize-bst',
+    title: 'Serialize and Deserialize BST',
+    description:
+      'Design an algorithm to serialize and deserialize a binary search tree. The serialization should be compact and allow reconstruction of the exact same tree.',
+    difficulty: 'hard',
+    category: 'Trees',
+    interviewCategory: 'PROBLEM_SOLVING',
+    estimatedMinutes: 45,
+    keyTopics: ['Tree traversal', 'Pre-order', 'Range validation', 'Recursion'],
+    interviewerNotes:
+      'Probe for: pre-order vs level-order, using BST property for bounds during deserialize, handling duplicates, space optimization, follow-up with general binary tree.',
+  },
+  {
+    slug: 'ps-merge-k-sorted-lists',
+    title: 'Merge K Sorted Linked Lists',
+    description:
+      'Merge k sorted linked lists into one sorted list. Compare min-heap approach with divide-and-conquer merge. Analyze time and space complexity.',
+    difficulty: 'hard',
+    category: 'Linked Lists',
+    interviewCategory: 'PROBLEM_SOLVING',
+    estimatedMinutes: 40,
+    keyTopics: ['Min heap', 'Divide and conquer', 'Linked list merge', 'O(n log k)'],
+    interviewerNotes:
+      'Probe for: min-heap of size k, heap operations for each node, divide-and-conquer (merge pairs), comparison of approaches, in-place vs extra space.',
+  },
+  {
     slug: 'ps-trapping-rain-water',
     title: 'Trapping Rain Water',
     description:
@@ -1247,6 +1273,32 @@ const DS_MEDIUM_QUESTIONS: QuestionData[] = [
     keyTopics: ['Binary heap', 'Index tracking', 'Decrease-key', 'Dijkstra integration'],
     interviewerNotes:
       'Probe for: heap with position map for O(log n) decrease-key, index tracking on swap, application in Dijkstra\'s algorithm, Fibonacci heap mention for O(1) amortized decrease-key, merge operation.',
+  },
+  {
+    slug: 'ds-interval-tree',
+    title: 'Interval Tree / Merge Intervals',
+    description:
+      'Design a data structure to store intervals and support efficient overlap queries and merging. Implement insert, query overlapping, and merge operations.',
+    difficulty: 'medium',
+    category: 'Trees',
+    interviewCategory: 'DATA_STRUCTURES',
+    estimatedMinutes: 40,
+    keyTopics: ['Interval overlap', 'Sorting', 'Tree structure', 'Query optimization'],
+    interviewerNotes:
+      'Probe for: sort by start time for merge, binary search tree keyed by interval start, overlap query logic, balanced tree for O(log n) operations, sweep line alternative.',
+  },
+  {
+    slug: 'ds-circular-buffer-ring',
+    title: 'Ring Buffer with Producer-Consumer',
+    description:
+      'Implement a thread-safe ring buffer for producer-consumer scenarios. Support multiple producers and consumers with blocking and non-blocking variants.',
+    difficulty: 'medium',
+    category: 'Concurrent',
+    interviewCategory: 'DATA_STRUCTURES',
+    estimatedMinutes: 40,
+    keyTopics: ['Ring buffer', 'Producer-consumer', 'Thread safety', 'Condition variables'],
+    interviewerNotes:
+      'Probe for: head/tail indices, full/empty detection, mutex + condition variables, lock-free options (CAS), single vs multi producer-consumer, backpressure handling.',
   },
 ];
 
@@ -1535,6 +1587,32 @@ const DP_MEDIUM_QUESTIONS: QuestionData[] = [
     keyTopics: ['Handler chain', 'Request pipeline', 'Short-circuit behavior', 'Composability'],
     interviewerNotes:
       'Probe for: handler interface with next(), chain construction, short-circuiting (auth failure), handler ordering importance, Express/Koa middleware comparison, async handler support, error handling in chain.',
+  },
+  {
+    slug: 'dp-facade-api-gateway',
+    title: 'Facade Pattern for API Gateway',
+    description:
+      'Design an API gateway using the Facade pattern to simplify access to multiple backend services. Handle routing, aggregation, and authentication in a unified interface.',
+    difficulty: 'medium',
+    category: 'Structural',
+    interviewCategory: 'DESIGN_PATTERNS',
+    estimatedMinutes: 40,
+    keyTopics: ['Unified interface', 'Request aggregation', 'Routing', 'Backend abstraction'],
+    interviewerNotes:
+      'Probe for: facade vs proxy vs adapter, request routing logic, BFF (backend-for-frontend) aggregation, circuit breaker integration, versioning, rate limiting at gateway.',
+  },
+  {
+    slug: 'dp-template-method-pipeline',
+    title: 'Template Method for Data Pipelines',
+    description:
+      'Implement a data pipeline using the Template Method pattern where ETL steps share a common structure but allow customization of extract, transform, and load logic.',
+    difficulty: 'medium',
+    category: 'Behavioral',
+    interviewCategory: 'DESIGN_PATTERNS',
+    estimatedMinutes: 40,
+    keyTopics: ['Template method', 'Hook methods', 'Pipeline stages', 'Extensibility'],
+    interviewerNotes:
+      'Probe for: abstract base class with template method, hook methods for customization, Hollywood principle, pipeline stage ordering, error handling between stages, idempotency.',
   },
 ];
 

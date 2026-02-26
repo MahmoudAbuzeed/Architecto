@@ -7,9 +7,26 @@ import type {
   UserRank,
 } from '../types';
 
+export type QuestionSortBy = 'difficulty' | 'title' | 'category' | 'estimatedMinutes' | 'usageCount';
+
+export interface PaginatedQuestions {
+  questions: InterviewQuestion[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
 export const interviewService = {
-  async getQuestions(category?: string): Promise<InterviewQuestion[]> {
-    const { data } = await api.get('/interview/questions', { params: { category } });
+  async getQuestions(
+    category?: string,
+    page = 1,
+    limit = 12,
+    sortBy: QuestionSortBy = 'difficulty',
+  ): Promise<PaginatedQuestions> {
+    const { data } = await api.get('/interview/questions', {
+      params: { category, page, limit, sortBy },
+    });
     return data;
   },
 
@@ -40,11 +57,18 @@ export const interviewService = {
 
   async getLeaderboard(
     sortBy: 'averageScore' | 'bestScore' | 'totalInterviews' = 'averageScore',
-    limit = 50,
+    limit = 25,
     category?: string,
-  ): Promise<LeaderboardEntry[]> {
+    page = 1,
+  ): Promise<{
+    entries: LeaderboardEntry[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  }> {
     const { data } = await api.get('/interview/leaderboard', {
-      params: { sortBy, limit, category },
+      params: { sortBy, limit, category, page },
     });
     return data;
   },

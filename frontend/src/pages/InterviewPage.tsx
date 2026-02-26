@@ -34,8 +34,20 @@ import {
   Boxes,
   Blocks,
   Code2,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import type { InterviewQuestion, InterviewStats, InterviewResult, LearnCategory } from '@/types';
+import type { QuestionSortBy } from '@/services/interview.service';
+
+const PAGE_SIZE = 12;
+const sortOptions: { value: QuestionSortBy; label: string }[] = [
+  { value: 'difficulty', label: 'Difficulty' },
+  { value: 'title', label: 'Title' },
+  { value: 'category', label: 'Category' },
+  { value: 'estimatedMinutes', label: 'Duration' },
+  { value: 'usageCount', label: 'Most Used' },
+];
 
 const categoryOptions: { value: 'ALL' | LearnCategory; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { value: 'ALL', label: 'All', icon: LayoutGrid },
@@ -75,6 +87,10 @@ export function InterviewPage() {
   const [showHistory, setShowHistory] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalQuestions, setTotalQuestions] = useState(0);
+  const [sortBy, setSortBy] = useState<QuestionSortBy>('difficulty');
 
   const categoryParam = selectedCategory === 'ALL' ? undefined : selectedCategory;
 
@@ -82,12 +98,14 @@ export function InterviewPage() {
     setLoading(true);
     setLoadError(null);
     Promise.all([
-      interviewService.getQuestions(categoryParam),
+      interviewService.getQuestions(categoryParam, page, PAGE_SIZE, sortBy),
       interviewService.getStats(categoryParam),
       interviewService.getResults(categoryParam),
     ])
-      .then(([q, s, r]) => {
-        setQuestions(Array.isArray(q) ? q : []);
+      .then(([paginated, s, r]) => {
+        setQuestions(paginated.questions ?? []);
+        setTotalQuestions(paginated.total ?? 0);
+        setTotalPages(paginated.totalPages ?? 1);
         setStats(s ?? null);
         setResults(Array.isArray(r) ? r : []);
       })
@@ -98,6 +116,8 @@ export function InterviewPage() {
           'Could not load interview data. Sign in and try again.';
         setLoadError(msg);
         setQuestions([]);
+        setTotalQuestions(0);
+        setTotalPages(1);
         setStats(null);
         setResults([]);
       })
@@ -105,8 +125,12 @@ export function InterviewPage() {
   };
 
   useEffect(() => {
+    setPage(1);
+  }, [selectedCategory, sortBy]);
+
+  useEffect(() => {
     loadData();
-  }, [selectedCategory]);
+  }, [selectedCategory, page, sortBy]);
 
   const handleStart = async (slug: string) => {
     setStartError(null);
@@ -332,27 +356,43 @@ export function InterviewPage() {
         </div>
       )}
 
-      {/* Difficulty Filter */}
-      <div className="flex items-center gap-2 mb-6 overflow-x-auto pb-1 scrollbar-hide">
-        <span className="text-sm text-muted-foreground shrink-0">Difficulty:</span>
-        {(['all', 'easy', 'medium', 'hard'] as const).map((d) => (
-          <Button
-            key={d}
-            variant={filter === d ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => setFilter(d)}
-            className="capitalize"
+      {/* Sort & Difficulty Filter */}
+      <div className="flex flex-wrap items-center gap-3 mb-6">
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="text-sm text-muted-foreground">Sort:</span>
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as QuestionSortBy)}
+            className="h-8 rounded-md border border-input bg-background px-2 text-sm"
           >
-            {d === 'all' ? 'All' : d}
-            <span className="ml-1 text-xs opacity-70">
-              (
-              {d === 'all'
-                ? questions.length
-                : questions.filter((q) => q.difficulty === d).length}
-              )
-            </span>
-          </Button>
-        ))}
+            {sortOptions.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-hide">
+          <span className="text-sm text-muted-foreground shrink-0">Difficulty:</span>
+          {(['all', 'easy', 'medium', 'hard'] as const).map((d) => (
+            <Button
+              key={d}
+              variant={filter === d ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setFilter(d)}
+              className="capitalize"
+            >
+              {d === 'all' ? 'All' : d}
+              <span className="ml-1 text-xs opacity-70">
+                (
+                {d === 'all'
+                  ? questions.length
+                  : questions.filter((q) => q.difficulty === d).length}
+                )
+              </span>
+            </Button>
+          ))}
+        </div>
       </div>
 
       {/* Question Cards */}
@@ -459,6 +499,38 @@ export function InterviewPage() {
           </Card>
         ))}
       </div>
+      )}
+
+      {/* Pagination */}
+      {totalPages > 1 && filtered.length > 0 && (
+        <div className="flex items-center justify-center gap-2 mt-6">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={page <= 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+          >
+            <ChevronLeft className="h-4 w-4" />
+            Previous
+          </Button>
+          <span className="text-sm text-muted-foreground">
+            Page {page} of {totalPages}
+            {totalQuestions > 0 && (
+              <span className="ml-1">
+                ({totalQuestions} total)
+              </span>
+            )}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={page >= totalPages}
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+          >
+            Next
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+        </div>
       )}
 
       {/* Past Results History */}
