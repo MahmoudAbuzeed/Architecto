@@ -92,6 +92,7 @@ export function SessionPage() {
     loadSession,
     streamInitial,
     sendMessage,
+    stopStreaming,
     clearCurrentSession,
   } = useChatStore();
 
@@ -143,11 +144,10 @@ export function SessionPage() {
   const isValidId = id && id !== 'undefined';
 
   useEffect(() => {
-    // Reset the guard when navigating to a new session
     hasTriggeredInitial.current = false;
     if (isValidId) {
-      // Force a slight delay to ensure session exists in DB
       const timer = setTimeout(() => {
+        stopStreaming();
         loadSession(id!);
       }, 50);
       return () => {
@@ -158,7 +158,7 @@ export function SessionPage() {
     return () => {
       clearCurrentSession();
     };
-  }, [id, isValidId, loadSession, clearCurrentSession]);
+  }, [id, isValidId, loadSession, stopStreaming, clearCurrentSession]);
 
   // Load topic info for learn mode sessions.
   // Priority: sessionStorage (set by LearnPage on start) → API by slug → fallback

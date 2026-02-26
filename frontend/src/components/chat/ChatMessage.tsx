@@ -33,13 +33,6 @@ function stripDesignJson(text: string): string {
     .trim();
 }
 
-function stripMermaidBlocks(text: string): string {
-  return text
-    .replace(/```mermaid\s*\n[\s\S]*?```/g, '\n> *Diagram available in the Design Panel*\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
-}
-
 function isDesignJson(code: string): boolean {
   return code.includes('"summary"') && code.includes('"components"') && code.includes('"diagrams"');
 }
@@ -333,18 +326,6 @@ function CodeBlock({
   }
 
   if (language === 'mermaid' && codeString.trim()) {
-    if (isDesignMode) {
-      return (
-        <div className="my-2 px-3 py-2 rounded-lg bg-blue-500/5 border border-blue-500/15 flex items-center gap-2">
-          <svg className="w-4 h-4 text-blue-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
-          </svg>
-          <span className="text-xs text-blue-600 dark:text-blue-400 font-medium">
-            Diagram generated — view in the Design Panel
-          </span>
-        </div>
-      );
-    }
 
     if (isStreaming) {
       return (
@@ -440,7 +421,6 @@ export const ChatMessage = memo(function ChatMessage({
     let cleaned = content;
     if (isLearnMode) cleaned = stripSystemJson(cleaned);
     if (!isStreaming) cleaned = stripDesignJson(cleaned);
-    if (isDesignMode && !isStreaming) cleaned = stripMermaidBlocks(cleaned);
     return cleaned;
   }, [content, isUser, isLearnMode, isDesignMode, isStreaming]);
 
@@ -465,14 +445,12 @@ export const ChatMessage = memo(function ChatMessage({
       }
     }
 
-    if (isDesignMode) cleaned = stripMermaidBlocks(cleaned);
-
     if (!streamingDesignState) return cleaned;
 
     const jsonBlockStart = cleaned.indexOf('```json');
     if (jsonBlockStart === -1) return cleaned;
     return cleaned.slice(0, jsonBlockStart).trim();
-  }, [displayContent, isStreaming, streamingDesignState, isDesignMode]);
+  }, [displayContent, isStreaming, streamingDesignState]);
 
   const contentParts = useMemo(
     () => (!isUser && !isStreaming ? splitDiscoveryBlocks(displayContent) : null),
@@ -593,8 +571,17 @@ export const ChatMessage = memo(function ChatMessage({
               stage={streamingDesignState.stage}
             />
           )}
-          {isStreaming && !streamingDesignState && !streamingDisplayContent && (
-            <span className="inline-block w-2 h-4 bg-primary animate-pulse ml-0.5" />
+          {isStreaming && !streamingDesignState && (
+            <div className="flex items-center gap-2 mt-3 py-2.5 px-3 rounded-lg bg-primary/5 border border-primary/10 w-fit">
+              <div className="flex gap-1">
+                <span className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: '0ms', animationDuration: '1.2s' }} />
+                <span className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: '150ms', animationDuration: '1.2s' }} />
+                <span className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: '300ms', animationDuration: '1.2s' }} />
+              </div>
+              <span className="text-sm text-muted-foreground">
+                {streamingDisplayContent ? 'Preparing your questions...' : 'Thinking...'}
+              </span>
+            </div>
           )}
         </div>
       </div>

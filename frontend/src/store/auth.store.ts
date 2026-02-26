@@ -77,8 +77,9 @@ export const useAuthStore = create<AuthState>((set) => ({
   clearError: () => set({ error: null }),
 
   updateCredits: (credits: number) => {
+    const clamped = Math.max(0, credits);
     set((state) => ({
-      user: state.user ? { ...state.user, credits } : null,
+      user: state.user ? { ...state.user, credits: clamped } : null,
     }));
   },
 }));

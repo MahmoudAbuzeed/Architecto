@@ -40,28 +40,35 @@ export class CreditsService {
     amount: number,
     metadata?: Record<string, unknown>,
   ): Promise<number> {
-    // Use a transaction to atomically deduct and log
     const result = await this.prisma.$transaction(async (tx) => {
-      const user = await tx.user.update({
+      const user = await tx.user.findUnique({
+        where: { id: userId },
+        select: { credits: true },
+      });
+      if (!user) throw new ForbiddenException('User not found');
+
+      const newCredits = Math.max(0, user.credits - amount);
+      const actualDeducted = user.credits - newCredits;
+
+      await tx.user.update({
         where: { id: userId },
         data: {
-          credits: { decrement: amount },
-          totalCreditsUsed: { increment: amount },
+          credits: newCredits,
+          totalCreditsUsed: { increment: actualDeducted },
         },
-        select: { credits: true },
       });
 
       await tx.creditTransaction.create({
         data: {
           userId,
-          amount: -amount,
+          amount: -actualDeducted,
           type: CreditTransactionType.USAGE,
-          description: `Used ${amount} credits`,
+          description: `Used ${actualDeducted} credits`,
           metadata: metadata ? (metadata as Prisma.InputJsonValue) : undefined,
         },
       });
 
-      return user.credits;
+      return newCredits;
     });
 
     this.logger.log(`Deducted ${amount} credits from user ${userId}. Remaining: ${result}`);

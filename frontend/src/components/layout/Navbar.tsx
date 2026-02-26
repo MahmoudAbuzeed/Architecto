@@ -16,13 +16,10 @@ import { LogOut, User, LayoutDashboard, BookTemplate, Globe2, Coins, CreditCard,
 import { OjitectoLogo } from '@/components/OjitectoLogo';
 
 function formatCredits(credits: number): string {
-  if (credits >= 1_000_000) {
-    return `${(credits / 1_000_000).toFixed(2)}M`;
-  }
-  if (credits >= 1_000) {
-    return `${(credits / 1_000).toFixed(1)}K`;
-  }
-  return credits.toLocaleString();
+  const c = Math.max(0, credits);
+  if (c >= 1_000_000) return `${(c / 1_000_000).toFixed(2)}M`;
+  if (c >= 1_000) return `${(c / 1_000).toFixed(1)}K`;
+  return c.toLocaleString();
 }
 
 export function Navbar() {
@@ -38,7 +35,7 @@ export function Navbar() {
     setMobileMenuOpen(false);
   };
 
-  const credits = user?.credits ?? 0;
+  const credits = Math.max(0, user?.credits ?? 0);
   const isLowCredits = credits > 0 && credits < 10_000;
   const isOutOfCredits = credits <= 0;
 

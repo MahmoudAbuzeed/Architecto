@@ -64,7 +64,7 @@ export function ChatPanel({ onSendOverride }: ChatPanelProps = {}) {
     sendMessage,
     stopStreaming,
   } = useChatStore();
-  const credits = useAuthStore((s) => s.user?.credits ?? 0);
+  const credits = Math.max(0, useAuthStore((s) => s.user?.credits ?? 0));
   const handleSend = onSendOverride ?? sendMessage;
   const scrollRef = useRef<HTMLDivElement>(null);
   const userScrolledUp = useRef(false);

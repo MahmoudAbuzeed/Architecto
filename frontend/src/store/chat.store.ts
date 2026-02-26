@@ -109,21 +109,24 @@ export const useChatStore = create<ChatState>((set, get) => ({
       lastUsage: null,
     }));
 
+    const sessionId = currentSession.id;
     const controller = chatService.streamMessage(
-      currentSession.id,
+      sessionId,
       content,
       (chunk) => {
+        if (get().currentSession?.id !== sessionId) return;
         set((state) => ({
           streamingContent: state.streamingContent + chunk,
         }));
       },
       (doneData) => {
+        if (get().currentSession?.id !== sessionId) return;
         const { streamingContent, messages } = get();
         const assistantMessage: Message = {
           id: `temp-${Date.now()}`,
           role: 'ASSISTANT',
           content: streamingContent,
-          sessionId: currentSession.id,
+          sessionId,
           createdAt: new Date().toISOString(),
         };
         set({
@@ -134,29 +137,26 @@ export const useChatStore = create<ChatState>((set, get) => ({
           lastUsage: doneData.usage || null,
         });
 
-        // Update credits in auth store
         if (doneData.creditsRemaining !== undefined) {
           useAuthStore.getState().updateCredits(doneData.creditsRemaining);
         }
 
-        // Show out of credits modal if needed
         if (doneData.creditsRemaining !== undefined && doneData.creditsRemaining <= 0) {
           set({ showOutOfCredits: true });
         }
 
-        // Check if design JSON is in the response
         if (
           streamingContent.includes('"summary"') &&
           streamingContent.includes('"components"')
         ) {
-          get().loadSession(currentSession.id);
+          get().loadSession(sessionId);
         }
       },
       (error) => {
         console.error('Stream error:', error);
+        if (get().currentSession?.id !== sessionId) return;
         set({ isStreaming: false, abortController: null });
 
-        // Check if it's a credits error
         if (error.includes('credits') || error.includes('subscribe')) {
           set({ showOutOfCredits: true });
         }
@@ -171,22 +171,25 @@ export const useChatStore = create<ChatState>((set, get) => ({
     const { currentSession } = get();
     if (!currentSession) return;
 
+    const sessionId = currentSession.id;
     set({ streamingContent: '', isStreaming: true, lastUsage: null });
 
     const controller = chatService.streamInitialResponse(
-      currentSession.id,
+      sessionId,
       (chunk) => {
+        if (get().currentSession?.id !== sessionId) return;
         set((state) => ({
           streamingContent: state.streamingContent + chunk,
         }));
       },
       (doneData) => {
+        if (get().currentSession?.id !== sessionId) return;
         const { streamingContent, messages } = get();
         const assistantMessage: Message = {
           id: `temp-${Date.now()}`,
           role: 'ASSISTANT',
           content: streamingContent,
-          sessionId: currentSession.id,
+          sessionId,
           createdAt: new Date().toISOString(),
         };
         set({
@@ -197,7 +200,6 @@ export const useChatStore = create<ChatState>((set, get) => ({
           lastUsage: doneData.usage || null,
         });
 
-        // Update credits in auth store
         if (doneData.creditsRemaining !== undefined) {
           useAuthStore.getState().updateCredits(doneData.creditsRemaining);
         }
@@ -208,6 +210,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       },
       (error) => {
         console.error('Stream error:', error);
+        if (get().currentSession?.id !== sessionId) return;
         set({ isStreaming: false, abortController: null });
 
         if (error.includes('credits') || error.includes('subscribe')) {
@@ -232,10 +235,6 @@ export const useChatStore = create<ChatState>((set, get) => ({
   setShowOutOfCredits: (show) => set({ showOutOfCredits: show }),
 
   clearCurrentSession: () => {
-    const { abortController } = get();
-    if (abortController) {
-      abortController.abort();
-    }
     set({
       currentSession: null,
       messages: [],
