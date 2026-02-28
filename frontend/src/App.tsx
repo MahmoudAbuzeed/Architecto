@@ -13,6 +13,7 @@ import TemplatesPage from '@/pages/TemplatesPage';
 import { GalleryPage } from '@/pages/GalleryPage';
 import { GalleryDesignPage } from '@/pages/GalleryDesignPage';
 import { PricingPage } from '@/pages/PricingPage';
+import { ContactPage } from '@/pages/ContactPage';
 import { LearnPage } from '@/pages/LearnPage';
 import { AnalyzePage } from '@/pages/AnalyzePage';
 import { AnalysisResultPage } from '@/pages/AnalysisResultPage';
@@ -56,6 +57,7 @@ function App() {
           <Route path="/gallery" element={<GalleryPage />} />
           <Route path="/gallery/:slug" element={<GalleryDesignPage />} />
           <Route path="/pricing" element={<PricingPage />} />
+          <Route path="/contact" element={<ContactPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/verify-email" element={<VerifyEmailPage />} />

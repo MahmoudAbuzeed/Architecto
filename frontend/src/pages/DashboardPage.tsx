@@ -21,10 +21,6 @@ import {
   Loader2,
   Trash2,
   Share2,
-  GraduationCap,
-  Cpu,
-  ScanSearch,
-  Swords,
   Users,
 } from 'lucide-react';
 import {
@@ -117,41 +113,6 @@ export function DashboardPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      
-      {/* Mode Tabs */}
-      <div className="flex items-center gap-2 mb-6 overflow-x-auto pb-2 -mx-4 px-4 scrollbar-hide">
-        <Button variant="default" size="sm" className="gap-1.5 shrink-0">
-          <Cpu className="h-4 w-4" />
-          <span className="hidden sm:inline">Design</span>
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          className="gap-1.5 shrink-0"
-          onClick={() => navigate('/learn')}
-        >
-          <GraduationCap className="h-4 w-4" />
-          <span className="hidden sm:inline">Learn</span>
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          className="gap-1.5 shrink-0"
-          onClick={() => navigate('/analyze')}
-        >
-          <ScanSearch className="h-4 w-4" />
-          <span className="hidden sm:inline">Analyze</span>
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          className="gap-1.5 shrink-0"
-          onClick={() => navigate('/interview')}
-        >
-          <Swords className="h-4 w-4" />
-          <span className="hidden sm:inline">Interview</span>
-        </Button>
-      </div>
 
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>

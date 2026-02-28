@@ -1,22 +1,12 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
 import { creditsService } from '@/services/credits.service';
-import { contactService } from '@/services/contact.service';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import type { Plan, TopUp, Subscription } from '@/types';
-import { Check, X, Coins, Zap, Crown, Users, Loader2, Sparkles, Building2, Tag, CheckCircle2 } from 'lucide-react';
+import { Check, X, Coins, Zap, Crown, Users, Loader2, Sparkles, Building2, Tag } from 'lucide-react';
 
 function formatPrice(cents: number): string {
   if (cents === 0) return 'Free';
@@ -56,51 +46,6 @@ export function PricingPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
   const [billingPeriod, setBillingPeriod] = useState<'monthly' | 'annual'>('monthly');
-
-  const [contactOpen, setContactOpen] = useState(false);
-  const [contactForm, setContactForm] = useState({
-    name: '',
-    email: '',
-    company: '',
-    teamSize: '',
-    message: '',
-  });
-  const [contactLoading, setContactLoading] = useState(false);
-  const [contactSuccess, setContactSuccess] = useState(false);
-  const [contactError, setContactError] = useState<string | null>(null);
-
-  function openContactDialog() {
-    setContactForm({
-      name: user?.name ?? '',
-      email: user?.email ?? '',
-      company: '',
-      teamSize: '',
-      message: '',
-    });
-    setContactSuccess(false);
-    setContactError(null);
-    setContactOpen(true);
-  }
-
-  async function handleContactSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setContactLoading(true);
-    setContactError(null);
-    try {
-      await contactService.submitInquiry({
-        name: contactForm.name,
-        email: contactForm.email,
-        company: contactForm.company || undefined,
-        teamSize: contactForm.teamSize || undefined,
-        message: contactForm.message,
-      });
-      setContactSuccess(true);
-    } catch {
-      setContactError('Something went wrong. Please try again or email us directly at enterprise@archeticto.com.');
-    } finally {
-      setContactLoading(false);
-    }
-  }
 
   useEffect(() => {
     const load = async () => {
@@ -408,117 +353,10 @@ export function PricingPage() {
           Need SSO, dedicated support, on-premise analysis, custom prompts, or more than 5 seats?
           Contact us for a custom plan.
         </p>
-        <Button variant="outline" onClick={openContactDialog}>
-          Contact Sales
+        <Button variant="outline" asChild>
+          <Link to="/contact">Contact Sales</Link>
         </Button>
       </div>
-
-      {/* Enterprise Contact Dialog */}
-      <Dialog open={contactOpen} onOpenChange={setContactOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Building2 className="h-5 w-5 text-primary" />
-              Contact Enterprise Sales
-            </DialogTitle>
-            <DialogDescription>
-              Tell us about your team and we'll get back to you within 1 business day.
-            </DialogDescription>
-          </DialogHeader>
-
-          {contactSuccess ? (
-            <div className="flex flex-col items-center gap-3 py-6 text-center">
-              <CheckCircle2 className="h-12 w-12 text-green-500" />
-              <h3 className="text-lg font-semibold">Message received!</h3>
-              <p className="text-sm text-muted-foreground">
-                Thanks for reaching out. We'll follow up at <strong>{contactForm.email}</strong> within 1 business day.
-              </p>
-              <Button variant="outline" className="mt-2" onClick={() => setContactOpen(false)}>
-                Close
-              </Button>
-            </div>
-          ) : (
-            <form onSubmit={handleContactSubmit} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="contact-name">Name *</Label>
-                  <Input
-                    id="contact-name"
-                    placeholder="Your name"
-                    value={contactForm.name}
-                    onChange={(e) => setContactForm((f) => ({ ...f, name: e.target.value }))}
-                    required
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="contact-email">Work Email *</Label>
-                  <Input
-                    id="contact-email"
-                    type="email"
-                    placeholder="you@company.com"
-                    value={contactForm.email}
-                    onChange={(e) => setContactForm((f) => ({ ...f, email: e.target.value }))}
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="contact-company">Company</Label>
-                  <Input
-                    id="contact-company"
-                    placeholder="Acme Inc."
-                    value={contactForm.company}
-                    onChange={(e) => setContactForm((f) => ({ ...f, company: e.target.value }))}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="contact-team-size">Team Size</Label>
-                  <select
-                    id="contact-team-size"
-                    className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                    value={contactForm.teamSize}
-                    onChange={(e) => setContactForm((f) => ({ ...f, teamSize: e.target.value }))}
-                  >
-                    <option value="">Select…</option>
-                    <option value="5-10">5–10 people</option>
-                    <option value="10-25">10–25 people</option>
-                    <option value="25-50">25–50 people</option>
-                    <option value="50+">50+ people</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="contact-message">Message *</Label>
-                <Textarea
-                  id="contact-message"
-                  placeholder="Tell us what you need — SSO, on-premise, custom integrations, seat count, timeline…"
-                  className="min-h-[100px] resize-none"
-                  value={contactForm.message}
-                  onChange={(e) => setContactForm((f) => ({ ...f, message: e.target.value }))}
-                  required
-                />
-              </div>
-
-              {contactError && (
-                <p className="text-sm text-destructive">{contactError}</p>
-              )}
-
-              <div className="flex justify-end gap-2 pt-1">
-                <Button type="button" variant="ghost" onClick={() => setContactOpen(false)}>
-                  Cancel
-                </Button>
-                <Button type="submit" disabled={contactLoading}>
-                  {contactLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-                  Send Message
-                </Button>
-              </div>
-            </form>
-          )}
-        </DialogContent>
-      </Dialog>
 
       {/* Top-Up Section */}
       <div className="mb-12">

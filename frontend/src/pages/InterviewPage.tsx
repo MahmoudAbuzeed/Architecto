@@ -19,9 +19,6 @@ import {
   Target,
   BarChart3,
   Star,
-  GraduationCap,
-  Cpu,
-  ScanSearch,
   Swords,
   TrendingUp,
   ArrowRight,
@@ -195,41 +192,6 @@ export function InterviewPage() {
 
   return (
     <div className="container mx-auto max-w-7xl px-4 py-8">
-      {/* Mode Tabs */}
-      <div className="flex items-center gap-2 mb-6 overflow-x-auto pb-2 -mx-4 px-4 scrollbar-hide">
-        <Button
-          variant="outline"
-          size="sm"
-          className="gap-1.5 shrink-0"
-          onClick={() => navigate('/dashboard')}
-        >
-          <Cpu className="h-4 w-4" />
-          <span className="hidden sm:inline">Design</span>
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          className="gap-1.5 shrink-0"
-          onClick={() => navigate('/learn')}
-        >
-          <GraduationCap className="h-4 w-4" />
-          <span className="hidden sm:inline">Learn</span>
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          className="gap-1.5 shrink-0"
-          onClick={() => navigate('/analyze')}
-        >
-          <ScanSearch className="h-4 w-4" />
-          <span className="hidden sm:inline">Analyze</span>
-        </Button>
-        <Button variant="default" size="sm" className="gap-1.5 shrink-0">
-          <Swords className="h-4 w-4" />
-          <span className="hidden sm:inline">Interview</span>
-        </Button>
-      </div>
-
       {/* Category Pills */}
       <div className="flex items-center gap-2 mb-6 overflow-x-auto pb-1 scrollbar-hide">
         {categoryOptions.map(({ value, label, icon: Icon }) => (
