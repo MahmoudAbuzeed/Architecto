@@ -9,10 +9,9 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  DropdownMenuLabel,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { LogOut, User, LayoutDashboard, BookTemplate, Globe2, Coins, CreditCard, GraduationCap, ScanSearch, Swords, Users, Trophy, ChevronDown, Sparkles, Menu, X, Activity, Shield } from 'lucide-react';
+import { LogOut, User, LayoutDashboard, BookTemplate, Globe2, Coins, CreditCard, GraduationCap, ScanSearch, Swords, Users, Trophy, Menu, X, Activity, Shield, Route } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
 
 function formatCredits(credits: number): string {
@@ -52,106 +51,51 @@ export function Navbar() {
           <span className="hidden sm:inline">Architecto</span>
         </Link>
 
-        {/* Desktop Navigation */}
-        <nav className="hidden md:flex items-center gap-1 sm:gap-2">
-          {/* Explore Dropdown */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm">
-                <Globe2 className="h-4 w-4 sm:mr-1.5" />
-                <span className="hidden sm:inline">Explore</span>
-                <ChevronDown className="h-3 w-3 ml-0.5 sm:ml-1 opacity-50" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              <DropdownMenuLabel>Discover</DropdownMenuLabel>
-              <DropdownMenuItem asChild>
-                <Link to="/templates" className="cursor-pointer">
-                  <BookTemplate className="mr-2 h-4 w-4" />
-                  Templates
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link to="/gallery" className="cursor-pointer">
-                  <Globe2 className="mr-2 h-4 w-4" />
-                  Gallery
-                </Link>
-              </DropdownMenuItem>
-              {isAuthenticated && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <Link to="/leaderboard" className="cursor-pointer">
-                      <Trophy className="mr-2 h-4 w-4" />
-                      Leaderboard
-                    </Link>
-                  </DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-
+        {/* Desktop Navigation — direct links, no dropdowns */}
+        <nav className="hidden md:flex items-center gap-1">
           {isAuthenticated ? (
             <>
-              {/* Features Dropdown */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="sm">
-                    <Sparkles className="h-4 w-4 sm:mr-1.5" />
-                    <span className="hidden sm:inline">Features</span>
-                    <ChevronDown className="h-3 w-3 ml-0.5 sm:ml-1 opacity-50" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="w-48">
-                  <DropdownMenuLabel>Modes</DropdownMenuLabel>
-                  <DropdownMenuItem asChild>
-                    <Link to="/dashboard" className="cursor-pointer">
-                      <LayoutDashboard className="mr-2 h-4 w-4" />
-                      Dashboard
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link to="/learn" className="cursor-pointer">
-                      <GraduationCap className="mr-2 h-4 w-4" />
-                      Learn Mode
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link to="/analyze" className="cursor-pointer">
-                      <ScanSearch className="mr-2 h-4 w-4" />
-                      Analyze Mode
-                    </Link>
-                  </DropdownMenuItem>
-                  {!hideInterview && (
-                    <DropdownMenuItem asChild>
-                      <Link to="/interview" className="cursor-pointer">
-                        <Swords className="mr-2 h-4 w-4" />
-                        Interview Mode
-                      </Link>
-                    </DropdownMenuItem>
-                  )}
-                  <DropdownMenuSeparator />
-                  <DropdownMenuLabel>Collaboration</DropdownMenuLabel>
-                  <DropdownMenuItem asChild>
-                    <Link to="/teams" className="cursor-pointer">
-                      <Users className="mr-2 h-4 w-4" />
-                      Teams
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link to="/cicd" className="cursor-pointer">
-                      <Activity className="mr-2 h-4 w-4" />
-                      CI/CD
-                    </Link>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-
-              {/* Pricing */}
               <Button variant="ghost" size="sm" asChild>
-                <Link to="/pricing">
-                  <CreditCard className="h-4 w-4 mr-1.5" />
-                  Pricing
+                <Link to="/templates" className="gap-1.5">
+                  <BookTemplate className="h-4 w-4" />
+                  <span className="hidden lg:inline">Templates</span>
+                </Link>
+              </Button>
+              <Button variant="ghost" size="sm" asChild>
+                <Link to="/gallery" className="gap-1.5">
+                  <Globe2 className="h-4 w-4" />
+                  <span className="hidden lg:inline">Gallery</span>
+                </Link>
+              </Button>
+              <Button variant="ghost" size="sm" asChild>
+                <Link to="/leaderboard" className="gap-1.5">
+                  <Trophy className="h-4 w-4" />
+                  <span className="hidden lg:inline">Leaderboard</span>
+                </Link>
+              </Button>
+              <Button variant="ghost" size="sm" asChild>
+                <Link to="/career-paths" className="gap-1.5">
+                  <Route className="h-4 w-4" />
+                  <span className="hidden lg:inline">Paths</span>
+                </Link>
+              </Button>
+              <Button variant="ghost" size="sm" asChild>
+                <Link to="/teams" className="gap-1.5">
+                  <Users className="h-4 w-4" />
+                  <span className="hidden lg:inline">Teams</span>
+                </Link>
+              </Button>
+              <Button variant="ghost" size="sm" asChild>
+                <Link to="/cicd" className="gap-1.5">
+                  <Activity className="h-4 w-4" />
+                  <span className="hidden xl:inline">CI/CD</span>
+                </Link>
+              </Button>
+              <div className="w-px h-6 bg-border mx-0.5" />
+              <Button variant="ghost" size="sm" asChild>
+                <Link to="/pricing" className="gap-1.5">
+                  <CreditCard className="h-4 w-4" />
+                  <span className="hidden lg:inline">Pricing</span>
                 </Link>
               </Button>
 
@@ -293,6 +237,10 @@ export function Navbar() {
                 <button onClick={() => mobileNavigate('/learn')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
                   <GraduationCap className="h-4 w-4 text-muted-foreground" />
                   Learn Mode
+                </button>
+                <button onClick={() => mobileNavigate('/career-paths')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
+                  <Route className="h-4 w-4 text-muted-foreground" />
+                  Career Paths
                 </button>
                 <button onClick={() => mobileNavigate('/analyze')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
                   <ScanSearch className="h-4 w-4 text-muted-foreground" />

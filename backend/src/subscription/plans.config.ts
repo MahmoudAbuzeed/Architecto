@@ -19,6 +19,8 @@ export interface PlanConfig {
     sharedWorkspace: boolean;
     adrLog: boolean;
     priorityAi: boolean;
+    generateTopics: boolean;  // AI topic generation
+    careerPaths: boolean;     // career path creation
   };
   stripePriceEnvKey: string;
   stripeAnnualPriceEnvKey?: string;
@@ -57,6 +59,8 @@ export const PLANS: PlanConfig[] = [
       sharedWorkspace: false,
       adrLog: false,
       priorityAi: false,
+      generateTopics: false,
+      careerPaths: false,
     },
     stripePriceEnvKey: '',
   },
@@ -89,6 +93,8 @@ export const PLANS: PlanConfig[] = [
       sharedWorkspace: false,
       adrLog: false,
       priorityAi: false,
+      generateTopics: false,
+      careerPaths: false,
     },
     stripePriceEnvKey: 'STRIPE_PRO_PRICE_ID',
     stripeAnnualPriceEnvKey: 'STRIPE_PRO_ANNUAL_PRICE_ID',
@@ -121,6 +127,8 @@ export const PLANS: PlanConfig[] = [
       sharedWorkspace: false,
       adrLog: false,
       priorityAi: true,
+      generateTopics: true,
+      careerPaths: true,
     },
     stripePriceEnvKey: 'STRIPE_PRO_PLUS_PRICE_ID',
     stripeAnnualPriceEnvKey: 'STRIPE_PRO_PLUS_ANNUAL_PRICE_ID',
@@ -156,6 +164,8 @@ export const PLANS: PlanConfig[] = [
       sharedWorkspace: true,
       adrLog: true,
       priorityAi: true,
+      generateTopics: true,
+      careerPaths: true,
     },
     stripePriceEnvKey: 'STRIPE_TEAM_PRICE_ID',
     stripeAnnualPriceEnvKey: 'STRIPE_TEAM_ANNUAL_PRICE_ID',

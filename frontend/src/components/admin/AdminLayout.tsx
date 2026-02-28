@@ -7,6 +7,7 @@ import {
   FileText,
   Activity,
   ArrowLeft,
+  Mail,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -14,6 +15,7 @@ const navItems = [
   { to: '/admin', icon: LayoutDashboard, label: 'Dashboard', end: true },
   { to: '/admin/users', icon: Users, label: 'Users' },
   { to: '/admin/subscriptions', icon: CreditCard, label: 'Subscriptions' },
+  { to: '/admin/inquiries', icon: Mail, label: 'Inquiries' },
   { to: '/admin/ai-cost', icon: Brain, label: 'AI Cost' },
   { to: '/admin/content', icon: FileText, label: 'Content' },
   { to: '/admin/activity', icon: Activity, label: 'Activity' },

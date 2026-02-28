@@ -1,7 +1,8 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { learnService } from '@/services/learn.service';
-import type { CategoryMeta, LearnCategory, LearnerProgress, LearningTopic } from '@/types';
+import { useAuthStore } from '@/store/auth.store';
+import type { CategoryMeta, LearnCategory, LearnerProgress, LearningTopic, GeneratedTopic, TopicSearchResult } from '@/types';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -11,6 +12,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
 import {
   GraduationCap,
   BookOpen,
@@ -35,6 +37,8 @@ import {
   Save,
   Pencil,
   X,
+  Search,
+  Sparkles,
 } from 'lucide-react';
 
 const CATEGORY_ICONS: Record<string, React.ElementType> = {
@@ -71,6 +75,19 @@ export function LearnPage() {
   const [editTopics, setEditTopics] = useState<LearningTopic[]>([]);
   const [isSavingPath, setIsSavingPath] = useState(false);
   const dragIndex = useRef<number | null>(null);
+
+  // Topic search / generation
+  const { user } = useAuthStore();
+  const [topicQuery, setTopicQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<TopicSearchResult | null>(null);
+  const [isSearching, setIsSearching] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [generatedTopic, setGeneratedTopic] = useState<GeneratedTopic | null>(null);
+  const [generateError, setGenerateError] = useState('');
+  const searchTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const canGenerateTopics = (user as { subscription?: { planSlug?: string } } | null)?.subscription?.planSlug === 'pro-plus' ||
+    (user as { subscription?: { planSlug?: string } } | null)?.subscription?.planSlug === 'team';
 
   useEffect(() => {
     const cat = searchParams.get('category') as LearnCategory | null;
@@ -206,6 +223,49 @@ export function LearnPage() {
     }
   };
 
+  const handleTopicQueryChange = (value: string) => {
+    setTopicQuery(value);
+    setGeneratedTopic(null);
+    setGenerateError('');
+    if (searchTimeout.current) clearTimeout(searchTimeout.current);
+    if (!value.trim()) { setSearchResults(null); return; }
+    searchTimeout.current = setTimeout(async () => {
+      try {
+        setIsSearching(true);
+        const results = await learnService.searchTopics(value.trim());
+        setSearchResults(results);
+      } catch { setSearchResults(null); }
+      finally { setIsSearching(false); }
+    }, 400);
+  };
+
+  const handleGenerateTopic = async () => {
+    if (!topicQuery.trim()) return;
+    try {
+      setIsGenerating(true);
+      setGenerateError('');
+      const topic = await learnService.generateTopic(topicQuery.trim());
+      setGeneratedTopic(topic);
+      if (topic.existsInCurriculum) {
+        // Navigate to existing topic if found in curriculum
+      }
+    } catch (err: unknown) {
+      const error = err as { response?: { data?: { message?: string } } };
+      setGenerateError(error?.response?.data?.message ?? 'Failed to generate topic. Please upgrade your plan.');
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const handleStartGeneratedTopic = async (slug: string) => {
+    try {
+      setIsStarting(true);
+      const result = await learnService.startGeneratedTopic(slug);
+      navigate(`/session/${result.sessionId}`);
+    } catch { /* ignore */ }
+    finally { setIsStarting(false); }
+  };
+
   const handleResetPath = async () => {
     if (!selectedCategory) return;
     try {
@@ -313,6 +373,126 @@ export function LearnPage() {
           )}
         </div>
       </div>
+
+      {/* Topic Search & Generate */}
+      <Card className="mb-8 border-dashed">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base flex items-center gap-2">
+            <Search className="h-4 w-4" />
+            Find or Generate a Topic
+          </CardTitle>
+          <CardDescription>
+            Search any topic. If it doesn't exist and you have Pro+, generate it instantly with AI.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex gap-2">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="e.g. GraphQL federation, WebAssembly, RAFT consensus..."
+                value={topicQuery}
+                onChange={(e) => handleTopicQueryChange(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+            {canGenerateTopics && topicQuery.trim() && (
+              <Button onClick={handleGenerateTopic} disabled={isGenerating} size="sm">
+                {isGenerating ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <Sparkles className="h-4 w-4 mr-1.5" />}
+                Generate
+              </Button>
+            )}
+          </div>
+
+          {isSearching && (
+            <div className="flex items-center gap-2 mt-3 text-sm text-muted-foreground">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              Searching...
+            </div>
+          )}
+
+          {searchResults && topicQuery && !isSearching && (
+            <div className="mt-3 space-y-2">
+              {searchResults.topics.length === 0 && searchResults.generatedTopics.length === 0 ? (
+                <div className="text-sm text-muted-foreground py-2">
+                  No topics found for "{topicQuery}".
+                  {canGenerateTopics ? (
+                    <span className="text-primary ml-1">Click Generate to create it with AI!</span>
+                  ) : (
+                    <span className="ml-1">Upgrade to Pro+ to generate custom topics.</span>
+                  )}
+                </div>
+              ) : (
+                <>
+                  {searchResults.topics.slice(0, 4).map((t) => (
+                    <div key={t.slug} className="flex items-center justify-between p-2.5 rounded-lg border bg-muted/40 hover:bg-muted transition-colors">
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-sm truncate">{t.title}</p>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          <Badge variant="outline" className="text-xs py-0">{t.level}</Badge>
+                          <span className="text-xs text-muted-foreground">{t.category.replace('_', ' ')}</span>
+                        </div>
+                      </div>
+                      <Button size="sm" variant="ghost" onClick={() => handleStartTopic(t.slug)} disabled={isStarting} className="shrink-0 ml-2">
+                        <Play className="h-3.5 w-3.5 mr-1" /> Start
+                      </Button>
+                    </div>
+                  ))}
+                  {searchResults.generatedTopics.slice(0, 3).map((t) => (
+                    <div key={t.slug} className="flex items-center justify-between p-2.5 rounded-lg border bg-violet-500/5 border-violet-500/20 hover:bg-violet-500/10 transition-colors">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-1.5 mb-0.5">
+                          <Sparkles className="h-3 w-3 text-violet-500" />
+                          <p className="font-medium text-sm truncate">{t.title}</p>
+                          <Badge variant="secondary" className="text-xs py-0">AI Generated</Badge>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Badge variant="outline" className="text-xs py-0">{t.level}</Badge>
+                          <span className="text-xs text-muted-foreground">{t.category.replace('_', ' ')}</span>
+                        </div>
+                      </div>
+                      <Button size="sm" variant="ghost" onClick={() => handleStartGeneratedTopic(t.slug)} disabled={isStarting} className="shrink-0 ml-2">
+                        <Play className="h-3.5 w-3.5 mr-1" /> Start
+                      </Button>
+                    </div>
+                  ))}
+                </>
+              )}
+            </div>
+          )}
+
+          {generateError && (
+            <p className="text-sm text-destructive mt-3">{generateError}</p>
+          )}
+
+          {generatedTopic && !generatedTopic.existsInCurriculum && (
+            <div className="mt-3 p-3 rounded-lg border border-violet-500/30 bg-violet-500/5">
+              <div className="flex items-center gap-2 mb-1.5">
+                <Sparkles className="h-4 w-4 text-violet-500" />
+                <p className="font-semibold text-sm">Topic Generated!</p>
+                <Badge variant="secondary" className="text-xs">AI</Badge>
+              </div>
+              <p className="font-medium">{generatedTopic.title}</p>
+              <p className="text-sm text-muted-foreground mt-0.5 mb-3">{generatedTopic.description}</p>
+              <div className="flex items-center gap-2 mb-3">
+                <Badge variant="outline">{generatedTopic.level}</Badge>
+                <Badge variant="outline">{generatedTopic.category.replace('_', ' ')}</Badge>
+                <span className="text-xs text-muted-foreground">{generatedTopic.estimatedMinutes}m</span>
+              </div>
+              <Button size="sm" onClick={() => handleStartGeneratedTopic(generatedTopic.slug)} disabled={isStarting}>
+                {isStarting ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <Play className="h-3.5 w-3.5 mr-1.5" />}
+                Start Learning
+              </Button>
+            </div>
+          )}
+
+          {!canGenerateTopics && (
+            <p className="text-xs text-muted-foreground mt-3">
+              <span className="text-violet-500 font-medium">Pro+ or Team</span> plan required to generate custom topics.
+            </p>
+          )}
+        </CardContent>
+      </Card>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
         <Card>

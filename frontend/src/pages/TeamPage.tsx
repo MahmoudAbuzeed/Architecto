@@ -1,8 +1,10 @@
-import { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { teamService } from '@/services/team.service';
 import { learnService } from '@/services/learn.service';
+import { careerPathService } from '@/services/career-path.service';
 import { useAuthStore } from '@/store/auth.store';
+import { useChatStore } from '@/store/chat.store';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -65,6 +67,11 @@ import {
   GripVertical,
   Save,
   RotateCcw,
+  Route,
+  Trash2,
+  Sparkles,
+  X,
+  BookOpen,
 } from 'lucide-react';
 import type {
   Team,
@@ -74,6 +81,8 @@ import type {
   TeamRole,
   TeamSettings,
   LearningTopic,
+  CareerPath,
+  CareerPathTopic,
 } from '@/types';
 
 const roleColors: Record<string, string> = {
@@ -96,6 +105,85 @@ const statusColors: Record<string, string> = {
   DEPRECATED: 'bg-red-500/10 text-red-600',
   SUPERSEDED: 'bg-gray-500/10 text-gray-600',
 };
+
+const CP_CATEGORY_COLORS: Record<string, string> = {
+  SYSTEM_DESIGN: 'bg-blue-500/10 text-blue-700 dark:text-blue-400',
+  PROBLEM_SOLVING: 'bg-orange-500/10 text-orange-700 dark:text-orange-400',
+  DATA_STRUCTURES: 'bg-green-500/10 text-green-700 dark:text-green-400',
+  DESIGN_PATTERNS: 'bg-purple-500/10 text-purple-700 dark:text-purple-400',
+};
+
+const CP_CATEGORY_LABELS: Record<string, string> = {
+  ALL: 'All Categories',
+  SYSTEM_DESIGN: 'System Design',
+  PROBLEM_SOLVING: 'Problem Solving',
+  DATA_STRUCTURES: 'Data Structures',
+  DESIGN_PATTERNS: 'Design Patterns',
+};
+
+function TeamTopicPickerList({
+  topics, selected, search, onSearch, onToggle, onRemove,
+}: {
+  topics: LearningTopic[];
+  selected: CareerPathTopic[];
+  search: string;
+  onSearch: (v: string) => void;
+  onToggle: (t: LearningTopic) => void;
+  onRemove: (slug: string) => void;
+}) {
+  const [catFilter, setCatFilter] = React.useState('ALL');
+  const selectedSet = new Set(selected.map((s) => s.topicSlug));
+  const filtered = topics.filter((t) => {
+    const q = search.toLowerCase();
+    const matchCat = catFilter === 'ALL' || t.category === catFilter;
+    return matchCat && (!q || t.title.toLowerCase().includes(q));
+  });
+  return (
+    <div className="space-y-2">
+      <div className="flex gap-2">
+        <Input placeholder="Search…" value={search} onChange={(e) => onSearch(e.target.value)} className="flex-1 min-w-0 h-8 text-sm" />
+        <select value={catFilter} onChange={(e) => setCatFilter(e.target.value)} className="shrink-0 text-xs border rounded-md px-2 py-1 h-8 bg-background max-w-[140px]">
+          {Object.entries(CP_CATEGORY_LABELS).map(([val, label]) => (
+            <option key={val} value={val}>{label}</option>
+          ))}
+        </select>
+      </div>
+      <div className="border rounded-lg max-h-44 overflow-y-auto divide-y">
+        {filtered.length === 0
+          ? <p className="text-sm text-muted-foreground text-center py-5">No topics found</p>
+          : filtered.map((t) => {
+            const isSel = selectedSet.has(t.slug);
+            return (
+              <button key={t.slug} type="button" onClick={() => onToggle(t)}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 text-left hover:bg-muted/50 text-sm transition-colors ${isSel ? 'bg-primary/5' : ''}`}>
+                <div className={`h-4 w-4 rounded border flex items-center justify-center shrink-0 ${isSel ? 'bg-primary border-primary' : 'border-muted-foreground'}`}>
+                  {isSel && <CheckCircle className="h-3 w-3 text-primary-foreground" />}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <span className="font-medium truncate block">{t.title}</span>
+                  <span className={`text-xs px-1.5 py-0.5 rounded ${CP_CATEGORY_COLORS[t.category] ?? ''}`}>{CP_CATEGORY_LABELS[t.category] ?? t.category}</span>
+                </div>
+              </button>
+            );
+          })}
+      </div>
+      {selected.length > 0 && (
+        <div className="space-y-1 max-h-28 overflow-y-auto">
+          <p className="text-xs text-muted-foreground font-medium">{selected.length} selected (in order):</p>
+          {selected.map((t, i) => (
+            <div key={t.topicSlug} className="flex items-center gap-2 text-xs p-1.5 rounded border bg-muted/30">
+              <span className="font-mono text-muted-foreground w-4">{i + 1}</span>
+              <span className="flex-1 truncate">{t.topicTitle}</span>
+              <button type="button" onClick={() => onRemove(t.topicSlug)} className="text-muted-foreground hover:text-destructive">
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 // ─── Teams List View ─────────────────────────────────────────────────
 
@@ -310,7 +398,35 @@ export function TeamDetailPage() {
   const [decisions, setDecisions] = useState<ArchitectureDecision[]>([]);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
-  const [tab, setTab] = useState<'sessions' | 'decisions' | 'members' | 'activity' | 'settings'>('sessions');
+  const [tab, setTab] = useState<'sessions' | 'decisions' | 'career-paths' | 'members' | 'activity' | 'settings'>('sessions');
+  // ── Career path state ──────────────────────────────────────────────
+  const [teamCareerPaths, setTeamCareerPaths] = useState<CareerPath[]>([]);
+  const [loadingCareerPaths, setLoadingCareerPaths] = useState(false);
+  const [cpAllTopics, setCpAllTopics] = useState<LearningTopic[]>([]);
+  const [cpTopicsLoaded, setCpTopicsLoaded] = useState(false);
+  const [cpExpandedId, setCpExpandedId] = useState<string | null>(null);
+  // Create
+  const [showCreateCareerPath, setShowCreateCareerPath] = useState(false);
+  const [cpName, setCpName] = useState('');
+  const [cpDescription, setCpDescription] = useState('');
+  const [cpSelectedTopics, setCpSelectedTopics] = useState<CareerPathTopic[]>([]);
+  const [cpTopicSearch, setCpTopicSearch] = useState('');
+  const [cpCreateLoading, setCpCreateLoading] = useState(false);
+  // Edit
+  const [cpEditingPath, setCpEditingPath] = useState<CareerPath | null>(null);
+  const [cpEditName, setCpEditName] = useState('');
+  const [cpEditDescription, setCpEditDescription] = useState('');
+  const [cpEditTopics, setCpEditTopics] = useState<CareerPathTopic[]>([]);
+  const [cpEditTopicSearch, setCpEditTopicSearch] = useState('');
+  const [cpSavingEdit, setCpSavingEdit] = useState(false);
+  // Member assignment
+  const [cpAssignPathId, setCpAssignPathId] = useState<string | null>(null);
+  const [cpAssignedIds, setCpAssignedIds] = useState<Set<string>>(new Set());
+  const [cpSavingAssign, setCpSavingAssign] = useState(false);
+  const [cpMemberSearch, setCpMemberSearch] = useState('');
+  // Delete
+  const [cpDeleteTarget, setCpDeleteTarget] = useState<CareerPath | null>(null);
+  const [cpDeleting, setCpDeleting] = useState(false);
   const [teamSettings, setTeamSettings] = useState<TeamSettings>({});
   const [settingsLoading, setSettingsLoading] = useState(false);
   const [settingsSaving, setSettingsSaving] = useState(false);
@@ -319,6 +435,10 @@ export function TeamDetailPage() {
   const [isEditingLearnPath, setIsEditingLearnPath] = useState(false);
   const dragIndex = useRef<number | null>(null);
   const [showNewDecision, setShowNewDecision] = useState(false);
+  const [adrStep, setAdrStep] = useState<'initial' | 'manual'>('initial');
+  const [adrTitle, setAdrTitle] = useState('');
+  const [adrContext, setAdrContext] = useState('');
+  const [adrExploring, setAdrExploring] = useState(false);
   const [showNewDesign, setShowNewDesign] = useState(false);
   const [error, setError] = useState<{ title?: string; message: string } | null>(null);
   const [newDecision, setNewDecision] = useState({
@@ -329,6 +449,7 @@ export function TeamDetailPage() {
     consequences: '',
     linkedSessionId: '',
   });
+  const createSession = useChatStore((s) => s.createSession);
   // Comments panel
   const [commentsSessionId, setCommentsSessionId] = useState<string | null>(null);
   // ADR detail / editing
@@ -404,6 +525,60 @@ export function TeamDetailPage() {
       setNewDecision({ title: '', context: '', decision: '', alternatives: '', consequences: '', linkedSessionId: '' });
     } catch {
       setError({ title: 'Creation Failed', message: 'Failed to create ADR.' });
+    }
+  };
+
+  const handleExploreAdrWithAi = async () => {
+    if (!id || !adrTitle.trim()) return;
+    try {
+      setAdrExploring(true);
+      const initialMessage = [
+        `I need help making an architecture decision for my team.`,
+        ``,
+        `**Decision Title:** ${adrTitle.trim()}`,
+        adrContext.trim() ? `**Context:** ${adrContext.trim()}` : '',
+        ``,
+        `Please help me by:`,
+        `1. Analyzing this architecture decision thoroughly`,
+        `2. Listing all realistic alternatives (at least 3-4 options)`,
+        `3. For each alternative, provide pros, cons, trade-offs, and when it's the right fit`,
+        `4. Recommending the best approach with clear justification`,
+        `5. Describing the consequences and risks of your recommended decision`,
+        `6. Drawing a clear architecture diagram showing the recommended design`,
+        `7. Summarizing the final decision in a structured ADR format`,
+        ``,
+        `Be thorough, opinionated, and practical — I need to make a confident decision for my team.`,
+      ].filter((l) => l !== null).join('\n');
+
+      const sessionId = await createSession(
+        `ADR: ${adrTitle.trim()}`,
+        initialMessage,
+        `Architecture decision record exploration for: ${adrTitle.trim()}`,
+        'DESIGN',
+      );
+
+      // Auto-share with team
+      try { await teamService.shareSession(id, sessionId); } catch { /* non-critical */ }
+
+      setShowNewDecision(false);
+      setAdrTitle('');
+      setAdrContext('');
+      setAdrStep('initial');
+
+      navigate(`/session/${sessionId}`, {
+        state: {
+          adrContext: {
+            teamId: id,
+            teamName: team?.name,
+            title: adrTitle.trim(),
+            context: adrContext.trim(),
+          },
+        },
+      });
+    } catch {
+      setError({ title: 'Error', message: 'Failed to start AI session. Please try again.' });
+    } finally {
+      setAdrExploring(false);
     }
   };
 
@@ -500,6 +675,142 @@ export function TeamDetailPage() {
       navigate('/teams');
     } catch {
       setError({ title: 'Error', message: 'Failed to leave team.' });
+    }
+  };
+
+  const handleOpenCareerPaths = async () => {
+    if (!id) return;
+    setTab('career-paths');
+    if (!loadingCareerPaths && teamCareerPaths.length === 0) {
+      setLoadingCareerPaths(true);
+      try {
+        const paths = await careerPathService.getTeamCareerPaths(id);
+        setTeamCareerPaths(paths);
+      } catch { /* ignore */ }
+      finally { setLoadingCareerPaths(false); }
+    }
+  };
+
+  // Load all topics sequentially to avoid 429 rate limit (3 req/s)
+  const ensureCpTopicsLoaded = async () => {
+    if (cpTopicsLoaded || cpAllTopics.length > 0) return;
+    const categories = ['SYSTEM_DESIGN', 'PROBLEM_SOLVING', 'DATA_STRUCTURES', 'DESIGN_PATTERNS'];
+    const all: LearningTopic[] = [];
+    for (const cat of categories) {
+      try {
+        const topics = await learnService.getTopics(cat);
+        all.push(...topics);
+        await new Promise((r) => setTimeout(r, 350));
+      } catch { /* skip */ }
+    }
+    setCpAllTopics(all);
+    setCpTopicsLoaded(true);
+  };
+
+  const openCpCreate = async () => {
+    setShowCreateCareerPath(true);
+    await ensureCpTopicsLoaded();
+  };
+
+  const openCpEdit = async (path: CareerPath) => {
+    setCpEditingPath(path);
+    setCpEditName(path.name);
+    setCpEditDescription(path.description ?? '');
+    setCpEditTopics([...path.topics]);
+    await ensureCpTopicsLoaded();
+  };
+
+  const openCpAssign = (path: CareerPath) => {
+    setCpAssignPathId(path.id);
+    const alreadyAssigned = new Set((path.assignments ?? []).map((a) => a.userId));
+    setCpAssignedIds(alreadyAssigned);
+    setCpMemberSearch('');
+  };
+
+  const handleCreateTeamCareerPath = async () => {
+    if (!id || !cpName.trim()) return;
+    try {
+      setCpCreateLoading(true);
+      const path = await careerPathService.createCareerPath({
+        name: cpName.trim(),
+        description: cpDescription.trim() || undefined,
+        teamId: id,
+        topics: cpSelectedTopics.map((t, i) => ({ ...t, order: i })),
+      });
+      setTeamCareerPaths((prev) => [path, ...prev]);
+      setShowCreateCareerPath(false);
+      setCpName('');
+      setCpDescription('');
+      setCpSelectedTopics([]);
+    } catch { /* ignore */ }
+    finally { setCpCreateLoading(false); }
+  };
+
+  const handleSaveCpEdit = async () => {
+    if (!cpEditingPath || !cpEditName.trim()) return;
+    try {
+      setCpSavingEdit(true);
+      await careerPathService.updateCareerPath(cpEditingPath.id, {
+        name: cpEditName.trim(),
+        description: cpEditDescription.trim() || undefined,
+      });
+      await careerPathService.updateTopics(cpEditingPath.id, cpEditTopics.map((t, i) => ({ ...t, order: i })));
+      setTeamCareerPaths((prev) =>
+        prev.map((p) =>
+          p.id === cpEditingPath.id
+            ? { ...p, name: cpEditName.trim(), description: cpEditDescription.trim() || null, topics: cpEditTopics }
+            : p
+        )
+      );
+      setCpEditingPath(null);
+    } catch { /* ignore */ }
+    finally { setCpSavingEdit(false); }
+  };
+
+  const handleSaveCpAssign = async () => {
+    if (!cpAssignPathId || !id) return;
+    try {
+      setCpSavingAssign(true);
+      const path = teamCareerPaths.find((p) => p.id === cpAssignPathId);
+      const prevAssigned = new Set((path?.assignments ?? []).map((a) => a.userId));
+      // Assign newly selected
+      const toAssign = [...cpAssignedIds].filter((uid) => !prevAssigned.has(uid));
+      // Unassign deselected
+      const toUnassign = [...prevAssigned].filter((uid) => !cpAssignedIds.has(uid));
+      if (toAssign.length > 0) await careerPathService.assignUsers(cpAssignPathId, toAssign);
+      for (const uid of toUnassign) await careerPathService.unassignUser(cpAssignPathId, uid);
+      // Refresh
+      const updated = await careerPathService.getTeamCareerPaths(id);
+      setTeamCareerPaths(updated);
+      setCpAssignPathId(null);
+    } catch { /* ignore */ }
+    finally { setCpSavingAssign(false); }
+  };
+
+  const handleConfirmCpDelete = async () => {
+    if (!cpDeleteTarget) return;
+    try {
+      setCpDeleting(true);
+      await careerPathService.deleteCareerPath(cpDeleteTarget.id);
+      setTeamCareerPaths((prev) => prev.filter((p) => p.id !== cpDeleteTarget.id));
+      setCpDeleteTarget(null);
+    } catch { /* ignore */ }
+    finally { setCpDeleting(false); }
+  };
+
+  const toggleCpTopicInList = (
+    topic: LearningTopic,
+    list: CareerPathTopic[],
+    setter: React.Dispatch<React.SetStateAction<CareerPathTopic[]>>
+  ) => {
+    const exists = list.find((t) => t.topicSlug === topic.slug);
+    if (exists) {
+      setter((prev) => prev.filter((t) => t.topicSlug !== topic.slug));
+    } else {
+      setter((prev) => [...prev, {
+        id: '', careerPathId: '', topicSlug: topic.slug, topicTitle: topic.title,
+        topicCategory: topic.category, order: prev.length, isGenerated: false, createdAt: '',
+      }]);
     }
   };
 
@@ -692,10 +1003,14 @@ export function TeamDetailPage() {
 
       {/* Tabs */}
       <div className="flex gap-1 mb-6 border-b overflow-x-auto scrollbar-hide -mx-4 px-4 sm:mx-0 sm:px-0">
-        {(['sessions', 'decisions', 'members', 'activity', ...(isOwnerOrAdmin ? ['settings'] : [])] as const).map((t) => (
+        {(['sessions', 'decisions', 'career-paths', 'members', 'activity', ...(isOwnerOrAdmin ? ['settings'] : [])] as const).map((t) => (
           <button
             key={t}
-            onClick={() => t === 'settings' ? handleOpenSettings() : setTab(t as typeof tab)}
+            onClick={() => {
+              if (t === 'settings') { handleOpenSettings(); return; }
+              if (t === 'career-paths') { handleOpenCareerPaths(); return; }
+              setTab(t as typeof tab);
+            }}
             className={`px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium border-b-2 transition-colors capitalize whitespace-nowrap shrink-0 ${
               tab === t
                 ? 'border-primary text-primary'
@@ -706,11 +1021,13 @@ export function TeamDetailPage() {
               ? `Designs (${sessions.length})`
               : t === 'decisions'
                 ? `ADRs (${decisions.length})`
-                : t === 'members'
-                  ? `Members (${team!.members.length})`
-                  : t === 'settings'
-                    ? <span className="flex items-center gap-1"><Settings className="h-3.5 w-3.5" />Settings</span>
-                    : 'Activity'}
+                : t === 'career-paths'
+                  ? <span className="flex items-center gap-1"><Route className="h-3.5 w-3.5" />Career Paths</span>
+                  : t === 'members'
+                    ? `Members (${team!.members.length})`
+                    : t === 'settings'
+                      ? <span className="flex items-center gap-1"><Settings className="h-3.5 w-3.5" />Settings</span>
+                      : 'Activity'}
           </button>
         ))}
       </div>
@@ -875,7 +1192,10 @@ export function TeamDetailPage() {
             <p className="text-xs text-muted-foreground">
               Document architecture decisions for the team to reference.
             </p>
-            <Dialog open={showNewDecision} onOpenChange={setShowNewDecision}>
+            <Dialog open={showNewDecision} onOpenChange={(open) => {
+              setShowNewDecision(open);
+              if (!open) { setAdrStep('initial'); setAdrTitle(''); setAdrContext(''); }
+            }}>
               <DialogTrigger asChild>
                 <Button size="sm" className="gap-1">
                   <Plus className="h-4 w-4" />
@@ -884,77 +1204,157 @@ export function TeamDetailPage() {
               </DialogTrigger>
               <DialogContent className="max-w-lg">
                 <DialogHeader>
-                  <DialogTitle>New Architecture Decision Record</DialogTitle>
-                  <DialogDescription>Document a key architecture decision</DialogDescription>
+                  <DialogTitle className="flex items-center gap-2">
+                    <FileText className="h-5 w-5 text-primary" />
+                    New Architecture Decision Record
+                  </DialogTitle>
+                  <DialogDescription>
+                    {adrStep === 'initial'
+                      ? 'Describe what decision you need to make — then let AI guide you or fill it in manually.'
+                      : 'Fill in the details manually.'}
+                  </DialogDescription>
                 </DialogHeader>
-                <div className="space-y-4 py-6 max-h-[60vh] overflow-y-auto">
-                  <div className="space-y-2">
-                    <Label>Title</Label>
-                    <Input
-                      value={newDecision.title}
-                      onChange={(e) => setNewDecision((p) => ({ ...p, title: e.target.value }))}
-                      placeholder="e.g., Use PostgreSQL for primary database"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Context</Label>
-                    <Textarea
-                      value={newDecision.context}
-                      onChange={(e) => setNewDecision((p) => ({ ...p, context: e.target.value }))}
-                      placeholder="Why are we making this decision?"
-                      rows={3}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Decision</Label>
-                    <Textarea
-                      value={newDecision.decision}
-                      onChange={(e) => setNewDecision((p) => ({ ...p, decision: e.target.value }))}
-                      placeholder="What was decided?"
-                      rows={3}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Alternatives (one per line)</Label>
-                    <Textarea
-                      value={newDecision.alternatives}
-                      onChange={(e) => setNewDecision((p) => ({ ...p, alternatives: e.target.value }))}
-                      placeholder="What other options were considered?"
-                      rows={2}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Consequences (one per line)</Label>
-                    <Textarea
-                      value={newDecision.consequences}
-                      onChange={(e) => setNewDecision((p) => ({ ...p, consequences: e.target.value }))}
-                      placeholder="What are the implications?"
-                      rows={2}
-                    />
-                  </div>
-                  {sessions.length > 0 && (
-                    <div className="space-y-2">
-                      <Label>Link to Design (optional)</Label>
-                      <select
-                        value={newDecision.linkedSessionId}
-                        onChange={(e) => setNewDecision((p) => ({ ...p, linkedSessionId: e.target.value }))}
-                        className="w-full text-sm border rounded px-2 py-1.5 bg-background"
-                      >
-                        <option value="">No linked design</option>
-                        {sessions.map((s) => (
-                          <option key={s.sessionId} value={s.sessionId}>
-                            {s.session.title}
-                          </option>
-                        ))}
-                      </select>
+
+                {/* ── Step 1: title + context ── */}
+                {adrStep === 'initial' && (
+                  <>
+                    <div className="space-y-4 py-2">
+                      <div className="space-y-2">
+                        <Label>Decision Title *</Label>
+                        <Input
+                          value={adrTitle}
+                          onChange={(e) => setAdrTitle(e.target.value)}
+                          placeholder="e.g., Choose a database for our analytics pipeline"
+                          autoFocus
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Context <span className="text-muted-foreground font-normal">(optional)</span></Label>
+                        <Textarea
+                          value={adrContext}
+                          onChange={(e) => setAdrContext(e.target.value)}
+                          placeholder="What problem are you solving? What constraints exist? Why does this decision matter now?"
+                          rows={4}
+                        />
+                      </div>
                     </div>
-                  )}
-                </div>
-                <DialogFooter>
-                  <Button onClick={handleCreateDecision} disabled={!newDecision.title.trim()}>
-                    Create ADR
-                  </Button>
-                </DialogFooter>
+
+                    {/* AI explore card */}
+                    <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 space-y-3">
+                      <div className="flex items-start gap-3">
+                        <div className="rounded-lg bg-primary/10 p-2 shrink-0">
+                          <Sparkles className="h-5 w-5 text-primary" />
+                        </div>
+                        <div>
+                          <p className="font-semibold text-sm">Explore with AI</p>
+                          <p className="text-xs text-muted-foreground mt-0.5">
+                            The AI will analyze your decision, present all alternatives with pros &amp; cons,
+                            recommend the best approach, and draw architecture diagrams — then you save it as an ADR.
+                          </p>
+                        </div>
+                      </div>
+                      <Button
+                        className="w-full gap-2"
+                        disabled={!adrTitle.trim() || adrExploring}
+                        onClick={handleExploreAdrWithAi}
+                      >
+                        {adrExploring
+                          ? <><Loader2 className="h-4 w-4 animate-spin" />Starting session…</>
+                          : <><Sparkles className="h-4 w-4" />Explore with AI &rarr;</>}
+                      </Button>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <div className="flex-1 h-px bg-border" />
+                      <span className="text-xs text-muted-foreground">or fill in manually</span>
+                      <div className="flex-1 h-px bg-border" />
+                    </div>
+
+                    <Button
+                      variant="outline"
+                      className="w-full"
+                      disabled={!adrTitle.trim()}
+                      onClick={() => {
+                        setNewDecision((p) => ({ ...p, title: adrTitle, context: adrContext }));
+                        setAdrStep('manual');
+                      }}
+                    >
+                      Fill in Manually
+                    </Button>
+                  </>
+                )}
+
+                {/* ── Step 2: manual form ── */}
+                {adrStep === 'manual' && (
+                  <>
+                    <div className="space-y-4 py-2 max-h-[55vh] overflow-y-auto">
+                      <div className="space-y-2">
+                        <Label>Title</Label>
+                        <Input
+                          value={newDecision.title}
+                          onChange={(e) => setNewDecision((p) => ({ ...p, title: e.target.value }))}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Context</Label>
+                        <Textarea
+                          value={newDecision.context}
+                          onChange={(e) => setNewDecision((p) => ({ ...p, context: e.target.value }))}
+                          placeholder="Why are we making this decision?"
+                          rows={3}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Decision</Label>
+                        <Textarea
+                          value={newDecision.decision}
+                          onChange={(e) => setNewDecision((p) => ({ ...p, decision: e.target.value }))}
+                          placeholder="What was decided?"
+                          rows={3}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Alternatives <span className="text-muted-foreground font-normal text-xs">(one per line)</span></Label>
+                        <Textarea
+                          value={newDecision.alternatives}
+                          onChange={(e) => setNewDecision((p) => ({ ...p, alternatives: e.target.value }))}
+                          placeholder="What other options were considered?"
+                          rows={2}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Consequences <span className="text-muted-foreground font-normal text-xs">(one per line)</span></Label>
+                        <Textarea
+                          value={newDecision.consequences}
+                          onChange={(e) => setNewDecision((p) => ({ ...p, consequences: e.target.value }))}
+                          placeholder="What are the implications?"
+                          rows={2}
+                        />
+                      </div>
+                      {sessions.length > 0 && (
+                        <div className="space-y-2">
+                          <Label>Link to Design <span className="text-muted-foreground font-normal text-xs">(optional)</span></Label>
+                          <select
+                            value={newDecision.linkedSessionId}
+                            onChange={(e) => setNewDecision((p) => ({ ...p, linkedSessionId: e.target.value }))}
+                            className="w-full text-sm border rounded px-2 py-1.5 bg-background"
+                          >
+                            <option value="">No linked design</option>
+                            {sessions.map((s) => (
+                              <option key={s.sessionId} value={s.sessionId}>{s.session.title}</option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+                    </div>
+                    <DialogFooter>
+                      <Button variant="ghost" onClick={() => setAdrStep('initial')}>← Back</Button>
+                      <Button onClick={handleCreateDecision} disabled={!newDecision.title.trim()}>
+                        Create ADR
+                      </Button>
+                    </DialogFooter>
+                  </>
+                )}
               </DialogContent>
             </Dialog>
           </div>
@@ -1199,6 +1599,388 @@ export function TeamDetailPage() {
           ))}
         </div>
       )}
+
+      {/* ─── CAREER PATHS TAB ────────────────────────────────────────── */}
+      {tab === 'career-paths' && (() => {
+        const CATEGORY_COLORS: Record<string, string> = {
+          SYSTEM_DESIGN: 'bg-blue-500/10 text-blue-700 dark:text-blue-400',
+          PROBLEM_SOLVING: 'bg-orange-500/10 text-orange-700 dark:text-orange-400',
+          DATA_STRUCTURES: 'bg-green-500/10 text-green-700 dark:text-green-400',
+          DESIGN_PATTERNS: 'bg-purple-500/10 text-purple-700 dark:text-purple-400',
+        };
+        const CATEGORY_LABELS: Record<string, string> = {
+          SYSTEM_DESIGN: 'System Design',
+          PROBLEM_SOLVING: 'Problem Solving',
+          DATA_STRUCTURES: 'Data Structures',
+          DESIGN_PATTERNS: 'Design Patterns',
+        };
+
+        // Inline reusable topic picker
+        return (
+          <div className="space-y-4">
+            {isOwnerOrAdmin && (
+              <div className="flex justify-end">
+                <Button size="sm" onClick={openCpCreate}>
+                  <Plus className="h-4 w-4 mr-2" />New Career Path
+                </Button>
+              </div>
+            )}
+
+            {loadingCareerPaths ? (
+              <div className="flex justify-center py-12">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              </div>
+            ) : teamCareerPaths.length === 0 ? (
+              <Card className="border-dashed">
+                <CardContent className="py-12 text-center">
+                  <Route className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
+                  <p className="font-medium mb-1">No Team Career Paths</p>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    {isOwnerOrAdmin
+                      ? 'Create structured learning paths and assign specific members — perfect for large teams.'
+                      : 'No career paths have been created for this team yet.'}
+                  </p>
+                  {isOwnerOrAdmin && (
+                    <Button size="sm" onClick={openCpCreate}>
+                      <Plus className="h-4 w-4 mr-2" />Create Path
+                    </Button>
+                  )}
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="space-y-4">
+                {teamCareerPaths.map((path) => {
+                  const isExpanded = cpExpandedId === path.id;
+                  const assignedCount = path.assignments?.length ?? 0;
+
+                  return (
+                    <Card key={path.id} className="overflow-hidden">
+                      {/* Header — always visible */}
+                      <div
+                        className="p-4 sm:p-5 cursor-pointer hover:bg-muted/30 transition-colors select-none"
+                        onClick={() => setCpExpandedId(isExpanded ? null : path.id)}
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 mb-0.5">
+                              {isExpanded ? <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" /> : <ChevronUp className="h-4 w-4 text-muted-foreground shrink-0 rotate-180" />}
+                              <h3 className="font-semibold truncate">{path.name}</h3>
+                            </div>
+                            {path.description && (
+                              <p className="text-xs text-muted-foreground ml-6 mb-1.5 line-clamp-1">{path.description}</p>
+                            )}
+                            <div className="ml-6 flex flex-wrap items-center gap-3">
+                              <span className="text-xs text-muted-foreground flex items-center gap-1">
+                                <BookOpen className="h-3.5 w-3.5" />{path.topics.length} topics
+                              </span>
+                              <span className="text-xs text-muted-foreground flex items-center gap-1">
+                                <Users className="h-3.5 w-3.5" />{assignedCount} assigned
+                              </span>
+                            </div>
+                          </div>
+                          {isOwnerOrAdmin && (
+                            <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+                              <Button variant="ghost" size="icon" className="h-8 w-8" title="Edit path" onClick={() => openCpEdit(path)}>
+                                <Edit3 className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button variant="ghost" size="icon" className="h-8 w-8" title="Manage members" onClick={() => openCpAssign(path)}>
+                                <UserPlus className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" title="Delete path" onClick={() => setCpDeleteTarget(path)}>
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Expanded body */}
+                      {isExpanded && (
+                        <div className="border-t">
+                          {/* Topics list */}
+                          {path.topics.length > 0 ? (
+                            <div className="px-5 py-3 space-y-1.5">
+                              <p className="text-xs font-medium text-muted-foreground mb-2">Topics ({path.topics.length})</p>
+                              {path.topics.map((topic, idx) => (
+                                <div key={topic.topicSlug} className="flex items-center gap-3 text-sm py-1.5 px-2 rounded-lg bg-muted/30">
+                                  <span className="text-xs font-mono text-muted-foreground w-5 text-center shrink-0">{idx + 1}</span>
+                                  {topic.isGenerated && <Sparkles className="h-3 w-3 text-violet-500 shrink-0" />}
+                                  <span className="truncate flex-1 font-medium">{topic.topicTitle}</span>
+                                  <span className={`text-xs px-1.5 py-0.5 rounded shrink-0 ${CATEGORY_COLORS[topic.topicCategory] ?? 'bg-muted text-muted-foreground'}`}>
+                                    {CATEGORY_LABELS[topic.topicCategory] ?? topic.topicCategory}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <div className="px-5 py-4 text-sm text-muted-foreground">
+                              No topics — <button className="text-primary hover:underline" onClick={() => openCpEdit(path)}>edit to add topics</button>
+                            </div>
+                          )}
+
+                          {/* Assigned members */}
+                          <div className="border-t px-5 py-3">
+                            <div className="flex items-center justify-between mb-2">
+                              <p className="text-xs font-medium text-muted-foreground">Assigned Members ({assignedCount})</p>
+                              {isOwnerOrAdmin && (
+                                <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => openCpAssign(path)}>
+                                  <UserPlus className="h-3 w-3 mr-1" />Manage
+                                </Button>
+                              )}
+                            </div>
+                            {assignedCount === 0 ? (
+                              <p className="text-xs text-muted-foreground italic">No members assigned yet</p>
+                            ) : (
+                              <div className="space-y-1.5">
+                                {(path.assignments ?? []).map((a) => {
+                                  const member = team!.members.find((m) => m.userId === a.userId);
+                                  const name = a.user?.name ?? member?.user?.name ?? 'Unknown';
+                                  const email = a.user?.email ?? member?.user?.email ?? '';
+                                  const completed = a.progress?.completedTopics?.length ?? 0;
+                                  const pct = path.topics.length > 0 ? Math.round((completed / path.topics.length) * 100) : 0;
+                                  return (
+                                    <div key={a.id} className="flex items-center gap-3 py-1.5 px-2 rounded-lg border bg-muted/20">
+                                      <div className="h-7 w-7 rounded-full bg-primary/10 flex items-center justify-center text-xs font-semibold text-primary shrink-0">
+                                        {name.charAt(0).toUpperCase()}
+                                      </div>
+                                      <div className="flex-1 min-w-0">
+                                        <p className="text-sm font-medium truncate">{name}</p>
+                                        {email && <p className="text-xs text-muted-foreground truncate">{email}</p>}
+                                      </div>
+                                      <div className="text-right shrink-0">
+                                        <p className="text-xs font-medium">{pct}%</p>
+                                        <p className="text-xs text-muted-foreground">{completed}/{path.topics.length}</p>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </Card>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* ── Create Dialog ─────────────────────────────────────── */}
+            <Dialog open={showCreateCareerPath} onOpenChange={setShowCreateCareerPath}>
+              <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle>New Team Career Path</DialogTitle>
+                  <DialogDescription>Build a structured learning journey for your team members.</DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4 py-2">
+                  <div>
+                    <label className="text-sm font-medium mb-1.5 block">Path Name *</label>
+                    <Input placeholder="e.g. Backend Engineer Onboarding" value={cpName} onChange={(e) => setCpName(e.target.value)} />
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium mb-1.5 block">Description</label>
+                    <Textarea placeholder="What will learners achieve?" value={cpDescription} onChange={(e) => setCpDescription(e.target.value)} rows={2} />
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium mb-1.5 block">
+                      Topics
+                      {!cpTopicsLoaded && cpAllTopics.length === 0 && (
+                        <span className="ml-2 text-xs text-muted-foreground font-normal">
+                          <Loader2 className="h-3 w-3 inline animate-spin mr-1" />Loading…
+                        </span>
+                      )}
+                    </label>
+                    {!cpTopicsLoaded && cpAllTopics.length === 0 ? (
+                      <div className="border rounded-lg py-8 flex items-center justify-center gap-2 text-sm text-muted-foreground">
+                        <Loader2 className="h-4 w-4 animate-spin" />Loading topics from all categories…
+                      </div>
+                    ) : (
+                      <TeamTopicPickerList
+                        topics={cpAllTopics}
+                        selected={cpSelectedTopics}
+                        search={cpTopicSearch}
+                        onSearch={setCpTopicSearch}
+                        onToggle={(t) => toggleCpTopicInList(t, cpSelectedTopics, setCpSelectedTopics)}
+                        onRemove={(slug) => setCpSelectedTopics((prev) => prev.filter((t) => t.topicSlug !== slug))}
+                      />
+                    )}
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button variant="outline" onClick={() => setShowCreateCareerPath(false)}>Cancel</Button>
+                  <Button onClick={handleCreateTeamCareerPath} disabled={cpCreateLoading || !cpName.trim()}>
+                    {cpCreateLoading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Plus className="h-4 w-4 mr-2" />}
+                    Create Path
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+
+            {/* ── Edit Dialog ───────────────────────────────────────── */}
+            <Dialog open={!!cpEditingPath} onOpenChange={(open: boolean) => { if (!open) setCpEditingPath(null); }}>
+              <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle>Edit Career Path</DialogTitle>
+                  <DialogDescription>Update name, description, and topic list.</DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4 py-2">
+                  <div>
+                    <label className="text-sm font-medium mb-1.5 block">Path Name *</label>
+                    <Input value={cpEditName} onChange={(e) => setCpEditName(e.target.value)} />
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium mb-1.5 block">Description</label>
+                    <Textarea value={cpEditDescription} onChange={(e) => setCpEditDescription(e.target.value)} rows={2} />
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium mb-1.5 block">Topics</label>
+                    <TeamTopicPickerList
+                      topics={cpAllTopics}
+                      selected={cpEditTopics}
+                      search={cpEditTopicSearch}
+                      onSearch={setCpEditTopicSearch}
+                      onToggle={(t) => toggleCpTopicInList(t, cpEditTopics, setCpEditTopics)}
+                      onRemove={(slug) => setCpEditTopics((prev) => prev.filter((t) => t.topicSlug !== slug))}
+                    />
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button variant="outline" onClick={() => setCpEditingPath(null)}>Cancel</Button>
+                  <Button onClick={handleSaveCpEdit} disabled={cpSavingEdit || !cpEditName.trim()}>
+                    {cpSavingEdit ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
+                    Save Changes
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+
+            {/* ── Assign Members Dialog ─────────────────────────────── */}
+            {(() => {
+              const assignPath = teamCareerPaths.find((p) => p.id === cpAssignPathId);
+              const filteredMembers = (team?.members ?? []).filter((m) => {
+                const q = cpMemberSearch.toLowerCase();
+                return !q || m.user.name.toLowerCase().includes(q) || m.user.email.toLowerCase().includes(q);
+              });
+
+              return (
+                <Dialog open={!!cpAssignPathId} onOpenChange={(open: boolean) => { if (!open) setCpAssignPathId(null); }}>
+                  <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+                    <DialogHeader>
+                      <DialogTitle>Manage Members</DialogTitle>
+                      <DialogDescription>
+                        Select which team members are assigned to <strong>{assignPath?.name}</strong>.
+                        Unchecked members will be unassigned.
+                      </DialogDescription>
+                    </DialogHeader>
+
+                    <div className="space-y-3 py-2">
+                      <Input
+                        placeholder="Search members…"
+                        value={cpMemberSearch}
+                        onChange={(e) => setCpMemberSearch(e.target.value)}
+                      />
+
+                      <div className="flex items-center justify-between text-xs text-muted-foreground px-1">
+                        <span>{cpAssignedIds.size} of {team?.members.length ?? 0} selected</span>
+                        <div className="flex gap-3">
+                          <button
+                            type="button"
+                            className="text-primary hover:underline"
+                            onClick={() => setCpAssignedIds(new Set(team?.members.map((m) => m.userId) ?? []))}
+                          >
+                            Select all
+                          </button>
+                          <button
+                            type="button"
+                            className="text-muted-foreground hover:underline"
+                            onClick={() => setCpAssignedIds(new Set())}
+                          >
+                            Clear all
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="border rounded-lg divide-y max-h-72 overflow-y-auto">
+                        {filteredMembers.length === 0 ? (
+                          <p className="text-sm text-muted-foreground text-center py-6">No members found</p>
+                        ) : filteredMembers.map((m) => {
+                          const isChecked = cpAssignedIds.has(m.userId);
+                          const toggle = () => setCpAssignedIds((prev) => {
+                            const next = new Set(prev);
+                            if (isChecked) next.delete(m.userId);
+                            else next.add(m.userId);
+                            return next;
+                          });
+                          return (
+                            <button
+                              key={m.userId}
+                              type="button"
+                              onClick={toggle}
+                              className={`w-full flex items-center gap-3 px-3 py-3 text-left hover:bg-muted/50 transition-colors ${isChecked ? 'bg-primary/5' : ''}`}
+                            >
+                              <div className={`h-4 w-4 rounded border flex items-center justify-center shrink-0 transition-colors ${isChecked ? 'bg-primary border-primary' : 'border-muted-foreground'}`}>
+                                {isChecked && <CheckCircle className="h-3 w-3 text-primary-foreground" />}
+                              </div>
+                              <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary shrink-0">
+                                {m.user.name.charAt(0).toUpperCase()}
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium truncate">{m.user.name}</p>
+                                <p className="text-xs text-muted-foreground truncate">{m.user.email}</p>
+                              </div>
+                              <Badge
+                                variant="outline"
+                                className={`text-xs shrink-0 ${
+                                  m.role === 'OWNER' ? 'text-amber-600 border-amber-500/30' :
+                                  m.role === 'ADMIN' ? 'text-blue-600 border-blue-500/30' : ''
+                                }`}
+                              >
+                                {m.role.charAt(0) + m.role.slice(1).toLowerCase()}
+                              </Badge>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <DialogFooter>
+                      <Button variant="outline" onClick={() => setCpAssignPathId(null)}>Cancel</Button>
+                      <Button onClick={handleSaveCpAssign} disabled={cpSavingAssign}>
+                        {cpSavingAssign ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <UserPlus className="h-4 w-4 mr-2" />}
+                        Save Assignments
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              );
+            })()}
+
+            {/* ── Delete Confirmation ───────────────────────────────── */}
+            <Dialog open={!!cpDeleteTarget} onOpenChange={(open: boolean) => { if (!open) setCpDeleteTarget(null); }}>
+              <DialogContent className="max-w-sm">
+                <DialogHeader>
+                  <DialogTitle>Delete Career Path?</DialogTitle>
+                  <DialogDescription>
+                    This will permanently delete <strong>"{cpDeleteTarget?.name}"</strong> and remove all member assignments.
+                    This cannot be undone.
+                  </DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                  <Button variant="outline" disabled={cpDeleting} onClick={() => setCpDeleteTarget(null)}>Cancel</Button>
+                  <Button
+                    variant="destructive"
+                    disabled={cpDeleting}
+                    onClick={handleConfirmCpDelete}
+                  >
+                    {cpDeleting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                    Delete
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </div>
+        );
+      })()}
 
       {/* ─── ACTIVITY TAB ────────────────────────────────────────────── */}
       {tab === 'activity' && id && (

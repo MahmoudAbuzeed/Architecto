@@ -1,5 +1,5 @@
 import api from './api';
-import type { CategoryMeta, LearnerProgress, LearningTopic } from '@/types';
+import type { CategoryMeta, LearnerProgress, LearningTopic, GeneratedTopic, TopicSearchResult } from '@/types';
 
 export const learnService = {
   async getCategories(): Promise<CategoryMeta[]> {
@@ -56,6 +56,31 @@ export const learnService = {
 
   async completeTopic(slug: string, xpEarned?: number, category?: string) {
     const { data } = await api.post(`/learn/topics/${slug}/complete`, { xpEarned, category });
+    return data;
+  },
+
+  async searchTopics(query: string): Promise<TopicSearchResult> {
+    const { data } = await api.post('/learn/topics/search', { query });
+    return data;
+  },
+
+  async generateTopic(topicRequest: string): Promise<GeneratedTopic> {
+    const { data } = await api.post('/learn/topics/generate', { topicRequest });
+    return data;
+  },
+
+  async getMyGeneratedTopics(): Promise<GeneratedTopic[]> {
+    const { data } = await api.get('/learn/topics/generated');
+    return data;
+  },
+
+  async getGeneratedTopicBySlug(slug: string): Promise<GeneratedTopic | null> {
+    const { data } = await api.get(`/learn/topics/generated/${slug}`);
+    return data;
+  },
+
+  async startGeneratedTopic(slug: string): Promise<{ sessionId: string; topic: GeneratedTopic }> {
+    const { data } = await api.post(`/learn/topics/generated/${slug}/start`);
     return data;
   },
 };

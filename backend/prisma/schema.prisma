@@ -35,6 +35,9 @@ model User {
   activityLogs            TeamActivityLog[]
   repositories            Repository[]
   codeSubmissions         CodeSubmission[]
+  generatedTopics         GeneratedTopic[]
+  createdCareerPaths      CareerPath[]        @relation("CareerPathCreator")
+  careerPathAssignments   CareerPathAssignment[]
   createdAt               DateTime            @default(now())
   updatedAt               DateTime            @updatedAt
 }
@@ -54,6 +57,7 @@ model Team {
   sessions    TeamSession[]
   decisions   ArchitectureDecision[]
   activities  TeamActivityLog[]
+  careerPaths CareerPath[]
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 }
@@ -318,6 +322,73 @@ enum LearnCategory {
   PROBLEM_SOLVING
   DATA_STRUCTURES
   DESIGN_PATTERNS
+}
+
+model GeneratedTopic {
+  id                  String        @id @default(uuid())
+  slug                String        @unique
+  title               String
+  description         String
+  category            LearnCategory @default(SYSTEM_DESIGN)
+  level               LearnerLevel  @default(INTERMEDIATE)
+  estimatedMinutes    Int           @default(30)
+  learningObjectives  String[]
+  createdById         String
+  createdBy           User          @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  isActive            Boolean       @default(true)
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  @@index([createdById])
+}
+
+// ─── Career Paths ────────────────────────────────────────────────────
+
+model CareerPath {
+  id          String                 @id @default(uuid())
+  name        String
+  slug        String                 @unique
+  description String?
+  createdById String
+  createdBy   User                   @relation("CareerPathCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  teamId      String?
+  team        Team?                  @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  isPersonal  Boolean                @default(false)
+  topics      CareerPathTopic[]
+  assignments CareerPathAssignment[]
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+
+  @@index([teamId])
+  @@index([createdById])
+}
+
+model CareerPathTopic {
+  id            String     @id @default(uuid())
+  careerPathId  String
+  careerPath    CareerPath @relation(fields: [careerPathId], references: [id], onDelete: Cascade)
+  topicSlug     String
+  topicTitle    String
+  topicCategory String
+  order         Int        @default(0)
+  isGenerated   Boolean    @default(false)
+  createdAt     DateTime   @default(now())
+
+  @@unique([careerPathId, topicSlug])
+  @@index([careerPathId, order])
+}
+
+model CareerPathAssignment {
+  id           String     @id @default(uuid())
+  careerPathId String
+  careerPath   CareerPath @relation(fields: [careerPathId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  progress     Json?
+  assignedAt   DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([careerPathId, userId])
 }
 
 // ─── Interview Mode ─────────────────────────────────────────────────

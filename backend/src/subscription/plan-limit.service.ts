@@ -9,7 +9,9 @@ type BooleanLimit =
   | 'cicdIntegration'
   | 'sharedWorkspace'
   | 'adrLog'
-  | 'priorityAi';
+  | 'priorityAi'
+  | 'generateTopics'
+  | 'careerPaths';
 
 type NumericLimit = 'designs' | 'analyses' | 'interviewsPerMonth';
 
@@ -22,6 +24,8 @@ const FEATURE_LABELS: Record<BooleanLimit, string> = {
   sharedWorkspace: 'Shared design workspace',
   adrLog: 'Architecture Decision Log',
   priorityAi: 'Priority AI',
+  generateTopics: 'AI topic generation',
+  careerPaths: 'Career path creation',
 };
 
 const LIMIT_LABELS: Record<NumericLimit, string> = {

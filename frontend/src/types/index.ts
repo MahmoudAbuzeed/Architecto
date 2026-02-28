@@ -562,3 +562,75 @@ export interface LeaderboardEntry {
 export interface UserRank extends LeaderboardEntry {
   totalParticipants: number;
 }
+
+// ─── Generated Topics & Career Paths ────────────────────────────────
+
+export interface GeneratedTopic {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  category: LearnCategory;
+  level: LearnerLevel;
+  estimatedMinutes: number;
+  learningObjectives: string[];
+  createdById: string;
+  isActive: boolean;
+  createdAt: string;
+  existsInCurriculum?: boolean;
+}
+
+export interface TopicSearchResult {
+  topics: LearningTopic[];
+  generatedTopics: GeneratedTopic[];
+}
+
+export interface CareerPathTopic {
+  id: string;
+  careerPathId: string;
+  topicSlug: string;
+  topicTitle: string;
+  topicCategory: string;
+  order: number;
+  isGenerated: boolean;
+  createdAt: string;
+}
+
+export interface CareerPathAssignment {
+  id: string;
+  careerPathId: string;
+  userId: string;
+  user?: { id: string; name: string; email: string };
+  progress: { completedTopics: string[]; currentTopicSlug?: string } | null;
+  assignedAt: string;
+  updatedAt: string;
+}
+
+export interface CareerPath {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  createdById: string;
+  teamId: string | null;
+  isPersonal: boolean;
+  topics: CareerPathTopic[];
+  assignments?: CareerPathAssignment[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PlanLimits {
+  designs: number;
+  analyses: number;
+  interviewsPerMonth: number;
+  learnTopics: boolean;
+  iacExport: boolean;
+  teamSeats: number;
+  cicdIntegration: boolean;
+  sharedWorkspace: boolean;
+  adrLog: boolean;
+  priorityAi: boolean;
+  generateTopics: boolean;
+  careerPaths: boolean;
+}

@@ -1,7 +1,9 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { LearnerLevel, LearnCategory, SessionMode, LearnTopic } from '@prisma/client';
-import { getAssessmentPrompt, buildTeachingPrompt, CATEGORY_META } from './learn-prompts';
+import { getAssessmentPrompt, buildTeachingPrompt, buildTopicGenerationPrompt, buildGeneratedTopicTeachingPrompt, CATEGORY_META } from './learn-prompts';
+import { AiService } from '../ai/ai.service';
+import type { LearnCategorySlug } from './topics.config';
 
 export interface TopicWithStatus {
   id: string;
@@ -45,7 +47,10 @@ function toLearnCategory(cat?: string): LearnCategory {
 export class LearnService {
   private readonly logger = new Logger(LearnService.name);
 
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private aiService: AiService,
+  ) {}
 
   private async getTopicsByCategory(category: LearnCategory): Promise<LearnTopic[]> {
     return this.prisma.learnTopic.findMany({
@@ -363,6 +368,246 @@ export class LearnService {
     return Object.values(CATEGORY_META);
   }
 
+  async searchTopics(query: string): Promise<{ topics: TopicWithStatus[]; generatedTopics: GeneratedTopicResult[] }> {
+    const normalizedQuery = query.toLowerCase().trim();
+
+    const [topics, generatedTopics] = await Promise.all([
+      this.prisma.learnTopic.findMany({
+        where: {
+          isActive: true,
+          OR: [
+            { title: { contains: normalizedQuery, mode: 'insensitive' } },
+            { slug: { contains: normalizedQuery, mode: 'insensitive' } },
+            { description: { contains: normalizedQuery, mode: 'insensitive' } },
+          ],
+        },
+        orderBy: [{ level: 'asc' }, { order: 'asc' }],
+        take: 10,
+      }),
+      this.prisma.generatedTopic.findMany({
+        where: {
+          isActive: true,
+          OR: [
+            { title: { contains: normalizedQuery, mode: 'insensitive' } },
+            { slug: { contains: normalizedQuery, mode: 'insensitive' } },
+            { description: { contains: normalizedQuery, mode: 'insensitive' } },
+          ],
+        },
+        take: 5,
+      }),
+    ]);
+
+    return {
+      topics: topics.map((t) => ({
+        id: t.id,
+        slug: t.slug,
+        title: t.title,
+        description: t.description,
+        level: t.level,
+        order: t.order,
+        estimatedMinutes: t.estimatedMinutes,
+        learningObjectives: t.learningObjectives,
+        category: t.category,
+        status: 'available' as const,
+      })),
+      generatedTopics: generatedTopics.map((t) => ({
+        id: t.id,
+        slug: t.slug,
+        title: t.title,
+        description: t.description,
+        category: t.category,
+        level: t.level,
+        estimatedMinutes: t.estimatedMinutes,
+        learningObjectives: t.learningObjectives,
+        createdById: t.createdById,
+        isActive: t.isActive,
+        createdAt: t.createdAt,
+      })),
+    };
+  }
+
+  async generatePersonalTopic(userId: string, topicRequest: string): Promise<GeneratedTopicResult> {
+    const prompt = buildTopicGenerationPrompt(topicRequest);
+    const { text } = await this.aiService.chatWithCustomPrompt(prompt, [
+      { role: 'user', content: `Generate a learning topic for: ${topicRequest}` },
+    ]);
+
+    let topicData: {
+      title: string;
+      slug: string;
+      description: string;
+      category: string;
+      level: string;
+      estimatedMinutes: number;
+      learningObjectives: string[];
+    };
+
+    try {
+      const jsonMatch = text.match(/```json\n?([\s\S]*?)\n?```/) || text.match(/\{[\s\S]*\}/);
+      const jsonStr = jsonMatch ? (jsonMatch[1] ?? jsonMatch[0]) : text;
+      topicData = JSON.parse(jsonStr);
+    } catch {
+      throw new Error('Failed to parse AI-generated topic metadata');
+    }
+
+    const cat = toLearnCategory(topicData.category);
+    const level = this.parseLevel(topicData.level);
+
+    // Ensure slug uniqueness
+    let slug = topicData.slug.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').substring(0, 60);
+    const existing = await this.prisma.generatedTopic.findUnique({ where: { slug } });
+    if (existing) {
+      slug = `${slug}-${Date.now().toString(36)}`;
+    }
+
+    // Also check if this topic exists in standard curriculum
+    const standard = await this.prisma.learnTopic.findFirst({
+      where: { title: { contains: topicData.title, mode: 'insensitive' } },
+    });
+    if (standard) {
+      return {
+        id: standard.id,
+        slug: standard.slug,
+        title: standard.title,
+        description: standard.description,
+        category: standard.category,
+        level: standard.level,
+        estimatedMinutes: standard.estimatedMinutes,
+        learningObjectives: standard.learningObjectives,
+        createdById: userId,
+        isActive: true,
+        createdAt: standard.createdAt,
+        existsInCurriculum: true,
+      };
+    }
+
+    const generated = await this.prisma.generatedTopic.create({
+      data: {
+        slug,
+        title: topicData.title,
+        description: topicData.description,
+        category: cat,
+        level,
+        estimatedMinutes: topicData.estimatedMinutes ?? 30,
+        learningObjectives: topicData.learningObjectives ?? [],
+        createdById: userId,
+      },
+    });
+
+    this.logger.log(`User ${userId} generated topic "${generated.title}" (${generated.slug})`);
+
+    return {
+      id: generated.id,
+      slug: generated.slug,
+      title: generated.title,
+      description: generated.description,
+      category: generated.category,
+      level: generated.level,
+      estimatedMinutes: generated.estimatedMinutes,
+      learningObjectives: generated.learningObjectives,
+      createdById: generated.createdById,
+      isActive: generated.isActive,
+      createdAt: generated.createdAt,
+    };
+  }
+
+  async getMyGeneratedTopics(userId: string): Promise<GeneratedTopicResult[]> {
+    const topics = await this.prisma.generatedTopic.findMany({
+      where: { createdById: userId, isActive: true },
+      orderBy: { createdAt: 'desc' },
+    });
+    return topics.map((t) => ({
+      id: t.id,
+      slug: t.slug,
+      title: t.title,
+      description: t.description,
+      category: t.category,
+      level: t.level,
+      estimatedMinutes: t.estimatedMinutes,
+      learningObjectives: t.learningObjectives,
+      createdById: t.createdById,
+      isActive: t.isActive,
+      createdAt: t.createdAt,
+    }));
+  }
+
+  async startGeneratedTopic(userId: string, slug: string): Promise<{ sessionId: string; topic: GeneratedTopicResult; category: LearnCategory }> {
+    const topic = await this.prisma.generatedTopic.findUnique({ where: { slug } });
+    if (!topic) {
+      throw new NotFoundException(`Generated topic "${slug}" not found`);
+    }
+
+    const cat = topic.category as LearnCategory;
+    const profile = await this.getOrCreateProfile(userId, cat);
+    const systemPrompt = buildGeneratedTopicTeachingPrompt(
+      {
+        title: topic.title,
+        description: topic.description,
+        level: topic.level,
+        estimatedMinutes: topic.estimatedMinutes,
+        learningObjectives: topic.learningObjectives,
+      },
+      profile.level,
+      cat as LearnCategorySlug,
+    );
+
+    const session = await this.prisma.designSession.create({
+      data: {
+        title: topic.title,
+        description: topic.description,
+        userId,
+        mode: SessionMode.LEARN,
+        topicSlug: slug,
+      },
+    });
+
+    await this.prisma.message.create({
+      data: {
+        role: 'SYSTEM',
+        content: systemPrompt,
+        sessionId: session.id,
+      },
+    });
+
+    this.logger.log(`Started generated topic "${slug}" session ${session.id} for user ${userId}`);
+
+    return {
+      sessionId: session.id,
+      topic: {
+        id: topic.id,
+        slug: topic.slug,
+        title: topic.title,
+        description: topic.description,
+        category: topic.category,
+        level: topic.level,
+        estimatedMinutes: topic.estimatedMinutes,
+        learningObjectives: topic.learningObjectives,
+        createdById: topic.createdById,
+        isActive: topic.isActive,
+        createdAt: topic.createdAt,
+      },
+      category: cat,
+    };
+  }
+
+  async getGeneratedTopicBySlug(slug: string): Promise<GeneratedTopicResult | null> {
+    const topic = await this.prisma.generatedTopic.findUnique({ where: { slug } });
+    if (!topic) return null;
+    return {
+      id: topic.id,
+      slug: topic.slug,
+      title: topic.title,
+      description: topic.description,
+      category: topic.category,
+      level: topic.level,
+      estimatedMinutes: topic.estimatedMinutes,
+      learningObjectives: topic.learningObjectives,
+      createdById: topic.createdById,
+      isActive: topic.isActive,
+      createdAt: topic.createdAt,
+    };
+  }
+
   private parseLevel(level: string): LearnerLevel {
     const normalized = level.toUpperCase();
     if (normalized === 'BEGINNER') return LearnerLevel.BEGINNER;
@@ -370,4 +615,19 @@ export class LearnService {
     if (normalized === 'ADVANCED') return LearnerLevel.ADVANCED;
     return LearnerLevel.BEGINNER;
   }
+}
+
+export interface GeneratedTopicResult {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  category: string;
+  level: string;
+  estimatedMinutes: number;
+  learningObjectives: string[];
+  createdById: string;
+  isActive: boolean;
+  createdAt: Date;
+  existsInCurriculum?: boolean;
 }

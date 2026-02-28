@@ -12,6 +12,7 @@ import { LearnService } from './learn.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { PrismaService } from '../prisma/prisma.service';
+import { PlanLimitService } from '../subscription/plan-limit.service';
 
 @Controller('learn')
 @UseGuards(JwtAuthGuard)
@@ -19,6 +20,7 @@ export class LearnController {
   constructor(
     private learnService: LearnService,
     private prisma: PrismaService,
+    private planLimitService: PlanLimitService,
   ) {}
 
   @Get('categories')
@@ -119,5 +121,40 @@ export class LearnController {
     @Body() body: { xpEarned?: number; category?: string },
   ) {
     return this.learnService.completeTopic(userId, slug, body.xpEarned ?? 75, body.category);
+  }
+
+  @Post('topics/search')
+  searchTopics(
+    @Body() body: { query: string },
+  ) {
+    return this.learnService.searchTopics(body.query ?? '');
+  }
+
+  @Post('topics/generate')
+  async generateTopic(
+    @CurrentUser('id') userId: string,
+    @Body() body: { topicRequest: string },
+  ) {
+    await this.planLimitService.checkFeatureAccess(userId, 'generateTopics');
+    return this.learnService.generatePersonalTopic(userId, body.topicRequest);
+  }
+
+  @Get('topics/generated')
+  getMyGeneratedTopics(@CurrentUser('id') userId: string) {
+    return this.learnService.getMyGeneratedTopics(userId);
+  }
+
+  @Get('topics/generated/:slug')
+  getGeneratedTopicBySlug(@Param('slug') slug: string) {
+    return this.learnService.getGeneratedTopicBySlug(slug);
+  }
+
+  @Post('topics/generated/:slug/start')
+  async startGeneratedTopic(
+    @CurrentUser('id') userId: string,
+    @Param('slug') slug: string,
+  ) {
+    await this.planLimitService.checkFeatureAccess(userId, 'generateTopics');
+    return this.learnService.startGeneratedTopic(userId, slug);
   }
 }

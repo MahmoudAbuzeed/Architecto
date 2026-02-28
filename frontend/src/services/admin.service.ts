@@ -70,4 +70,10 @@ export const adminService = {
   // Activity
   getActivity: (params?: { page?: number; limit?: number }) =>
     api.get('/admin/activity', { params }).then((r) => r.data),
+
+  // Contact Inquiries
+  getContactInquiries: (params?: { page?: number; limit?: number; status?: string }) =>
+    api.get('/admin/contact-inquiries', { params }).then((r) => r.data),
+  updateContactInquiryStatus: (id: string, status: string) =>
+    api.patch(`/admin/contact-inquiries/${id}/status`, { status }).then((r) => r.data),
 };

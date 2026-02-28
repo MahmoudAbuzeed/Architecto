@@ -23,6 +23,7 @@ import { MailModule } from './mail/mail.module';
 import { AdminModule } from './admin/admin.module';
 import { CodeExecutionModule } from './code-execution/code-execution.module';
 import { ContactModule } from './contact/contact.module';
+import { CareerPathModule } from './career-path/career-path.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
@@ -67,6 +68,7 @@ import { AppService } from './app.service';
     AdminModule,
     CodeExecutionModule,
     ContactModule,
+    CareerPathModule,
   ],
   controllers: [AppController],
   providers: [
