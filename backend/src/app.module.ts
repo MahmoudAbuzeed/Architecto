@@ -22,6 +22,7 @@ import { RepositoryModule } from './repository/repository.module';
 import { MailModule } from './mail/mail.module';
 import { AdminModule } from './admin/admin.module';
 import { CodeExecutionModule } from './code-execution/code-execution.module';
+import { ContactModule } from './contact/contact.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
@@ -65,6 +66,7 @@ import { AppService } from './app.service';
     RepositoryModule,
     AdminModule,
     CodeExecutionModule,
+    ContactModule,
   ],
   controllers: [AppController],
   providers: [

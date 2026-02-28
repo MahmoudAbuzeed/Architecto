@@ -26,7 +26,8 @@ export const interviewService = {
     limit = 12,
     sortBy: QuestionSortBy = 'difficulty',
   ): Promise<PaginatedQuestions> {
-    const params: Record<string, string | number> = { category, page, limit, sortBy };
+    const params: Record<string, string | number> = { page, limit, sortBy };
+    if (category) params.category = category;
     if (difficulty && difficulty !== 'all') params.difficulty = difficulty;
     const { data } = await api.get('/interview/questions', { params });
     return data;

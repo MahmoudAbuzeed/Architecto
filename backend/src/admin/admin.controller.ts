@@ -9,13 +9,17 @@ import {
   Body,
   UseGuards,
 } from '@nestjs/common';
+import { ContactService } from '../contact/contact.service';
 import { AdminGuard } from '../common/guards/admin.guard';
 import { AdminService } from './admin.service';
 
 @Controller('admin')
 @UseGuards(AdminGuard)
 export class AdminController {
-  constructor(private readonly adminService: AdminService) {}
+  constructor(
+    private readonly adminService: AdminService,
+    private readonly contactService: ContactService,
+  ) {}
 
   // ─── Dashboard ────────────────────────────────────────────────────
 
@@ -216,5 +220,24 @@ export class AdminController {
       page: page ? +page : undefined,
       limit: limit ? +limit : undefined,
     });
+  }
+
+  // ─── Contact Inquiries ────────────────────────────────────────────
+
+  @Get('contact-inquiries')
+  getContactInquiries(
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+    @Query('status') status?: string,
+  ) {
+    return this.contactService.getInquiries(page ? +page : 1, limit ? +limit : 20, status);
+  }
+
+  @Patch('contact-inquiries/:id/status')
+  updateContactInquiryStatus(
+    @Param('id') id: string,
+    @Body('status') status: string,
+  ) {
+    return this.contactService.updateStatus(id, status);
   }
 }
