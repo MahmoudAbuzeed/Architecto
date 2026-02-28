@@ -170,6 +170,35 @@ export const PLANS: PlanConfig[] = [
     stripePriceEnvKey: 'STRIPE_TEAM_PRICE_ID',
     stripeAnnualPriceEnvKey: 'STRIPE_TEAM_ANNUAL_PRICE_ID',
   },
+  {
+    slug: 'enterprise',
+    name: 'Enterprise',
+    description: 'Custom enterprise plan — manually provisioned',
+    price: 0,
+    credits: 0,
+    features: [
+      'Custom seat count',
+      'Custom credits per seat',
+      'Everything in Team',
+      'Dedicated support',
+      'Custom contract & billing',
+    ],
+    limits: {
+      designs: -1,
+      analyses: -1,
+      interviewsPerMonth: -1,
+      learnTopics: true,
+      iacExport: true,
+      teamSeats: 999,
+      cicdIntegration: true,
+      sharedWorkspace: true,
+      adrLog: true,
+      priorityAi: true,
+      generateTopics: true,
+      careerPaths: true,
+    },
+    stripePriceEnvKey: '',
+  },
 ];
 
 export const TOP_UPS: TopUpConfig[] = [

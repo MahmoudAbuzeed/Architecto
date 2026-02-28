@@ -1,7 +1,7 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreditsService } from '../credits/credits.service';
-import { CreditTransactionType } from '@prisma/client';
+import { CreditTransactionType, SessionMode } from '@prisma/client';
 
 @Injectable()
 export class AdminService {
@@ -657,5 +657,255 @@ export class AdminService {
       activities: activities.slice(0, limit),
       page,
     };
+  }
+
+  // ─── Enterprise Accounts ──────────────────────────────────────────────
+
+  async listEnterprises(params: { page?: number; limit?: number; status?: string }) {
+    const { page = 1, limit = 20, status } = params;
+    const skip = (page - 1) * limit;
+
+    const where: any = {};
+    if (status) where.status = status;
+
+    const [items, total] = await Promise.all([
+      this.prisma.enterpriseAccount.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          team: {
+            select: {
+              id: true,
+              name: true,
+              inviteCode: true,
+              _count: { select: { members: true } },
+            },
+          },
+          inquiry: { select: { id: true, name: true, email: true, company: true } },
+        },
+      }),
+      this.prisma.enterpriseAccount.count({ where }),
+    ]);
+
+    return { items, total, page, limit, totalPages: Math.ceil(total / limit) };
+  }
+
+  async getEnterprise(id: string) {
+    const enterprise = await this.prisma.enterpriseAccount.findUnique({
+      where: { id },
+      include: {
+        team: {
+          include: {
+            members: {
+              include: {
+                user: { select: { id: true, name: true, email: true, credits: true, totalCreditsUsed: true } },
+              },
+              orderBy: { joinedAt: 'asc' },
+            },
+          },
+        },
+        inquiry: { select: { id: true, name: true, email: true, company: true, teamSize: true } },
+      },
+    });
+
+    if (!enterprise) throw new NotFoundException('Enterprise account not found');
+    return enterprise;
+  }
+
+  async getEnterpriseUsage(id: string) {
+    const enterprise = await this.prisma.enterpriseAccount.findUnique({
+      where: { id },
+      include: { team: { include: { members: { select: { userId: true, user: { select: { name: true, email: true } } } } } } },
+    });
+
+    if (!enterprise) throw new NotFoundException('Enterprise account not found');
+    if (!enterprise.team) {
+      return { totalSessions: 0, totalInterviews: 0, totalCreditsUsed: 0, perMember: [] };
+    }
+
+    const memberIds = enterprise.team.members.map((m) => m.userId);
+
+    const [totalSessions, totalInterviews, perMember] = await Promise.all([
+      this.prisma.designSession.count({ where: { userId: { in: memberIds } } }),
+      this.prisma.interviewResult.count({ where: { userId: { in: memberIds } } }),
+      Promise.all(
+        enterprise.team.members.map(async (m) => {
+          const [sessions, interviews, creditsUsed] = await Promise.all([
+            this.prisma.designSession.count({ where: { userId: m.userId } }),
+            this.prisma.interviewResult.count({ where: { userId: m.userId } }),
+            this.prisma.user.findUnique({ where: { id: m.userId }, select: { totalCreditsUsed: true, credits: true } }),
+          ]);
+          const sessionsByMode = await this.prisma.designSession.groupBy({
+            by: ['mode'],
+            where: { userId: m.userId },
+            _count: true,
+          });
+          return {
+            userId: m.userId,
+            name: m.user.name,
+            email: m.user.email,
+            sessions,
+            interviews,
+            creditsUsed: creditsUsed?.totalCreditsUsed ?? 0,
+            creditsRemaining: creditsUsed?.credits ?? 0,
+            sessionsByMode: sessionsByMode.reduce((acc, s) => ({ ...acc, [s.mode]: s._count }), {} as Record<string, number>),
+          };
+        }),
+      ),
+    ]);
+
+    const totalCreditsUsed = perMember.reduce((sum, m) => sum + m.creditsUsed, 0);
+
+    return { totalSessions, totalInterviews, totalCreditsUsed, perMember };
+  }
+
+  async provisionEnterprise(data: {
+    name: string;
+    contactName: string;
+    contactEmail: string;
+    maxSeats: number;
+    creditsPerSeat: number;
+    billingCycle: string;
+    contractStartDate: string;
+    contractEndDate?: string;
+    notes?: string;
+    inquiryId?: string;
+  }) {
+    const slug = data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+    const existingSlug = await this.prisma.enterpriseAccount.findUnique({ where: { slug } });
+    const finalSlug = existingSlug ? `${slug}-${Date.now()}` : slug;
+
+    // Find or create the owner user account
+    let ownerUser = await this.prisma.user.findUnique({ where: { email: data.contactEmail } });
+    if (!ownerUser) {
+      ownerUser = await this.prisma.user.create({
+        data: {
+          email: data.contactEmail,
+          name: data.contactName,
+          password: '',
+          credits: 0,
+        },
+      });
+    }
+
+    // Create the team
+    const teamSlug = `${finalSlug}-team`;
+    const team = await this.prisma.team.create({
+      data: {
+        name: data.name,
+        slug: teamSlug,
+        ownerId: ownerUser.id,
+        members: {
+          create: { userId: ownerUser.id, role: 'OWNER' },
+        },
+      },
+    });
+
+    // Assign enterprise subscription to the owner
+    const totalCredits = data.maxSeats * data.creditsPerSeat;
+    await this.prisma.subscription.upsert({
+      where: { userId: ownerUser.id },
+      update: { planSlug: 'enterprise', status: 'ACTIVE', creditsPerPeriod: totalCredits, currentPeriodStart: new Date(data.contractStartDate), currentPeriodEnd: data.contractEndDate ? new Date(data.contractEndDate) : new Date('2099-12-31') },
+      create: {
+        userId: ownerUser.id,
+        planSlug: 'enterprise',
+        status: 'ACTIVE',
+        stripeSubscriptionId: `ent_${Date.now()}`,
+        stripeCustomerId: `ent_cust_${Date.now()}`,
+        creditsPerPeriod: totalCredits,
+        currentPeriodStart: new Date(data.contractStartDate),
+        currentPeriodEnd: data.contractEndDate ? new Date(data.contractEndDate) : new Date('2099-12-31'),
+      },
+    });
+
+    // Grant credits
+    await this.creditsService.addCredits(ownerUser.id, totalCredits, CreditTransactionType.ADMIN_ADJUSTMENT, 'Enterprise account provisioned');
+    await this.prisma.user.update({ where: { id: ownerUser.id }, data: { credits: totalCredits } });
+
+    // Create the enterprise account record
+    const enterprise = await this.prisma.enterpriseAccount.create({
+      data: {
+        name: data.name,
+        slug: finalSlug,
+        contactName: data.contactName,
+        contactEmail: data.contactEmail,
+        teamId: team.id,
+        maxSeats: data.maxSeats,
+        creditsPerSeat: data.creditsPerSeat,
+        totalCredits,
+        billingCycle: data.billingCycle,
+        contractStartDate: new Date(data.contractStartDate),
+        contractEndDate: data.contractEndDate ? new Date(data.contractEndDate) : null,
+        notes: data.notes,
+        inquiryId: data.inquiryId || null,
+      },
+      include: { team: { select: { id: true, inviteCode: true } } },
+    });
+
+    // Update inquiry status if linked
+    if (data.inquiryId) {
+      await this.prisma.contactInquiry.update({
+        where: { id: data.inquiryId },
+        data: { status: 'provisioned' },
+      });
+    }
+
+    return enterprise;
+  }
+
+  async updateEnterprise(id: string, data: {
+    name?: string;
+    maxSeats?: number;
+    creditsPerSeat?: number;
+    billingCycle?: string;
+    contractEndDate?: string | null;
+    status?: string;
+    notes?: string;
+  }) {
+    const enterprise = await this.prisma.enterpriseAccount.findUnique({ where: { id } });
+    if (!enterprise) throw new NotFoundException('Enterprise account not found');
+
+    const update: any = {};
+    if (data.name !== undefined) update.name = data.name;
+    if (data.maxSeats !== undefined) update.maxSeats = data.maxSeats;
+    if (data.billingCycle !== undefined) update.billingCycle = data.billingCycle;
+    if (data.contractEndDate !== undefined) update.contractEndDate = data.contractEndDate ? new Date(data.contractEndDate) : null;
+    if (data.status !== undefined) update.status = data.status;
+    if (data.notes !== undefined) update.notes = data.notes;
+
+    if (data.creditsPerSeat !== undefined) {
+      update.creditsPerSeat = data.creditsPerSeat;
+      const newTotal = (data.maxSeats ?? enterprise.maxSeats) * data.creditsPerSeat;
+      update.totalCredits = newTotal;
+    } else if (data.maxSeats !== undefined) {
+      const newTotal = data.maxSeats * enterprise.creditsPerSeat;
+      update.totalCredits = newTotal;
+    }
+
+    return this.prisma.enterpriseAccount.update({ where: { id }, data: update });
+  }
+
+  async adjustEnterpriseCredits(id: string, data: { amount: number; description: string; applyToAll: boolean }) {
+    const enterprise = await this.prisma.enterpriseAccount.findUnique({
+      where: { id },
+      include: { team: { include: { members: { select: { userId: true } } } } },
+    });
+    if (!enterprise) throw new NotFoundException('Enterprise account not found');
+    if (!enterprise.team) throw new NotFoundException('No team linked to this enterprise account');
+
+    const memberIds = data.applyToAll
+      ? enterprise.team.members.map((m) => m.userId)
+      : [enterprise.team.members.find((m) => m.userId === enterprise.contactEmail)?.userId ?? enterprise.team.members[0]?.userId];
+
+    const results = await Promise.all(
+      memberIds.filter(Boolean).map((userId) =>
+        this.creditsService.addCredits(userId!, data.amount, CreditTransactionType.ADMIN_ADJUSTMENT, data.description),
+      ),
+    );
+
+    return { adjusted: results.length };
   }
 }

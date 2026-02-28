@@ -240,4 +240,71 @@ export class AdminController {
   ) {
     return this.contactService.updateStatus(id, status);
   }
+
+  // ─── Enterprise Accounts ──────────────────────────────────────────
+
+  @Get('enterprises')
+  listEnterprises(
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+    @Query('status') status?: string,
+  ) {
+    return this.adminService.listEnterprises({
+      page: page ? +page : undefined,
+      limit: limit ? +limit : undefined,
+      status,
+    });
+  }
+
+  @Get('enterprises/:id')
+  getEnterprise(@Param('id') id: string) {
+    return this.adminService.getEnterprise(id);
+  }
+
+  @Get('enterprises/:id/usage')
+  getEnterpriseUsage(@Param('id') id: string) {
+    return this.adminService.getEnterpriseUsage(id);
+  }
+
+  @Post('enterprises')
+  provisionEnterprise(
+    @Body() data: {
+      name: string;
+      contactName: string;
+      contactEmail: string;
+      maxSeats: number;
+      creditsPerSeat: number;
+      billingCycle: string;
+      contractStartDate: string;
+      contractEndDate?: string;
+      notes?: string;
+      inquiryId?: string;
+    },
+  ) {
+    return this.adminService.provisionEnterprise(data);
+  }
+
+  @Patch('enterprises/:id')
+  updateEnterprise(
+    @Param('id') id: string,
+    @Body() data: {
+      name?: string;
+      maxSeats?: number;
+      creditsPerSeat?: number;
+      billingCycle?: string;
+      contractEndDate?: string | null;
+      status?: string;
+      notes?: string;
+    },
+  ) {
+    return this.adminService.updateEnterprise(id, data);
+  }
+
+  @Post('enterprises/:id/credits')
+  adjustEnterpriseCredits(
+    @Param('id') id: string,
+    @Body() data: { amount: number; description: string; applyToAll: boolean },
+  ) {
+    return this.adminService.adjustEnterpriseCredits(id, data);
+  }
 }

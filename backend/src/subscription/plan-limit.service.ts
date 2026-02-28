@@ -89,13 +89,21 @@ export class PlanLimitService {
 
   async checkTeamSeatLimit(teamId: string, ownerId: string): Promise<void> {
     const plan = await this.getUserPlan(ownerId);
-    const seatLimit = plan.limits.teamSeats;
+    const planSeatLimit = plan.limits.teamSeats;
 
-    if (seatLimit === 0) {
+    if (planSeatLimit === 0) {
       throw new ForbiddenException(
         'Team features require a Team plan. Please upgrade to access this feature.',
       );
     }
+
+    // For enterprise accounts, use the enterprise-specific seat limit
+    const enterprise = await this.prisma.enterpriseAccount.findUnique({
+      where: { teamId },
+      select: { maxSeats: true, status: true },
+    });
+
+    const seatLimit = enterprise?.status === 'active' ? enterprise.maxSeats : planSeatLimit;
 
     const currentMembers = await this.prisma.teamMember.count({
       where: { teamId },
@@ -103,7 +111,7 @@ export class PlanLimitService {
 
     if (currentMembers >= seatLimit) {
       throw new ForbiddenException(
-        `This team has reached the maximum of ${seatLimit} seats. The team owner needs to upgrade to add more members.`,
+        `This team has reached the maximum of ${seatLimit} seats. Contact your administrator to add more seats.`,
       );
     }
   }

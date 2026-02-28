@@ -36,6 +36,8 @@ import { AdminAICostPage } from '@/pages/admin/AdminAICostPage';
 import { AdminContentPage } from '@/pages/admin/AdminContentPage';
 import { AdminActivityPage } from '@/pages/admin/AdminActivityPage';
 import { AdminInquiriesPage } from '@/pages/admin/AdminInquiriesPage';
+import { AdminEnterprisePage } from '@/pages/admin/AdminEnterprisePage';
+import { AdminEnterpriseDetailPage } from '@/pages/admin/AdminEnterpriseDetailPage';
 import { CareerPathsPage } from '@/pages/CareerPathsPage';
 import { useAuthStore } from '@/store/auth.store';
 
@@ -180,6 +182,8 @@ function App() {
             <Route path="users/:id" element={<AdminUserDetailPage />} />
             <Route path="subscriptions" element={<AdminSubscriptionsPage />} />
             <Route path="inquiries" element={<AdminInquiriesPage />} />
+            <Route path="enterprise" element={<AdminEnterprisePage />} />
+            <Route path="enterprise/:id" element={<AdminEnterpriseDetailPage />} />
             <Route path="ai-cost" element={<AdminAICostPage />} />
             <Route path="content" element={<AdminContentPage />} />
             <Route path="activity" element={<AdminActivityPage />} />

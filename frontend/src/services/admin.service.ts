@@ -76,4 +76,35 @@ export const adminService = {
     api.get('/admin/contact-inquiries', { params }).then((r) => r.data),
   updateContactInquiryStatus: (id: string, status: string) =>
     api.patch(`/admin/contact-inquiries/${id}/status`, { status }).then((r) => r.data),
+
+  // Enterprise Accounts
+  getEnterprises: (params?: { page?: number; limit?: number; status?: string }) =>
+    api.get('/admin/enterprises', { params }).then((r) => r.data),
+  getEnterprise: (id: string) =>
+    api.get(`/admin/enterprises/${id}`).then((r) => r.data),
+  getEnterpriseUsage: (id: string) =>
+    api.get(`/admin/enterprises/${id}/usage`).then((r) => r.data),
+  provisionEnterprise: (data: {
+    name: string;
+    contactName: string;
+    contactEmail: string;
+    maxSeats: number;
+    creditsPerSeat: number;
+    billingCycle: string;
+    contractStartDate: string;
+    contractEndDate?: string;
+    notes?: string;
+    inquiryId?: string;
+  }) => api.post('/admin/enterprises', data).then((r) => r.data),
+  updateEnterprise: (id: string, data: {
+    name?: string;
+    maxSeats?: number;
+    creditsPerSeat?: number;
+    billingCycle?: string;
+    contractEndDate?: string | null;
+    status?: string;
+    notes?: string;
+  }) => api.patch(`/admin/enterprises/${id}`, data).then((r) => r.data),
+  adjustEnterpriseCredits: (id: string, data: { amount: number; description: string; applyToAll: boolean }) =>
+    api.post(`/admin/enterprises/${id}/credits`, data).then((r) => r.data),
 };

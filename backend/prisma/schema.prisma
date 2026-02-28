@@ -58,6 +58,7 @@ model Team {
   decisions   ArchitectureDecision[]
   activities  TeamActivityLog[]
   careerPaths CareerPath[]
+  enterprise  EnterpriseAccount?
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 }
@@ -709,16 +710,43 @@ model DesignLike {
 // ─── Enterprise Contact Inquiries ──────────────────────────────────────
 
 model ContactInquiry {
-  id        String   @id @default(uuid())
-  name      String
-  email     String
-  company   String?
-  teamSize  String?
-  message   String
-  source    String   @default("enterprise")
-  status    String   @default("new")
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id         String             @id @default(uuid())
+  name       String
+  email      String
+  company    String?
+  teamSize   String?
+  message    String
+  source     String             @default("enterprise")
+  status     String             @default("new")
+  enterprise EnterpriseAccount?
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
 
   @@index([status, createdAt])
+}
+
+// ─── Enterprise Accounts ────────────────────────────────────────────────
+
+model EnterpriseAccount {
+  id                String          @id @default(uuid())
+  name              String
+  slug              String          @unique
+  contactName       String
+  contactEmail      String
+  teamId            String          @unique
+  team              Team            @relation(fields: [teamId], references: [id])
+  maxSeats          Int
+  creditsPerSeat    Int
+  totalCredits      Int
+  billingCycle      String          @default("monthly")
+  contractStartDate DateTime
+  contractEndDate   DateTime?
+  status            String          @default("active")
+  notes             String?
+  inquiryId         String?         @unique
+  inquiry           ContactInquiry? @relation(fields: [inquiryId], references: [id])
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@index([status])
 }

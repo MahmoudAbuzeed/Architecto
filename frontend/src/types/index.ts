@@ -634,3 +634,56 @@ export interface PlanLimits {
   generateTopics: boolean;
   careerPaths: boolean;
 }
+
+// ─── Enterprise Accounts ────────────────────────────────────────────
+
+export interface EnterpriseAccount {
+  id: string;
+  name: string;
+  slug: string;
+  contactName: string;
+  contactEmail: string;
+  teamId: string;
+  team: {
+    id: string;
+    name: string;
+    inviteCode: string;
+    _count: { members: number };
+    members?: Array<{
+      id: string;
+      role: string;
+      joinedAt: string;
+      user: { id: string; name: string; email: string; credits: number; totalCreditsUsed: number };
+    }>;
+  };
+  maxSeats: number;
+  creditsPerSeat: number;
+  totalCredits: number;
+  billingCycle: string;
+  contractStartDate: string;
+  contractEndDate: string | null;
+  status: 'active' | 'suspended' | string;
+  notes: string | null;
+  inquiryId: string | null;
+  inquiry: { id: string; name: string; email: string; company?: string | null; teamSize?: string | null } | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface EnterpriseMemberUsage {
+  userId: string;
+  name: string;
+  email: string;
+  sessions: number;
+  interviews: number;
+  creditsUsed: number;
+  creditsRemaining: number;
+  sessionsByMode: Record<string, number>;
+}
+
+export interface EnterpriseUsage {
+  totalSessions: number;
+  totalInterviews: number;
+  totalCreditsUsed: number;
+  perMember: EnterpriseMemberUsage[];
+}
