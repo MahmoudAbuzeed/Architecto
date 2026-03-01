@@ -14,6 +14,7 @@ KNOWN_MIGRATIONS="
 20260227100000_add_learn_path_team_settings
 20260228000000_add_learn_gamification
 20260229000000_add_user_avatar
+20260301000000_add_learn_categories_extended
 "
 
 baseline_all_migrations() {
@@ -43,6 +44,9 @@ npx prisma db execute --file prisma/migrations/20260228000000_add_learn_gamifica
 
 # Add user avatar column (idempotent)
 npx prisma db execute --file prisma/migrations/20260229000000_add_user_avatar/migration.sql 2>/dev/null || echo "User avatar migration already applied (ok)"
+
+# Add extended learn categories (idempotent)
+npx prisma db execute --file prisma/migrations/20260301000000_add_learn_categories_extended/migration.sql 2>/dev/null || echo "Extended learn categories migration already applied (ok)"
 
 # Seed interview questions, learn topics, etc. (idempotent upserts)
 if npx prisma db seed; then

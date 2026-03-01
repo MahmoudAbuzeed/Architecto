@@ -74,9 +74,17 @@ export function LandingPage() {
   const ctaLink = isAuthenticated ? '/dashboard' : '/register';
 
   const learnCategories = [
-    { name: 'System Design Fundamentals', progress: 65 },
-    { name: 'Advanced Patterns', progress: 42 },
-    { name: 'Cloud Architecture', progress: 28 },
+    { name: 'System Design', progress: 65 },
+    { name: 'DevOps & Cloud', progress: 52 },
+    { name: 'Frontend Engineering', progress: 48 },
+    { name: 'Backend Engineering', progress: 44 },
+    { name: 'AI & Machine Learning', progress: 38 },
+    { name: 'Security Engineering', progress: 35 },
+    { name: 'Mobile Development', progress: 30 },
+    { name: 'Data Engineering', progress: 28 },
+    { name: 'Data Structures', progress: 42 },
+    { name: 'Design Patterns', progress: 36 },
+    { name: 'Problem Solving', progress: 58 },
   ];
 
   return (

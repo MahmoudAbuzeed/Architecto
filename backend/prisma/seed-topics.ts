@@ -3,6 +3,13 @@ import { SYSTEM_DESIGN_TOPICS } from '../src/learn/topics.config';
 import { PROBLEM_SOLVING_TOPICS } from '../src/learn/topics-problem-solving.config';
 import { DATA_STRUCTURES_TOPICS } from '../src/learn/topics-data-structures.config';
 import { DESIGN_PATTERNS_TOPICS } from '../src/learn/topics-design-patterns.config';
+import { DEVOPS_TOPICS } from '../src/learn/topics-devops.config';
+import { FRONTEND_TOPICS } from '../src/learn/topics-frontend.config';
+import { BACKEND_TOPICS } from '../src/learn/topics-backend.config';
+import { MOBILE_TOPICS } from '../src/learn/topics-mobile.config';
+import { AI_ML_TOPICS } from '../src/learn/topics-ai-ml.config';
+import { SECURITY_TOPICS } from '../src/learn/topics-security.config';
+import { DATA_ENGINEERING_TOPICS } from '../src/learn/topics-data-engineering.config';
 
 const prisma = new PrismaClient();
 
@@ -11,6 +18,13 @@ const CATEGORY_TOPIC_MAP: { category: LearnCategory; topics: typeof SYSTEM_DESIG
   { category: 'PROBLEM_SOLVING', topics: PROBLEM_SOLVING_TOPICS },
   { category: 'DATA_STRUCTURES', topics: DATA_STRUCTURES_TOPICS },
   { category: 'DESIGN_PATTERNS', topics: DESIGN_PATTERNS_TOPICS },
+  { category: 'DEVOPS', topics: DEVOPS_TOPICS },
+  { category: 'FRONTEND', topics: FRONTEND_TOPICS },
+  { category: 'BACKEND', topics: BACKEND_TOPICS },
+  { category: 'MOBILE', topics: MOBILE_TOPICS },
+  { category: 'AI_ML', topics: AI_ML_TOPICS },
+  { category: 'SECURITY', topics: SECURITY_TOPICS },
+  { category: 'DATA_ENGINEERING', topics: DATA_ENGINEERING_TOPICS },
 ];
 
 async function main() {

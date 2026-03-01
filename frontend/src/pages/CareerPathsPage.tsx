@@ -45,21 +45,7 @@ import {
   Flame,
   RotateCcw,
 } from 'lucide-react';
-
-const CATEGORY_COLORS: Record<string, string> = {
-  SYSTEM_DESIGN: 'bg-blue-500/10 text-blue-700 dark:text-blue-400',
-  PROBLEM_SOLVING: 'bg-orange-500/10 text-orange-700 dark:text-orange-400',
-  DATA_STRUCTURES: 'bg-green-500/10 text-green-700 dark:text-green-400',
-  DESIGN_PATTERNS: 'bg-purple-500/10 text-purple-700 dark:text-purple-400',
-};
-
-const CATEGORY_LABELS: Record<string, string> = {
-  ALL: 'All Categories',
-  SYSTEM_DESIGN: 'System Design',
-  PROBLEM_SOLVING: 'Problem Solving',
-  DATA_STRUCTURES: 'Data Structures',
-  DESIGN_PATTERNS: 'Design Patterns',
-};
+import { CATEGORY_BADGE_COLORS, CATEGORY_LABELS } from '@/lib/learn-categories';
 
 function getProgressStats(path: CareerPath) {
   const myAssignment = path.assignments?.[0];
@@ -151,7 +137,7 @@ function TopicPicker({ allTopics, selected, onToggle, onRemove }: TopicPickerPro
                 </div>
                 <div className="flex-1 min-w-0">
                   <span className="font-medium truncate block">{t.title}</span>
-                  <span className={`text-xs px-1.5 py-0.5 rounded ${CATEGORY_COLORS[t.category] ?? ''}`}>
+                  <span className={`text-xs px-1.5 py-0.5 rounded ${CATEGORY_BADGE_COLORS[t.category] ?? ''}`}>
                     {CATEGORY_LABELS[t.category] ?? t.category}
                   </span>
                 </div>
@@ -171,7 +157,7 @@ function TopicPicker({ allTopics, selected, onToggle, onRemove }: TopicPickerPro
               <div key={t.topicSlug} className="flex items-center gap-2 text-xs p-2 rounded border bg-muted/30">
                 <span className="font-mono text-muted-foreground w-4 text-center">{i + 1}</span>
                 <span className="flex-1 truncate">{t.topicTitle}</span>
-                <span className={`text-xs px-1.5 py-0.5 rounded shrink-0 ${CATEGORY_COLORS[t.topicCategory] ?? ''}`}>
+                <span className={`text-xs px-1.5 py-0.5 rounded shrink-0 ${CATEGORY_BADGE_COLORS[t.topicCategory] ?? ''}`}>
                   {CATEGORY_LABELS[t.topicCategory]?.split(' ')[0] ?? t.topicCategory}
                 </span>
                 <button
@@ -557,7 +543,7 @@ export function CareerPathsPage() {
                                     </Badge>
                                   )}
                                 </div>
-                                <span className={`text-xs px-1.5 py-0.5 rounded ${CATEGORY_COLORS[topic.topicCategory] ?? 'bg-muted text-muted-foreground'}`}>
+                                <span className={`text-xs px-1.5 py-0.5 rounded ${CATEGORY_BADGE_COLORS[topic.topicCategory] ?? 'bg-muted text-muted-foreground'}`}>
                                   {CATEGORY_LABELS[topic.topicCategory] ?? topic.topicCategory}
                                 </span>
                               </div>

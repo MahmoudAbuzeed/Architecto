@@ -274,7 +274,18 @@ export interface ExportResult {
 
 export type LearnerLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
 
-export type LearnCategory = 'SYSTEM_DESIGN' | 'PROBLEM_SOLVING' | 'DATA_STRUCTURES' | 'DESIGN_PATTERNS';
+export type LearnCategory =
+  | 'SYSTEM_DESIGN'
+  | 'PROBLEM_SOLVING'
+  | 'DATA_STRUCTURES'
+  | 'DESIGN_PATTERNS'
+  | 'DEVOPS'
+  | 'FRONTEND'
+  | 'BACKEND'
+  | 'MOBILE'
+  | 'AI_ML'
+  | 'SECURITY'
+  | 'DATA_ENGINEERING';
 
 export interface CategoryMeta {
   slug: LearnCategory;

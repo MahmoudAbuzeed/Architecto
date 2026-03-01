@@ -84,6 +84,7 @@ import type {
   CareerPath,
   CareerPathTopic,
 } from '@/types';
+import { CATEGORY_BADGE_COLORS, CATEGORY_LABELS } from '@/lib/learn-categories';
 
 const roleColors: Record<string, string> = {
   OWNER: 'bg-amber-500/10 text-amber-600',
@@ -104,21 +105,6 @@ const statusColors: Record<string, string> = {
   ACCEPTED: 'bg-green-500/10 text-green-600',
   DEPRECATED: 'bg-red-500/10 text-red-600',
   SUPERSEDED: 'bg-gray-500/10 text-gray-600',
-};
-
-const CP_CATEGORY_COLORS: Record<string, string> = {
-  SYSTEM_DESIGN: 'bg-blue-500/10 text-blue-700 dark:text-blue-400',
-  PROBLEM_SOLVING: 'bg-orange-500/10 text-orange-700 dark:text-orange-400',
-  DATA_STRUCTURES: 'bg-green-500/10 text-green-700 dark:text-green-400',
-  DESIGN_PATTERNS: 'bg-purple-500/10 text-purple-700 dark:text-purple-400',
-};
-
-const CP_CATEGORY_LABELS: Record<string, string> = {
-  ALL: 'All Categories',
-  SYSTEM_DESIGN: 'System Design',
-  PROBLEM_SOLVING: 'Problem Solving',
-  DATA_STRUCTURES: 'Data Structures',
-  DESIGN_PATTERNS: 'Design Patterns',
 };
 
 function TeamTopicPickerList({
@@ -143,7 +129,7 @@ function TeamTopicPickerList({
       <div className="flex gap-2">
         <Input placeholder="Search…" value={search} onChange={(e) => onSearch(e.target.value)} className="flex-1 min-w-0 h-8 text-sm" />
         <select value={catFilter} onChange={(e) => setCatFilter(e.target.value)} className="shrink-0 text-xs border rounded-md px-2 py-1 h-8 bg-background max-w-[140px]">
-          {Object.entries(CP_CATEGORY_LABELS).map(([val, label]) => (
+          {Object.entries(CATEGORY_LABELS).map(([val, label]) => (
             <option key={val} value={val}>{label}</option>
           ))}
         </select>
@@ -161,7 +147,7 @@ function TeamTopicPickerList({
                 </div>
                 <div className="flex-1 min-w-0">
                   <span className="font-medium truncate block">{t.title}</span>
-                  <span className={`text-xs px-1.5 py-0.5 rounded ${CP_CATEGORY_COLORS[t.category] ?? ''}`}>{CP_CATEGORY_LABELS[t.category] ?? t.category}</span>
+                  <span className={`text-xs px-1.5 py-0.5 rounded ${CATEGORY_BADGE_COLORS[t.category] ?? ''}`}>{CATEGORY_LABELS[t.category] ?? t.category}</span>
                 </div>
               </button>
             );
@@ -1602,19 +1588,6 @@ export function TeamDetailPage() {
 
       {/* ─── CAREER PATHS TAB ────────────────────────────────────────── */}
       {tab === 'career-paths' && (() => {
-        const CATEGORY_COLORS: Record<string, string> = {
-          SYSTEM_DESIGN: 'bg-blue-500/10 text-blue-700 dark:text-blue-400',
-          PROBLEM_SOLVING: 'bg-orange-500/10 text-orange-700 dark:text-orange-400',
-          DATA_STRUCTURES: 'bg-green-500/10 text-green-700 dark:text-green-400',
-          DESIGN_PATTERNS: 'bg-purple-500/10 text-purple-700 dark:text-purple-400',
-        };
-        const CATEGORY_LABELS: Record<string, string> = {
-          SYSTEM_DESIGN: 'System Design',
-          PROBLEM_SOLVING: 'Problem Solving',
-          DATA_STRUCTURES: 'Data Structures',
-          DESIGN_PATTERNS: 'Design Patterns',
-        };
-
         // Inline reusable topic picker
         return (
           <div className="space-y-4">
@@ -1706,7 +1679,7 @@ export function TeamDetailPage() {
                                   <span className="text-xs font-mono text-muted-foreground w-5 text-center shrink-0">{idx + 1}</span>
                                   {topic.isGenerated && <Sparkles className="h-3 w-3 text-violet-500 shrink-0" />}
                                   <span className="truncate flex-1 font-medium">{topic.topicTitle}</span>
-                                  <span className={`text-xs px-1.5 py-0.5 rounded shrink-0 ${CATEGORY_COLORS[topic.topicCategory] ?? 'bg-muted text-muted-foreground'}`}>
+                                  <span className={`text-xs px-1.5 py-0.5 rounded shrink-0 ${CATEGORY_BADGE_COLORS[topic.topicCategory] ?? 'bg-muted text-muted-foreground'}`}>
                                     {CATEGORY_LABELS[topic.topicCategory] ?? topic.topicCategory}
                                   </span>
                                 </div>

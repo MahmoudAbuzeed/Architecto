@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
+import { motion } from 'framer-motion';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { learnService } from '@/services/learn.service';
 import { useAuthStore } from '@/store/auth.store';
@@ -41,28 +42,27 @@ import {
   Sparkles,
   Flame,
   Medal,
+  Container,
+  Monitor,
+  Smartphone,
+  Brain,
+  Shield,
+  Database,
 } from 'lucide-react';
 import { DailyChallengeBanner } from '@/components/learn/DailyChallengeBanner';
+import { CATEGORY_GRADIENT_COLORS, CATEGORY_ICON_COLORS } from '@/lib/learn-categories';
 
 const CATEGORY_ICONS: Record<string, React.ElementType> = {
   Server,
   Puzzle,
   Boxes,
   Blocks,
-};
-
-const CATEGORY_COLORS: Record<LearnCategory, string> = {
-  SYSTEM_DESIGN: 'from-blue-500/20 to-cyan-500/20 border-blue-500/30',
-  PROBLEM_SOLVING: 'from-orange-500/20 to-amber-500/20 border-orange-500/30',
-  DATA_STRUCTURES: 'from-green-500/20 to-emerald-500/20 border-green-500/30',
-  DESIGN_PATTERNS: 'from-purple-500/20 to-violet-500/20 border-purple-500/30',
-};
-
-const CATEGORY_ICON_COLORS: Record<LearnCategory, string> = {
-  SYSTEM_DESIGN: 'text-blue-500',
-  PROBLEM_SOLVING: 'text-orange-500',
-  DATA_STRUCTURES: 'text-green-500',
-  DESIGN_PATTERNS: 'text-purple-500',
+  Container,
+  Monitor,
+  Smartphone,
+  Brain,
+  Shield,
+  Database,
 };
 
 export function LearnPage() {
@@ -95,7 +95,7 @@ export function LearnPage() {
 
   useEffect(() => {
     const cat = searchParams.get('category') as LearnCategory | null;
-    if (cat && ['SYSTEM_DESIGN', 'PROBLEM_SOLVING', 'DATA_STRUCTURES', 'DESIGN_PATTERNS'].includes(cat)) {
+    if (cat && ['SYSTEM_DESIGN', 'PROBLEM_SOLVING', 'DATA_STRUCTURES', 'DESIGN_PATTERNS', 'DEVOPS', 'FRONTEND', 'BACKEND', 'MOBILE', 'AI_ML', 'SECURITY', 'DATA_ENGINEERING'].includes(cat)) {
       setSelectedCategory(cat);
     }
     loadCategories();
@@ -520,77 +520,68 @@ export function LearnPage() {
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-3">
-              <div className="rounded-lg bg-primary/10 p-2">
-                <Target className="h-5 w-5 text-primary" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold">{progress!.stats.topicsCompleted}</p>
-                <p className="text-xs text-muted-foreground">Completed</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-3">
-              <div className="rounded-lg bg-blue-500/10 p-2">
-                <BookOpen className="h-5 w-5 text-blue-600" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold">{progress!.stats.topicsAvailable}</p>
-                <p className="text-xs text-muted-foreground">Available</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-3">
-              <div className="rounded-lg bg-yellow-500/10 p-2">
-                <Star className="h-5 w-5 text-yellow-600" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold">{progress!.profile.xp}</p>
-                <p className="text-xs text-muted-foreground">Total XP</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-3">
-              <div className="rounded-lg bg-green-500/10 p-2">
-                <Trophy className="h-5 w-5 text-green-600" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold">{progress!.stats.percentComplete}%</p>
-                <p className="text-xs text-muted-foreground">Progress</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      <motion.div
+        className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8"
+        initial="hidden"
+        animate="visible"
+        variants={{
+          hidden: {},
+          visible: { transition: { staggerChildren: 0.06, delayChildren: 0.1 } },
+        }}
+      >
+        {[
+          { icon: Target, label: 'Completed', value: progress!.stats.topicsCompleted, color: 'text-primary', bg: 'bg-primary/10' },
+          { icon: BookOpen, label: 'Available', value: progress!.stats.topicsAvailable, color: 'text-blue-600', bg: 'bg-blue-500/10' },
+          { icon: Star, label: 'Total XP', value: progress!.profile.xp, color: 'text-yellow-600', bg: 'bg-yellow-500/10' },
+          { icon: Trophy, label: 'Progress', value: `${progress!.stats.percentComplete}%`, color: 'text-green-600', bg: 'bg-green-500/10' },
+        ].map((stat) => (
+          <motion.div key={stat.label} variants={{ hidden: { opacity: 0, y: 16 }, visible: { opacity: 1, y: 0 } }}>
+            <Card className="overflow-hidden border hover:shadow-md transition-shadow duration-300 group">
+              <CardContent className="pt-6">
+                <div className="flex items-center gap-3">
+                  <motion.div
+                    className={`rounded-lg ${stat.bg} p-2`}
+                    whileHover={{ scale: 1.05, rotate: 2 }}
+                    transition={{ type: 'spring', stiffness: 400 }}
+                  >
+                    <stat.icon className={`h-5 w-5 ${stat.color}`} />
+                  </motion.div>
+                  <div>
+                    <p className="text-2xl font-bold tabular-nums">{stat.value}</p>
+                    <p className="text-xs text-muted-foreground">{stat.label}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        ))}
+      </motion.div>
 
-      <Card className="mb-8">
-        <CardContent className="pt-6">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm font-medium">Overall Progress</span>
-            <span className="text-sm text-muted-foreground">
-              {progress!.stats.topicsCompleted} / {progress!.stats.topicsTotal} topics
-            </span>
-          </div>
-          <div className="w-full bg-muted rounded-full h-3">
-            <div
-              className="bg-primary rounded-full h-3 transition-all duration-500"
-              style={{ width: `${progress!.stats.percentComplete}%` }}
-            />
-          </div>
-        </CardContent>
-      </Card>
+      <motion.div
+        className="mb-8"
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.35, duration: 0.4 }}
+      >
+        <Card className="overflow-hidden">
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-sm font-medium">Overall Progress</span>
+              <span className="text-sm text-muted-foreground">
+                {progress!.stats.topicsCompleted} / {progress!.stats.topicsTotal} topics
+              </span>
+            </div>
+            <div className="w-full bg-muted rounded-full h-3 overflow-hidden">
+              <motion.div
+                className="bg-primary rounded-full h-3"
+                initial={{ width: 0 }}
+                animate={{ width: `${progress!.stats.percentComplete}%` }}
+                transition={{ duration: 1, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
+              />
+            </div>
+          </CardContent>
+        </Card>
+      </motion.div>
 
       {progress!.profile.assessmentSummary && !progress!.profile.assessmentSummary.skipped && (
         <Card className="mb-8">
@@ -660,30 +651,48 @@ export function LearnPage() {
           </div>
         </div>
       ) : (
-        (['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] as const).map((level) => {
+        (['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] as const).map((level, levelIndex) => {
           const levelTopics = topics.filter((t) => t.level === level);
           if (levelTopics.length === 0) return null;
 
           return (
-            <div key={level} className="mb-8">
+            <motion.div
+              key={level}
+              className="mb-8"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.1 + levelIndex * 0.1, duration: 0.5 }}
+            >
               <div className="flex items-center gap-2 mb-4">
                 <LevelBadge level={level} size="sm" />
                 <h2 className="text-xl font-semibold">
                   {level === 'BEGINNER' ? 'Beginner' : level === 'INTERMEDIATE' ? 'Intermediate' : 'Advanced'} Topics
                 </h2>
               </div>
-              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <motion.div
+                className="grid md:grid-cols-2 lg:grid-cols-3 gap-4"
+                initial="hidden"
+                animate="visible"
+                variants={{
+                  hidden: {},
+                  visible: { transition: { staggerChildren: 0.05, delayChildren: 0.1 } },
+                }}
+              >
                 {levelTopics.map((topic) => (
-                  <TopicCard
+                  <motion.div
                     key={topic.slug}
-                    topic={topic}
-                    onStart={() => handleStartTopic(topic.slug)}
-                    isStarting={isStarting}
-                    mastery={masteries[topic.slug]}
-                  />
+                    variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0 } }}
+                  >
+                    <TopicCard
+                      topic={topic}
+                      onStart={() => handleStartTopic(topic.slug)}
+                      isStarting={isStarting}
+                      mastery={masteries[topic.slug]}
+                    />
+                  </motion.div>
                 ))}
-              </div>
-            </div>
+              </motion.div>
+            </motion.div>
           );
         })
       )}
@@ -702,55 +711,86 @@ function CategorySelector({
 }) {
   return (
     <div className="container mx-auto max-w-5xl px-4 py-12">
-      <div className="text-center mb-12">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 mb-4">
+      <motion.div
+        className="text-center mb-12"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, ease: 'easeOut' }}
+      >
+        <motion.div
+          className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 mb-4"
+          initial={{ scale: 0.8, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ delay: 0.2, duration: 0.5, type: 'spring', stiffness: 200 }}
+        >
           <GraduationCap className="h-8 w-8 text-primary" />
-        </div>
+        </motion.div>
         <h1 className="text-3xl sm:text-4xl font-bold tracking-tight mb-3">Learn Mode</h1>
         <p className="text-lg text-muted-foreground max-w-xl mx-auto">
           Choose a track and learn from expert AI tutors. Each category has its own assessment,
           curriculum, and progress tracking.
         </p>
-      </div>
+      </motion.div>
 
-      <div className="grid sm:grid-cols-2 gap-6">
+      <motion.div
+        className="grid sm:grid-cols-2 gap-6"
+        initial="hidden"
+        animate="visible"
+        variants={{
+          hidden: {},
+          visible: { transition: { staggerChildren: 0.08, delayChildren: 0.15 } },
+        }}
+      >
         {categories.map((cat) => {
           const Icon = CATEGORY_ICONS[cat.icon] ?? BookOpen;
-          const colorClass = CATEGORY_COLORS[cat.slug] ?? '';
+          const colorClass = CATEGORY_GRADIENT_COLORS[cat.slug] ?? '';
           const iconColor = CATEGORY_ICON_COLORS[cat.slug] ?? 'text-primary';
 
           return (
-            <Card
+            <motion.div
               key={cat.slug}
-              className={`cursor-pointer transition-all hover:shadow-lg hover:scale-[1.02] border bg-gradient-to-br ${colorClass}`}
-              onClick={() => onSelect(cat.slug)}
+              variants={{
+                hidden: { opacity: 0, y: 24 },
+                visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } },
+              }}
+              whileHover={{ y: -4, transition: { duration: 0.2 } }}
+              whileTap={{ scale: 0.99 }}
             >
-              <CardHeader>
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="rounded-xl bg-background/80 p-3">
-                    <Icon className={`h-7 w-7 ${iconColor}`} />
+              <Card
+                className={`cursor-pointer overflow-hidden border bg-gradient-to-br ${colorClass} shadow-sm hover:shadow-xl transition-shadow duration-300 group`}
+                onClick={() => onSelect(cat.slug)}
+              >
+                <div className="absolute inset-0 bg-gradient-to-br from-white/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+                <CardHeader className="relative">
+                  <div className="flex items-center gap-3 mb-2">
+                    <motion.div
+                      className="rounded-xl bg-background/80 p-3 border border-border/50"
+                      whileHover={{ rotate: [0, -5, 5, 0], transition: { duration: 0.5 } }}
+                    >
+                      <Icon className={`h-7 w-7 ${iconColor}`} />
+                    </motion.div>
+                    <div>
+                      <CardTitle className="text-xl group-hover:text-primary transition-colors">{cat.name}</CardTitle>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        Tutor: <span className="font-medium text-foreground">{cat.tutorName}</span> — {cat.tutorTitle}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <CardTitle className="text-xl">{cat.name}</CardTitle>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      Tutor: <span className="font-medium text-foreground">{cat.tutorName}</span> — {cat.tutorTitle}
-                    </p>
+                  <CardDescription className="text-sm">{cat.description}</CardDescription>
+                </CardHeader>
+                <CardContent className="relative">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs text-muted-foreground">36 topics across 3 levels</span>
+                    <Button variant="ghost" size="sm" className="gap-1 group-hover:translate-x-1 transition-transform">
+                      Start Learning <ArrowRight className="h-4 w-4" />
+                    </Button>
                   </div>
-                </div>
-                <CardDescription className="text-sm">{cat.description}</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-muted-foreground">36 topics across 3 levels</span>
-                  <Button variant="ghost" size="sm" className="gap-1">
-                    Start Learning <ArrowRight className="h-4 w-4" />
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            </motion.div>
           );
         })}
-      </div>
+      </motion.div>
     </div>
   );
 }
@@ -904,65 +944,73 @@ function TopicCard({
   const isCompleted = topic.status === 'completed';
   const masteryBadge = mastery ? MASTERY_BADGE[mastery.masteryLevel] : null;
   const isDueForReview = mastery?.nextReviewAt ? new Date(mastery.nextReviewAt) <= new Date() : false;
+  const isInteractive = !isLocked;
 
   return (
-    <Card
-      className={`transition-shadow ${
-        isLocked
-          ? 'opacity-60'
-          : isCompleted
-            ? 'border-green-500/30 bg-green-500/5'
-            : 'hover:shadow-md cursor-pointer'
-      }`}
-    >
-      <CardHeader className="pb-3">
-        <div className="flex items-start justify-between gap-2">
-          <CardTitle className="text-base flex-1">{topic.title}</CardTitle>
-          <div className="flex items-center gap-1.5 shrink-0">
-            {masteryBadge && (
-              <Badge className={`text-xs border ${masteryBadge.className}`}>
-                {masteryBadge.emoji} {masteryBadge.label}
-              </Badge>
+    <motion.div whileHover={isInteractive ? { y: -2 } : undefined} whileTap={isInteractive ? { scale: 0.995 } : undefined}>
+      <Card
+        className={`relative overflow-hidden border transition-all duration-300 group ${
+          isLocked
+            ? 'opacity-60'
+            : isCompleted
+              ? 'border-green-500/30 bg-green-500/5 hover:border-green-500/50 hover:shadow-md'
+              : 'hover:shadow-lg hover:border-primary/30 cursor-pointer'
+        }`}
+      >
+        <div className="absolute inset-0 bg-gradient-to-br from-primary/0 to-primary/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+        <CardHeader className="pb-3 relative">
+          <div className="flex items-start justify-between gap-2">
+            <CardTitle className="text-base flex-1 group-hover:text-primary transition-colors">{topic.title}</CardTitle>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {masteryBadge && (
+                <Badge className={`text-xs border ${masteryBadge.className}`}>
+                  {masteryBadge.emoji} {masteryBadge.label}
+                </Badge>
+              )}
+              {isLocked && <Lock className="h-4 w-4 text-muted-foreground" />}
+              {isCompleted && !masteryBadge && <CheckCircle className="h-4 w-4 text-green-500" />}
+            </div>
+          </div>
+          {isDueForReview && (
+            <motion.div
+              className="flex items-center gap-1 text-xs text-orange-500 mt-1"
+              initial={{ opacity: 0, x: -4 }}
+              animate={{ opacity: 1, x: 0 }}
+            >
+              <RefreshCw className="h-3 w-3" /> Due for review
+            </motion.div>
+          )}
+          <CardDescription className="text-xs line-clamp-2 mt-1">
+            {topic.description}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="relative">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3 text-xs text-muted-foreground">
+              <span className="flex items-center gap-1">
+                <Clock className="h-3.5 w-3.5" />
+                {topic.estimatedMinutes}m
+              </span>
+              <span className="flex items-center gap-1">
+                <Target className="h-3.5 w-3.5" />
+                {topic.learningObjectives.length} objectives
+              </span>
+            </div>
+            {!isLocked && !isCompleted && (
+              <Button size="sm" variant="outline" onClick={onStart} disabled={isStarting} className="group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary transition-colors">
+                <Play className="h-3.5 w-3.5 mr-1" />
+                Start
+              </Button>
             )}
-            {isLocked && <Lock className="h-4 w-4 text-muted-foreground" />}
-            {isCompleted && !masteryBadge && <CheckCircle className="h-4 w-4 text-green-500" />}
+            {isCompleted && (
+              <Button size="sm" variant="ghost" onClick={onStart} disabled={isStarting} className="group-hover:bg-green-500/10 group-hover:text-green-600 transition-colors">
+                <RefreshCw className="h-3.5 w-3.5 mr-1" />
+                Revisit
+              </Button>
+            )}
           </div>
-        </div>
-        {isDueForReview && (
-          <div className="flex items-center gap-1 text-xs text-orange-500">
-            <RefreshCw className="h-3 w-3" /> Due for review
-          </div>
-        )}
-        <CardDescription className="text-xs line-clamp-2">
-          {topic.description}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1">
-              <Clock className="h-3.5 w-3.5" />
-              {topic.estimatedMinutes}m
-            </span>
-            <span className="flex items-center gap-1">
-              <Target className="h-3.5 w-3.5" />
-              {topic.learningObjectives.length} objectives
-            </span>
-          </div>
-          {!isLocked && !isCompleted && (
-            <Button size="sm" variant="outline" onClick={onStart} disabled={isStarting}>
-              <Play className="h-3.5 w-3.5 mr-1" />
-              Start
-            </Button>
-          )}
-          {isCompleted && (
-            <Button size="sm" variant="ghost" onClick={onStart} disabled={isStarting}>
-              <RefreshCw className="h-3.5 w-3.5 mr-1" />
-              Revisit
-            </Button>
-          )}
-        </div>
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
+    </motion.div>
   );
 }

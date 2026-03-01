@@ -33,6 +33,12 @@ import {
   Code2,
   ChevronLeft,
   ChevronRight,
+  Container,
+  Monitor,
+  Smartphone,
+  Brain,
+  Shield,
+  Database,
 } from 'lucide-react';
 import type { InterviewQuestion, InterviewStats, InterviewResult, LearnCategory } from '@/types';
 import type { QuestionSortBy } from '@/services/interview.service';
@@ -52,6 +58,13 @@ const categoryOptions: { value: 'ALL' | LearnCategory; label: string; icon: Reac
   { value: 'PROBLEM_SOLVING', label: 'Problem Solving', icon: Puzzle },
   { value: 'DATA_STRUCTURES', label: 'Data Structures', icon: Boxes },
   { value: 'DESIGN_PATTERNS', label: 'Design Patterns', icon: Blocks },
+  { value: 'DEVOPS', label: 'DevOps', icon: Container },
+  { value: 'FRONTEND', label: 'Frontend', icon: Monitor },
+  { value: 'BACKEND', label: 'Backend', icon: Server },
+  { value: 'MOBILE', label: 'Mobile', icon: Smartphone },
+  { value: 'AI_ML', label: 'AI & ML', icon: Brain },
+  { value: 'SECURITY', label: 'Security', icon: Shield },
+  { value: 'DATA_ENGINEERING', label: 'Data Eng.', icon: Database },
 ];
 
 const difficultyColors: Record<string, string> = {

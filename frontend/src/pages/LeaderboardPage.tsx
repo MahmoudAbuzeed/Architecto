@@ -32,6 +32,12 @@ import {
   CheckCircle,
   ChevronLeft,
   ChevronRight,
+  Container,
+  Monitor,
+  Smartphone,
+  Brain,
+  Shield,
+  Database,
 } from 'lucide-react';
 import type { LeaderboardEntry, UserRank, LearnCategory } from '@/types';
 import { useAuthStore } from '@/store/auth.store';
@@ -52,6 +58,13 @@ const categoryOptions: { key: CategoryFilter; label: string; icon: React.ReactNo
   { key: 'PROBLEM_SOLVING', label: 'Problem Solving', icon: <Puzzle className="h-3.5 w-3.5" /> },
   { key: 'DATA_STRUCTURES', label: 'Data Structures', icon: <Boxes className="h-3.5 w-3.5" /> },
   { key: 'DESIGN_PATTERNS', label: 'Design Patterns', icon: <Blocks className="h-3.5 w-3.5" /> },
+  { key: 'DEVOPS', label: 'DevOps', icon: <Container className="h-3.5 w-3.5" /> },
+  { key: 'FRONTEND', label: 'Frontend', icon: <Monitor className="h-3.5 w-3.5" /> },
+  { key: 'BACKEND', label: 'Backend', icon: <Server className="h-3.5 w-3.5" /> },
+  { key: 'MOBILE', label: 'Mobile', icon: <Smartphone className="h-3.5 w-3.5" /> },
+  { key: 'AI_ML', label: 'AI & ML', icon: <Brain className="h-3.5 w-3.5" /> },
+  { key: 'SECURITY', label: 'Security', icon: <Shield className="h-3.5 w-3.5" /> },
+  { key: 'DATA_ENGINEERING', label: 'Data Eng.', icon: <Database className="h-3.5 w-3.5" /> },
 ];
 
 function RankBadge({ rank }: { rank: number }) {

@@ -16,20 +16,7 @@ import { learnService } from '@/services/learn.service';
 import type { AchievementWithStatus, LearnLeaderboardEntry, LearnAnalytics } from '@/types';
 import { AchievementBadge } from '@/components/learn/AchievementBadge';
 import { ReviewCalendar, ReviewModal } from '@/components/learn/ReviewCalendar';
-
-const CATEGORY_LABELS: Record<string, string> = {
-  SYSTEM_DESIGN: 'System Design',
-  PROBLEM_SOLVING: 'Problem Solving',
-  DATA_STRUCTURES: 'Data Structures',
-  DESIGN_PATTERNS: 'Design Patterns',
-};
-
-const CATEGORY_COLORS: Record<string, string> = {
-  SYSTEM_DESIGN: 'text-blue-500',
-  PROBLEM_SOLVING: 'text-orange-500',
-  DATA_STRUCTURES: 'text-green-500',
-  DESIGN_PATTERNS: 'text-purple-500',
-};
+import { CATEGORY_LABELS, CATEGORY_ICON_COLORS } from '@/lib/learn-categories';
 
 export function LearnGamificationPage() {
   const navigate = useNavigate();
@@ -194,7 +181,7 @@ export function LearnGamificationPage() {
                   {analytics.categoryBreakdown.map((cat) => (
                     <div key={cat.category}>
                       <div className="flex items-center justify-between mb-1">
-                        <span className={`text-xs font-medium ${CATEGORY_COLORS[cat.category]}`}>{CATEGORY_LABELS[cat.category]}</span>
+                        <span className={`text-xs font-medium ${CATEGORY_ICON_COLORS[cat.category]}`}>{CATEGORY_LABELS[cat.category]}</span>
                         <span className="text-xs text-muted-foreground">{cat.topicsCompleted}/{cat.totalTopics} topics • {cat.xp} XP</span>
                       </div>
                       <Progress value={cat.percentComplete} className="h-1.5" />

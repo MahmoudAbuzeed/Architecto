@@ -579,6 +579,13 @@ const ADVANCED_TOPICS: TopicConfig[] = [
 import { PROBLEM_SOLVING_TOPICS } from './topics-problem-solving.config';
 import { DATA_STRUCTURES_TOPICS } from './topics-data-structures.config';
 import { DESIGN_PATTERNS_TOPICS } from './topics-design-patterns.config';
+import { DEVOPS_TOPICS } from './topics-devops.config';
+import { FRONTEND_TOPICS } from './topics-frontend.config';
+import { BACKEND_TOPICS } from './topics-backend.config';
+import { MOBILE_TOPICS } from './topics-mobile.config';
+import { AI_ML_TOPICS } from './topics-ai-ml.config';
+import { SECURITY_TOPICS } from './topics-security.config';
+import { DATA_ENGINEERING_TOPICS } from './topics-data-engineering.config';
 
 export const SYSTEM_DESIGN_TOPICS: TopicConfig[] = [
   ...BEGINNER_TOPICS,
@@ -591,15 +598,40 @@ export const ALL_TOPICS: TopicConfig[] = [
   ...PROBLEM_SOLVING_TOPICS,
   ...DATA_STRUCTURES_TOPICS,
   ...DESIGN_PATTERNS_TOPICS,
+  ...DEVOPS_TOPICS,
+  ...FRONTEND_TOPICS,
+  ...BACKEND_TOPICS,
+  ...MOBILE_TOPICS,
+  ...AI_ML_TOPICS,
+  ...SECURITY_TOPICS,
+  ...DATA_ENGINEERING_TOPICS,
 ];
 
-export type LearnCategorySlug = 'SYSTEM_DESIGN' | 'PROBLEM_SOLVING' | 'DATA_STRUCTURES' | 'DESIGN_PATTERNS';
+export type LearnCategorySlug =
+  | 'SYSTEM_DESIGN'
+  | 'PROBLEM_SOLVING'
+  | 'DATA_STRUCTURES'
+  | 'DESIGN_PATTERNS'
+  | 'DEVOPS'
+  | 'FRONTEND'
+  | 'BACKEND'
+  | 'MOBILE'
+  | 'AI_ML'
+  | 'SECURITY'
+  | 'DATA_ENGINEERING';
 
 const CATEGORY_TOPICS: Record<LearnCategorySlug, TopicConfig[]> = {
   SYSTEM_DESIGN: SYSTEM_DESIGN_TOPICS,
   PROBLEM_SOLVING: PROBLEM_SOLVING_TOPICS,
   DATA_STRUCTURES: DATA_STRUCTURES_TOPICS,
   DESIGN_PATTERNS: DESIGN_PATTERNS_TOPICS,
+  DEVOPS: DEVOPS_TOPICS,
+  FRONTEND: FRONTEND_TOPICS,
+  BACKEND: BACKEND_TOPICS,
+  MOBILE: MOBILE_TOPICS,
+  AI_ML: AI_ML_TOPICS,
+  SECURITY: SECURITY_TOPICS,
+  DATA_ENGINEERING: DATA_ENGINEERING_TOPICS,
 };
 
 export function getTopicsByCategory(category: LearnCategorySlug): TopicConfig[] {
