@@ -24,12 +24,14 @@ export class MailService {
   private transporter: nodemailer.Transporter | null = null;
   private readonly fromEmail: string;
   private readonly fromName: string;
+  private readonly contactEmail: string;
   private readonly frontendUrl: string;
   private readonly year = new Date().getFullYear();
 
   constructor(private configService: ConfigService) {
     this.fromEmail = this.configService.get('MAIL_FROM', 'noreply@archeticto.com');
     this.fromName = this.configService.get('MAIL_FROM_NAME', 'Architecto');
+    this.contactEmail = this.configService.get('CONTACT_EMAIL', 'mahmoudabuzeed@archeticto.com');
     this.frontendUrl = this.configService.get('FRONTEND_URL', 'http://localhost:5173');
 
     const host = this.configService.get('SMTP_HOST');
@@ -794,7 +796,7 @@ ${this.preheader(preheaderText)}
     `;
 
     await this.send({
-      to: 'mahmoudabozeed56@gmail.com',
+      to: this.contactEmail,
       subject: `🏢 New Enterprise Inquiry from ${inquiry.name}${inquiry.company ? ` (${inquiry.company})` : ''}`,
       html: this.baseLayout(
         theme,

@@ -113,6 +113,7 @@ if [ "$DEPLOY_BACKEND" = true ]; then
       { "name": "SMTP_PASS", "value": "${SMTP_PASS}" },
       { "name": "MAIL_FROM", "value": "${MAIL_FROM}" },
       { "name": "MAIL_FROM_NAME", "value": "${MAIL_FROM_NAME}" },
+      { "name": "CONTACT_EMAIL", "value": "${CONTACT_EMAIL:-mahmoudabuzeed@archeticto.com}" },
       { "name": "STRIPE_SECRET_KEY", "value": "${STRIPE_SECRET_KEY:-}" },
       { "name": "STRIPE_WEBHOOK_SECRET", "value": "${STRIPE_WEBHOOK_SECRET:-}" },
       { "name": "STRIPE_PRO_PRICE_ID", "value": "${STRIPE_PRO_PRICE_ID:-}" },

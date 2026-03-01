@@ -36,7 +36,7 @@ export function ContactPage() {
       setSuccess(true);
     } catch {
       setError(
-        'Something went wrong. Please try again or email us directly at enterprise@archeticto.com.'
+        'Something went wrong. Please try again or email us directly at contact@archeticto.com.'
       );
     } finally {
       setLoading(false);

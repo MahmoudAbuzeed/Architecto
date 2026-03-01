@@ -730,8 +730,8 @@ export function LandingPage() {
             </div>
             <div className="flex flex-col items-start gap-1 text-xs sm:text-sm text-muted-foreground sm:items-end">
               <span>Built for engineers who think at scale.</span>
-              <a href="mailto:contact@architecto.app" className="text-primary hover:underline">
-                contact@architecto.app
+              <a href="mailto:contact@archeticto.com" className="text-primary hover:underline">
+                contact@archeticto.com
               </a>
             </div>
           </div>

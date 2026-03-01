@@ -262,27 +262,35 @@ export class AdminService {
     periodEnd.setMonth(periodEnd.getMonth() + 1);
 
     try {
-      const subscription = await this.prisma.subscription.upsert({
-        where: { userId },
-        create: {
-          userId,
-          planSlug: slug,
-          status: 'ACTIVE',
-          stripeSubscriptionId: `admin-${randomUUID()}`,
-          stripeCustomerId: `admin-${userId}`,
-          creditsPerPeriod: credits,
-          currentPeriodStart: now,
-          currentPeriodEnd: periodEnd,
-        },
-        update: {
-          planSlug: slug,
-          status: 'ACTIVE',
-          creditsPerPeriod: credits,
-          currentPeriodStart: now,
-          currentPeriodEnd: periodEnd,
-          cancelledAt: null,
-        },
-      });
+      const existing = await this.prisma.subscription.findUnique({ where: { userId } });
+      let subscription;
+
+      if (existing) {
+        subscription = await this.prisma.subscription.update({
+          where: { userId },
+          data: {
+            planSlug: slug,
+            status: 'ACTIVE',
+            creditsPerPeriod: credits,
+            currentPeriodStart: now,
+            currentPeriodEnd: periodEnd,
+            cancelledAt: null,
+          },
+        });
+      } else {
+        subscription = await this.prisma.subscription.create({
+          data: {
+            userId,
+            planSlug: slug,
+            status: 'ACTIVE',
+            stripeSubscriptionId: `admin-${randomUUID()}`,
+            stripeCustomerId: `admin-cust-${userId}`,
+            creditsPerPeriod: credits,
+            currentPeriodStart: now,
+            currentPeriodEnd: periodEnd,
+          },
+        });
+      }
 
       await this.prisma.user.update({
         where: { id: userId },
@@ -331,12 +339,13 @@ export class AdminService {
   }) {
     try {
       const { page = 1, limit = 20, planFilter, statusFilter } = params;
-      const skip = (page - 1) * limit;
+      const skip = Math.max(0, (page - 1) * limit);
+      const take = Math.min(100, Math.max(1, limit));
 
-      const where: any = {};
-      if (planFilter) where.planSlug = planFilter;
+      const where: Record<string, unknown> = {};
+      if (planFilter && typeof planFilter === 'string') where.planSlug = planFilter;
       const validStatuses = ['ACTIVE', 'CANCELLED', 'PAST_DUE', 'PAUSED', 'EXPIRED'];
-      if (statusFilter && validStatuses.includes(statusFilter.toUpperCase())) {
+      if (statusFilter && typeof statusFilter === 'string' && validStatuses.includes(statusFilter.toUpperCase())) {
         where.status = statusFilter.toUpperCase();
       }
 
@@ -344,7 +353,7 @@ export class AdminService {
         this.prisma.subscription.findMany({
           where,
           skip,
-          take: limit,
+          take,
           orderBy: { createdAt: 'desc' },
           include: {
             user: {
@@ -356,33 +365,44 @@ export class AdminService {
       ]);
 
       const planPrices: Record<string, number> = {
-        pro: 19,
-        'pro-plus': 39,
-        team: 79,
+        free: 0,
+        pro: 29,
+        'pro-plus': 49,
+        team: 149,
         enterprise: 0,
       };
-      const activeByPlan = await this.prisma.subscription.groupBy({
-        by: ['planSlug'],
-        where: { status: 'ACTIVE' },
-        _count: true,
-      });
-
+      let activeByPlan: { planSlug: string; _count: number }[] = [];
       let estimatedMRR = 0;
-      for (const g of activeByPlan) {
-        estimatedMRR += (planPrices[g.planSlug] || 0) * g._count;
+      try {
+        const groupResult = await this.prisma.subscription.groupBy({
+          by: ['planSlug'],
+          where: { status: 'ACTIVE' },
+          _count: { planSlug: true },
+        });
+        for (const g of groupResult) {
+          const slug = g.planSlug ?? 'free';
+          const price = planPrices[slug] ?? 0;
+          const count = typeof (g._count as { planSlug?: number }).planSlug === 'number'
+            ? (g._count as { planSlug: number }).planSlug
+            : 0;
+          estimatedMRR += price * count;
+          activeByPlan.push({ planSlug: slug, _count: count });
+        }
+      } catch (groupErr) {
+        this.logger.warn(`getSubscriptions groupBy failed: ${groupErr}`);
       }
 
       return {
         subscriptions,
         total,
         page,
-        totalPages: Math.ceil(total / limit),
+        totalPages: Math.ceil(total / take) || 1,
         estimatedMRR,
         activeByPlan,
       };
     } catch (err) {
       this.logger.error(`getSubscriptions failed: ${err}`);
-      throw err;
+      throw new InternalServerErrorException('Failed to load subscriptions');
     }
   }
 

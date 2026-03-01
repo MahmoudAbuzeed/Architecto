@@ -70,6 +70,7 @@ cat > "/tmp/${APP_NAME}-task-def-fix.json" <<TASKDEF
       { "name": "SMTP_PASS", "value": "${SMTP_PASS}" },
       { "name": "MAIL_FROM", "value": "${MAIL_FROM}" },
       { "name": "MAIL_FROM_NAME", "value": "${MAIL_FROM_NAME}" },
+      { "name": "CONTACT_EMAIL", "value": "${CONTACT_EMAIL:-mahmoudabuzeed@archeticto.com}" },
       { "name": "GOOGLE_CLIENT_ID", "value": "${GOOGLE_CLIENT_ID}" },
       { "name": "GOOGLE_CLIENT_SECRET", "value": "${GOOGLE_CLIENT_SECRET}" },
       { "name": "GOOGLE_CALLBACK_URL", "value": "${GOOGLE_CALLBACK_URL}" },
