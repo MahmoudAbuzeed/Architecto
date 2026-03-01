@@ -11,6 +11,7 @@ import * as crypto from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreditsService } from '../credits/credits.service';
 import { MailService } from '../mail/mail.service';
+import { UploadService } from '../upload/upload.service';
 import { CreditTransactionType } from '@prisma/client';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
@@ -23,6 +24,7 @@ export class AuthService {
     private configService: ConfigService,
     private creditsService: CreditsService,
     private mailService: MailService,
+    private uploadService: UploadService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -51,6 +53,7 @@ export class AuthService {
         id: true,
         email: true,
         name: true,
+        avatarUrl: true,
         credits: true,
         totalCreditsUsed: true,
         isEmailVerified: true,
@@ -204,6 +207,7 @@ export class AuthService {
         id: user.id,
         email: user.email,
         name: user.name,
+        avatarUrl: (user as { avatarUrl?: string }).avatarUrl ?? null,
         credits: user.credits,
         totalCreditsUsed: user.totalCreditsUsed,
         isEmailVerified: user.isEmailVerified,
@@ -243,6 +247,7 @@ export class AuthService {
         id: true,
         email: true,
         name: true,
+        avatarUrl: true,
         credits: true,
         totalCreditsUsed: true,
         isEmailVerified: true,
@@ -250,6 +255,42 @@ export class AuthService {
         createdAt: true,
       },
     });
+  }
+
+  async updateProfile(
+    userId: string,
+    data: { name?: string; avatarUrl?: string | null },
+  ) {
+    const updateData: { name?: string; avatarUrl?: string | null } = {};
+    if (data.name !== undefined) updateData.name = data.name.trim();
+    if (data.avatarUrl !== undefined) {
+      // Delete the old avatar from S3 when it is being replaced or removed
+      const existing = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { avatarUrl: true },
+      });
+      if (existing?.avatarUrl && existing.avatarUrl !== data.avatarUrl) {
+        await this.uploadService.deleteFile(existing.avatarUrl);
+      }
+      updateData.avatarUrl = data.avatarUrl || null;
+    }
+
+    const user = await this.prisma.user.update({
+      where: { id: userId },
+      data: updateData,
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        avatarUrl: true,
+        credits: true,
+        totalCreditsUsed: true,
+        isEmailVerified: true,
+        isAdmin: true,
+        createdAt: true,
+      },
+    });
+    return user;
   }
 
   async googleLogin(profile: { email: string; name: string; googleId: string }) {
@@ -263,6 +304,7 @@ export class AuthService {
         id: true,
         email: true,
         name: true,
+        avatarUrl: true,
         credits: true,
         totalCreditsUsed: true,
         isEmailVerified: true,
@@ -285,6 +327,7 @@ export class AuthService {
           id: true,
           email: true,
           name: true,
+          avatarUrl: true,
           credits: true,
           totalCreditsUsed: true,
           isEmailVerified: true,

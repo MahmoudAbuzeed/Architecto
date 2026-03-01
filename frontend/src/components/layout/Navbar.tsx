@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { LogOut, User, LayoutDashboard, BookTemplate, Globe2, Coins, CreditCard, GraduationCap, ScanSearch, Swords, Users, Trophy, Menu, X, Activity, Shield, Route } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
 
@@ -122,6 +122,7 @@ export function Navbar() {
                     className="relative h-9 w-9 rounded-full"
                   >
                     <Avatar className="h-9 w-9">
+                      <AvatarImage src={user?.avatarUrl ?? undefined} alt={user?.name} />
                       <AvatarFallback className="bg-primary text-primary-foreground">
                         {user?.name?.charAt(0).toUpperCase() || 'U'}
                       </AvatarFallback>
@@ -138,8 +139,12 @@ export function Navbar() {
                     </div>
                   </div>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => navigate('/dashboard')}>
+                  <DropdownMenuItem onClick={() => navigate('/profile')}>
                     <User className="mr-2 h-4 w-4" />
+                    Profile
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate('/dashboard')}>
+                    <LayoutDashboard className="mr-2 h-4 w-4" />
                     Dashboard
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => navigate('/pricing')}>

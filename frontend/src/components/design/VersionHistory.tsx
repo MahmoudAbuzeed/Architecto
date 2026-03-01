@@ -22,7 +22,7 @@ import { versionService } from '@/services/version.service';
 import type { DesignVersion } from '@/types';
 
 interface VersionHistoryProps {
-  sessionId: string;
+  sessionId?: string;
   onVersionSelect?: (designJson: any) => void;
 }
 
@@ -63,6 +63,10 @@ export function VersionHistory({
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const fetchVersions = useCallback(async () => {
+    if (!sessionId) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -83,6 +87,7 @@ export function VersionHistory({
 
   const handleRestore = useCallback(
     async (versionId: string) => {
+      if (!sessionId) return;
       setRestoringId(versionId);
       setError(null);
       try {

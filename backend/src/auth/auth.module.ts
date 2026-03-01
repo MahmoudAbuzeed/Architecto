@@ -8,6 +8,7 @@ import { AuthController } from './auth.controller';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { GoogleStrategy } from './strategies/google.strategy';
 import { CreditsModule } from '../credits/credits.module';
+import { UploadModule } from '../upload/upload.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { CreditsModule } from '../credits/credits.module';
       }),
     }),
     CreditsModule,
+    UploadModule,
   ],
   controllers: [AuthController],
   providers: [AuthService, CliAuthService, JwtStrategy, GoogleStrategy],

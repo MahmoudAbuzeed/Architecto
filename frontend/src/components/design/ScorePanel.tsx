@@ -23,7 +23,7 @@ import { scoreService } from '@/services/score.service';
 import type { DesignScore } from '@/types';
 
 interface ScorePanelProps {
-  sessionId: string;
+  sessionId?: string;
 }
 
 const DIMENSIONS = [
@@ -95,6 +95,7 @@ export function ScorePanel({ sessionId }: ScorePanelProps) {
   );
 
   const fetchScores = useCallback(async () => {
+    if (!sessionId) return;
     setFetching(true);
     try {
       const data = await scoreService.getScores(sessionId);
@@ -114,6 +115,7 @@ export function ScorePanel({ sessionId }: ScorePanelProps) {
   }, [fetchScores]);
 
   const handleScore = useCallback(async () => {
+    if (!sessionId) return;
     setLoading(true);
     setError(null);
     try {

@@ -1,10 +1,12 @@
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException, BadRequestException, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreditsService } from '../credits/credits.service';
 import { CreditTransactionType, SessionMode } from '@prisma/client';
 
 @Injectable()
 export class AdminService {
+  private readonly logger = new Logger(AdminService.name);
+
   constructor(
     private prisma: PrismaService,
     private creditsService: CreditsService,
@@ -216,6 +218,10 @@ export class AdminService {
   }
 
   async updateUserSubscription(userId: string, planSlug: string) {
+    if (!planSlug || typeof planSlug !== 'string') {
+      throw new BadRequestException('planSlug is required');
+    }
+
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new NotFoundException('User not found');
 
@@ -224,6 +230,7 @@ export class AdminService {
       pro: 500_000,
       'pro-plus': 1_000_000,
       team: 2_000_000,
+      enterprise: 5_000_000,
     };
 
     const credits = planCredits[planSlug] ?? 50_000;
@@ -231,34 +238,39 @@ export class AdminService {
     const periodEnd = new Date(now);
     periodEnd.setMonth(periodEnd.getMonth() + 1);
 
-    const subscription = await this.prisma.subscription.upsert({
-      where: { userId },
-      create: {
-        userId,
-        planSlug,
-        status: 'ACTIVE',
-        stripeSubscriptionId: `admin-${Date.now()}`,
-        stripeCustomerId: `admin-${userId}`,
-        creditsPerPeriod: credits,
-        currentPeriodStart: now,
-        currentPeriodEnd: periodEnd,
-      },
-      update: {
-        planSlug,
-        status: 'ACTIVE',
-        creditsPerPeriod: credits,
-        currentPeriodStart: now,
-        currentPeriodEnd: periodEnd,
-        cancelledAt: null,
-      },
-    });
+    try {
+      const subscription = await this.prisma.subscription.upsert({
+        where: { userId },
+        create: {
+          userId,
+          planSlug,
+          status: 'ACTIVE',
+          stripeSubscriptionId: `admin-${userId}-${Date.now()}`,
+          stripeCustomerId: `admin-${userId}`,
+          creditsPerPeriod: credits,
+          currentPeriodStart: now,
+          currentPeriodEnd: periodEnd,
+        },
+        update: {
+          planSlug,
+          status: 'ACTIVE',
+          creditsPerPeriod: credits,
+          currentPeriodStart: now,
+          currentPeriodEnd: periodEnd,
+          cancelledAt: null,
+        },
+      });
 
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: { credits },
-    });
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: { credits },
+      });
 
-    return subscription;
+      return subscription;
+    } catch (err) {
+      this.logger.error(`updateUserSubscription failed: ${err}`);
+      throw err;
+    }
   }
 
   async adjustCredits(userId: string, amount: number, description: string) {
@@ -294,52 +306,61 @@ export class AdminService {
     planFilter?: string;
     statusFilter?: string;
   }) {
-    const { page = 1, limit = 20, planFilter, statusFilter } = params;
-    const skip = (page - 1) * limit;
+    try {
+      const { page = 1, limit = 20, planFilter, statusFilter } = params;
+      const skip = (page - 1) * limit;
 
-    const where: any = {};
-    if (planFilter) where.planSlug = planFilter;
-    if (statusFilter) where.status = statusFilter;
+      const where: any = {};
+      if (planFilter) where.planSlug = planFilter;
+      const validStatuses = ['ACTIVE', 'CANCELLED', 'PAST_DUE', 'PAUSED', 'EXPIRED'];
+      if (statusFilter && validStatuses.includes(statusFilter.toUpperCase())) {
+        where.status = statusFilter.toUpperCase();
+      }
 
-    const [subscriptions, total] = await Promise.all([
-      this.prisma.subscription.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy: { createdAt: 'desc' },
-        include: {
-          user: {
-            select: { id: true, email: true, name: true, credits: true },
+      const [subscriptions, total] = await Promise.all([
+        this.prisma.subscription.findMany({
+          where,
+          skip,
+          take: limit,
+          orderBy: { createdAt: 'desc' },
+          include: {
+            user: {
+              select: { id: true, email: true, name: true, credits: true },
+            },
           },
-        },
-      }),
-      this.prisma.subscription.count({ where }),
-    ]);
+        }),
+        this.prisma.subscription.count({ where }),
+      ]);
 
-    const planPrices: Record<string, number> = {
-      pro: 19,
-      'pro-plus': 39,
-      team: 79,
-    };
-    const activeByPlan = await this.prisma.subscription.groupBy({
-      by: ['planSlug'],
-      where: { status: 'ACTIVE' },
-      _count: true,
-    });
+      const planPrices: Record<string, number> = {
+        pro: 19,
+        'pro-plus': 39,
+        team: 79,
+        enterprise: 0,
+      };
+      const activeByPlan = await this.prisma.subscription.groupBy({
+        by: ['planSlug'],
+        where: { status: 'ACTIVE' },
+        _count: true,
+      });
 
-    let estimatedMRR = 0;
-    for (const g of activeByPlan) {
-      estimatedMRR += (planPrices[g.planSlug] || 0) * g._count;
+      let estimatedMRR = 0;
+      for (const g of activeByPlan) {
+        estimatedMRR += (planPrices[g.planSlug] || 0) * g._count;
+      }
+
+      return {
+        subscriptions,
+        total,
+        page,
+        totalPages: Math.ceil(total / limit),
+        estimatedMRR,
+        activeByPlan,
+      };
+    } catch (err) {
+      this.logger.error(`getSubscriptions failed: ${err}`);
+      throw err;
     }
-
-    return {
-      subscriptions,
-      total,
-      page,
-      totalPages: Math.ceil(total / limit),
-      estimatedMRR,
-      activeByPlan,
-    };
   }
 
   // ─── AI Cost ──────────────────────────────────────────────────────

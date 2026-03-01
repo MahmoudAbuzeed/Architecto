@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Patch,
   Post,
   Param,
   Req,
@@ -17,6 +18,7 @@ import { AuthService } from './auth.service';
 import { CliAuthService } from './cli-auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 
@@ -54,6 +56,15 @@ export class AuthController {
   @Get('me')
   getMe(@CurrentUser('id') userId: string) {
     return this.authService.getProfile(userId);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch('profile')
+  updateProfile(@CurrentUser('id') userId: string, @Body() dto: UpdateProfileDto) {
+    return this.authService.updateProfile(userId, {
+      name: dto.name,
+      avatarUrl: dto.avatarUrl,
+    });
   }
 
   // ─── Email Verification ────────────────────────────────────────

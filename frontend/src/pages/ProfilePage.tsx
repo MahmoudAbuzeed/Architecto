@@ -1,0 +1,258 @@
+import { useEffect, useState, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuthStore } from '@/store/auth.store';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Loader2, Camera, User, Mail, Award, ChevronRight, CheckCircle2, AlertCircle } from 'lucide-react';
+
+const MAX_AVATAR_SIZE_MB = 5;
+const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+
+async function uploadAvatarToS3(file: File): Promise<string> {
+  const token = localStorage.getItem('accessToken') ?? '';
+  const res = await fetch('/api/upload/image', {
+    method: 'POST',
+    headers: {
+      'Content-Type': file.type,
+      Authorization: `Bearer ${token}`,
+    },
+    body: file,
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error((err as { message?: string }).message ?? 'Upload failed');
+  }
+  const data = await res.json() as { url: string };
+  return data.url;
+}
+
+export function ProfilePage() {
+  const { user, updateProfile } = useAuthStore();
+  const navigate = useNavigate();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [name, setName] = useState('');
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const showMessage = (type: 'success' | 'error', text: string) => {
+    setMessage({ type, text });
+    setTimeout(() => setMessage(null), 4000);
+  };
+
+  useEffect(() => {
+    if (user) {
+      setName(user.name);
+      setAvatarPreview(user.avatarUrl ?? null);
+    }
+  }, [user]);
+
+  if (!user) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  const handleAvatarClick = () => fileInputRef.current?.click();
+
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = '';
+
+    if (!ALLOWED_TYPES.includes(file.type)) {
+      showMessage('error', 'Please select an image file (PNG, JPEG, WebP, or GIF)');
+      return;
+    }
+    if (file.size > MAX_AVATAR_SIZE_MB * 1024 * 1024) {
+      showMessage('error', `Image must be under ${MAX_AVATAR_SIZE_MB}MB`);
+      return;
+    }
+
+    // Optimistic local preview
+    const objectUrl = URL.createObjectURL(file);
+    setAvatarPreview(objectUrl);
+    setUploadingAvatar(true);
+    try {
+      const url = await uploadAvatarToS3(file);
+      await updateProfile({ avatarUrl: url });
+      setAvatarPreview(url);
+      showMessage('success', 'Profile picture updated');
+    } catch (err) {
+      setAvatarPreview(user.avatarUrl ?? null);
+      showMessage('error', err instanceof Error ? err.message : 'Failed to upload image');
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+      setUploadingAvatar(false);
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    setAvatarPreview(null);
+    setUploadingAvatar(true);
+    try {
+      await updateProfile({ avatarUrl: null });
+      showMessage('success', 'Profile picture removed');
+    } catch {
+      showMessage('error', 'Failed to remove profile picture');
+      setAvatarPreview(user.avatarUrl ?? null);
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
+  const handleSaveName = async () => {
+    const trimmed = name.trim();
+    if (!trimmed || trimmed === user.name) return;
+    setSaving(true);
+    try {
+      await updateProfile({ name: trimmed });
+      showMessage('success', 'Profile updated');
+    } catch {
+      showMessage('error', 'Failed to update profile');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="max-w-2xl mx-auto px-4 py-8 space-y-8">
+      <h1 className="text-2xl font-bold">Profile</h1>
+
+      {message && (
+        <div
+          className={`flex items-center gap-2 px-4 py-3 rounded-lg ${
+            message.type === 'success'
+              ? 'bg-green-500/10 text-green-700 dark:text-green-400 border border-green-500/20'
+              : 'bg-destructive/10 text-destructive border border-destructive/20'
+          }`}
+        >
+          {message.type === 'success' ? (
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+          ) : (
+            <AlertCircle className="h-4 w-4 shrink-0" />
+          )}
+          <p className="text-sm font-medium">{message.text}</p>
+        </div>
+      )}
+
+      {/* Profile Info Card */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base flex items-center gap-2">
+            <User className="h-4 w-4" />
+            Account Info
+          </CardTitle>
+          <CardDescription>Update your display name and profile picture</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {/* Avatar */}
+          <div className="flex items-center gap-6">
+            <button
+              type="button"
+              onClick={handleAvatarClick}
+              disabled={uploadingAvatar}
+              className="relative group disabled:cursor-not-allowed"
+              aria-label="Change profile picture"
+            >
+              <Avatar className="h-24 w-24 border-2 border-muted">
+                <AvatarImage src={avatarPreview ?? undefined} alt={user.name} />
+                <AvatarFallback className="text-2xl bg-primary/10 text-primary">
+                  {user.name?.charAt(0).toUpperCase() || 'U'}
+                </AvatarFallback>
+              </Avatar>
+              <div className="absolute inset-0 rounded-full bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 group-disabled:opacity-100 transition-opacity">
+                {uploadingAvatar ? (
+                  <Loader2 className="h-8 w-8 text-white animate-spin" />
+                ) : (
+                  <Camera className="h-8 w-8 text-white" />
+                )}
+              </div>
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/gif,image/webp"
+              onChange={handleAvatarChange}
+              className="hidden"
+            />
+            <div className="space-y-2">
+              <p className="text-sm text-muted-foreground">Profile picture</p>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={handleAvatarClick} disabled={uploadingAvatar}>
+                  {uploadingAvatar ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
+                  Upload
+                </Button>
+                {avatarPreview && !uploadingAvatar && (
+                  <Button variant="ghost" size="sm" onClick={handleRemoveAvatar}>
+                    Remove
+                  </Button>
+                )}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Max {MAX_AVATAR_SIZE_MB}MB. PNG, JPEG, WebP, or GIF.
+              </p>
+            </div>
+          </div>
+
+          {/* Name */}
+          <div className="space-y-2">
+            <label className="text-sm font-medium flex items-center gap-2">
+              <User className="h-4 w-4" />
+              Display Name
+            </label>
+            <div className="flex gap-2">
+              <Input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Your name"
+                className="max-w-xs"
+                onKeyDown={(e) => e.key === 'Enter' && handleSaveName()}
+              />
+              <Button onClick={handleSaveName} disabled={saving || name.trim() === user.name}>
+                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save'}
+              </Button>
+            </div>
+          </div>
+
+          {/* Email (read-only) */}
+          <div className="space-y-2">
+            <label className="text-sm font-medium flex items-center gap-2">
+              <Mail className="h-4 w-4" />
+              Email
+            </label>
+            <Input value={user.email} readOnly className="max-w-xs bg-muted" />
+            <p className="text-xs text-muted-foreground">Email cannot be changed here.</p>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Badges / Achievements Link */}
+      <Card className="hover:border-primary/30 transition-colors">
+        <button
+          type="button"
+          onClick={() => navigate('/learn/progress?tab=achievements')}
+          className="w-full text-left p-0"
+        >
+          <CardHeader className="pb-2">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Award className="h-5 w-5 text-yellow-500" />
+                <CardTitle className="text-base">Achievements & Badges</CardTitle>
+              </div>
+              <ChevronRight className="h-5 w-5 text-muted-foreground" />
+            </div>
+            <CardDescription>
+              View your learn mode achievements, XP, and leaderboard rank
+            </CardDescription>
+          </CardHeader>
+        </button>
+      </Card>
+    </div>
+  );
+}

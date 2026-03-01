@@ -10,6 +10,7 @@ async function bootstrap() {
   });
 
   // Allow large payloads for codebase analysis reports (~2MB)
+  // Binary image uploads bypass the JSON parser (different Content-Type)
   app.use(json({ limit: '2mb' }));
   app.use(urlencoded({ extended: true, limit: '2mb' }));
 

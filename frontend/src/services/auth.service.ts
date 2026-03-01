@@ -24,6 +24,11 @@ export const authService = {
     return data;
   },
 
+  async updateProfile(payload: { name?: string; avatarUrl?: string | null }): Promise<User> {
+    const { data } = await api.patch<User>('/auth/profile', payload);
+    return data;
+  },
+
   async verifyEmail(token: string): Promise<{ message: string }> {
     const { data } = await api.post<{ message: string }>('/auth/verify-email', { token });
     return data;

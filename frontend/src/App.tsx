@@ -40,6 +40,7 @@ import { AdminInquiriesPage } from '@/pages/admin/AdminInquiriesPage';
 import { AdminEnterprisePage } from '@/pages/admin/AdminEnterprisePage';
 import { AdminEnterpriseDetailPage } from '@/pages/admin/AdminEnterpriseDetailPage';
 import { CareerPathsPage } from '@/pages/CareerPathsPage';
+import { ProfilePage } from '@/pages/ProfilePage';
 import { useAuthStore } from '@/store/auth.store';
 
 function App() {
@@ -71,6 +72,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <DashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <ProfilePage />
               </ProtectedRoute>
             }
           />

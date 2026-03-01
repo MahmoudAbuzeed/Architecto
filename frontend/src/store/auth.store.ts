@@ -13,6 +13,7 @@ interface AuthState {
   loadUser: () => Promise<void>;
   clearError: () => void;
   updateCredits: (credits: number) => void;
+  updateProfile: (payload: { name?: string; avatarUrl?: string | null }) => Promise<void>;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
@@ -81,5 +82,10 @@ export const useAuthStore = create<AuthState>((set) => ({
     set((state) => ({
       user: state.user ? { ...state.user, credits: clamped } : null,
     }));
+  },
+
+  updateProfile: async (payload) => {
+    const user = await authService.updateProfile(payload);
+    set({ user });
   },
 }));

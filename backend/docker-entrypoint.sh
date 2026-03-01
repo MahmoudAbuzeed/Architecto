@@ -13,6 +13,7 @@ KNOWN_MIGRATIONS="
 20260227000000_add_code_execution
 20260227100000_add_learn_path_team_settings
 20260228000000_add_learn_gamification
+20260229000000_add_user_avatar
 "
 
 baseline_all_migrations() {
@@ -39,6 +40,9 @@ deploy_migrations
 # Run gamification schema migration directly (idempotent)
 echo "Applying gamification schema..."
 npx prisma db execute --file prisma/migrations/20260228000000_add_learn_gamification/migration.sql 2>/dev/null || echo "Gamification schema already applied (ok)"
+
+# Add user avatar column (idempotent)
+npx prisma db execute --file prisma/migrations/20260229000000_add_user_avatar/migration.sql 2>/dev/null || echo "User avatar migration already applied (ok)"
 
 # Seed interview questions, learn topics, etc. (idempotent upserts)
 if npx prisma db seed; then
