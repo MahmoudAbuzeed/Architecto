@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException, ConflictException, BadRequestException, Logger } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException, BadRequestException, Logger, InternalServerErrorException } from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreditsService } from '../credits/credits.service';
 import { CreditTransactionType, SessionMode } from '@prisma/client';
@@ -143,34 +144,45 @@ export class AdminService {
   }
 
   async getUserDetail(userId: string) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        credits: true,
-        totalCreditsUsed: true,
-        isAdmin: true,
-        isEmailVerified: true,
-        createdAt: true,
-        updatedAt: true,
-        subscription: true,
-        learnerProfiles: true,
-        _count: {
-          select: {
-            sessions: true,
-            interviewResults: true,
-            publishedDesigns: true,
-            creditTransactions: true,
+    try {
+      const user = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          avatarUrl: true,
+          credits: true,
+          totalCreditsUsed: true,
+          isAdmin: true,
+          isEmailVerified: true,
+          createdAt: true,
+          updatedAt: true,
+          subscription: true,
+          _count: {
+            select: {
+              sessions: true,
+              interviewResults: true,
+              publishedDesigns: true,
+              creditTransactions: true,
+            },
           },
         },
-      },
-    });
+      });
 
-    if (!user) throw new NotFoundException('User not found');
+      if (!user) throw new NotFoundException('User not found');
 
-    const [recentSessions, recentTransactions, interviewResults] = await Promise.all([
+      let learnerProfiles: unknown[] = [];
+      try {
+        learnerProfiles = await this.prisma.learnerProfile.findMany({
+          where: { userId },
+          select: { id: true, category: true, level: true, xp: true, currentStreak: true },
+        });
+      } catch {
+        // LearnerProfile table may not exist in older deployments
+      }
+
+      const [recentSessions, recentTransactions, interviewResults] = await Promise.all([
       this.prisma.designSession.findMany({
         where: { userId },
         orderBy: { createdAt: 'desc' },
@@ -209,12 +221,18 @@ export class AdminService {
       }),
     ]);
 
-    return {
-      ...user,
-      recentSessions,
-      recentTransactions,
-      interviewResults,
-    };
+      return {
+        ...user,
+        learnerProfiles,
+        recentSessions,
+        recentTransactions,
+        interviewResults,
+      };
+    } catch (err) {
+      if (err instanceof NotFoundException) throw err;
+      this.logger.error(`getUserDetail failed for ${userId}: ${err}`);
+      throw new InternalServerErrorException('Failed to load user details');
+    }
   }
 
   async updateUserSubscription(userId: string, planSlug: string) {
@@ -222,18 +240,23 @@ export class AdminService {
       throw new BadRequestException('planSlug is required');
     }
 
+    const allowedPlans = ['free', 'pro', 'pro-plus', 'team'] as const;
+    const slug = planSlug.toLowerCase();
+    if (!allowedPlans.includes(slug as (typeof allowedPlans)[number])) {
+      throw new BadRequestException(`Invalid planSlug: ${planSlug}`);
+    }
+
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new NotFoundException('User not found');
 
     const planCredits: Record<string, number> = {
       free: 50_000,
-      pro: 500_000,
-      'pro-plus': 1_000_000,
-      team: 2_000_000,
-      enterprise: 5_000_000,
+      pro: 1_430_000,
+      'pro-plus': 2_420_000,
+      team: 7_360_000,
     };
 
-    const credits = planCredits[planSlug] ?? 50_000;
+    const credits = planCredits[slug] ?? 50_000;
     const now = new Date();
     const periodEnd = new Date(now);
     periodEnd.setMonth(periodEnd.getMonth() + 1);
@@ -243,16 +266,16 @@ export class AdminService {
         where: { userId },
         create: {
           userId,
-          planSlug,
+          planSlug: slug,
           status: 'ACTIVE',
-          stripeSubscriptionId: `admin-${userId}-${Date.now()}`,
+          stripeSubscriptionId: `admin-${randomUUID()}`,
           stripeCustomerId: `admin-${userId}`,
           creditsPerPeriod: credits,
           currentPeriodStart: now,
           currentPeriodEnd: periodEnd,
         },
         update: {
-          planSlug,
+          planSlug: slug,
           status: 'ACTIVE',
           creditsPerPeriod: credits,
           currentPeriodStart: now,
@@ -268,8 +291,8 @@ export class AdminService {
 
       return subscription;
     } catch (err) {
-      this.logger.error(`updateUserSubscription failed: ${err}`);
-      throw err;
+      this.logger.error(`updateUserSubscription failed for ${userId}: ${err}`);
+      throw new InternalServerErrorException('Failed to update subscription');
     }
   }
 
