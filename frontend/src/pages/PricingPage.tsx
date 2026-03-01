@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import type { Plan, TopUp, Subscription } from '@/types';
-import { Check, X, Coins, Zap, Crown, Users, Loader2, Sparkles, Building2, Tag } from 'lucide-react';
+import { Check, X, Coins, Zap, Crown, Users, Loader2, Sparkles, Tag } from 'lucide-react';
 
 function formatPrice(cents: number): string {
   if (cents === 0) return 'Free';
@@ -341,21 +341,6 @@ export function PricingPage() {
             </Card>
           );
         })}
-      </div>
-
-      {/* Enterprise CTA */}
-      <div className="mb-16 text-center rounded-lg border bg-muted/30 p-8">
-        <div className="flex items-center justify-center gap-2 mb-3">
-          <Building2 className="h-6 w-6 text-primary" />
-          <h3 className="text-xl font-semibold">Enterprise</h3>
-        </div>
-        <p className="text-muted-foreground max-w-lg mx-auto mb-4">
-          Need SSO, dedicated support, on-premise analysis, custom prompts, or more than 5 seats?
-          Contact us for a custom plan.
-        </p>
-        <Button variant="outline" asChild>
-          <Link to="/contact">Contact Sales</Link>
-        </Button>
       </div>
 
       {/* Top-Up Section */}
