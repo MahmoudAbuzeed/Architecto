@@ -125,20 +125,36 @@ const NODE_SIZE = 72;
 const CANVAS_SIZE_LG = 760;
 const CANVAS_SIZE_MD = 560;
 
+interface OrbitalProps {
+  categories: CategoryMeta[];
+  onSelect: (cat: LearnCategory) => void;
+  hubLabel?: string;
+  hubSubtitle?: string;
+  HubIcon?: React.ElementType;
+}
+
 export function OrbitalCategorySelector({
   categories,
   onSelect,
-}: {
-  categories: CategoryMeta[];
-  onSelect: (cat: LearnCategory) => void;
-}) {
+  hubLabel = 'Learn Mode',
+  hubSubtitle = 'Hover a track to explore · Click to start',
+  HubIcon,
+}: OrbitalProps) {
   const isMobile = useIsMobile();
 
   if (isMobile) {
     return <MobileCategoryList categories={categories} onSelect={onSelect} />;
   }
 
-  return <OrbitalDesktop categories={categories} onSelect={onSelect} />;
+  return (
+    <OrbitalDesktop
+      categories={categories}
+      onSelect={onSelect}
+      hubLabel={hubLabel}
+      hubSubtitle={hubSubtitle}
+      HubIcon={HubIcon}
+    />
+  );
 }
 
 // ─── Desktop Orbital ─────────────────────────────────────────────────────────
@@ -146,10 +162,10 @@ export function OrbitalCategorySelector({
 function OrbitalDesktop({
   categories,
   onSelect,
-}: {
-  categories: CategoryMeta[];
-  onSelect: (cat: LearnCategory) => void;
-}) {
+  hubLabel,
+  hubSubtitle,
+  HubIcon,
+}: OrbitalProps) {
   const [hoveredSlug, setHoveredSlug] = useState<string | null>(null);
   const [hubHovered, setHubHovered] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -193,9 +209,9 @@ function OrbitalDesktop({
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, ease: 'easeOut' }}
       >
-        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">Learn Mode</h1>
+        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">{hubLabel}</h1>
         <p className="text-muted-foreground mt-1.5 text-base">
-          Hover a track to explore · Click to start
+          {hubSubtitle}
         </p>
       </motion.div>
 
@@ -311,7 +327,10 @@ function OrbitalDesktop({
               transition={{ duration: 20, repeat: Infinity, ease: 'linear' }}
               className="absolute inset-3 rounded-full border border-dashed border-primary/20"
             />
-            <GraduationCap className="h-10 w-10 text-primary relative z-10" />
+            {HubIcon
+              ? <HubIcon className="h-10 w-10 text-primary relative z-10" />
+              : <GraduationCap className="h-10 w-10 text-primary relative z-10" />
+            }
           </motion.div>
         </motion.div>
 

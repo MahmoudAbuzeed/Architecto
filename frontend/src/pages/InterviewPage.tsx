@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { interviewService } from '@/services/interview.service';
+import { learnService } from '@/services/learn.service';
 import { useTeamSettings } from '@/hooks/useTeamSettings';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -39,9 +40,12 @@ import {
   Brain,
   Shield,
   Database,
+  ArrowLeft,
 } from 'lucide-react';
-import type { InterviewQuestion, InterviewStats, InterviewResult, LearnCategory } from '@/types';
+import type { InterviewQuestion, InterviewStats, InterviewResult, LearnCategory, CategoryMeta } from '@/types';
 import type { QuestionSortBy } from '@/services/interview.service';
+import { OrbitalCategorySelector } from '@/components/learn/OrbitalCategorySelector';
+import { CATEGORY_LABELS } from '@/lib/learn-categories';
 
 const PAGE_SIZE = 12;
 const sortOptions: { value: QuestionSortBy; label: string }[] = [
@@ -86,14 +90,24 @@ function ScoreDisplay({ score }: { score: number | null }) {
 
 export function InterviewPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { settings: teamSettings } = useTeamSettings();
+
+  // Category from URL — undefined means "show orbital hub"
+  const categoryParam = searchParams.get('category') as LearnCategory | null;
+  const selectedCategory: 'ALL' | LearnCategory = categoryParam ?? 'ALL';
+  const showHub = !categoryParam;
+
+  // Orbital selector state
+  const [categories, setCategories] = useState<CategoryMeta[]>([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
+
   const [questions, setQuestions] = useState<InterviewQuestion[]>([]);
   const [stats, setStats] = useState<InterviewStats | null>(null);
   const [results, setResults] = useState<InterviewResult[]>([]);
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'easy' | 'medium' | 'hard'>('all');
-  const [selectedCategory, setSelectedCategory] = useState<'ALL' | LearnCategory>('ALL');
   const [showHistory, setShowHistory] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -103,15 +117,23 @@ export function InterviewPage() {
   const [sortBy, setSortBy] = useState<QuestionSortBy>('difficulty');
   const [countsByDifficulty, setCountsByDifficulty] = useState({ easy: 0, medium: 0, hard: 0 });
 
-  const categoryParam = selectedCategory === 'ALL' ? undefined : selectedCategory;
+  // Load categories for orbital hub
+  useEffect(() => {
+    learnService.getCategories()
+      .then(setCategories)
+      .catch(() => setCategories([]))
+      .finally(() => setCategoriesLoading(false));
+  }, []);
+
+  const apiCategory = selectedCategory === 'ALL' ? undefined : selectedCategory;
 
   const loadData = () => {
     setLoading(true);
     setLoadError(null);
     Promise.all([
-      interviewService.getQuestions(categoryParam, filter, page, PAGE_SIZE, sortBy),
-      interviewService.getStats(categoryParam),
-      interviewService.getResults(categoryParam),
+      interviewService.getQuestions(apiCategory, filter, page, PAGE_SIZE, sortBy),
+      interviewService.getStats(apiCategory),
+      interviewService.getResults(apiCategory),
     ])
       .then(([paginated, s, r]) => {
         setQuestions(paginated.questions ?? []);
@@ -138,11 +160,11 @@ export function InterviewPage() {
 
   useEffect(() => {
     setPage(1);
-  }, [selectedCategory, sortBy, filter]);
+  }, [categoryParam, sortBy, filter]);
 
   useEffect(() => {
-    loadData();
-  }, [selectedCategory, page, sortBy, filter]);
+    if (!showHub) loadData();
+  }, [categoryParam, page, sortBy, filter]);
 
   const handleStart = async (slug: string) => {
     setStartError(null);
@@ -195,6 +217,50 @@ export function InterviewPage() {
     );
   }
 
+  // ── Orbital Hub ──────────────────────────────────────────────────────────────
+  if (showHub) {
+    if (categoriesLoading) {
+      return (
+        <div className="flex items-center justify-center py-20">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      );
+    }
+    return (
+      <div className="relative">
+        {/* Top-right actions */}
+        <div className="absolute top-4 right-4 z-10 flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1.5"
+            onClick={() => navigate('/leaderboard')}
+          >
+            <Trophy className="h-4 w-4 text-yellow-500" />
+            Leaderboard
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="gap-1.5 text-muted-foreground"
+            onClick={() => setSearchParams({ category: 'ALL' })}
+          >
+            <LayoutGrid className="h-4 w-4" />
+            Browse All
+          </Button>
+        </div>
+        <OrbitalCategorySelector
+          categories={categories}
+          hubLabel="Interview Prep"
+          hubSubtitle="Pick a track · AI interviews · Get scored"
+          HubIcon={Swords}
+          onSelect={(slug) => setSearchParams({ category: slug })}
+        />
+      </div>
+    );
+  }
+
+  // ── Questions List View ───────────────────────────────────────────────────────
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
@@ -205,32 +271,31 @@ export function InterviewPage() {
 
   return (
     <div className="container mx-auto max-w-7xl px-4 py-8">
-      {/* Category Pills */}
-      <div className="flex items-center gap-2 mb-6 overflow-x-auto pb-1 scrollbar-hide">
-        {categoryOptions.map(({ value, label, icon: Icon }) => (
+      {/* Back + Header */}
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">
+        <div className="flex items-center gap-3 flex-1 min-w-0">
           <Button
-            key={value}
-            variant={selectedCategory === value ? 'default' : 'outline'}
+            variant="ghost"
             size="sm"
-            onClick={() => setSelectedCategory(value)}
-            className="gap-1.5 shrink-0"
+            className="gap-1.5 shrink-0 -ml-2"
+            onClick={() => setSearchParams({})}
           >
-            <Icon className="h-3.5 w-3.5" />
-            {label}
+            <ArrowLeft className="h-4 w-4" />
+            Tracks
           </Button>
-        ))}
-      </div>
-
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-8">
-        <div className="flex-1 min-w-0">
-          <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2 sm:gap-3">
-            <Swords className="h-6 sm:h-8 w-6 sm:w-8 text-primary shrink-0" />
-            <span className="truncate">Interview Prep</span>
-          </h1>
-          <p className="text-muted-foreground mt-1 text-sm sm:text-base">
-            Practice with an AI interviewer. Get scored on 5 dimensions.
-          </p>
+          <div className="flex-1 min-w-0">
+            <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2 sm:gap-3">
+              <Swords className="h-6 sm:h-7 w-6 sm:w-7 text-primary shrink-0" />
+              <span className="truncate">
+                {selectedCategory === 'ALL'
+                  ? 'All Interview Questions'
+                  : `${CATEGORY_LABELS[selectedCategory] ?? selectedCategory} Interviews`}
+              </span>
+            </h1>
+            <p className="text-muted-foreground mt-0.5 text-sm">
+              Practice with an AI interviewer · scored on 5 dimensions
+            </p>
+          </div>
         </div>
         <Button
           variant="outline"
@@ -241,6 +306,22 @@ export function InterviewPage() {
           <Trophy className="h-4 w-4 text-yellow-500" />
           Leaderboard
         </Button>
+      </div>
+
+      {/* Category Pills */}
+      <div className="flex items-center gap-2 mb-6 overflow-x-auto pb-1 scrollbar-hide">
+        {categoryOptions.map(({ value, label, icon: Icon }) => (
+          <Button
+            key={value}
+            variant={selectedCategory === value ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setSearchParams(value === 'ALL' ? { category: 'ALL' } : { category: value })}
+            className="gap-1.5 shrink-0"
+          >
+            <Icon className="h-3.5 w-3.5" />
+            {label}
+          </Button>
+        ))}
       </div>
 
       {/* Stats Cards */}
