@@ -45,6 +45,21 @@ export const CATEGORY_BADGE_COLORS: Record<string, string> = {
   DATA_ENGINEERING: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
 };
 
+/** Actual hex colors for SVG strokes/fills (Tailwind classes don't apply to SVG attributes) */
+export const CATEGORY_HEX_COLORS: Record<string, string> = {
+  SYSTEM_DESIGN: '#3b82f6',
+  PROBLEM_SOLVING: '#f97316',
+  DATA_STRUCTURES: '#22c55e',
+  DESIGN_PATTERNS: '#a855f7',
+  DEVOPS: '#6366f1',
+  FRONTEND: '#ec4899',
+  BACKEND: '#14b8a6',
+  MOBILE: '#d946ef',
+  AI_ML: '#f59e0b',
+  SECURITY: '#ef4444',
+  DATA_ENGINEERING: '#10b981',
+};
+
 export const CATEGORY_LABELS: Record<string, string> = {
   ALL: 'All Categories',
   SYSTEM_DESIGN: 'System Design',

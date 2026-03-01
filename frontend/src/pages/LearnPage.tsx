@@ -50,7 +50,8 @@ import {
   Database,
 } from 'lucide-react';
 import { DailyChallengeBanner } from '@/components/learn/DailyChallengeBanner';
-import { CATEGORY_GRADIENT_COLORS, CATEGORY_ICON_COLORS } from '@/lib/learn-categories';
+import { CATEGORY_ICON_COLORS } from '@/lib/learn-categories';
+import { OrbitalCategorySelector } from '@/components/learn/OrbitalCategorySelector';
 
 const CATEGORY_ICONS: Record<string, React.ElementType> = {
   Server,
@@ -709,90 +710,7 @@ function CategorySelector({
   categories: CategoryMeta[];
   onSelect: (cat: LearnCategory) => void;
 }) {
-  return (
-    <div className="container mx-auto max-w-5xl px-4 py-12">
-      <motion.div
-        className="text-center mb-12"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, ease: 'easeOut' }}
-      >
-        <motion.div
-          className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 mb-4"
-          initial={{ scale: 0.8, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ delay: 0.2, duration: 0.5, type: 'spring', stiffness: 200 }}
-        >
-          <GraduationCap className="h-8 w-8 text-primary" />
-        </motion.div>
-        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight mb-3">Learn Mode</h1>
-        <p className="text-lg text-muted-foreground max-w-xl mx-auto">
-          Choose a track and learn from expert AI tutors. Each category has its own assessment,
-          curriculum, and progress tracking.
-        </p>
-      </motion.div>
-
-      <motion.div
-        className="grid sm:grid-cols-2 gap-6"
-        initial="hidden"
-        animate="visible"
-        variants={{
-          hidden: {},
-          visible: { transition: { staggerChildren: 0.08, delayChildren: 0.15 } },
-        }}
-      >
-        {categories.map((cat) => {
-          const Icon = CATEGORY_ICONS[cat.icon] ?? BookOpen;
-          const colorClass = CATEGORY_GRADIENT_COLORS[cat.slug] ?? '';
-          const iconColor = CATEGORY_ICON_COLORS[cat.slug] ?? 'text-primary';
-
-          return (
-            <motion.div
-              key={cat.slug}
-              variants={{
-                hidden: { opacity: 0, y: 24 },
-                visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } },
-              }}
-              whileHover={{ y: -4, transition: { duration: 0.2 } }}
-              whileTap={{ scale: 0.99 }}
-            >
-              <Card
-                className={`cursor-pointer overflow-hidden border bg-gradient-to-br ${colorClass} shadow-sm hover:shadow-xl transition-shadow duration-300 group`}
-                onClick={() => onSelect(cat.slug)}
-              >
-                <div className="absolute inset-0 bg-gradient-to-br from-white/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
-                <CardHeader className="relative">
-                  <div className="flex items-center gap-3 mb-2">
-                    <motion.div
-                      className="rounded-xl bg-background/80 p-3 border border-border/50"
-                      whileHover={{ rotate: [0, -5, 5, 0], transition: { duration: 0.5 } }}
-                    >
-                      <Icon className={`h-7 w-7 ${iconColor}`} />
-                    </motion.div>
-                    <div>
-                      <CardTitle className="text-xl group-hover:text-primary transition-colors">{cat.name}</CardTitle>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        Tutor: <span className="font-medium text-foreground">{cat.tutorName}</span> — {cat.tutorTitle}
-                      </p>
-                    </div>
-                  </div>
-                  <CardDescription className="text-sm">{cat.description}</CardDescription>
-                </CardHeader>
-                <CardContent className="relative">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-muted-foreground">36 topics across 3 levels</span>
-                    <Button variant="ghost" size="sm" className="gap-1 group-hover:translate-x-1 transition-transform">
-                      Start Learning <ArrowRight className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            </motion.div>
-          );
-        })}
-      </motion.div>
-    </div>
-  );
+  return <OrbitalCategorySelector categories={categories} onSelect={onSelect} />;
 }
 
 // ─── Assessment Welcome ─────────────────────────────────────────────
