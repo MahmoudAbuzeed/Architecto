@@ -1767,7 +1767,7 @@ export function TeamDetailPage() {
 
             {/* ── Create Dialog ─────────────────────────────────────── */}
             <Dialog open={showCreateCareerPath} onOpenChange={setShowCreateCareerPath}>
-              <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>New Team Career Path</DialogTitle>
                   <DialogDescription>Build a structured learning journey for your team members.</DialogDescription>
@@ -1818,7 +1818,7 @@ export function TeamDetailPage() {
 
             {/* ── Edit Dialog ───────────────────────────────────────── */}
             <Dialog open={!!cpEditingPath} onOpenChange={(open: boolean) => { if (!open) setCpEditingPath(null); }}>
-              <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>Edit Career Path</DialogTitle>
                   <DialogDescription>Update name, description, and topic list.</DialogDescription>

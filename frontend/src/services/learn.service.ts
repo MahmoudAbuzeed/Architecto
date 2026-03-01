@@ -1,5 +1,5 @@
 import api from './api';
-import type { CategoryMeta, LearnerProgress, LearningTopic, GeneratedTopic, TopicSearchResult } from '@/types';
+import type { CategoryMeta, LearnerProgress, LearningTopic, GeneratedTopic, TopicSearchResult, LearnChallenge, QuizWithQuestions, QuizSubmitResult, AchievementWithStatus, LearnLeaderboardEntry, TopicMastery, LearnAnalytics, DailyChallenge } from '@/types';
 
 export const learnService = {
   async getCategories(): Promise<CategoryMeta[]> {
@@ -81,6 +81,102 @@ export const learnService = {
 
   async startGeneratedTopic(slug: string): Promise<{ sessionId: string; topic: GeneratedTopic }> {
     const { data } = await api.post(`/learn/topics/generated/${slug}/start`);
+    return data;
+  },
+
+  // ─── Challenges ────────────────────────────────────────────────────
+
+  async getChallenges(topicSlug: string): Promise<LearnChallenge[]> {
+    const { data } = await api.get('/learn/challenges', { params: { topicSlug } });
+    return data;
+  },
+
+  async runChallenge(challengeId: string, language: string, code: string) {
+    const { data } = await api.post(`/learn/challenges/${challengeId}/run`, { language, code });
+    return data;
+  },
+
+  async submitChallenge(challengeId: string, language: string, code: string) {
+    const { data } = await api.post(`/learn/challenges/${challengeId}/submit`, { language, code });
+    return data;
+  },
+
+  // ─── Quizzes ───────────────────────────────────────────────────────
+
+  async getQuiz(topicSlug: string, phase: number): Promise<QuizWithQuestions | null> {
+    const { data } = await api.get('/learn/quiz', { params: { topicSlug, phase } });
+    return data;
+  },
+
+  async submitQuiz(quizId: string, answers: Record<string, string>): Promise<QuizSubmitResult> {
+    const { data } = await api.post(`/learn/quiz/${quizId}/submit`, { answers });
+    return data;
+  },
+
+  // ─── Spaced Repetition ─────────────────────────────────────────────
+
+  async getDueReviews(category?: string): Promise<Array<{ topicSlug: string; masteryLevel: string; nextReviewAt: string; daysDue: number }>> {
+    const { data } = await api.get('/learn/reviews/due', { params: { category } });
+    return data;
+  },
+
+  async submitReview(topicSlug: string, quality: number): Promise<{ masteryLevel: string; nextReviewAt: string; xpAwarded: number }> {
+    const { data } = await api.post(`/learn/reviews/${topicSlug}`, { quality });
+    return data;
+  },
+
+  async getMasteries(): Promise<Record<string, TopicMastery>> {
+    const { data } = await api.get('/learn/masteries');
+    return data;
+  },
+
+  // ─── Leaderboard ───────────────────────────────────────────────────
+
+  async getLeaderboard(category?: string): Promise<LearnLeaderboardEntry[]> {
+    const { data } = await api.get('/learn/leaderboard', { params: { category } });
+    return data;
+  },
+
+  async getMyRank(category?: string): Promise<LearnLeaderboardEntry & { rank: number } | null> {
+    const { data } = await api.get('/learn/leaderboard/me', { params: { category } });
+    return data;
+  },
+
+  // ─── Achievements ──────────────────────────────────────────────────
+
+  async getAchievements(): Promise<AchievementWithStatus[]> {
+    const { data } = await api.get('/learn/achievements');
+    return data;
+  },
+
+  async checkAchievements(): Promise<AchievementWithStatus[]> {
+    const { data } = await api.post('/learn/achievements/check');
+    return data;
+  },
+
+  // ─── Daily Challenge ───────────────────────────────────────────────
+
+  async getDailyChallenge(): Promise<DailyChallenge | null> {
+    const { data } = await api.get('/learn/daily');
+    return data;
+  },
+
+  // ─── Analytics ─────────────────────────────────────────────────────
+
+  async getAnalytics(): Promise<LearnAnalytics> {
+    const { data } = await api.get('/learn/analytics');
+    return data;
+  },
+
+  // ─── Streak ────────────────────────────────────────────────────────
+
+  async updateStreak(category: string) {
+    const { data } = await api.post('/learn/streak', { category });
+    return data;
+  },
+
+  async refreshLeaderboard() {
+    const { data } = await api.post('/learn/leaderboard/refresh');
     return data;
   },
 };

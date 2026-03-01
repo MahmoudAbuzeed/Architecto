@@ -39,7 +39,10 @@ import {
   X,
   Search,
   Sparkles,
+  Flame,
+  Medal,
 } from 'lucide-react';
+import { DailyChallengeBanner } from '@/components/learn/DailyChallengeBanner';
 
 const CATEGORY_ICONS: Record<string, React.ElementType> = {
   Server,
@@ -74,6 +77,7 @@ export function LearnPage() {
   const [isEditingPath, setIsEditingPath] = useState(false);
   const [editTopics, setEditTopics] = useState<LearningTopic[]>([]);
   const [isSavingPath, setIsSavingPath] = useState(false);
+  const [masteries, setMasteries] = useState<Record<string, { masteryLevel: string; nextReviewAt: string | null; reviewCount: number }>>({});
   const dragIndex = useRef<number | null>(null);
 
   // Topic search / generation
@@ -117,12 +121,14 @@ export function LearnPage() {
   const loadCategoryData = async (cat: LearnCategory) => {
     try {
       setIsLoading(true);
-      const [progressData, topicsData] = await Promise.all([
+      const [progressData, topicsData, masteriesData] = await Promise.all([
         learnService.getProfile(cat),
         learnService.getTopics(cat),
+        learnService.getMasteries().catch(() => ({})),
       ]);
       setProgress(progressData);
       setTopics(topicsData);
+      setMasteries(masteriesData);
     } catch (error) {
       console.error('Failed to load learn data:', error);
     } finally {
@@ -371,6 +377,26 @@ export function LearnPage() {
               </Button>
             </>
           )}
+        </div>
+      </div>
+
+      {/* Gamification Banner */}
+      <div className="mb-6 space-y-3">
+        <DailyChallengeBanner />
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Flame className="h-3.5 w-3.5 text-orange-500" />
+            <span>Streak tracking active</span>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => navigate(`/learn/progress?category=${selectedCategory}`)}
+            className="ml-auto gap-1.5 text-xs h-7"
+          >
+            <Medal className="h-3.5 w-3.5 text-yellow-500" />
+            My Progress & Leaderboard
+          </Button>
         </div>
       </div>
 
@@ -653,6 +679,7 @@ export function LearnPage() {
                     topic={topic}
                     onStart={() => handleStartTopic(topic.slug)}
                     isStarting={isStarting}
+                    mastery={masteries[topic.slug]}
                   />
                 ))}
               </div>
@@ -856,17 +883,27 @@ function LevelBadge({
   );
 }
 
+const MASTERY_BADGE: Record<string, { label: string; emoji: string; className: string }> = {
+  LEARNED: { label: 'Learned', emoji: '🥉', className: 'text-blue-600 bg-blue-500/10 border-blue-500/20' },
+  REVIEWED: { label: 'Reviewed', emoji: '🥈', className: 'text-purple-600 bg-purple-500/10 border-purple-500/20' },
+  MASTERED: { label: 'Mastered', emoji: '🥇', className: 'text-yellow-600 bg-yellow-500/10 border-yellow-500/20' },
+};
+
 function TopicCard({
   topic,
   onStart,
   isStarting,
+  mastery,
 }: {
   topic: LearningTopic;
   onStart: () => void;
   isStarting: boolean;
+  mastery?: { masteryLevel: string; nextReviewAt: string | null; reviewCount: number };
 }) {
   const isLocked = topic.status === 'locked';
   const isCompleted = topic.status === 'completed';
+  const masteryBadge = mastery ? MASTERY_BADGE[mastery.masteryLevel] : null;
+  const isDueForReview = mastery?.nextReviewAt ? new Date(mastery.nextReviewAt) <= new Date() : false;
 
   return (
     <Card
@@ -879,11 +916,23 @@ function TopicCard({
       }`}
     >
       <CardHeader className="pb-3">
-        <div className="flex items-start justify-between">
-          <CardTitle className="text-base">{topic.title}</CardTitle>
-          {isLocked && <Lock className="h-4 w-4 text-muted-foreground shrink-0" />}
-          {isCompleted && <CheckCircle className="h-4 w-4 text-green-500 shrink-0" />}
+        <div className="flex items-start justify-between gap-2">
+          <CardTitle className="text-base flex-1">{topic.title}</CardTitle>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {masteryBadge && (
+              <Badge className={`text-xs border ${masteryBadge.className}`}>
+                {masteryBadge.emoji} {masteryBadge.label}
+              </Badge>
+            )}
+            {isLocked && <Lock className="h-4 w-4 text-muted-foreground" />}
+            {isCompleted && !masteryBadge && <CheckCircle className="h-4 w-4 text-green-500" />}
+          </div>
         </div>
+        {isDueForReview && (
+          <div className="flex items-center gap-1 text-xs text-orange-500">
+            <RefreshCw className="h-3 w-3" /> Due for review
+          </div>
+        )}
         <CardDescription className="text-xs line-clamp-2">
           {topic.description}
         </CardDescription>

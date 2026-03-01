@@ -169,17 +169,24 @@ export function LeaderboardPage() {
       </Button>
 
       {/* Header */}
-      <div className="mb-6 sm:mb-8">
-        <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2 sm:gap-3">
-          <Trophy className="h-6 sm:h-8 w-6 sm:w-8 text-yellow-500" />
-          Leaderboard
-        </h1>
-        <p className="text-muted-foreground mt-1 text-sm sm:text-base">
-          Compete with other architects. Complete interviews to climb the ranks.
-          {selectedCategory !== 'ALL' && (
-            <span className="ml-1 font-medium text-foreground">— {categoryLabel}</span>
-          )}
-        </p>
+      <div className="mb-6 sm:mb-8 flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2 sm:gap-3">
+            <Trophy className="h-6 sm:h-8 w-6 sm:w-8 text-yellow-500" />
+            Interview Leaderboard
+          </h1>
+          <p className="text-muted-foreground mt-1 text-sm sm:text-base">
+            Compete with other architects. Complete interviews to climb the ranks.
+            {selectedCategory !== 'ALL' && (
+              <span className="ml-1 font-medium text-foreground">— {categoryLabel}</span>
+            )}
+          </p>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => navigate('/learn/progress?tab=leaderboard')} className="shrink-0 gap-1.5">
+          <Medal className="h-4 w-4 text-yellow-500" />
+          <span className="hidden sm:inline">Learn Leaderboard</span>
+          <span className="sm:hidden">Learn</span>
+        </Button>
       </div>
 
       {/* Category Filter */}

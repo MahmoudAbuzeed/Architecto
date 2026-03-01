@@ -592,7 +592,7 @@ export function CareerPathsPage() {
 
       {/* ── Create Dialog ─────────────────────────────────────────────── */}
       <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Create Career Path</DialogTitle>
             <DialogDescription>
@@ -656,7 +656,7 @@ export function CareerPathsPage() {
 
       {/* ── Edit Dialog ────────────────────────────────────────────────── */}
       <Dialog open={!!editingPath} onOpenChange={(open: boolean) => { if (!open) setEditingPath(null); }}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Edit Career Path</DialogTitle>
             <DialogDescription>

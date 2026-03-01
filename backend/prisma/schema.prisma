@@ -36,6 +36,11 @@ model User {
   repositories            Repository[]
   codeSubmissions         CodeSubmission[]
   generatedTopics         GeneratedTopic[]
+  learnChallengeSubmissions LearnChallengeSubmission[]
+  learnQuizAttempts       LearnQuizAttempt[]
+  topicMasteries          TopicMastery[]
+  learnLeaderboards       LearnLeaderboard[]
+  achievementUnlocks      AchievementUnlock[]
   createdCareerPaths      CareerPath[]        @relation("CareerPathCreator")
   careerPathAssignments   CareerPathAssignment[]
   createdAt               DateTime            @default(now())
@@ -288,6 +293,9 @@ model LearnerProfile {
   currentTopicSlug    String?
   customTopicOrder    String[]
   xp                  Int           @default(0)
+  currentStreak       Int           @default(0)
+  longestStreak       Int           @default(0)
+  lastActivityAt      DateTime?
   createdAt           DateTime      @default(now())
   updatedAt           DateTime      @updatedAt
 
@@ -341,6 +349,191 @@ model GeneratedTopic {
   updatedAt           DateTime      @updatedAt
 
   @@index([createdById])
+}
+
+// ─── Learn Challenges ────────────────────────────────────────────────
+
+model LearnChallenge {
+  id              String                    @id @default(uuid())
+  slug            String                    @unique
+  topicSlug       String
+  title           String
+  description     String
+  difficulty      String                    @default("easy") // easy | medium | hard
+  starterCode     Json                      // { javascript: "...", python: "...", ... }
+  solutionCode    Json?
+  hints           String[]
+  order           Int                       @default(0)
+  isActive        Boolean                   @default(true)
+  testCases       LearnTestCase[]
+  submissions     LearnChallengeSubmission[]
+  dailyChallenges DailyChallenge[]
+  createdAt       DateTime                  @default(now())
+  updatedAt       DateTime                  @updatedAt
+
+  @@index([topicSlug, order])
+  @@index([topicSlug, isActive])
+}
+
+model LearnTestCase {
+  id              String         @id @default(uuid())
+  challengeId     String
+  challenge       LearnChallenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  input           String
+  expectedOutput  String
+  isHidden        Boolean        @default(false)
+  order           Int            @default(0)
+  explanation     String?
+
+  @@index([challengeId, isHidden, order])
+}
+
+model LearnChallengeSubmission {
+  id              String         @id @default(uuid())
+  userId          String
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  challengeId     String
+  challenge       LearnChallenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  language        String
+  code            String
+  status          SubmissionStatus @default(PENDING)
+  testCasesPassed Int            @default(0)
+  totalTestCases  Int            @default(0)
+  results         Json?
+  isSubmission    Boolean        @default(false)
+  xpAwarded       Int            @default(0)
+  createdAt       DateTime       @default(now())
+
+  @@index([userId, challengeId, createdAt])
+}
+
+// ─── Learn Quizzes ───────────────────────────────────────────────────
+
+model LearnQuiz {
+  id        String             @id @default(uuid())
+  topicSlug String
+  phase     Int                @default(2) // after which phase (1-4)
+  order     Int                @default(0)
+  isActive  Boolean            @default(true)
+  questions LearnQuizQuestion[]
+  attempts  LearnQuizAttempt[]
+  createdAt DateTime           @default(now())
+
+  @@index([topicSlug, phase])
+}
+
+model LearnQuizQuestion {
+  id            String       @id @default(uuid())
+  quizId        String
+  quiz          LearnQuiz    @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  question      String
+  type          String       @default("MCQ") // MCQ | TRUE_FALSE | CODE_OUTPUT | FILL_BLANK
+  options       Json         // ["option A", "option B", ...]
+  correctAnswer String       // the correct option text
+  explanation   String
+  codeSnippet   String?      // optional code to display
+  order         Int          @default(0)
+
+  @@index([quizId, order])
+}
+
+model LearnQuizAttempt {
+  id         String    @id @default(uuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quizId     String
+  quiz       LearnQuiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  answers    Json      // { questionId: selectedAnswer }
+  score      Int       @default(0) // correct answers count
+  total      Int       @default(0)
+  xpAwarded  Int       @default(0)
+  completedAt DateTime @default(now())
+
+  @@index([userId, quizId])
+}
+
+// ─── Topic Mastery (Spaced Repetition) ──────────────────────────────
+
+model TopicMastery {
+  id             String   @id @default(uuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topicSlug      String
+  masteryLevel   String   @default("LEARNED") // LEARNED | REVIEWED | MASTERED
+  easeFactor     Float    @default(2.5)  // SM-2
+  interval       Int      @default(1)    // days until next review
+  reviewCount    Int      @default(0)
+  correctCount   Int      @default(0)
+  lastReviewedAt DateTime?
+  nextReviewAt   DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([userId, topicSlug])
+  @@index([userId, nextReviewAt])
+}
+
+// ─── Learn Leaderboard ───────────────────────────────────────────────
+
+model LearnLeaderboard {
+  id               String        @id @default(uuid())
+  userId           String
+  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category         LearnCategory @default(SYSTEM_DESIGN)
+  totalXp          Int           @default(0)
+  topicsCompleted  Int           @default(0)
+  challengesSolved Int           @default(0)
+  quizAccuracy     Float         @default(0) // percentage
+  quizAttempts     Int           @default(0)
+  quizCorrect      Int           @default(0)
+  currentStreak    Int           @default(0)
+  longestStreak    Int           @default(0)
+  reviewsMastered  Int           @default(0)
+  lastActivityAt   DateTime?
+  updatedAt        DateTime      @updatedAt
+  createdAt        DateTime      @default(now())
+
+  @@unique([userId, category])
+  @@index([totalXp(sort: Desc)])
+  @@index([category])
+}
+
+// ─── Achievements ────────────────────────────────────────────────────
+
+model Achievement {
+  id          String              @id @default(uuid())
+  slug        String              @unique
+  title       String
+  description String
+  icon        String              // lucide icon name or emoji
+  category    String              @default("LEARNING") // LEARNING | CODING | STREAK | MASTERY | SPECIAL
+  xpReward    Int                 @default(0)
+  unlocks     AchievementUnlock[]
+  createdAt   DateTime            @default(now())
+}
+
+model AchievementUnlock {
+  id            String      @id @default(uuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievementId String
+  achievement   Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+  unlockedAt    DateTime    @default(now())
+
+  @@unique([userId, achievementId])
+  @@index([userId, unlockedAt])
+}
+
+// ─── Daily Challenge ─────────────────────────────────────────────────
+
+model DailyChallenge {
+  id          String   @id @default(uuid())
+  date        String   @unique // YYYY-MM-DD
+  challengeId String
+  challenge   LearnChallenge @relation(fields: [challengeId], references: [id])
+  createdAt   DateTime @default(now())
+
+  @@index([date])
 }
 
 // ─── Career Paths ────────────────────────────────────────────────────

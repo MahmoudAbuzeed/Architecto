@@ -15,6 +15,7 @@ import { GalleryDesignPage } from '@/pages/GalleryDesignPage';
 import { PricingPage } from '@/pages/PricingPage';
 import { ContactPage } from '@/pages/ContactPage';
 import { LearnPage } from '@/pages/LearnPage';
+import { LearnGamificationPage } from '@/pages/learn/LearnGamificationPage';
 import { AnalyzePage } from '@/pages/AnalyzePage';
 import { AnalysisResultPage } from '@/pages/AnalysisResultPage';
 import { InterviewPage } from '@/pages/InterviewPage';
@@ -78,6 +79,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <LearnPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/learn/progress"
+            element={
+              <ProtectedRoute>
+                <LearnGamificationPage />
               </ProtectedRoute>
             }
           />

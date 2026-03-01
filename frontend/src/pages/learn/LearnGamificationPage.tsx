@@ -1,0 +1,357 @@
+import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
+import {
+  Trophy, Flame, Target, BookOpen, Code2,
+  Medal, RefreshCw, ChevronRight,
+  Loader2, Zap, Award, TrendingUp,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Progress } from '@/components/ui/progress';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { learnService } from '@/services/learn.service';
+import type { AchievementWithStatus, LearnLeaderboardEntry, LearnAnalytics } from '@/types';
+import { AchievementBadge } from '@/components/learn/AchievementBadge';
+import { ReviewCalendar, ReviewModal } from '@/components/learn/ReviewCalendar';
+
+const CATEGORY_LABELS: Record<string, string> = {
+  SYSTEM_DESIGN: 'System Design',
+  PROBLEM_SOLVING: 'Problem Solving',
+  DATA_STRUCTURES: 'Data Structures',
+  DESIGN_PATTERNS: 'Design Patterns',
+};
+
+const CATEGORY_COLORS: Record<string, string> = {
+  SYSTEM_DESIGN: 'text-blue-500',
+  PROBLEM_SOLVING: 'text-orange-500',
+  DATA_STRUCTURES: 'text-green-500',
+  DESIGN_PATTERNS: 'text-purple-500',
+};
+
+export function LearnGamificationPage() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const [tab, setTab] = useState(searchParams.get('tab') ?? 'overview');
+  const [category, setCategory] = useState(searchParams.get('category') ?? 'SYSTEM_DESIGN');
+
+  const [analytics, setAnalytics] = useState<LearnAnalytics | null>(null);
+  const [leaderboard, setLeaderboard] = useState<LearnLeaderboardEntry[]>([]);
+  const [myRank, setMyRank] = useState<(LearnLeaderboardEntry & { rank: number }) | null>(null);
+  const [achievements, setAchievements] = useState<AchievementWithStatus[]>([]);
+  const [dueReviews, setDueReviews] = useState<Array<{ topicSlug: string; masteryLevel: string; nextReviewAt: string | null; daysDue: number }>>([]);
+  const [loading, setLoading] = useState(true);
+
+  const [reviewSlug, setReviewSlug] = useState<string | null>(null);
+  const [reviewLoading, setReviewLoading] = useState(false);
+  const [reviewResult, setReviewResult] = useState<{ masteryLevel: string; xpAwarded: number } | null>(null);
+
+  useEffect(() => {
+    loadAll();
+  }, [category]);
+
+  async function loadAll() {
+    setLoading(true);
+    try {
+      const [analyticsData, lbData, myRankData, achData, reviewData] = await Promise.all([
+        learnService.getAnalytics(),
+        learnService.getLeaderboard(category),
+        learnService.getMyRank(category),
+        learnService.getAchievements(),
+        learnService.getDueReviews(category),
+      ]);
+      setAnalytics(analyticsData);
+      setLeaderboard(lbData);
+      setMyRank(myRankData);
+      setAchievements(achData);
+      setDueReviews(reviewData);
+    } catch {
+      // silent
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleReview(topicSlug: string, quality: number) {
+    setReviewLoading(true);
+    try {
+      const res = await learnService.submitReview(topicSlug, quality);
+      setReviewResult({ masteryLevel: res.masteryLevel, xpAwarded: res.xpAwarded });
+      setDueReviews((prev) => prev.filter((r) => r.topicSlug !== topicSlug));
+    } finally {
+      setReviewLoading(false);
+    }
+  }
+
+  const unlockedCount = achievements.filter((a) => a.unlocked).length;
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-5xl mx-auto px-4 py-6 space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold flex items-center gap-2">
+            <Trophy className="h-6 w-6 text-yellow-500" />
+            Learn Progress
+          </h1>
+          <p className="text-muted-foreground text-sm mt-0.5">Track your mastery, compete, and grow every day</p>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => navigate('/learn')}>
+          <BookOpen className="h-4 w-4 mr-2" /> Back to Learn
+        </Button>
+      </div>
+
+      {/* Category selector */}
+      <div className="flex gap-2 flex-wrap">
+        {Object.entries(CATEGORY_LABELS).map(([cat, label]) => (
+          <Button
+            key={cat}
+            size="sm"
+            variant={category === cat ? 'default' : 'outline'}
+            onClick={() => setCategory(cat)}
+            className="text-xs h-8"
+          >
+            {label}
+          </Button>
+        ))}
+      </div>
+
+      {/* Stats Row */}
+      {analytics && (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          {[
+            { icon: Zap, label: 'Total XP', value: analytics.totalXp.toLocaleString(), color: 'text-yellow-500' },
+            { icon: BookOpen, label: 'Topics Done', value: analytics.totalTopicsCompleted, color: 'text-blue-500' },
+            { icon: Code2, label: 'Challenges', value: analytics.totalChallengesSolved, color: 'text-green-500' },
+            { icon: Target, label: 'Quiz Accuracy', value: `${analytics.quizAccuracy}%`, color: 'text-purple-500' },
+          ].map((stat) => (
+            <Card key={stat.label} className="text-center">
+              <CardContent className="pt-4 pb-3">
+                <stat.icon className={`h-5 w-5 mx-auto mb-1.5 ${stat.color}`} />
+                <p className="text-xl font-bold">{stat.value}</p>
+                <p className="text-xs text-muted-foreground">{stat.label}</p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {/* Reviews due banner */}
+      {dueReviews.length > 0 && (
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="rounded-xl border border-orange-500/30 bg-orange-500/5 p-4 flex items-center justify-between"
+        >
+          <div className="flex items-center gap-3">
+            <RefreshCw className="h-5 w-5 text-orange-500" />
+            <div>
+              <p className="font-semibold text-sm">{dueReviews.length} topic{dueReviews.length > 1 ? 's' : ''} due for review</p>
+              <p className="text-xs text-muted-foreground">Complete reviews to maintain your mastery level</p>
+            </div>
+          </div>
+          <Button size="sm" variant="outline" className="border-orange-500/30 text-orange-600" onClick={() => setTab('reviews')}>
+            Review Now <ChevronRight className="h-3.5 w-3.5 ml-1" />
+          </Button>
+        </motion.div>
+      )}
+
+      {/* Tabs */}
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList className="w-full">
+          <TabsTrigger value="overview" className="flex-1">Overview</TabsTrigger>
+          <TabsTrigger value="leaderboard" className="flex-1">Leaderboard</TabsTrigger>
+          <TabsTrigger value="reviews" className="flex-1">
+            Reviews {dueReviews.length > 0 && <Badge className="ml-1.5 h-4 px-1 text-xs bg-orange-500">{dueReviews.length}</Badge>}
+          </TabsTrigger>
+          <TabsTrigger value="achievements" className="flex-1">
+            Badges {unlockedCount > 0 && <span className="ml-1.5 text-xs text-yellow-500">({unlockedCount})</span>}
+          </TabsTrigger>
+        </TabsList>
+
+        {/* Overview Tab */}
+        <TabsContent value="overview" className="space-y-4 mt-4">
+          {analytics && (
+            <>
+              {/* Category Progress */}
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <TrendingUp className="h-4 w-4" /> Category Progress
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {analytics.categoryBreakdown.map((cat) => (
+                    <div key={cat.category}>
+                      <div className="flex items-center justify-between mb-1">
+                        <span className={`text-xs font-medium ${CATEGORY_COLORS[cat.category]}`}>{CATEGORY_LABELS[cat.category]}</span>
+                        <span className="text-xs text-muted-foreground">{cat.topicsCompleted}/{cat.totalTopics} topics • {cat.xp} XP</span>
+                      </div>
+                      <Progress value={cat.percentComplete} className="h-1.5" />
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+
+              {/* Mastery Overview */}
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <Medal className="h-4 w-4" /> Mastery Overview
+                  </CardTitle>
+                  <CardDescription className="text-xs">Complete topics to earn mastery. Use spaced repetition to advance levels.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ReviewCalendar
+                    dueReviews={dueReviews}
+                    masteryBreakdown={analytics.masteryBreakdown}
+                    onStartReview={(slug) => setReviewSlug(slug)}
+                  />
+                </CardContent>
+              </Card>
+            </>
+          )}
+        </TabsContent>
+
+        {/* Leaderboard Tab */}
+        <TabsContent value="leaderboard" className="mt-4">
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base flex items-center gap-2">
+                <Trophy className="h-4 w-4 text-yellow-500" /> {CATEGORY_LABELS[category]} Leaderboard
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {myRank && (
+                <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 mb-4 flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <span className="text-2xl font-bold text-primary">#{myRank.rank}</span>
+                    <div>
+                      <p className="font-semibold text-sm">Your Ranking</p>
+                      <p className="text-xs text-muted-foreground">{myRank.totalXp} XP • {myRank.challengesSolved} challenges</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-orange-500">
+                    <Flame className="h-4 w-4" />
+                    <span className="font-bold text-sm">{myRank.currentStreak}d</span>
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-2">
+                {leaderboard.slice(0, 20).map((entry) => (
+                  <div key={entry.userId} className="flex items-center gap-3 py-2 px-3 rounded-lg hover:bg-muted/50 transition-colors">
+                    <span className={`w-7 text-center font-bold text-sm ${entry.rank <= 3 ? 'text-yellow-500' : 'text-muted-foreground'}`}>
+                      {entry.rank === 1 ? '🥇' : entry.rank === 2 ? '🥈' : entry.rank === 3 ? '🥉' : `#${entry.rank}`}
+                    </span>
+                    <div className="flex-1">
+                      <p className="text-sm font-medium">{entry.name}</p>
+                      <p className="text-xs text-muted-foreground">{entry.topicsCompleted} topics • {entry.challengesSolved} challenges</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-sm font-bold text-yellow-600">{entry.totalXp.toLocaleString()} XP</p>
+                      {entry.currentStreak > 0 && (
+                        <p className="text-xs text-orange-500 flex items-center justify-end gap-0.5">
+                          <Flame className="h-3 w-3" />{entry.currentStreak}d
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                ))}
+                {leaderboard.length === 0 && (
+                  <p className="text-center text-muted-foreground text-sm py-6">No rankings yet. Complete topics to appear on the leaderboard!</p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Reviews Tab */}
+        <TabsContent value="reviews" className="mt-4">
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base flex items-center gap-2">
+                <RefreshCw className="h-4 w-4 text-purple-500" /> Spaced Repetition Reviews
+              </CardTitle>
+              <CardDescription className="text-xs">
+                Regular reviews with SM-2 algorithm strengthen long-term memory retention.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {analytics && (
+                <ReviewCalendar
+                  dueReviews={dueReviews}
+                  masteryBreakdown={analytics.masteryBreakdown}
+                  onStartReview={(slug) => setReviewSlug(slug)}
+                />
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Achievements Tab */}
+        <TabsContent value="achievements" className="mt-4">
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base flex items-center gap-2">
+                <Award className="h-4 w-4 text-yellow-500" /> Achievements
+                <Badge variant="secondary" className="ml-auto">{unlockedCount} / {achievements.length}</Badge>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {['LEARNING', 'CODING', 'STREAK', 'MASTERY', 'SPECIAL'].map((cat) => {
+                const catAchs = achievements.filter((a) => a.category === cat);
+                if (!catAchs.length) return null;
+                return (
+                  <div key={cat} className="mb-6">
+                    <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">{cat}</h3>
+                    <div className="grid grid-cols-5 sm:grid-cols-8 gap-3">
+                      {catAchs.map((ach) => (
+                        <AchievementBadge key={ach.id} achievement={ach} size="md" />
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      {/* Review Dialog */}
+      <Dialog open={!!reviewSlug} onOpenChange={(open) => { if (!open) { setReviewSlug(null); setReviewResult(null); } }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Spaced Repetition Review</DialogTitle>
+          </DialogHeader>
+          {reviewResult ? (
+            <div className="text-center py-4 space-y-3">
+              <div className="text-4xl">{reviewResult.masteryLevel === 'MASTERED' ? '🥇' : reviewResult.masteryLevel === 'REVIEWED' ? '🥈' : '🥉'}</div>
+              <p className="font-bold">Review Complete!</p>
+              <p className="text-sm text-muted-foreground">Mastery: <span className="font-semibold text-foreground">{reviewResult.masteryLevel}</span></p>
+              {reviewResult.xpAwarded > 0 && <Badge className="bg-yellow-500/10 text-yellow-600 border-yellow-500/20">+{reviewResult.xpAwarded} XP</Badge>}
+              <Button className="w-full" onClick={() => { setReviewSlug(null); setReviewResult(null); }}>Done</Button>
+            </div>
+          ) : reviewSlug ? (
+            <ReviewModal
+              topicSlug={reviewSlug}
+              onRate={(quality) => handleReview(reviewSlug, quality)}
+              onClose={() => setReviewSlug(null)}
+              loading={reviewLoading}
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

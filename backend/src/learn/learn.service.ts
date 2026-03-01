@@ -4,6 +4,7 @@ import { LearnerLevel, LearnCategory, SessionMode, LearnTopic } from '@prisma/cl
 import { getAssessmentPrompt, buildTeachingPrompt, buildTopicGenerationPrompt, buildGeneratedTopicTeachingPrompt, CATEGORY_META } from './learn-prompts';
 import { AiService } from '../ai/ai.service';
 import type { LearnCategorySlug } from './topics.config';
+import { LearnGamificationService } from './learn-gamification.service';
 
 export interface TopicWithStatus {
   id: string;
@@ -50,6 +51,7 @@ export class LearnService {
   constructor(
     private prisma: PrismaService,
     private aiService: AiService,
+    private gamification: LearnGamificationService,
   ) {}
 
   private async getTopicsByCategory(category: LearnCategory): Promise<LearnTopic[]> {
@@ -313,6 +315,23 @@ export class LearnService {
     });
 
     this.logger.log(`Topic "${topicSlug}" completed by user ${userId} / ${cat}. +${xpEarned} XP`);
+
+    // Update streak and leaderboard asynchronously
+    void this.gamification.updateStreak(userId, cat).catch(() => {});
+    void this.gamification.refreshLeaderboard(userId).catch(() => {});
+    void this.gamification.checkAchievements(userId).catch(() => {});
+
+    // Create mastery entry (LEARNED) for first completion
+    void this.prisma.topicMastery.upsert({
+      where: { userId_topicSlug: { userId, topicSlug } },
+      create: {
+        userId,
+        topicSlug,
+        masteryLevel: 'LEARNED',
+        nextReviewAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // Review tomorrow
+      },
+      update: {},
+    }).catch(() => {});
 
     const catTopics = await this.getTopicsByCategory(cat);
     const levelTopics = catTopics.filter((t) => t.level === profile.level);

@@ -8,11 +8,15 @@ import { ChatPanel } from '@/components/chat/ChatPanel';
 import { DesignPanel } from '@/components/design/DesignPanel';
 import { InterviewResultPanel } from '@/components/interview/InterviewResultPanel';
 import { CodingWorkspace } from '@/components/code/CodingWorkspace';
+import { LearnChallengePanel } from '@/components/learn/LearnChallengePanel';
+import { QuizCard } from '@/components/learn/QuizCard';
+import type { LearnChallenge, QuizWithQuestions } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { LearningTopic, InterviewResult } from '@/types';
 import type { WhiteboardHandle } from '@/components/interview/InterviewWhiteboard';
@@ -116,6 +120,9 @@ export function SessionPage() {
   } = useChatStore();
 
   const [topicInfo, setTopicInfo] = useState<LearningTopic | null>(null);
+  const [learnChallenges, setLearnChallenges] = useState<LearnChallenge[]>([]);
+  const [learnQuiz, setLearnQuiz] = useState<QuizWithQuestions | null>(null);
+  const [activeLearnTab, setActiveLearnTab] = useState<'objectives' | 'challenges' | 'quiz'>('objectives');
   const [interviewResult, setInterviewResult] = useState<InterviewResult | null>(null);
   const [showShareDialog, setShowShareDialog] = useState(false);
 
@@ -220,7 +227,11 @@ export function SessionPage() {
     const cached = sessionStorage.getItem(cacheKey);
     if (cached) {
       try {
-        setTopicInfo(JSON.parse(cached));
+        const topic = JSON.parse(cached);
+        setTopicInfo(topic);
+        // Load challenges and quiz for this topic
+        learnService.getChallenges(topic.slug).then(setLearnChallenges).catch(() => {});
+        learnService.getQuiz(topic.slug, 2).then(setLearnQuiz).catch(() => {});
         return;
       } catch {
         sessionStorage.removeItem(cacheKey);
@@ -232,6 +243,9 @@ export function SessionPage() {
       if (topic) {
         setTopicInfo(topic);
         sessionStorage.setItem(cacheKey, JSON.stringify(topic));
+        // Load challenges and quiz for this topic
+        learnService.getChallenges(topic.slug).then(setLearnChallenges).catch(() => {});
+        learnService.getQuiz(topic.slug, 2).then(setLearnQuiz).catch(() => {});
       }
     }).catch(() => {});
   }, [currentSession, topicInfo]);
@@ -608,11 +622,25 @@ export function SessionPage() {
                     </span>
                   )}
                 </div>
-                <div className="flex-1 min-h-0">
-                  <CodingWorkspace
-                    questionId={null}
-                    sessionId={id}
-                  />
+                <div className="flex-1 min-h-0 overflow-y-auto">
+                  {learnChallenges.length > 0 ? (
+                    <div className="p-3 space-y-3">
+                      {learnChallenges.map((challenge) => (
+                        <LearnChallengePanel
+                          key={challenge.id}
+                          challenge={challenge}
+                          onSolved={(xp) => {
+                            setLearnChallenges(prev => prev.map(c => c.id === challenge.id
+                              ? { ...c, userSubmission: { status: 'ACCEPTED', testCasesPassed: c.testCases.length, totalTestCases: c.testCases.length, xpAwarded: xp } }
+                              : c
+                            ));
+                          }}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <CodingWorkspace questionId={null} sessionId={id} />
+                  )}
                 </div>
               </div>
             </>
@@ -623,44 +651,81 @@ export function SessionPage() {
                 <ChatPanel />
               </div>
 
-              {/* Topic Objectives Sidebar */}
+              {/* Topic Objectives Sidebar with Challenges & Quiz */}
               {topicInfo && (
-                <div className="w-72 shrink-0 overflow-y-auto border-l bg-muted/30 p-4">
-                  <div className="space-y-4">
-                    <div>
-                      <h3 className="font-semibold text-sm flex items-center gap-2 mb-1">
-                        <BookOpen className="h-4 w-4 text-primary" />
-                        {topicInfo.title}
-                      </h3>
-                      <p className="text-xs text-muted-foreground">
-                        {topicInfo.description}
-                      </p>
-                    </div>
+                <div className="w-80 shrink-0 overflow-y-auto border-l bg-muted/20 flex flex-col min-h-0">
+                  <Tabs value={activeLearnTab} onValueChange={(v) => setActiveLearnTab(v as typeof activeLearnTab)} className="flex flex-col flex-1 min-h-0">
+                    <TabsList className="w-full rounded-none border-b h-9 shrink-0">
+                      <TabsTrigger value="objectives" className="flex-1 text-xs h-8">Objectives</TabsTrigger>
+                      {learnChallenges.length > 0 && (
+                        <TabsTrigger value="challenges" className="flex-1 text-xs h-8">
+                          Challenges {learnChallenges.filter(c => c.userSubmission?.status === 'ACCEPTED').length > 0 && (
+                            <span className="ml-1 text-green-500">✓</span>
+                          )}
+                        </TabsTrigger>
+                      )}
+                      {learnQuiz && (
+                        <TabsTrigger value="quiz" className="flex-1 text-xs h-8">
+                          Quiz {learnQuiz.userAttempt && <span className="ml-1 text-green-500">✓</span>}
+                        </TabsTrigger>
+                      )}
+                    </TabsList>
 
-                    <div>
-                      <h4 className="text-xs font-medium uppercase text-muted-foreground mb-2 flex items-center gap-1.5">
-                        <Target className="h-3.5 w-3.5" />
-                        Learning Objectives
-                      </h4>
-                      <ul className="space-y-2">
-                        {topicInfo.learningObjectives.map((obj, i) => (
-                          <li
-                            key={i}
-                            className="text-xs text-muted-foreground flex items-start gap-2"
-                          >
-                            <CheckCircle className="h-3.5 w-3.5 text-muted-foreground/50 shrink-0 mt-0.5" />
-                            {obj}
-                          </li>
+                    <TabsContent value="objectives" className="flex-1 overflow-y-auto p-4 mt-0">
+                      <div className="space-y-4">
+                        <div>
+                          <h3 className="font-semibold text-sm flex items-center gap-2 mb-1">
+                            <BookOpen className="h-4 w-4 text-primary" />
+                            {topicInfo.title}
+                          </h3>
+                          <p className="text-xs text-muted-foreground">{topicInfo.description}</p>
+                        </div>
+                        <div>
+                          <h4 className="text-xs font-medium uppercase text-muted-foreground mb-2 flex items-center gap-1.5">
+                            <Target className="h-3.5 w-3.5" />
+                            Learning Objectives
+                          </h4>
+                          <ul className="space-y-2">
+                            {topicInfo.learningObjectives.map((obj, i) => (
+                              <li key={i} className="text-xs text-muted-foreground flex items-start gap-2">
+                                <CheckCircle className="h-3.5 w-3.5 text-muted-foreground/50 shrink-0 mt-0.5" />
+                                {obj}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                        <div className="pt-2 border-t">
+                          <p className="text-xs text-muted-foreground">Estimated time: {topicInfo.estimatedMinutes} minutes</p>
+                        </div>
+                      </div>
+                    </TabsContent>
+
+                    {learnChallenges.length > 0 && (
+                      <TabsContent value="challenges" className="flex-1 overflow-y-auto p-3 mt-0 space-y-3">
+                        {learnChallenges.map((challenge) => (
+                          <LearnChallengePanel
+                            key={challenge.id}
+                            challenge={challenge}
+                            onSolved={(xp) => {
+                              // Update local state after solve
+                              setLearnChallenges(prev => prev.map(c => c.id === challenge.id
+                                ? { ...c, userSubmission: { status: 'ACCEPTED', testCasesPassed: c.testCases.length, totalTestCases: c.testCases.length, xpAwarded: xp } }
+                                : c
+                              ));
+                            }}
+                          />
                         ))}
-                      </ul>
-                    </div>
+                      </TabsContent>
+                    )}
 
-                    <div className="pt-2 border-t">
-                      <p className="text-xs text-muted-foreground">
-                        Estimated time: {topicInfo.estimatedMinutes} minutes
-                      </p>
-                    </div>
-                  </div>
+                    {learnQuiz && (
+                      <TabsContent value="quiz" className="flex-1 overflow-y-auto p-3 mt-0">
+                        <QuizCard quiz={learnQuiz} onComplete={(result) => {
+                          setLearnQuiz(prev => prev ? { ...prev, userAttempt: { score: result.score, total: result.total, answers: {} } } : null);
+                        }} />
+                      </TabsContent>
+                    )}
+                  </Tabs>
                 </div>
               )}
             </>

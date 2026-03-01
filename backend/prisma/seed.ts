@@ -503,6 +503,11 @@ async function main() {
   } catch (e) {
     console.warn('seed-coding-questions failed (non-fatal):', e);
   }
+  try {
+    execSync(`${tsNodeCmd} prisma/seed-gamification.ts`, { stdio: 'inherit', cwd: root });
+  } catch (e) {
+    console.warn('seed-gamification failed (non-fatal):', e);
+  }
 }
 
 main()

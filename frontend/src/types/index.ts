@@ -325,6 +325,100 @@ export interface LearningTopic {
   status: 'locked' | 'available' | 'completed';
 }
 
+// ─── Learn Gamification ─────────────────────────────────────────────
+
+export interface LearnTestCase {
+  id: string;
+  input: string;
+  expectedOutput: string;
+  isHidden: boolean;
+  order: number;
+  explanation: string | null;
+}
+
+export interface LearnChallenge {
+  id: string;
+  slug: string;
+  topicSlug: string;
+  title: string;
+  description: string;
+  difficulty: 'easy' | 'medium' | 'hard';
+  starterCode: Record<string, string>;
+  hints: string[];
+  order: number;
+  testCases: LearnTestCase[];
+  userSubmission?: { status: string; testCasesPassed: number; totalTestCases: number; xpAwarded: number } | null;
+}
+
+export interface QuizQuestion {
+  id: string;
+  question: string;
+  type: 'MCQ' | 'TRUE_FALSE' | 'CODE_OUTPUT' | 'FILL_BLANK';
+  options: string[];
+  codeSnippet?: string | null;
+  order: number;
+}
+
+export interface QuizWithQuestions {
+  id: string;
+  topicSlug: string;
+  phase: number;
+  questions: QuizQuestion[];
+  userAttempt?: { score: number; total: number; answers: Record<string, string> } | null;
+}
+
+export interface QuizSubmitResult {
+  score: number;
+  total: number;
+  xpAwarded: number;
+  results: Array<{ questionId: string; correct: boolean; correctAnswer: string; explanation: string }>;
+}
+
+export interface TopicMastery {
+  masteryLevel: 'LEARNED' | 'REVIEWED' | 'MASTERED';
+  nextReviewAt: string | null;
+  reviewCount: number;
+}
+
+export interface LearnLeaderboardEntry {
+  rank: number;
+  userId: string;
+  name: string;
+  totalXp: number;
+  topicsCompleted: number;
+  challengesSolved: number;
+  currentStreak: number;
+  quizAccuracy: number;
+}
+
+export interface AchievementWithStatus {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  icon: string;
+  category: string;
+  xpReward: number;
+  unlocked: boolean;
+  unlockedAt?: string;
+}
+
+export interface LearnAnalytics {
+  totalXp: number;
+  totalTopicsCompleted: number;
+  totalChallengesSolved: number;
+  quizAccuracy: number;
+  categoryBreakdown: Array<{ category: string; xp: number; topicsCompleted: number; totalTopics: number; percentComplete: number }>;
+  weeklyActivity: Array<{ date: string; topicsCompleted: number; xpEarned: number }>;
+  reviewsDue: number;
+  masteryBreakdown: { learned: number; reviewed: number; mastered: number };
+}
+
+export interface DailyChallenge {
+  challenge: LearnChallenge;
+  userSolvedToday: boolean;
+}
+
 // ─── Analyze Mode ───────────────────────────────────────────────────
 
 export interface AnalysisReportSummary {
