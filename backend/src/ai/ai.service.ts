@@ -157,6 +157,20 @@ export class AiService {
     return this.chatWithModel(AI_MODEL_CHAT, CHAT_CREDIT_MULTIPLIER, systemPrompt, messages);
   }
 
+  /**
+   * Simple text generation — takes a single prompt, returns the AI text.
+   * Uses claude-haiku for cost-effective content generation tasks.
+   */
+  async generateText(prompt: string, options?: { maxTokens?: number }): Promise<string> {
+    const response = await this.client.messages.create({
+      model: 'claude-haiku-4-20250514',
+      max_tokens: options?.maxTokens ?? 1200,
+      messages: [{ role: 'user', content: prompt }],
+    });
+    const textBlock = response.content.find((b) => b.type === 'text');
+    return textBlock ? textBlock.text : '';
+  }
+
   private async chatWithModel(
     model: string,
     creditMultiplier: number,

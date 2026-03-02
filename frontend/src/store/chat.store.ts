@@ -2,6 +2,32 @@ import { create } from 'zustand';
 import type { Message, DesignSession, Design, TokenUsage } from '../types';
 import { chatService } from '../services/chat.service';
 import { useAuthStore } from './auth.store';
+import { fireTopicComplete } from '../lib/confetti';
+import type { TopicCompletionData } from '../components/learn/TopicSummaryCard';
+
+// Inject adaptive difficulty context based on exercise performance
+function buildAdaptiveContext(perf: { correct: number; total: number }): string {
+  if (perf.total < 2) return '';
+  const rate = perf.correct / perf.total;
+  if (rate <= 0.33) {
+    return '\n\n[ADAPTIVE: Learner is struggling (score: ' + perf.correct + '/' + perf.total + '). Slow down, simplify explanations, use more analogies and smaller examples. Reduce exercise difficulty.]';
+  }
+  if (rate >= 0.85) {
+    return '\n\n[ADAPTIVE: Learner is excelling (score: ' + perf.correct + '/' + perf.total + '). Increase challenge level, add harder exercises, skip basic explanations. They\'re ready for advanced content!]';
+  }
+  return '';
+}
+
+function parseTopicCompletion(content: string): TopicCompletionData | null {
+  const match = content.match(/```json\s*(\{[\s\S]*?"topicComplete"\s*:\s*true[\s\S]*?\})\s*```/);
+  if (!match) return null;
+  try {
+    const data = JSON.parse(match[1]) as TopicCompletionData;
+    return data.topicComplete ? data : null;
+  } catch {
+    return null;
+  }
+}
 
 interface ChatState {
   sessions: DesignSession[];
@@ -14,6 +40,8 @@ interface ChatState {
   abortController: AbortController | null;
   lastUsage: TokenUsage | null;
   showOutOfCredits: boolean;
+  topicCompletionData: TopicCompletionData | null;
+  exercisePerformance: { correct: number; total: number };
 
   loadSessions: () => Promise<void>;
   loadSession: (sessionId: string) => Promise<void>;
@@ -25,6 +53,8 @@ interface ChatState {
   setCurrentDesign: (design: Design | null) => void;
   clearCurrentSession: () => void;
   setShowOutOfCredits: (show: boolean) => void;
+  clearTopicCompletion: () => void;
+  recordExerciseResult: (correct: boolean) => void;
 }
 
 export const useChatStore = create<ChatState>((set, get) => ({
@@ -38,6 +68,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
   abortController: null,
   lastUsage: null,
   showOutOfCredits: false,
+  topicCompletionData: null,
+  exercisePerformance: { correct: 0, total: 0 },
 
   loadSessions: async () => {
     set({ isLoading: true });
@@ -90,10 +122,15 @@ export const useChatStore = create<ChatState>((set, get) => ({
   },
 
   sendMessage: (content: string, whiteboardImage?: string) => {
-    const { currentSession } = get();
+    const { currentSession, exercisePerformance } = get();
     if (!currentSession) return;
 
-    // Add user message to local state immediately
+    // Inject adaptive difficulty context for learn mode based on exercise performance
+    const isLearnMode = currentSession.mode === 'LEARN';
+    const adaptiveCtx = isLearnMode ? buildAdaptiveContext(exercisePerformance) : '';
+    const effectiveContent = adaptiveCtx ? content + adaptiveCtx : content;
+
+    // Add user message to local state immediately (show original content, not injected context)
     const userMessage: Message = {
       id: `temp-${Date.now()}`,
       role: 'USER',
@@ -112,7 +149,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     const sessionId = currentSession.id;
     const controller = chatService.streamMessage(
       sessionId,
-      content,
+      effectiveContent,
       (chunk) => {
         if (get().currentSession?.id !== sessionId) return;
         set((state) => ({
@@ -150,6 +187,22 @@ export const useChatStore = create<ChatState>((set, get) => ({
           streamingContent.includes('"components"')
         ) {
           get().loadSession(sessionId);
+        }
+
+        // Detect topic completion in learn mode
+        if (
+          streamingContent.includes('"topicComplete"') &&
+          streamingContent.includes('true')
+        ) {
+          const completionData = parseTopicCompletion(streamingContent);
+          if (completionData) {
+            const perf = get().exercisePerformance;
+            if (perf.total > 0) {
+              completionData.exerciseResults = perf;
+            }
+            set({ topicCompletionData: completionData });
+            fireTopicComplete();
+          }
         }
       },
       (error) => {
@@ -234,6 +287,17 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
   setShowOutOfCredits: (show) => set({ showOutOfCredits: show }),
 
+  clearTopicCompletion: () => set({ topicCompletionData: null, exercisePerformance: { correct: 0, total: 0 } }),
+
+  recordExerciseResult: (correct: boolean) => {
+    set((state) => ({
+      exercisePerformance: {
+        correct: state.exercisePerformance.correct + (correct ? 1 : 0),
+        total: state.exercisePerformance.total + 1,
+      },
+    }));
+  },
+
   clearCurrentSession: () => {
     set({
       currentSession: null,
@@ -243,6 +307,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
       isStreaming: false,
       abortController: null,
       lastUsage: null,
+      topicCompletionData: null,
+      exercisePerformance: { correct: 0, total: 0 },
     });
   },
 }));

@@ -26,6 +26,7 @@ export function LearnGamificationPage() {
 
   const [analytics, setAnalytics] = useState<LearnAnalytics | null>(null);
   const [leaderboard, setLeaderboard] = useState<LearnLeaderboardEntry[]>([]);
+  const [teamLeaderboard, setTeamLeaderboard] = useState<LearnLeaderboardEntry[]>([]);
   const [myRank, setMyRank] = useState<(LearnLeaderboardEntry & { rank: number }) | null>(null);
   const [achievements, setAchievements] = useState<AchievementWithStatus[]>([]);
   const [dueReviews, setDueReviews] = useState<Array<{ topicSlug: string; masteryLevel: string; nextReviewAt: string | null; daysDue: number }>>([]);
@@ -42,15 +43,17 @@ export function LearnGamificationPage() {
   async function loadAll() {
     setLoading(true);
     try {
-      const [analyticsData, lbData, myRankData, achData, reviewData] = await Promise.all([
+      const [analyticsData, lbData, teamLbData, myRankData, achData, reviewData] = await Promise.all([
         learnService.getAnalytics(),
         learnService.getLeaderboard(category),
+        learnService.getTeamLeaderboard(category).catch(() => [] as LearnLeaderboardEntry[]),
         learnService.getMyRank(category),
         learnService.getAchievements(),
         learnService.getDueReviews(category),
       ]);
       setAnalytics(analyticsData);
       setLeaderboard(lbData);
+      setTeamLeaderboard(teamLbData);
       setMyRank(myRankData);
       setAchievements(achData);
       setDueReviews(reviewData);
@@ -156,12 +159,17 @@ export function LearnGamificationPage() {
       {/* Tabs */}
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="w-full">
-          <TabsTrigger value="overview" className="flex-1">Overview</TabsTrigger>
-          <TabsTrigger value="leaderboard" className="flex-1">Leaderboard</TabsTrigger>
-          <TabsTrigger value="reviews" className="flex-1">
+          <TabsTrigger value="overview" className="flex-1 text-xs">Overview</TabsTrigger>
+          <TabsTrigger value="leaderboard" className="flex-1 text-xs">Global</TabsTrigger>
+          {teamLeaderboard.length > 0 && (
+            <TabsTrigger value="team" className="flex-1 text-xs">
+              🏆 Team
+            </TabsTrigger>
+          )}
+          <TabsTrigger value="reviews" className="flex-1 text-xs">
             Reviews {dueReviews.length > 0 && <Badge className="ml-1.5 h-4 px-1 text-xs bg-orange-500">{dueReviews.length}</Badge>}
           </TabsTrigger>
-          <TabsTrigger value="achievements" className="flex-1">
+          <TabsTrigger value="achievements" className="flex-1 text-xs">
             Badges {unlockedCount > 0 && <span className="ml-1.5 text-xs text-yellow-500">({unlockedCount})</span>}
           </TabsTrigger>
         </TabsList>
@@ -262,6 +270,59 @@ export function LearnGamificationPage() {
             </CardContent>
           </Card>
         </TabsContent>
+
+        {/* Team Leaderboard Tab */}
+        {teamLeaderboard.length > 0 && (
+          <TabsContent value="team" className="mt-4">
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Trophy className="h-4 w-4 text-yellow-500" /> Team {CATEGORY_LABELS[category]} Rankings
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {myRank && teamLeaderboard.some((e) => e.userId === myRank.userId) && (
+                  <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 mb-4 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <span className="text-2xl font-bold text-primary">
+                        #{teamLeaderboard.findIndex((e) => e.userId === myRank.userId) + 1}
+                      </span>
+                      <div>
+                        <p className="font-semibold text-sm">Your Team Ranking</p>
+                        <p className="text-xs text-muted-foreground">{myRank.totalXp} XP • {myRank.challengesSolved} challenges</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 text-orange-500">
+                      <Flame className="h-4 w-4" />
+                      <span className="font-bold text-sm">{myRank.currentStreak}d</span>
+                    </div>
+                  </div>
+                )}
+                <div className="space-y-2">
+                  {teamLeaderboard.map((entry, idx) => (
+                    <div key={entry.userId} className="flex items-center gap-3 py-2 px-3 rounded-lg hover:bg-muted/50 transition-colors">
+                      <span className={`w-7 text-center font-bold text-sm ${idx < 3 ? 'text-yellow-500' : 'text-muted-foreground'}`}>
+                        {idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`}
+                      </span>
+                      <div className="flex-1">
+                        <p className="text-sm font-medium">{entry.name}</p>
+                        <p className="text-xs text-muted-foreground">{entry.topicsCompleted} topics • {entry.challengesSolved} challenges</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-sm font-bold text-yellow-600">{entry.totalXp.toLocaleString()} XP</p>
+                        {entry.currentStreak > 0 && (
+                          <p className="text-xs text-orange-500 flex items-center justify-end gap-0.5">
+                            <Flame className="h-3 w-3" />{entry.currentStreak}d
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        )}
 
         {/* Reviews Tab */}
         <TabsContent value="reviews" className="mt-4">

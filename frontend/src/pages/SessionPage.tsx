@@ -10,6 +10,9 @@ import { InterviewResultPanel } from '@/components/interview/InterviewResultPane
 import { CodingWorkspace } from '@/components/code/CodingWorkspace';
 import { LearnChallengePanel } from '@/components/learn/LearnChallengePanel';
 import { QuizCard } from '@/components/learn/QuizCard';
+import { SkillTree } from '@/components/learn/SkillTree';
+import { FlashcardDeck } from '@/components/learn/FlashcardDeck';
+import type { Flashcard } from '@/components/learn/FlashcardDeck';
 import type { LearnChallenge, QuizWithQuestions } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -122,7 +125,9 @@ export function SessionPage() {
   const [topicInfo, setTopicInfo] = useState<LearningTopic | null>(null);
   const [learnChallenges, setLearnChallenges] = useState<LearnChallenge[]>([]);
   const [learnQuiz, setLearnQuiz] = useState<QuizWithQuestions | null>(null);
-  const [activeLearnTab, setActiveLearnTab] = useState<'objectives' | 'challenges' | 'quiz'>('objectives');
+  const [activeLearnTab, setActiveLearnTab] = useState<'objectives' | 'challenges' | 'quiz' | 'skilltree' | 'flashcards'>('objectives');
+  const [categoryTopics, setCategoryTopics] = useState<LearningTopic[]>([]);
+  const [flashcards, setFlashcards] = useState<Flashcard[]>([]);
   const [interviewResult, setInterviewResult] = useState<InterviewResult | null>(null);
   const [showShareDialog, setShowShareDialog] = useState(false);
 
@@ -229,9 +234,11 @@ export function SessionPage() {
       try {
         const topic = JSON.parse(cached);
         setTopicInfo(topic);
-        // Load challenges and quiz for this topic
+        // Load challenges, quiz, and category topics for skill tree
         learnService.getChallenges(topic.slug).then(setLearnChallenges).catch(() => {});
         learnService.getQuiz(topic.slug, 2).then(setLearnQuiz).catch(() => {});
+        learnService.getTopics(topic.category).then(setCategoryTopics).catch(() => {});
+        learnService.getFlashcards(topic.slug).then((cards) => setFlashcards(cards.map((c) => ({ ...c, category: topic.category })))).catch(() => {});
         return;
       } catch {
         sessionStorage.removeItem(cacheKey);
@@ -246,6 +253,10 @@ export function SessionPage() {
         // Load challenges and quiz for this topic
         learnService.getChallenges(topic.slug).then(setLearnChallenges).catch(() => {});
         learnService.getQuiz(topic.slug, 2).then(setLearnQuiz).catch(() => {});
+        // Load all topics in category for the skill tree
+        learnService.getTopics(topic.category).then(setCategoryTopics).catch(() => {});
+        // Load AI-generated flashcards
+        learnService.getFlashcards(topic.slug).then((cards) => setFlashcards(cards.map((c) => ({ ...c, category: topic.category })))).catch(() => {});
       }
     }).catch(() => {});
   }, [currentSession, topicInfo]);
@@ -592,7 +603,11 @@ export function SessionPage() {
                 className="flex flex-col min-h-0 overflow-hidden"
                 style={{ width: `${splitPercent}%` }}
               >
-                <ChatPanel />
+                <ChatPanel
+                  topicCategory={topicInfo?.category}
+                  topicTitle={topicInfo?.title}
+                  onStartNextTopic={() => navigate('/learn')}
+                />
               </div>
 
               {/* Drag handle */}
@@ -648,27 +663,33 @@ export function SessionPage() {
             <>
               {/* Non-coding Learn Mode: Full-width chat + optional topic sidebar */}
               <div className={topicInfo ? 'flex-1 border-r flex flex-col min-h-0' : 'w-full flex flex-col min-h-0'}>
-                <ChatPanel />
+                <ChatPanel
+                  topicCategory={topicInfo?.category}
+                  topicTitle={topicInfo?.title}
+                  onStartNextTopic={() => navigate('/learn')}
+                />
               </div>
 
-              {/* Topic Objectives Sidebar with Challenges & Quiz */}
+              {/* Topic Objectives Sidebar with Challenges, Quiz, Skill Tree & Flashcards */}
               {topicInfo && (
                 <div className="w-80 shrink-0 overflow-y-auto border-l bg-muted/20 flex flex-col min-h-0">
                   <Tabs value={activeLearnTab} onValueChange={(v) => setActiveLearnTab(v as typeof activeLearnTab)} className="flex flex-col flex-1 min-h-0">
-                    <TabsList className="w-full rounded-none border-b h-9 shrink-0">
-                      <TabsTrigger value="objectives" className="flex-1 text-xs h-8">Objectives</TabsTrigger>
+                    <TabsList className="w-full rounded-none border-b h-9 shrink-0 gap-0">
+                      <TabsTrigger value="objectives" className="flex-1 text-[10px] h-8 px-1">Goals</TabsTrigger>
                       {learnChallenges.length > 0 && (
-                        <TabsTrigger value="challenges" className="flex-1 text-xs h-8">
-                          Challenges {learnChallenges.filter(c => c.userSubmission?.status === 'ACCEPTED').length > 0 && (
-                            <span className="ml-1 text-green-500">✓</span>
+                        <TabsTrigger value="challenges" className="flex-1 text-[10px] h-8 px-1">
+                          Code {learnChallenges.filter(c => c.userSubmission?.status === 'ACCEPTED').length > 0 && (
+                            <span className="ml-0.5 text-green-500">✓</span>
                           )}
                         </TabsTrigger>
                       )}
                       {learnQuiz && (
-                        <TabsTrigger value="quiz" className="flex-1 text-xs h-8">
-                          Quiz {learnQuiz.userAttempt && <span className="ml-1 text-green-500">✓</span>}
+                        <TabsTrigger value="quiz" className="flex-1 text-[10px] h-8 px-1">
+                          Quiz {learnQuiz.userAttempt && <span className="ml-0.5 text-green-500">✓</span>}
                         </TabsTrigger>
                       )}
+                      <TabsTrigger value="skilltree" className="flex-1 text-[10px] h-8 px-1">🌳 Tree</TabsTrigger>
+                      <TabsTrigger value="flashcards" className="flex-1 text-[10px] h-8 px-1">🃏 Cards</TabsTrigger>
                     </TabsList>
 
                     <TabsContent value="objectives" className="flex-1 overflow-y-auto p-4 mt-0">
@@ -707,7 +728,6 @@ export function SessionPage() {
                             key={challenge.id}
                             challenge={challenge}
                             onSolved={(xp) => {
-                              // Update local state after solve
                               setLearnChallenges(prev => prev.map(c => c.id === challenge.id
                                 ? { ...c, userSubmission: { status: 'ACCEPTED', testCasesPassed: c.testCases.length, totalTestCases: c.testCases.length, xpAwarded: xp } }
                                 : c
@@ -725,6 +745,35 @@ export function SessionPage() {
                         }} />
                       </TabsContent>
                     )}
+
+                    <TabsContent value="skilltree" className="flex-1 min-h-0 mt-0 p-0" style={{ overflow: 'hidden' }}>
+                      {categoryTopics.length > 0 ? (
+                        <SkillTree
+                          topics={categoryTopics}
+                          currentSlug={topicInfo.slug}
+                          categoryName={topicInfo.category.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
+                        />
+                      ) : (
+                        <div className="flex items-center justify-center h-full text-xs text-muted-foreground p-4 text-center">
+                          Loading skill tree...
+                        </div>
+                      )}
+                    </TabsContent>
+
+                    <TabsContent value="flashcards" className="flex-1 min-h-0 mt-0 p-0" style={{ overflow: 'hidden' }}>
+                      {flashcards.length > 0 ? (
+                        <FlashcardDeck
+                          cards={flashcards}
+                          title={`${topicInfo.title} Flashcards`}
+                        />
+                      ) : (
+                        <div className="flex flex-col items-center justify-center h-full text-center p-6 space-y-2">
+                          <span className="text-3xl">🃏</span>
+                          <p className="text-sm font-medium">Loading flashcards...</p>
+                          <p className="text-xs text-muted-foreground">AI-generated flashcards for this topic are loading.</p>
+                        </div>
+                      )}
+                    </TabsContent>
                   </Tabs>
                 </div>
               )}

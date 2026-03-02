@@ -157,4 +157,11 @@ export class LearnController {
     await this.planLimitService.checkFeatureAccess(userId, 'generateTopics');
     return this.learnService.startGeneratedTopic(userId, slug);
   }
+
+  @Get('topics/:slug/flashcards')
+  getFlashcards(
+    @Param('slug') slug: string,
+  ) {
+    return this.learnService.getFlashcardsForTopic(slug);
+  }
 }

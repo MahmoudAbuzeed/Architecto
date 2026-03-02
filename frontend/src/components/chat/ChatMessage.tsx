@@ -1,21 +1,136 @@
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState, useRef } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Cpu, User, GraduationCap, CheckCircle2, ChevronDown } from 'lucide-react';
+import { Cpu, User, GraduationCap, CheckCircle2, ChevronDown, ThumbsUp, Flame, HelpCircle, Swords, Code2 } from 'lucide-react';
 import { MermaidDiagram } from '@/components/diagrams/MermaidDiagram';
 import { DiscoveryQuestionnaire, parseDiscoveryBlock } from './DiscoveryQuestionnaire';
+import { InteractiveBlock, isExerciseLanguage } from './InteractiveBlock';
 import type { MessageRole } from '@/types';
 
-interface ChatMessageProps {
-  role: MessageRole;
-  content: string;
-  isStreaming?: boolean;
-  isLearnMode?: boolean;
-  isDesignMode?: boolean;
-  hasFollowUp?: boolean;
+// ─── CATEGORY TUTOR NAME MAP ─────────────────────────────────────────────────
+
+const CATEGORY_TUTOR_NAMES: Record<string, string> = {
+  SYSTEM_DESIGN: 'Archie',
+  PROBLEM_SOLVING: 'Sol',
+  DATA_STRUCTURES: 'Algo',
+  DESIGN_PATTERNS: 'Dexter',
+  DEVOPS: 'Kai',
+  FRONTEND: 'Luna',
+  BACKEND: 'Rex',
+  MOBILE: 'Nova',
+  AI_ML: 'Atlas',
+  SECURITY: 'Cipher',
+  DATA_ENGINEERING: 'Flux',
+};
+
+// ─── STICKER MAP ─────────────────────────────────────────────────────────────
+
+const STICKER_MAP: Record<string, string> = {
+  celebration: '🎉',
+  thinking: '🤔',
+  fire: '🔥',
+  brain: '🧠',
+  star: '⭐',
+  rocket: '🚀',
+  lightbulb: '💡',
+  trophy: '🏆',
+  check: '✅',
+  mindblown: '🤯',
+  cool: '😎',
+  clap: '👏',
+  wave: '👋',
+  muscles: '💪',
+};
+
+function parseStickerMarkers(text: string): { type: 'text' | 'sticker'; content: string }[] {
+  const parts: { type: 'text' | 'sticker'; content: string }[] = [];
+  const regex = /\[sticker:(\w+)\]/g;
+  let last = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = regex.exec(text)) !== null) {
+    if (match.index > last) {
+      parts.push({ type: 'text', content: text.slice(last, match.index) });
+    }
+    const emoji = STICKER_MAP[match[1]] ?? '🎯';
+    parts.push({ type: 'sticker', content: emoji });
+    last = match.index + match[0].length;
+  }
+
+  if (last < text.length) {
+    parts.push({ type: 'text', content: text.slice(last) });
+  }
+
+  return parts.length > 0 ? parts : [{ type: 'text', content: text }];
 }
+
+function StickerBurst({ emoji }: { emoji: string }) {
+  return (
+    <motion.span
+      className="inline-block text-2xl mx-1 align-middle"
+      initial={{ scale: 0, rotate: -20 }}
+      animate={{ scale: 1, rotate: 0 }}
+      transition={{ type: 'spring', stiffness: 400, damping: 12 }}
+    >
+      {emoji}
+    </motion.span>
+  );
+}
+
+// ─── REACTION BUTTONS ─────────────────────────────────────────────────────────
+
+interface ReactionButtonsProps {
+  onReact: (type: 'gotit' | 'mindblown' | 'confused') => void;
+}
+
+function ReactionButtons({ onReact }: ReactionButtonsProps) {
+  const [reacted, setReacted] = useState<string | null>(null);
+
+  const reactions = [
+    { id: 'gotit' as const, emoji: '💡', label: 'Got it!' },
+    { id: 'mindblown' as const, emoji: '🤯', label: 'Mind blown!' },
+    { id: 'confused' as const, emoji: '🤔', label: 'Explain more' },
+  ];
+
+  return (
+    <motion.div
+      className="flex items-center gap-1 mt-1.5"
+      initial={{ opacity: 0, y: 4 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 4 }}
+      transition={{ duration: 0.15 }}
+    >
+      {reactions.map((r) => (
+        <motion.button
+          key={r.id}
+          onClick={() => {
+            if (reacted) return;
+            setReacted(r.id);
+            onReact(r.id);
+          }}
+          className={cn(
+            'flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full border transition-all',
+            reacted === r.id
+              ? 'border-primary/40 bg-primary/10 text-primary font-medium'
+              : 'border-border/40 bg-background hover:border-primary/30 hover:bg-primary/5 text-muted-foreground',
+            reacted && reacted !== r.id && 'opacity-40',
+          )}
+          whileHover={!reacted ? { scale: 1.05 } : {}}
+          whileTap={!reacted ? { scale: 0.95 } : {}}
+          disabled={!!reacted}
+        >
+          <span>{r.emoji}</span>
+          <span>{r.label}</span>
+        </motion.button>
+      ))}
+    </motion.div>
+  );
+}
+
+// ─── JSON STRIPPING UTILS ─────────────────────────────────────────────────────
 
 function stripSystemJson(text: string): string {
   return text
@@ -85,6 +200,8 @@ function splitDiscoveryBlocks(text: string): { type: 'text' | 'discovery'; conte
   return parts;
 }
 
+// ─── DESIGN INDICATORS ───────────────────────────────────────────────────────
+
 function DesignGeneratingIndicator({ percent, stage }: { percent: number; stage: string }) {
   return (
     <div className="my-4 rounded-xl overflow-hidden border border-primary/20 bg-gradient-to-br from-primary/5 via-background to-blue-500/5">
@@ -110,25 +227,14 @@ function DesignGeneratingIndicator({ percent, stage }: { percent: number; stage:
             <p className="text-xs text-muted-foreground mt-0.5">{stage}</p>
           </div>
         </div>
-
         <div className="w-full h-2 rounded-full bg-muted/80 overflow-hidden">
-          <div
-            className="h-full rounded-full bg-gradient-to-r from-primary via-blue-500 to-violet-500 transition-all duration-700 ease-out relative"
-            style={{ width: `${percent}%` }}
-          >
-            <div
-              className="absolute inset-0 bg-gradient-to-r from-transparent via-white/25 to-transparent"
-              style={{ animation: 'shimmer 1.5s ease-in-out infinite', backgroundSize: '200% 100%' }}
-            />
-          </div>
+          <div className="h-full rounded-full bg-gradient-to-r from-primary via-blue-500 to-violet-500 transition-all duration-700 ease-out" style={{ width: `${percent}%` }} />
         </div>
-
         <div className="flex items-center justify-between mt-1.5">
           <p className="text-[10px] text-muted-foreground">{percent}% complete</p>
           <p className="text-[10px] text-muted-foreground">Building your system design</p>
         </div>
       </div>
-
       <div className="px-4 pb-3 flex flex-wrap gap-1.5">
         {[
           { label: 'Summary', key: 10 },
@@ -167,10 +273,8 @@ const ARCHITECTURE_TIPS = [
   'The CAP theorem means you can only pick 2 of 3: Consistency, Availability, Partition tolerance',
   'Discord stores trillions of messages using Cassandra for its write-heavy workload',
   'Uber processes 1M+ location updates per second with Apache Kafka',
-  'Instagram serves 2B+ users from just 3 engineers on their backend team (initially)',
+  'Instagram served 2B+ users from just 3 engineers on their backend team (initially)',
   'Google serves 8.5B searches/day using MapReduce and distributed systems',
-  'Slack moved from PHP to Go for their real-time messaging backend',
-  'Twitter adopted GraphQL Federation to scale across 1000+ microservices',
   'Redis can handle 100K+ operations per second on a single node',
   'Load balancers can use round-robin, least-connections, or IP-hash strategies',
 ];
@@ -209,7 +313,6 @@ function DiscoveryLoadingPlaceholder() {
             <p className="text-xs text-muted-foreground mt-0.5">Tailoring questions to your project</p>
           </div>
         </div>
-
         <div className="mb-3 px-3 py-2 rounded-lg bg-amber-500/5 border border-amber-500/15">
           <p className="text-[11px] text-amber-700 dark:text-amber-400 leading-relaxed transition-all duration-500">
             <span className="font-semibold mr-1">Did you know?</span>
@@ -217,46 +320,28 @@ function DiscoveryLoadingPlaceholder() {
           </p>
         </div>
       </div>
-
       <div className="px-4 pb-4 space-y-2.5">
         {[0, 1, 2, 3].map((i) => (
-          <div
-            key={i}
-            className="flex items-center gap-3 p-3 rounded-lg border border-border/50 bg-muted/30"
-            style={{ animation: `wave-pulse 2s ease-in-out ${i * 200}ms infinite` }}
-          >
+          <div key={i} className="flex items-center gap-3 p-3 rounded-lg border border-border/50 bg-muted/30">
             <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
               <span className="text-[10px] font-bold text-primary/40">{i + 1}</span>
             </div>
             <div className="flex-1 space-y-1.5">
-              <div className="h-3 rounded-full bg-muted-foreground/10 shimmer-skeleton" style={{ width: `${85 - i * 10}%` }} />
+              <div className="h-3 rounded-full bg-muted-foreground/10 animate-pulse" style={{ width: `${85 - i * 10}%` }} />
               <div className="flex gap-1.5">
                 {[1, 2, 3].map((j) => (
-                  <div key={j} className="h-6 rounded-md bg-muted-foreground/5 shimmer-skeleton flex-1" style={{ animationDelay: `${(i * 3 + j) * 100}ms` }} />
+                  <div key={j} className="h-6 rounded-md bg-muted-foreground/5 animate-pulse flex-1" />
                 ))}
               </div>
             </div>
           </div>
         ))}
       </div>
-      <style>{`
-        .shimmer-skeleton {
-          background: linear-gradient(90deg, transparent, rgba(var(--primary-rgb, 99 102 241) / 0.08), transparent);
-          background-size: 200% 100%;
-          animation: skeleton-shimmer 1.5s ease-in-out infinite;
-        }
-        @keyframes skeleton-shimmer {
-          0% { background-position: 200% 0; }
-          100% { background-position: -200% 0; }
-        }
-        @keyframes wave-pulse {
-          0%, 100% { opacity: 1; }
-          50% { opacity: 0.7; }
-        }
-      `}</style>
     </div>
   );
 }
+
+// ─── SELECTIONS CARD ──────────────────────────────────────────────────────────
 
 function parseSelections(text: string): { question: string; answer: string }[] | null {
   if (!text.startsWith('Here are my selections:')) return null;
@@ -309,6 +394,8 @@ function SelectionsSummaryCard({ pairs }: { pairs: { question: string; answer: s
   );
 }
 
+// ─── CODE BLOCK ───────────────────────────────────────────────────────────────
+
 function CodeBlock({
   className,
   children,
@@ -325,8 +412,12 @@ function CodeBlock({
     return <DiscoveryLoadingPlaceholder />;
   }
 
-  if (language === 'mermaid' && codeString.trim()) {
+  // Interactive exercise blocks
+  if (isExerciseLanguage(language)) {
+    return <InteractiveBlock language={language} content={codeString} />;
+  }
 
+  if (language === 'mermaid' && codeString.trim()) {
     if (isStreaming) {
       return (
         <div className="my-3 p-4 bg-muted/50 rounded-lg border border-border/50">
@@ -334,9 +425,7 @@ function CodeBlock({
             <div className="h-2 w-2 rounded-full bg-blue-500 animate-pulse" />
             Generating diagram...
           </div>
-          <pre className="text-xs font-mono overflow-x-auto whitespace-pre-wrap text-muted-foreground">
-            {codeString}
-          </pre>
+          <pre className="text-xs font-mono overflow-x-auto whitespace-pre-wrap text-muted-foreground">{codeString}</pre>
         </div>
       );
     }
@@ -388,7 +477,7 @@ function CodeBlock({
 
   if (isMultilineBlock) {
     return (
-      <pre className="my-2 p-3 overflow-x-auto bg-muted/40 rounded-lg border border-border/50 !border !rounded-lg">
+      <pre className="my-2 p-3 overflow-x-auto bg-muted/40 rounded-lg border border-border/50">
         <code className="text-sm font-mono text-foreground/85 whitespace-pre" {...props}>
           {children}
         </code>
@@ -397,13 +486,25 @@ function CodeBlock({
   }
 
   return (
-    <code
-      className="bg-muted px-1.5 py-0.5 rounded text-sm font-mono text-foreground/90"
-      {...props}
-    >
+    <code className="bg-muted px-1.5 py-0.5 rounded text-sm font-mono text-foreground/90" {...props}>
       {children}
     </code>
   );
+}
+
+// ─── MAIN CHAT MESSAGE ────────────────────────────────────────────────────────
+
+interface ChatMessageProps {
+  role: MessageRole;
+  content: string;
+  isStreaming?: boolean;
+  isLearnMode?: boolean;
+  isDesignMode?: boolean;
+  isInterviewMode?: boolean;
+  hasFollowUp?: boolean;
+  topicCategory?: string;
+  messageIndex?: number;
+  onReaction?: (type: 'gotit' | 'mindblown' | 'confused') => void;
 }
 
 export const ChatMessage = memo(function ChatMessage({
@@ -412,9 +513,20 @@ export const ChatMessage = memo(function ChatMessage({
   isStreaming,
   isLearnMode,
   isDesignMode,
+  isInterviewMode,
   hasFollowUp,
+  topicCategory,
+  messageIndex = 0,
+  onReaction,
 }: ChatMessageProps) {
   const isUser = role === 'USER';
+  const [showReactions, setShowReactions] = useState(false);
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const tutorName = useMemo(() => {
+    if (!isLearnMode) return isInterviewMode ? 'AI Interviewer' : 'Chief Technology Architect';
+    return CATEGORY_TUTOR_NAMES[topicCategory ?? ''] ?? 'Archie';
+  }, [isLearnMode, isInterviewMode, topicCategory]);
 
   const displayContent = useMemo(() => {
     if (isUser) return content;
@@ -422,7 +534,7 @@ export const ChatMessage = memo(function ChatMessage({
     if (isLearnMode) cleaned = stripSystemJson(cleaned);
     if (!isStreaming) cleaned = stripDesignJson(cleaned);
     return cleaned;
-  }, [content, isUser, isLearnMode, isDesignMode, isStreaming]);
+  }, [content, isUser, isLearnMode, isStreaming]);
 
   const streamingDesignState = useMemo(() => {
     if (!isStreaming || isUser) return null;
@@ -459,6 +571,23 @@ export const ChatMessage = memo(function ChatMessage({
 
   const hasDiscovery = contentParts?.some((p) => p.type === 'discovery') ?? false;
 
+  // Parse sticker markers from text content for assistant messages
+  const renderTextWithStickers = (text: string) => {
+    const parts = parseStickerMarkers(text);
+    if (parts.length === 1 && parts[0].type === 'text') {
+      return renderMarkdown(text);
+    }
+    return (
+      <span>
+        {parts.map((p, i) =>
+          p.type === 'sticker'
+            ? <StickerBurst key={i} emoji={p.content} />
+            : <span key={i}>{renderMarkdown(p.content)}</span>,
+        )}
+      </span>
+    );
+  };
+
   const markdownComponents = useMemo(
     () => ({
       code: (props: React.HTMLAttributes<HTMLElement>) => (
@@ -484,10 +613,7 @@ export const ChatMessage = memo(function ChatMessage({
         <td className="px-3 py-2 border-b border-border/50" {...props} />
       ),
       blockquote: (props: React.HTMLAttributes<HTMLQuoteElement>) => (
-        <blockquote
-          className="border-l-4 border-primary/30 pl-4 my-2 text-muted-foreground italic"
-          {...props}
-        />
+        <blockquote className="border-l-4 border-primary/30 pl-4 my-2 text-muted-foreground italic" {...props} />
       ),
     }),
     [isStreaming, isDesignMode],
@@ -495,21 +621,37 @@ export const ChatMessage = memo(function ChatMessage({
 
   const renderMarkdown = (text: string) => (
     <div className="prose prose-sm dark:prose-invert max-w-none break-words overflow-hidden prose-p:my-1.5 prose-headings:my-2 prose-ul:my-1.5 prose-ol:my-1.5 prose-li:my-0.5 prose-pre:my-2 prose-blockquote:my-2 prose-hr:my-3 prose-pre:overflow-x-auto prose-pre:max-w-full">
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
-        components={markdownComponents}
-      >
+      <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
         {text}
       </ReactMarkdown>
     </div>
   );
 
+  const handleMouseEnter = () => {
+    if (isUser || isStreaming) return;
+    hoverTimer.current = setTimeout(() => setShowReactions(true), 600);
+  };
+
+  const handleMouseLeave = () => {
+    if (hoverTimer.current) clearTimeout(hoverTimer.current);
+    setShowReactions(false);
+  };
+
+  const handleReaction = (type: 'gotit' | 'mindblown' | 'confused') => {
+    onReaction?.(type);
+  };
+
   return (
-    <div
+    <motion.div
       className={cn(
-        'flex gap-2 sm:gap-3 py-3 sm:py-4 px-3 sm:px-4 min-w-0',
+        'flex gap-2 sm:gap-3 py-3 sm:py-4 px-3 sm:px-4 min-w-0 relative',
         isUser ? 'bg-transparent' : 'bg-muted/50',
       )}
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25, delay: Math.min(messageIndex * 0.03, 0.15) }}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
     >
       <Avatar className="h-7 w-7 sm:h-8 sm:w-8 shrink-0 mt-0.5">
         <AvatarFallback
@@ -518,22 +660,35 @@ export const ChatMessage = memo(function ChatMessage({
               ? 'bg-primary text-primary-foreground'
               : isLearnMode
                 ? 'bg-gradient-to-br from-emerald-500 to-teal-500 text-white'
-                : 'bg-gradient-to-br from-violet-500 to-blue-500 text-white',
+                : isInterviewMode
+                  ? 'bg-gradient-to-br from-purple-500 to-indigo-500 text-white'
+                  : 'bg-gradient-to-br from-violet-500 to-blue-500 text-white',
           )}
         >
           {isUser ? (
             <User className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           ) : isLearnMode ? (
             <GraduationCap className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+          ) : isInterviewMode ? (
+            <Swords className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           ) : (
             <Cpu className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           )}
         </AvatarFallback>
       </Avatar>
+
       <div className="flex-1 min-w-0 space-y-1 overflow-hidden">
-        <p className="text-xs sm:text-sm font-medium truncate">
-          {isUser ? 'You' : isLearnMode ? 'Archie' : 'Chief Technology Architect'}
-        </p>
+        <div className="flex items-center gap-2">
+          <p className="text-xs sm:text-sm font-medium truncate">
+            {isUser ? 'You' : tutorName}
+          </p>
+          {!isUser && isLearnMode && topicCategory && (
+            <span className="text-[9px] text-muted-foreground/60 hidden sm:inline">
+              · {topicCategory.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
+            </span>
+          )}
+        </div>
+
         <div className="text-xs sm:text-sm text-foreground/90 leading-relaxed overflow-hidden">
           {isUser ? (() => {
             const selPairs = parseSelections(displayContent);
@@ -563,14 +718,13 @@ export const ChatMessage = memo(function ChatMessage({
               })}
             </>
           ) : (
-            renderMarkdown(isStreaming ? streamingDisplayContent : displayContent)
+            renderTextWithStickers(isStreaming ? streamingDisplayContent : displayContent)
           )}
+
           {isStreaming && streamingDesignState && (
-            <DesignGeneratingIndicator
-              percent={streamingDesignState.percent}
-              stage={streamingDesignState.stage}
-            />
+            <DesignGeneratingIndicator percent={streamingDesignState.percent} stage={streamingDesignState.stage} />
           )}
+
           {isStreaming && !streamingDesignState && (
             <div className="flex items-center gap-2 mt-3 py-2.5 px-3 rounded-lg bg-primary/5 border border-primary/10 w-fit">
               <div className="flex gap-1">
@@ -584,7 +738,14 @@ export const ChatMessage = memo(function ChatMessage({
             </div>
           )}
         </div>
+
+        {/* Reaction buttons — appear on hover for non-streaming assistant messages */}
+        <AnimatePresence>
+          {showReactions && !isUser && !isStreaming && onReaction && (
+            <ReactionButtons onReact={handleReaction} />
+          )}
+        </AnimatePresence>
       </div>
-    </div>
+    </motion.div>
   );
 });

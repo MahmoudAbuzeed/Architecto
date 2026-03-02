@@ -1,13 +1,84 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useChatStore } from '@/store/chat.store';
 import { useAuthStore } from '@/store/auth.store';
 import { ChatMessage } from './ChatMessage';
 import { ChatInput } from './ChatInput';
-import { Loader2, Cpu, Coins } from 'lucide-react';
+import { TopicSummaryCard } from '@/components/learn/TopicSummaryCard';
+import { Loader2, Cpu, Coins, GraduationCap, BookOpen } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface ChatPanelProps {
   onSendOverride?: (content: string) => void;
+  topicCategory?: string;
+  topicTitle?: string;
+  onStartNextTopic?: (slug: string) => void;
 }
+
+// ─── Learn Phase Progress Bar ─────────────────────────────────────────────────
+
+const LEARN_PHASES = [
+  { label: 'Intro', emoji: '📖' },
+  { label: 'Deep Dive', emoji: '🔍' },
+  { label: 'Challenge', emoji: '⚡' },
+  { label: 'Review', emoji: '🎯' },
+  { label: 'Complete', emoji: '🏆' },
+];
+
+function LearnPhaseBar({ messageCount, isComplete }: { messageCount: number; isComplete: boolean }) {
+  // Estimate current phase from message count (rough heuristic)
+  // Each phase typically takes 2-4 exchanges, so ~8-16 messages per topic
+  const currentPhase = isComplete ? 5 : Math.min(4, Math.floor(messageCount / 4));
+  const progress = isComplete ? 100 : Math.min(95, (messageCount / 20) * 100);
+
+  return (
+    <motion.div
+      className="px-3 py-2 border-b bg-gradient-to-r from-primary/5 via-background to-emerald-500/5 shrink-0"
+      initial={{ opacity: 0, y: -8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3 }}
+    >
+      <div className="flex items-center gap-2 mb-1.5">
+        <GraduationCap className="h-3.5 w-3.5 text-primary shrink-0" />
+        <div className="flex items-center gap-1 flex-1">
+          {LEARN_PHASES.map((phase, i) => (
+            <div key={i} className="flex items-center gap-1 flex-1">
+              <div
+                className={cn(
+                  'flex items-center gap-0.5 text-[9px] font-semibold whitespace-nowrap transition-all duration-300',
+                  i < currentPhase || isComplete
+                    ? 'text-primary'
+                    : i === currentPhase && !isComplete
+                      ? 'text-foreground/80'
+                      : 'text-muted-foreground/40',
+                )}
+              >
+                <span>{phase.emoji}</span>
+                <span className="hidden sm:inline">{phase.label}</span>
+              </div>
+              {i < LEARN_PHASES.length - 1 && (
+                <div className={cn(
+                  'flex-1 h-0.5 rounded-full mx-0.5',
+                  i < currentPhase || isComplete ? 'bg-primary/60' : 'bg-muted/60',
+                )} />
+              )}
+            </div>
+          ))}
+        </div>
+        <span className="text-[9px] text-muted-foreground shrink-0">{Math.round(progress)}%</span>
+      </div>
+      <div className="w-full h-1 rounded-full bg-muted overflow-hidden">
+        <motion.div
+          className="h-full rounded-full bg-gradient-to-r from-primary via-violet-500 to-emerald-500"
+          animate={{ width: `${progress}%` }}
+          transition={{ duration: 0.6, ease: 'easeOut' }}
+        />
+      </div>
+    </motion.div>
+  );
+}
+
+// ─── Streaming Placeholder ────────────────────────────────────────────────────
 
 const ARCHITECTURE_TIPS = [
   'Netflix processes 400B+ events per day using event-driven architecture',
@@ -18,7 +89,7 @@ const ARCHITECTURE_TIPS = [
   'Load balancers can use round-robin, least-connections, or IP-hash strategies',
 ];
 
-function StreamingPlaceholder() {
+function StreamingPlaceholder({ isLearnMode }: { isLearnMode?: boolean }) {
   const [tipIdx, setTipIdx] = useState(() => Math.floor(Math.random() * ARCHITECTURE_TIPS.length));
   const [dots, setDots] = useState('');
 
@@ -29,9 +100,20 @@ function StreamingPlaceholder() {
   }, []);
 
   return (
-    <div className="flex gap-3 py-4 px-4 bg-muted/50">
-      <div className="h-8 w-8 rounded-full bg-gradient-to-br from-violet-500 to-blue-500 flex items-center justify-center shrink-0">
-        <Cpu className="h-4 w-4 text-white" />
+    <motion.div
+      className="flex gap-3 py-4 px-4 bg-muted/50"
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+    >
+      <div className={cn(
+        'h-8 w-8 rounded-full flex items-center justify-center shrink-0',
+        isLearnMode
+          ? 'bg-gradient-to-br from-emerald-500 to-teal-500'
+          : 'bg-gradient-to-br from-violet-500 to-blue-500',
+      )}>
+        {isLearnMode
+          ? <GraduationCap className="h-4 w-4 text-white" />
+          : <Cpu className="h-4 w-4 text-white" />}
       </div>
       <div className="flex-1 space-y-3 pt-1">
         <div className="flex items-center gap-2">
@@ -45,15 +127,19 @@ function StreamingPlaceholder() {
           </span>
         </div>
         <div className="text-[11px] text-muted-foreground/70 px-3 py-2 rounded-lg bg-muted/60 border border-border/30 max-w-md">
-          <span className="font-medium text-amber-600 dark:text-amber-400 mr-1">Tip:</span>
+          <span className="font-medium text-amber-600 dark:text-amber-400 mr-1">
+            {isLearnMode ? '💡 Tip:' : '📡 Tip:'}
+          </span>
           {ARCHITECTURE_TIPS[tipIdx]}
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }
 
-export function ChatPanel({ onSendOverride }: ChatPanelProps = {}) {
+// ─── ChatPanel ────────────────────────────────────────────────────────────────
+
+export function ChatPanel({ onSendOverride, topicCategory, topicTitle, onStartNextTopic }: ChatPanelProps = {}) {
   const {
     currentSession,
     messages,
@@ -61,8 +147,11 @@ export function ChatPanel({ onSendOverride }: ChatPanelProps = {}) {
     isStreaming,
     isLoading,
     lastUsage,
+    topicCompletionData,
     sendMessage,
     stopStreaming,
+    clearTopicCompletion,
+    recordExerciseResult,
   } = useChatStore();
   const credits = Math.max(0, useAuthStore((s) => s.user?.credits ?? 0));
   const handleSend = onSendOverride ?? sendMessage;
@@ -75,6 +164,7 @@ export function ChatPanel({ onSendOverride }: ChatPanelProps = {}) {
 
   const visibleMessages = messages.filter((msg) => msg.role !== 'SYSTEM');
   const isNewDesignChat = isDesignMode && visibleMessages.length === 0 && !isStreaming;
+  const isTopicComplete = !!topicCompletionData;
 
   const handleScroll = useCallback(() => {
     if (!scrollRef.current) return;
@@ -87,7 +177,18 @@ export function ChatPanel({ onSendOverride }: ChatPanelProps = {}) {
     if (scrollRef.current && !userScrolledUp.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [messages, streamingContent]);
+  }, [messages, streamingContent, topicCompletionData]);
+
+  // Handle reaction: send a follow-up message automatically
+  const handleReaction = useCallback((type: 'gotit' | 'mindblown' | 'confused') => {
+    if (isStreaming) return;
+    const autoMessages: Record<string, string> = {
+      gotit: "Got it! That makes sense. What's next?",
+      mindblown: "Wow, that's fascinating! I'd love to learn more about this.",
+      confused: "I'm a bit confused. Could you explain that differently with a simpler example?",
+    };
+    handleSend(autoMessages[type]);
+  }, [isStreaming, handleSend]);
 
   if (isLoading) {
     return (
@@ -99,6 +200,14 @@ export function ChatPanel({ onSendOverride }: ChatPanelProps = {}) {
 
   return (
     <div className="flex flex-col h-full min-h-0">
+      {/* Learn mode phase progress bar */}
+      {isLearnMode && visibleMessages.length > 0 && (
+        <LearnPhaseBar
+          messageCount={visibleMessages.length}
+          isComplete={isTopicComplete}
+        />
+      )}
+
       <div
         ref={scrollRef}
         onScroll={handleScroll}
@@ -139,7 +248,11 @@ export function ChatPanel({ onSendOverride }: ChatPanelProps = {}) {
                 content={msg.content}
                 isLearnMode={isLearnMode}
                 isDesignMode={isDesignMode}
+                isInterviewMode={isInterviewMode}
                 hasFollowUp={idx < visibleMessages.length - 1}
+                topicCategory={topicCategory}
+                messageIndex={idx}
+                onReaction={msg.role === 'ASSISTANT' ? handleReaction : undefined}
               />
             ))}
             {isStreaming && streamingContent && (
@@ -149,11 +262,28 @@ export function ChatPanel({ onSendOverride }: ChatPanelProps = {}) {
                 isStreaming
                 isLearnMode={isLearnMode}
                 isDesignMode={isDesignMode}
+                isInterviewMode={isInterviewMode}
+                topicCategory={topicCategory}
               />
             )}
             {isStreaming && !streamingContent && (
-              <StreamingPlaceholder />
+              <StreamingPlaceholder isLearnMode={isLearnMode} />
             )}
+
+            {/* Topic Completion Card */}
+            <AnimatePresence>
+              {isLearnMode && topicCompletionData && !isStreaming && (
+                <div className="px-4 pb-4">
+                  <TopicSummaryCard
+                    data={topicCompletionData}
+                    topicTitle={topicTitle}
+                    topicCategory={topicCategory}
+                    onStartNext={onStartNextTopic}
+                    onReview={clearTopicCompletion}
+                  />
+                </div>
+              )}
+            </AnimatePresence>
           </div>
         )}
       </div>
@@ -180,21 +310,30 @@ export function ChatPanel({ onSendOverride }: ChatPanelProps = {}) {
       )}
 
       <div className="shrink-0">
-        <ChatInput
-          onSend={handleSend}
-          onStop={stopStreaming}
-          isStreaming={isStreaming}
-          placeholder={isNewDesignChat
-            ? "Describe the system you want to design..."
-            : isInterviewMode
-              ? "Answer the interviewer's question..."
-              : isLearnMode
-                ? "Type your answer or ask Archie a question..."
-                : isAnalyzeMode
-                  ? "Ask about your analysis — 'Why did you rate my caching a 4?', 'How should I fix the N+1 query?'..."
-                  : "Describe your problem, answer questions, share your architecture, or ask anything about system design..."
-          }
-        />
+        {isLearnMode && isTopicComplete ? (
+          <div className="px-4 py-3 border-t bg-emerald-500/5 flex items-center gap-2">
+            <BookOpen className="h-4 w-4 text-emerald-500" />
+            <span className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">
+              Topic complete! Start the next topic or review your notes above.
+            </span>
+          </div>
+        ) : (
+          <ChatInput
+            onSend={handleSend}
+            onStop={stopStreaming}
+            isStreaming={isStreaming}
+            placeholder={isNewDesignChat
+              ? "Describe the system you want to design..."
+              : isInterviewMode
+                ? "Answer the interviewer's question..."
+                : isLearnMode
+                  ? "Type your answer or ask a question..."
+                  : isAnalyzeMode
+                    ? "Ask about your analysis — 'Why did you rate my caching a 4?'..."
+                    : "Describe your problem, answer questions, share your architecture..."
+            }
+          />
+        )}
       </div>
     </div>
   );

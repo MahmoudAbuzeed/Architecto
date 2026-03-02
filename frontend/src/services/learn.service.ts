@@ -179,4 +179,14 @@ export const learnService = {
     const { data } = await api.post('/learn/leaderboard/refresh');
     return data;
   },
+
+  async getFlashcards(slug: string): Promise<{ id: string; front: string; back: string; difficulty: string }[]> {
+    const { data } = await api.get(`/learn/topics/${slug}/flashcards`);
+    return data;
+  },
+
+  async getTeamLeaderboard(category?: string): Promise<LearnLeaderboardEntry[]> {
+    const { data } = await api.get('/learn/leaderboard/team', { params: { category } });
+    return data;
+  },
 };

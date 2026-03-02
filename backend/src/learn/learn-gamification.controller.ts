@@ -2,11 +2,15 @@ import { Controller, Get, Post, Param, Body, Query, UseGuards } from '@nestjs/co
 import { LearnGamificationService } from './learn-gamification.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { PrismaService } from '../prisma/prisma.service';
 
 @Controller('learn')
 @UseGuards(JwtAuthGuard)
 export class LearnGamificationController {
-  constructor(private gamification: LearnGamificationService) {}
+  constructor(
+    private gamification: LearnGamificationService,
+    private prisma: PrismaService,
+  ) {}
 
   // ─── Challenges ────────────────────────────────────────────────────
 
@@ -129,6 +133,32 @@ export class LearnGamificationController {
     @Body() body: { category: string },
   ) {
     return this.gamification.updateStreak(userId, body.category ?? 'SYSTEM_DESIGN');
+  }
+
+  // ─── Team Leaderboard ──────────────────────────────────────────────
+
+  @Get('leaderboard/team')
+  async getTeamLeaderboard(
+    @CurrentUser('id') userId: string,
+    @Query('category') category?: string,
+  ) {
+    // Find the user's team(s)
+    const memberships = await this.prisma.teamMember.findMany({
+      where: { userId },
+      select: { teamId: true },
+    });
+    if (!memberships.length) return [];
+
+    const teamId = memberships[0].teamId;
+    const teamMembers = await this.prisma.teamMember.findMany({
+      where: { teamId },
+      select: { userId: true },
+    });
+    const memberIds = teamMembers.map((m) => m.userId);
+
+    // Get global leaderboard and filter to team members
+    const globalBoard = await this.gamification.getLearnLeaderboard(category);
+    return globalBoard.filter((entry) => memberIds.includes(entry.userId));
   }
 
   // ─── Refresh Leaderboard (after topic complete) ─────────────────────
