@@ -202,6 +202,11 @@ export class AuthService {
 
     const tokens = await this.generateTokens(user.id, user.email);
 
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { userId: user.id },
+      select: { planSlug: true, status: true },
+    });
+
     return {
       user: {
         id: user.id,
@@ -212,6 +217,7 @@ export class AuthService {
         totalCreditsUsed: user.totalCreditsUsed,
         isEmailVerified: user.isEmailVerified,
         isAdmin: user.isAdmin,
+        subscription: subscription ? { planSlug: subscription.planSlug, status: subscription.status } : null,
       },
       ...tokens,
     };
@@ -241,7 +247,7 @@ export class AuthService {
   }
 
   async getProfile(userId: string) {
-    return this.prisma.user.findUnique({
+    const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: {
         id: true,
@@ -253,8 +259,18 @@ export class AuthService {
         isEmailVerified: true,
         isAdmin: true,
         createdAt: true,
+        subscription: {
+          select: { planSlug: true, status: true },
+        },
       },
     });
+    if (!user) return null;
+    return {
+      ...user,
+      subscription: user.subscription
+        ? { planSlug: user.subscription.planSlug, status: user.subscription.status }
+        : null,
+    };
   }
 
   async updateProfile(

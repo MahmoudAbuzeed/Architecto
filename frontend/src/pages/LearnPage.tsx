@@ -91,8 +91,8 @@ export function LearnPage() {
   const [generateError, setGenerateError] = useState('');
   const searchTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const canGenerateTopics = (user as { subscription?: { planSlug?: string } } | null)?.subscription?.planSlug === 'pro-plus' ||
-    (user as { subscription?: { planSlug?: string } } | null)?.subscription?.planSlug === 'team';
+  const sub = user?.subscription;
+  const canGenerateTopics = sub?.status === 'ACTIVE' && (sub.planSlug === 'pro-plus' || sub.planSlug === 'team');
 
   useEffect(() => {
     const cat = searchParams.get('category') as LearnCategory | null;

@@ -8,6 +8,8 @@ export interface User {
   isEmailVerified?: boolean;
   isAdmin?: boolean;
   createdAt?: string;
+  /** Present when profile is loaded from /auth/me or login; used for plan-gated features (e.g. generateTopics). */
+  subscription?: { planSlug: string; status: string } | null;
 }
 
 // ─── Credits & Subscriptions ────────────────────────────────────────
