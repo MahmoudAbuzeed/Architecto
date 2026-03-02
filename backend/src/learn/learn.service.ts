@@ -118,9 +118,8 @@ export class LearnService {
 
   async skipAssessment(userId: string, category?: string) {
     const cat = toLearnCategory(category);
-    const meta = CATEGORY_META[cat];
 
-    // Upsert profile as BEGINNER with assessment skipped
+    // Upsert profile as BEGINNER with assessment skipped; no welcome chat — user goes straight to topic list
     const profile = await this.prisma.learnerProfile.upsert({
       where: { userId_category: { userId, category: cat } },
       create: {
@@ -137,27 +136,8 @@ export class LearnService {
       },
     });
 
-    const welcomePrompt = `You are ${meta.tutorName}, ${meta.tutorTitle}. The user has chosen to skip the assessment and start as a beginner. Welcome them warmly, give a brief overview of what they'll learn in the ${meta.name} curriculum, and invite them to pick their first topic. Keep it concise and encouraging.`;
-
-    const session = await this.prisma.designSession.create({
-      data: {
-        title: `${meta.name} — Welcome`,
-        description: `Getting started with ${meta.name.toLowerCase()} as a beginner`,
-        userId,
-        mode: SessionMode.LEARN,
-      },
-    });
-
-    await this.prisma.message.create({
-      data: {
-        role: 'SYSTEM',
-        content: welcomePrompt,
-        sessionId: session.id,
-      },
-    });
-
     this.logger.log(`User ${userId} skipped ${cat} assessment, started as BEGINNER`);
-    return { sessionId: session.id, profile, category: cat };
+    return { profile, category: cat };
   }
 
   async completeAssessment(

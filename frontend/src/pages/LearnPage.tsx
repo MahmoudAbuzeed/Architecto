@@ -166,14 +166,16 @@ export function LearnPage() {
     if (!selectedCategory) return;
     try {
       setIsStarting(true);
-      const { sessionId } = await learnService.skipAssessment(selectedCategory);
-      navigate(`/session/${sessionId}`);
+      await learnService.skipAssessment(selectedCategory);
+      // Refetch so progress shows assessment complete, then show topic list for this category
+      await loadCategoryData(selectedCategory);
+      navigate(`/learn?category=${selectedCategory}`);
     } catch (error) {
       console.error('Failed to skip assessment:', error);
     } finally {
       setIsStarting(false);
     }
-  }, [selectedCategory, navigate]);
+  }, [selectedCategory, navigate, loadCategoryData]);
 
   const handleStartTopic = useCallback(async (slug: string) => {
     if (!selectedCategory) return;

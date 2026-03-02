@@ -17,7 +17,7 @@ export const learnService = {
     return data;
   },
 
-  async skipAssessment(category?: string): Promise<{ sessionId: string }> {
+  async skipAssessment(category?: string): Promise<{ profile?: unknown; category?: string }> {
     const { data } = await api.post('/learn/assess/skip', { category });
     return data;
   },
