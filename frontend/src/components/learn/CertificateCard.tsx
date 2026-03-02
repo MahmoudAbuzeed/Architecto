@@ -1,4 +1,4 @@
-import { useRef, useCallback } from 'react';
+import { useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Download, Share2, Award } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -37,7 +37,6 @@ interface CertificateCardProps {
 }
 
 export function CertificateCard({ data, className }: CertificateCardProps) {
-  const cardRef = useRef<HTMLDivElement>(null);
   const colors = CATEGORY_COLORS[data.category] ?? CATEGORY_COLORS.SYSTEM_DESIGN;
   const categoryLabel = CATEGORY_LABELS[data.category] ?? data.category;
   const dateStr = new Date(data.completedAt).toLocaleDateString('en-US', {
@@ -47,19 +46,28 @@ export function CertificateCard({ data, className }: CertificateCardProps) {
   });
   const stars = STARS[data.performanceRating ?? 4] ?? '★★★★';
 
-  const handleDownload = useCallback(async () => {
-    if (!cardRef.current) return;
-    try {
-      const { default: html2canvas } = await import('html2canvas');
-      const canvas = await html2canvas(cardRef.current, { scale: 2, useCORS: true });
-      const link = document.createElement('a');
-      link.download = `architecto-certificate-${data.topicTitle.replace(/\s+/g, '-').toLowerCase()}.png`;
-      link.href = canvas.toDataURL('image/png');
-      link.click();
-    } catch {
-      // fallback: just copy the text
-    }
-  }, [data.topicTitle]);
+  const handleDownload = useCallback(() => {
+    // Generate a simple text certificate as a downloadable markdown file
+    const text = [
+      `# Architecto Certificate of Completion`,
+      ``,
+      `**Awarded to:** ${data.userName}`,
+      `**Topic:** ${data.topicTitle}`,
+      `**Track:** ${categoryLabel}`,
+      `**XP Earned:** +${data.xpEarned}`,
+      `**Completed:** ${dateStr}`,
+      data.performanceRating ? `**Performance:** ${stars}` : '',
+      ``,
+      `Verified at architecto.com`,
+    ].filter((l) => l !== undefined).join('\n');
+    const blob = new Blob([text], { type: 'text/markdown' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.download = `architecto-certificate-${data.topicTitle.replace(/\s+/g, '-').toLowerCase()}.md`;
+    link.href = url;
+    link.click();
+    URL.revokeObjectURL(url);
+  }, [data, categoryLabel, dateStr, stars]);
 
   const handleShare = useCallback(async () => {
     const shareText = `🏆 I just completed "${data.topicTitle}" on Architecto! +${data.xpEarned} XP earned. Join me and level up your engineering skills! 🚀 https://architecto.com`;
@@ -74,7 +82,6 @@ export function CertificateCard({ data, className }: CertificateCardProps) {
     <div className={cn('space-y-3', className)}>
       {/* Certificate Card */}
       <motion.div
-        ref={cardRef}
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.4, ease: 'easeOut' }}

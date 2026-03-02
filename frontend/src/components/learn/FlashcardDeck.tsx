@@ -129,12 +129,10 @@ export function FlashcardDeck({ cards, title, onComplete }: FlashcardDeckProps) 
               variant="outline"
               className="gap-1.5"
               onClick={() => {
-                const toReview = cards.filter((c) => results[c.id] === 'unknown');
                 setCurrentIdx(0);
                 setIsFlipped(false);
                 setResults({});
                 setFinished(false);
-                // Replace cards array — simplified by resetting
                 reset();
               }}
             >

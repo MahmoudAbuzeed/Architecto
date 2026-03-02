@@ -238,7 +238,7 @@ export function SessionPage() {
         learnService.getChallenges(topic.slug).then(setLearnChallenges).catch(() => {});
         learnService.getQuiz(topic.slug, 2).then(setLearnQuiz).catch(() => {});
         learnService.getTopics(topic.category).then(setCategoryTopics).catch(() => {});
-        learnService.getFlashcards(topic.slug).then((cards) => setFlashcards(cards.map((c) => ({ ...c, category: topic.category })))).catch(() => {});
+        learnService.getFlashcards(topic.slug).then((cards) => setFlashcards(cards.map((c) => ({ ...c, category: topic.category, difficulty: c.difficulty as Flashcard['difficulty'] })))).catch(() => {});
         return;
       } catch {
         sessionStorage.removeItem(cacheKey);
@@ -256,7 +256,7 @@ export function SessionPage() {
         // Load all topics in category for the skill tree
         learnService.getTopics(topic.category).then(setCategoryTopics).catch(() => {});
         // Load AI-generated flashcards
-        learnService.getFlashcards(topic.slug).then((cards) => setFlashcards(cards.map((c) => ({ ...c, category: topic.category })))).catch(() => {});
+        learnService.getFlashcards(topic.slug).then((cards) => setFlashcards(cards.map((c) => ({ ...c, category: topic.category, difficulty: c.difficulty as Flashcard['difficulty'] })))).catch(() => {});
       }
     }).catch(() => {});
   }, [currentSession, topicInfo]);

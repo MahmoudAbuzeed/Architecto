@@ -151,7 +151,6 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, onStartNe
     sendMessage,
     stopStreaming,
     clearTopicCompletion,
-    recordExerciseResult,
   } = useChatStore();
   const credits = Math.max(0, useAuthStore((s) => s.user?.credits ?? 0));
   const handleSend = onSendOverride ?? sendMessage;

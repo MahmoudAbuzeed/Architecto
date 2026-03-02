@@ -4,7 +4,7 @@ import remarkGfm from 'remark-gfm';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Cpu, User, GraduationCap, CheckCircle2, ChevronDown, ThumbsUp, Flame, HelpCircle, Swords, Code2 } from 'lucide-react';
+import { Cpu, User, GraduationCap, CheckCircle2, ChevronDown, Swords } from 'lucide-react';
 import { MermaidDiagram } from '@/components/diagrams/MermaidDiagram';
 import { DiscoveryQuestionnaire, parseDiscoveryBlock } from './DiscoveryQuestionnaire';
 import { InteractiveBlock, isExerciseLanguage } from './InteractiveBlock';

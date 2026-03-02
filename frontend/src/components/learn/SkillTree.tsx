@@ -7,7 +7,7 @@ import {
   useEdgesState,
   type Node,
   type Edge,
-  type NodeProps,
+  type NodeTypes,
   Handle,
   Position,
   MiniMap,
@@ -29,7 +29,9 @@ interface TopicNodeData extends Record<string, unknown> {
   isCurrent?: boolean;
 }
 
-function TopicNode({ data }: NodeProps<TopicNodeData>) {
+type TopicFlowNode = Node<TopicNodeData, 'topicNode'>;
+
+function TopicNode({ data }: { data: TopicNodeData }) {
   const statusColors: Record<TopicStatus, string> = {
     locked: 'bg-muted/50 border-border/30 text-muted-foreground/50',
     available: 'bg-blue-500/10 border-blue-500/40 text-blue-700 dark:text-blue-400 hover:border-blue-500/70',
@@ -76,7 +78,7 @@ function TopicNode({ data }: NodeProps<TopicNodeData>) {
   );
 }
 
-const nodeTypes = { topicNode: TopicNode };
+const nodeTypes: NodeTypes = { topicNode: TopicNode as NodeTypes[string] };
 
 // ─── Layout Builder ───────────────────────────────────────────────────────────
 
@@ -91,7 +93,7 @@ function buildGraphLayout(topics: LearningTopic[], currentSlug?: string, complet
   const xSpacing = 170;
   const ySpacing = 120;
 
-  const nodes: Node<TopicNodeData>[] = [];
+  const nodes: TopicFlowNode[] = [];
   const edges: Edge[] = [];
 
   const completedSet = new Set(completedSlugs);
