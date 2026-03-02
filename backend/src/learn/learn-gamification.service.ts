@@ -1,6 +1,7 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { LearnCategory } from '@prisma/client';
+import { LEARN_CATEGORY_SLUGS } from './topics.config';
 
 function toCategory(cat: string): LearnCategory {
   const valid = [
@@ -684,7 +685,7 @@ export class LearnGamificationService {
       totalTopicsCompleted: 0,
       totalChallengesSolved: 0,
       quizAccuracy: 0,
-      categoryBreakdown: ['SYSTEM_DESIGN', 'PROBLEM_SOLVING', 'DATA_STRUCTURES', 'DESIGN_PATTERNS'].map((cat) => ({
+      categoryBreakdown: LEARN_CATEGORY_SLUGS.map((cat) => ({
         category: cat,
         xp: 0,
         topicsCompleted: 0,
@@ -717,9 +718,8 @@ export class LearnGamificationService {
     const quizAccuracy = totalQuizTotal > 0 ? Math.round((totalQuizCorrect / totalQuizTotal) * 100) : 0;
 
     // Category breakdown
-    const categories = ['SYSTEM_DESIGN', 'PROBLEM_SOLVING', 'DATA_STRUCTURES', 'DESIGN_PATTERNS'];
     const categoryBreakdown = await Promise.all(
-      categories.map(async (cat) => {
+      LEARN_CATEGORY_SLUGS.map(async (cat) => {
         const profile = profiles.find((p) => p.category === cat);
         const totalTopics = await this.prisma.learnTopic.count({ where: { category: cat as LearnCategory, isActive: true } });
         const topicsCompleted = profile?.completedTopics.length ?? 0;
@@ -773,7 +773,7 @@ export class LearnGamificationService {
   }
 
   async refreshLeaderboard(userId: string): Promise<void> {
-    const categories: LearnCategory[] = ['SYSTEM_DESIGN', 'PROBLEM_SOLVING', 'DATA_STRUCTURES', 'DESIGN_PATTERNS'];
+    const categories: LearnCategory[] = LEARN_CATEGORY_SLUGS as LearnCategory[];
     for (const category of categories) {
       const [profile, challengeSubs, quizAttempts, masteries] = await Promise.all([
         this.prisma.learnerProfile.findUnique({ where: { userId_category: { userId, category } } }),

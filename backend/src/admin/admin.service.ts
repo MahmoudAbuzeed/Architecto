@@ -401,7 +401,9 @@ export class AdminService {
         activeByPlan,
       };
     } catch (err) {
-      this.logger.error(`getSubscriptions failed: ${err}`);
+      const msg = err instanceof Error ? err.message : String(err);
+      const stack = err instanceof Error ? err.stack : undefined;
+      this.logger.error(`getSubscriptions failed: ${msg}`, stack);
       throw new InternalServerErrorException('Failed to load subscriptions');
     }
   }

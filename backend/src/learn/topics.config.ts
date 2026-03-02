@@ -634,6 +634,9 @@ const CATEGORY_TOPICS: Record<LearnCategorySlug, TopicConfig[]> = {
   DATA_ENGINEERING: DATA_ENGINEERING_TOPICS,
 };
 
+/** All learn category slugs — used for analytics, leaderboard, etc. */
+export const LEARN_CATEGORY_SLUGS: LearnCategorySlug[] = Object.keys(CATEGORY_TOPICS) as LearnCategorySlug[];
+
 export function getTopicsByCategory(category: LearnCategorySlug): TopicConfig[] {
   return CATEGORY_TOPICS[category] ?? SYSTEM_DESIGN_TOPICS;
 }

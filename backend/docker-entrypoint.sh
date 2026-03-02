@@ -9,6 +9,8 @@ KNOWN_MIGRATIONS="
 20260226000000_rename_ls_to_stripe
 20260226100000_add_learn_categories
 20260226150000_fix_learner_profile_unique
+20260226180000_repair_prod_schema
+20260226190000_repair_code_execution_columns
 20260226200000_add_learn_topic_model
 20260227000000_add_code_execution
 20260227100000_add_learn_path_team_settings
@@ -47,6 +49,9 @@ npx prisma db execute --file prisma/migrations/20260229000000_add_user_avatar/mi
 
 # Add extended learn categories (idempotent)
 npx prisma db execute --file prisma/migrations/20260301000000_add_learn_categories_extended/migration.sql 2>/dev/null || echo "Extended learn categories migration already applied (ok)"
+
+# Repair Subscription columns (LemonSqueezy -> Stripe) if prod was baselined without this migration
+npx prisma db execute --file prisma/migrations/20260226190000_repair_code_execution_columns/migration.sql 2>/dev/null || echo "Repair code execution/subscription migration already applied (ok)"
 
 # Seed interview questions, learn topics, etc. (idempotent upserts)
 if npx prisma db seed; then
