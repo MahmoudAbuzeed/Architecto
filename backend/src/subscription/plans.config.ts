@@ -22,8 +22,9 @@ export interface PlanConfig {
     generateTopics: boolean;  // AI topic generation
     careerPaths: boolean;     // career path creation
   };
-  stripePriceEnvKey: string;
-  stripeAnnualPriceEnvKey?: string;
+  // Lemon Squeezy variant IDs — set via environment variables
+  lsMonthlyVariantIdEnvKey?: string;
+  lsAnnualVariantIdEnvKey?: string;
 }
 
 export interface TopUpConfig {
@@ -31,7 +32,8 @@ export interface TopUpConfig {
   name: string;
   price: number; // in cents
   credits: number;
-  stripePriceEnvKey: string;
+  // Lemon Squeezy variant ID — set via environment variable
+  lsVariantIdEnvKey?: string;
 }
 
 export const PLANS: PlanConfig[] = [
@@ -62,7 +64,6 @@ export const PLANS: PlanConfig[] = [
       generateTopics: false,
       careerPaths: false,
     },
-    stripePriceEnvKey: '',
   },
   {
     slug: 'pro',
@@ -72,6 +73,8 @@ export const PLANS: PlanConfig[] = [
     offerPrice: 1500,
     annualPrice: 29000,
     credits: 1_430_000,
+    lsMonthlyVariantIdEnvKey: 'LS_PRO_MONTHLY_VARIANT_ID',
+    lsAnnualVariantIdEnvKey: 'LS_PRO_ANNUAL_VARIANT_ID',
     features: [
       '1.4M credits/month',
       'Unlimited design sessions',
@@ -96,8 +99,6 @@ export const PLANS: PlanConfig[] = [
       generateTopics: false,
       careerPaths: false,
     },
-    stripePriceEnvKey: 'STRIPE_PRO_PRICE_ID',
-    stripeAnnualPriceEnvKey: 'STRIPE_PRO_ANNUAL_PRICE_ID',
   },
   {
     slug: 'pro-plus',
@@ -107,6 +108,8 @@ export const PLANS: PlanConfig[] = [
     offerPrice: 2500,
     annualPrice: 49000,
     credits: 2_420_000,
+    lsMonthlyVariantIdEnvKey: 'LS_PROPLUS_MONTHLY_VARIANT_ID',
+    lsAnnualVariantIdEnvKey: 'LS_PROPLUS_ANNUAL_VARIANT_ID',
     features: [
       '2.4M credits/month',
       'Everything in Pro',
@@ -130,8 +133,6 @@ export const PLANS: PlanConfig[] = [
       generateTopics: true,
       careerPaths: true,
     },
-    stripePriceEnvKey: 'STRIPE_PRO_PLUS_PRICE_ID',
-    stripeAnnualPriceEnvKey: 'STRIPE_PRO_PLUS_ANNUAL_PRICE_ID',
   },
   {
     slug: 'team',
@@ -142,6 +143,8 @@ export const PLANS: PlanConfig[] = [
     annualPrice: 149000,
     credits: 7_360_000,
     creditsPerSeat: 1_470_000,
+    lsMonthlyVariantIdEnvKey: 'LS_TEAM_MONTHLY_VARIANT_ID',
+    lsAnnualVariantIdEnvKey: 'LS_TEAM_ANNUAL_VARIANT_ID',
     features: [
       '~1.47M credits per seat/month',
       'Everything in Pro+',
@@ -167,8 +170,6 @@ export const PLANS: PlanConfig[] = [
       generateTopics: true,
       careerPaths: true,
     },
-    stripePriceEnvKey: 'STRIPE_TEAM_PRICE_ID',
-    stripeAnnualPriceEnvKey: 'STRIPE_TEAM_ANNUAL_PRICE_ID',
   },
 ];
 
@@ -178,21 +179,21 @@ export const TOP_UPS: TopUpConfig[] = [
     name: 'Small Top-Up',
     price: 499,
     credits: 250_000,
-    stripePriceEnvKey: 'STRIPE_TOPUP_SMALL_PRICE_ID',
+    lsVariantIdEnvKey: 'LS_TOPUP_SMALL_VARIANT_ID',
   },
   {
     slug: 'topup-medium',
     name: 'Medium Top-Up',
     price: 999,
     credits: 500_000,
-    stripePriceEnvKey: 'STRIPE_TOPUP_MEDIUM_PRICE_ID',
+    lsVariantIdEnvKey: 'LS_TOPUP_MEDIUM_VARIANT_ID',
   },
   {
     slug: 'topup-large',
     name: 'Large Top-Up',
     price: 1999,
     credits: 1_000_000,
-    stripePriceEnvKey: 'STRIPE_TOPUP_LARGE_PRICE_ID',
+    lsVariantIdEnvKey: 'LS_TOPUP_LARGE_VARIANT_ID',
   },
 ];
 
@@ -200,14 +201,6 @@ export function getPlanBySlug(slug: string): PlanConfig | undefined {
   return PLANS.find((p) => p.slug === slug);
 }
 
-export function getPlanByPriceId(priceId: string, getEnv: (key: string) => string | undefined): PlanConfig | undefined {
-  return PLANS.find((p) => {
-    if (p.stripePriceEnvKey && getEnv(p.stripePriceEnvKey) === priceId) return true;
-    if (p.stripeAnnualPriceEnvKey && getEnv(p.stripeAnnualPriceEnvKey) === priceId) return true;
-    return false;
-  });
-}
-
-export function getTopUpByPriceId(priceId: string, getEnv: (key: string) => string | undefined): TopUpConfig | undefined {
-  return TOP_UPS.find((t) => getEnv(t.stripePriceEnvKey) === priceId);
+export function getTopUpBySlug(slug: string): TopUpConfig | undefined {
+  return TOP_UPS.find((t) => t.slug === slug);
 }

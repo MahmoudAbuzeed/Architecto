@@ -17,6 +17,7 @@ KNOWN_MIGRATIONS="
 20260228000000_add_learn_gamification
 20260229000000_add_user_avatar
 20260301000000_add_learn_categories_extended
+20260302000000_stripe_to_lemonsqueezy
 "
 
 baseline_all_migrations() {
@@ -49,6 +50,9 @@ npx prisma db execute --file prisma/migrations/20260229000000_add_user_avatar/mi
 
 # Add extended learn categories (idempotent)
 npx prisma db execute --file prisma/migrations/20260301000000_add_learn_categories_extended/migration.sql 2>/dev/null || echo "Extended learn categories migration already applied (ok)"
+
+# Migrate Stripe columns to Lemon Squeezy (idempotent)
+npx prisma db execute --file prisma/migrations/20260302000000_stripe_to_lemonsqueezy/migration.sql 2>/dev/null || echo "Stripe to LemonSqueezy migration already applied (ok)"
 
 # Repair Subscription columns (LemonSqueezy -> Stripe) if prod was baselined without this migration
 npx prisma db execute --file prisma/migrations/20260226190000_repair_code_execution_columns/migration.sql 2>/dev/null || echo "Repair code execution/subscription migration already applied (ok)"

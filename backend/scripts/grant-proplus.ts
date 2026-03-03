@@ -30,8 +30,8 @@ async function main() {
   const periodStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const periodEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
 
-  const subId = `manual-proplus-${userId}`;
-  const customerId = `manual-customer-${userId}`;
+  const lsSubscriptionId = `manual-proplus-${userId}`;
+  const lsCustomerId = `manual-cust-${userId}`;
 
   const subscription = await prisma.subscription.upsert({
     where: { userId },
@@ -39,8 +39,9 @@ async function main() {
       userId,
       planSlug: PRO_PLUS_SLUG,
       status: 'ACTIVE',
-      stripeSubscriptionId: subId,
-      stripeCustomerId: customerId,
+      lemonSqueezySubscriptionId: lsSubscriptionId,
+      lemonSqueezyCustomerId: lsCustomerId,
+      billingCycle: 'MONTHLY',
       creditsPerPeriod: plan.credits,
       currentPeriodStart: periodStart,
       currentPeriodEnd: periodEnd,

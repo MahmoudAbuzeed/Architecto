@@ -2,11 +2,21 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { json, urlencoded } from 'express';
+import type { Request, Response, NextFunction } from 'express';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, {
-    rawBody: true,
+  const app = await NestFactory.create(AppModule);
+
+  // Store raw body on the request object for webhook signature verification.
+  // Must be registered BEFORE the json() middleware parses the body.
+  app.use((req: Request, _res: Response, next: NextFunction) => {
+    const chunks: Buffer[] = [];
+    req.on('data', (chunk: Buffer) => chunks.push(chunk));
+    req.on('end', () => {
+      (req as Request & { rawBody: Buffer }).rawBody = Buffer.concat(chunks);
+      next();
+    });
   });
 
   // Allow large payloads for codebase analysis reports (~2MB)

@@ -201,19 +201,26 @@ model ArchitectureBenchmark {
 // ─── Subscriptions & Credits ────────────────────────────────────────
 
 model Subscription {
-  id                         String             @id @default(uuid())
-  userId                     String             @unique
-  user                       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  planSlug                   String
-  status                     SubscriptionStatus @default(ACTIVE)
-  stripeSubscriptionId       String             @unique
-  stripeCustomerId           String
-  creditsPerPeriod           Int
-  currentPeriodStart         DateTime
-  currentPeriodEnd           DateTime
-  cancelledAt                DateTime?
-  createdAt                  DateTime           @default(now())
-  updatedAt                  DateTime           @updatedAt
+  id                          String             @id @default(uuid())
+  userId                      String             @unique
+  user                        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planSlug                    String
+  status                      SubscriptionStatus @default(ACTIVE)
+  lemonSqueezySubscriptionId  String             @unique
+  lemonSqueezyCustomerId      String
+  lemonSqueezyOrderId         String?
+  billingCycle                BillingCycle       @default(MONTHLY)
+  creditsPerPeriod            Int
+  currentPeriodStart          DateTime
+  currentPeriodEnd            DateTime
+  cancelledAt                 DateTime?
+  createdAt                   DateTime           @default(now())
+  updatedAt                   DateTime           @updatedAt
+}
+
+enum BillingCycle {
+  MONTHLY
+  ANNUAL
 }
 
 enum SubscriptionStatus {

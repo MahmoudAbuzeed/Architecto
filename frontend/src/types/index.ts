@@ -50,11 +50,17 @@ export interface TopUp {
   credits: number;
 }
 
+export type BillingCycle = 'MONTHLY' | 'ANNUAL';
+
 export interface Subscription {
   id: string;
   userId: string;
   planSlug: string;
   status: SubscriptionStatus;
+  lemonSqueezySubscriptionId: string;
+  lemonSqueezyCustomerId: string;
+  lemonSqueezyOrderId?: string | null;
+  billingCycle: BillingCycle;
   creditsPerPeriod: number;
   currentPeriodStart: string;
   currentPeriodEnd: string;
