@@ -26,5 +26,77 @@ CREATE INDEX "InterviewQuestion_difficulty_isActive_idx" ON "InterviewQuestion"(
 -- CreateIndex
 CREATE INDEX "InterviewQuestion_category_isActive_idx" ON "InterviewQuestion"("category", "isActive");
 
+-- CreateTable: InterviewResult (interviewCategory added in later migration)
+CREATE TABLE "InterviewResult" (
+    "id" TEXT NOT NULL,
+    "sessionId" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "questionSlug" TEXT NOT NULL,
+    "overallScore" DOUBLE PRECISION,
+    "requirements" DOUBLE PRECISION,
+    "highLevelDesign" DOUBLE PRECISION,
+    "deepDive" DOUBLE PRECISION,
+    "tradeoffs" DOUBLE PRECISION,
+    "communication" DOUBLE PRECISION,
+    "diagramQuality" DOUBLE PRECISION,
+    "feedback" JSONB,
+    "strengths" TEXT[],
+    "improvements" TEXT[],
+    "durationSeconds" INTEGER,
+    "whiteboardData" JSONB,
+    "completedAt" TIMESTAMP(3),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "InterviewResult_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable: InterviewLeaderboard (interviewCategory, problemsSolved, acceptanceRate added in later migrations)
+CREATE TABLE "InterviewLeaderboard" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "totalInterviews" INTEGER NOT NULL DEFAULT 0,
+    "averageScore" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "bestScore" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "totalScore" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "easyCount" INTEGER NOT NULL DEFAULT 0,
+    "mediumCount" INTEGER NOT NULL DEFAULT 0,
+    "hardCount" INTEGER NOT NULL DEFAULT 0,
+    "currentStreak" INTEGER NOT NULL DEFAULT 0,
+    "longestStreak" INTEGER NOT NULL DEFAULT 0,
+    "lastInterviewAt" TIMESTAMP(3),
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "InterviewLeaderboard_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateIndex
+CREATE UNIQUE INDEX "InterviewResult_sessionId_key" ON "InterviewResult"("sessionId");
+
+-- CreateIndex
+CREATE INDEX "InterviewResult_userId_createdAt_idx" ON "InterviewResult"("userId", "createdAt");
+
 -- CreateIndex
 CREATE INDEX "InterviewResult_questionSlug_idx" ON "InterviewResult"("questionSlug");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "InterviewLeaderboard_userId_key" ON "InterviewLeaderboard"("userId");
+
+-- CreateIndex
+CREATE INDEX "InterviewLeaderboard_averageScore_idx" ON "InterviewLeaderboard"("averageScore" DESC);
+
+-- CreateIndex
+CREATE INDEX "InterviewLeaderboard_totalInterviews_idx" ON "InterviewLeaderboard"("totalInterviews" DESC);
+
+-- CreateIndex
+CREATE INDEX "InterviewLeaderboard_bestScore_idx" ON "InterviewLeaderboard"("bestScore" DESC);
+
+-- AddForeignKey
+ALTER TABLE "InterviewResult" ADD CONSTRAINT "InterviewResult_sessionId_fkey" FOREIGN KEY ("sessionId") REFERENCES "DesignSession"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "InterviewResult" ADD CONSTRAINT "InterviewResult_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "InterviewLeaderboard" ADD CONSTRAINT "InterviewLeaderboard_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
