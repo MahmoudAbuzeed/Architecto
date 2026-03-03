@@ -92,9 +92,9 @@ function TopicPicker({ allTopics, selected, onToggle, onRemove }: TopicPickerPro
   const selectedSet = new Set(selected.map((s) => s.topicSlug));
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 min-w-0">
       {/* Search + Category dropdown in one row */}
-      <div className="flex gap-2">
+      <div className="flex gap-2 min-w-0">
         <Input
           placeholder="Search…"
           value={search}
@@ -104,7 +104,7 @@ function TopicPicker({ allTopics, selected, onToggle, onRemove }: TopicPickerPro
         <select
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          className="shrink-0 text-xs border rounded-md px-2 py-1 h-8 bg-background max-w-[140px]"
+          className="shrink-0 w-36 text-xs border rounded-md px-2 py-1 h-8 bg-background"
         >
           {Object.entries(CATEGORY_LABELS).map(([val, label]) => (
             <option key={val} value={val}>{label}</option>
@@ -113,7 +113,7 @@ function TopicPicker({ allTopics, selected, onToggle, onRemove }: TopicPickerPro
       </div>
 
       {/* Topic list */}
-      <div className="border rounded-lg max-h-52 overflow-y-auto divide-y">
+      <div className="border rounded-lg max-h-52 overflow-y-auto overflow-x-hidden divide-y min-w-0">
         {filtered.length === 0 ? (
           <p className="text-sm text-muted-foreground text-center py-6">No topics found</p>
         ) : (
@@ -124,7 +124,7 @@ function TopicPicker({ allTopics, selected, onToggle, onRemove }: TopicPickerPro
                 key={t.slug}
                 type="button"
                 onClick={() => onToggle(t)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 text-left hover:bg-muted/50 transition-colors text-sm ${
+                className={`w-full min-w-0 flex items-center gap-3 px-3 py-2.5 text-left hover:bg-muted/50 transition-colors text-sm ${
                   isSelected ? 'bg-primary/5' : ''
                 }`}
               >
@@ -135,9 +135,9 @@ function TopicPicker({ allTopics, selected, onToggle, onRemove }: TopicPickerPro
                 >
                   {isSelected && <CheckCircle2 className="h-3 w-3 text-primary-foreground" />}
                 </div>
-                <div className="flex-1 min-w-0">
+                <div className="flex-1 min-w-0 overflow-hidden">
                   <span className="font-medium truncate block">{t.title}</span>
-                  <span className={`text-xs px-1.5 py-0.5 rounded ${CATEGORY_BADGE_COLORS[t.category] ?? ''}`}>
+                  <span className={`text-xs px-1.5 py-0.5 rounded inline-block truncate max-w-full ${CATEGORY_BADGE_COLORS[t.category] ?? ''}`}>
                     {CATEGORY_LABELS[t.category] ?? t.category}
                   </span>
                 </div>
@@ -150,20 +150,20 @@ function TopicPicker({ allTopics, selected, onToggle, onRemove }: TopicPickerPro
 
       {/* Selected order list */}
       {selected.length > 0 && (
-        <div>
+        <div className="min-w-0">
           <p className="text-xs font-medium text-muted-foreground mb-1.5">{selected.length} selected (in order):</p>
-          <div className="space-y-1 max-h-36 overflow-y-auto">
+          <div className="space-y-1 max-h-36 overflow-y-auto overflow-x-hidden min-w-0">
             {selected.map((t, i) => (
-              <div key={t.topicSlug} className="flex items-center gap-2 text-xs p-2 rounded border bg-muted/30">
-                <span className="font-mono text-muted-foreground w-4 text-center">{i + 1}</span>
-                <span className="flex-1 truncate">{t.topicTitle}</span>
+              <div key={t.topicSlug} className="flex items-center gap-2 min-w-0 text-xs p-2 rounded border bg-muted/30">
+                <span className="font-mono text-muted-foreground w-4 shrink-0 text-center">{i + 1}</span>
+                <span className="flex-1 min-w-0 truncate">{t.topicTitle}</span>
                 <span className={`text-xs px-1.5 py-0.5 rounded shrink-0 ${CATEGORY_BADGE_COLORS[t.topicCategory] ?? ''}`}>
                   {CATEGORY_LABELS[t.topicCategory]?.split(' ')[0] ?? t.topicCategory}
                 </span>
                 <button
                   type="button"
                   onClick={() => onRemove(t.topicSlug)}
-                  className="text-muted-foreground hover:text-destructive transition-colors shrink-0"
+                  className="text-muted-foreground hover:text-destructive transition-colors shrink-0 p-0.5"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -642,7 +642,7 @@ export function CareerPathsPage() {
 
       {/* ── Edit Dialog ────────────────────────────────────────────────── */}
       <Dialog open={!!editingPath} onOpenChange={(open: boolean) => { if (!open) setEditingPath(null); }}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-5xl w-[calc(100vw-2rem)] max-h-[90vh] overflow-y-auto overflow-x-auto">
           <DialogHeader>
             <DialogTitle>Edit Career Path</DialogTitle>
             <DialogDescription>
@@ -650,7 +650,7 @@ export function CareerPathsPage() {
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 py-2">
+          <div className="space-y-4 py-2 min-w-0 pr-8">
             <div>
               <label className="text-sm font-medium mb-1.5 block">Path Name *</label>
               <Input

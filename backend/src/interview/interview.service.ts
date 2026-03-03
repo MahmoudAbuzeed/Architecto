@@ -417,7 +417,7 @@ export class InterviewService {
 
   // ─── Whiteboard persistence ─────────────────────────────────────
 
-  async saveWhiteboard(sessionId: string, userId: string, data: Record<string, unknown>) {
+  async saveWhiteboard(sessionId: string, userId: string, data: Record<string, unknown> = {}) {
     const result = await this.prisma.interviewResult.findUnique({
       where: { sessionId },
       select: { userId: true },
@@ -427,9 +427,10 @@ export class InterviewService {
       throw new NotFoundException('Interview session not found');
     }
 
+    const payload = data && typeof data === 'object' && !Array.isArray(data) ? data : {};
     await this.prisma.interviewResult.update({
       where: { sessionId },
-      data: { whiteboardData: data as unknown as Prisma.InputJsonValue },
+      data: { whiteboardData: payload as unknown as Prisma.InputJsonValue },
     });
 
     return { ok: true };

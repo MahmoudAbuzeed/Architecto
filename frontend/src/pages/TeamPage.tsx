@@ -125,42 +125,42 @@ function TeamTopicPickerList({
     return matchCat && (!q || t.title.toLowerCase().includes(q));
   });
   return (
-    <div className="space-y-2">
-      <div className="flex gap-2">
+    <div className="space-y-2 min-w-0">
+      <div className="flex gap-2 min-w-0">
         <Input placeholder="Search…" value={search} onChange={(e) => onSearch(e.target.value)} className="flex-1 min-w-0 h-8 text-sm" />
-        <select value={catFilter} onChange={(e) => setCatFilter(e.target.value)} className="shrink-0 text-xs border rounded-md px-2 py-1 h-8 bg-background max-w-[140px]">
+        <select value={catFilter} onChange={(e) => setCatFilter(e.target.value)} className="shrink-0 w-36 text-xs border rounded-md px-2 py-1 h-8 bg-background">
           {Object.entries(CATEGORY_LABELS).map(([val, label]) => (
             <option key={val} value={val}>{label}</option>
           ))}
         </select>
       </div>
-      <div className="border rounded-lg max-h-44 overflow-y-auto divide-y">
+      <div className="border rounded-lg max-h-44 overflow-y-auto overflow-x-hidden divide-y min-w-0">
         {filtered.length === 0
           ? <p className="text-sm text-muted-foreground text-center py-5">No topics found</p>
           : filtered.map((t) => {
             const isSel = selectedSet.has(t.slug);
             return (
               <button key={t.slug} type="button" onClick={() => onToggle(t)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 text-left hover:bg-muted/50 text-sm transition-colors ${isSel ? 'bg-primary/5' : ''}`}>
+                className={`w-full min-w-0 flex items-center gap-3 px-3 py-2.5 text-left hover:bg-muted/50 text-sm transition-colors ${isSel ? 'bg-primary/5' : ''}`}>
                 <div className={`h-4 w-4 rounded border flex items-center justify-center shrink-0 ${isSel ? 'bg-primary border-primary' : 'border-muted-foreground'}`}>
                   {isSel && <CheckCircle className="h-3 w-3 text-primary-foreground" />}
                 </div>
-                <div className="flex-1 min-w-0">
+                <div className="flex-1 min-w-0 overflow-hidden">
                   <span className="font-medium truncate block">{t.title}</span>
-                  <span className={`text-xs px-1.5 py-0.5 rounded ${CATEGORY_BADGE_COLORS[t.category] ?? ''}`}>{CATEGORY_LABELS[t.category] ?? t.category}</span>
+                  <span className={`text-xs px-1.5 py-0.5 rounded inline-block truncate max-w-full ${CATEGORY_BADGE_COLORS[t.category] ?? ''}`}>{CATEGORY_LABELS[t.category] ?? t.category}</span>
                 </div>
               </button>
             );
           })}
       </div>
       {selected.length > 0 && (
-        <div className="space-y-1 max-h-28 overflow-y-auto">
+        <div className="space-y-1 max-h-28 overflow-y-auto overflow-x-hidden min-w-0">
           <p className="text-xs text-muted-foreground font-medium">{selected.length} selected (in order):</p>
           {selected.map((t, i) => (
-            <div key={t.topicSlug} className="flex items-center gap-2 text-xs p-1.5 rounded border bg-muted/30">
-              <span className="font-mono text-muted-foreground w-4">{i + 1}</span>
-              <span className="flex-1 truncate">{t.topicTitle}</span>
-              <button type="button" onClick={() => onRemove(t.topicSlug)} className="text-muted-foreground hover:text-destructive">
+            <div key={t.topicSlug} className="flex items-center gap-2 min-w-0 text-xs p-1.5 rounded border bg-muted/30">
+              <span className="font-mono text-muted-foreground w-4 shrink-0">{i + 1}</span>
+              <span className="flex-1 min-w-0 truncate">{t.topicTitle}</span>
+              <button type="button" onClick={() => onRemove(t.topicSlug)} className="text-muted-foreground hover:text-destructive shrink-0 p-0.5">
                 <X className="h-3.5 w-3.5" />
               </button>
             </div>
@@ -1791,12 +1791,12 @@ export function TeamDetailPage() {
 
             {/* ── Edit Dialog ───────────────────────────────────────── */}
             <Dialog open={!!cpEditingPath} onOpenChange={(open: boolean) => { if (!open) setCpEditingPath(null); }}>
-              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+              <DialogContent className="max-w-5xl w-[calc(100vw-2rem)] max-h-[90vh] overflow-y-auto overflow-x-auto">
                 <DialogHeader>
                   <DialogTitle>Edit Career Path</DialogTitle>
                   <DialogDescription>Update name, description, and topic list.</DialogDescription>
                 </DialogHeader>
-                <div className="space-y-4 py-2">
+                <div className="space-y-4 py-2 min-w-0 pr-8">
                   <div>
                     <label className="text-sm font-medium mb-1.5 block">Path Name *</label>
                     <Input value={cpEditName} onChange={(e) => setCpEditName(e.target.value)} />

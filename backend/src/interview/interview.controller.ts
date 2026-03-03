@@ -78,9 +78,9 @@ export class InterviewController {
   saveWhiteboard(
     @CurrentUser('id') userId: string,
     @Param('sessionId') sessionId: string,
-    @Body() body: { data: Record<string, unknown> },
+    @Body() body?: { data?: Record<string, unknown> },
   ) {
-    return this.interviewService.saveWhiteboard(sessionId, userId, body.data);
+    return this.interviewService.saveWhiteboard(sessionId, userId, body?.data ?? {});
   }
 
   @Get('whiteboard/:sessionId')
