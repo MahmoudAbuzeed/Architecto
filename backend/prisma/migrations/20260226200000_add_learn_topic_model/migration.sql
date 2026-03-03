@@ -1,5 +1,5 @@
--- CreateTable
-CREATE TABLE "LearnTopic" (
+-- CreateTable (IF NOT EXISTS: 20260226180000_repair_prod_schema may have already created it)
+CREATE TABLE IF NOT EXISTS "LearnTopic" (
     "id" TEXT NOT NULL,
     "slug" TEXT NOT NULL,
     "title" TEXT NOT NULL,
@@ -16,11 +16,6 @@ CREATE TABLE "LearnTopic" (
     CONSTRAINT "LearnTopic_pkey" PRIMARY KEY ("id")
 );
 
--- CreateIndex
-CREATE UNIQUE INDEX "LearnTopic_slug_key" ON "LearnTopic"("slug");
-
--- CreateIndex
-CREATE INDEX "LearnTopic_category_level_order_idx" ON "LearnTopic"("category", "level", "order");
-
--- CreateIndex
-CREATE INDEX "LearnTopic_category_isActive_idx" ON "LearnTopic"("category", "isActive");
+CREATE UNIQUE INDEX IF NOT EXISTS "LearnTopic_slug_key"                ON "LearnTopic"("slug");
+CREATE INDEX IF NOT EXISTS        "LearnTopic_category_level_order_idx" ON "LearnTopic"("category", "level", "order");
+CREATE INDEX IF NOT EXISTS        "LearnTopic_category_isActive_idx"    ON "LearnTopic"("category", "isActive");

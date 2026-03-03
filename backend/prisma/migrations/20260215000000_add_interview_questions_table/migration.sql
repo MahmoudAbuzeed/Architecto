@@ -1,3 +1,30 @@
+-- CreateEnum: LearnerLevel (used by LearnerProfile)
+CREATE TYPE "LearnerLevel" AS ENUM ('BEGINNER', 'INTERMEDIATE', 'ADVANCED');
+
+-- CreateTable: LearnerProfile
+-- (category column added in 20260226100000; customTopicOrder in 20260227100000;
+--  currentStreak/longestStreak/lastActivityAt in 20260228000000)
+CREATE TABLE "LearnerProfile" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "level" "LearnerLevel" NOT NULL DEFAULT 'BEGINNER',
+    "assessmentCompleted" BOOLEAN NOT NULL DEFAULT false,
+    "assessmentSummary" JSONB,
+    "completedTopics" TEXT[],
+    "currentTopicSlug" TEXT,
+    "xp" INTEGER NOT NULL DEFAULT 0,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "LearnerProfile_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateIndex
+CREATE UNIQUE INDEX "LearnerProfile_userId_key" ON "LearnerProfile"("userId");
+
+-- AddForeignKey
+ALTER TABLE "LearnerProfile" ADD CONSTRAINT "LearnerProfile_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
 -- CreateTable
 CREATE TABLE "InterviewQuestion" (
     "id" TEXT NOT NULL,
