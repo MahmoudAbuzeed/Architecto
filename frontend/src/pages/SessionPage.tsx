@@ -662,7 +662,7 @@ export function SessionPage() {
           ) : (
             <>
               {/* Non-coding Learn Mode: Full-width chat + optional topic sidebar */}
-              <div className={topicInfo ? 'flex-1 border-r flex flex-col min-h-0' : 'w-full flex flex-col min-h-0'}>
+              <div className={topicInfo ? 'flex-1 min-w-0 border-r flex flex-col min-h-0 overflow-x-hidden' : 'w-full min-w-0 flex flex-col min-h-0 overflow-x-hidden'}>
                 <ChatPanel
                   topicCategory={topicInfo?.category}
                   topicTitle={topicInfo?.title}
@@ -746,7 +746,7 @@ export function SessionPage() {
                       </TabsContent>
                     )}
 
-                    <TabsContent value="skilltree" className="flex-1 min-h-0 mt-0 p-0" style={{ overflow: 'hidden' }}>
+                    <TabsContent value="skilltree" className="flex-1 min-h-0 mt-0 p-0 flex flex-col" style={{ overflow: 'hidden' }}>
                       {categoryTopics.length > 0 ? (
                         <SkillTree
                           topics={categoryTopics}

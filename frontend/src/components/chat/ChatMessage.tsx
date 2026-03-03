@@ -106,7 +106,10 @@ function ReactionButtons({ onReact }: ReactionButtonsProps) {
       {reactions.map((r) => (
         <motion.button
           key={r.id}
-          onClick={() => {
+          type="button"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
             if (reacted) return;
             setReacted(r.id);
             onReact(r.id);
@@ -403,7 +406,8 @@ function CodeBlock({
   isDesignMode,
   ...props
 }: React.HTMLAttributes<HTMLElement> & { isStreaming?: boolean; isDesignMode?: boolean }) {
-  const match = /language-(\w+)/.exec(className || '');
+  // Match "language-xxx" or "language-exercise:mcq" (colon allowed in language tag)
+  const match = /language-([\w:]+)/.exec(className || '');
   const language = match ? match[1] : '';
   const codeString = String(children).replace(/\n$/, '');
   const isMultilineBlock = !language && codeString.includes('\n');
@@ -412,9 +416,9 @@ function CodeBlock({
     return <DiscoveryLoadingPlaceholder />;
   }
 
-  // Interactive exercise blocks
+  // Interactive exercise blocks (exercise:mcq, exercise:fill, etc.)
   if (isExerciseLanguage(language)) {
-    return <InteractiveBlock language={language} content={codeString} />;
+    return <InteractiveBlock language={language} content={codeString} isStreaming={isStreaming} />;
   }
 
   if (language === 'mermaid' && codeString.trim()) {
@@ -520,7 +524,9 @@ export const ChatMessage = memo(function ChatMessage({
   onReaction,
 }: ChatMessageProps) {
   const isUser = role === 'USER';
-  const [showReactions, setShowReactions] = useState(false);
+  // In Learn mode, show reaction buttons on last assistant message without hover (so they're always clickable)
+  const isLastAssistantInLearn = Boolean(isLearnMode && !isUser && !isStreaming && onReaction && !hasFollowUp);
+  const [showReactions, setShowReactions] = useState(isLastAssistantInLearn);
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const tutorName = useMemo(() => {
@@ -620,21 +626,27 @@ export const ChatMessage = memo(function ChatMessage({
   );
 
   const renderMarkdown = (text: string) => (
-    <div className="prose prose-sm dark:prose-invert max-w-none break-words overflow-hidden prose-p:my-1.5 prose-headings:my-2 prose-ul:my-1.5 prose-ol:my-1.5 prose-li:my-0.5 prose-pre:my-2 prose-blockquote:my-2 prose-hr:my-3 prose-pre:overflow-x-auto prose-pre:max-w-full">
+    <div className="prose prose-sm dark:prose-invert max-w-none break-words min-w-0 overflow-x-auto prose-p:my-1.5 prose-headings:my-2 prose-ul:my-1.5 prose-ol:my-1.5 prose-li:my-0.5 prose-pre:my-2 prose-blockquote:my-2 prose-hr:my-3 prose-pre:overflow-x-auto prose-pre:max-w-full">
       <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
         {text}
       </ReactMarkdown>
     </div>
   );
 
+  // Keep reaction visibility in sync: always show for last assistant in Learn, otherwise follow hover
+  useEffect(() => {
+    if (isLastAssistantInLearn) setShowReactions(true);
+    else setShowReactions(false);
+  }, [isLastAssistantInLearn]);
+
   const handleMouseEnter = () => {
     if (isUser || isStreaming) return;
-    hoverTimer.current = setTimeout(() => setShowReactions(true), 600);
+    hoverTimer.current = setTimeout(() => setShowReactions(true), 300);
   };
 
   const handleMouseLeave = () => {
     if (hoverTimer.current) clearTimeout(hoverTimer.current);
-    setShowReactions(false);
+    if (!isLastAssistantInLearn) setShowReactions(false);
   };
 
   const handleReaction = (type: 'gotit' | 'mindblown' | 'confused') => {
@@ -677,7 +689,7 @@ export const ChatMessage = memo(function ChatMessage({
         </AvatarFallback>
       </Avatar>
 
-      <div className="flex-1 min-w-0 space-y-1 overflow-hidden">
+      <div className="flex-1 min-w-0 space-y-1 overflow-x-hidden">
         <div className="flex items-center gap-2">
           <p className="text-xs sm:text-sm font-medium truncate">
             {isUser ? 'You' : tutorName}
@@ -689,7 +701,7 @@ export const ChatMessage = memo(function ChatMessage({
           )}
         </div>
 
-        <div className="text-xs sm:text-sm text-foreground/90 leading-relaxed overflow-hidden">
+        <div className="text-xs sm:text-sm text-foreground/90 leading-relaxed min-w-0 overflow-x-hidden">
           {isUser ? (() => {
             const selPairs = parseSelections(displayContent);
             if (selPairs) return <SelectionsSummaryCard pairs={selPairs} />;

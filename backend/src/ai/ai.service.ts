@@ -108,20 +108,31 @@ export class AiService {
         }),
       });
 
+      let outputText = '';
       for await (const event of stream) {
         if (
           event.type === 'content_block_delta' &&
           event.delta.type === 'text_delta'
         ) {
+          outputText += event.delta.text;
           yield { type: 'chunk', text: event.delta.text };
         }
       }
 
-      // Get final message to extract usage
       const finalMessage = await stream.finalMessage();
       const inputTokens = finalMessage.usage?.input_tokens ?? 0;
       const outputTokens = finalMessage.usage?.output_tokens ?? 0;
       const totalTokens = inputTokens + outputTokens;
+
+      if (outputTokens <= 5 || !outputText.trim()) {
+        this.logger.warn(
+          `Near-empty AI response (${model}): stop=${finalMessage.stop_reason}, ` +
+          `in=${inputTokens}, out=${outputTokens}, ` +
+          `content_blocks=${finalMessage.content?.length ?? 0}, ` +
+          `text="${outputText.slice(0, 100)}", ` +
+          `msgs=${messages.length} [${messages.map((m) => m.role).join(',')}]`,
+        );
+      }
 
       yield {
         type: 'usage',

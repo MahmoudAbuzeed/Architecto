@@ -179,6 +179,15 @@ export class ChatService {
     // Check credits before proceeding
     await this.creditsService.checkBalance(userId);
 
+    // Design/Analyze require a non-empty message; Learn/Interview allow empty (we inject "Begin")
+    const hasContent = typeof userMessage === 'string' && userMessage.trim().length > 0;
+    if (
+      (session.mode === SessionMode.DESIGN || session.mode === SessionMode.ANALYZE) &&
+      !hasContent
+    ) {
+      throw new BadRequestException('Message content is required.');
+    }
+
     // --- PROMPT INJECTION GUARD ---
     if (userMessage) {
       const guardResult = checkPromptInjection(userMessage);
@@ -217,14 +226,35 @@ export class ChatService {
         content: m.content,
       }));
 
-    // For Learn/Interview mode sessions with no user messages yet, inject a starter
-    // so the AI begins the assessment/topic explanation/interview.
-    if (
-      (session.mode === SessionMode.LEARN || session.mode === SessionMode.INTERVIEW) &&
-      chatMessages.length === 0
-    ) {
-      chatMessages = [{ role: 'user', content: 'Begin' }];
+    // For Learn/Interview mode: the first request has no saved user message, so the
+    // history can start with an ASSISTANT message — which the Anthropic API rejects.
+    // Fix: always ensure the conversation starts with a user "Begin" message.
+    if (session.mode === SessionMode.LEARN || session.mode === SessionMode.INTERVIEW) {
+      // Remove empty assistant messages (saved from failed/empty AI responses)
+      chatMessages = chatMessages.filter(
+        (m) => !(m.role === 'assistant' && !m.content.trim()),
+      );
+
+      if (chatMessages.length === 0) {
+        chatMessages = [{ role: 'user', content: 'Begin' }];
+      } else if (chatMessages[0]?.role === 'assistant') {
+        chatMessages = [{ role: 'user', content: 'Begin' }, ...chatMessages];
+      }
     }
+
+    // Anthropic requires strictly alternating user/assistant turns.
+    // Merge consecutive same-role messages (can happen after stripping empty responses).
+    chatMessages = this.mergeConsecutiveMessages(chatMessages);
+
+    // Ensure the last message is always from the user (Anthropic requirement)
+    if (chatMessages.length > 0 && chatMessages[chatMessages.length - 1].role !== 'user') {
+      chatMessages.push({ role: 'user', content: 'Continue' });
+    }
+
+    this.logger.debug(
+      `Session ${sessionId} [${session.mode}]: sending ${chatMessages.length} messages ` +
+      `[${chatMessages.map((m) => `${m.role}(${m.content.length}c)`).join(', ')}]`,
+    );
 
     // Attach the whiteboard screenshot to the LAST user message (interview mode)
     if (
@@ -260,8 +290,10 @@ export class ChatService {
       // LEARN mode: always use Sonnet with the learn system prompt
       const learnPrompt = await this.learnService.getLearnSystemPrompt(sessionId);
       if (learnPrompt) {
+        this.logger.debug(`Learn prompt found for session ${sessionId} (${learnPrompt.length} chars)`);
         stream = this.aiService.streamWithCustomPrompt(learnPrompt, chatMessages);
       } else {
+        this.logger.warn(`No learn system prompt found for session ${sessionId}, falling back to default`);
         stream = this.aiService.streamChat(chatMessages);
       }
     } else if (session.mode === SessionMode.ANALYZE) {
@@ -280,7 +312,7 @@ export class ChatService {
         : this.aiService.streamChat(chatMessages);
     }
 
-    // Stream AI response
+    // Stream AI response (with retry on empty)
     let fullResponse = '';
     let tokenUsage: TokenUsage | undefined;
 
@@ -293,18 +325,59 @@ export class ChatService {
       }
     }
 
-    // Save the assistant's response
-    await this.prisma.message.create({
-      data: {
-        role: 'ASSISTANT',
-        content: fullResponse,
-        sessionId,
-      },
-    });
+    // Retry once if AI returned empty (transient API issue or conversation format glitch)
+    if (!fullResponse.trim() && (session.mode === SessionMode.LEARN || session.mode === SessionMode.INTERVIEW)) {
+      this.logger.warn(`Empty AI response in session ${sessionId}, retrying with nudge...`);
 
-    // Deduct credits based on token usage
+      // Add a nudge to the last user message so the AI knows to continue
+      const retryMessages = [...chatMessages];
+      if (retryMessages.length > 0 && retryMessages[retryMessages.length - 1].role === 'user') {
+        retryMessages[retryMessages.length - 1] = {
+          ...retryMessages[retryMessages.length - 1],
+          content: retryMessages[retryMessages.length - 1].content +
+            '\n\n[Please continue the lesson. Respond with the next phase of teaching based on the learner\'s message above.]',
+        };
+      }
+
+      let retryStream: AsyncGenerator<StreamEvent>;
+      if (session.mode === SessionMode.LEARN) {
+        const learnPrompt = await this.learnService.getLearnSystemPrompt(sessionId);
+        retryStream = learnPrompt
+          ? this.aiService.streamWithCustomPrompt(learnPrompt, retryMessages)
+          : this.aiService.streamChat(retryMessages);
+      } else {
+        const interviewPrompt = await this.interviewService.getInterviewSystemPrompt(sessionId);
+        retryStream = interviewPrompt
+          ? this.aiService.streamWithCustomPrompt(interviewPrompt, retryMessages)
+          : this.aiService.streamChat(retryMessages);
+      }
+
+      for await (const event of retryStream) {
+        if (event.type === 'chunk') {
+          fullResponse += event.text;
+          yield { type: 'chunk', content: event.text };
+        } else if (event.type === 'usage') {
+          tokenUsage = event.usage;
+        }
+      }
+    }
+
+    // Save the assistant's response (skip empty to avoid corrupting history)
+    if (fullResponse.trim().length > 0) {
+      await this.prisma.message.create({
+        data: {
+          role: 'ASSISTANT',
+          content: fullResponse,
+          sessionId,
+        },
+      });
+    } else {
+      this.logger.warn(`Empty AI response in session ${sessionId} after retry, not saving to DB`);
+    }
+
+    // Deduct credits based on token usage (skip if response was empty — don't charge for failed responses)
     let creditsRemaining = 0;
-    if (tokenUsage) {
+    if (tokenUsage && fullResponse.trim().length > 0) {
       creditsRemaining = await this.creditsService.deductCredits(
         userId,
         tokenUsage.creditsUsed,
@@ -492,6 +565,24 @@ export class ChatService {
     } catch (error) {
       this.logger.warn(`Failed to auto-rename session ${sessionId}`, error);
     }
+  }
+
+  /**
+   * Merge consecutive messages with the same role into a single message.
+   * Anthropic requires strictly alternating user/assistant turns.
+   */
+  private mergeConsecutiveMessages(messages: ChatMessage[]): ChatMessage[] {
+    if (messages.length <= 1) return messages;
+    const merged: ChatMessage[] = [messages[0]];
+    for (let i = 1; i < messages.length; i++) {
+      const prev = merged[merged.length - 1];
+      if (messages[i].role === prev.role) {
+        prev.content = prev.content + '\n\n' + messages[i].content;
+      } else {
+        merged.push({ ...messages[i] });
+      }
+    }
+    return merged;
   }
 
   private containsDesignJson(response: string): boolean {

@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import {
   ReactFlow,
   Background,
+  Controls,
   useNodesState,
   useEdgesState,
   type Node,
@@ -208,7 +209,7 @@ export function SkillTree({
 
   return (
     <motion.div
-      className="flex flex-col h-full"
+      className="flex flex-col flex-1 min-h-0 h-full"
       initial={{ opacity: 0, x: 20 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ duration: 0.3 }}
@@ -246,7 +247,7 @@ export function SkillTree({
       </div>
 
       {/* Flow graph */}
-      <div className="flex-1 min-h-0">
+      <div className="flex-1 min-h-0" style={{ minHeight: 320 }}>
         <ReactFlow
           nodes={nodes}
           edges={edges}
@@ -255,17 +256,23 @@ export function SkillTree({
           onNodeClick={onNodeClick}
           nodeTypes={nodeTypes}
           fitView
-          fitViewOptions={{ padding: 0.2 }}
+          fitViewOptions={{ padding: 0.3, minZoom: 0.5, maxZoom: 1.0 }}
           nodesDraggable={false}
           nodesConnectable={false}
           elementsSelectable={false}
-          panOnScroll
+          panOnScroll={false}
+          panOnDrag
           zoomOnScroll
-          minZoom={0.3}
-          maxZoom={1.5}
+          zoomOnPinch
+          minZoom={0.2}
+          maxZoom={2}
           proOptions={{ hideAttribution: true }}
         >
           <Background color="hsl(var(--muted-foreground) / 0.1)" gap={20} />
+          <Controls
+            showInteractive={false}
+            style={{ background: 'hsl(var(--background))', border: '1px solid hsl(var(--border))', borderRadius: 8 }}
+          />
           <MiniMap
             nodeStrokeWidth={0}
             nodeColor={(node) => {

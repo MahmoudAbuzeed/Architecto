@@ -161,7 +161,18 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, onStartNe
   const isDesignMode = currentSession?.mode === 'DESIGN';
   const isInterviewMode = currentSession?.mode === 'INTERVIEW';
 
-  const visibleMessages = messages.filter((msg) => msg.role !== 'SYSTEM');
+  const visibleMessages = messages.filter((msg) => {
+    if (msg.role === 'SYSTEM') return false;
+    // Skip assistant messages whose content is entirely stripped system JSON (would render blank)
+    if (msg.role === 'ASSISTANT' && isLearnMode) {
+      let cleaned = msg.content
+        .replace(/```json\s*\{[\s\S]*?"assessmentComplete"\s*:\s*true[\s\S]*?\}\s*```/g, '')
+        .replace(/```json\s*\{[\s\S]*?"topicComplete"\s*:\s*true[\s\S]*?\}\s*```/g, '')
+        .trim();
+      if (!cleaned) return false;
+    }
+    return true;
+  });
   const isNewDesignChat = isDesignMode && visibleMessages.length === 0 && !isStreaming;
   const isTopicComplete = !!topicCompletionData;
 
@@ -198,7 +209,7 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, onStartNe
   }
 
   return (
-    <div className="flex flex-col h-full min-h-0">
+    <div className="flex flex-col h-full min-h-0 min-w-0">
       {/* Learn mode phase progress bar */}
       {isLearnMode && visibleMessages.length > 0 && (
         <LearnPhaseBar
@@ -210,7 +221,7 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, onStartNe
       <div
         ref={scrollRef}
         onScroll={handleScroll}
-        className="flex-1 min-h-0 overflow-y-auto"
+        className="flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden"
       >
         {isNewDesignChat ? (
           <div className="flex flex-col items-center justify-center h-full px-6 text-center">

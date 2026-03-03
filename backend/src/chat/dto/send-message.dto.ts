@@ -1,9 +1,10 @@
-import { IsString, MinLength, IsOptional } from 'class-validator';
+import { IsString, IsOptional } from 'class-validator';
 
 export class SendMessageDto {
+  /** Optional for Learn/Interview (backend injects "Begin"); required and non-empty for Design/Analyze */
+  @IsOptional()
   @IsString()
-  @MinLength(1)
-  content: string;
+  content?: string;
 
   /** Base64-encoded PNG of the whiteboard (interview mode only) */
   @IsString()

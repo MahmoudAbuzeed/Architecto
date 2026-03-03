@@ -244,17 +244,19 @@ export class LearnService {
 
     const cat = toLearnCategory(category);
     const profile = await this.getOrCreateProfile(userId, cat);
+    const learningObjectives = Array.isArray(topic.learningObjectives) ? topic.learningObjectives : [];
+    const level = typeof topic.level === 'string' ? topic.level : 'BEGINNER';
     const systemPrompt = buildTeachingPrompt(
-      { slug: topic.slug, title: topic.title, description: topic.description, level: topic.level, order: topic.order, estimatedMinutes: topic.estimatedMinutes, learningObjectives: topic.learningObjectives },
-      profile.level,
+      { slug: topic.slug, title: topic.title, description: topic.description ?? '', level, order: topic.order, estimatedMinutes: topic.estimatedMinutes ?? 30, learningObjectives },
+      String(profile.level),
       cat,
     );
 
-    const meta = CATEGORY_META[cat];
+    const meta = CATEGORY_META[cat as keyof typeof CATEGORY_META] ?? CATEGORY_META.SYSTEM_DESIGN;
     const session = await this.prisma.designSession.create({
       data: {
         title: `${meta.name}: ${topic.title}`,
-        description: topic.description,
+        description: topic.description ?? undefined,
         userId,
         mode: SessionMode.LEARN,
         topicSlug,

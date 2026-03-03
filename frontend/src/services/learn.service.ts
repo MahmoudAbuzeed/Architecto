@@ -50,7 +50,7 @@ export const learnService = {
   },
 
   async startTopic(slug: string, category?: string): Promise<{ sessionId: string; topic: LearningTopic }> {
-    const { data } = await api.post(`/learn/topics/${slug}/start`, { category });
+    const { data } = await api.post(`/learn/topics/${slug}/start`, { category: category ?? undefined });
     return data;
   },
 

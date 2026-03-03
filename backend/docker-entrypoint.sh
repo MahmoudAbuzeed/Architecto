@@ -1,6 +1,10 @@
 #!/bin/sh
 set -e
 
+# Fix LearnChallengeSubmission.status early (idempotent) so getDailyChallenge works before migrate deploy
+echo "Applying LearnChallengeSubmission status fix if needed..."
+npx prisma db execute --file prisma/migrations/20260303000000_fix_learn_challenge_submission_status/migration.sql 2>/dev/null || echo "  (already applied or skipped)"
+
 # All migrations that were applied via db push and need to be marked
 KNOWN_MIGRATIONS="
 20260212133904_add_design_export_cache
@@ -18,6 +22,7 @@ KNOWN_MIGRATIONS="
 20260229000000_add_user_avatar
 20260301000000_add_learn_categories_extended
 20260302000000_stripe_to_lemonsqueezy
+20260303000000_fix_learn_challenge_submission_status
 "
 
 baseline_all_migrations() {
@@ -28,6 +33,9 @@ baseline_all_migrations() {
 }
 
 deploy_migrations() {
+  # If a migration failed (e.g. connection reset), mark it rolled back so we can re-run
+  npx prisma migrate resolve --rolled-back 20260303000000_fix_learn_challenge_submission_status 2>/dev/null || true
+
   if npx prisma migrate deploy; then
     return 0
   fi
@@ -53,6 +61,9 @@ npx prisma db execute --file prisma/migrations/20260301000000_add_learn_categori
 
 # Migrate Stripe columns to Lemon Squeezy (idempotent)
 npx prisma db execute --file prisma/migrations/20260302000000_stripe_to_lemonsqueezy/migration.sql 2>/dev/null || echo "Stripe to LemonSqueezy migration already applied (ok)"
+
+# Fix LearnChallengeSubmission.status TEXT -> SubmissionStatus enum (idempotent)
+npx prisma db execute --file prisma/migrations/20260303000000_fix_learn_challenge_submission_status/migration.sql 2>/dev/null || echo "LearnChallengeSubmission status migration already applied (ok)"
 
 # Repair Subscription columns (LemonSqueezy -> Stripe) if prod was baselined without this migration
 npx prisma db execute --file prisma/migrations/20260226190000_repair_code_execution_columns/migration.sql 2>/dev/null || echo "Repair code execution/subscription migration already applied (ok)"

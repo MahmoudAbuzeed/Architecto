@@ -109,9 +109,9 @@ export class LearnController {
   startTopic(
     @CurrentUser('id') userId: string,
     @Param('slug') slug: string,
-    @Body() body: { category?: string },
+    @Body() body?: { category?: string },
   ) {
-    return this.learnService.startTopic(userId, slug, body.category);
+    return this.learnService.startTopic(userId, slug, body?.category);
   }
 
   @Post('topics/:slug/complete')

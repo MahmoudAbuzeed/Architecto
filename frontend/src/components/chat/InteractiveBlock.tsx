@@ -622,21 +622,60 @@ function CodeExercise({ data }: { data: CodeExerciseData }) {
 interface InteractiveBlockProps {
   language: string;   // 'exercise:mcq' | 'exercise:fill' | 'exercise:code' | 'exercise:order'
   content: string;    // JSON payload
+  isStreaming?: boolean;
 }
 
 function parseJson<T>(content: string): T | null {
   try {
-    return JSON.parse(content) as T;
+    const trimmed = content.trim();
+    if (!trimmed) return null;
+    return JSON.parse(trimmed) as T;
   } catch {
     return null;
   }
 }
 
-export function InteractiveBlock({ language, content }: InteractiveBlockProps) {
-  const type = language.replace('exercise:', '') as ExerciseType;
+/** Normalize AI output: "option" -> "options", ensure options is an array */
+function normalizeMCQData(raw: Record<string, unknown>): MCQData | null {
+  const question = typeof raw.question === 'string' ? raw.question : null;
+  const options = Array.isArray(raw.options)
+    ? raw.options.map(String)
+    : Array.isArray((raw as { option?: string[] }).option)
+      ? (raw as { option: string[] }).option.map(String)
+      : null;
+  if (!question || !options || options.length === 0) return null;
+  const correct = typeof raw.correct === 'number' ? raw.correct : 0;
+  return {
+    question,
+    options,
+    correct: Math.min(correct, options.length - 1),
+    explanation: typeof raw.explanation === 'string' ? raw.explanation : undefined,
+    hint: typeof raw.hint === 'string' ? raw.hint : undefined,
+    difficulty: raw.difficulty === 'easy' || raw.difficulty === 'medium' || raw.difficulty === 'hard' ? raw.difficulty : undefined,
+  };
+}
+
+export function InteractiveBlock({ language, content, isStreaming }: InteractiveBlockProps) {
+  // Normalize: bare "exercise" defaults to mcq
+  const rawType = language.startsWith('exercise:')
+    ? language.replace('exercise:', '')
+    : 'mcq';
+  const type = rawType as ExerciseType;
 
   if (type === 'mcq') {
-    const data = parseJson<MCQData>(content);
+    const raw = parseJson<Record<string, unknown>>(content);
+    if (!raw) {
+      if (isStreaming) {
+        return (
+          <div className="my-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
+            <p className="text-xs text-muted-foreground">Loading exercise...</p>
+            <pre className="mt-2 text-[10px] font-mono text-muted-foreground/70 overflow-x-auto">{content.slice(0, 200)}{content.length > 200 ? '…' : ''}</pre>
+          </div>
+        );
+      }
+      return null;
+    }
+    const data = normalizeMCQData(raw);
     if (!data) return null;
     return <MCQExercise data={data} />;
   }
@@ -663,5 +702,5 @@ export function InteractiveBlock({ language, content }: InteractiveBlockProps) {
 }
 
 export function isExerciseLanguage(lang: string): boolean {
-  return lang.startsWith('exercise:');
+  return lang === 'exercise' || lang.startsWith('exercise:');
 }
