@@ -3,7 +3,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Cpu, User, GraduationCap, CheckCircle2, ChevronDown, Swords } from 'lucide-react';
 import { MermaidDiagram } from '@/components/diagrams/MermaidDiagram';
 import { DiscoveryQuestionnaire, parseDiscoveryBlock } from './DiscoveryQuestionnaire';
@@ -509,6 +509,8 @@ interface ChatMessageProps {
   topicCategory?: string;
   messageIndex?: number;
   onReaction?: (type: 'gotit' | 'mindblown' | 'confused') => void;
+  /** User's profile image URL — shown for USER messages when set */
+  userAvatarUrl?: string | null;
 }
 
 export const ChatMessage = memo(function ChatMessage({
@@ -522,6 +524,7 @@ export const ChatMessage = memo(function ChatMessage({
   topicCategory,
   messageIndex = 0,
   onReaction,
+  userAvatarUrl,
 }: ChatMessageProps) {
   const isUser = role === 'USER';
   // In Learn mode, show reaction buttons on last assistant message without hover (so they're always clickable)
@@ -666,6 +669,9 @@ export const ChatMessage = memo(function ChatMessage({
       onMouseLeave={handleMouseLeave}
     >
       <Avatar className="h-7 w-7 sm:h-8 sm:w-8 shrink-0 mt-0.5">
+        {isUser && userAvatarUrl ? (
+          <AvatarImage src={userAvatarUrl} alt="You" />
+        ) : null}
         <AvatarFallback
           className={cn(
             isUser

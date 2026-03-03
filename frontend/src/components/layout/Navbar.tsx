@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
 import { useTeamSettings } from '@/hooks/useTeamSettings';
 import { Button } from '@/components/ui/button';
@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { LogOut, User, LayoutDashboard, BookTemplate, Globe2, Coins, CreditCard, GraduationCap, ScanSearch, Swords, Users, Trophy, Menu, X, Activity, Shield, Route } from 'lucide-react';
+import { LogOut, User, LayoutDashboard, BookTemplate, Globe2, Coins, CreditCard, GraduationCap, ScanSearch, Swords, Users, Trophy, Menu, X, Activity, Shield, Route, PenTool, ChevronDown } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
 
 function formatCredits(credits: number): string {
@@ -51,22 +51,73 @@ export function Navbar() {
           <span className="hidden sm:inline">Architecto</span>
         </Link>
 
-        {/* Desktop Navigation — direct links, no dropdowns */}
+        {/* Desktop Navigation — modes + dropdown (Template Gallery, CI/CD, Analyze) + rest */}
         <nav className="hidden md:flex items-center gap-1">
           {isAuthenticated ? (
             <>
+              {/* Main modes: Design, Learn, Interview */}
               <Button variant="ghost" size="sm" asChild>
-                <Link to="/templates" className="gap-1.5">
-                  <BookTemplate className="h-4 w-4" />
-                  <span className="hidden lg:inline">Templates</span>
-                </Link>
+                <NavLink to="/dashboard" className={({ isActive }) => `gap-1.5 ${isActive ? 'text-primary font-medium' : ''}`}>
+                  <PenTool className="h-4 w-4" />
+                  <span className="hidden lg:inline">Design</span>
+                </NavLink>
               </Button>
               <Button variant="ghost" size="sm" asChild>
-                <Link to="/gallery" className="gap-1.5">
-                  <Globe2 className="h-4 w-4" />
-                  <span className="hidden lg:inline">Gallery</span>
-                </Link>
+                <NavLink to="/learn" className={({ isActive }) => `gap-1.5 ${isActive ? 'text-primary font-medium' : ''}`}>
+                  <GraduationCap className="h-4 w-4" />
+                  <span className="hidden lg:inline">Learn</span>
+                </NavLink>
               </Button>
+              <Button variant="ghost" size="sm" asChild>
+                <NavLink to="/career-paths" className={({ isActive }) => `gap-1.5 ${isActive ? 'text-primary font-medium' : ''}`}>
+                  <Route className="h-4 w-4" />
+                  <span className="hidden lg:inline">Paths</span>
+                </NavLink>
+              </Button>
+              {!hideInterview && (
+                <Button variant="ghost" size="sm" asChild>
+                  <NavLink to="/interview" className={({ isActive }) => `gap-1.5 ${isActive ? 'text-primary font-medium' : ''}`}>
+                    <Swords className="h-4 w-4" />
+                    <span className="hidden lg:inline">Interview</span>
+                  </NavLink>
+                </Button>
+              )}
+              {/* Dropdown: Template Gallery, Gallery, CI/CD, Analyze */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="sm" className="gap-1.5">
+                    <ChevronDown className="h-4 w-4" />
+                    <span className="hidden lg:inline">More</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-52">
+                  <DropdownMenuItem asChild>
+                    <Link to="/templates" className="flex items-center gap-2 cursor-pointer">
+                      <BookTemplate className="h-4 w-4" />
+                      Template Gallery
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link to="/gallery" className="flex items-center gap-2 cursor-pointer">
+                      <Globe2 className="h-4 w-4" />
+                      Gallery
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link to="/cicd" className="flex items-center gap-2 cursor-pointer">
+                      <Activity className="h-4 w-4" />
+                      CI/CD
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link to="/analyze" className="flex items-center gap-2 cursor-pointer">
+                      <ScanSearch className="h-4 w-4" />
+                      Analyze
+                    </Link>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <div className="w-px h-6 bg-border mx-0.5" />
               <Button variant="ghost" size="sm" asChild>
                 <Link to="/leaderboard" className="gap-1.5">
                   <Trophy className="h-4 w-4" />
@@ -74,21 +125,9 @@ export function Navbar() {
                 </Link>
               </Button>
               <Button variant="ghost" size="sm" asChild>
-                <Link to="/career-paths" className="gap-1.5">
-                  <Route className="h-4 w-4" />
-                  <span className="hidden lg:inline">Paths</span>
-                </Link>
-              </Button>
-              <Button variant="ghost" size="sm" asChild>
                 <Link to="/teams" className="gap-1.5">
                   <Users className="h-4 w-4" />
                   <span className="hidden lg:inline">Teams</span>
-                </Link>
-              </Button>
-              <Button variant="ghost" size="sm" asChild>
-                <Link to="/cicd" className="gap-1.5">
-                  <Activity className="h-4 w-4" />
-                  <span className="hidden xl:inline">CI/CD</span>
                 </Link>
               </Button>
               <div className="w-px h-6 bg-border mx-0.5" />
@@ -233,53 +272,53 @@ export function Navbar() {
                   </div>
                 </div>
 
-                {/* Main nav links */}
+                {/* Modes: Design, Learn, Paths, Interview */}
                 <p className="text-[10px] uppercase font-semibold text-muted-foreground px-2 pt-2">Modes</p>
                 <button onClick={() => mobileNavigate('/dashboard')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
-                  <LayoutDashboard className="h-4 w-4 text-muted-foreground" />
-                  Dashboard
+                  <PenTool className="h-4 w-4 text-muted-foreground" />
+                  Design
                 </button>
                 <button onClick={() => mobileNavigate('/learn')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
                   <GraduationCap className="h-4 w-4 text-muted-foreground" />
-                  Learn Mode
+                  Learn
                 </button>
                 <button onClick={() => mobileNavigate('/career-paths')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
                   <Route className="h-4 w-4 text-muted-foreground" />
-                  Career Paths
-                </button>
-                <button onClick={() => mobileNavigate('/analyze')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
-                  <ScanSearch className="h-4 w-4 text-muted-foreground" />
-                  Analyze Mode
+                  Paths
                 </button>
                 {!hideInterview && (
                   <button onClick={() => mobileNavigate('/interview')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
                     <Swords className="h-4 w-4 text-muted-foreground" />
-                    Interview Mode
+                    Interview
                   </button>
                 )}
 
-                <p className="text-[10px] uppercase font-semibold text-muted-foreground px-2 pt-3">Discover</p>
+                <p className="text-[10px] uppercase font-semibold text-muted-foreground px-2 pt-3">More</p>
                 <button onClick={() => mobileNavigate('/templates')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
                   <BookTemplate className="h-4 w-4 text-muted-foreground" />
-                  Templates
+                  Template Gallery
                 </button>
                 <button onClick={() => mobileNavigate('/gallery')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
                   <Globe2 className="h-4 w-4 text-muted-foreground" />
                   Gallery
                 </button>
+                <button onClick={() => mobileNavigate('/cicd')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
+                  <Activity className="h-4 w-4 text-muted-foreground" />
+                  CI/CD
+                </button>
+                <button onClick={() => mobileNavigate('/analyze')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
+                  <ScanSearch className="h-4 w-4 text-muted-foreground" />
+                  Analyze
+                </button>
+
+                <p className="text-[10px] uppercase font-semibold text-muted-foreground px-2 pt-3">Discover</p>
                 <button onClick={() => mobileNavigate('/leaderboard')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
                   <Trophy className="h-4 w-4 text-muted-foreground" />
                   Leaderboard
                 </button>
-
-                <p className="text-[10px] uppercase font-semibold text-muted-foreground px-2 pt-3">Collaborate</p>
                 <button onClick={() => mobileNavigate('/teams')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
                   <Users className="h-4 w-4 text-muted-foreground" />
                   Teams
-                </button>
-                <button onClick={() => mobileNavigate('/cicd')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
-                  <Activity className="h-4 w-4 text-muted-foreground" />
-                  CI/CD
                 </button>
 
                 <div className="border-t my-2" />

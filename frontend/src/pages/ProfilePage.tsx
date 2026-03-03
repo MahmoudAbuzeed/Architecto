@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Loader2, Camera, User, Mail, Award, ChevronRight, CheckCircle2, AlertCircle } from 'lucide-react';
+import { AvatarCropModal } from '@/components/profile/AvatarCropModal';
 
 const MAX_AVATAR_SIZE_MB = 5;
 const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
@@ -37,6 +38,8 @@ export function ProfilePage() {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [cropModalOpen, setCropModalOpen] = useState(false);
+  const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
 
   const showMessage = (type: 'success' | 'error', text: string) => {
     setMessage({ type, text });
@@ -60,7 +63,7 @@ export function ProfilePage() {
 
   const handleAvatarClick = () => fileInputRef.current?.click();
 
-  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     e.target.value = '';
@@ -74,9 +77,18 @@ export function ProfilePage() {
       return;
     }
 
-    // Optimistic local preview
     const objectUrl = URL.createObjectURL(file);
-    setAvatarPreview(objectUrl);
+    setCropImageSrc(objectUrl);
+    setCropModalOpen(true);
+  };
+
+  const handleCropApply = async (blob: Blob) => {
+    if (!cropImageSrc) return;
+    URL.revokeObjectURL(cropImageSrc);
+    setCropImageSrc(null);
+
+    const file = new File([blob], 'avatar.png', { type: 'image/png' });
+    setAvatarPreview(URL.createObjectURL(blob));
     setUploadingAvatar(true);
     try {
       const url = await uploadAvatarToS3(file);
@@ -87,7 +99,6 @@ export function ProfilePage() {
       setAvatarPreview(user.avatarUrl ?? null);
       showMessage('error', err instanceof Error ? err.message : 'Failed to upload image');
     } finally {
-      URL.revokeObjectURL(objectUrl);
       setUploadingAvatar(false);
     }
   };
@@ -231,6 +242,21 @@ export function ProfilePage() {
           </div>
         </CardContent>
       </Card>
+
+      {cropImageSrc && (
+        <AvatarCropModal
+          open={cropModalOpen}
+          onOpenChange={(open) => {
+            setCropModalOpen(open);
+            if (!open && cropImageSrc) {
+              URL.revokeObjectURL(cropImageSrc);
+              setCropImageSrc(null);
+            }
+          }}
+          imageSrc={cropImageSrc}
+          onApply={handleCropApply}
+        />
+      )}
 
       {/* Badges / Achievements Link */}
       <Card className="hover:border-primary/30 transition-colors">

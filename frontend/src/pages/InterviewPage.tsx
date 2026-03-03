@@ -227,7 +227,7 @@ export function InterviewPage() {
       );
     }
     return (
-      <div className="relative">
+      <div className="h-[calc(100vh-4rem)] flex flex-col overflow-hidden relative">
         {/* Top-right actions */}
         <div className="absolute top-4 right-4 z-10 flex items-center gap-2">
           <Button
@@ -249,13 +249,15 @@ export function InterviewPage() {
             Browse All
           </Button>
         </div>
-        <OrbitalCategorySelector
-          categories={categories}
-          hubLabel="Interview Prep"
-          hubSubtitle="Pick a track · AI interviews · Get scored"
-          HubIcon={Swords}
-          onSelect={(slug) => setSearchParams({ category: slug })}
-        />
+        <div className="flex-1 min-h-0 flex flex-col">
+          <OrbitalCategorySelector
+            categories={categories}
+            hubLabel="Interview Prep"
+            // hubSubtitle="Pick a track · AI interviews · Get scored"
+            HubIcon={Swords}
+            onSelect={(slug) => setSearchParams({ category: slug })}
+          />
+        </div>
       </div>
     );
   }

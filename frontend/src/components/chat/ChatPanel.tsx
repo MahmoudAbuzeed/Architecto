@@ -152,7 +152,12 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, onStartNe
     stopStreaming,
     clearTopicCompletion,
   } = useChatStore();
-  const credits = Math.max(0, useAuthStore((s) => s.user?.credits ?? 0));
+  const { credits: creditsRaw, user } = useAuthStore((s) => ({
+    credits: s.user?.credits ?? 0,
+    user: s.user,
+  }));
+  const credits = Math.max(0, creditsRaw);
+  const userAvatarUrl = user?.avatarUrl ?? null;
   const handleSend = onSendOverride ?? sendMessage;
   const scrollRef = useRef<HTMLDivElement>(null);
   const userScrolledUp = useRef(false);
@@ -263,6 +268,7 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, onStartNe
                 topicCategory={topicCategory}
                 messageIndex={idx}
                 onReaction={msg.role === 'ASSISTANT' ? handleReaction : undefined}
+                userAvatarUrl={userAvatarUrl}
               />
             ))}
             {isStreaming && streamingContent && (
@@ -274,6 +280,7 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, onStartNe
                 isDesignMode={isDesignMode}
                 isInterviewMode={isInterviewMode}
                 topicCategory={topicCategory}
+                userAvatarUrl={userAvatarUrl}
               />
             )}
             {isStreaming && !streamingContent && (

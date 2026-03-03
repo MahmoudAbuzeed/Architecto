@@ -137,7 +137,7 @@ export function OrbitalCategorySelector({
   categories,
   onSelect,
   hubLabel = 'Learn Mode',
-  hubSubtitle = 'Hover a track to explore · Click to start',
+  // hubSubtitle = 'Hover a track to explore · Click to start',
   HubIcon,
 }: OrbitalProps) {
   const isMobile = useIsMobile();
@@ -151,7 +151,7 @@ export function OrbitalCategorySelector({
       categories={categories}
       onSelect={onSelect}
       hubLabel={hubLabel}
-      hubSubtitle={hubSubtitle}
+      // hubSubtitle={hubSubtitle}
       HubIcon={HubIcon}
     />
   );
@@ -163,7 +163,7 @@ function OrbitalDesktop({
   categories,
   onSelect,
   hubLabel,
-  hubSubtitle,
+  // hubSubtitle,
   HubIcon,
 }: OrbitalProps) {
   const [hoveredSlug, setHoveredSlug] = useState<string | null>(null);
@@ -172,11 +172,13 @@ function OrbitalDesktop({
   const [canvasSize, setCanvasSize] = useState(CANVAS_SIZE_LG);
   const [radius, setRadius] = useState(ORBITAL_RADIUS_LG);
 
-  // Adjust size on resize
+  // Adjust size on resize (width and height so it fits without page scroll)
   useEffect(() => {
     const update = () => {
       const w = window.innerWidth;
-      if (w < 900) {
+      const h = window.innerHeight;
+      const shortViewport = h < 800;
+      if (w < 900 || shortViewport) {
         setCanvasSize(CANVAS_SIZE_MD);
         setRadius(ORBITAL_RADIUS_MD);
       } else {
@@ -201,18 +203,18 @@ function OrbitalDesktop({
   });
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-[calc(100vh-5rem)] py-8 select-none overflow-hidden">
+    <div className="flex-1 min-h-0 flex flex-col items-center justify-center py-4 select-none overflow-hidden">
       {/* Page heading */}
       <motion.div
-        className="text-center mb-6"
+        className="text-center mb-4 shrink-0"
         initial={{ opacity: 0, y: -16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, ease: 'easeOut' }}
       >
-        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">{hubLabel}</h1>
-        <p className="text-muted-foreground mt-1.5 text-base">
+        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight mt-0">{hubLabel}</h1>
+        {/* <p className="text-muted-foreground mt-1.5 text-base">
           {hubSubtitle}
-        </p>
+        </p> */}
       </motion.div>
 
       {/* Orbital canvas */}
