@@ -586,6 +586,11 @@ import { MOBILE_TOPICS } from './topics-mobile.config';
 import { AI_ML_TOPICS } from './topics-ai-ml.config';
 import { SECURITY_TOPICS } from './topics-security.config';
 import { DATA_ENGINEERING_TOPICS } from './topics-data-engineering.config';
+import { IOS_TOPICS } from './topics-ios.config';
+import { ANDROID_TOPICS } from './topics-android.config';
+import { MICROSERVICES_TOPICS } from './topics-microservices.config';
+import { TESTING_TOPICS } from './topics-testing.config';
+import { CROSS_PLATFORM_TOPICS } from './topics-cross-platform.config';
 
 export const SYSTEM_DESIGN_TOPICS: TopicConfig[] = [
   ...BEGINNER_TOPICS,
@@ -605,6 +610,11 @@ export const ALL_TOPICS: TopicConfig[] = [
   ...AI_ML_TOPICS,
   ...SECURITY_TOPICS,
   ...DATA_ENGINEERING_TOPICS,
+  ...IOS_TOPICS,
+  ...ANDROID_TOPICS,
+  ...MICROSERVICES_TOPICS,
+  ...TESTING_TOPICS,
+  ...CROSS_PLATFORM_TOPICS,
 ];
 
 export type LearnCategorySlug =
@@ -618,7 +628,12 @@ export type LearnCategorySlug =
   | 'MOBILE'
   | 'AI_ML'
   | 'SECURITY'
-  | 'DATA_ENGINEERING';
+  | 'DATA_ENGINEERING'
+  | 'IOS'
+  | 'ANDROID'
+  | 'MICROSERVICES'
+  | 'TESTING'
+  | 'CROSS_PLATFORM';
 
 const CATEGORY_TOPICS: Record<LearnCategorySlug, TopicConfig[]> = {
   SYSTEM_DESIGN: SYSTEM_DESIGN_TOPICS,
@@ -632,6 +647,11 @@ const CATEGORY_TOPICS: Record<LearnCategorySlug, TopicConfig[]> = {
   AI_ML: AI_ML_TOPICS,
   SECURITY: SECURITY_TOPICS,
   DATA_ENGINEERING: DATA_ENGINEERING_TOPICS,
+  IOS: IOS_TOPICS,
+  ANDROID: ANDROID_TOPICS,
+  MICROSERVICES: MICROSERVICES_TOPICS,
+  TESTING: TESTING_TOPICS,
+  CROSS_PLATFORM: CROSS_PLATFORM_TOPICS,
 };
 
 /** All learn category slugs — used for analytics, leaderboard, etc. */

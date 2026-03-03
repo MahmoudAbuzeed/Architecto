@@ -10,6 +10,11 @@ import { MOBILE_TOPICS } from '../src/learn/topics-mobile.config';
 import { AI_ML_TOPICS } from '../src/learn/topics-ai-ml.config';
 import { SECURITY_TOPICS } from '../src/learn/topics-security.config';
 import { DATA_ENGINEERING_TOPICS } from '../src/learn/topics-data-engineering.config';
+import { IOS_TOPICS } from '../src/learn/topics-ios.config';
+import { ANDROID_TOPICS } from '../src/learn/topics-android.config';
+import { MICROSERVICES_TOPICS } from '../src/learn/topics-microservices.config';
+import { TESTING_TOPICS } from '../src/learn/topics-testing.config';
+import { CROSS_PLATFORM_TOPICS } from '../src/learn/topics-cross-platform.config';
 
 const prisma = new PrismaClient();
 
@@ -25,6 +30,11 @@ const CATEGORY_TOPIC_MAP: { category: LearnCategory; topics: typeof SYSTEM_DESIG
   { category: 'AI_ML', topics: AI_ML_TOPICS },
   { category: 'SECURITY', topics: SECURITY_TOPICS },
   { category: 'DATA_ENGINEERING', topics: DATA_ENGINEERING_TOPICS },
+  { category: 'IOS', topics: IOS_TOPICS },
+  { category: 'ANDROID', topics: ANDROID_TOPICS },
+  { category: 'MICROSERVICES', topics: MICROSERVICES_TOPICS },
+  { category: 'TESTING', topics: TESTING_TOPICS },
+  { category: 'CROSS_PLATFORM', topics: CROSS_PLATFORM_TOPICS },
 ];
 
 async function main() {

@@ -13,7 +13,17 @@ export const CATEGORY_GRADIENT_COLORS: Record<LearnCategory, string> = {
   AI_ML: 'from-amber-500/20 to-amber-600/20 border-amber-500/30',
   SECURITY: 'from-red-500/20 to-red-600/20 border-red-500/30',
   DATA_ENGINEERING: 'from-emerald-500/20 to-emerald-600/20 border-emerald-500/30',
+  IOS: 'from-sky-500/20 to-sky-600/20 border-sky-500/30',
+  ANDROID: 'from-lime-500/20 to-lime-600/20 border-lime-500/30',
+  MICROSERVICES: 'from-cyan-500/20 to-cyan-600/20 border-cyan-500/30',
+  TESTING: 'from-violet-500/20 to-violet-600/20 border-violet-500/30',
+  CROSS_PLATFORM: 'from-rose-500/20 to-rose-600/20 border-rose-500/30',
 };
+
+/** All valid learn category slugs (for URL sync and validation) */
+export const VALID_LEARN_CATEGORIES: LearnCategory[] = Object.keys(
+  CATEGORY_GRADIENT_COLORS
+) as LearnCategory[];
 
 /** Icon text color classes - keyed by category slug */
 export const CATEGORY_ICON_COLORS: Record<string, string> = {
@@ -28,6 +38,11 @@ export const CATEGORY_ICON_COLORS: Record<string, string> = {
   AI_ML: 'text-amber-500',
   SECURITY: 'text-red-500',
   DATA_ENGINEERING: 'text-emerald-500',
+  IOS: 'text-sky-500',
+  ANDROID: 'text-lime-500',
+  MICROSERVICES: 'text-cyan-500',
+  TESTING: 'text-violet-500',
+  CROSS_PLATFORM: 'text-rose-500',
 };
 
 /** For badges/chips (bg + text) */
@@ -43,6 +58,11 @@ export const CATEGORY_BADGE_COLORS: Record<string, string> = {
   AI_ML: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
   SECURITY: 'bg-red-500/10 text-red-700 dark:text-red-400',
   DATA_ENGINEERING: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+  IOS: 'bg-sky-500/10 text-sky-700 dark:text-sky-400',
+  ANDROID: 'bg-lime-500/10 text-lime-700 dark:text-lime-400',
+  MICROSERVICES: 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-400',
+  TESTING: 'bg-violet-500/10 text-violet-700 dark:text-violet-400',
+  CROSS_PLATFORM: 'bg-rose-500/10 text-rose-700 dark:text-rose-400',
 };
 
 /** Actual hex colors for SVG strokes/fills (Tailwind classes don't apply to SVG attributes) */
@@ -58,6 +78,11 @@ export const CATEGORY_HEX_COLORS: Record<string, string> = {
   AI_ML: '#f59e0b',
   SECURITY: '#ef4444',
   DATA_ENGINEERING: '#10b981',
+  IOS: '#0ea5e9',
+  ANDROID: '#84cc16',
+  MICROSERVICES: '#06b6d4',
+  TESTING: '#8b5cf6',
+  CROSS_PLATFORM: '#f43f5e',
 };
 
 export const CATEGORY_LABELS: Record<string, string> = {
@@ -69,8 +94,77 @@ export const CATEGORY_LABELS: Record<string, string> = {
   DEVOPS: 'DevOps',
   FRONTEND: 'Frontend',
   BACKEND: 'Backend',
-  MOBILE: 'Mobile',
+  MOBILE: 'Mobile Fundamentals',
   AI_ML: 'AI & ML',
   SECURITY: 'Security',
   DATA_ENGINEERING: 'Data Engineering',
+  IOS: 'iOS Development',
+  ANDROID: 'Android Development',
+  MICROSERVICES: 'Microservices & APIs',
+  TESTING: 'Testing & QA',
+  CROSS_PLATFORM: 'Cross-Platform',
 };
+
+// ─── Branch Structure ─────────────────────────────────────────────────────────
+
+export interface CategoryBranch {
+  slug: string;
+  label: string;
+  /** Lucide icon component name */
+  icon: string;
+  /** Hex color for this branch */
+  hex: string;
+  categories: LearnCategory[];
+}
+
+export const CATEGORY_BRANCHES: CategoryBranch[] = [
+  {
+    slug: 'fundamentals',
+    label: 'Fundamentals',
+    icon: 'BookOpen',
+    hex: '#f97316',
+    categories: ['PROBLEM_SOLVING', 'DATA_STRUCTURES', 'DESIGN_PATTERNS'],
+  },
+  {
+    slug: 'web-dev',
+    label: 'Web Development',
+    icon: 'Globe',
+    hex: '#ec4899',
+    categories: ['FRONTEND', 'BACKEND'],
+  },
+  {
+    slug: 'mobile-dev',
+    label: 'Mobile Development',
+    icon: 'Smartphone',
+    hex: '#d946ef',
+    categories: ['MOBILE', 'CROSS_PLATFORM', 'IOS', 'ANDROID'],
+  },
+  {
+    slug: 'architecture',
+    label: 'Architecture',
+    icon: 'Component',
+    hex: '#3b82f6',
+    categories: ['SYSTEM_DESIGN', 'MICROSERVICES'],
+  },
+  {
+    slug: 'data-ai',
+    label: 'Data & AI',
+    icon: 'BarChart3',
+    hex: '#f59e0b',
+    categories: ['DATA_ENGINEERING', 'AI_ML'],
+  },
+  {
+    slug: 'infrastructure',
+    label: 'Infrastructure',
+    icon: 'Cloud',
+    hex: '#6366f1',
+    categories: ['DEVOPS', 'SECURITY'],
+  },
+  {
+    slug: 'quality',
+    label: 'Quality & Testing',
+    icon: 'FlaskConical',
+    hex: '#8b5cf6',
+    categories: ['TESTING'],
+  },
+];

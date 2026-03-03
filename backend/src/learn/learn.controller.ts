@@ -7,16 +7,29 @@ import {
   Body,
   Query,
   UseGuards,
+  Logger,
 } from '@nestjs/common';
 import { LearnService } from './learn.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
+import {
+  CategoryBodyDto,
+  CompleteAssessmentDto,
+  UpdatePathDto,
+  StartTopicBodyDto,
+  CompleteTopicBodyDto,
+  ExerciseResultDto,
+  SearchTopicsDto,
+  GenerateTopicDto,
+} from './dto/learn.dto';
 
 @Controller('learn')
 @UseGuards(JwtAuthGuard)
 export class LearnController {
+  private readonly logger = new Logger(LearnController.name);
+
   constructor(
     private learnService: LearnService,
     private prisma: PrismaService,
@@ -39,40 +52,35 @@ export class LearnController {
   @Post('assess')
   startAssessment(
     @CurrentUser('id') userId: string,
-    @Body() body?: { category?: string },
+    @Body() body: CategoryBodyDto,
+    @Query('category') categoryQuery?: string,
   ) {
-    return this.learnService.startAssessment(userId, body?.category);
+    const category = body.category ?? categoryQuery;
+    return this.learnService.startAssessment(userId, category);
   }
 
   @Post('assess/skip')
   skipAssessment(
     @CurrentUser('id') userId: string,
-    @Body() body?: { category?: string },
+    @Body() body: CategoryBodyDto,
+    @Query('category') categoryQuery?: string,
   ) {
-    return this.learnService.skipAssessment(userId, body?.category);
+    const category = body.category ?? categoryQuery;
+    return this.learnService.skipAssessment(userId, category);
   }
 
   @Post('assess/complete')
   completeAssessment(
     @CurrentUser('id') userId: string,
-    @Body()
-    body?: {
-      sessionId?: string;
-      level?: string;
-      strengths?: string[];
-      weaknesses?: string[];
-      recommendedTopics?: string[];
-      notes?: string;
-      category?: string;
-    },
+    @Body() body: CompleteAssessmentDto,
   ) {
-    return this.learnService.completeAssessment(userId, body?.sessionId ?? '', {
-      level: body?.level ?? 'BEGINNER',
-      strengths: body?.strengths ?? [],
-      weaknesses: body?.weaknesses ?? [],
-      recommendedTopics: body?.recommendedTopics ?? [],
-      notes: body?.notes ?? '',
-    }, body?.category);
+    return this.learnService.completeAssessment(userId, body.sessionId ?? '', {
+      level: body.level ?? 'BEGINNER',
+      strengths: body.strengths ?? [],
+      weaknesses: body.weaknesses ?? [],
+      recommendedTopics: body.recommendedTopics ?? [],
+      notes: body.notes ?? '',
+    }, body.category);
   }
 
   @Get('topic/:slug')
@@ -87,20 +95,24 @@ export class LearnController {
     @CurrentUser('id') userId: string,
     @Query('category') category?: string,
   ) {
-    // Check if user belongs to a team with a configured learning path
-    const membership = await this.prisma.teamMember.findFirst({
-      where: { userId },
-      include: { team: { select: { settings: true } } },
-      orderBy: { joinedAt: 'desc' },
-    });
-    const teamSettings = membership?.team?.settings as { hideInterview?: boolean; learningPath?: { category: string; topicOrder: string[] }[] } | null;
-    return this.learnService.getTopics(userId, category, teamSettings);
+    try {
+      const membership = await this.prisma.teamMember.findFirst({
+        where: { userId },
+        include: { team: { select: { settings: true } } },
+        orderBy: { joinedAt: 'desc' },
+      });
+      const teamSettings = membership?.team?.settings as { hideInterview?: boolean; learningPath?: { category: string; topicOrder: string[] }[] } | null;
+      return this.learnService.getTopics(userId, category, teamSettings);
+    } catch (err) {
+      this.logger.error(`getTopics failed for category=${category}: ${err instanceof Error ? err.message : String(err)}`, err instanceof Error ? err.stack : undefined);
+      throw err;
+    }
   }
 
   @Patch('path')
   updatePath(
     @CurrentUser('id') userId: string,
-    @Body() body: { category: string; topicOrder: string[] },
+    @Body() body: UpdatePathDto,
   ) {
     return this.learnService.updateCustomPath(userId, body.category, body.topicOrder);
   }
@@ -109,31 +121,35 @@ export class LearnController {
   startTopic(
     @CurrentUser('id') userId: string,
     @Param('slug') slug: string,
-    @Body() body?: { category?: string },
+    @Body() body: StartTopicBodyDto,
+    @Query('category') categoryQuery?: string,
   ) {
-    return this.learnService.startTopic(userId, slug, body?.category);
+    const category = body.category ?? categoryQuery;
+    return this.learnService.startTopic(userId, slug, category);
   }
 
   @Post('topics/:slug/complete')
   completeTopic(
     @CurrentUser('id') userId: string,
     @Param('slug') slug: string,
-    @Body() body?: { xpEarned?: number; category?: string },
+    @Body() body: CompleteTopicBodyDto,
+    @Query('category') categoryQuery?: string,
   ) {
-    return this.learnService.completeTopic(userId, slug, body?.xpEarned ?? 75, body?.category);
+    const category = body.category ?? categoryQuery;
+    return this.learnService.completeTopic(userId, slug, body.xpEarned ?? 75, category);
   }
 
   @Post('exercise-result')
   recordExerciseResult(
     @CurrentUser('id') userId: string,
-    @Body() body: { sessionId: string; correct: boolean; xp: number },
+    @Body() body: ExerciseResultDto,
   ) {
     return this.learnService.recordExerciseResult(userId, body.sessionId, body.correct, body.xp ?? 0);
   }
 
   @Post('topics/search')
   searchTopics(
-    @Body() body: { query: string },
+    @Body() body: SearchTopicsDto,
   ) {
     return this.learnService.searchTopics(body.query ?? '');
   }
@@ -141,7 +157,7 @@ export class LearnController {
   @Post('topics/generate')
   async generateTopic(
     @CurrentUser('id') userId: string,
-    @Body() body: { topicRequest: string },
+    @Body() body: GenerateTopicDto,
   ) {
     await this.planLimitService.checkFeatureAccess(userId, 'generateTopics');
     return this.learnService.generatePersonalTopic(userId, body.topicRequest);

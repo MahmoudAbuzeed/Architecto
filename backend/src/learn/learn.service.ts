@@ -44,6 +44,7 @@ function toLearnCategory(cat?: string): LearnCategory {
   const valid: LearnCategory[] = [
     'SYSTEM_DESIGN', 'PROBLEM_SOLVING', 'DATA_STRUCTURES', 'DESIGN_PATTERNS',
     'DEVOPS', 'FRONTEND', 'BACKEND', 'MOBILE', 'AI_ML', 'SECURITY', 'DATA_ENGINEERING',
+    'IOS', 'ANDROID', 'MICROSERVICES', 'TESTING', 'CROSS_PLATFORM',
   ];
   const upper = (cat ?? 'SYSTEM_DESIGN').toUpperCase() as LearnCategory;
   return valid.includes(upper) ? upper : LearnCategory.SYSTEM_DESIGN;

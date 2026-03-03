@@ -1,0 +1,2 @@
+-- Add CROSS_PLATFORM to LearnCategory enum
+ALTER TYPE "LearnCategory" ADD VALUE IF NOT EXISTS 'CROSS_PLATFORM';

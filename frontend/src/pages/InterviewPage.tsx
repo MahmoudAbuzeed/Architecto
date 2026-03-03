@@ -41,11 +41,15 @@ import {
   Shield,
   Database,
   ArrowLeft,
+  Layers,
+  Bot,
+  Network,
+  FlaskConical,
 } from 'lucide-react';
 import type { InterviewQuestion, InterviewStats, InterviewResult, LearnCategory, CategoryMeta } from '@/types';
 import type { QuestionSortBy } from '@/services/interview.service';
 import { OrbitalCategorySelector } from '@/components/learn/OrbitalCategorySelector';
-import { CATEGORY_LABELS } from '@/lib/learn-categories';
+import { CATEGORY_LABELS, CATEGORY_BRANCHES } from '@/lib/learn-categories';
 
 const PAGE_SIZE = 12;
 const sortOptions: { value: QuestionSortBy; label: string }[] = [
@@ -69,6 +73,10 @@ const categoryOptions: { value: 'ALL' | LearnCategory; label: string; icon: Reac
   { value: 'AI_ML', label: 'AI & ML', icon: Brain },
   { value: 'SECURITY', label: 'Security', icon: Shield },
   { value: 'DATA_ENGINEERING', label: 'Data Eng.', icon: Database },
+  { value: 'IOS', label: 'iOS Dev', icon: Layers },
+  { value: 'ANDROID', label: 'Android Dev', icon: Bot },
+  { value: 'MICROSERVICES', label: 'Microservices', icon: Network },
+  { value: 'TESTING', label: 'Testing & QA', icon: FlaskConical },
 ];
 
 const difficultyColors: Record<string, string> = {
@@ -251,9 +259,9 @@ export function InterviewPage() {
         </div>
         <div className="flex-1 min-h-0 flex flex-col">
           <OrbitalCategorySelector
+            branches={CATEGORY_BRANCHES}
             categories={categories}
             hubLabel="Interview Prep"
-            // hubSubtitle="Pick a track · AI interviews · Get scored"
             HubIcon={Swords}
             onSelect={(slug) => setSearchParams({ category: slug })}
           />

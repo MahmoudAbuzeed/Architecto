@@ -293,7 +293,12 @@ export type LearnCategory =
   | 'MOBILE'
   | 'AI_ML'
   | 'SECURITY'
-  | 'DATA_ENGINEERING';
+  | 'DATA_ENGINEERING'
+  | 'IOS'
+  | 'ANDROID'
+  | 'MICROSERVICES'
+  | 'TESTING'
+  | 'CROSS_PLATFORM';
 
 export interface CategoryMeta {
   slug: LearnCategory;

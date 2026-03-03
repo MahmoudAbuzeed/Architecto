@@ -50,7 +50,7 @@ import {
   Database,
 } from 'lucide-react';
 import { DailyChallengeBanner } from '@/components/learn/DailyChallengeBanner';
-import { CATEGORY_ICON_COLORS } from '@/lib/learn-categories';
+import { CATEGORY_ICON_COLORS, CATEGORY_BRANCHES, VALID_LEARN_CATEGORIES } from '@/lib/learn-categories';
 import { OrbitalCategorySelector } from '@/components/learn/OrbitalCategorySelector';
 
 const CATEGORY_ICONS: Record<string, React.ElementType> = {
@@ -79,6 +79,7 @@ export function LearnPage() {
   const [editTopics, setEditTopics] = useState<LearningTopic[]>([]);
   const [isSavingPath, setIsSavingPath] = useState(false);
   const [masteries, setMasteries] = useState<Record<string, { masteryLevel: string; nextReviewAt: string | null; reviewCount: number }>>({});
+  const [learnError, setLearnError] = useState<string | null>(null);
   const dragIndex = useRef<number | null>(null);
 
   // Topic search / generation
@@ -96,7 +97,7 @@ export function LearnPage() {
 
   useEffect(() => {
     const cat = searchParams.get('category') as LearnCategory | null;
-    if (cat && ['SYSTEM_DESIGN', 'PROBLEM_SOLVING', 'DATA_STRUCTURES', 'DESIGN_PATTERNS', 'DEVOPS', 'FRONTEND', 'BACKEND', 'MOBILE', 'AI_ML', 'SECURITY', 'DATA_ENGINEERING'].includes(cat)) {
+    if (cat && VALID_LEARN_CATEGORIES.includes(cat)) {
       setSelectedCategory(cat);
     }
     loadCategories();
@@ -122,6 +123,7 @@ export function LearnPage() {
   const loadCategoryData = async (cat: LearnCategory) => {
     try {
       setIsLoading(true);
+      setLearnError(null);
       const [progressData, topicsData, masteriesData] = await Promise.all([
         learnService.getProfile(cat),
         learnService.getTopics(cat),
@@ -132,6 +134,7 @@ export function LearnPage() {
       setMasteries(masteriesData);
     } catch (error) {
       console.error('Failed to load learn data:', error);
+      setLearnError(error instanceof Error ? error.message : 'Failed to load learn data');
     } finally {
       setIsLoading(false);
     }
@@ -164,18 +167,37 @@ export function LearnPage() {
 
   const handleSkipAssessment = useCallback(async () => {
     if (!selectedCategory) return;
+    setLearnError(null);
     try {
       setIsStarting(true);
       await learnService.skipAssessment(selectedCategory);
-      // Refetch so progress shows assessment complete, then show topic list for this category
-      await loadCategoryData(selectedCategory);
-      navigate(`/learn?category=${selectedCategory}`);
+      // Optimistically show topic list so UI updates even if refetch fails (e.g. getTopics 500)
+      setProgress((prev) =>
+        prev
+          ? {
+              ...prev,
+              profile: {
+                ...prev.profile,
+                assessmentCompleted: true,
+                level: 'BEGINNER',
+              },
+            }
+          : null,
+      );
+      try {
+        await loadCategoryData(selectedCategory);
+      } catch {
+        setTopics([]);
+        setLearnError('Topics could not be loaded. Please refresh or try again.');
+      }
+      setSearchParams({ category: selectedCategory });
     } catch (error) {
       console.error('Failed to skip assessment:', error);
+      setLearnError(error instanceof Error ? error.message : 'Something went wrong. Please try again.');
     } finally {
       setIsStarting(false);
     }
-  }, [selectedCategory, navigate, loadCategoryData]);
+  }, [selectedCategory, setSearchParams, loadCategoryData]);
 
   const handleStartTopic = useCallback(async (slug: string) => {
     if (!selectedCategory) return;
@@ -319,12 +341,26 @@ export function LearnPage() {
         onSkip={handleSkipAssessment}
         onBack={handleBack}
         isStarting={isStarting}
+        error={learnError}
       />
     );
   }
 
   return (
     <div className="container mx-auto max-w-7xl px-4 py-8">
+      {learnError && (
+        <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+          <span>{learnError}</span>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => selectedCategory && loadCategoryData(selectedCategory)}>
+              Retry
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setLearnError(null)} className="text-destructive hover:text-destructive">
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      )}
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-8 gap-4">
         <div>
           <Button variant="ghost" size="sm" onClick={handleBack} className="mb-2 -ml-2 text-muted-foreground">
@@ -718,7 +754,13 @@ function CategorySelector({
   categories: CategoryMeta[];
   onSelect: (cat: LearnCategory) => void;
 }) {
-  return <OrbitalCategorySelector categories={categories} onSelect={onSelect} />;
+  return (
+    <OrbitalCategorySelector
+      branches={CATEGORY_BRANCHES}
+      categories={categories}
+      onSelect={onSelect}
+    />
+  );
 }
 
 // ─── Assessment Welcome ─────────────────────────────────────────────
@@ -730,6 +772,7 @@ function AssessmentWelcome({
   onSkip,
   onBack,
   isStarting,
+  error,
 }: {
   category: LearnCategory;
   meta?: CategoryMeta;
@@ -737,6 +780,7 @@ function AssessmentWelcome({
   onSkip: () => void;
   onBack: () => void;
   isStarting: boolean;
+  error?: string | null;
 }) {
   const Icon = meta ? (CATEGORY_ICONS[meta.icon] ?? GraduationCap) : GraduationCap;
   const iconColor = CATEGORY_ICON_COLORS[category] ?? 'text-primary';
@@ -818,6 +862,11 @@ function AssessmentWelcome({
           >
             Skip & Start as Beginner
           </Button>
+          {error && (
+            <p className="text-sm text-destructive text-center max-w-md">
+              {error}
+            </p>
+          )}
         </div>
         <p className="text-xs text-muted-foreground">
           Takes about 5-10 minutes. No wrong answers — it's a conversation, not an exam.
