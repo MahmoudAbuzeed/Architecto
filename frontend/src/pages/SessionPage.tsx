@@ -109,18 +109,17 @@ export function SessionPage() {
     }
   }, [id, navigate]);
 
-  const {
-    currentSession,
-    currentDesign,
-    isLoading,
-    isStreaming,
-    messages,
-    loadSession,
-    streamInitial,
-    sendMessage,
-    stopStreaming,
-    clearCurrentSession,
-  } = useChatStore();
+  // Use individual selectors to avoid re-rendering on every store change (e.g. streamingContent chunks)
+  const currentSession = useChatStore((s) => s.currentSession);
+  const currentDesign = useChatStore((s) => s.currentDesign);
+  const isLoading = useChatStore((s) => s.isLoading);
+  const isStreaming = useChatStore((s) => s.isStreaming);
+  const messages = useChatStore((s) => s.messages);
+  const loadSession = useChatStore((s) => s.loadSession);
+  const streamInitial = useChatStore((s) => s.streamInitial);
+  const sendMessage = useChatStore((s) => s.sendMessage);
+  const stopStreaming = useChatStore((s) => s.stopStreaming);
+  const clearCurrentSession = useChatStore((s) => s.clearCurrentSession);
 
   const [topicInfo, setTopicInfo] = useState<LearningTopic | null>(null);
   const [learnChallenges, setLearnChallenges] = useState<LearnChallenge[]>([]);
@@ -154,6 +153,16 @@ export function SessionPage() {
   const hasTriggeredInitial = useRef(false);
   const whiteboardRef = useRef<WhiteboardHandle>(null);
   const { splitPercent, onMouseDown, containerRef } = useResizablePanel(50, 25, 75);
+
+  // Refs to avoid effect re-running when store identity changes
+  const loadSessionRef = useRef(loadSession);
+  const stopStreamingRef = useRef(stopStreaming);
+  const clearCurrentSessionRef = useRef(clearCurrentSession);
+  const streamInitialRef = useRef(streamInitial);
+  loadSessionRef.current = loadSession;
+  stopStreamingRef.current = stopStreaming;
+  clearCurrentSessionRef.current = clearCurrentSession;
+  streamInitialRef.current = streamInitial;
 
   // Interview mode: capture whiteboard screenshot and send with message
   const handleInterviewSend = useCallback(
@@ -194,10 +203,15 @@ export function SessionPage() {
   const isAnalyzeMode = currentSession?.mode === 'ANALYZE';
   const isInterviewMode = currentSession?.mode === 'INTERVIEW';
   const isCodingInterview = isInterviewMode && codingQuestionInfo !== null;
-  // Show code editor in Learn mode for coding-category topics
   const isCodingLearn = isLearnMode && topicInfo !== null && CODING_CATEGORIES.includes(topicInfo.category);
 
-  // Memoize visible messages so the reference stays stable
+  // Primitive-valued derived state for stable effect dependencies
+  const sessionId = currentSession?.id ?? null;
+  const sessionMode = currentSession?.mode ?? null;
+  const sessionStatus = currentSession?.status ?? null;
+  const sessionTopicSlug = currentSession?.topicSlug ?? null;
+  const sessionLoaded = currentSession !== null;
+
   const visibleMessages = useMemo(
     () => messages.filter((m) => m.role !== 'SYSTEM'),
     [messages],
@@ -205,36 +219,34 @@ export function SessionPage() {
 
   const isValidId = id && id !== 'undefined';
 
+  // Load session when id is valid. Only depend on id so we don't re-run (and clear session) on store updates.
   useEffect(() => {
     hasTriggeredInitial.current = false;
-    if (isValidId) {
-      const timer = setTimeout(() => {
-        stopStreaming();
-        loadSession(id!);
-      }, 50);
-      return () => {
-        clearTimeout(timer);
-        clearCurrentSession();
-      };
+    if (!isValidId || !id) {
+      clearCurrentSessionRef.current();
+      return;
     }
+    stopStreamingRef.current();
+    const timer = setTimeout(() => {
+      loadSessionRef.current(id);
+    }, 50);
     return () => {
-      clearCurrentSession();
+      clearTimeout(timer);
+      clearCurrentSessionRef.current();
     };
-  }, [id, isValidId, loadSession, stopStreaming, clearCurrentSession]);
+  }, [id, isValidId]);
 
   // Load topic info for learn mode sessions.
-  // Priority: sessionStorage (set by LearnPage on start) → API by slug → fallback
   useEffect(() => {
-    if (!currentSession || currentSession.mode !== 'LEARN' || !currentSession.topicSlug) return;
+    if (!sessionId || sessionMode !== 'LEARN' || !sessionTopicSlug) return;
     if (topicInfo) return;
 
-    const cacheKey = `learn-topic-${currentSession.id}`;
+    const cacheKey = `learn-topic-${sessionId}`;
     const cached = sessionStorage.getItem(cacheKey);
     if (cached) {
       try {
         const topic = JSON.parse(cached);
         setTopicInfo(topic);
-        // Load challenges, quiz, and category topics for skill tree
         learnService.getChallenges(topic.slug).then(setLearnChallenges).catch(() => {});
         learnService.getQuiz(topic.slug, 2).then(setLearnQuiz).catch(() => {});
         learnService.getTopics(topic.category).then(setCategoryTopics).catch(() => {});
@@ -245,33 +257,24 @@ export function SessionPage() {
       }
     }
 
-    // API fallback: fetch topic directly by slug (no profile lookup, works for any category)
-    learnService.getTopicBySlug(currentSession.topicSlug).then((topic) => {
+    learnService.getTopicBySlug(sessionTopicSlug).then((topic) => {
       if (topic) {
         setTopicInfo(topic);
         sessionStorage.setItem(cacheKey, JSON.stringify(topic));
-        // Load challenges and quiz for this topic
         learnService.getChallenges(topic.slug).then(setLearnChallenges).catch(() => {});
         learnService.getQuiz(topic.slug, 2).then(setLearnQuiz).catch(() => {});
-        // Load all topics in category for the skill tree
         learnService.getTopics(topic.category).then(setCategoryTopics).catch(() => {});
-        // Load AI-generated flashcards
         learnService.getFlashcards(topic.slug).then((cards) => setFlashcards(cards.map((c) => ({ ...c, category: topic.category, difficulty: c.difficulty as Flashcard['difficulty'] })))).catch(() => {});
       }
     }).catch(() => {});
-  }, [currentSession, topicInfo]);
+  }, [sessionId, sessionMode, sessionTopicSlug, topicInfo]);
 
   // Detect if this is a coding-category interview and load question info.
-  // For PROBLEM_SOLVING / DATA_STRUCTURES / DESIGN_PATTERNS we always show the
-  // code editor. If the specific question has isCodingQuestion=true we also
-  // load test cases; otherwise the editor runs in "free coding" mode.
-  // Priority: sessionStorage → API (covers page refresh / direct URL).
   useEffect(() => {
-    if (!currentSession || currentSession.mode !== 'INTERVIEW' || codingQuestionInfo !== null) return;
+    if (!sessionId || sessionMode !== 'INTERVIEW' || codingQuestionInfo !== null) return;
 
-    const cacheKey = `interview-question-${currentSession.id}`;
+    const cacheKey = `interview-question-${sessionId}`;
 
-    // Try sessionStorage first (instant, no network)
     const cached = sessionStorage.getItem(cacheKey);
     if (cached) {
       try {
@@ -291,8 +294,7 @@ export function SessionPage() {
       }
     }
 
-    // Fall back to API (covers direct navigation / page refresh)
-    interviewService.getSessionQuestion(currentSession.id).then((q) => {
+    interviewService.getSessionQuestion(sessionId).then((q) => {
       if (q && CODING_CATEGORIES.includes(q.interviewCategory)) {
         setCodingQuestionInfo({
           questionId: q.isCodingQuestion ? q.slug : null,
@@ -301,70 +303,55 @@ export function SessionPage() {
           constraints: q.constraints,
           examples: q.examples as { input: string; output: string; explanation?: string }[] | undefined,
         });
-        // Cache so subsequent renders don't re-fetch
         sessionStorage.setItem(cacheKey, JSON.stringify(q));
       }
     }).catch(() => {});
-  }, [currentSession, codingQuestionInfo]);
+  }, [sessionId, sessionMode, codingQuestionInfo]);
 
   // Fetch interview result when the session is completed
   useEffect(() => {
-    if (
-      currentSession?.mode === 'INTERVIEW' &&
-      currentSession?.status === 'COMPLETED' &&
-      !interviewResult
-    ) {
+    if (sessionMode !== 'INTERVIEW' || sessionStatus !== 'COMPLETED' || interviewResult) return;
+    interviewService.getResults().then((results) => {
+      const match = results.find((r) => r.sessionId === sessionId);
+      if (match) setInterviewResult(match);
+    }).catch(() => {});
+  }, [sessionId, sessionMode, sessionStatus, interviewResult]);
+
+  // Also detect interview completion from streaming end
+  useEffect(() => {
+    if (sessionMode !== 'INTERVIEW' || isStreaming || sessionStatus !== 'COMPLETED' || interviewResult) return;
+    const timer = setTimeout(() => {
       interviewService.getResults().then((results) => {
-        const match = results.find((r) => r.sessionId === currentSession.id);
+        const match = results.find((r) => r.sessionId === sessionId);
         if (match) setInterviewResult(match);
       }).catch(() => {});
-    }
-  }, [currentSession, interviewResult]);
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [sessionId, sessionMode, sessionStatus, isStreaming, interviewResult]);
 
-  // Also detect interview completion from streaming (AI outputs the final JSON)
-  // When streaming ends and session reloads as COMPLETED, trigger result fetch
+  // Auto-stream the initial AI response — fires exactly once per session.
+  const messageCount = visibleMessages.length;
+  const firstMsgRole = visibleMessages[0]?.role ?? null;
+
   useEffect(() => {
-    if (
-      currentSession?.mode === 'INTERVIEW' &&
-      !isStreaming &&
-      currentSession?.status === 'COMPLETED' &&
-      !interviewResult
-    ) {
-      // Small delay to let the backend process the completion
-      const timer = setTimeout(() => {
-        interviewService.getResults().then((results) => {
-          const match = results.find((r) => r.sessionId === currentSession.id);
-          if (match) setInterviewResult(match);
-        }).catch(() => {});
-      }, 1500);
-      return () => clearTimeout(timer);
-    }
-  }, [currentSession, isStreaming, interviewResult]);
+    if (!sessionLoaded || isStreaming || hasTriggeredInitial.current) return;
 
-  // Auto-stream the initial AI response — fires exactly once per session
-  useEffect(() => {
-    if (!currentSession || isStreaming || hasTriggeredInitial.current) return;
-
-    // Design mode: stream if there's exactly 1 user message and no assistant reply yet
-    // (For new "New Chat" sessions with 0 messages, we DON'T auto-stream — user types first)
     const shouldStreamDesign =
-      currentSession.mode !== 'LEARN' &&
-      visibleMessages.length === 1 &&
-      visibleMessages[0].role === 'USER';
+      sessionMode !== 'LEARN' &&
+      messageCount === 1 &&
+      firstMsgRole === 'USER';
 
-    // Learn mode: stream if the AI hasn't spoken yet (no visible messages)
     const shouldStreamLearn =
-      currentSession.mode === 'LEARN' && visibleMessages.length === 0;
+      sessionMode === 'LEARN' && messageCount === 0;
 
-    // Interview mode: stream if the AI hasn't spoken yet (the system prompt triggers the first question)
     const shouldStreamInterview =
-      currentSession.mode === 'INTERVIEW' && visibleMessages.length === 0;
+      sessionMode === 'INTERVIEW' && messageCount === 0;
 
     if (shouldStreamDesign || shouldStreamLearn || shouldStreamInterview) {
       hasTriggeredInitial.current = true;
-      streamInitial();
+      streamInitialRef.current();
     }
-  }, [currentSession, visibleMessages, isStreaming, streamInitial]);
+  }, [sessionLoaded, sessionMode, messageCount, firstMsgRole, isStreaming]);
 
   if (!isValidId) {
     return (

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useChatStore } from '@/store/chat.store';
 import { useAuthStore } from '@/store/auth.store';
@@ -140,24 +140,18 @@ function StreamingPlaceholder({ isLearnMode }: { isLearnMode?: boolean }) {
 // ─── ChatPanel ────────────────────────────────────────────────────────────────
 
 export function ChatPanel({ onSendOverride, topicCategory, topicTitle, onStartNextTopic }: ChatPanelProps = {}) {
-  const {
-    currentSession,
-    messages,
-    streamingContent,
-    isStreaming,
-    isLoading,
-    lastUsage,
-    topicCompletionData,
-    sendMessage,
-    stopStreaming,
-    clearTopicCompletion,
-  } = useChatStore();
-  const { credits: creditsRaw, user } = useAuthStore((s) => ({
-    credits: s.user?.credits ?? 0,
-    user: s.user,
-  }));
-  const credits = Math.max(0, creditsRaw);
-  const userAvatarUrl = user?.avatarUrl ?? null;
+  const currentSession = useChatStore((s) => s.currentSession);
+  const messages = useChatStore((s) => s.messages);
+  const streamingContent = useChatStore((s) => s.streamingContent);
+  const isStreaming = useChatStore((s) => s.isStreaming);
+  const isLoading = useChatStore((s) => s.isLoading);
+  const lastUsage = useChatStore((s) => s.lastUsage);
+  const topicCompletionData = useChatStore((s) => s.topicCompletionData);
+  const sendMessage = useChatStore((s) => s.sendMessage);
+  const stopStreaming = useChatStore((s) => s.stopStreaming);
+  const clearTopicCompletion = useChatStore((s) => s.clearTopicCompletion);
+  const credits = useAuthStore((s) => Math.max(0, s.user?.credits ?? 0));
+  const userAvatarUrl = useAuthStore((s) => s.user?.avatarUrl ?? null);
   const handleSend = onSendOverride ?? sendMessage;
   const scrollRef = useRef<HTMLDivElement>(null);
   const userScrolledUp = useRef(false);
@@ -166,9 +160,8 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, onStartNe
   const isDesignMode = currentSession?.mode === 'DESIGN';
   const isInterviewMode = currentSession?.mode === 'INTERVIEW';
 
-  const visibleMessages = messages.filter((msg) => {
+  const visibleMessages = useMemo(() => messages.filter((msg) => {
     if (msg.role === 'SYSTEM') return false;
-    // Skip assistant messages whose content is entirely stripped system JSON (would render blank)
     if (msg.role === 'ASSISTANT' && isLearnMode) {
       let cleaned = msg.content
         .replace(/```json\s*\{[\s\S]*?"assessmentComplete"\s*:\s*true[\s\S]*?\}\s*```/g, '')
@@ -177,7 +170,7 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, onStartNe
       if (!cleaned) return false;
     }
     return true;
-  });
+  }), [messages, isLearnMode]);
   const isNewDesignChat = isDesignMode && visibleMessages.length === 0 && !isStreaming;
   const isTopicComplete = !!topicCompletionData;
 

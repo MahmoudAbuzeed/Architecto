@@ -12,7 +12,8 @@ import {
 import { Coins, ArrowUpCircle } from 'lucide-react';
 
 export function OutOfCreditsModal() {
-  const { showOutOfCredits, setShowOutOfCredits } = useChatStore();
+  const showOutOfCredits = useChatStore((s) => s.showOutOfCredits);
+  const setShowOutOfCredits = useChatStore((s) => s.setShowOutOfCredits);
   const navigate = useNavigate();
 
   return (

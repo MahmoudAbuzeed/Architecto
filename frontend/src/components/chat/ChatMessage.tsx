@@ -636,10 +636,10 @@ export const ChatMessage = memo(function ChatMessage({
     </div>
   );
 
-  // Keep reaction visibility in sync: always show for last assistant in Learn, otherwise follow hover
+  // Keep reaction visibility in sync: always show for last assistant in Learn, otherwise follow hover.
+  // Only update when value actually changes to avoid contributing to update depth.
   useEffect(() => {
-    if (isLastAssistantInLearn) setShowReactions(true);
-    else setShowReactions(false);
+    setShowReactions((prev) => (prev !== isLastAssistantInLearn ? isLastAssistantInLearn : prev));
   }, [isLastAssistantInLearn]);
 
   const handleMouseEnter = () => {

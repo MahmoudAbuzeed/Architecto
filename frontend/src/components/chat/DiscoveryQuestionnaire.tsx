@@ -49,8 +49,8 @@ interface DiscoveryQuestionnaireProps {
 }
 
 export function DiscoveryQuestionnaire({ data, readOnly, onSendOverride }: DiscoveryQuestionnaireProps) {
-  const sendMessage = useChatStore((s) => s.sendMessage);
-  const isStreaming = useChatStore((s) => s.isStreaming);
+  const sendMessage = useChatStore((state) => state.sendMessage);
+  const isStreaming = useChatStore((state) => state.isStreaming);
 
   const [currentStep, setCurrentStep] = useState(0);
   const [selections, setSelections] = useState<Record<string, string | string[]>>({});
