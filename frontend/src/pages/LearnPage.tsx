@@ -924,8 +924,11 @@ function TopicCard({
             </div>
             {!isLocked && !isCompleted && (
               <Button size="sm" variant="outline" onClick={onStart} disabled={isStarting} className="group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary transition-colors">
-                <Play className="h-3.5 w-3.5 mr-1" />
-                Start
+                {topic.inProgress ? (
+                  <>Continue <ArrowRight className="h-3.5 w-3.5 ml-1" /></>
+                ) : (
+                  <><Play className="h-3.5 w-3.5 mr-1" /> Start</>
+                )}
               </Button>
             )}
             {isCompleted && (

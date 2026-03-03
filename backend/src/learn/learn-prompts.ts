@@ -1657,10 +1657,25 @@ const TEACHING_BUILDERS: Record<LearnCategorySlug, (topic: TopicConfig, level: s
   DATA_ENGINEERING: buildDataEngineeringTeaching,
 };
 
+// Anti-bypass rules appended to EVERY teaching prompt (category-specific and generated)
+const ANTI_BYPASS_RULES = `
+
+## Anti-Bypass Rules (MANDATORY — enforced by the platform)
+8. NEVER output the topicComplete JSON unless the learner has answered AT LEAST 2 interactive exercises (MCQ, fill-in-the-blank, or drag-and-order) during this session.
+9. If the learner responds with ONLY short affirmations such as "Got it", "OK", "Makes sense", "Sure", or "I understand" WITHOUT answering an exercise, DO NOT advance to the next phase. Immediately present an exercise block and require the learner to answer it before continuing.
+10. The Boss Battle / Practical Application phase is MANDATORY. Never skip or abbreviate it — even if the learner claims to already understand the topic. If they claim to know it, make the challenge harder.
+
+## Recognizing Exercise Widget Results (CRITICAL)
+The platform has interactive exercise widgets (MCQ, fill-in-the-blank, drag-to-order, code). When the learner completes an exercise, the platform sends a message starting with "[EXERCISE_RESULT]" containing their actual answer and result.
+- When you see a message starting with "[EXERCISE_RESULT]", the learner HAS genuinely answered the exercise. ACCEPT it, acknowledge the result (praise if correct, explain if wrong), and CONTINUE to the next teaching phase. NEVER re-ask the same exercise.
+- Do NOT confuse "[EXERCISE_RESULT]" messages with bypass attempts. These are verified by the platform.
+- After receiving an [EXERCISE_RESULT], move forward immediately — do not ask the learner to answer again.
+`;
+
 export function buildTeachingPrompt(topic: TopicConfig, learnerLevel: string, category?: LearnCategorySlug): string {
   const cat = category ?? 'SYSTEM_DESIGN';
   const builder = TEACHING_BUILDERS[cat] ?? buildSystemDesignTeaching;
-  return builder(topic, learnerLevel);
+  return builder(topic, learnerLevel) + ANTI_BYPASS_RULES;
 }
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -1771,5 +1786,5 @@ When the learner has demonstrated understanding, output:
 3. Check in with the learner regularly
 4. The JSON completion block comes ONLY after thorough teaching
 5. Adapt if the learner already knows some parts — skip ahead when appropriate
-`;
+` + ANTI_BYPASS_RULES;
 }

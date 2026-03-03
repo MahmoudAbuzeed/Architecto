@@ -604,45 +604,33 @@ async function main() {
   for (const q of codingQuestions) {
     const { testCases, ...questionData } = q;
 
-    const existing = await prisma.interviewQuestion.findUnique({ where: { slug: q.slug } });
+    const questionRecord = await prisma.interviewQuestion.upsert({
+      where: { slug: q.slug },
+      create: {
+        ...questionData,
+        isCodingQuestion: true,
+        starterCode: questionData.starterCode as any,
+        solutionCode: questionData.solutionCode as any,
+        examples: questionData.examples as any,
+      },
+      update: {
+        ...questionData,
+        isCodingQuestion: true,
+        starterCode: questionData.starterCode as any,
+        solutionCode: questionData.solutionCode as any,
+        examples: questionData.examples as any,
+      },
+    });
 
-    if (existing) {
-      await prisma.interviewQuestion.update({
-        where: { slug: q.slug },
-        data: {
-          ...questionData,
-          isCodingQuestion: true,
-          starterCode: questionData.starterCode as any,
-          solutionCode: questionData.solutionCode as any,
-          examples: questionData.examples as any,
-        },
+    // Test cases have no natural unique key beyond (questionId, order), so
+    // delete-and-recreate is safe here — they are pure seed data, not user data.
+    await prisma.testCase.deleteMany({ where: { questionId: questionRecord.id } });
+    for (const tc of testCases) {
+      await prisma.testCase.create({
+        data: { ...tc, questionId: questionRecord.id },
       });
-
-      await prisma.testCase.deleteMany({ where: { questionId: existing.id } });
-      for (const tc of testCases) {
-        await prisma.testCase.create({
-          data: { ...tc, questionId: existing.id },
-        });
-      }
-      console.log(`  Updated: ${q.title} (${testCases.length} test cases)`);
-    } else {
-      const created = await prisma.interviewQuestion.create({
-        data: {
-          ...questionData,
-          isCodingQuestion: true,
-          starterCode: questionData.starterCode as any,
-          solutionCode: questionData.solutionCode as any,
-          examples: questionData.examples as any,
-        },
-      });
-
-      for (const tc of testCases) {
-        await prisma.testCase.create({
-          data: { ...tc, questionId: created.id },
-        });
-      }
-      console.log(`  Created: ${q.title} (${testCases.length} test cases)`);
     }
+    console.log(`  Upserted: ${q.title} (${testCases.length} test cases)`);
   }
 
   console.log(`\nSeeded ${codingQuestions.length} coding questions successfully.`);

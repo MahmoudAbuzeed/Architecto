@@ -18,10 +18,67 @@ env:
   CONTAINER_NAME: architecto-backend
 
 jobs:
+  test-migrations:
+    name: Validate Migrations & Seeds
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: architect
+          POSTGRES_PASSWORD: architect_secret
+          POSTGRES_DB: ai_architect
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U architect -d ai_architect"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://architect:architect_secret@localhost:5432/ai_architect
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: backend
+
+      - name: Check schema is in sync with migrations
+        run: |
+          npx prisma migrate diff \
+            --from-migrations ./prisma/migrations \
+            --to-schema-datamodel ./prisma/schema.prisma \
+            --shadow-database-url "$DATABASE_URL" \
+            --exit-code || \
+          (echo "ERROR: schema.prisma has changes not captured in a migration. Run 'npx prisma migrate dev --name <name>' locally." && exit 1)
+        working-directory: backend
+
+      - name: Run migrations against fresh database
+        run: npx prisma migrate deploy
+        working-directory: backend
+
+      - name: Run seeds
+        run: npx prisma db seed
+        working-directory: backend
+
   deploy:
     name: Build, Push & Deploy to ECS Fargate
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    needs: test-migrations
 
     steps:
       - name: Checkout

@@ -82,7 +82,7 @@ export function Navbar() {
                   </NavLink>
                 </Button>
               )}
-              {/* Dropdown: Template Gallery, Gallery, CI/CD, Analyze */}
+              {/* Dropdown: Template, Gallery, CI/CD, Analyze */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="sm" className="gap-1.5">
@@ -94,7 +94,7 @@ export function Navbar() {
                   <DropdownMenuItem asChild>
                     <Link to="/templates" className="flex items-center gap-2 cursor-pointer">
                       <BookTemplate className="h-4 w-4" />
-                      Template Gallery
+                      Template
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
@@ -296,7 +296,7 @@ export function Navbar() {
                 <p className="text-[10px] uppercase font-semibold text-muted-foreground px-2 pt-3">More</p>
                 <button onClick={() => mobileNavigate('/templates')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
                   <BookTemplate className="h-4 w-4 text-muted-foreground" />
-                  Template Gallery
+                  Template
                 </button>
                 <button onClick={() => mobileNavigate('/gallery')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
                   <Globe2 className="h-4 w-4 text-muted-foreground" />

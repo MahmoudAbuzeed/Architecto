@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { CheckCircle2, XCircle, Lightbulb, Code2, RotateCcw, ChevronDown, GripVertical, Zap } from 'lucide-react';
+import { CheckCircle2, XCircle, Lightbulb, Code2, RotateCcw, ChevronDown, GripVertical, Zap, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { fireMiniCelebration } from '@/lib/confetti';
@@ -49,6 +49,7 @@ function MCQExercise({ data }: { data: MCQData }) {
   const [showHint, setShowHint] = useState(false);
   const [result, setResult] = useState<ExerciseResult | null>(null);
   const recordExerciseResult = useChatStore((s) => s.recordExerciseResult);
+  const sendMessage = useChatStore((s) => s.sendMessage);
 
   const submit = (idx: number) => {
     if (revealed) return;
@@ -171,6 +172,23 @@ function MCQExercise({ data }: { data: MCQData }) {
           )}
         </AnimatePresence>
 
+        {result && selected !== null && (
+          <div className="mt-2 flex justify-end">
+            <Button
+              size="sm"
+              className="h-7 text-xs gap-1"
+              onClick={() => {
+                const letter = String.fromCharCode(65 + selected);
+                sendMessage(
+                  `[EXERCISE_RESULT] MCQ answer: "${data.question}" — I selected ${letter}) ${data.options[selected]}. Result: ${result.correct ? 'CORRECT' : `WRONG (correct: ${data.options[data.correct]})`}. Please continue teaching.`,
+                );
+              }}
+            >
+              Continue <ArrowRight className="h-3 w-3" />
+            </Button>
+          </div>
+        )}
+
         {data.hint && !revealed && (
           <div className="mt-2">
             <button
@@ -232,6 +250,7 @@ function FillExercise({ data }: { data: FillData }) {
   const [results, setResults] = useState<boolean[]>([]);
   const [showHint, setShowHint] = useState(false);
   const recordExerciseResult = useChatStore((s) => s.recordExerciseResult);
+  const sendMessage = useChatStore((s) => s.sendMessage);
 
   const submit = () => {
     const r = blanks.map((b, i) => values[i].trim().toLowerCase() === b.toLowerCase());
@@ -328,9 +347,23 @@ function FillExercise({ data }: { data: FillData }) {
               Check Answers
             </Button>
           ) : (
-            <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={reset}>
-              <RotateCcw className="h-3 w-3" /> Try Again
-            </Button>
+            <>
+              <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={reset}>
+                <RotateCcw className="h-3 w-3" /> Try Again
+              </Button>
+              <Button
+                size="sm"
+                className="h-7 text-xs gap-1 ml-auto"
+                onClick={() => {
+                  const answerDetail = blanks.map((b, i) => `"${values[i]}" (correct: "${b}")`).join(', ');
+                  sendMessage(
+                    `[EXERCISE_RESULT] Fill-in-the-blank: ${correctCount}/${blanks.length} correct. My answers: ${answerDetail}. Please continue teaching.`,
+                  );
+                }}
+              >
+                Continue <ArrowRight className="h-3 w-3" />
+              </Button>
+            </>
           )}
           {data.hint && !revealed && (
             <button
@@ -393,6 +426,7 @@ function OrderExercise({ data }: { data: OrderData }) {
   const [revealed, setRevealed] = useState(false);
   const [correct, setCorrect] = useState(false);
   const recordExerciseResult = useChatStore((s) => s.recordExerciseResult);
+  const sendMessage = useChatStore((s) => s.sendMessage);
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -485,9 +519,23 @@ function OrderExercise({ data }: { data: OrderData }) {
           {!revealed ? (
             <Button size="sm" className="h-7 text-xs" onClick={submit}>Check Order</Button>
           ) : (
-            <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={reset}>
-              <RotateCcw className="h-3 w-3" /> Try Again
-            </Button>
+            <>
+              <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={reset}>
+                <RotateCcw className="h-3 w-3" /> Try Again
+              </Button>
+              <Button
+                size="sm"
+                className="h-7 text-xs gap-1 ml-auto"
+                onClick={() => {
+                  const myOrder = order.map((id) => data.items[Number(id)]).join(' → ');
+                  sendMessage(
+                    `[EXERCISE_RESULT] Ordering exercise: "${data.instruction}" — My order: ${myOrder}. Result: ${correct ? 'CORRECT' : 'WRONG'}. Please continue teaching.`,
+                  );
+                }}
+              >
+                Continue <ArrowRight className="h-3 w-3" />
+              </Button>
+            </>
           )}
         </div>
       </div>
@@ -511,6 +559,7 @@ function CodeExercise({ data }: { data: CodeExerciseData }) {
   const [showHints, setShowHints] = useState(false);
   const [hintIdx, setHintIdx] = useState(0);
   const [submitted, setSubmitted] = useState(false);
+  const sendMessage = useChatStore((s) => s.sendMessage);
 
   const submit = () => {
     setSubmitted(true);
@@ -581,9 +630,22 @@ function CodeExercise({ data }: { data: CodeExerciseData }) {
               <Zap className="h-3 w-3" /> Submit Solution
             </Button>
           ) : (
-            <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={() => setSubmitted(false)}>
-              <RotateCcw className="h-3 w-3" /> Edit
-            </Button>
+            <>
+              <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={() => setSubmitted(false)}>
+                <RotateCcw className="h-3 w-3" /> Edit
+              </Button>
+              <Button
+                size="sm"
+                className="h-7 text-xs gap-1 ml-auto"
+                onClick={() =>
+                  sendMessage(
+                    `[EXERCISE_RESULT] Code exercise: "${data.instruction}"\nMy solution:\n\`\`\`${data.language ?? 'code'}\n${code}\n\`\`\`\nPlease review and continue teaching.`,
+                  )
+                }
+              >
+                Share & Continue <ArrowRight className="h-3 w-3" />
+              </Button>
+            </>
           )}
           {data.hints && data.hints.length > 0 && (
             <Button

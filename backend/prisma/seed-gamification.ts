@@ -566,26 +566,16 @@ async function main() {
   for (const quiz of QUIZZES) {
     const { questions, topicSlug, phase } = quiz;
 
-    // Find or create quiz
-    const existing = await prisma.learnQuiz.findFirst({
-      where: { topicSlug, phase },
-    });
-
-    let quizId: string;
-    if (existing) {
-      quizId = existing.id;
-      await prisma.learnQuizQuestion.deleteMany({ where: { quizId } });
-    } else {
-      const created = await prisma.learnQuiz.create({
-        data: { topicSlug, phase, order: 0 },
-      });
-      quizId = created.id;
+    // Find or create quiz (LearnQuiz has no unique slug, so use findFirst + upsert-style logic)
+    let quizRecord = await prisma.learnQuiz.findFirst({ where: { topicSlug, phase } });
+    if (!quizRecord) {
+      quizRecord = await prisma.learnQuiz.create({ data: { topicSlug, phase, order: 0 } });
     }
 
+    // Quiz questions are pure seed data with no natural unique key — delete+recreate is safe
+    await prisma.learnQuizQuestion.deleteMany({ where: { quizId: quizRecord.id } });
     for (const q of questions) {
-      await prisma.learnQuizQuestion.create({
-        data: { quizId, ...q },
-      });
+      await prisma.learnQuizQuestion.create({ data: { quizId: quizRecord.id, ...q } });
     }
     quizCreated++;
   }

@@ -254,24 +254,27 @@ enum CreditTransactionType {
 }
 
 model DesignSession {
-  id              String          @id @default(uuid())
-  title           String
-  description     String?
-  status          SessionStatus   @default(INTERVIEWING)
-  mode            SessionMode     @default(DESIGN)
-  topicSlug       String?
-  userId          String
-  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  messages        Message[]
-  design          Design?
-  publishedDesign PublishedDesign?
-  analysisReport  AnalysisReport?
-  interviewResult InterviewResult?
-  codeSubmissions CodeSubmission[]
-  teamSessions    TeamSession[]
-  comments        DesignComment[]
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime        @updatedAt
+  id                 String          @id @default(uuid())
+  title              String
+  description        String?
+  status             SessionStatus   @default(INTERVIEWING)
+  mode               SessionMode     @default(DESIGN)
+  topicSlug          String?
+  exercisesCompleted Int             @default(0)
+  exercisesCorrect   Int             @default(0)
+  exerciseXpAwarded  Int             @default(0)
+  userId             String
+  user               User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages           Message[]
+  design             Design?
+  publishedDesign    PublishedDesign?
+  analysisReport     AnalysisReport?
+  interviewResult    InterviewResult?
+  codeSubmissions    CodeSubmission[]
+  teamSessions       TeamSession[]
+  comments           DesignComment[]
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
 }
 
 enum SessionStatus {

@@ -527,8 +527,11 @@ export const ChatMessage = memo(function ChatMessage({
   userAvatarUrl,
 }: ChatMessageProps) {
   const isUser = role === 'USER';
+  // Reaction buttons must be hidden on messages that contain an unanswered exercise — user must engage with the widget
+  const hasExerciseBlock = !isUser && /```exercise[:\w]*\s*\n/.test(content);
   // In Learn mode, show reaction buttons on last assistant message without hover (so they're always clickable)
-  const isLastAssistantInLearn = Boolean(isLearnMode && !isUser && !isStreaming && onReaction && !hasFollowUp);
+  // But NOT if the message contains an exercise block (user must answer it first)
+  const isLastAssistantInLearn = Boolean(isLearnMode && !isUser && !isStreaming && onReaction && !hasFollowUp && !hasExerciseBlock);
   const [showReactions, setShowReactions] = useState(isLastAssistantInLearn);
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 

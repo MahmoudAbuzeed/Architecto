@@ -477,10 +477,28 @@ const templates = [
 
 async function main() {
   console.log('Seeding templates...');
-  await prisma.template.deleteMany();
 
+  // Templates have no unique slug, so we match by name + null authorId (system templates).
+  // User-created templates (authorId set) are never touched.
   for (const template of templates) {
-    await prisma.template.create({ data: template });
+    const existing = await prisma.template.findFirst({
+      where: { name: template.name, authorId: null },
+    });
+    if (existing) {
+      await prisma.template.update({
+        where: { id: existing.id },
+        data: {
+          description: template.description,
+          category: template.category,
+          difficulty: template.difficulty,
+          isFeatured: template.isFeatured ?? false,
+          tags: template.tags,
+          designJson: template.designJson,
+        },
+      });
+    } else {
+      await prisma.template.create({ data: template });
+    }
   }
 
   console.log(`Seeded ${templates.length} templates successfully.`);

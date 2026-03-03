@@ -343,6 +343,8 @@ export interface LearningTopic {
   learningObjectives: string[];
   category: LearnCategory;
   status: 'locked' | 'available' | 'completed';
+  /** True if user has an in-progress session for this topic */
+  inProgress?: boolean;
 }
 
 // ─── Learn Gamification ─────────────────────────────────────────────

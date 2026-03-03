@@ -1,6 +1,6 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { LearnerLevel, LearnCategory, SessionMode, LearnTopic } from '@prisma/client';
+import { LearnerLevel, LearnCategory, SessionMode, SessionStatus, LearnTopic } from '@prisma/client';
 import { getAssessmentPrompt, buildTeachingPrompt, buildTopicGenerationPrompt, buildGeneratedTopicTeachingPrompt, CATEGORY_META } from './learn-prompts';
 import { AiService } from '../ai/ai.service';
 import type { LearnCategorySlug } from './topics.config';
@@ -17,6 +17,8 @@ export interface TopicWithStatus {
   learningObjectives: string[];
   category: string;
   status: 'locked' | 'available' | 'completed';
+  /** True if user has an in-progress session for this topic (not completed) */
+  inProgress?: boolean;
 }
 
 export interface LearnerProgress {
@@ -75,16 +77,13 @@ export class LearnService {
   async getOrCreateProfile(userId: string, category?: string) {
     const cat = toLearnCategory(category);
 
-    let profile = await this.prisma.learnerProfile.findUnique({
+    // Use upsert to avoid race conditions when two concurrent requests both
+    // see no profile and both try to create one (unique constraint violation)
+    const profile = await this.prisma.learnerProfile.upsert({
       where: { userId_category: { userId, category: cat } },
+      create: { userId, category: cat },
+      update: {},
     });
-
-    if (!profile) {
-      profile = await this.prisma.learnerProfile.create({
-        data: { userId, category: cat },
-      });
-      this.logger.log(`Created learner profile for user ${userId} / ${cat}`);
-    }
 
     return profile;
   }
@@ -176,6 +175,20 @@ export class LearnService {
     const completedSet = new Set(profile.completedTopics);
     const rawTopics = await this.getTopicsByCategory(cat);
 
+    // Topic slugs that have an in-progress (non-completed) LEARN session for this user
+    const inProgressSessions = await this.prisma.designSession.findMany({
+      where: {
+        userId,
+        mode: SessionMode.LEARN,
+        status: { not: SessionStatus.COMPLETED },
+        topicSlug: { not: null },
+      },
+      select: { topicSlug: true },
+    });
+    const inProgressSlugs = new Set(
+      inProgressSessions.map((s) => s.topicSlug).filter((slug): slug is string => slug != null),
+    );
+
     // Determine effective ordering: team path > individual custom path > default
     const teamPath = teamSettings?.learningPath?.find((p) => p.category === cat);
     const effectiveOrder: string[] = teamPath?.topicOrder.length
@@ -219,6 +232,7 @@ export class LearnService {
         learningObjectives: topic.learningObjectives,
         category: topic.category,
         status,
+        inProgress: inProgressSlugs.has(topic.slug),
       };
     });
   }
@@ -244,6 +258,27 @@ export class LearnService {
 
     const cat = toLearnCategory(category);
     const profile = await this.getOrCreateProfile(userId, cat);
+
+    // Resume existing in-progress session for this topic if one exists
+    const topicAlreadyCompleted = profile.completedTopics.includes(topicSlug);
+    if (!topicAlreadyCompleted) {
+      const existingSession = await this.prisma.designSession.findFirst({
+        where: {
+          userId,
+          topicSlug,
+          mode: SessionMode.LEARN,
+          status: { not: SessionStatus.COMPLETED },
+        },
+        orderBy: { updatedAt: 'desc' },
+        select: { id: true },
+      });
+
+      if (existingSession) {
+        this.logger.log(`Resuming existing session ${existingSession.id} for topic "${topicSlug}" / user ${userId}`);
+        return { sessionId: existingSession.id, topic, category: cat, resumed: true };
+      }
+    }
+
     const learningObjectives = Array.isArray(topic.learningObjectives) ? topic.learningObjectives : [];
     const level = typeof topic.level === 'string' ? topic.level : 'BEGINNER';
     const systemPrompt = buildTeachingPrompt(
@@ -277,7 +312,49 @@ export class LearnService {
     });
 
     this.logger.log(`Started topic "${topicSlug}" session ${session.id} for user ${userId} / ${cat}`);
-    return { sessionId: session.id, topic, category: cat };
+    return { sessionId: session.id, topic, category: cat, resumed: false };
+  }
+
+  async recordExerciseResult(
+    userId: string,
+    sessionId: string,
+    correct: boolean,
+    xp: number,
+  ): Promise<{ exercisesCompleted: number; exercisesCorrect: number; exerciseXpAwarded: number }> {
+    const session = await this.prisma.designSession.findUnique({
+      where: { id: sessionId },
+      select: { userId: true, topicSlug: true, exercisesCompleted: true, exercisesCorrect: true, exerciseXpAwarded: true },
+    });
+
+    if (!session || session.userId !== userId) {
+      this.logger.warn(`recordExerciseResult: session ${sessionId} not found or wrong owner`);
+      return { exercisesCompleted: 0, exercisesCorrect: 0, exerciseXpAwarded: 0 };
+    }
+
+    const updated = await this.prisma.designSession.update({
+      where: { id: sessionId },
+      data: {
+        exercisesCompleted: { increment: 1 },
+        exercisesCorrect: { increment: correct ? 1 : 0 },
+        exerciseXpAwarded: { increment: xp },
+      },
+      select: { exercisesCompleted: true, exercisesCorrect: true, exerciseXpAwarded: true },
+    });
+
+    // Award XP to learner profile if exercise was answered correctly
+    if (correct && xp > 0 && session.topicSlug) {
+      const topic = await this.getTopicBySlug(session.topicSlug);
+      if (topic) {
+        const cat = toLearnCategory(topic.category);
+        await this.prisma.learnerProfile.updateMany({
+          where: { userId, category: cat },
+          data: { xp: { increment: xp } },
+        });
+        this.logger.log(`Exercise XP: +${xp} for user ${userId} on topic ${session.topicSlug}`);
+      }
+    }
+
+    return updated;
   }
 
   async completeTopic(userId: string, topicSlug: string, xpEarned: number, category?: string) {
@@ -365,7 +442,20 @@ export class LearnService {
       where: { sessionId, role: 'SYSTEM' },
       orderBy: { createdAt: 'asc' },
     });
-    return systemMsg?.content ?? null;
+    if (!systemMsg?.content) return null;
+
+    // Always append exercise-result recognition rules so they apply to old sessions too
+    const exerciseResultRules = `
+
+## Recognizing Exercise Widget Results (CRITICAL — always obey)
+The platform has interactive exercise widgets (MCQ, fill-in-the-blank, drag-to-order, code). When the learner completes an exercise via the widget, the platform automatically sends a message starting with "[EXERCISE_RESULT]" containing their actual answer and whether it was correct or wrong.
+- When you see "[EXERCISE_RESULT]" at the start of a user message, the learner HAS genuinely answered the exercise through the platform widget. ACCEPT it unconditionally — acknowledge the result (praise if correct, gently explain if wrong), then CONTINUE to the next teaching phase. NEVER re-ask the same exercise or claim you didn't see their answer.
+- "[EXERCISE_RESULT]" messages are platform-verified and are NOT bypass attempts. Treat them as completed exercises.`;
+
+    if (!systemMsg.content.includes('[EXERCISE_RESULT]')) {
+      return systemMsg.content + exerciseResultRules;
+    }
+    return systemMsg.content;
   }
 
   getCategories() {

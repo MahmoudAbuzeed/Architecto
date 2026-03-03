@@ -59,6 +59,11 @@ export const learnService = {
     return data;
   },
 
+  async recordExerciseResult(sessionId: string, correct: boolean, xp: number): Promise<{ exercisesCompleted: number; exercisesCorrect: number; exerciseXpAwarded: number }> {
+    const { data } = await api.post('/learn/exercise-result', { sessionId, correct, xp });
+    return data;
+  },
+
   async searchTopics(query: string): Promise<TopicSearchResult> {
     const { data } = await api.post('/learn/topics/search', { query });
     return data;

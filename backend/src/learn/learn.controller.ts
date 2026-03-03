@@ -39,40 +39,40 @@ export class LearnController {
   @Post('assess')
   startAssessment(
     @CurrentUser('id') userId: string,
-    @Body() body: { category?: string },
+    @Body() body?: { category?: string },
   ) {
-    return this.learnService.startAssessment(userId, body.category);
+    return this.learnService.startAssessment(userId, body?.category);
   }
 
   @Post('assess/skip')
   skipAssessment(
     @CurrentUser('id') userId: string,
-    @Body() body: { category?: string },
+    @Body() body?: { category?: string },
   ) {
-    return this.learnService.skipAssessment(userId, body.category);
+    return this.learnService.skipAssessment(userId, body?.category);
   }
 
   @Post('assess/complete')
   completeAssessment(
     @CurrentUser('id') userId: string,
     @Body()
-    body: {
-      sessionId: string;
-      level: string;
-      strengths: string[];
-      weaknesses: string[];
-      recommendedTopics: string[];
-      notes: string;
+    body?: {
+      sessionId?: string;
+      level?: string;
+      strengths?: string[];
+      weaknesses?: string[];
+      recommendedTopics?: string[];
+      notes?: string;
       category?: string;
     },
   ) {
-    return this.learnService.completeAssessment(userId, body.sessionId, {
-      level: body.level,
-      strengths: body.strengths,
-      weaknesses: body.weaknesses,
-      recommendedTopics: body.recommendedTopics,
-      notes: body.notes,
-    }, body.category);
+    return this.learnService.completeAssessment(userId, body?.sessionId ?? '', {
+      level: body?.level ?? 'BEGINNER',
+      strengths: body?.strengths ?? [],
+      weaknesses: body?.weaknesses ?? [],
+      recommendedTopics: body?.recommendedTopics ?? [],
+      notes: body?.notes ?? '',
+    }, body?.category);
   }
 
   @Get('topic/:slug')
@@ -118,9 +118,17 @@ export class LearnController {
   completeTopic(
     @CurrentUser('id') userId: string,
     @Param('slug') slug: string,
-    @Body() body: { xpEarned?: number; category?: string },
+    @Body() body?: { xpEarned?: number; category?: string },
   ) {
-    return this.learnService.completeTopic(userId, slug, body.xpEarned ?? 75, body.category);
+    return this.learnService.completeTopic(userId, slug, body?.xpEarned ?? 75, body?.category);
+  }
+
+  @Post('exercise-result')
+  recordExerciseResult(
+    @CurrentUser('id') userId: string,
+    @Body() body: { sessionId: string; correct: boolean; xp: number },
+  ) {
+    return this.learnService.recordExerciseResult(userId, body.sessionId, body.correct, body.xp ?? 0);
   }
 
   @Post('topics/search')

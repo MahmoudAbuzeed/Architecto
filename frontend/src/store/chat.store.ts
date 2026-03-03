@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { Message, DesignSession, Design, TokenUsage } from '../types';
 import { chatService } from '../services/chat.service';
+import { learnService } from '../services/learn.service';
 import { useAuthStore } from './auth.store';
 import { fireTopicComplete } from '../lib/confetti';
 import type { TopicCompletionData } from '../components/learn/TopicSummaryCard';
@@ -290,12 +291,17 @@ export const useChatStore = create<ChatState>((set, get) => ({
   clearTopicCompletion: () => set({ topicCompletionData: null, exercisePerformance: { correct: 0, total: 0 } }),
 
   recordExerciseResult: (correct: boolean) => {
+    const session = get().currentSession;
     set((state) => ({
       exercisePerformance: {
         correct: state.exercisePerformance.correct + (correct ? 1 : 0),
         total: state.exercisePerformance.total + 1,
       },
     }));
+    // Persist exercise result to backend so XP is real and completion can be validated
+    if (session?.id && session.mode === 'LEARN') {
+      learnService.recordExerciseResult(session.id, correct, correct ? 5 : 0).catch(() => {});
+    }
   },
 
   clearCurrentSession: () => {

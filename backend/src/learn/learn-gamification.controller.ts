@@ -26,18 +26,18 @@ export class LearnGamificationController {
   runChallenge(
     @CurrentUser('id') userId: string,
     @Param('id') challengeId: string,
-    @Body() body: { language: string; code: string },
+    @Body() body?: { language?: string; code?: string },
   ) {
-    return this.gamification.runChallengeCode(userId, challengeId, body.language, body.code);
+    return this.gamification.runChallengeCode(userId, challengeId, body?.language ?? 'javascript', body?.code ?? '');
   }
 
   @Post('challenges/:id/submit')
   submitChallenge(
     @CurrentUser('id') userId: string,
     @Param('id') challengeId: string,
-    @Body() body: { language: string; code: string },
+    @Body() body?: { language?: string; code?: string },
   ) {
-    return this.gamification.submitChallengeCode(userId, challengeId, body.language, body.code);
+    return this.gamification.submitChallengeCode(userId, challengeId, body?.language ?? 'javascript', body?.code ?? '');
   }
 
   // ─── Quizzes ───────────────────────────────────────────────────────

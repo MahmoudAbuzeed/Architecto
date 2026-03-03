@@ -453,16 +453,44 @@ export class ChatService {
           if (data.topicComplete) {
             const session = await this.prisma.designSession.findUnique({
               where: { id: sessionId },
-              select: { topicSlug: true },
+              select: { topicSlug: true, exercisesCompleted: true, exercisesCorrect: true },
             });
             if (session?.topicSlug) {
+              // Enforce minimum exercise engagement before awarding full XP
+              const exercisesCompleted = session.exercisesCompleted ?? 0;
+              const exercisesCorrect = session.exercisesCorrect ?? 0;
+              let effectiveXp: number;
+
+              if (exercisesCompleted < 2) {
+                // User bypassed exercises — cap XP to discourage clicking through
+                effectiveXp = 10;
+                this.logger.warn(
+                  `Topic "${session.topicSlug}" bypass detected for user ${userId}: only ${exercisesCompleted} exercises completed. Capping XP to ${effectiveXp}.`,
+                );
+              } else {
+                // Adjust XP based on actual exercise performance (accuracy)
+                const accuracy = exercisesCorrect / exercisesCompleted;
+                const aiXp = data.xpEarned || 75;
+                // Blend AI-assigned XP with actual accuracy: 60% AI rating, 40% exercise accuracy
+                effectiveXp = Math.round(aiXp * 0.6 + aiXp * 0.4 * accuracy);
+                effectiveXp = Math.max(25, Math.min(effectiveXp, 120));
+                this.logger.log(
+                  `Topic "${session.topicSlug}" for user ${userId}: ${exercisesCorrect}/${exercisesCompleted} exercises correct (${Math.round(accuracy * 100)}%), AI XP=${aiXp}, effective XP=${effectiveXp}`,
+                );
+              }
+
               await this.learnService.completeTopic(
                 userId,
                 session.topicSlug,
-                data.xpEarned || 75,
+                effectiveXp,
               );
+              // Mark session as completed so it won't be resumed
+              await this.prisma.designSession.update({
+                where: { id: sessionId },
+                data: { status: SessionStatus.COMPLETED },
+              });
               this.logger.log(
-                `Topic "${session.topicSlug}" auto-completed for user ${userId}`,
+                `Topic "${session.topicSlug}" auto-completed for user ${userId} with ${effectiveXp} XP`,
               );
             }
           }

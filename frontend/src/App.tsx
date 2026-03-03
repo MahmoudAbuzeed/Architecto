@@ -15,6 +15,7 @@ import { GalleryDesignPage } from '@/pages/GalleryDesignPage';
 import { PricingPage } from '@/pages/PricingPage';
 import { ContactPage } from '@/pages/ContactPage';
 import { LearnPage } from '@/pages/LearnPage';
+import DailyChallengePage from '@/pages/DailyChallengePage';
 import { LearnGamificationPage } from '@/pages/learn/LearnGamificationPage';
 import { AnalyzePage } from '@/pages/AnalyzePage';
 import { AnalysisResultPage } from '@/pages/AnalysisResultPage';
@@ -90,6 +91,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <LearnPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/learn/daily"
+            element={
+              <ProtectedRoute>
+                <DailyChallengePage />
               </ProtectedRoute>
             }
           />
