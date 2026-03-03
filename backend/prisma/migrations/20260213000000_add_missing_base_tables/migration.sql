@@ -54,12 +54,12 @@ CREATE TABLE IF NOT EXISTS "Team" (
 CREATE UNIQUE INDEX IF NOT EXISTS "Team_slug_key"       ON "Team"("slug");
 CREATE UNIQUE INDEX IF NOT EXISTS "Team_inviteCode_key" ON "Team"("inviteCode");
 
-ALTER TABLE "Team"
-  ADD CONSTRAINT "Team_ownerId_fkey"
-  FOREIGN KEY ("ownerId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE
-  NOT VALID; -- NOT VALID skips existing-row check; harmless on a fresh DB
--- Validate immediately so subsequent queries work correctly
-ALTER TABLE "Team" VALIDATE CONSTRAINT "Team_ownerId_fkey";
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'Team_ownerId_fkey') THEN
+    ALTER TABLE "Team" ADD CONSTRAINT "Team_ownerId_fkey"
+      FOREIGN KEY ("ownerId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE NOT VALID;
+    ALTER TABLE "Team" VALIDATE CONSTRAINT "Team_ownerId_fkey";
+  END IF; END $$;
 
 -- ── TeamMember ────────────────────────────────────────────────────────────────
 
@@ -75,13 +75,10 @@ CREATE TABLE IF NOT EXISTS "TeamMember" (
 
 CREATE UNIQUE INDEX IF NOT EXISTS "TeamMember_teamId_userId_key" ON "TeamMember"("teamId", "userId");
 
-ALTER TABLE "TeamMember"
-  ADD CONSTRAINT "TeamMember_teamId_fkey"
-  FOREIGN KEY ("teamId") REFERENCES "Team"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
-ALTER TABLE "TeamMember"
-  ADD CONSTRAINT "TeamMember_userId_fkey"
-  FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'TeamMember_teamId_fkey') THEN
+  ALTER TABLE "TeamMember" ADD CONSTRAINT "TeamMember_teamId_fkey" FOREIGN KEY ("teamId") REFERENCES "Team"("id") ON DELETE CASCADE ON UPDATE CASCADE; END IF; END $$;
+DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'TeamMember_userId_fkey') THEN
+  ALTER TABLE "TeamMember" ADD CONSTRAINT "TeamMember_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE; END IF; END $$;
 
 -- ── TeamSession ───────────────────────────────────────────────────────────────
 
@@ -98,13 +95,10 @@ CREATE TABLE IF NOT EXISTS "TeamSession" (
 
 CREATE UNIQUE INDEX IF NOT EXISTS "TeamSession_teamId_sessionId_key" ON "TeamSession"("teamId", "sessionId");
 
-ALTER TABLE "TeamSession"
-  ADD CONSTRAINT "TeamSession_teamId_fkey"
-  FOREIGN KEY ("teamId") REFERENCES "Team"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
-ALTER TABLE "TeamSession"
-  ADD CONSTRAINT "TeamSession_sessionId_fkey"
-  FOREIGN KEY ("sessionId") REFERENCES "DesignSession"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'TeamSession_teamId_fkey') THEN
+  ALTER TABLE "TeamSession" ADD CONSTRAINT "TeamSession_teamId_fkey" FOREIGN KEY ("teamId") REFERENCES "Team"("id") ON DELETE CASCADE ON UPDATE CASCADE; END IF; END $$;
+DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'TeamSession_sessionId_fkey') THEN
+  ALTER TABLE "TeamSession" ADD CONSTRAINT "TeamSession_sessionId_fkey" FOREIGN KEY ("sessionId") REFERENCES "DesignSession"("id") ON DELETE CASCADE ON UPDATE CASCADE; END IF; END $$;
 
 -- ── TeamActivityLog ───────────────────────────────────────────────────────────
 
@@ -122,13 +116,10 @@ CREATE TABLE IF NOT EXISTS "TeamActivityLog" (
 
 CREATE INDEX IF NOT EXISTS "TeamActivityLog_teamId_createdAt_idx" ON "TeamActivityLog"("teamId", "createdAt");
 
-ALTER TABLE "TeamActivityLog"
-  ADD CONSTRAINT "TeamActivityLog_teamId_fkey"
-  FOREIGN KEY ("teamId") REFERENCES "Team"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
-ALTER TABLE "TeamActivityLog"
-  ADD CONSTRAINT "TeamActivityLog_userId_fkey"
-  FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'TeamActivityLog_teamId_fkey') THEN
+  ALTER TABLE "TeamActivityLog" ADD CONSTRAINT "TeamActivityLog_teamId_fkey" FOREIGN KEY ("teamId") REFERENCES "Team"("id") ON DELETE CASCADE ON UPDATE CASCADE; END IF; END $$;
+DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'TeamActivityLog_userId_fkey') THEN
+  ALTER TABLE "TeamActivityLog" ADD CONSTRAINT "TeamActivityLog_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE; END IF; END $$;
 
 -- ── DesignComment ─────────────────────────────────────────────────────────────
 
@@ -146,17 +137,12 @@ CREATE TABLE IF NOT EXISTS "DesignComment" (
 
 CREATE INDEX IF NOT EXISTS "DesignComment_sessionId_createdAt_idx" ON "DesignComment"("sessionId", "createdAt");
 
-ALTER TABLE "DesignComment"
-  ADD CONSTRAINT "DesignComment_sessionId_fkey"
-  FOREIGN KEY ("sessionId") REFERENCES "DesignSession"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
-ALTER TABLE "DesignComment"
-  ADD CONSTRAINT "DesignComment_userId_fkey"
-  FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
-ALTER TABLE "DesignComment"
-  ADD CONSTRAINT "DesignComment_parentId_fkey"
-  FOREIGN KEY ("parentId") REFERENCES "DesignComment"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'DesignComment_sessionId_fkey') THEN
+  ALTER TABLE "DesignComment" ADD CONSTRAINT "DesignComment_sessionId_fkey" FOREIGN KEY ("sessionId") REFERENCES "DesignSession"("id") ON DELETE CASCADE ON UPDATE CASCADE; END IF; END $$;
+DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'DesignComment_userId_fkey') THEN
+  ALTER TABLE "DesignComment" ADD CONSTRAINT "DesignComment_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE; END IF; END $$;
+DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'DesignComment_parentId_fkey') THEN
+  ALTER TABLE "DesignComment" ADD CONSTRAINT "DesignComment_parentId_fkey" FOREIGN KEY ("parentId") REFERENCES "DesignComment"("id") ON DELETE SET NULL ON UPDATE CASCADE; END IF; END $$;
 
 -- ── ArchitectureDecision ──────────────────────────────────────────────────────
 
@@ -179,9 +165,8 @@ CREATE TABLE IF NOT EXISTS "ArchitectureDecision" (
 
 CREATE INDEX IF NOT EXISTS "ArchitectureDecision_teamId_createdAt_idx" ON "ArchitectureDecision"("teamId", "createdAt");
 
-ALTER TABLE "ArchitectureDecision"
-  ADD CONSTRAINT "ArchitectureDecision_teamId_fkey"
-  FOREIGN KEY ("teamId") REFERENCES "Team"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ArchitectureDecision_teamId_fkey') THEN
+  ALTER TABLE "ArchitectureDecision" ADD CONSTRAINT "ArchitectureDecision_teamId_fkey" FOREIGN KEY ("teamId") REFERENCES "Team"("id") ON DELETE CASCADE ON UPDATE CASCADE; END IF; END $$;
 
 -- ── ArchitecturePattern ───────────────────────────────────────────────────────
 
@@ -243,9 +228,8 @@ CREATE TABLE IF NOT EXISTS "Repository" (
 CREATE UNIQUE INDEX IF NOT EXISTS "Repository_userId_name_key" ON "Repository"("userId", "name");
 CREATE INDEX IF NOT EXISTS        "Repository_userId_isActive_idx" ON "Repository"("userId", "isActive");
 
-ALTER TABLE "Repository"
-  ADD CONSTRAINT "Repository_userId_fkey"
-  FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'Repository_userId_fkey') THEN
+  ALTER TABLE "Repository" ADD CONSTRAINT "Repository_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE; END IF; END $$;
 
 -- ── AnalysisReport ────────────────────────────────────────────────────────────
 
@@ -274,10 +258,7 @@ CREATE TABLE IF NOT EXISTS "AnalysisReport" (
 CREATE UNIQUE INDEX IF NOT EXISTS "AnalysisReport_sessionId_key" ON "AnalysisReport"("sessionId");
 CREATE INDEX IF NOT EXISTS        "AnalysisReport_repositoryId_createdAt_idx" ON "AnalysisReport"("repositoryId", "createdAt");
 
-ALTER TABLE "AnalysisReport"
-  ADD CONSTRAINT "AnalysisReport_sessionId_fkey"
-  FOREIGN KEY ("sessionId") REFERENCES "DesignSession"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
-ALTER TABLE "AnalysisReport"
-  ADD CONSTRAINT "AnalysisReport_repositoryId_fkey"
-  FOREIGN KEY ("repositoryId") REFERENCES "Repository"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'AnalysisReport_sessionId_fkey') THEN
+  ALTER TABLE "AnalysisReport" ADD CONSTRAINT "AnalysisReport_sessionId_fkey" FOREIGN KEY ("sessionId") REFERENCES "DesignSession"("id") ON DELETE CASCADE ON UPDATE CASCADE; END IF; END $$;
+DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'AnalysisReport_repositoryId_fkey') THEN
+  ALTER TABLE "AnalysisReport" ADD CONSTRAINT "AnalysisReport_repositoryId_fkey" FOREIGN KEY ("repositoryId") REFERENCES "Repository"("id") ON DELETE SET NULL ON UPDATE CASCADE; END IF; END $$;
