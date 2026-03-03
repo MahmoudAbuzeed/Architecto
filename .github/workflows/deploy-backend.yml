@@ -56,18 +56,17 @@ jobs:
         run: npm ci
         working-directory: backend
 
+      - name: Run migrations against fresh database
+        run: npx prisma migrate deploy
+        working-directory: backend
+
       - name: Check schema is in sync with migrations
         run: |
           npx prisma migrate diff \
-            --from-migrations ./prisma/migrations \
+            --from-url "$DATABASE_URL" \
             --to-schema-datamodel ./prisma/schema.prisma \
-            --shadow-database-url "$DATABASE_URL" \
             --exit-code || \
           (echo "ERROR: schema.prisma has changes not captured in a migration. Run 'npx prisma migrate dev --name <name>' locally." && exit 1)
-        working-directory: backend
-
-      - name: Run migrations against fresh database
-        run: npx prisma migrate deploy
         working-directory: backend
 
       - name: Run seeds
