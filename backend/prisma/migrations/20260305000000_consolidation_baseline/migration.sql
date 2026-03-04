@@ -282,7 +282,8 @@ END $$;
 
 
 -- ─── 7. Fix LearnChallengeSubmission.status column type ─────
--- Ensures status column is the SubmissionStatus enum, not TEXT
+-- Ensures status column is the SubmissionStatus enum, not TEXT.
+-- Must drop the text DEFAULT before the cast, then re-set it as enum.
 DO $$
 DECLARE
   col_type text;
@@ -294,8 +295,12 @@ BEGIN
     AND column_name = 'status';
   IF col_type = 'text' THEN
     ALTER TABLE "LearnChallengeSubmission"
+      ALTER COLUMN "status" DROP DEFAULT;
+    ALTER TABLE "LearnChallengeSubmission"
       ALTER COLUMN "status" TYPE "SubmissionStatus"
       USING ("status"::text::"SubmissionStatus");
+    ALTER TABLE "LearnChallengeSubmission"
+      ALTER COLUMN "status" SET DEFAULT 'PENDING'::"SubmissionStatus";
   END IF;
 END $$;
 
