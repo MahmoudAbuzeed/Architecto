@@ -15,6 +15,75 @@ import { ANDROID_TOPICS } from '../src/learn/topics-android.config';
 import { MICROSERVICES_TOPICS } from '../src/learn/topics-microservices.config';
 import { TESTING_TOPICS } from '../src/learn/topics-testing.config';
 import { CROSS_PLATFORM_TOPICS } from '../src/learn/topics-cross-platform.config';
+// Fundamentals branch
+import { ALGORITHMS_TOPICS } from '../src/learn/topics-algorithms.config';
+import { OOP_TOPICS } from '../src/learn/topics-oop.config';
+import { FUNCTIONAL_PROGRAMMING_TOPICS } from '../src/learn/topics-functional-programming.config';
+import { CONCURRENCY_TOPICS } from '../src/learn/topics-concurrency.config';
+import { DATABASES_FUNDAMENTALS_TOPICS } from '../src/learn/topics-databases-fundamentals.config';
+import { CLEAN_CODE_TOPICS } from '../src/learn/topics-clean-code.config';
+import { SOFTWARE_ENGINEERING_TOPICS } from '../src/learn/topics-software-engineering.config';
+import { COMPUTER_NETWORKS_TOPICS } from '../src/learn/topics-computer-networks.config';
+// Web Development branch
+import { WEB_PERFORMANCE_TOPICS } from '../src/learn/topics-web-performance.config';
+import { ACCESSIBILITY_TOPICS } from '../src/learn/topics-accessibility.config';
+import { GRAPHQL_TOPICS } from '../src/learn/topics-graphql.config';
+import { FULLSTACK_TOPICS } from '../src/learn/topics-fullstack.config';
+import { PWA_TOPICS } from '../src/learn/topics-pwa.config';
+import { TYPESCRIPT_TOPICS } from '../src/learn/topics-typescript.config';
+import { CSS_ARCHITECTURE_TOPICS } from '../src/learn/topics-css-architecture.config';
+import { REACT_ECOSYSTEM_TOPICS } from '../src/learn/topics-react-ecosystem.config';
+import { REALTIME_WEB_TOPICS } from '../src/learn/topics-realtime-web.config';
+// Mobile Development branch
+import { FLUTTER_TOPICS } from '../src/learn/topics-flutter.config';
+import { MOBILE_PERFORMANCE_TOPICS } from '../src/learn/topics-mobile-performance.config';
+import { AR_VR_TOPICS } from '../src/learn/topics-ar-vr.config';
+import { REACT_NATIVE_TOPICS } from '../src/learn/topics-react-native.config';
+import { KOTLIN_MULTIPLATFORM_TOPICS } from '../src/learn/topics-kotlin-multiplatform.config';
+import { MOBILE_ARCHITECTURE_TOPICS } from '../src/learn/topics-mobile-architecture.config';
+import { MOBILE_CI_CD_TOPICS } from '../src/learn/topics-mobile-ci-cd.config';
+// Architecture branch
+import { DISTRIBUTED_SYSTEMS_TOPICS } from '../src/learn/topics-distributed-systems.config';
+import { EVENT_DRIVEN_TOPICS } from '../src/learn/topics-event-driven.config';
+import { CLOUD_ARCHITECTURE_TOPICS } from '../src/learn/topics-cloud-architecture.config';
+import { DDD_TOPICS } from '../src/learn/topics-ddd.config';
+import { API_DESIGN_TOPICS } from '../src/learn/topics-api-design.config';
+import { DATABASE_DESIGN_TOPICS } from '../src/learn/topics-database-design.config';
+import { MESSAGING_SYSTEMS_TOPICS } from '../src/learn/topics-messaging-systems.config';
+import { SERVERLESS_TOPICS } from '../src/learn/topics-serverless.config';
+import { CACHING_STRATEGIES_TOPICS } from '../src/learn/topics-caching-strategies.config';
+// Data & AI branch
+import { NLP_TOPICS } from '../src/learn/topics-nlp.config';
+import { COMPUTER_VISION_TOPICS } from '../src/learn/topics-computer-vision.config';
+import { MLOPS_TOPICS } from '../src/learn/topics-mlops.config';
+import { BIG_DATA_TOPICS } from '../src/learn/topics-big-data.config';
+import { DEEP_LEARNING_TOPICS } from '../src/learn/topics-deep-learning.config';
+import { GENERATIVE_AI_TOPICS } from '../src/learn/topics-generative-ai.config';
+import { DATA_SCIENCE_TOPICS } from '../src/learn/topics-data-science.config';
+import { DATA_VISUALIZATION_TOPICS } from '../src/learn/topics-data-visualization.config';
+import { RECOMMENDER_SYSTEMS_TOPICS } from '../src/learn/topics-recommender-systems.config';
+// Infrastructure branch
+import { KUBERNETES_TOPICS } from '../src/learn/topics-kubernetes.config';
+import { CLOUD_PLATFORMS_TOPICS } from '../src/learn/topics-cloud-platforms.config';
+import { NETWORKING_TOPICS } from '../src/learn/topics-networking.config';
+import { OBSERVABILITY_TOPICS } from '../src/learn/topics-observability.config';
+import { SRE_TOPICS } from '../src/learn/topics-sre.config';
+import { TERRAFORM_TOPICS } from '../src/learn/topics-terraform.config';
+import { DOCKER_TOPICS } from '../src/learn/topics-docker.config';
+import { LINUX_TOPICS } from '../src/learn/topics-linux.config';
+import { SERVICE_MESH_TOPICS } from '../src/learn/topics-service-mesh.config';
+// Quality & Testing branch
+import { MANUAL_TESTING_TOPICS } from '../src/learn/topics-manual-testing.config';
+import { AUTOMATION_TOPICS } from '../src/learn/topics-automation.config';
+import { API_TESTING_TOPICS } from '../src/learn/topics-api-testing.config';
+import { PERFORMANCE_TESTING_TOPICS } from '../src/learn/topics-performance-testing.config';
+import { MOBILE_QA_TOPICS } from '../src/learn/topics-mobile-qa.config';
+import { TDD_TOPICS } from '../src/learn/topics-tdd.config';
+import { CI_CD_TOPICS } from '../src/learn/topics-ci-cd.config';
+import { SECURITY_TESTING_TOPICS } from '../src/learn/topics-security-testing.config';
+import { ACCESSIBILITY_TESTING_TOPICS } from '../src/learn/topics-accessibility-testing.config';
+import { TEST_MANAGEMENT_TOPICS } from '../src/learn/topics-test-management.config';
+import { DATABASE_TESTING_TOPICS } from '../src/learn/topics-database-testing.config';
 
 const prisma = new PrismaClient();
 
@@ -35,6 +104,75 @@ const CATEGORY_TOPIC_MAP: { category: LearnCategory; topics: typeof SYSTEM_DESIG
   { category: 'MICROSERVICES', topics: MICROSERVICES_TOPICS },
   { category: 'TESTING', topics: TESTING_TOPICS },
   { category: 'CROSS_PLATFORM', topics: CROSS_PLATFORM_TOPICS },
+  // Fundamentals branch
+  { category: 'ALGORITHMS', topics: ALGORITHMS_TOPICS },
+  { category: 'OOP', topics: OOP_TOPICS },
+  { category: 'FUNCTIONAL_PROGRAMMING', topics: FUNCTIONAL_PROGRAMMING_TOPICS },
+  { category: 'CONCURRENCY', topics: CONCURRENCY_TOPICS },
+  { category: 'DATABASES_FUNDAMENTALS', topics: DATABASES_FUNDAMENTALS_TOPICS },
+  { category: 'CLEAN_CODE', topics: CLEAN_CODE_TOPICS },
+  { category: 'SOFTWARE_ENGINEERING', topics: SOFTWARE_ENGINEERING_TOPICS },
+  { category: 'COMPUTER_NETWORKS', topics: COMPUTER_NETWORKS_TOPICS },
+  // Web Development branch
+  { category: 'WEB_PERFORMANCE', topics: WEB_PERFORMANCE_TOPICS },
+  { category: 'ACCESSIBILITY', topics: ACCESSIBILITY_TOPICS },
+  { category: 'GRAPHQL', topics: GRAPHQL_TOPICS },
+  { category: 'FULLSTACK', topics: FULLSTACK_TOPICS },
+  { category: 'PWA', topics: PWA_TOPICS },
+  { category: 'TYPESCRIPT', topics: TYPESCRIPT_TOPICS },
+  { category: 'CSS_ARCHITECTURE', topics: CSS_ARCHITECTURE_TOPICS },
+  { category: 'REACT_ECOSYSTEM', topics: REACT_ECOSYSTEM_TOPICS },
+  { category: 'REALTIME_WEB', topics: REALTIME_WEB_TOPICS },
+  // Mobile Development branch
+  { category: 'FLUTTER', topics: FLUTTER_TOPICS },
+  { category: 'MOBILE_PERFORMANCE', topics: MOBILE_PERFORMANCE_TOPICS },
+  { category: 'AR_VR', topics: AR_VR_TOPICS },
+  { category: 'REACT_NATIVE', topics: REACT_NATIVE_TOPICS },
+  { category: 'KOTLIN_MULTIPLATFORM', topics: KOTLIN_MULTIPLATFORM_TOPICS },
+  { category: 'MOBILE_ARCHITECTURE', topics: MOBILE_ARCHITECTURE_TOPICS },
+  { category: 'MOBILE_CI_CD', topics: MOBILE_CI_CD_TOPICS },
+  // Architecture branch
+  { category: 'DISTRIBUTED_SYSTEMS', topics: DISTRIBUTED_SYSTEMS_TOPICS },
+  { category: 'EVENT_DRIVEN', topics: EVENT_DRIVEN_TOPICS },
+  { category: 'CLOUD_ARCHITECTURE', topics: CLOUD_ARCHITECTURE_TOPICS },
+  { category: 'DDD', topics: DDD_TOPICS },
+  { category: 'API_DESIGN', topics: API_DESIGN_TOPICS },
+  { category: 'DATABASE_DESIGN', topics: DATABASE_DESIGN_TOPICS },
+  { category: 'MESSAGING_SYSTEMS', topics: MESSAGING_SYSTEMS_TOPICS },
+  { category: 'SERVERLESS', topics: SERVERLESS_TOPICS },
+  { category: 'CACHING_STRATEGIES', topics: CACHING_STRATEGIES_TOPICS },
+  // Data & AI branch
+  { category: 'NLP', topics: NLP_TOPICS },
+  { category: 'COMPUTER_VISION', topics: COMPUTER_VISION_TOPICS },
+  { category: 'MLOPS', topics: MLOPS_TOPICS },
+  { category: 'BIG_DATA', topics: BIG_DATA_TOPICS },
+  { category: 'DEEP_LEARNING', topics: DEEP_LEARNING_TOPICS },
+  { category: 'GENERATIVE_AI', topics: GENERATIVE_AI_TOPICS },
+  { category: 'DATA_SCIENCE', topics: DATA_SCIENCE_TOPICS },
+  { category: 'DATA_VISUALIZATION', topics: DATA_VISUALIZATION_TOPICS },
+  { category: 'RECOMMENDER_SYSTEMS', topics: RECOMMENDER_SYSTEMS_TOPICS },
+  // Infrastructure branch
+  { category: 'KUBERNETES', topics: KUBERNETES_TOPICS },
+  { category: 'CLOUD_PLATFORMS', topics: CLOUD_PLATFORMS_TOPICS },
+  { category: 'NETWORKING', topics: NETWORKING_TOPICS },
+  { category: 'OBSERVABILITY', topics: OBSERVABILITY_TOPICS },
+  { category: 'SRE', topics: SRE_TOPICS },
+  { category: 'TERRAFORM', topics: TERRAFORM_TOPICS },
+  { category: 'DOCKER', topics: DOCKER_TOPICS },
+  { category: 'LINUX', topics: LINUX_TOPICS },
+  { category: 'SERVICE_MESH', topics: SERVICE_MESH_TOPICS },
+  // Quality & Testing branch
+  { category: 'MANUAL_TESTING', topics: MANUAL_TESTING_TOPICS },
+  { category: 'AUTOMATION', topics: AUTOMATION_TOPICS },
+  { category: 'API_TESTING', topics: API_TESTING_TOPICS },
+  { category: 'PERFORMANCE_TESTING', topics: PERFORMANCE_TESTING_TOPICS },
+  { category: 'MOBILE_QA', topics: MOBILE_QA_TOPICS },
+  { category: 'TDD', topics: TDD_TOPICS },
+  { category: 'CI_CD', topics: CI_CD_TOPICS },
+  { category: 'SECURITY_TESTING', topics: SECURITY_TESTING_TOPICS },
+  { category: 'ACCESSIBILITY_TESTING', topics: ACCESSIBILITY_TESTING_TOPICS },
+  { category: 'TEST_MANAGEMENT', topics: TEST_MANAGEMENT_TOPICS },
+  { category: 'DATABASE_TESTING', topics: DATABASE_TESTING_TOPICS },
 ];
 
 async function main() {

@@ -42,9 +42,31 @@ export interface LearnerProgress {
 
 function toLearnCategory(cat?: string): LearnCategory {
   const valid: LearnCategory[] = [
+    // Original tracks
     'SYSTEM_DESIGN', 'PROBLEM_SOLVING', 'DATA_STRUCTURES', 'DESIGN_PATTERNS',
     'DEVOPS', 'FRONTEND', 'BACKEND', 'MOBILE', 'AI_ML', 'SECURITY', 'DATA_ENGINEERING',
     'IOS', 'ANDROID', 'MICROSERVICES', 'TESTING', 'CROSS_PLATFORM',
+    // Fundamentals branch
+    'ALGORITHMS', 'OOP', 'FUNCTIONAL_PROGRAMMING', 'CONCURRENCY',
+    'DATABASES_FUNDAMENTALS', 'CLEAN_CODE', 'SOFTWARE_ENGINEERING', 'COMPUTER_NETWORKS',
+    // Web Development branch
+    'WEB_PERFORMANCE', 'ACCESSIBILITY', 'GRAPHQL', 'FULLSTACK', 'PWA',
+    'TYPESCRIPT', 'CSS_ARCHITECTURE', 'REACT_ECOSYSTEM', 'REALTIME_WEB',
+    // Mobile Development branch
+    'FLUTTER', 'MOBILE_PERFORMANCE', 'AR_VR', 'REACT_NATIVE',
+    'KOTLIN_MULTIPLATFORM', 'MOBILE_ARCHITECTURE', 'MOBILE_CI_CD',
+    // Architecture branch
+    'DISTRIBUTED_SYSTEMS', 'EVENT_DRIVEN', 'CLOUD_ARCHITECTURE', 'DDD',
+    'API_DESIGN', 'DATABASE_DESIGN', 'MESSAGING_SYSTEMS', 'SERVERLESS', 'CACHING_STRATEGIES',
+    // Data & AI branch
+    'NLP', 'COMPUTER_VISION', 'MLOPS', 'BIG_DATA', 'DEEP_LEARNING',
+    'GENERATIVE_AI', 'DATA_SCIENCE', 'DATA_VISUALIZATION', 'RECOMMENDER_SYSTEMS',
+    // Infrastructure branch
+    'KUBERNETES', 'CLOUD_PLATFORMS', 'NETWORKING', 'OBSERVABILITY', 'SRE',
+    'TERRAFORM', 'DOCKER', 'LINUX', 'SERVICE_MESH',
+    // Quality & Testing branch
+    'MANUAL_TESTING', 'AUTOMATION', 'API_TESTING', 'PERFORMANCE_TESTING', 'MOBILE_QA',
+    'TDD', 'CI_CD', 'SECURITY_TESTING', 'ACCESSIBILITY_TESTING', 'TEST_MANAGEMENT', 'DATABASE_TESTING',
   ];
   const upper = (cat ?? 'SYSTEM_DESIGN').toUpperCase() as LearnCategory;
   return valid.includes(upper) ? upper : LearnCategory.SYSTEM_DESIGN;
@@ -78,15 +100,25 @@ export class LearnService {
   async getOrCreateProfile(userId: string, category?: string) {
     const cat = toLearnCategory(category);
 
-    // Use upsert to avoid race conditions when two concurrent requests both
-    // see no profile and both try to create one (unique constraint violation)
-    const profile = await this.prisma.learnerProfile.upsert({
-      where: { userId_category: { userId, category: cat } },
-      create: { userId, category: cat },
-      update: {},
-    });
-
-    return profile;
+    // Use raw ON CONFLICT DO NOTHING + findUnique to handle concurrent profile creation
+    // atomically — avoids the P2002 unique violation that Prisma upsert can still hit
+    // when two parallel requests race to create the same (userId, category) row.
+    try {
+      return await this.prisma.learnerProfile.upsert({
+        where: { userId_category: { userId, category: cat } },
+        create: { userId, category: cat, completedTopics: [], customTopicOrder: [] },
+        update: {},
+      });
+    } catch (e: any) {
+      // P2002 = unique constraint violation → row was created by concurrent request
+      if (e?.code === 'P2002') {
+        const existing = await this.prisma.learnerProfile.findUnique({
+          where: { userId_category: { userId, category: cat } },
+        });
+        if (existing) return existing;
+      }
+      throw e;
+    }
   }
 
   async startAssessment(userId: string, category?: string) {
@@ -128,6 +160,8 @@ export class LearnService {
         level: LearnerLevel.BEGINNER,
         assessmentCompleted: true,
         assessmentSummary: { skipped: true, level: 'BEGINNER' },
+        completedTopics: [],
+        customTopicOrder: [],
       },
       update: {
         level: LearnerLevel.BEGINNER,

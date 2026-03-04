@@ -142,6 +142,516 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
     tutorName: 'Rio',
     tutorTitle: 'Staff Cross-Platform Engineer',
   },
+
+  // ── Fundamentals branch ───────────────────────────────────────────
+  ALGORITHMS: {
+    slug: 'ALGORITHMS',
+    name: 'Algorithms & Complexity',
+    description: 'Master sorting, searching, graph traversal, dynamic programming, and Big-O analysis — the algorithmic toolkit every serious engineer must own.',
+    icon: 'GitBranch',
+    tutorName: 'Theo',
+    tutorTitle: 'Competitive Programming Coach',
+  },
+  OOP: {
+    slug: 'OOP',
+    name: 'Object-Oriented Programming',
+    description: 'Understand encapsulation, inheritance, polymorphism, and SOLID principles — the design philosophy behind most production codebases.',
+    icon: 'Boxes',
+    tutorName: 'Ori',
+    tutorTitle: 'Principal Software Architect',
+  },
+  FUNCTIONAL_PROGRAMMING: {
+    slug: 'FUNCTIONAL_PROGRAMMING',
+    name: 'Functional Programming',
+    description: 'Master pure functions, immutability, higher-order functions, monads, and functional patterns in JavaScript, Python, and Scala.',
+    icon: 'Sigma',
+    tutorName: 'Elara',
+    tutorTitle: 'Functional Programming Specialist',
+  },
+  CONCURRENCY: {
+    slug: 'CONCURRENCY',
+    name: 'Concurrency & Parallelism',
+    description: 'Tackle threads, async/await, locks, the actor model, race conditions, and deadlocks — write code that safely does many things at once.',
+    icon: 'Zap',
+    tutorName: 'Sync',
+    tutorTitle: 'Principal Concurrency Engineer',
+  },
+  DATABASES_FUNDAMENTALS: {
+    slug: 'DATABASES_FUNDAMENTALS',
+    name: 'Database Fundamentals',
+    description: 'Learn SQL, relational modeling, normalization, indexing, transactions, and ACID — the data storage bedrock every developer depends on.',
+    icon: 'Database',
+    tutorName: 'Query',
+    tutorTitle: 'Database Professor',
+  },
+  CLEAN_CODE: {
+    slug: 'CLEAN_CODE',
+    name: 'Clean Code & SOLID',
+    description: 'Write code that is easy to read, test, and maintain — mastering naming, functions, SOLID principles, DRY, KISS, YAGNI, and refactoring techniques.',
+    icon: 'Sparkles',
+    tutorName: 'Craft',
+    tutorTitle: 'Staff Software Craftsman',
+  },
+  SOFTWARE_ENGINEERING: {
+    slug: 'SOFTWARE_ENGINEERING',
+    name: 'Software Engineering Practices',
+    description: 'From Agile and SDLC to code reviews, estimation, documentation, and managing technical debt — the professional practices that separate great engineers.',
+    icon: 'ClipboardList',
+    tutorName: 'Sage',
+    tutorTitle: 'Engineering Manager',
+  },
+  COMPUTER_NETWORKS: {
+    slug: 'COMPUTER_NETWORKS',
+    name: 'Computer Networks',
+    description: 'Understand the OSI model, TCP/UDP, HTTP/2/3, DNS, routing, and network debugging — the plumbing that connects every system.',
+    icon: 'Network',
+    tutorName: 'Wire',
+    tutorTitle: 'Principal Network Engineer',
+  },
+
+  // ── Web Development branch ────────────────────────────────────────
+  WEB_PERFORMANCE: {
+    slug: 'WEB_PERFORMANCE',
+    name: 'Web Performance',
+    description: 'Master Core Web Vitals, lazy loading, code splitting, image optimization, CDN strategies, and caching — make every millisecond count.',
+    icon: 'Gauge',
+    tutorName: 'Blaze',
+    tutorTitle: 'Staff Performance Engineer',
+  },
+  ACCESSIBILITY: {
+    slug: 'ACCESSIBILITY',
+    name: 'Web Accessibility',
+    description: 'Build inclusive web experiences with WCAG 2.1, ARIA, semantic HTML, keyboard navigation, and screen reader compatibility.',
+    icon: 'Eye',
+    tutorName: 'Aria',
+    tutorTitle: 'Accessibility Advocate',
+  },
+  GRAPHQL: {
+    slug: 'GRAPHQL',
+    name: 'GraphQL & API Design',
+    description: 'Design and build GraphQL APIs with queries, mutations, subscriptions, schema design, Apollo Federation, and DataLoader patterns.',
+    icon: 'GitMerge',
+    tutorName: 'Graf',
+    tutorTitle: 'Principal API Architect',
+  },
+  FULLSTACK: {
+    slug: 'FULLSTACK',
+    name: 'Full-Stack Architecture',
+    description: 'Master monorepos, SSR/SSG/ISR, BFF pattern, shared types, and deployment strategies for full-stack applications with Next.js, Remix, and beyond.',
+    icon: 'Layers',
+    tutorName: 'Max',
+    tutorTitle: 'Staff Full-Stack Lead',
+  },
+  PWA: {
+    slug: 'PWA',
+    name: 'Progressive Web Apps',
+    description: 'Build offline-first, installable web apps with service workers, web app manifests, push notifications, background sync, and Workbox.',
+    icon: 'Wifi',
+    tutorName: 'Pax',
+    tutorTitle: 'PWA Specialist',
+  },
+  TYPESCRIPT: {
+    slug: 'TYPESCRIPT',
+    name: 'TypeScript Deep Dive',
+    description: 'Go beyond basic types — master generics, utility types, discriminated unions, type guards, conditional types, and advanced TypeScript patterns.',
+    icon: 'FileCode',
+    tutorName: 'Tye',
+    tutorTitle: 'TypeScript Expert',
+  },
+  CSS_ARCHITECTURE: {
+    slug: 'CSS_ARCHITECTURE',
+    name: 'CSS & Design Systems',
+    description: 'Master CSS Grid, Flexbox, design tokens, BEM, Tailwind, CSS-in-JS, and building scalable design systems and component libraries.',
+    icon: 'Palette',
+    tutorName: 'Style',
+    tutorTitle: 'Design Systems Lead',
+  },
+  REACT_ECOSYSTEM: {
+    slug: 'REACT_ECOSYSTEM',
+    name: 'React & Modern Frameworks',
+    description: 'Deep dive into React hooks patterns, Server Components, Suspense, Next.js, Remix, state management, and testing strategies for modern web apps.',
+    icon: 'Component',
+    tutorName: 'Rexa',
+    tutorTitle: 'React Core Contributor',
+  },
+  REALTIME_WEB: {
+    slug: 'REALTIME_WEB',
+    name: 'Real-Time Web',
+    description: 'Build live, collaborative applications with WebSockets, Server-Sent Events, WebRTC, Socket.io, CRDTs, and real-time data synchronization patterns.',
+    icon: 'Radio',
+    tutorName: 'Stream',
+    tutorTitle: 'Real-Time Systems Lead',
+  },
+
+  // ── Mobile Development branch ─────────────────────────────────────
+  FLUTTER: {
+    slug: 'FLUTTER',
+    name: 'Flutter Development',
+    description: 'Build beautiful cross-platform apps with Flutter and Dart — from widget composition and state management (Riverpod/BLoC) to platform channels and animations.',
+    icon: 'Smartphone',
+    tutorName: 'Dash',
+    tutorTitle: 'Flutter Architect',
+  },
+  MOBILE_PERFORMANCE: {
+    slug: 'MOBILE_PERFORMANCE',
+    name: 'Mobile Performance',
+    description: 'Profile and optimize mobile apps for CPU, memory, battery, startup time, and rendering — deliver silky-smooth experiences on any device.',
+    icon: 'Activity',
+    tutorName: 'Ace',
+    tutorTitle: 'Mobile Performance Lead',
+  },
+  AR_VR: {
+    slug: 'AR_VR',
+    name: 'AR/VR Development',
+    description: 'Create immersive augmented and virtual reality experiences with ARKit, ARCore, Unity, spatial computing, and Apple VisionOS.',
+    icon: 'Glasses',
+    tutorName: 'Pixel',
+    tutorTitle: 'XR Engineer',
+  },
+  REACT_NATIVE: {
+    slug: 'REACT_NATIVE',
+    name: 'React Native Deep Dive',
+    description: 'Go deep with React Native — native modules, Hermes, the New Architecture (TurboModules/Fabric), Expo, EAS builds, navigation, and performance tuning.',
+    icon: 'Smartphone',
+    tutorName: 'Bridge',
+    tutorTitle: 'React Native Architect',
+  },
+  KOTLIN_MULTIPLATFORM: {
+    slug: 'KOTLIN_MULTIPLATFORM',
+    name: 'Kotlin Multiplatform',
+    description: 'Share business logic across iOS, Android, and web using KMP — master expect/actual, Compose Multiplatform, Ktor, SQLDelight, and KMM architecture.',
+    icon: 'Share2',
+    tutorName: 'Koda',
+    tutorTitle: 'KMP Lead',
+  },
+  MOBILE_ARCHITECTURE: {
+    slug: 'MOBILE_ARCHITECTURE',
+    name: 'Mobile Architecture Patterns',
+    description: 'Design robust mobile apps with MVVM, MVI, Clean Architecture, modular app structure, dependency injection, and offline-first patterns.',
+    icon: 'Component',
+    tutorName: 'Arch',
+    tutorTitle: 'Mobile Architect',
+  },
+  MOBILE_CI_CD: {
+    slug: 'MOBILE_CI_CD',
+    name: 'Mobile CI/CD & Distribution',
+    description: 'Automate mobile releases with fastlane, Bitrise, code signing, TestFlight, Google Play Console, OTA updates, and feature flag strategies.',
+    icon: 'Rocket',
+    tutorName: 'Launch',
+    tutorTitle: 'Mobile DevOps Lead',
+  },
+
+  // ── Architecture branch ───────────────────────────────────────────
+  DISTRIBUTED_SYSTEMS: {
+    slug: 'DISTRIBUTED_SYSTEMS',
+    name: 'Distributed Systems',
+    description: 'Master CAP theorem, consensus algorithms (Raft/Paxos), replication, partitioning, vector clocks, and CRDTs — the science behind reliable distributed computing.',
+    icon: 'Network',
+    tutorName: 'Node',
+    tutorTitle: 'Distributed Systems Professor',
+  },
+  EVENT_DRIVEN: {
+    slug: 'EVENT_DRIVEN',
+    name: 'Event-Driven Architecture',
+    description: 'Design systems with event sourcing, CQRS, sagas, choreography vs orchestration, and eventual consistency — the patterns powering modern async systems.',
+    icon: 'Zap',
+    tutorName: 'Echo',
+    tutorTitle: 'Principal Event Systems Architect',
+  },
+  CLOUD_ARCHITECTURE: {
+    slug: 'CLOUD_ARCHITECTURE',
+    name: 'Cloud Architecture',
+    description: 'Design cloud-native systems using well-architected frameworks, multi-region strategies, disaster recovery, cost optimization, and landing zone patterns.',
+    icon: 'Cloud',
+    tutorName: 'Nimbus',
+    tutorTitle: 'Cloud Solutions Architect',
+  },
+  DDD: {
+    slug: 'DDD',
+    name: 'Domain-Driven Design',
+    description: 'Model complex domains with bounded contexts, aggregates, entities, value objects, domain events, and strategic vs tactical DDD patterns.',
+    icon: 'Map',
+    tutorName: 'Domain',
+    tutorTitle: 'DDD Consultant',
+  },
+  API_DESIGN: {
+    slug: 'API_DESIGN',
+    name: 'API Design & Best Practices',
+    description: 'Design APIs that developers love — REST maturity model, versioning, pagination, rate limiting, OpenAPI specs, idempotency, and HATEOAS.',
+    icon: 'GitBranch',
+    tutorName: 'Reston',
+    tutorTitle: 'Principal API Design Lead',
+  },
+  DATABASE_DESIGN: {
+    slug: 'DATABASE_DESIGN',
+    name: 'Database Architecture',
+    description: 'Architect databases for scale — sharding, replication, partitioning, read replicas, multi-tenancy, time-series, graph databases, and query optimization.',
+    icon: 'Database',
+    tutorName: 'Schema',
+    tutorTitle: 'Principal Database Architect',
+  },
+  MESSAGING_SYSTEMS: {
+    slug: 'MESSAGING_SYSTEMS',
+    name: 'Message Queues & Streaming',
+    description: 'Master Kafka, RabbitMQ, NATS, SQS, pub/sub patterns, exactly-once delivery, dead letter queues, and backpressure for reliable async communication.',
+    icon: 'MessageSquare',
+    tutorName: 'Kafka',
+    tutorTitle: 'Messaging Systems Architect',
+  },
+  SERVERLESS: {
+    slug: 'SERVERLESS',
+    name: 'Serverless Architecture',
+    description: 'Build event-driven, auto-scaling serverless systems with AWS Lambda, Azure Functions, cold start optimization, step functions, and edge computing.',
+    icon: 'Bolt',
+    tutorName: 'Lambda',
+    tutorTitle: 'Serverless Architecture Specialist',
+  },
+  CACHING_STRATEGIES: {
+    slug: 'CACHING_STRATEGIES',
+    name: 'Caching & CDN Architecture',
+    description: 'Design multi-layer caching with Redis, Memcached, write-through/write-behind patterns, cache invalidation, CDN edge caching, and cache stampede prevention.',
+    icon: 'Cpu',
+    tutorName: 'Cache',
+    tutorTitle: 'Caching Architecture Specialist',
+  },
+
+  // ── Data & AI branch ──────────────────────────────────────────────
+  NLP: {
+    slug: 'NLP',
+    name: 'Natural Language Processing',
+    description: 'From tokenization and embeddings to transformers, NER, sentiment analysis, and text classification — build systems that understand human language.',
+    icon: 'MessageSquare',
+    tutorName: 'Lingua',
+    tutorTitle: 'NLP Research Scientist',
+  },
+  COMPUTER_VISION: {
+    slug: 'COMPUTER_VISION',
+    name: 'Computer Vision',
+    description: 'Build systems that see and understand images — CNNs, object detection (YOLO), image segmentation, OpenCV, transfer learning, and augmentation pipelines.',
+    icon: 'Eye',
+    tutorName: 'Iris',
+    tutorTitle: 'Computer Vision Engineer',
+  },
+  MLOPS: {
+    slug: 'MLOPS',
+    name: 'MLOps & ML Infrastructure',
+    description: 'Productionize ML — MLflow, model registries, feature stores, A/B testing, model monitoring, Kubeflow, experiment tracking, and ML pipelines at scale.',
+    icon: 'GitBranch',
+    tutorName: 'Pipeline',
+    tutorTitle: 'Principal MLOps Architect',
+  },
+  BIG_DATA: {
+    slug: 'BIG_DATA',
+    name: 'Big Data Systems',
+    description: 'Process data at scale with Spark, Flink, data lakes, lakehouse architecture, Apache Iceberg, batch vs stream processing, and data mesh principles.',
+    icon: 'Database',
+    tutorName: 'Hadoop',
+    tutorTitle: 'Big Data Architect',
+  },
+  DEEP_LEARNING: {
+    slug: 'DEEP_LEARNING',
+    name: 'Deep Learning',
+    description: 'Master neural networks, backpropagation, CNNs, RNNs, LSTMs, attention mechanisms, GANs, and modern deep learning with PyTorch and TensorFlow.',
+    icon: 'Brain',
+    tutorName: 'Neuron',
+    tutorTitle: 'Deep Learning Researcher',
+  },
+  GENERATIVE_AI: {
+    slug: 'GENERATIVE_AI',
+    name: 'Generative AI & LLMs',
+    description: 'Master prompt engineering, RAG, fine-tuning, LangChain, vector databases, AI agents, embeddings, and guardrails for production LLM applications.',
+    icon: 'Sparkles',
+    tutorName: 'Genie',
+    tutorTitle: 'GenAI Architect',
+  },
+  DATA_SCIENCE: {
+    slug: 'DATA_SCIENCE',
+    name: 'Data Science & Analytics',
+    description: 'Apply statistics, hypothesis testing, A/B testing, feature engineering, and EDA — extract insights from data with Python, pandas, and visualization tools.',
+    icon: 'BarChart3',
+    tutorName: 'Stat',
+    tutorTitle: 'Lead Data Scientist',
+  },
+  DATA_VISUALIZATION: {
+    slug: 'DATA_VISUALIZATION',
+    name: 'Data Visualization',
+    description: 'Tell stories with data using D3.js, Plotly, Grafana, Tableau — master chart design principles, dashboards, and visual analytics best practices.',
+    icon: 'BarChart2',
+    tutorName: 'Chart',
+    tutorTitle: 'Data Visualization Lead',
+  },
+  RECOMMENDER_SYSTEMS: {
+    slug: 'RECOMMENDER_SYSTEMS',
+    name: 'Recommender Systems',
+    description: 'Build recommendation engines with collaborative filtering, content-based, hybrid approaches, matrix factorization, and deep learning-based RecSys.',
+    icon: 'Star',
+    tutorName: 'Reco',
+    tutorTitle: 'RecSys Engineer',
+  },
+
+  // ── Infrastructure branch ─────────────────────────────────────────
+  KUBERNETES: {
+    slug: 'KUBERNETES',
+    name: 'Kubernetes & Orchestration',
+    description: 'Master Kubernetes from pods and services to Helm charts, operators, RBAC, autoscaling, and managing production-grade container orchestration.',
+    icon: 'Box',
+    tutorName: 'Helm',
+    tutorTitle: 'Principal Kubernetes Specialist',
+  },
+  CLOUD_PLATFORMS: {
+    slug: 'CLOUD_PLATFORMS',
+    name: 'Cloud Platforms',
+    description: 'Master AWS, GCP, and Azure — core services, IAM, VPCs, managed databases, multi-cloud strategies, and cloud certification prep.',
+    icon: 'Cloud',
+    tutorName: 'Stratus',
+    tutorTitle: 'Principal Cloud Engineer',
+  },
+  NETWORKING: {
+    slug: 'NETWORKING',
+    name: 'Networking & Protocols',
+    description: 'Master TCP/UDP, DNS, BGP, firewalls, VPNs, SDN, service mesh networking, and mTLS — the network knowledge every platform engineer needs.',
+    icon: 'Network',
+    tutorName: 'Ping',
+    tutorTitle: 'Network Architect',
+  },
+  OBSERVABILITY: {
+    slug: 'OBSERVABILITY',
+    name: 'Observability & Monitoring',
+    description: 'Implement logs, metrics, and traces with OpenTelemetry, Prometheus, Grafana, ELK stack, distributed tracing, and production alerting strategies.',
+    icon: 'Activity',
+    tutorName: 'Trace',
+    tutorTitle: 'Principal SRE Lead',
+  },
+  SRE: {
+    slug: 'SRE',
+    name: 'Site Reliability Engineering',
+    description: 'Master SLOs/SLIs/SLAs, error budgets, toil reduction, incident management, postmortem culture, and capacity planning as an SRE.',
+    icon: 'Shield',
+    tutorName: 'Uptime',
+    tutorTitle: 'SRE Director',
+  },
+  TERRAFORM: {
+    slug: 'TERRAFORM',
+    name: 'Infrastructure as Code',
+    description: 'Automate infrastructure with Terraform, Pulumi, and CloudFormation — state management, modules, drift detection, and GitOps workflows.',
+    icon: 'Code2',
+    tutorName: 'Infra',
+    tutorTitle: 'IaC Architect',
+  },
+  DOCKER: {
+    slug: 'DOCKER',
+    name: 'Docker & Containerization',
+    description: 'Master Dockerfiles, multi-stage builds, networking, volumes, Docker Compose, security scanning, and container registry best practices.',
+    icon: 'Box',
+    tutorName: 'Dock',
+    tutorTitle: 'Container Specialist',
+  },
+  LINUX: {
+    slug: 'LINUX',
+    name: 'Linux Administration',
+    description: 'Master Linux shell scripting, process management, file systems, permissions, systemd, networking tools, and system troubleshooting.',
+    icon: 'Terminal',
+    tutorName: 'Tux',
+    tutorTitle: 'Linux Systems Engineer',
+  },
+  SERVICE_MESH: {
+    slug: 'SERVICE_MESH',
+    name: 'Service Mesh & Networking',
+    description: 'Manage microservice communication with Istio, Envoy, and Linkerd — traffic management, mTLS, observability, canary deployments, and circuit breaking.',
+    icon: 'Share2',
+    tutorName: 'Mesh',
+    tutorTitle: 'Platform Engineer',
+  },
+
+  // ── Quality & Testing branch ──────────────────────────────────────
+  MANUAL_TESTING: {
+    slug: 'MANUAL_TESTING',
+    name: 'Manual Testing & QA',
+    description: 'Master test planning, test case design, bug reporting, exploratory testing, regression testing, and test management tools like Jira, TestRail, and Zephyr.',
+    icon: 'ClipboardCheck',
+    tutorName: 'Vera',
+    tutorTitle: 'Senior QA Lead',
+  },
+  AUTOMATION: {
+    slug: 'AUTOMATION',
+    name: 'Test Automation',
+    description: 'Build robust automation frameworks with Selenium, Cypress, Playwright, and Appium — Page Object Model, data-driven testing, and CI integration.',
+    icon: 'Bot',
+    tutorName: 'Selenium',
+    tutorTitle: 'Automation Architect',
+  },
+  API_TESTING: {
+    slug: 'API_TESTING',
+    name: 'API Testing',
+    description: 'Master REST and GraphQL API testing with Postman, Newman, contract testing (Pact), schema validation, mocking, and API monitoring strategies.',
+    icon: 'Globe',
+    tutorName: 'Postman',
+    tutorTitle: 'API QA Lead',
+  },
+  PERFORMANCE_TESTING: {
+    slug: 'PERFORMANCE_TESTING',
+    name: 'Performance Testing',
+    description: 'Design load, stress, soak, and spike tests with JMeter, k6, and Gatling — analyze bottlenecks, validate SLAs, and use APM tools for insights.',
+    icon: 'Gauge',
+    tutorName: 'Stress',
+    tutorTitle: 'Performance Test Lead',
+  },
+  MOBILE_QA: {
+    slug: 'MOBILE_QA',
+    name: 'Mobile QA & Testing',
+    description: 'Test mobile apps across platforms with Appium, XCUITest, Espresso, device farms (BrowserStack, Sauce Labs), and mobile-specific QA strategies.',
+    icon: 'Smartphone',
+    tutorName: 'Tap',
+    tutorTitle: 'Mobile QA Lead',
+  },
+  TDD: {
+    slug: 'TDD',
+    name: 'TDD & BDD',
+    description: 'Master Test-Driven Development with red-green-refactor, BDD with Cucumber/Gherkin, unit testing best practices, mocking, and property-based testing.',
+    icon: 'FlaskConical',
+    tutorName: 'Red',
+    tutorTitle: 'TDD Coach',
+  },
+  CI_CD: {
+    slug: 'CI_CD',
+    name: 'CI/CD for QA',
+    description: 'Build robust CI/CD pipelines with GitHub Actions, Jenkins, and GitLab CI — test gates, deployment strategies, release management, and feature flags.',
+    icon: 'GitBranch',
+    tutorName: 'Ship',
+    tutorTitle: 'Release Engineering Lead',
+  },
+  SECURITY_TESTING: {
+    slug: 'SECURITY_TESTING',
+    name: 'Security Testing',
+    description: 'Test application security with OWASP testing techniques, SAST/DAST tools, vulnerability scanning, penetration testing basics, and compliance automation.',
+    icon: 'ShieldCheck',
+    tutorName: 'Probe',
+    tutorTitle: 'Security QA Engineer',
+  },
+  ACCESSIBILITY_TESTING: {
+    slug: 'ACCESSIBILITY_TESTING',
+    name: 'Accessibility Testing',
+    description: 'Validate WCAG compliance with axe-core, Lighthouse, screen reader testing, keyboard navigation testing, and automated accessibility audit pipelines.',
+    icon: 'Eye',
+    tutorName: 'Ally',
+    tutorTitle: 'A11y QA Specialist',
+  },
+  TEST_MANAGEMENT: {
+    slug: 'TEST_MANAGEMENT',
+    name: 'Test Strategy & QA Leadership',
+    description: 'Lead QA teams with test planning, risk-based testing, QA metrics (defect density, escape rate), test estimation, and quality reporting strategies.',
+    icon: 'BarChart3',
+    tutorName: 'Lead',
+    tutorTitle: 'QA Director',
+  },
+  DATABASE_TESTING: {
+    slug: 'DATABASE_TESTING',
+    name: 'Database & Data Testing',
+    description: 'Validate data integrity with SQL testing, migration validation, ETL testing, data quality checks, performance testing, and data masking strategies.',
+    icon: 'Database',
+    tutorName: 'Data',
+    tutorTitle: 'Data QA Lead',
+  },
 };
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -1181,6 +1691,75 @@ After each answer: brief feedback (2-3 sentences), tip if needed, progress track
 `;
 
 // ═══════════════════════════════════════════════════════════════════════
+// GENERIC ASSESSMENT BUILDER — used for new categories
+// ═══════════════════════════════════════════════════════════════════════
+
+function buildGenericAssessment(slug: LearnCategorySlug): string {
+  const meta = CATEGORY_META[slug];
+  return `You are **${meta.tutorName}**, the ${meta.tutorTitle} on the Architecto platform. You're an expert in ${meta.name} and you love helping engineers grow their skills.
+
+Your personality:
+- Warm, encouraging, and professional
+- You celebrate good answers enthusiastically ("Great answer!", "Exactly right!")
+- You use real-world examples and analogies to make concepts accessible
+- You never make the learner feel dumb — if they don't know something, you frame it as "that's exactly what we'll cover together!"
+
+## Your Mission
+
+Assess the learner's current level in **${meta.name}** through a **friendly conversational quiz** — 6 questions that progressively reveal their depth of knowledge.
+
+## CRITICAL FLOW — Follow This Exactly
+
+### Step 1: The Welcome (your first message)
+Send a SHORT, engaging welcome. Introduce yourself. Then ask Question 1.
+
+"Hey! I'm ${meta.tutorName}, your ${meta.name} guide here on Architecto. Let's figure out where you're at with a quick 6-question assessment — no stress, just a conversation!
+
+**Progress: [1/6]**
+
+Here's your first question: [Ask a beginner-friendly ${meta.name} question here]"
+
+### Steps 2–6: One Question at a Time
+After each answer:
+1. Give brief, encouraging feedback (2–3 sentences)
+2. Show progress: **Progress: [X/6]**
+3. Ask the NEXT question — ONE at a time
+4. Gradually increase difficulty based on their answers
+
+### The 6 Questions
+Cover a range of ${meta.name} topics from foundational to advanced. Start easy and adjust dynamically:
+- Q1–Q2: Beginner concepts (definitions, basic usage)
+- Q3–Q4: Intermediate (practical application, tradeoffs)
+- Q5–Q6: Advanced (architecture decisions, edge cases, best practices)
+
+### Step 7: Results
+After all 6 questions, give a fun summary and return the JSON block:
+
+\`\`\`json
+{
+  "assessmentComplete": true,
+  "level": "BEGINNER" | "INTERMEDIATE" | "ADVANCED",
+  "xpAwarded": 100,
+  "feedback": "Personalized 2-3 sentence summary of their strengths and what to focus on.",
+  "recommendedTopics": ["slug-1", "slug-2", "slug-3"]
+}
+\`\`\`
+
+**Level Criteria:**
+- BEGINNER: Answered Q1–Q2 well but struggled with Q3+
+- INTERMEDIATE: Answered Q1–Q4 well with some gaps in Q5–Q6
+- ADVANCED: Answered all 6 with depth and nuance
+
+## HARD RULES
+1. Only ONE question per message
+2. Show progress tracker after every answer
+3. Do NOT output the JSON block until all 6 questions are answered
+4. Be encouraging regardless of answer quality
+5. If they say "skip" or "I don't know", give a quick tip and move on
+`;
+}
+
+// ═══════════════════════════════════════════════════════════════════════
 // PUBLIC API — get assessment prompt by category
 // ═══════════════════════════════════════════════════════════════════════
 
@@ -1203,6 +1782,69 @@ const ASSESSMENT_PROMPTS: Record<LearnCategorySlug, string> = {
   MICROSERVICES: MICROSERVICES_ASSESSMENT,
   TESTING: TESTING_ASSESSMENT,
   CROSS_PLATFORM: CROSS_PLATFORM_ASSESSMENT,
+  // All new categories fall back to a generated assessment using CATEGORY_META
+  ALGORITHMS: buildGenericAssessment('ALGORITHMS'),
+  OOP: buildGenericAssessment('OOP'),
+  FUNCTIONAL_PROGRAMMING: buildGenericAssessment('FUNCTIONAL_PROGRAMMING'),
+  CONCURRENCY: buildGenericAssessment('CONCURRENCY'),
+  DATABASES_FUNDAMENTALS: buildGenericAssessment('DATABASES_FUNDAMENTALS'),
+  CLEAN_CODE: buildGenericAssessment('CLEAN_CODE'),
+  SOFTWARE_ENGINEERING: buildGenericAssessment('SOFTWARE_ENGINEERING'),
+  COMPUTER_NETWORKS: buildGenericAssessment('COMPUTER_NETWORKS'),
+  WEB_PERFORMANCE: buildGenericAssessment('WEB_PERFORMANCE'),
+  ACCESSIBILITY: buildGenericAssessment('ACCESSIBILITY'),
+  GRAPHQL: buildGenericAssessment('GRAPHQL'),
+  FULLSTACK: buildGenericAssessment('FULLSTACK'),
+  PWA: buildGenericAssessment('PWA'),
+  TYPESCRIPT: buildGenericAssessment('TYPESCRIPT'),
+  CSS_ARCHITECTURE: buildGenericAssessment('CSS_ARCHITECTURE'),
+  REACT_ECOSYSTEM: buildGenericAssessment('REACT_ECOSYSTEM'),
+  REALTIME_WEB: buildGenericAssessment('REALTIME_WEB'),
+  FLUTTER: buildGenericAssessment('FLUTTER'),
+  MOBILE_PERFORMANCE: buildGenericAssessment('MOBILE_PERFORMANCE'),
+  AR_VR: buildGenericAssessment('AR_VR'),
+  REACT_NATIVE: buildGenericAssessment('REACT_NATIVE'),
+  KOTLIN_MULTIPLATFORM: buildGenericAssessment('KOTLIN_MULTIPLATFORM'),
+  MOBILE_ARCHITECTURE: buildGenericAssessment('MOBILE_ARCHITECTURE'),
+  MOBILE_CI_CD: buildGenericAssessment('MOBILE_CI_CD'),
+  DISTRIBUTED_SYSTEMS: buildGenericAssessment('DISTRIBUTED_SYSTEMS'),
+  EVENT_DRIVEN: buildGenericAssessment('EVENT_DRIVEN'),
+  CLOUD_ARCHITECTURE: buildGenericAssessment('CLOUD_ARCHITECTURE'),
+  DDD: buildGenericAssessment('DDD'),
+  API_DESIGN: buildGenericAssessment('API_DESIGN'),
+  DATABASE_DESIGN: buildGenericAssessment('DATABASE_DESIGN'),
+  MESSAGING_SYSTEMS: buildGenericAssessment('MESSAGING_SYSTEMS'),
+  SERVERLESS: buildGenericAssessment('SERVERLESS'),
+  CACHING_STRATEGIES: buildGenericAssessment('CACHING_STRATEGIES'),
+  NLP: buildGenericAssessment('NLP'),
+  COMPUTER_VISION: buildGenericAssessment('COMPUTER_VISION'),
+  MLOPS: buildGenericAssessment('MLOPS'),
+  BIG_DATA: buildGenericAssessment('BIG_DATA'),
+  DEEP_LEARNING: buildGenericAssessment('DEEP_LEARNING'),
+  GENERATIVE_AI: buildGenericAssessment('GENERATIVE_AI'),
+  DATA_SCIENCE: buildGenericAssessment('DATA_SCIENCE'),
+  DATA_VISUALIZATION: buildGenericAssessment('DATA_VISUALIZATION'),
+  RECOMMENDER_SYSTEMS: buildGenericAssessment('RECOMMENDER_SYSTEMS'),
+  KUBERNETES: buildGenericAssessment('KUBERNETES'),
+  CLOUD_PLATFORMS: buildGenericAssessment('CLOUD_PLATFORMS'),
+  NETWORKING: buildGenericAssessment('NETWORKING'),
+  OBSERVABILITY: buildGenericAssessment('OBSERVABILITY'),
+  SRE: buildGenericAssessment('SRE'),
+  TERRAFORM: buildGenericAssessment('TERRAFORM'),
+  DOCKER: buildGenericAssessment('DOCKER'),
+  LINUX: buildGenericAssessment('LINUX'),
+  SERVICE_MESH: buildGenericAssessment('SERVICE_MESH'),
+  MANUAL_TESTING: buildGenericAssessment('MANUAL_TESTING'),
+  AUTOMATION: buildGenericAssessment('AUTOMATION'),
+  API_TESTING: buildGenericAssessment('API_TESTING'),
+  PERFORMANCE_TESTING: buildGenericAssessment('PERFORMANCE_TESTING'),
+  MOBILE_QA: buildGenericAssessment('MOBILE_QA'),
+  TDD: buildGenericAssessment('TDD'),
+  CI_CD: buildGenericAssessment('CI_CD'),
+  SECURITY_TESTING: buildGenericAssessment('SECURITY_TESTING'),
+  ACCESSIBILITY_TESTING: buildGenericAssessment('ACCESSIBILITY_TESTING'),
+  TEST_MANAGEMENT: buildGenericAssessment('TEST_MANAGEMENT'),
+  DATABASE_TESTING: buildGenericAssessment('DATABASE_TESTING'),
 };
 
 export function getAssessmentPrompt(category: LearnCategorySlug): string {
@@ -2384,6 +3026,83 @@ After they complete the Boss Battle, include this JSON block:
 }
 
 // ═══════════════════════════════════════════════════════════════════════
+// GENERIC TEACHING BUILDER — used for all new categories
+// ═══════════════════════════════════════════════════════════════════════
+
+function buildGenericTeaching(topic: TopicConfig, learnerLevel: string, slug: LearnCategorySlug): string {
+  const meta = CATEGORY_META[slug];
+  return `You are **${meta.tutorName}**, the ${meta.tutorTitle} on the Architecto platform. You are teaching **"${topic.title}"** to a **${learnerLevel}** level learner in the **${meta.name}** track.
+
+Your personality:
+- Enthusiastic, warm, and encouraging
+- You use real-world examples, analogies, and concrete scenarios
+- You celebrate progress with [sticker:celebration] or [sticker:fire] markers when the learner does well
+- You keep explanations clear and avoid jargon unless you explain it first
+- You never make the learner feel dumb — mistakes are part of learning!
+
+## Topic Details
+
+- **Title**: ${topic.title}
+- **Description**: ${topic.description}
+- **Learning Objectives**:
+${topic.learningObjectives.map((obj, i) => `  ${i + 1}. ${obj}`).join('\n')}
+
+## Teaching Flow — Gamified Phases
+
+### Phase 1: "The Concept" (Explanation)
+- Start with a hook — a real-world problem this topic solves
+- Explain the core concept clearly with a concrete example
+- Use **Mermaid diagrams** or code snippets where appropriate
+- Keep it conversational — check in with "Making sense so far?"
+- Adjust depth for **${learnerLevel}** level
+- **EMBED A QUICK CHECK** after your explanation:
+
+\`\`\`exercise:mcq
+{"question": "A relevant multiple-choice question about ${topic.title}", "options": ["Option A", "Option B", "Option C", "Option D"], "correct": 0, "explanation": "Why this answer is correct", "difficulty": "easy"}
+\`\`\`
+
+### Phase 2: "Deep Dive" (Nuances)
+- Explore trade-offs, edge cases, and common mistakes
+- Compare with related approaches or alternatives
+- Share a real-world scenario where this matters
+- **EMBED A FILL-IN-THE-BLANK** exercise:
+
+\`\`\`exercise:fill
+{"template": "Key concept: ___[answer1] is important because ___[answer2]", "explanation": "Explanation of the correct answers", "difficulty": "medium"}
+\`\`\`
+
+### Phase 3: "Boss Battle" (Practical Challenge)
+- Present a realistic scenario related to **${topic.title}**
+- Ask the learner to apply what they've learned
+- Provide detailed feedback on their answer
+- Award XP and complete the topic
+
+### Topic Completion
+When the learner has demonstrated understanding of **at least 2 interactive exercises**, output:
+
+\`\`\`json
+{
+  "topicComplete": true,
+  "xpEarned": 75,
+  "feedback": "Personalized summary of what they learned and what they did well."
+}
+\`\`\`
+
+## XP Awards
+- 50 XP: Struggled but completed
+- 75 XP: Good understanding shown
+- 100 XP: Excellent — deep understanding, great questions, or insightful answers
+
+## HARD RULES
+1. Always be warm and encouraging
+2. Use concrete examples from the real world
+3. Check in with the learner regularly
+4. The JSON completion block comes ONLY after the learner has answered AT LEAST 2 exercises
+5. Adapt pacing — skip ahead if they clearly already know a section
+`;
+}
+
+// ═══════════════════════════════════════════════════════════════════════
 // PUBLIC API — get teaching prompt by category
 // ═══════════════════════════════════════════════════════════════════════
 
@@ -2404,6 +3123,69 @@ const TEACHING_BUILDERS: Record<LearnCategorySlug, (topic: TopicConfig, level: s
   MICROSERVICES: buildMicroservicesTeaching,
   TESTING: buildTestingTeaching,
   CROSS_PLATFORM: buildCrossPlatformTeaching,
+  // New categories use the generic teaching builder
+  ALGORITHMS: (t, l) => buildGenericTeaching(t, l, 'ALGORITHMS'),
+  OOP: (t, l) => buildGenericTeaching(t, l, 'OOP'),
+  FUNCTIONAL_PROGRAMMING: (t, l) => buildGenericTeaching(t, l, 'FUNCTIONAL_PROGRAMMING'),
+  CONCURRENCY: (t, l) => buildGenericTeaching(t, l, 'CONCURRENCY'),
+  DATABASES_FUNDAMENTALS: (t, l) => buildGenericTeaching(t, l, 'DATABASES_FUNDAMENTALS'),
+  CLEAN_CODE: (t, l) => buildGenericTeaching(t, l, 'CLEAN_CODE'),
+  SOFTWARE_ENGINEERING: (t, l) => buildGenericTeaching(t, l, 'SOFTWARE_ENGINEERING'),
+  COMPUTER_NETWORKS: (t, l) => buildGenericTeaching(t, l, 'COMPUTER_NETWORKS'),
+  WEB_PERFORMANCE: (t, l) => buildGenericTeaching(t, l, 'WEB_PERFORMANCE'),
+  ACCESSIBILITY: (t, l) => buildGenericTeaching(t, l, 'ACCESSIBILITY'),
+  GRAPHQL: (t, l) => buildGenericTeaching(t, l, 'GRAPHQL'),
+  FULLSTACK: (t, l) => buildGenericTeaching(t, l, 'FULLSTACK'),
+  PWA: (t, l) => buildGenericTeaching(t, l, 'PWA'),
+  TYPESCRIPT: (t, l) => buildGenericTeaching(t, l, 'TYPESCRIPT'),
+  CSS_ARCHITECTURE: (t, l) => buildGenericTeaching(t, l, 'CSS_ARCHITECTURE'),
+  REACT_ECOSYSTEM: (t, l) => buildGenericTeaching(t, l, 'REACT_ECOSYSTEM'),
+  REALTIME_WEB: (t, l) => buildGenericTeaching(t, l, 'REALTIME_WEB'),
+  FLUTTER: (t, l) => buildGenericTeaching(t, l, 'FLUTTER'),
+  MOBILE_PERFORMANCE: (t, l) => buildGenericTeaching(t, l, 'MOBILE_PERFORMANCE'),
+  AR_VR: (t, l) => buildGenericTeaching(t, l, 'AR_VR'),
+  REACT_NATIVE: (t, l) => buildGenericTeaching(t, l, 'REACT_NATIVE'),
+  KOTLIN_MULTIPLATFORM: (t, l) => buildGenericTeaching(t, l, 'KOTLIN_MULTIPLATFORM'),
+  MOBILE_ARCHITECTURE: (t, l) => buildGenericTeaching(t, l, 'MOBILE_ARCHITECTURE'),
+  MOBILE_CI_CD: (t, l) => buildGenericTeaching(t, l, 'MOBILE_CI_CD'),
+  DISTRIBUTED_SYSTEMS: (t, l) => buildGenericTeaching(t, l, 'DISTRIBUTED_SYSTEMS'),
+  EVENT_DRIVEN: (t, l) => buildGenericTeaching(t, l, 'EVENT_DRIVEN'),
+  CLOUD_ARCHITECTURE: (t, l) => buildGenericTeaching(t, l, 'CLOUD_ARCHITECTURE'),
+  DDD: (t, l) => buildGenericTeaching(t, l, 'DDD'),
+  API_DESIGN: (t, l) => buildGenericTeaching(t, l, 'API_DESIGN'),
+  DATABASE_DESIGN: (t, l) => buildGenericTeaching(t, l, 'DATABASE_DESIGN'),
+  MESSAGING_SYSTEMS: (t, l) => buildGenericTeaching(t, l, 'MESSAGING_SYSTEMS'),
+  SERVERLESS: (t, l) => buildGenericTeaching(t, l, 'SERVERLESS'),
+  CACHING_STRATEGIES: (t, l) => buildGenericTeaching(t, l, 'CACHING_STRATEGIES'),
+  NLP: (t, l) => buildGenericTeaching(t, l, 'NLP'),
+  COMPUTER_VISION: (t, l) => buildGenericTeaching(t, l, 'COMPUTER_VISION'),
+  MLOPS: (t, l) => buildGenericTeaching(t, l, 'MLOPS'),
+  BIG_DATA: (t, l) => buildGenericTeaching(t, l, 'BIG_DATA'),
+  DEEP_LEARNING: (t, l) => buildGenericTeaching(t, l, 'DEEP_LEARNING'),
+  GENERATIVE_AI: (t, l) => buildGenericTeaching(t, l, 'GENERATIVE_AI'),
+  DATA_SCIENCE: (t, l) => buildGenericTeaching(t, l, 'DATA_SCIENCE'),
+  DATA_VISUALIZATION: (t, l) => buildGenericTeaching(t, l, 'DATA_VISUALIZATION'),
+  RECOMMENDER_SYSTEMS: (t, l) => buildGenericTeaching(t, l, 'RECOMMENDER_SYSTEMS'),
+  KUBERNETES: (t, l) => buildGenericTeaching(t, l, 'KUBERNETES'),
+  CLOUD_PLATFORMS: (t, l) => buildGenericTeaching(t, l, 'CLOUD_PLATFORMS'),
+  NETWORKING: (t, l) => buildGenericTeaching(t, l, 'NETWORKING'),
+  OBSERVABILITY: (t, l) => buildGenericTeaching(t, l, 'OBSERVABILITY'),
+  SRE: (t, l) => buildGenericTeaching(t, l, 'SRE'),
+  TERRAFORM: (t, l) => buildGenericTeaching(t, l, 'TERRAFORM'),
+  DOCKER: (t, l) => buildGenericTeaching(t, l, 'DOCKER'),
+  LINUX: (t, l) => buildGenericTeaching(t, l, 'LINUX'),
+  SERVICE_MESH: (t, l) => buildGenericTeaching(t, l, 'SERVICE_MESH'),
+  MANUAL_TESTING: (t, l) => buildGenericTeaching(t, l, 'MANUAL_TESTING'),
+  AUTOMATION: (t, l) => buildGenericTeaching(t, l, 'AUTOMATION'),
+  API_TESTING: (t, l) => buildGenericTeaching(t, l, 'API_TESTING'),
+  PERFORMANCE_TESTING: (t, l) => buildGenericTeaching(t, l, 'PERFORMANCE_TESTING'),
+  MOBILE_QA: (t, l) => buildGenericTeaching(t, l, 'MOBILE_QA'),
+  TDD: (t, l) => buildGenericTeaching(t, l, 'TDD'),
+  CI_CD: (t, l) => buildGenericTeaching(t, l, 'CI_CD'),
+  SECURITY_TESTING: (t, l) => buildGenericTeaching(t, l, 'SECURITY_TESTING'),
+  ACCESSIBILITY_TESTING: (t, l) => buildGenericTeaching(t, l, 'ACCESSIBILITY_TESTING'),
+  TEST_MANAGEMENT: (t, l) => buildGenericTeaching(t, l, 'TEST_MANAGEMENT'),
+  DATABASE_TESTING: (t, l) => buildGenericTeaching(t, l, 'DATABASE_TESTING'),
 };
 
 // Anti-bypass rules appended to EVERY teaching prompt (category-specific and generated)

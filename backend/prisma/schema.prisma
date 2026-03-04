@@ -300,9 +300,9 @@ model LearnerProfile {
   level               LearnerLevel  @default(BEGINNER)
   assessmentCompleted Boolean       @default(false)
   assessmentSummary   Json?
-  completedTopics     String[]
+  completedTopics     String[]      @default([])
   currentTopicSlug    String?
-  customTopicOrder    String[]
+  customTopicOrder    String[]      @default([])
   xp                  Int           @default(0)
   currentStreak       Int           @default(0)
   longestStreak       Int           @default(0)
@@ -338,6 +338,7 @@ model LearnTopic {
 }
 
 enum LearnCategory {
+  // ── existing ──────────────────────────────────────────────────────
   SYSTEM_DESIGN
   PROBLEM_SOLVING
   DATA_STRUCTURES
@@ -354,6 +355,82 @@ enum LearnCategory {
   MICROSERVICES
   TESTING
   CROSS_PLATFORM
+
+  // ── Fundamentals branch ───────────────────────────────────────────
+  ALGORITHMS
+  OOP
+  FUNCTIONAL_PROGRAMMING
+  CONCURRENCY
+  DATABASES_FUNDAMENTALS
+  CLEAN_CODE
+  SOFTWARE_ENGINEERING
+  COMPUTER_NETWORKS
+
+  // ── Web Development branch ────────────────────────────────────────
+  WEB_PERFORMANCE
+  ACCESSIBILITY
+  GRAPHQL
+  FULLSTACK
+  PWA
+  TYPESCRIPT
+  CSS_ARCHITECTURE
+  REACT_ECOSYSTEM
+  REALTIME_WEB
+
+  // ── Mobile Development branch ─────────────────────────────────────
+  FLUTTER
+  MOBILE_PERFORMANCE
+  AR_VR
+  REACT_NATIVE
+  KOTLIN_MULTIPLATFORM
+  MOBILE_ARCHITECTURE
+  MOBILE_CI_CD
+
+  // ── Architecture branch ───────────────────────────────────────────
+  DISTRIBUTED_SYSTEMS
+  EVENT_DRIVEN
+  CLOUD_ARCHITECTURE
+  DDD
+  API_DESIGN
+  DATABASE_DESIGN
+  MESSAGING_SYSTEMS
+  SERVERLESS
+  CACHING_STRATEGIES
+
+  // ── Data & AI branch ──────────────────────────────────────────────
+  NLP
+  COMPUTER_VISION
+  MLOPS
+  BIG_DATA
+  DEEP_LEARNING
+  GENERATIVE_AI
+  DATA_SCIENCE
+  DATA_VISUALIZATION
+  RECOMMENDER_SYSTEMS
+
+  // ── Infrastructure branch ─────────────────────────────────────────
+  KUBERNETES
+  CLOUD_PLATFORMS
+  NETWORKING
+  OBSERVABILITY
+  SRE
+  TERRAFORM
+  DOCKER
+  LINUX
+  SERVICE_MESH
+
+  // ── Quality & Testing branch ──────────────────────────────────────
+  MANUAL_TESTING
+  AUTOMATION
+  API_TESTING
+  PERFORMANCE_TESTING
+  MOBILE_QA
+  TDD
+  CI_CD
+  SECURITY_TESTING
+  ACCESSIBILITY_TESTING
+  TEST_MANAGEMENT
+  DATABASE_TESTING
 }
 
 model GeneratedTopic {
