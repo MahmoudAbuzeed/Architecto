@@ -8,7 +8,7 @@ interface QuestionData {
   description: string;
   difficulty: 'easy' | 'medium' | 'hard';
   category: string;
-  interviewCategory: 'SYSTEM_DESIGN' | 'PROBLEM_SOLVING' | 'DATA_STRUCTURES' | 'DESIGN_PATTERNS' | 'DEVOPS' | 'FRONTEND' | 'BACKEND' | 'MOBILE' | 'AI_ML' | 'SECURITY' | 'DATA_ENGINEERING';
+  interviewCategory: 'SYSTEM_DESIGN' | 'PROBLEM_SOLVING' | 'DATA_STRUCTURES' | 'DESIGN_PATTERNS' | 'DEVOPS' | 'FRONTEND' | 'BACKEND' | 'MOBILE' | 'AI_ML' | 'SECURITY' | 'DATA_ENGINEERING' | 'IOS' | 'ANDROID' | 'MICROSERVICES' | 'TESTING';
   estimatedMinutes: number;
   keyTopics: string[];
   interviewerNotes: string;
@@ -2035,6 +2035,194 @@ async function main() {
     },
   ];
 
+  const IOS_QUESTIONS: QuestionData[] = [
+    {
+      slug: 'ios-architecture-mvvm',
+      title: 'Design the Architecture for a News Reader App',
+      description: 'Design a production iOS news reader app. Walk through the architecture pattern, data layer, offline caching, image loading, and how you structure the codebase to scale with a team of 8 engineers.',
+      difficulty: 'easy',
+      category: 'iOS Architecture',
+      interviewCategory: 'IOS',
+      estimatedMinutes: 35,
+      keyTopics: ['MVVM / MVI', 'Combine / async-await', 'URLSession', 'Core Data / SwiftData', 'Image caching'],
+      interviewerNotes: 'Probe for: architecture pattern choice (MVVM vs MVC vs TCA), Combine vs async/await preference, offline caching strategy (Core Data vs SwiftData), image loading pipeline, dependency injection, testability of ViewModels.',
+    },
+    {
+      slug: 'ios-concurrent-networking',
+      title: 'Design a Thread-Safe Networking Layer in Swift',
+      description: 'Design a reusable networking layer for an iOS app that handles authentication token refresh, request retrying, request queuing, and cancellation. The layer must be thread-safe and testable.',
+      difficulty: 'medium',
+      category: 'iOS Networking',
+      interviewCategory: 'IOS',
+      estimatedMinutes: 40,
+      keyTopics: ['async/await', 'Actor model', 'Token refresh race condition', 'Request deduplication', 'Mocking URLSession'],
+      interviewerNotes: 'Probe for: Swift concurrency (actors for shared state), token refresh race condition handling (queue pending requests), retry policy with exponential backoff, URLProtocol for testing, Combine vs async streams.',
+    },
+    {
+      slug: 'ios-performance-scrolling',
+      title: 'Debug and Fix a Janky UICollectionView',
+      description: 'A UICollectionView with image cells drops frames on scroll (below 60fps on iPhone 12). Systematically diagnose the performance issues and design a solution that achieves smooth scrolling.',
+      difficulty: 'medium',
+      category: 'iOS Performance',
+      interviewCategory: 'IOS',
+      estimatedMinutes: 40,
+      keyTopics: ['Main thread offloading', 'Cell reuse', 'Image decoding', 'Instruments profiling', 'Prefetching'],
+      interviewerNotes: 'Probe for: Instruments Time Profiler workflow, main thread violations, image decoding off main thread, cell reuse correctness, prefetch API, diffable data source, async image loading with cancellation on reuse.',
+    },
+    {
+      slug: 'ios-offline-sync-conflicts',
+      title: 'Design Offline-First Data Sync with Conflict Resolution',
+      description: 'Design the data sync layer for a collaborative task management iOS app. Users can create and edit tasks offline, and changes must sync and merge correctly when connectivity is restored, even when multiple devices modified the same task.',
+      difficulty: 'hard',
+      category: 'iOS Data Sync',
+      interviewCategory: 'IOS',
+      estimatedMinutes: 50,
+      keyTopics: ['Core Data / SwiftData', 'CloudKit', 'Conflict resolution', 'Operation queues', 'Background sync'],
+      interviewerNotes: 'Probe for: local store strategy (Core Data vs SwiftData), change tracking (NSPersistentHistoryTracking), conflict resolution policy (last-write-wins vs CRDTs vs server-wins), BGAppRefreshTask for background sync, CloudKit integration trade-offs.',
+    },
+  ];
+
+  const ANDROID_QUESTIONS: QuestionData[] = [
+    {
+      slug: 'android-architecture-clean',
+      title: 'Design the Architecture for a Food Delivery Android App',
+      description: 'Design a production Android food delivery app using modern Android architecture. Cover the presentation layer, domain layer, data layer, navigation, and how to handle real-time order tracking updates.',
+      difficulty: 'easy',
+      category: 'Android Architecture',
+      interviewCategory: 'ANDROID',
+      estimatedMinutes: 35,
+      keyTopics: ['Clean architecture', 'ViewModel', 'StateFlow / SharedFlow', 'Room', 'Hilt / DI'],
+      interviewerNotes: 'Probe for: MVVM vs MVI, Clean Architecture layers, Hilt for DI, Room for persistence, StateFlow for UI state, Kotlin Coroutines for async, Navigation component, handling order tracking via WebSocket or polling.',
+    },
+    {
+      slug: 'android-jetpack-compose-perf',
+      title: 'Optimize a Jetpack Compose Screen with Recomposition Issues',
+      description: 'A Jetpack Compose feed screen recomposes excessively when any list item changes, causing dropped frames. Diagnose the cause and redesign the composable structure to minimize unnecessary recompositions.',
+      difficulty: 'medium',
+      category: 'Jetpack Compose',
+      interviewCategory: 'ANDROID',
+      estimatedMinutes: 40,
+      keyTopics: ['Recomposition scope', 'remember / derivedStateOf', 'Stable / Immutable', 'LazyColumn keys', 'Layout Inspector'],
+      interviewerNotes: 'Probe for: recomposition scope minimization, @Stable / @Immutable annotations, derivedStateOf for derived state, LazyColumn keys for stable identity, Layout Inspector / Composition Tracing workflow, lambda stability.',
+    },
+    {
+      slug: 'android-background-work',
+      title: 'Design a Reliable Background Upload System',
+      description: 'Design a background photo upload system for an Android app that handles large file uploads reliably across process death, network changes, Doze mode, and app restarts. Uploads must resume rather than restart on failure.',
+      difficulty: 'medium',
+      category: 'Android Background',
+      interviewCategory: 'ANDROID',
+      estimatedMinutes: 40,
+      keyTopics: ['WorkManager', 'Chunked uploads', 'Constraints', 'Foreground Service', 'Doze mode'],
+      interviewerNotes: 'Probe for: WorkManager vs JobScheduler vs Foreground Service trade-offs, chunked upload with resume token, network constraint, battery constraint, Doze mode impact, progress tracking to UI, upload queue ordering.',
+    },
+    {
+      slug: 'android-modularization',
+      title: 'Modularize a Large Android Monolith',
+      description: 'Your Android app has 500k+ lines of code in a single module and build times exceed 8 minutes. Design a modularization strategy to reduce build times, enforce architectural boundaries, and enable feature teams to work independently.',
+      difficulty: 'hard',
+      category: 'Android Architecture',
+      interviewCategory: 'ANDROID',
+      estimatedMinutes: 50,
+      keyTopics: ['Feature modules', 'Build graph', 'Navigation between modules', 'Dynamic feature delivery', 'API vs impl modules'],
+      interviewerNotes: 'Probe for: module types (app, feature, data, domain, core), build graph directionality, navigation between feature modules (deep links vs sealed classes), api vs impl separation for faster incremental builds, dynamic feature modules for Play Store.',
+    },
+  ];
+
+  const MICROSERVICES_QUESTIONS: QuestionData[] = [
+    {
+      slug: 'microservices-decomposition',
+      title: 'Decompose a Monolith into Microservices',
+      description: 'A monolithic e-commerce application is becoming a bottleneck. Design a migration strategy to decompose it into microservices. Define the service boundaries, communication patterns, and how to migrate without downtime.',
+      difficulty: 'easy',
+      category: 'Microservices Design',
+      interviewCategory: 'MICROSERVICES',
+      estimatedMinutes: 40,
+      keyTopics: ['Domain-driven design', 'Strangler fig pattern', 'Service boundaries', 'Sync vs async communication', 'Database per service'],
+      interviewerNotes: 'Probe for: DDD bounded contexts for service boundary definition, strangler fig migration strategy, shared database anti-pattern, synchronous (REST/gRPC) vs asynchronous (events) communication choice, data consistency trade-offs, feature flags for gradual rollout.',
+    },
+    {
+      slug: 'microservices-distributed-tracing',
+      title: 'Design Observability for 30 Microservices',
+      description: 'Your platform has 30 microservices. A user reports a checkout failure, but the error only shows in the frontend as "Something went wrong." Design the observability stack to diagnose this within 5 minutes and prevent future blind spots.',
+      difficulty: 'medium',
+      category: 'Observability',
+      interviewCategory: 'MICROSERVICES',
+      estimatedMinutes: 40,
+      keyTopics: ['Distributed tracing', 'Correlation IDs', 'Structured logging', 'OpenTelemetry', 'SLO-based alerting'],
+      interviewerNotes: 'Probe for: distributed tracing with OpenTelemetry, correlation ID propagation, structured logging format, trace sampling strategy, SLO definition and burn rate alerting, log aggregation (ELK/Loki), distinguishing between service errors and downstream failures.',
+    },
+    {
+      slug: 'microservices-event-driven',
+      title: 'Design an Event-Driven Order Processing System',
+      description: 'Design an event-driven order processing system where placing an order triggers inventory reservation, payment processing, and notification — all as separate services. Handle partial failures, retries, and eventual consistency.',
+      difficulty: 'medium',
+      category: 'Event-Driven Architecture',
+      interviewCategory: 'MICROSERVICES',
+      estimatedMinutes: 45,
+      keyTopics: ['Event sourcing', 'Saga pattern', 'Outbox pattern', 'Idempotency', 'Dead letter queues'],
+      interviewerNotes: 'Probe for: choreography vs orchestration saga, outbox pattern for reliable event publishing, idempotent consumers, compensating transactions for rollback, DLQ handling, at-least-once vs exactly-once delivery trade-offs, event schema versioning.',
+    },
+    {
+      slug: 'microservices-api-gateway',
+      title: 'Design an API Gateway for a Microservices Platform',
+      description: 'Design an API Gateway that serves mobile, web, and third-party clients for a platform with 40 backend services. It must handle auth, rate limiting, request routing, response aggregation, and 99.99% availability.',
+      difficulty: 'hard',
+      category: 'API Gateway',
+      interviewCategory: 'MICROSERVICES',
+      estimatedMinutes: 50,
+      keyTopics: ['BFF pattern', 'Rate limiting', 'Auth offloading', 'Circuit breaking', 'Request aggregation'],
+      interviewerNotes: 'Probe for: BFF (backend-for-frontend) pattern for client-specific needs, JWT validation at gateway, rate limiting per client/tier, circuit breaker for downstream failures, response aggregation vs GraphQL, traffic routing (canary/A-B), gateway availability design.',
+    },
+  ];
+
+  const TESTING_QUESTIONS: QuestionData[] = [
+    {
+      slug: 'testing-strategy-pyramid',
+      title: 'Design a Testing Strategy for a Payment API',
+      description: 'Design a comprehensive testing strategy for a payment processing API. Define the right balance across unit, integration, contract, and end-to-end tests. Address how to test third-party integrations like Stripe without hitting production.',
+      difficulty: 'easy',
+      category: 'Testing Strategy',
+      interviewCategory: 'TESTING',
+      estimatedMinutes: 35,
+      keyTopics: ['Test pyramid', 'Contract testing', 'Test doubles', 'Pact / consumer-driven contracts', 'Test environments'],
+      interviewerNotes: 'Probe for: test pyramid shape and rationale, mocking vs stubbing vs faking Stripe, consumer-driven contract testing with Pact, database integration tests with test containers, E2E test scope boundaries, CI pipeline integration and flakiness management.',
+    },
+    {
+      slug: 'testing-tdd-refactor',
+      title: 'Refactor Legacy Code Using TDD',
+      description: 'You inherit a 2000-line class with no tests. It handles order pricing with discount rules, tax calculations, and loyalty points. Design the approach to safely add tests and refactor this class without breaking production behavior.',
+      difficulty: 'medium',
+      category: 'TDD',
+      interviewCategory: 'TESTING',
+      estimatedMinutes: 40,
+      keyTopics: ['Characterization tests', 'Seam injection', 'Dependency inversion', 'Incremental refactoring', 'Test coverage strategy'],
+      interviewerNotes: 'Probe for: characterization tests to pin existing behavior first, identifying seams for dependency injection, strangler fig refactoring, parameterized tests for pricing rules, mutation testing to validate test quality, when NOT to write unit tests (trivial getters/setters).',
+    },
+    {
+      slug: 'testing-flaky-e2e',
+      title: 'Fix and Prevent Flaky End-to-End Tests',
+      description: 'Your CI pipeline has 200 Playwright/Cypress E2E tests with a 30% flakiness rate. Tests pass locally but fail intermittently in CI. Design a systematic approach to diagnose, fix, and prevent flakiness.',
+      difficulty: 'medium',
+      category: 'E2E Testing',
+      interviewCategory: 'TESTING',
+      estimatedMinutes: 40,
+      keyTopics: ['Async wait strategies', 'Test isolation', 'Retry logic', 'CI environment parity', 'Quarantine pattern'],
+      interviewerNotes: 'Probe for: root cause categories (timing, test pollution, environment, data), deterministic waits (waiting for network/state vs fixed sleep), test isolation (DB reset strategies), CI parallelism issues, quarantine pattern for known-flaky tests, visual snapshot testing trade-offs.',
+    },
+    {
+      slug: 'testing-performance-load',
+      title: 'Design a Load Testing Strategy for a New Feature Launch',
+      description: 'Your team is launching a flash sale feature expecting 50x normal traffic for 15 minutes. Design the full load testing strategy — from test design to infrastructure validation to go/no-go criteria — before the launch.',
+      difficulty: 'hard',
+      category: 'Performance Testing',
+      interviewCategory: 'TESTING',
+      estimatedMinutes: 50,
+      keyTopics: ['Load profiles', 'k6 / Gatling', 'Baseline comparison', 'Bottleneck identification', 'Chaos engineering'],
+      interviewerNotes: 'Probe for: realistic load profile (ramp-up, sustained, spike), test environment production parity, identifying bottlenecks (CPU, DB connections, external APIs), SLO-based go/no-go criteria, chaos testing (kill random pods), result analysis workflow, rollback plan definition.',
+    },
+  ];
+
   const allQuestions = [
     ...EASY_QUESTIONS,
     ...MEDIUM_QUESTIONS,
@@ -2055,6 +2243,10 @@ async function main() {
     ...AI_ML_QUESTIONS,
     ...SECURITY_QUESTIONS,
     ...DATA_ENGINEERING_QUESTIONS,
+    ...IOS_QUESTIONS,
+    ...ANDROID_QUESTIONS,
+    ...MICROSERVICES_QUESTIONS,
+    ...TESTING_QUESTIONS,
   ];
 
   for (const question of allQuestions) {
@@ -2089,6 +2281,17 @@ async function main() {
   console.log(`   Problem Solving — Easy: ${PS_EASY_QUESTIONS.length}, Medium: ${PS_MEDIUM_QUESTIONS.length}, Hard: ${PS_HARD_QUESTIONS.length}`);
   console.log(`   Data Structures — Easy: ${DS_EASY_QUESTIONS.length}, Medium: ${DS_MEDIUM_QUESTIONS.length}, Hard: ${DS_HARD_QUESTIONS.length}`);
   console.log(`   Design Patterns — Easy: ${DP_EASY_QUESTIONS.length}, Medium: ${DP_MEDIUM_QUESTIONS.length}, Hard: ${DP_HARD_QUESTIONS.length}`);
+  console.log(`   DevOps: ${DEVOPS_QUESTIONS.length}`);
+  console.log(`   Frontend: ${FRONTEND_QUESTIONS.length}`);
+  console.log(`   Backend: ${BACKEND_QUESTIONS.length}`);
+  console.log(`   Mobile: ${MOBILE_QUESTIONS.length}`);
+  console.log(`   AI/ML: ${AI_ML_QUESTIONS.length}`);
+  console.log(`   Security: ${SECURITY_QUESTIONS.length}`);
+  console.log(`   Data Engineering: ${DATA_ENGINEERING_QUESTIONS.length}`);
+  console.log(`   iOS: ${IOS_QUESTIONS.length}`);
+  console.log(`   Android: ${ANDROID_QUESTIONS.length}`);
+  console.log(`   Microservices: ${MICROSERVICES_QUESTIONS.length}`);
+  console.log(`   Testing & QA: ${TESTING_QUESTIONS.length}`);
 }
 
 main()
