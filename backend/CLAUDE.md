@@ -1,0 +1,118 @@
+# Backend CLAUDE.md
+
+## Framework & Stack
+- **NestJS 11** with TypeScript 5.7
+- **Prisma 5.22** ORM with PostgreSQL 16
+- **Port:** 3000
+
+## Module List (src/)
+```
+auth, chat, design, template, score, gallery, export, credits,
+subscription, learn, interview, analyze, team, intelligence,
+repository, mail, admin, code-execution, contact, career-path,
+upload, ai, prisma, common
+```
+
+## Key Scripts
+```bash
+npm run start:dev          # Dev with watch
+npm run build              # NestJS compile → dist/
+npm run db:migrate         # prisma migrate deploy
+npm run db:seed            # prisma db seed
+npm run db:migrate:seed    # both
+npm run db:studio          # Prisma Studio on :5555
+```
+
+## Authentication Pattern
+```typescript
+// Protect a route:
+@UseGuards(JwtAuthGuard)
+@Get('profile')
+getProfile(@CurrentUser('id') userId: string) { ... }
+
+// Skip throttle for SSE:
+@SkipThrottle()
+@Post(':id/stream')
+stream(...) { ... }
+```
+
+## Prisma Service Usage
+```typescript
+// Inject PrismaService (singleton, registered globally)
+constructor(private prisma: PrismaService) {}
+
+// Always use transactions for multi-step operations
+await this.prisma.$transaction(async (tx) => {
+  await tx.model.create({ ... });
+  await tx.other.update({ ... });
+});
+```
+
+## Learn Module (LARGE — 87 files, 17k LOC)
+- **Topics config:** `src/learn/topics.config.ts` + `topic-*.config.ts` files
+- **Prompts:** `src/learn/learn-prompts.ts`
+- **Gamification:** `src/learn/learn-gamification.service.ts`
+- **Adding a new topic category:** Follow `topic-*.config.ts` pattern, add to `topics.config.ts` barrel
+
+## Migration Patterns (CRITICAL)
+
+### Enum type change — always:
+```sql
+ALTER TABLE "T" ALTER COLUMN "col" DROP DEFAULT;
+ALTER TABLE "T" ALTER COLUMN "col" TYPE "NewEnum" USING "col"::text::"NewEnum";
+ALTER TABLE "T" ALTER COLUMN "col" SET DEFAULT 'VAL'::"NewEnum";
+```
+
+### Array columns — always set NOT NULL + DEFAULT:
+```sql
+UPDATE "T" SET "col" = ARRAY[]::TEXT[] WHERE "col" IS NULL;
+ALTER TABLE "T" ALTER COLUMN "col" SET NOT NULL;
+ALTER TABLE "T" ALTER COLUMN "col" SET DEFAULT ARRAY[]::TEXT[];
+```
+
+### FK constraints — always CASCADE:
+```sql
+ALTER TABLE "T" ADD CONSTRAINT "fk" FOREIGN KEY ("col")
+  REFERENCES "Other"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+```
+
+## TypeScript Module Resolution
+- **Main build** (`tsconfig.json`): `module: "nodenext"`, `moduleResolution: "nodenext"`
+- **Seed scripts** (`tsconfig.seed.json`): `module: "CommonJS"`, `moduleResolution: "node"`
+- Use `.js` extensions in imports for nodenext compatibility
+
+## Environment Variables Required
+```
+DATABASE_URL
+JWT_SECRET
+JWT_EXPIRATION=6h
+JWT_REFRESH_EXPIRATION=7d
+ANTHROPIC_API_KEY
+PORT=3000
+FRONTEND_URL
+GOOGLE_CLIENT_ID
+GOOGLE_CLIENT_SECRET
+LEMONSQUEEZY_API_KEY
+LEMONSQUEEZY_WEBHOOK_SECRET
+SMTP_HOST / SMTP_PORT / SMTP_USER / SMTP_PASS
+MAIL_FROM
+AWS_REGION / AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY / AWS_S3_BUCKET
+```
+
+## Docker Entrypoint Logic
+1. `prisma migrate deploy` (3 retries with P3009 auto-rollback)
+2. `prisma db seed` (non-fatal)
+3. `node dist/src/main.js`
+
+## AI Integration
+- **Provider:** `src/ai/ai.service.ts` wraps Anthropic SDK
+- **Streaming:** `@anthropic-ai/sdk` with SSE via `stream()` helper
+- **Model:** Claude (configured via `ANTHROPIC_API_KEY`)
+
+## Subscription Tiers (Lemon Squeezy variant IDs)
+- PRO Monthly: 1360897
+- PRO Annual: 1360908
+- PRO+ Monthly: 1360912
+- PRO+ Annual: 1360913
+- Team Monthly: 1360916
+- Team Annual: 1360918
