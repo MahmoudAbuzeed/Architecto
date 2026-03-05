@@ -43,6 +43,8 @@ import { AdminEnterprisePage } from '@/pages/admin/AdminEnterprisePage';
 import { AdminEnterpriseDetailPage } from '@/pages/admin/AdminEnterpriseDetailPage';
 import { CareerPathsPage } from '@/pages/CareerPathsPage';
 import { ProfilePage } from '@/pages/ProfilePage';
+import { TermsPage } from '@/pages/TermsPage';
+import { PrivacyPage } from '@/pages/PrivacyPage';
 import { useAuthStore } from '@/store/auth.store';
 
 function App() {
@@ -64,6 +66,8 @@ function App() {
           <Route path="/gallery/:slug" element={<GalleryDesignPage />} />
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/contact" element={<ContactPage />} />
+          <Route path="/terms" element={<TermsPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/verify-email" element={<VerifyEmailPage />} />

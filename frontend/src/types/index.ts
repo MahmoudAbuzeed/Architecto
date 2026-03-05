@@ -367,7 +367,18 @@ export type LearnCategory =
   | 'SECURITY_TESTING'
   | 'ACCESSIBILITY_TESTING'
   | 'TEST_MANAGEMENT'
-  | 'DATABASE_TESTING';
+  | 'DATABASE_TESTING'
+  // Agile & Process branch
+  | 'SCRUM_MASTER'
+  | 'PRODUCT_OWNER'
+  | 'AGILE_COACHING'
+  | 'KANBAN'
+  | 'LEAN'
+  | 'PROJECT_MANAGEMENT'
+  // Product Management branch
+  | 'UX_RESEARCH'
+  | 'PRODUCT_ANALYTICS'
+  | 'GROWTH';
 
 export interface CategoryMeta {
   slug: LearnCategory;

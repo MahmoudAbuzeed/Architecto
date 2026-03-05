@@ -27,24 +27,10 @@ import {
   ExternalLink,
   MessageSquare,
   LayoutGrid,
-  Server,
-  Puzzle,
-  Boxes,
-  Blocks,
   Code2,
   ChevronLeft,
   ChevronRight,
-  Container,
-  Monitor,
-  Smartphone,
-  Brain,
-  Shield,
-  Database,
   ArrowLeft,
-  Layers,
-  Bot,
-  Network,
-  FlaskConical,
 } from 'lucide-react';
 import type { InterviewQuestion, InterviewStats, InterviewResult, LearnCategory, CategoryMeta } from '@/types';
 import type { QuestionSortBy } from '@/services/interview.service';
@@ -52,31 +38,13 @@ import { OrbitalCategorySelector } from '@/components/learn/OrbitalCategorySelec
 import { CATEGORY_LABELS, CATEGORY_BRANCHES } from '@/lib/learn-categories';
 
 const PAGE_SIZE = 12;
+
 const sortOptions: { value: QuestionSortBy; label: string }[] = [
   { value: 'difficulty', label: 'Difficulty' },
   { value: 'title', label: 'Title' },
   { value: 'category', label: 'Category' },
   { value: 'estimatedMinutes', label: 'Duration' },
   { value: 'usageCount', label: 'Most Used' },
-];
-
-const categoryOptions: { value: 'ALL' | LearnCategory; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { value: 'ALL', label: 'All', icon: LayoutGrid },
-  { value: 'SYSTEM_DESIGN', label: 'System Design', icon: Server },
-  { value: 'PROBLEM_SOLVING', label: 'Problem Solving', icon: Puzzle },
-  { value: 'DATA_STRUCTURES', label: 'Data Structures', icon: Boxes },
-  { value: 'DESIGN_PATTERNS', label: 'Design Patterns', icon: Blocks },
-  { value: 'DEVOPS', label: 'DevOps', icon: Container },
-  { value: 'FRONTEND', label: 'Frontend', icon: Monitor },
-  { value: 'BACKEND', label: 'Backend', icon: Server },
-  { value: 'MOBILE', label: 'Mobile', icon: Smartphone },
-  { value: 'AI_ML', label: 'AI & ML', icon: Brain },
-  { value: 'SECURITY', label: 'Security', icon: Shield },
-  { value: 'DATA_ENGINEERING', label: 'Data Eng.', icon: Database },
-  { value: 'IOS', label: 'iOS Dev', icon: Layers },
-  { value: 'ANDROID', label: 'Android Dev', icon: Bot },
-  { value: 'MICROSERVICES', label: 'Microservices', icon: Network },
-  { value: 'TESTING', label: 'Testing & QA', icon: FlaskConical },
 ];
 
 const difficultyColors: Record<string, string> = {
@@ -125,10 +93,10 @@ export function InterviewPage() {
   const [sortBy, setSortBy] = useState<QuestionSortBy>('difficulty');
   const [countsByDifficulty, setCountsByDifficulty] = useState({ easy: 0, medium: 0, hard: 0 });
 
-  // Load categories for orbital hub
+  // Load all categories for orbital hub
   useEffect(() => {
     learnService.getCategories()
-      .then(setCategories)
+      .then(cats => setCategories(cats))
       .catch(() => setCategories([]))
       .finally(() => setCategoriesLoading(false));
   }, []);
@@ -318,21 +286,6 @@ export function InterviewPage() {
         </Button>
       </div>
 
-      {/* Category Pills */}
-      <div className="flex items-center gap-2 mb-6 overflow-x-auto pb-1 scrollbar-hide">
-        {categoryOptions.map(({ value, label, icon: Icon }) => (
-          <Button
-            key={value}
-            variant={selectedCategory === value ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => setSearchParams(value === 'ALL' ? { category: 'ALL' } : { category: value })}
-            className="gap-1.5 shrink-0"
-          >
-            <Icon className="h-3.5 w-3.5" />
-            {label}
-          </Button>
-        ))}
-      </div>
 
       {/* Stats Cards */}
       {stats && stats.totalInterviews > 0 && (

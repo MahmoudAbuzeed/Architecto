@@ -87,6 +87,17 @@ export const CATEGORY_GRADIENT_COLORS: Record<LearnCategory, string> = {
   ACCESSIBILITY_TESTING: 'from-pink-500/25 to-pink-700/20 border-pink-500/35',
   TEST_MANAGEMENT: 'from-amber-600/25 to-amber-700/20 border-amber-600/35',
   DATABASE_TESTING: 'from-cyan-600/25 to-cyan-700/20 border-cyan-600/35',
+  // Agile & Process branch
+  SCRUM_MASTER: 'from-emerald-500/25 to-emerald-600/20 border-emerald-500/35',
+  PRODUCT_OWNER: 'from-violet-500/25 to-violet-600/20 border-violet-500/35',
+  AGILE_COACHING: 'from-yellow-500/25 to-yellow-600/20 border-yellow-500/35',
+  KANBAN: 'from-sky-500/25 to-sky-600/20 border-sky-500/35',
+  LEAN: 'from-orange-500/25 to-orange-600/20 border-orange-500/35',
+  PROJECT_MANAGEMENT: 'from-blue-500/25 to-blue-600/20 border-blue-500/35',
+  // Product Management branch
+  UX_RESEARCH: 'from-pink-500/25 to-pink-600/20 border-pink-500/35',
+  PRODUCT_ANALYTICS: 'from-indigo-500/25 to-indigo-600/20 border-indigo-500/35',
+  GROWTH: 'from-green-500/25 to-green-600/20 border-green-500/35',
 };
 
 /** All valid learn category slugs (for URL sync and validation) */
@@ -181,6 +192,15 @@ export const CATEGORY_ICON_COLORS: Record<string, string> = {
   ACCESSIBILITY_TESTING: 'text-pink-500',
   TEST_MANAGEMENT: 'text-amber-600',
   DATABASE_TESTING: 'text-cyan-600',
+  SCRUM_MASTER: 'text-emerald-500',
+  PRODUCT_OWNER: 'text-violet-500',
+  AGILE_COACHING: 'text-yellow-500',
+  KANBAN: 'text-sky-500',
+  LEAN: 'text-orange-500',
+  PROJECT_MANAGEMENT: 'text-blue-500',
+  UX_RESEARCH: 'text-pink-500',
+  PRODUCT_ANALYTICS: 'text-indigo-500',
+  GROWTH: 'text-green-500',
 };
 
 /** For badges/chips (bg + text) */
@@ -270,6 +290,15 @@ export const CATEGORY_BADGE_COLORS: Record<string, string> = {
   ACCESSIBILITY_TESTING: 'bg-pink-500/10 text-pink-700 dark:text-pink-400',
   TEST_MANAGEMENT: 'bg-amber-600/10 text-amber-700 dark:text-amber-400',
   DATABASE_TESTING: 'bg-cyan-600/10 text-cyan-700 dark:text-cyan-400',
+  SCRUM_MASTER: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+  PRODUCT_OWNER: 'bg-violet-500/10 text-violet-700 dark:text-violet-400',
+  AGILE_COACHING: 'bg-yellow-500/10 text-yellow-700 dark:text-yellow-400',
+  KANBAN: 'bg-sky-500/10 text-sky-700 dark:text-sky-400',
+  LEAN: 'bg-orange-500/10 text-orange-700 dark:text-orange-400',
+  PROJECT_MANAGEMENT: 'bg-blue-500/10 text-blue-700 dark:text-blue-400',
+  UX_RESEARCH: 'bg-pink-500/10 text-pink-700 dark:text-pink-400',
+  PRODUCT_ANALYTICS: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-400',
+  GROWTH: 'bg-green-500/10 text-green-700 dark:text-green-400',
 };
 
 /** Actual hex colors for SVG strokes/fills (Tailwind classes don't apply to SVG attributes) */
@@ -359,6 +388,15 @@ export const CATEGORY_HEX_COLORS: Record<string, string> = {
   ACCESSIBILITY_TESTING: '#db2777',
   TEST_MANAGEMENT: '#d97706',
   DATABASE_TESTING: '#0e7490',
+  SCRUM_MASTER: '#10b981',
+  PRODUCT_OWNER: '#8b5cf6',
+  AGILE_COACHING: '#eab308',
+  KANBAN: '#0ea5e9',
+  LEAN: '#f97316',
+  PROJECT_MANAGEMENT: '#3b82f6',
+  UX_RESEARCH: '#ec4899',
+  PRODUCT_ANALYTICS: '#6366f1',
+  GROWTH: '#22c55e',
 };
 
 export const CATEGORY_LABELS: Record<string, string> = {
@@ -448,6 +486,15 @@ export const CATEGORY_LABELS: Record<string, string> = {
   ACCESSIBILITY_TESTING: 'Accessibility Testing',
   TEST_MANAGEMENT: 'Test Management',
   DATABASE_TESTING: 'Database Testing',
+  SCRUM_MASTER: 'Scrum Master',
+  PRODUCT_OWNER: 'Product Owner',
+  AGILE_COACHING: 'Agile Coaching',
+  KANBAN: 'Kanban',
+  LEAN: 'Lean',
+  PROJECT_MANAGEMENT: 'Project Management',
+  UX_RESEARCH: 'UX Research',
+  PRODUCT_ANALYTICS: 'Product Analytics',
+  GROWTH: 'Growth PM',
 };
 
 // ─── Branch Structure ─────────────────────────────────────────────────────────
@@ -595,6 +642,31 @@ export const CATEGORY_BRANCHES: CategoryBranch[] = [
       'ACCESSIBILITY_TESTING',
       'TEST_MANAGEMENT',
       'DATABASE_TESTING',
+    ],
+  },
+  {
+    slug: 'agile',
+    label: 'Agile & Process',
+    icon: 'RefreshCw',
+    hex: '#10b981',
+    categories: [
+      'SCRUM_MASTER',
+      'AGILE_COACHING',
+      'KANBAN',
+      'LEAN',
+      'PROJECT_MANAGEMENT',
+    ],
+  },
+  {
+    slug: 'product',
+    label: 'Product Management',
+    icon: 'LayoutDashboard',
+    hex: '#8b5cf6',
+    categories: [
+      'PRODUCT_OWNER',
+      'UX_RESEARCH',
+      'PRODUCT_ANALYTICS',
+      'GROWTH',
     ],
   },
 ];

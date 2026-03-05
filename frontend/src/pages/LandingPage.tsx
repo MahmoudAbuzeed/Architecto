@@ -745,7 +745,10 @@ export function LandingPage() {
           </div>
           <div className="flex flex-col items-center justify-between gap-2 border-t pt-4 text-[11px] text-muted-foreground sm:flex-row sm:text-xs">
             <span>&copy; {new Date().getFullYear()} Architecto. All rights reserved.</span>
-            <span>System design assistant for modern engineering teams.</span>
+            <div className="flex items-center gap-3">
+              <Link to="/terms" className="hover:text-primary hover:underline">Terms of Service</Link>
+              <Link to="/privacy" className="hover:text-primary hover:underline">Privacy Policy</Link>
+            </div>
           </div>
         </div>
       </footer>
