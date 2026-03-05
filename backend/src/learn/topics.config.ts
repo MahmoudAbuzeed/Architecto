@@ -660,6 +660,16 @@ import { SECURITY_TESTING_TOPICS } from './topics-security-testing.config';
 import { ACCESSIBILITY_TESTING_TOPICS } from './topics-accessibility-testing.config';
 import { TEST_MANAGEMENT_TOPICS } from './topics-test-management.config';
 import { DATABASE_TESTING_TOPICS } from './topics-database-testing.config';
+import { SCRUM_MASTER_TOPICS } from './topics-scrum-master.config';
+import { PRODUCT_OWNER_TOPICS } from './topics-product-owner.config';
+import { AGILE_COACHING_TOPICS } from './topics-agile-coaching.config';
+import { KANBAN_TOPICS } from './topics-kanban.config';
+import { LEAN_TOPICS } from './topics-lean.config';
+import { PROJECT_MANAGEMENT_TOPICS } from './topics-project-management.config';
+// Product Management branch
+import { UX_RESEARCH_TOPICS } from './topics-ux-research.config';
+import { PRODUCT_ANALYTICS_TOPICS } from './topics-product-analytics.config';
+import { GROWTH_TOPICS } from './topics-growth.config';
 
 export const SYSTEM_DESIGN_TOPICS: TopicConfig[] = [
   ...BEGINNER_TOPICS,
@@ -753,6 +763,16 @@ export const ALL_TOPICS: TopicConfig[] = [
   ...ACCESSIBILITY_TESTING_TOPICS,
   ...TEST_MANAGEMENT_TOPICS,
   ...DATABASE_TESTING_TOPICS,
+  ...SCRUM_MASTER_TOPICS,
+  ...PRODUCT_OWNER_TOPICS,
+  ...AGILE_COACHING_TOPICS,
+  ...KANBAN_TOPICS,
+  ...LEAN_TOPICS,
+  ...PROJECT_MANAGEMENT_TOPICS,
+  // Product Management branch
+  ...UX_RESEARCH_TOPICS,
+  ...PRODUCT_ANALYTICS_TOPICS,
+  ...GROWTH_TOPICS,
 ];
 
 export type LearnCategorySlug =
@@ -840,7 +860,18 @@ export type LearnCategorySlug =
   | 'SECURITY_TESTING'
   | 'ACCESSIBILITY_TESTING'
   | 'TEST_MANAGEMENT'
-  | 'DATABASE_TESTING';
+  | 'DATABASE_TESTING'
+  // Agile & Process branch
+  | 'SCRUM_MASTER'
+  | 'PRODUCT_OWNER'
+  | 'AGILE_COACHING'
+  | 'KANBAN'
+  | 'LEAN'
+  | 'PROJECT_MANAGEMENT'
+  // Product Management branch
+  | 'UX_RESEARCH'
+  | 'PRODUCT_ANALYTICS'
+  | 'GROWTH';
 
 const CATEGORY_TOPICS: Record<LearnCategorySlug, TopicConfig[]> = {
   SYSTEM_DESIGN: SYSTEM_DESIGN_TOPICS,
@@ -928,6 +959,17 @@ const CATEGORY_TOPICS: Record<LearnCategorySlug, TopicConfig[]> = {
   ACCESSIBILITY_TESTING: ACCESSIBILITY_TESTING_TOPICS,
   TEST_MANAGEMENT: TEST_MANAGEMENT_TOPICS,
   DATABASE_TESTING: DATABASE_TESTING_TOPICS,
+  // Agile & Process
+  SCRUM_MASTER: SCRUM_MASTER_TOPICS,
+  PRODUCT_OWNER: PRODUCT_OWNER_TOPICS,
+  AGILE_COACHING: AGILE_COACHING_TOPICS,
+  KANBAN: KANBAN_TOPICS,
+  LEAN: LEAN_TOPICS,
+  PROJECT_MANAGEMENT: PROJECT_MANAGEMENT_TOPICS,
+  // Product Management
+  UX_RESEARCH: UX_RESEARCH_TOPICS,
+  PRODUCT_ANALYTICS: PRODUCT_ANALYTICS_TOPICS,
+  GROWTH: GROWTH_TOPICS,
 };
 
 /** All learn category slugs — used for analytics, leaderboard, etc. */

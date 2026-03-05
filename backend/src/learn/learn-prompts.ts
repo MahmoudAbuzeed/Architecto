@@ -652,6 +652,79 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
     tutorName: 'Data',
     tutorTitle: 'Data QA Lead',
   },
+  SCRUM_MASTER: {
+    slug: 'SCRUM_MASTER',
+    name: 'Scrum Master',
+    description: 'Master the Scrum framework, servant leadership, team coaching, facilitation, Agile scaling with SAFe/LeSS, and organizational agility to guide teams to high performance.',
+    icon: 'Users',
+    tutorName: 'Sage',
+    tutorTitle: 'Senior Scrum Master & Agile Coach',
+  },
+  PRODUCT_OWNER: {
+    slug: 'PRODUCT_OWNER',
+    name: 'Product Owner',
+    description: 'Master the Product Owner role — backlog management, user stories, prioritization frameworks (RICE, MoSCoW, Kano), roadmapping, OKRs, product discovery, and stakeholder communication.',
+    icon: 'LayoutDashboard',
+    tutorName: 'Priya',
+    tutorTitle: 'Senior Product Owner & Product Manager',
+  },
+  AGILE_COACHING: {
+    slug: 'AGILE_COACHING',
+    name: 'Agile Coaching',
+    description: 'Apply professional Agile coaching skills — coaching stances, powerful questions, GROW model, facilitation, Lean Change Management, organizational design, and enterprise Agile transformation.',
+    icon: 'Lightbulb',
+    tutorName: 'Alex',
+    tutorTitle: 'Enterprise Agile Coach (ICAgile ICP-ACC)',
+  },
+  KANBAN: {
+    slug: 'KANBAN',
+    name: 'Kanban',
+    description: 'Apply the Kanban Method — board design, WIP limits, classes of service, flow metrics (cycle time, throughput, CFD), Monte Carlo forecasting, Kanban cadences, and Portfolio Kanban.',
+    icon: 'Columns',
+    tutorName: 'Kai',
+    tutorTitle: 'Kanban Practitioner & Flow Consultant',
+  },
+  LEAN: {
+    slug: 'LEAN',
+    name: 'Lean',
+    description: 'Apply Lean thinking — 7 wastes, value stream mapping, Kaizen, A3 problem solving, Theory of Constraints, Lean Startup, and Hoshin Kanri strategy deployment.',
+    icon: 'TrendingUp',
+    tutorName: 'Leo',
+    tutorTitle: 'Lean Practitioner & Continuous Improvement Lead',
+  },
+  PROJECT_MANAGEMENT: {
+    slug: 'PROJECT_MANAGEMENT',
+    name: 'Project Management',
+    description: 'Master project management — project charter, WBS, scheduling, risk management, Earned Value Management, stakeholder communication, and PMP exam preparation.',
+    icon: 'ClipboardList',
+    tutorName: 'Morgan',
+    tutorTitle: 'PMP-Certified Senior Project Manager',
+  },
+  // Product Management branch
+  UX_RESEARCH: {
+    slug: 'UX_RESEARCH',
+    name: 'UX Research',
+    description: 'Master user research methods — user interviews, usability testing, surveys, journey mapping, synthesis, and research operations to build products users love.',
+    icon: 'Users',
+    tutorName: 'Riley',
+    tutorTitle: 'Senior UX Researcher',
+  },
+  PRODUCT_ANALYTICS: {
+    slug: 'PRODUCT_ANALYTICS',
+    name: 'Product Analytics',
+    description: 'Master product analytics — event tracking, funnels, retention, A/B testing, cohort analysis, SQL for product, and predictive analytics to make data-driven product decisions.',
+    icon: 'BarChart2',
+    tutorName: 'Jordan',
+    tutorTitle: 'Product Analytics Lead',
+  },
+  GROWTH: {
+    slug: 'GROWTH',
+    name: 'Growth Product Management',
+    description: 'Master growth PM — AARRR metrics, activation, viral loops, experimentation, retention mechanics, monetization, PLG, and building growth models to scale products.',
+    icon: 'TrendingUp',
+    tutorName: 'Alex',
+    tutorTitle: 'Head of Growth',
+  },
 };
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -1847,6 +1920,15 @@ const ASSESSMENT_PROMPTS: Record<LearnCategorySlug, string> = {
   ACCESSIBILITY_TESTING: buildGenericAssessment('ACCESSIBILITY_TESTING'),
   TEST_MANAGEMENT: buildGenericAssessment('TEST_MANAGEMENT'),
   DATABASE_TESTING: buildGenericAssessment('DATABASE_TESTING'),
+  SCRUM_MASTER: buildGenericAssessment('SCRUM_MASTER'),
+  PRODUCT_OWNER: buildGenericAssessment('PRODUCT_OWNER'),
+  AGILE_COACHING: buildGenericAssessment('AGILE_COACHING'),
+  KANBAN: buildGenericAssessment('KANBAN'),
+  LEAN: buildGenericAssessment('LEAN'),
+  PROJECT_MANAGEMENT: buildGenericAssessment('PROJECT_MANAGEMENT'),
+  UX_RESEARCH: buildGenericAssessment('UX_RESEARCH'),
+  PRODUCT_ANALYTICS: buildGenericAssessment('PRODUCT_ANALYTICS'),
+  GROWTH: buildGenericAssessment('GROWTH'),
 };
 
 export function getAssessmentPrompt(category: LearnCategorySlug): string {
@@ -3202,6 +3284,15 @@ const TEACHING_BUILDERS: Record<LearnCategorySlug, (topic: TopicConfig, level: s
   ACCESSIBILITY_TESTING: (t, l) => buildGenericTeaching(t, l, 'ACCESSIBILITY_TESTING'),
   TEST_MANAGEMENT: (t, l) => buildGenericTeaching(t, l, 'TEST_MANAGEMENT'),
   DATABASE_TESTING: (t, l) => buildGenericTeaching(t, l, 'DATABASE_TESTING'),
+  SCRUM_MASTER: (t, l) => buildGenericTeaching(t, l, 'SCRUM_MASTER'),
+  PRODUCT_OWNER: (t, l) => buildGenericTeaching(t, l, 'PRODUCT_OWNER'),
+  AGILE_COACHING: (t, l) => buildGenericTeaching(t, l, 'AGILE_COACHING'),
+  KANBAN: (t, l) => buildGenericTeaching(t, l, 'KANBAN'),
+  LEAN: (t, l) => buildGenericTeaching(t, l, 'LEAN'),
+  PROJECT_MANAGEMENT: (t, l) => buildGenericTeaching(t, l, 'PROJECT_MANAGEMENT'),
+  UX_RESEARCH: (t, l) => buildGenericTeaching(t, l, 'UX_RESEARCH'),
+  PRODUCT_ANALYTICS: (t, l) => buildGenericTeaching(t, l, 'PRODUCT_ANALYTICS'),
+  GROWTH: (t, l) => buildGenericTeaching(t, l, 'GROWTH'),
 };
 
 // Anti-bypass rules appended to EVERY teaching prompt (category-specific and generated)

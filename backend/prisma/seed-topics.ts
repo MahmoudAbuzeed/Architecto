@@ -84,6 +84,17 @@ import { SECURITY_TESTING_TOPICS } from '../src/learn/topics-security-testing.co
 import { ACCESSIBILITY_TESTING_TOPICS } from '../src/learn/topics-accessibility-testing.config';
 import { TEST_MANAGEMENT_TOPICS } from '../src/learn/topics-test-management.config';
 import { DATABASE_TESTING_TOPICS } from '../src/learn/topics-database-testing.config';
+// Agile & Process branch
+import { SCRUM_MASTER_TOPICS } from '../src/learn/topics-scrum-master.config';
+import { PRODUCT_OWNER_TOPICS } from '../src/learn/topics-product-owner.config';
+import { AGILE_COACHING_TOPICS } from '../src/learn/topics-agile-coaching.config';
+import { KANBAN_TOPICS } from '../src/learn/topics-kanban.config';
+import { LEAN_TOPICS } from '../src/learn/topics-lean.config';
+import { PROJECT_MANAGEMENT_TOPICS } from '../src/learn/topics-project-management.config';
+// Product Management branch
+import { UX_RESEARCH_TOPICS } from '../src/learn/topics-ux-research.config';
+import { PRODUCT_ANALYTICS_TOPICS } from '../src/learn/topics-product-analytics.config';
+import { GROWTH_TOPICS } from '../src/learn/topics-growth.config';
 
 const prisma = new PrismaClient();
 
@@ -173,6 +184,17 @@ const CATEGORY_TOPIC_MAP: { category: LearnCategory; topics: typeof SYSTEM_DESIG
   { category: 'ACCESSIBILITY_TESTING', topics: ACCESSIBILITY_TESTING_TOPICS },
   { category: 'TEST_MANAGEMENT', topics: TEST_MANAGEMENT_TOPICS },
   { category: 'DATABASE_TESTING', topics: DATABASE_TESTING_TOPICS },
+  // Agile & Process branch
+  { category: 'SCRUM_MASTER', topics: SCRUM_MASTER_TOPICS },
+  { category: 'PRODUCT_OWNER', topics: PRODUCT_OWNER_TOPICS },
+  { category: 'AGILE_COACHING', topics: AGILE_COACHING_TOPICS },
+  { category: 'KANBAN', topics: KANBAN_TOPICS },
+  { category: 'LEAN', topics: LEAN_TOPICS },
+  { category: 'PROJECT_MANAGEMENT', topics: PROJECT_MANAGEMENT_TOPICS },
+  // Product Management branch
+  { category: 'UX_RESEARCH', topics: UX_RESEARCH_TOPICS },
+  { category: 'PRODUCT_ANALYTICS', topics: PRODUCT_ANALYTICS_TOPICS },
+  { category: 'GROWTH', topics: GROWTH_TOPICS },
 ];
 
 async function main() {

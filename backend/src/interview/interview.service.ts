@@ -42,13 +42,9 @@ export interface InterviewStats {
 
 function toLearnCategory(cat?: string): LearnCategory | undefined {
   if (!cat) return undefined;
-  const valid: LearnCategory[] = [
-    'SYSTEM_DESIGN', 'PROBLEM_SOLVING', 'DATA_STRUCTURES', 'DESIGN_PATTERNS',
-    'DEVOPS', 'FRONTEND', 'BACKEND', 'MOBILE', 'AI_ML', 'SECURITY', 'DATA_ENGINEERING',
-    'IOS', 'ANDROID', 'MICROSERVICES', 'TESTING',
-  ];
+  // Accept any string that matches an existing LearnCategory enum value
   const upper = cat.toUpperCase() as LearnCategory;
-  return valid.includes(upper) ? upper : undefined;
+  return Object.values(LearnCategory).includes(upper) ? upper : undefined;
 }
 
 @Injectable()

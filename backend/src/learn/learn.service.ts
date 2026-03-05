@@ -67,6 +67,10 @@ function toLearnCategory(cat?: string): LearnCategory {
     // Quality & Testing branch
     'MANUAL_TESTING', 'AUTOMATION', 'API_TESTING', 'PERFORMANCE_TESTING', 'MOBILE_QA',
     'TDD', 'CI_CD', 'SECURITY_TESTING', 'ACCESSIBILITY_TESTING', 'TEST_MANAGEMENT', 'DATABASE_TESTING',
+    // Agile & Process branch
+    'SCRUM_MASTER', 'PRODUCT_OWNER', 'AGILE_COACHING', 'KANBAN', 'LEAN', 'PROJECT_MANAGEMENT',
+    // Product Management branch
+    'UX_RESEARCH', 'PRODUCT_ANALYTICS', 'GROWTH',
   ];
   const upper = (cat ?? 'SYSTEM_DESIGN').toUpperCase() as LearnCategory;
   return valid.includes(upper) ? upper : LearnCategory.SYSTEM_DESIGN;
