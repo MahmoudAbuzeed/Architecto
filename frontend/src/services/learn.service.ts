@@ -1,5 +1,5 @@
 import api from './api';
-import type { CategoryMeta, LearnerProgress, LearningTopic, GeneratedTopic, TopicSearchResult, LearnChallenge, QuizWithQuestions, QuizSubmitResult, AchievementWithStatus, LearnLeaderboardEntry, TopicMastery, LearnAnalytics, DailyChallenge } from '@/types';
+import type { CategoryMeta, LearnerProgress, LearningTopic, GeneratedTopic, TopicSearchResult, LearnChallenge, QuizWithQuestions, QuizSubmitResult, AchievementWithStatus, LearnLeaderboardEntry, TopicMastery, LearnAnalytics, AllCategoryDailyChallenges, CategoryDailyChallenge } from '@/types';
 
 export const learnService = {
   async getCategories(): Promise<CategoryMeta[]> {
@@ -159,11 +159,21 @@ export const learnService = {
     return data;
   },
 
-  // ─── Daily Challenge ───────────────────────────────────────────────
+  // ─── Daily Challenges (per-category) ────────────────────────────────
 
-  async getDailyChallenge(): Promise<DailyChallenge | null> {
+  async getAllDailyChallenges(): Promise<AllCategoryDailyChallenges> {
     const { data } = await api.get('/learn/daily');
     return data;
+  },
+
+  async getDailyChallengeForCategory(category: string): Promise<CategoryDailyChallenge | null> {
+    const { data } = await api.get(`/learn/daily/${category}`);
+    return data;
+  },
+
+  async submitDailyQuiz(dailyChallengeId: string, answers: Record<string, string>) {
+    const { data } = await api.post(`/learn/daily/${dailyChallengeId}/submit`, { answers });
+    return data as { score: number; total: number; xpAwarded: number; results: Array<{ questionId: string; question: string; userAnswer: string; correctAnswer?: string; isCorrect: boolean; explanation?: string }> };
   },
 
   // ─── Analytics ─────────────────────────────────────────────────────

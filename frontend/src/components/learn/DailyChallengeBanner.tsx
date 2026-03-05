@@ -1,17 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Calendar, Code2, CheckCircle2, ChevronRight } from 'lucide-react';
+import { Calendar, ChevronRight, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { learnService } from '@/services/learn.service';
-import type { DailyChallenge } from '@/types';
-
-const DIFFICULTY_COLORS = {
-  easy: 'text-green-500',
-  medium: 'text-yellow-500',
-  hard: 'text-red-500',
-};
+import type { AllCategoryDailyChallenges } from '@/types';
 
 function getSecondsUntilMidnight() {
   const now = new Date();
@@ -29,16 +23,20 @@ function formatCountdown(seconds: number) {
 
 export function DailyChallengeBanner() {
   const navigate = useNavigate();
-  const [daily, setDaily] = useState<DailyChallenge | null>(null);
+  const [dailyData, setDailyData] = useState<AllCategoryDailyChallenges | null>(null);
   const [countdown, setCountdown] = useState(getSecondsUntilMidnight());
 
   useEffect(() => {
-    learnService.getDailyChallenge().then(setDaily).catch(() => {});
+    learnService.getAllDailyChallenges().then(setDailyData).catch(() => {});
     const interval = setInterval(() => setCountdown(getSecondsUntilMidnight()), 1000);
     return () => clearInterval(interval);
   }, []);
 
-  if (!daily) return null;
+  if (!dailyData || !dailyData.challenges.length) return null;
+
+  const total = dailyData.challenges.length;
+  const solved = dailyData.challenges.filter((c) => c.userSolvedToday).length;
+  const allSolved = solved === total;
 
   return (
     <motion.div
@@ -52,18 +50,20 @@ export function DailyChallengeBanner() {
         </div>
         <div>
           <div className="flex items-center gap-2">
-            <p className="font-semibold text-sm">Daily Challenge</p>
-            {daily.userSolvedToday && (
+            <p className="font-semibold text-sm">Daily Challenges</p>
+            <Badge variant="outline" className="text-xs">
+              {solved}/{total} done
+            </Badge>
+            {allSolved && (
               <Badge className="bg-green-500/10 text-green-600 border-green-500/20 text-xs">
-                <CheckCircle2 className="h-3 w-3 mr-1" /> Solved!
+                <CheckCircle2 className="h-3 w-3 mr-1" /> All complete!
               </Badge>
             )}
           </div>
           <p className="text-xs text-muted-foreground">
-            {daily.challenge.title} •{' '}
-            <span className={DIFFICULTY_COLORS[daily.challenge.difficulty as keyof typeof DIFFICULTY_COLORS]}>
-              {daily.challenge.difficulty}
-            </span>
+            {allSolved
+              ? 'Great work across all your categories!'
+              : `${total - solved} remaining across your enrolled categories`}
           </p>
         </div>
       </div>
@@ -75,12 +75,11 @@ export function DailyChallengeBanner() {
         </div>
         <Button
           size="sm"
-          variant={daily.userSolvedToday ? 'outline' : 'default'}
+          variant={allSolved ? 'outline' : 'default'}
           onClick={() => navigate('/learn/daily')}
           className="gap-1.5 whitespace-nowrap"
         >
-          <Code2 className="h-3.5 w-3.5" />
-          {daily.userSolvedToday ? 'View' : 'Solve'} <ChevronRight className="h-3.5 w-3.5" />
+          {allSolved ? 'Review' : 'Go!'} <ChevronRight className="h-3.5 w-3.5" />
         </Button>
       </div>
     </motion.div>

@@ -16,6 +16,7 @@ import { PricingPage } from '@/pages/PricingPage';
 import { ContactPage } from '@/pages/ContactPage';
 import { LearnPage } from '@/pages/LearnPage';
 import DailyChallengePage from '@/pages/DailyChallengePage';
+import { CategoryDailyChallengePage } from '@/pages/CategoryDailyChallengePage';
 import { LearnGamificationPage } from '@/pages/learn/LearnGamificationPage';
 import { AnalyzePage } from '@/pages/AnalyzePage';
 import { AnalysisResultPage } from '@/pages/AnalysisResultPage';
@@ -103,6 +104,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <DailyChallengePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/learn/daily/:category"
+            element={
+              <ProtectedRoute>
+                <CategoryDailyChallengePage />
               </ProtectedRoute>
             }
           />

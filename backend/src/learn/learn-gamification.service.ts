@@ -1,16 +1,26 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { AiService } from '../ai/ai.service';
 import { LearnCategory } from '@prisma/client';
 import { LEARN_CATEGORY_SLUGS } from './topics.config';
 
+const ALL_LEARN_CATEGORIES = Object.values(LearnCategory);
+
 function toCategory(cat: string): LearnCategory {
-  const valid = [
-    'SYSTEM_DESIGN', 'PROBLEM_SOLVING', 'DATA_STRUCTURES', 'DESIGN_PATTERNS',
-    'DEVOPS', 'FRONTEND', 'BACKEND', 'MOBILE', 'AI_ML', 'SECURITY', 'DATA_ENGINEERING',
-    'IOS', 'ANDROID', 'MICROSERVICES', 'TESTING',
-  ];
   const upper = cat.toUpperCase();
-  return (valid.includes(upper) ? upper : 'SYSTEM_DESIGN') as LearnCategory;
+  if (ALL_LEARN_CATEGORIES.includes(upper as LearnCategory)) {
+    return upper as LearnCategory;
+  }
+  return 'SYSTEM_DESIGN' as LearnCategory;
+}
+
+const NON_ENGINEERING_CATEGORIES = new Set<string>([
+  'PRODUCT_OWNER', 'SCRUM_MASTER', 'AGILE_COACHING', 'KANBAN',
+  'LEAN', 'PROJECT_MANAGEMENT', 'UX_RESEARCH', 'PRODUCT_ANALYTICS', 'GROWTH',
+]);
+
+function isEngineeringCategory(category: string): boolean {
+  return !NON_ENGINEERING_CATEGORIES.has(category);
 }
 
 export interface ChallengeWithTestCases {
@@ -41,6 +51,31 @@ export interface QuizWithQuestions {
     // correctAnswer and explanation NOT sent until after submission
   }>;
   userAttempt?: { score: number; total: number; answers: Record<string, string> } | null;
+}
+
+export interface DailyQuizQuestion {
+  id: string;
+  question: string;
+  type: 'MCQ' | 'TRUE_FALSE' | 'SCENARIO';
+  options?: string[];
+}
+
+export interface DailyQuizContent {
+  title: string;
+  description: string;
+  difficulty: 'easy' | 'medium' | 'hard';
+  scenario?: string;
+  questions: DailyQuizQuestion[];
+}
+
+export interface CategoryDailyChallenge {
+  id: string;
+  category: string;
+  challengeType: 'CODING' | 'QUIZ' | 'SCENARIO';
+  challenge?: ChallengeWithTestCases;
+  quizContent?: DailyQuizContent;
+  userSolvedToday: boolean;
+  date: string;
 }
 
 export interface AchievementWithStatus {
@@ -76,7 +111,10 @@ function sm2(easeFactor: number, interval: number, reviewCount: number, quality:
 export class LearnGamificationService {
   private readonly logger = new Logger(LearnGamificationService.name);
 
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private aiService: AiService,
+  ) {}
 
   // ─── CHALLENGES ────────────────────────────────────────────────────
 
@@ -562,62 +600,278 @@ export class LearnGamificationService {
     return newlyUnlocked;
   }
 
-  // ─── DAILY CHALLENGE ───────────────────────────────────────────────
+  // ─── DAILY CHALLENGES (per-category) ────────────────────────────────
 
-  async getDailyChallenge(userId: string): Promise<{ challenge: ChallengeWithTestCases; userSolvedToday: boolean } | null> {
-    try {
+  async getDailyChallenges(userId: string): Promise<{ challenges: CategoryDailyChallenge[]; date: string }> {
     const today = new Date().toISOString().split('T')[0];
-
-    let daily = await this.prisma.dailyChallenge.findUnique({
-      where: { date: today },
-      include: { challenge: { include: { testCases: { where: { isHidden: false }, orderBy: { order: 'asc' } } } } },
-    });
-
-    if (!daily) {
-      // Auto-assign a challenge for today
-      const allChallenges = await this.prisma.learnChallenge.findMany({ where: { isActive: true }, select: { id: true } });
-      if (!allChallenges.length) return null;
-
-      // Cycle by day-of-year
-      const dayOfYear = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000);
-      const challengeId = allChallenges[dayOfYear % allChallenges.length].id;
-
-      daily = await this.prisma.dailyChallenge.create({
-        data: { date: today, challengeId },
-        include: { challenge: { include: { testCases: { where: { isHidden: false }, orderBy: { order: 'asc' } } } } },
+    try {
+      const profiles = await this.prisma.learnerProfile.findMany({
+        where: { userId },
+        select: { category: true },
       });
-    }
+      if (!profiles.length) return { challenges: [], date: today };
 
-    const userSolvedToday = !!(await this.prisma.learnChallengeSubmission.findFirst({
-      where: {
-        userId,
-        challengeId: daily.challengeId,
-        isSubmission: true,
-        status: 'ACCEPTED',
-        createdAt: { gte: new Date(today) },
-      },
-    }));
+      const userCategories = profiles.map((p) => p.category);
 
-    return {
-      challenge: {
-        id: daily.challenge.id,
-        slug: daily.challenge.slug,
-        topicSlug: daily.challenge.topicSlug,
-        title: daily.challenge.title,
-        description: daily.challenge.description,
-        difficulty: daily.challenge.difficulty,
-        starterCode: daily.challenge.starterCode as Record<string, string>,
-        hints: daily.challenge.hints,
-        order: daily.challenge.order,
-        testCases: daily.challenge.testCases.map((tc) => ({ id: tc.id, input: tc.input, expectedOutput: tc.expectedOutput, isHidden: tc.isHidden, order: tc.order, explanation: tc.explanation })),
-        userSubmission: null,
-      },
-      userSolvedToday,
-    };
+      const existingRecords = await this.prisma.dailyChallenge.findMany({
+        where: { date: today, category: { in: userCategories } },
+        include: {
+          challenge: { include: { testCases: { where: { isHidden: false }, orderBy: { order: 'asc' } } } },
+        },
+      });
+      const existingByCategory = new Map(existingRecords.map((r) => [r.category, r]));
+
+      const results: CategoryDailyChallenge[] = [];
+
+      for (const category of userCategories) {
+        const record = existingByCategory.get(category)
+          ?? await this.createDailyChallengeForCategory(category, today);
+        if (!record) continue;
+
+        const solved = await this.checkDailySolvedToday(userId, record, today);
+        results.push(this.formatCategoryDailyChallenge(record, solved));
+      }
+
+      return { challenges: results, date: today };
     } catch (err) {
-      this.logger.warn(`getDailyChallenge failed: ${err}`);
+      this.logger.warn(`getDailyChallenges failed: ${err}`);
+      return { challenges: [], date: today };
+    }
+  }
+
+  async getDailyChallengeForCategory(userId: string, category: string): Promise<CategoryDailyChallenge | null> {
+    const today = new Date().toISOString().split('T')[0];
+    const cat = toCategory(category);
+    try {
+      let record = await this.prisma.dailyChallenge.findUnique({
+        where: { date_category: { date: today, category: cat } },
+        include: {
+          challenge: { include: { testCases: { where: { isHidden: false }, orderBy: { order: 'asc' } } } },
+        },
+      });
+
+      if (!record) {
+        record = await this.createDailyChallengeForCategory(cat, today);
+      }
+      if (!record) return null;
+
+      const solved = await this.checkDailySolvedToday(userId, record, today);
+      return this.formatCategoryDailyChallenge(record, solved);
+    } catch (err) {
+      this.logger.warn(`getDailyChallengeForCategory failed for ${category}: ${err}`);
       return null;
     }
+  }
+
+  async submitDailyQuizAttempt(
+    userId: string,
+    dailyChallengeId: string,
+    answers: Record<string, string>,
+  ): Promise<{ score: number; total: number; xpAwarded: number; results: Array<{ questionId: string; question: string; userAnswer: string; correctAnswer?: string; isCorrect: boolean; explanation?: string }> }> {
+    const record = await this.prisma.dailyChallenge.findUnique({ where: { id: dailyChallengeId } });
+    if (!record || !record.generatedContent) throw new NotFoundException('Daily challenge not found');
+
+    const content = record.generatedContent as { questions?: Array<{ id: string; question: string; type: string; correctAnswer?: string; explanation?: string }> };
+    const questions = content.questions ?? [];
+
+    let score = 0;
+    const results = questions.map((q) => {
+      const userAnswer = answers[q.id] ?? '';
+      const isCorrect = q.type !== 'SCENARIO' && userAnswer === q.correctAnswer;
+      if (isCorrect) score++;
+      return {
+        questionId: q.id,
+        question: q.question,
+        userAnswer,
+        correctAnswer: q.type !== 'SCENARIO' ? q.correctAnswer : undefined,
+        isCorrect,
+        explanation: q.explanation,
+      };
+    });
+
+    const total = questions.filter((q) => q.type !== 'SCENARIO').length;
+    const xpAwarded = score * 10;
+
+    await this.prisma.dailyChallengeAttempt.create({
+      data: { userId, dailyChallengeId: record.id, answers: answers as object, score, total, xpAwarded },
+    });
+
+    if (xpAwarded > 0) {
+      await this.awardXpForCategory(userId, xpAwarded, record.category);
+    }
+
+    await this.checkAchievements(userId);
+
+    return { score, total, xpAwarded, results };
+  }
+
+  private async createDailyChallengeForCategory(category: LearnCategory, date: string) {
+    try {
+      const dayOfYear = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000);
+
+      if (isEngineeringCategory(category)) {
+        const categoryTopics = await this.prisma.learnTopic.findMany({
+          where: { category, isActive: true },
+          select: { slug: true },
+        });
+        const topicSlugs = categoryTopics.map((t) => t.slug);
+
+        if (topicSlugs.length > 0) {
+          const challenges = await this.prisma.learnChallenge.findMany({
+            where: { topicSlug: { in: topicSlugs }, isActive: true },
+            select: { id: true },
+          });
+
+          if (challenges.length > 0) {
+            const challengeId = challenges[dayOfYear % challenges.length].id;
+            return await this.prisma.dailyChallenge.upsert({
+              where: { date_category: { date, category } },
+              create: { date, category, challengeType: 'CODING', challengeId },
+              update: {},
+              include: {
+                challenge: { include: { testCases: { where: { isHidden: false }, orderBy: { order: 'asc' } } } },
+              },
+            });
+          }
+        }
+        // Engineering category but no seeded challenges — fall through to AI generation
+      }
+
+      // Non-engineering category OR no coding challenges: generate quiz/scenario via AI
+      const generated = await this.generateDailyQuizContent(category, date);
+      if (!generated) return null;
+
+      const challengeType = isEngineeringCategory(category) ? 'QUIZ' : 'SCENARIO';
+
+      return await this.prisma.dailyChallenge.upsert({
+        where: { date_category: { date, category } },
+        create: { date, category, challengeType, generatedContent: generated as object },
+        update: {},
+        include: {
+          challenge: { include: { testCases: { where: { isHidden: false }, orderBy: { order: 'asc' } } } },
+        },
+      });
+    } catch (err) {
+      this.logger.warn(`createDailyChallengeForCategory failed for ${category}: ${err}`);
+      return null;
+    }
+  }
+
+  private async generateDailyQuizContent(category: LearnCategory, date: string): Promise<object | null> {
+    try {
+      const categoryLabel = category.replace(/_/g, ' ').toLowerCase();
+      const challengeFormat = isEngineeringCategory(category) ? 'technical quiz' : 'scenario-based';
+
+      const prompt = `Generate a daily ${challengeFormat} challenge for the "${categoryLabel}" learning track.
+Date: ${date}. Use this date as a seed to ensure variety across days.
+
+Return ONLY valid JSON (no markdown, no code fences) with this exact structure:
+{
+  "title": "Short challenge title",
+  "description": "1-2 sentence challenge description",
+  "difficulty": "easy",
+  "scenario": "2-3 paragraph real-world scenario context (include for non-engineering categories like product owner, scrum master, agile, kanban, lean, project management, UX research, product analytics, growth)",
+  "questions": [
+    {
+      "id": "q1",
+      "question": "Question text",
+      "type": "MCQ",
+      "options": ["A", "B", "C", "D"],
+      "correctAnswer": "A",
+      "explanation": "Why A is correct"
+    }
+  ]
+}
+
+Rules:
+- Generate 3-5 questions
+- Question types: MCQ (4 options), TRUE_FALSE (options: ["True", "False"]), or SCENARIO (open-ended reflection — no options or correctAnswer needed)
+- For ${categoryLabel}, focus on practical, real-world situations
+- Difficulty should vary: "${['easy', 'medium', 'hard'][Math.abs(date.charCodeAt(date.length - 1)) % 3]}"
+- Make questions progressively harder`;
+
+      const text = await this.aiService.generateText(prompt, { maxTokens: 2000 });
+      return JSON.parse(text);
+    } catch (err) {
+      this.logger.warn(`generateDailyQuizContent failed for ${category}: ${err}`);
+      return null;
+    }
+  }
+
+  private async checkDailySolvedToday(userId: string, record: { id: string; challengeType: string; challengeId: string | null }, today: string): Promise<boolean> {
+    if (record.challengeType === 'CODING' && record.challengeId) {
+      return !!(await this.prisma.learnChallengeSubmission.findFirst({
+        where: {
+          userId,
+          challengeId: record.challengeId,
+          isSubmission: true,
+          status: 'ACCEPTED',
+          createdAt: { gte: new Date(today) },
+        },
+      }));
+    }
+
+    // QUIZ or SCENARIO: check DailyChallengeAttempt
+    return !!(await this.prisma.dailyChallengeAttempt.findFirst({
+      where: { userId, dailyChallengeId: record.id },
+    }));
+  }
+
+  private formatCategoryDailyChallenge(record: any, userSolvedToday: boolean): CategoryDailyChallenge {
+    const base: CategoryDailyChallenge = {
+      id: record.id,
+      category: record.category,
+      challengeType: record.challengeType as 'CODING' | 'QUIZ' | 'SCENARIO',
+      userSolvedToday,
+      date: record.date,
+    };
+
+    if (record.challengeType === 'CODING' && record.challenge) {
+      return {
+        ...base,
+        challenge: {
+          id: record.challenge.id,
+          slug: record.challenge.slug,
+          topicSlug: record.challenge.topicSlug,
+          title: record.challenge.title,
+          description: record.challenge.description,
+          difficulty: record.challenge.difficulty,
+          starterCode: record.challenge.starterCode as Record<string, string>,
+          hints: record.challenge.hints,
+          order: record.challenge.order,
+          testCases: record.challenge.testCases.map((tc: any) => ({
+            id: tc.id, input: tc.input, expectedOutput: tc.expectedOutput,
+            isHidden: tc.isHidden, order: tc.order, explanation: tc.explanation,
+          })),
+          userSubmission: null,
+        },
+      };
+    }
+
+    // QUIZ or SCENARIO
+    const content = record.generatedContent as any;
+    return {
+      ...base,
+      quizContent: {
+        title: content?.title ?? 'Daily Challenge',
+        description: content?.description ?? '',
+        difficulty: content?.difficulty ?? 'medium',
+        scenario: content?.scenario,
+        questions: (content?.questions ?? []).map((q: any) => ({
+          id: q.id,
+          question: q.question,
+          type: q.type,
+          options: q.options,
+        })),
+      },
+    };
+  }
+
+  private async awardXpForCategory(userId: string, xp: number, category: LearnCategory): Promise<void> {
+    await this.prisma.learnerProfile.updateMany({
+      where: { userId, category },
+      data: { xp: { increment: xp } },
+    });
   }
 
   // ─── STREAK MANAGEMENT ─────────────────────────────────────────────

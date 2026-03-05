@@ -521,10 +521,40 @@ export interface LearnAnalytics {
   masteryBreakdown: { learned: number; reviewed: number; mastered: number };
 }
 
-export interface DailyChallenge {
-  challenge: LearnChallenge;
-  userSolvedToday: boolean;
+export interface DailyQuizQuestion {
+  id: string;
+  question: string;
+  type: 'MCQ' | 'TRUE_FALSE' | 'SCENARIO';
+  options?: string[];
+  correctAnswer?: string;
+  explanation?: string;
 }
+
+export interface DailyQuizContent {
+  title: string;
+  description: string;
+  difficulty: 'easy' | 'medium' | 'hard';
+  scenario?: string;
+  questions: DailyQuizQuestion[];
+}
+
+export interface CategoryDailyChallenge {
+  id: string;
+  category: string;
+  challengeType: 'CODING' | 'QUIZ' | 'SCENARIO';
+  challenge?: LearnChallenge;
+  quizContent?: DailyQuizContent;
+  userSolvedToday: boolean;
+  date: string;
+}
+
+export interface AllCategoryDailyChallenges {
+  challenges: CategoryDailyChallenge[];
+  date: string;
+}
+
+// Legacy alias
+export type DailyChallenge = CategoryDailyChallenge;
 
 // ─── Analyze Mode ───────────────────────────────────────────────────
 
