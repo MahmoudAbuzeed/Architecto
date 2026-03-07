@@ -67,10 +67,10 @@ export class LemonSqueezyService {
             name: params.name,
             custom: {
               user_id: params.userId,
-              plan_slug: params.planSlug ?? '',
+              plan_slug: params.planSlug ?? 'none',
               billing: params.billing ?? 'monthly',
               is_top_up: params.isTopUp ? 'true' : 'false',
-              top_up_slug: params.topUpSlug ?? '',
+              ...(params.topUpSlug ? { top_up_slug: params.topUpSlug } : {}),
             },
           },
           product_options: {
