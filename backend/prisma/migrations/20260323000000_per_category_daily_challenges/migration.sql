@@ -1,8 +1,11 @@
 -- Step 1: Remove the old unique constraint on date alone
 ALTER TABLE "DailyChallenge" DROP CONSTRAINT IF EXISTS "DailyChallenge_date_key";
 
--- Step 2: Make challengeId nullable
+-- Step 2: Make challengeId nullable and fix FK action
 ALTER TABLE "DailyChallenge" ALTER COLUMN "challengeId" DROP NOT NULL;
+ALTER TABLE "DailyChallenge" DROP CONSTRAINT IF EXISTS "DailyChallenge_challengeId_fkey";
+ALTER TABLE "DailyChallenge" ADD CONSTRAINT "DailyChallenge_challengeId_fkey"
+    FOREIGN KEY ("challengeId") REFERENCES "LearnChallenge"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- Step 3: Add new columns
 ALTER TABLE "DailyChallenge" ADD COLUMN "category" "LearnCategory";
