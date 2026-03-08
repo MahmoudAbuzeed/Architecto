@@ -3334,7 +3334,7 @@ Analyze the request and produce a JSON response with the following structure:
   "title": "Clean, professional topic title (e.g. 'Event-Driven Architecture with Kafka')",
   "slug": "url-safe-slug-using-hyphens (e.g. 'event-driven-architecture-kafka')",
   "description": "2-3 sentence description of what this topic covers and why it matters for engineers",
-  "category": "One of: SYSTEM_DESIGN | PROBLEM_SOLVING | DATA_STRUCTURES | DESIGN_PATTERNS | DEVOPS | FRONTEND | BACKEND | MOBILE | AI_ML | SECURITY | DATA_ENGINEERING | IOS | ANDROID | MICROSERVICES | TESTING",
+  "category": "Choose the BEST matching category from the full list below",
   "level": "One of: BEGINNER | INTERMEDIATE | ADVANCED",
   "estimatedMinutes": 30,
   "learningObjectives": [
@@ -3348,7 +3348,31 @@ Analyze the request and produce a JSON response with the following structure:
 \`\`\`
 
 Guidelines:
-- Choose the CATEGORY that best fits the topic. Use SYSTEM_DESIGN for distributed systems, infrastructure, scalability. Use PROBLEM_SOLVING for algorithms, coding patterns. Use DATA_STRUCTURES for memory/data organization. Use DESIGN_PATTERNS for software design principles. Use DEVOPS for CI/CD, containers, cloud infrastructure. Use FRONTEND for web UI, React, CSS, performance. Use BACKEND for APIs, databases, server-side. Use MOBILE for cross-platform React Native/Flutter. Use IOS for Swift/SwiftUI/iOS-specific development. Use ANDROID for Kotlin/Compose/Android-specific development. Use AI_ML for machine learning, deep learning, LLMs. Use SECURITY for security engineering, pen testing, secure coding. Use DATA_ENGINEERING for data pipelines, ETL, streaming, warehouses. Use MICROSERVICES for microservice architecture, gRPC, event-driven, API design. Use TESTING for testing, TDD, BDD, E2E, performance testing, QA.
+- Choose the CATEGORY that best fits the topic from these groups:
+
+  **Core:** SYSTEM_DESIGN (distributed systems, scalability), PROBLEM_SOLVING (algorithms, coding patterns), DATA_STRUCTURES (memory, data organization), DESIGN_PATTERNS (software design principles), CLEAN_CODE (code quality, refactoring), SOFTWARE_ENGINEERING (SDLC, methodologies)
+
+  **Fundamentals:** ALGORITHMS (sorting, searching, graph algorithms), OOP (object-oriented programming), FUNCTIONAL_PROGRAMMING (FP concepts, immutability), CONCURRENCY (threads, parallelism, async), DATABASES_FUNDAMENTALS (SQL, NoSQL basics), COMPUTER_NETWORKS (TCP/IP, HTTP, DNS)
+
+  **Web Development:** FRONTEND (web UI, React, CSS, browser APIs), BACKEND (APIs, server-side, Node.js, databases), FULLSTACK (end-to-end web development), GRAPHQL (GraphQL APIs, schema design), REACT_ECOSYSTEM (React, Next.js, state management), TYPESCRIPT (TypeScript language, type systems), CSS_ARCHITECTURE (CSS-in-JS, Tailwind, design systems), WEB_PERFORMANCE (Core Web Vitals, optimization), ACCESSIBILITY (a11y, WCAG, screen readers), PWA (Progressive Web Apps, service workers), REALTIME_WEB (WebSockets, SSE, real-time features)
+
+  **Mobile:** MOBILE (general mobile development), IOS (Swift, SwiftUI, iOS-specific), ANDROID (Kotlin, Compose, Android-specific), FLUTTER (Dart, Flutter framework), REACT_NATIVE (React Native framework), CROSS_PLATFORM (cross-platform strategies), KOTLIN_MULTIPLATFORM (KMP, shared code), MOBILE_ARCHITECTURE (mobile app architecture), MOBILE_CI_CD (mobile build pipelines), MOBILE_PERFORMANCE (mobile optimization), MOBILE_QA (mobile testing), AR_VR (augmented/virtual reality)
+
+  **Architecture:** MICROSERVICES (microservice patterns, gRPC), DISTRIBUTED_SYSTEMS (consensus, CAP theorem), EVENT_DRIVEN (event sourcing, CQRS), CLOUD_ARCHITECTURE (cloud-native design), DDD (domain-driven design), API_DESIGN (REST, API contracts), DATABASE_DESIGN (schema design, normalization), MESSAGING_SYSTEMS (Kafka, RabbitMQ, queues), SERVERLESS (Lambda, cloud functions), CACHING_STRATEGIES (Redis, CDN, caching patterns)
+
+  **Data & AI:** AI_ML (machine learning fundamentals), DATA_ENGINEERING (pipelines, ETL, streaming), DATA_SCIENCE (statistics, analysis), NLP (natural language processing), COMPUTER_VISION (image/video processing), MLOPS (ML deployment, monitoring), BIG_DATA (Spark, Hadoop, data lakes), DEEP_LEARNING (neural networks, transformers), GENERATIVE_AI (LLMs, GANs, diffusion models), DATA_VISUALIZATION (charts, dashboards, D3), RECOMMENDER_SYSTEMS (recommendation engines)
+
+  **Infrastructure:** DEVOPS (CI/CD, containers, infrastructure), KUBERNETES (K8s, orchestration, Helm), DOCKER (containerization, Docker Compose), CLOUD_PLATFORMS (AWS, GCP, Azure), TERRAFORM (IaC, Terraform, Pulumi), NETWORKING (load balancers, VPN, firewalls), OBSERVABILITY (logging, metrics, tracing), SRE (site reliability, SLOs, incident response), LINUX (Linux admin, shell scripting), SERVICE_MESH (Istio, Envoy, service networking)
+
+  **Quality & Testing:** TESTING (general testing strategies), MANUAL_TESTING (exploratory, test cases), AUTOMATION (test automation frameworks), API_TESTING (API test tools, Postman), PERFORMANCE_TESTING (load testing, JMeter), TDD (test-driven development), CI_CD (continuous integration/delivery), SECURITY_TESTING (penetration testing, OWASP), ACCESSIBILITY_TESTING (a11y testing tools), TEST_MANAGEMENT (test plans, reporting), DATABASE_TESTING (data integrity testing)
+
+  **Security:** SECURITY (security engineering, secure coding)
+
+  **Agile & Process:** SCRUM_MASTER (Scrum ceremonies, facilitation), PRODUCT_OWNER (backlog, prioritization), AGILE_COACHING (agile transformation), KANBAN (Kanban boards, WIP limits), LEAN (lean methodology), PROJECT_MANAGEMENT (PM tools, planning)
+
+  **Product:** UX_RESEARCH (user research, usability), PRODUCT_ANALYTICS (metrics, A/B testing), GROWTH (growth hacking, user acquisition)
+
+  Pick the MOST SPECIFIC category. For example, use KUBERNETES instead of DEVOPS for K8s topics, FLUTTER instead of MOBILE for Flutter topics.
 - Choose LEVEL based on prerequisite knowledge required (BEGINNER = anyone can start, INTERMEDIATE = some CS background needed, ADVANCED = deep expertise required).
 - estimatedMinutes should be 20-90 based on topic depth.
 - learningObjectives must be 4-6 specific, actionable items (start with verbs like "Explain", "Implement", "Compare", "Design", "Analyze").

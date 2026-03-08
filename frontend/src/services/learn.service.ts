@@ -84,7 +84,7 @@ export const learnService = {
     return data;
   },
 
-  async startGeneratedTopic(slug: string): Promise<{ sessionId: string; topic: GeneratedTopic }> {
+  async startGeneratedTopic(slug: string): Promise<{ sessionId: string; topic: GeneratedTopic; levelWarning: string | null }> {
     const { data } = await api.post(`/learn/topics/generated/${slug}/start`);
     return data;
   },

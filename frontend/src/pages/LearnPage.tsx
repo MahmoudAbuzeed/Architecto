@@ -372,6 +372,9 @@ export function LearnPage() {
     try {
       setIsStarting(true);
       const result = await learnService.startGeneratedTopic(slug);
+      if (result.levelWarning && !window.confirm(`${result.levelWarning}\n\nDo you want to continue anyway?`)) {
+        return;
+      }
       navigate(`/session/${result.sessionId}`);
     } catch { /* ignore */ }
     finally { setIsStarting(false); }
@@ -630,6 +633,9 @@ export function LearnPage() {
                 <Badge variant="outline">{generatedTopic.category.replace('_', ' ')}</Badge>
                 <span className="text-xs text-muted-foreground">{generatedTopic.estimatedMinutes}m</span>
               </div>
+              {generatedTopic.categoryNote && (
+                <p className="text-xs text-amber-600 dark:text-amber-400 mb-3">{generatedTopic.categoryNote}</p>
+              )}
               <Button size="sm" onClick={() => handleStartGeneratedTopic(generatedTopic.slug)} disabled={isStarting}>
                 {isStarting ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <Play className="h-3.5 w-3.5 mr-1.5" />}
                 Start Learning
@@ -776,23 +782,64 @@ export function LearnPage() {
           </div>
         </div>
       ) : (
-        (['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] as const).map((level, levelIndex) => {
-          const levelTopics = topics.filter((t) => t.level === level);
-          if (levelTopics.length === 0) return null;
+        <>
+          {(['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] as const).map((level, levelIndex) => {
+            const levelTopics = topics.filter((t) => t.level === level && !t.isGenerated);
+            if (levelTopics.length === 0) return null;
 
-          return (
+            return (
+              <motion.div
+                key={level}
+                className="mb-8"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.1 + levelIndex * 0.1, duration: 0.5 }}
+              >
+                <div className="flex items-center gap-2 mb-4">
+                  <LevelBadge level={level} size="sm" />
+                  <h2 className="text-xl font-semibold">
+                    {level === 'BEGINNER' ? 'Beginner' : level === 'INTERMEDIATE' ? 'Intermediate' : 'Advanced'} Topics
+                  </h2>
+                </div>
+                <motion.div
+                  className="grid md:grid-cols-2 lg:grid-cols-3 gap-4"
+                  initial="hidden"
+                  animate="visible"
+                  variants={{
+                    hidden: {},
+                    visible: { transition: { staggerChildren: 0.05, delayChildren: 0.1 } },
+                  }}
+                >
+                  {levelTopics.map((topic) => (
+                    <motion.div
+                      key={topic.slug}
+                      variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0 } }}
+                    >
+                      <TopicCard
+                        topic={topic}
+                        onStart={() => handleStartTopic(topic.slug)}
+                        isStarting={isStarting}
+                        mastery={masteries[topic.slug]}
+                      />
+                    </motion.div>
+                  ))}
+                </motion.div>
+              </motion.div>
+            );
+          })}
+
+          {/* Custom AI-Generated Topics Section */}
+          {topics.some((t) => t.isGenerated) && (
             <motion.div
-              key={level}
               className="mb-8"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 + levelIndex * 0.1, duration: 0.5 }}
+              transition={{ delay: 0.4, duration: 0.5 }}
             >
               <div className="flex items-center gap-2 mb-4">
-                <LevelBadge level={level} size="sm" />
-                <h2 className="text-xl font-semibold">
-                  {level === 'BEGINNER' ? 'Beginner' : level === 'INTERMEDIATE' ? 'Intermediate' : 'Advanced'} Topics
-                </h2>
+                <Sparkles className="h-5 w-5 text-violet-500" />
+                <h2 className="text-xl font-semibold">Custom Topics</h2>
+                <Badge variant="outline" className="text-violet-600 border-violet-300 bg-violet-50 dark:bg-violet-950/30">AI Generated</Badge>
               </div>
               <motion.div
                 className="grid md:grid-cols-2 lg:grid-cols-3 gap-4"
@@ -803,14 +850,14 @@ export function LearnPage() {
                   visible: { transition: { staggerChildren: 0.05, delayChildren: 0.1 } },
                 }}
               >
-                {levelTopics.map((topic) => (
+                {topics.filter((t) => t.isGenerated).map((topic) => (
                   <motion.div
                     key={topic.slug}
                     variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0 } }}
                   >
                     <TopicCard
                       topic={topic}
-                      onStart={() => handleStartTopic(topic.slug)}
+                      onStart={() => handleStartGeneratedTopic(topic.slug)}
                       isStarting={isStarting}
                       mastery={masteries[topic.slug]}
                     />
@@ -818,8 +865,8 @@ export function LearnPage() {
                 ))}
               </motion.div>
             </motion.div>
-          );
-        })
+          )}
+        </>
       )}
     </div>
   );
