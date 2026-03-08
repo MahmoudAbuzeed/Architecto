@@ -169,15 +169,15 @@ export function LeaderboardPage() {
 
   return (
     <div className="container mx-auto max-w-5xl px-4 py-8">
-      {/* Back to Interview */}
+      {/* Back navigation */}
       <Button
         variant="ghost"
         size="sm"
         className="gap-1.5 mb-4"
-        onClick={() => navigate('/interview')}
+        onClick={() => navigate('/dashboard')}
       >
         <ArrowLeft className="h-4 w-4" />
-        <span className="hidden sm:inline">Back to Interview Prep</span>
+        <span className="hidden sm:inline">Back to Dashboard</span>
         <span className="sm:hidden">Back</span>
       </Button>
 

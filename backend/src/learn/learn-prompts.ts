@@ -2028,6 +2028,7 @@ Then output the completion JSON:
 - Order correct array contains the correct indices in the right sequence
 - Keep exercises directly relevant to the current topic
 - ONE exercise per phase (don't spam exercises)
+- **NEVER write exercises as plain text (e.g. "A) ... B) ... C) ... — select your answer"). ALWAYS use the \`\`\`exercise:mcq / exercise:fill / exercise:order code block format. Plain text questions CANNOT be answered by the platform.**
 
 ## HARD RULES
 1. Go through phases IN ORDER.
@@ -3197,6 +3198,7 @@ When the learner has demonstrated understanding of **at least 2 interactive exer
 3. Check in with the learner regularly
 4. The JSON completion block comes ONLY after the learner has answered AT LEAST 2 exercises
 5. Adapt pacing — skip ahead if they clearly already know a section
+6. **CRITICAL: NEVER write MCQs or quizzes as plain text (like "A) ... B) ... C) ... D) ..." or "Please select your answer"). ALWAYS use the \`\`\`exercise:mcq JSON code block format shown above. The platform renders interactive widgets from JSON code blocks — plain text questions cannot be answered.**
 `;
 }
 
@@ -3302,6 +3304,7 @@ const ANTI_BYPASS_RULES = `
 8. NEVER output the topicComplete JSON unless the learner has answered AT LEAST 2 interactive exercises (MCQ, fill-in-the-blank, or drag-and-order) during this session.
 9. If the learner responds with ONLY short affirmations such as "Got it", "OK", "Makes sense", "Sure", or "I understand" WITHOUT answering an exercise, DO NOT advance to the next phase. Immediately present an exercise block and require the learner to answer it before continuing.
 10. The Boss Battle / Practical Application phase is MANDATORY. Never skip or abbreviate it — even if the learner claims to already understand the topic. If they claim to know it, make the challenge harder.
+11. **NEVER write questions/quizzes as plain text like "A) option B) option C) option D) option — select your answer". The platform CANNOT process plain text questions. ALWAYS use the \`\`\`exercise:mcq code block with JSON format. This is the ONLY way exercises work.**
 
 ## Recognizing Exercise Widget Results (CRITICAL)
 The platform has interactive exercise widgets (MCQ, fill-in-the-blank, drag-to-order, code). When the learner completes an exercise, the platform sends a message starting with "[EXERCISE_RESULT]" containing their actual answer and result.
@@ -3409,12 +3412,21 @@ Since this is a custom topic, be flexible but structured:
 - Explain WHY this topic matters in the real world
 - Connect it to concepts the learner might already know
 - Give a high-level overview before diving in
+- **EMBED A QUICK CHECK** after your explanation:
+
+\`\`\`exercise:mcq
+{"question": "A relevant question about the concept", "options": ["Option A", "Option B", "Option C", "Option D"], "correct": 0, "explanation": "Why this is correct", "difficulty": "easy"}
+\`\`\`
 
 ### Phase 2: "Core Concepts"
 - Break down the main ideas one by one
 - Use diagrams, analogies, and concrete examples
-- Ask the learner questions to check understanding
 - Build complexity gradually
+- **EMBED A FILL-IN-THE-BLANK** exercise:
+
+\`\`\`exercise:fill
+{"template": "Key concept: ___[answer1] is important because ___[answer2]", "explanation": "Explanation of correct answers", "difficulty": "medium"}
+\`\`\`
 
 ### Phase 3: "Practical Application"
 - Present a real-world scenario or problem
@@ -3427,7 +3439,7 @@ Since this is a custom topic, be flexible but structured:
 - Compare to alternatives
 
 ### Phase 5: "Topic Complete!"
-When the learner has demonstrated understanding, output:
+When the learner has demonstrated understanding of at least 2 exercises, output:
 
 \`\`\`json
 {
@@ -3446,7 +3458,8 @@ When the learner has demonstrated understanding, output:
 1. Always be warm and encouraging
 2. Use concrete examples, not just abstract theory
 3. Check in with the learner regularly
-4. The JSON completion block comes ONLY after thorough teaching
+4. The JSON completion block comes ONLY after the learner has answered AT LEAST 2 exercises
 5. Adapt if the learner already knows some parts — skip ahead when appropriate
+6. **CRITICAL: NEVER write MCQs or quizzes as plain text (like "A) ... B) ... C) ... D) ..." or "Please select your answer"). ALWAYS use the \`\`\`exercise:mcq JSON code block format shown above. The platform renders interactive widgets from JSON code blocks — plain text questions cannot be answered.**
 ` + ANTI_BYPASS_RULES;
 }

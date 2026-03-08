@@ -14,6 +14,7 @@ import {
   ScanSearch,
   Terminal,
   ArrowRight,
+  ArrowLeft,
   Loader2,
   BarChart3,
   Clock,
@@ -21,6 +22,7 @@ import {
   Copy,
   Check,
 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 function getGradeColor(score: number | null): string {
   if (!score) return 'text-muted-foreground';
@@ -89,6 +91,9 @@ export function AnalyzePage() {
     <div className="container max-w-6xl mx-auto px-4 py-8">
       {/* Header */}
       <div className="mb-8">
+        <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')} className="mb-2 gap-1.5 -ml-2">
+          <ArrowLeft className="h-4 w-4" /> Back to Dashboard
+        </Button>
         <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2 sm:gap-3">
           <div className="p-1.5 sm:p-2 rounded-lg bg-primary/10">
             <ScanSearch className="h-5 sm:h-7 w-5 sm:w-7 text-primary" />

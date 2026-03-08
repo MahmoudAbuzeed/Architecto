@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Loader2, Camera, User, Mail, Award, ChevronRight, CheckCircle2, AlertCircle, ShieldCheck } from 'lucide-react';
+import { Loader2, Camera, User, Mail, Award, ChevronRight, CheckCircle2, AlertCircle, ShieldCheck, ArrowLeft } from 'lucide-react';
 import { AvatarCropModal } from '@/components/profile/AvatarCropModal';
 
 const MAX_AVATAR_SIZE_MB = 5;
@@ -133,7 +133,12 @@ export function ProfilePage() {
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-8 space-y-8">
-      <h1 className="text-2xl font-bold">Profile</h1>
+      <div>
+        <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')} className="mb-2 gap-1.5 -ml-2">
+          <ArrowLeft className="h-4 w-4" /> Back to Dashboard
+        </Button>
+        <h1 className="text-2xl font-bold">Profile</h1>
+      </div>
 
       {message && (
         <div

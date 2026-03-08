@@ -19,7 +19,9 @@ import {
   AlertTriangle,
   Eye,
   EyeOff,
+  ArrowLeft,
 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import type { ApiKey, ApiKeyCreated, WebhookEndpoint, TwoFactorSetup } from '@/types';
 
 // ─── Two-Factor Section ──────────────────────────────────────────────
@@ -529,9 +531,13 @@ function WebhooksSection() {
 // ─── Main Page ───────────────────────────────────────────────────────
 
 export function SecuritySettingsPage() {
+  const navigate = useNavigate();
   return (
     <div className="max-w-2xl mx-auto px-4 py-8 space-y-8">
       <div>
+        <Button variant="ghost" size="sm" onClick={() => navigate('/profile')} className="mb-2 gap-1.5 -ml-2">
+          <ArrowLeft className="h-4 w-4" /> Back to Profile
+        </Button>
         <h1 className="text-2xl font-bold">Security & Integrations</h1>
         <p className="text-muted-foreground">
           Manage two-factor authentication, API keys, and webhook endpoints

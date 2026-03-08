@@ -44,6 +44,7 @@ import {
   Trophy,
   Flame,
   RotateCcw,
+  ArrowLeft,
 } from 'lucide-react';
 import { CATEGORY_BADGE_COLORS, CATEGORY_LABELS } from '@/lib/learn-categories';
 
@@ -374,6 +375,9 @@ export function CareerPathsPage() {
 
   return (
     <div className="container mx-auto max-w-5xl px-4 py-8">
+      <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')} className="mb-2 gap-1.5 -ml-2">
+        <ArrowLeft className="h-4 w-4" /> Back to Dashboard
+      </Button>
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-3xl font-bold flex items-center gap-2">

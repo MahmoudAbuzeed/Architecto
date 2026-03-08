@@ -204,6 +204,12 @@ export function InterviewPage() {
     }
     return (
       <div className="h-[calc(100vh-4rem)] flex flex-col overflow-hidden relative">
+        {/* Top-left back */}
+        <div className="absolute top-4 left-4 z-10">
+          <Button variant="ghost" size="sm" className="gap-1.5" onClick={() => navigate('/dashboard')}>
+            <ArrowLeft className="h-4 w-4" /> Dashboard
+          </Button>
+        </div>
         {/* Top-right actions */}
         <div className="absolute top-4 right-4 z-10 flex items-center gap-2">
           <Button
@@ -259,7 +265,8 @@ export function InterviewPage() {
             onClick={() => setSearchParams({})}
           >
             <ArrowLeft className="h-4 w-4" />
-            Tracks
+            <span className="hidden sm:inline">Back to Tracks</span>
+            <span className="sm:hidden">Back</span>
           </Button>
           <div className="flex-1 min-w-0">
             <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2 sm:gap-3">

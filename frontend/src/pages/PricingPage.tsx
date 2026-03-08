@@ -16,7 +16,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Check, X, Coins, Zap, Crown, Users, Loader2, Sparkles, Tag, Receipt, Rocket } from 'lucide-react';
+import { Check, X, Coins, Zap, Crown, Users, Loader2, Sparkles, Tag, Receipt, Rocket, ArrowLeft } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 function formatPrice(cents: number): string {
   if (cents === 0) return 'Free';
@@ -49,6 +50,7 @@ const planHighlight: Record<string, boolean> = {
 };
 
 export function PricingPage() {
+  const navigate = useNavigate();
   const { user, isAuthenticated } = useAuthStore();
   const [plans, setPlans] = useState<Plan[]>([]);
   const [topUps, setTopUps] = useState<TopUp[]>([]);
@@ -161,6 +163,11 @@ export function PricingPage() {
 
   return (
     <div className="container mx-auto max-w-7xl px-4 py-8 sm:py-12">
+      {isAuthenticated && (
+        <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')} className="mb-2 gap-1.5 -ml-2">
+          <ArrowLeft className="h-4 w-4" /> Back to Dashboard
+        </Button>
+      )}
       {/* Header */}
       <div className="text-center mb-8 sm:mb-12">
         <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight mb-3 sm:mb-4">

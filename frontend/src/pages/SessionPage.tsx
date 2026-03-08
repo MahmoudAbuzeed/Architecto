@@ -106,7 +106,7 @@ export function SessionPage() {
   // Prevent /session/undefined or missing id
   useEffect(() => {
     if (!id || id === 'undefined') {
-      navigate('/interview', { replace: true });
+      navigate('/dashboard', { replace: true });
       return;
     }
   }, [id, navigate]);
