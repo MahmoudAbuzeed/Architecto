@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
 import { Button } from '@/components/ui/button';
@@ -12,7 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Loader2, Eye, EyeOff } from 'lucide-react';
+import { Loader2, Eye, EyeOff, ShieldCheck, ArrowLeft } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
 
 const GOOGLE_AUTH_URL = '/api/auth/google';
@@ -21,22 +21,122 @@ export function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const { login, isLoading, error, clearError } = useAuthStore();
+  const [twoFactorCode, setTwoFactorCode] = useState('');
+  const twoFactorRef = useRef<HTMLInputElement>(null);
+  const { login, loginWithTwoFactor, isLoading, error, clearError, requiresTwoFactor, clearTwoFactor } = useAuthStore();
   const navigate = useNavigate();
 
   useEffect(() => {
     clearError();
+    return () => clearTwoFactor();
   }, []);
+
+  useEffect(() => {
+    if (requiresTwoFactor) {
+      twoFactorRef.current?.focus();
+    }
+  }, [requiresTwoFactor]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
       await login(email, password);
-      navigate('/dashboard');
+      if (!useAuthStore.getState().requiresTwoFactor) {
+        navigate('/dashboard');
+      }
     } catch {
       // error is already set in store
     }
   };
+
+  const handleTwoFactorSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await loginWithTwoFactor(twoFactorCode);
+      navigate('/dashboard');
+    } catch {
+      setTwoFactorCode('');
+    }
+  };
+
+  const handleBackToLogin = () => {
+    clearTwoFactor();
+    setTwoFactorCode('');
+  };
+
+  const isLockedOut = error?.toLowerCase().includes('locked') || error?.toLowerCase().includes('too many');
+
+  // 2FA verification step
+  if (requiresTwoFactor) {
+    return (
+      <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4">
+        <Card className="w-full max-w-md">
+          <CardHeader className="text-center">
+            <div className="flex justify-center mb-3">
+              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
+                <ShieldCheck className="h-8 w-8 text-primary" />
+              </div>
+            </div>
+            <CardTitle className="text-2xl">Two-Factor Authentication</CardTitle>
+            <CardDescription>
+              Enter the 6-digit code from your authenticator app
+            </CardDescription>
+          </CardHeader>
+
+          <form onSubmit={handleTwoFactorSubmit}>
+            <CardContent className="space-y-4 pt-0">
+              {error && (
+                <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+                  {error}
+                </div>
+              )}
+              <div className="space-y-2">
+                <Label htmlFor="twoFactorCode">Authentication Code</Label>
+                <Input
+                  ref={twoFactorRef}
+                  id="twoFactorCode"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={6}
+                  placeholder="000000"
+                  value={twoFactorCode}
+                  onChange={(e) => {
+                    const val = e.target.value.replace(/\D/g, '');
+                    setTwoFactorCode(val);
+                    clearError();
+                  }}
+                  className="text-center text-2xl tracking-[0.5em] font-mono"
+                  autoComplete="one-time-code"
+                  required
+                />
+              </div>
+            </CardContent>
+            <CardFooter className="flex flex-col gap-4 space-y-2">
+              <Button type="submit" className="w-full mt-4" disabled={isLoading || twoFactorCode.length !== 6}>
+                {isLoading ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Verifying...
+                  </>
+                ) : (
+                  'Verify & Sign In'
+                )}
+              </Button>
+              <button
+                type="button"
+                onClick={handleBackToLogin}
+                className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <ArrowLeft className="h-3 w-3" />
+                Back to login
+              </button>
+            </CardFooter>
+          </form>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4">
@@ -77,8 +177,13 @@ export function LoginPage() {
         <form onSubmit={handleSubmit}>
           <CardContent className="space-y-4 pt-0">
             {error && (
-              <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+              <div className={`rounded-md p-3 text-sm ${isLockedOut ? 'bg-orange-500/10 text-orange-700 dark:text-orange-400 border border-orange-500/20' : 'bg-destructive/10 text-destructive'}`}>
                 {error}
+                {isLockedOut && (
+                  <p className="mt-1 text-xs opacity-80">
+                    Please wait a few minutes before trying again.
+                  </p>
+                )}
               </div>
             )}
             <div className="space-y-2">

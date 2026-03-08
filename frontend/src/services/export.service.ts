@@ -6,4 +6,9 @@ export const exportService = {
     api
       .post<ExportResult>(`/designs/${sessionId}/export`, { format })
       .then((r) => r.data),
+
+  exportPdf: (sessionId: string) =>
+    api
+      .get<{ html: string; filename: string }>(`/designs/${sessionId}/pdf`)
+      .then((r) => r.data),
 };

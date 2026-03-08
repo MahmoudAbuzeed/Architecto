@@ -4,6 +4,7 @@ import { useChatStore } from '@/store/chat.store';
 import { learnService } from '@/services/learn.service';
 import { interviewService } from '@/services/interview.service';
 import { teamService } from '@/services/team.service';
+import { exportService } from '@/services/export.service';
 import { ChatPanel } from '@/components/chat/ChatPanel';
 import { DesignPanel } from '@/components/design/DesignPanel';
 import { InterviewResultPanel } from '@/components/interview/InterviewResultPanel';
@@ -40,6 +41,7 @@ import {
   FileText,
   ChevronDown,
   ChevronUp,
+  Download,
 } from 'lucide-react';
 
 // Lazy-load the heavy Excalidraw component
@@ -129,6 +131,7 @@ export function SessionPage() {
   const [flashcards, setFlashcards] = useState<Flashcard[]>([]);
   const [interviewResult, setInterviewResult] = useState<InterviewResult | null>(null);
   const [showShareDialog, setShowShareDialog] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   // ADR save panel state
   const [showAdrPanel, setShowAdrPanel] = useState(!!adrCtx);
@@ -444,17 +447,45 @@ export function SessionPage() {
             <CheckCircle className="h-3 w-3" /> ADR Saved
           </Badge>
         )}
-        {/* Share with Team button (Design mode only) */}
+        {/* Export PDF + Share buttons (Design mode, completed) */}
         {!isLearnMode && !isAnalyzeMode && !isInterviewMode && currentSession.status === 'COMPLETED' && (
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-1.5"
-            onClick={() => setShowShareDialog(true)}
-          >
-            <Share2 className="h-3.5 w-3.5" />
-            Share
-          </Button>
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+              disabled={exportingPdf}
+              onClick={async () => {
+                setExportingPdf(true);
+                try {
+                  const { html, filename } = await exportService.exportPdf(currentSession.id);
+                  const blob = new Blob([html], { type: 'text/html' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = filename || `${currentSession.title.replace(/[^a-zA-Z0-9]/g, '_')}_report.html`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                } catch {
+                  console.error('PDF export failed');
+                } finally {
+                  setExportingPdf(false);
+                }
+              }}
+            >
+              {exportingPdf ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+              Export
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+              onClick={() => setShowShareDialog(true)}
+            >
+              <Share2 className="h-3.5 w-3.5" />
+              Share
+            </Button>
+          </>
         )}
 
         {isLearnMode ? (

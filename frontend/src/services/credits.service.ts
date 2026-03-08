@@ -56,4 +56,9 @@ export const creditsService = {
     const { data } = await api.post('/subscription/cancel');
     return data;
   },
+
+  async getInvoicePortalUrl(): Promise<{ url: string }> {
+    const { data } = await api.get('/subscription/invoices');
+    return data;
+  },
 };

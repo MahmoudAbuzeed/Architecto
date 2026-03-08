@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import type { Plan, TopUp, Subscription } from '@/types';
-import { Check, X, Coins, Zap, Crown, Users, Loader2, Sparkles, Tag } from 'lucide-react';
+import { authService } from '@/services/auth.service';
+import { Check, X, Coins, Zap, Crown, Users, Loader2, Sparkles, Tag, Receipt, Rocket } from 'lucide-react';
 
 function formatPrice(cents: number): string {
   if (cents === 0) return 'Free';
@@ -45,6 +46,8 @@ export function PricingPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
   const [billingPeriod, setBillingPeriod] = useState<'monthly' | 'annual'>('monthly');
+  const [trialLoading, setTrialLoading] = useState(false);
+  const [invoiceLoading, setInvoiceLoading] = useState(false);
 
   useEffect(() => {
     const load = async () => {
@@ -194,6 +197,38 @@ export function PricingPage() {
         </button>
       </div>
 
+      {/* Trial CTA — shown for free users without subscription */}
+      {isAuthenticated && !subscription?.status && (
+        <div className="mb-8 rounded-lg border border-primary/30 bg-primary/5 p-4 text-center">
+          <div className="flex items-center justify-center gap-2 mb-2">
+            <Rocket className="h-5 w-5 text-primary" />
+            <p className="text-sm font-medium">
+              Try Pro features free for 14 days — no credit card required
+            </p>
+          </div>
+          <Button
+            size="sm"
+            className="gap-1.5"
+            disabled={trialLoading}
+            onClick={async () => {
+              setTrialLoading(true);
+              try {
+                await authService.startTrial();
+                const { subscription: sub } = await creditsService.getSubscription();
+                setSubscription(sub);
+              } catch (err) {
+                console.error('Trial start failed:', err);
+              } finally {
+                setTrialLoading(false);
+              }
+            }}
+          >
+            {trialLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            Start Free Trial
+          </Button>
+        </div>
+      )}
+
       {/* Active Subscription Banner */}
       {subscription?.status === 'ACTIVE' && (
         <div className="mb-8 rounded-lg border bg-primary/5 p-4 text-center">
@@ -206,9 +241,31 @@ export function PricingPage() {
             </strong>
             .
           </p>
-          <Button variant="ghost" size="sm" className="mt-2 text-destructive" onClick={handleCancel}>
-            Cancel Subscription
-          </Button>
+          <div className="flex items-center justify-center gap-2 mt-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+              disabled={invoiceLoading}
+              onClick={async () => {
+                setInvoiceLoading(true);
+                try {
+                  const { url } = await creditsService.getInvoicePortalUrl();
+                  window.open(url, '_blank');
+                } catch (err) {
+                  console.error('Invoice portal failed:', err);
+                } finally {
+                  setInvoiceLoading(false);
+                }
+              }}
+            >
+              {invoiceLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Receipt className="h-3.5 w-3.5" />}
+              View Invoices
+            </Button>
+            <Button variant="ghost" size="sm" className="text-destructive" onClick={handleCancel}>
+              Cancel Subscription
+            </Button>
+          </div>
         </div>
       )}
 

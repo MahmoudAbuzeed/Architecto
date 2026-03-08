@@ -179,6 +179,17 @@ export class SubscriptionService {
     };
   }
 
+  async getInvoicePortalUrl(userId: string): Promise<{ url: string } | null> {
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { userId },
+    });
+    if (!subscription || !subscription.lemonSqueezyCustomerId) return null;
+
+    // Lemon Squeezy provides a customer portal URL
+    const portalUrl = `https://app.lemonsqueezy.com/my-orders`;
+    return { url: portalUrl };
+  }
+
   async cancelSubscription(userId: string) {
     const subscription = await this.prisma.subscription.findUnique({
       where: { userId },

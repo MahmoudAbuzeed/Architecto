@@ -307,4 +307,16 @@ export class AdminController {
   ) {
     return this.adminService.adjustEnterpriseCredits(id, data);
   }
+
+  // ─── Bulk User Management ──────────────────────────────────────────
+
+  @Post('bulk-invite')
+  bulkInvite(@Body() body: { emails: string[]; teamId?: string }) {
+    return this.adminService.bulkInviteUsers(body.emails, body.teamId);
+  }
+
+  @Post('bulk-credits')
+  bulkCredits(@Body() body: { userIds: string[]; amount: number; reason: string }) {
+    return this.adminService.bulkAdjustCredits(body.userIds, body.amount, body.reason);
+  }
 }

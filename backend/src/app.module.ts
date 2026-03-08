@@ -25,6 +25,9 @@ import { CodeExecutionModule } from './code-execution/code-execution.module';
 import { ContactModule } from './contact/contact.module';
 import { CareerPathModule } from './career-path/career-path.module';
 import { UploadModule } from './upload/upload.module';
+import { AuditModule } from './audit/audit.module';
+import { ApiKeyModule } from './api-key/api-key.module';
+import { WebhookModule } from './webhook/webhook.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
@@ -71,6 +74,9 @@ import { AppService } from './app.service';
     ContactModule,
     CareerPathModule,
     UploadModule,
+    AuditModule,
+    ApiKeyModule,
+    WebhookModule,
   ],
   controllers: [AppController],
   providers: [

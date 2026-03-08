@@ -19,6 +19,8 @@ import { CliAuthService } from './cli-auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { TwoFactorVerifyDto } from './dto/two-factor.dto';
+import { TwoFactorLoginDto } from './dto/two-factor-login.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 
@@ -99,6 +101,36 @@ export class AuthController {
       throw new BadRequestException('Password must be at least 6 characters');
     }
     return this.authService.resetPassword(token, password);
+  }
+
+  // ─── Two-Factor Authentication ──────────────────────────────────
+
+  @UseGuards(JwtAuthGuard)
+  @Post('2fa/enable')
+  enableTwoFactor(@CurrentUser('id') userId: string) {
+    return this.authService.enableTwoFactor(userId);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('2fa/verify')
+  verifyAndActivateTwoFactor(
+    @CurrentUser('id') userId: string,
+    @Body() dto: TwoFactorVerifyDto,
+  ) {
+    return this.authService.verifyAndActivateTwoFactor(userId, dto.token);
+  }
+
+  @Post('2fa/login')
+  twoFactorLogin(@Body() dto: TwoFactorLoginDto) {
+    return this.authService.verifyTwoFactorLogin(dto.userId, dto.token);
+  }
+
+  // ─── Trial Period ─────────────────────────────────────────────────
+
+  @UseGuards(JwtAuthGuard)
+  @Post('trial/start')
+  startTrial(@CurrentUser('id') userId: string) {
+    return this.authService.startTrial(userId);
   }
 
   // ─── Google OAuth ────────────────────────────────────────────────

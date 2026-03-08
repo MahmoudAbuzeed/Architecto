@@ -1,7 +1,10 @@
 import { Injectable, NotFoundException, ConflictException, BadRequestException, Logger, InternalServerErrorException } from '@nestjs/common';
+import * as crypto from 'crypto';
 import { randomUUID } from 'crypto';
+import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreditsService } from '../credits/credits.service';
+import { AuditService } from '../audit/audit.service';
 import { CreditTransactionType, SessionMode } from '@prisma/client';
 
 @Injectable()
@@ -11,6 +14,7 @@ export class AdminService {
   constructor(
     private prisma: PrismaService,
     private creditsService: CreditsService,
+    private auditService: AuditService,
   ) {}
 
   // ─── Dashboard Stats ──────────────────────────────────────────────
@@ -298,6 +302,8 @@ export class AdminService {
         data: { credits },
       });
 
+      this.auditService.log({ action: 'admin.update_subscription', resource: 'user', resourceId: userId, metadata: { planSlug: slug, userId } }).catch(() => {});
+
       return subscription;
     } catch (err) {
       this.logger.error(`updateUserSubscription failed for ${userId}: ${err}`);
@@ -316,6 +322,8 @@ export class AdminService {
       description || `Admin adjustment: ${amount > 0 ? '+' : ''}${amount} credits`,
     );
 
+    this.auditService.log({ action: 'admin.adjust_credits', resource: 'user', resourceId: userId, metadata: { amount, userId } }).catch(() => {});
+
     return { userId, newBalance, amount };
   }
 
@@ -323,11 +331,15 @@ export class AdminService {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new NotFoundException('User not found');
 
-    return this.prisma.user.update({
+    const result = await this.prisma.user.update({
       where: { id: userId },
       data: { isAdmin },
       select: { id: true, email: true, name: true, isAdmin: true },
     });
+
+    this.auditService.log({ action: 'admin.toggle_admin', resource: 'user', resourceId: userId, metadata: { targetUserId: userId, isAdmin } }).catch(() => {});
+
+    return result;
   }
 
   // ─── Subscriptions ────────────────────────────────────────────────
@@ -921,6 +933,8 @@ export class AdminService {
       });
     }
 
+    this.auditService.log({ action: 'admin.provision_enterprise', resource: 'enterprise', resourceId: enterprise.id, metadata: { name: data.name } }).catch(() => {});
+
     return enterprise;
   }
 
@@ -954,6 +968,75 @@ export class AdminService {
     }
 
     return this.prisma.enterpriseAccount.update({ where: { id }, data: update });
+  }
+
+  // ─── Bulk User Management ──────────────────────────────────────────
+
+  async bulkInviteUsers(emails: string[], teamId?: string): Promise<{ invited: string[]; skipped: string[]; errors: string[] }> {
+    const invited: string[] = [];
+    const skipped: string[] = [];
+    const errors: string[] = [];
+
+    for (const email of emails) {
+      try {
+        const existing = await this.prisma.user.findUnique({ where: { email } });
+        if (existing) {
+          skipped.push(email);
+          continue;
+        }
+
+        const tempPassword = crypto.randomBytes(12).toString('hex');
+        const hashedPassword = await bcrypt.hash(tempPassword, 12);
+
+        const user = await this.prisma.user.create({
+          data: {
+            email,
+            name: email.split('@')[0],
+            password: hashedPassword,
+            isEmailVerified: false,
+            emailVerificationToken: crypto.randomBytes(32).toString('hex'),
+            emailVerificationExpiry: new Date(Date.now() + 24 * 60 * 60 * 1000),
+          },
+        });
+
+        // Add to team if specified
+        if (teamId) {
+          await this.prisma.teamMember.create({
+            data: { teamId, userId: user.id, role: 'MEMBER' },
+          });
+        }
+
+        invited.push(email);
+      } catch (err) {
+        errors.push(`${email}: ${err instanceof Error ? err.message : 'Unknown error'}`);
+      }
+    }
+
+    this.auditService.log({ action: 'admin.bulk_invite', metadata: { count: invited.length } }).catch(() => {});
+
+    return { invited, skipped, errors };
+  }
+
+  async bulkAdjustCredits(userIds: string[], amount: number, reason: string): Promise<{ updated: number }> {
+    let updated = 0;
+    for (const userId of userIds) {
+      try {
+        await this.prisma.user.update({
+          where: { id: userId },
+          data: { credits: { increment: amount } },
+        });
+        await this.prisma.creditTransaction.create({
+          data: {
+            userId,
+            amount,
+            type: 'ADMIN_ADJUSTMENT',
+            description: reason,
+          },
+        });
+        updated++;
+      } catch { /* skip non-existent users */ }
+    }
+    return { updated };
   }
 
   async adjustEnterpriseCredits(id: string, data: { amount: number; description: string; applyToAll: boolean }) {

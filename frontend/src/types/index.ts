@@ -91,6 +91,48 @@ export interface AuthResponse {
   user: User;
   accessToken: string;
   refreshToken: string;
+  requiresTwoFactor?: boolean;
+  userId?: string;
+}
+
+// ─── Two-Factor Auth ────────────────────────────────────────────────
+
+export interface TwoFactorSetup {
+  secret: string;
+  otpauthUri: string;
+}
+
+// ─── API Keys ───────────────────────────────────────────────────────
+
+export interface ApiKey {
+  id: string;
+  name: string;
+  prefix: string;
+  lastUsedAt: string | null;
+  expiresAt: string | null;
+  createdAt: string;
+}
+
+export interface ApiKeyCreated extends ApiKey {
+  key: string;
+}
+
+// ─── Webhooks ───────────────────────────────────────────────────────
+
+export interface WebhookEndpoint {
+  id: string;
+  url: string;
+  events: string[];
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface WebhookDelivery {
+  id: string;
+  event: string;
+  statusCode: number | null;
+  success: boolean;
+  createdAt: string;
 }
 
 export type SessionStatus = 'INTERVIEWING' | 'GENERATING' | 'COMPLETED';

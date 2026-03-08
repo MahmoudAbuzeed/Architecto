@@ -312,6 +312,35 @@ export class TeamController {
     return this.teamService.getActivityFeed(id, userId);
   }
 
+  // ─── Analytics ──────────────────────────────────────────────────
+
+  @Get(':id/analytics')
+  getTeamAnalytics(
+    @CurrentUser('id') userId: string,
+    @Param('id') id: string,
+  ) {
+    return this.teamService.getTeamAnalytics(id, userId);
+  }
+
+  // ─── Org Hierarchy ──────────────────────────────────────────────
+
+  @Get(':id/children')
+  getChildTeams(
+    @Param('id') teamId: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.teamService.getChildTeams(teamId, userId);
+  }
+
+  @Patch(':id/parent')
+  setParentTeam(
+    @Param('id') teamId: string,
+    @Body() body: { parentId: string | null },
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.teamService.setParentTeam(teamId, body.parentId, userId);
+  }
+
   // ─── Team Settings ───────────────────────────────────────────────
 
   @Get(':id/settings')

@@ -107,4 +107,16 @@ export const adminService = {
   }) => api.patch(`/admin/enterprises/${id}`, data).then((r) => r.data),
   adjustEnterpriseCredits: (id: string, data: { amount: number; description: string; applyToAll: boolean }) =>
     api.post(`/admin/enterprises/${id}/credits`, data).then((r) => r.data),
+
+  // Audit Logs
+  getAuditLogs: (params?: { userId?: string; action?: string; resource?: string; page?: number; limit?: number }) =>
+    api.get('/audit/logs', { params }).then((r) => r.data),
+  getUserAuditTrail: (userId: string, limit?: number) =>
+    api.get(`/audit/logs/user/${userId}`, { params: { limit } }).then((r) => r.data),
+
+  // Bulk Operations
+  bulkInvite: (data: { emails: string[]; teamId?: string }) =>
+    api.post('/admin/bulk-invite', data).then((r) => r.data),
+  bulkCredits: (data: { userIds: string[]; amount: number; reason: string }) =>
+    api.post('/admin/bulk-credits', data).then((r) => r.data),
 };

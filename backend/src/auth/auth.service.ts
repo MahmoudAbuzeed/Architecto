@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -12,9 +13,47 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreditsService } from '../credits/credits.service';
 import { MailService } from '../mail/mail.service';
 import { UploadService } from '../upload/upload.service';
+import { AuditService } from '../audit/audit.service';
 import { CreditTransactionType } from '@prisma/client';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
+
+function generateTOTP(secret: string): string {
+  const time = Math.floor(Date.now() / 30000);
+  const buffer = Buffer.alloc(8);
+  buffer.writeBigInt64BE(BigInt(time));
+  const hmac = crypto.createHmac('sha1', Buffer.from(secret, 'hex'));
+  hmac.update(buffer);
+  const hash = hmac.digest();
+  const offset = hash[hash.length - 1] & 0x0f;
+  const code =
+    (((hash[offset] & 0x7f) << 24) |
+      (hash[offset + 1] << 16) |
+      (hash[offset + 2] << 8) |
+      hash[offset + 3]) %
+    1000000;
+  return code.toString().padStart(6, '0');
+}
+
+function verifyTOTP(secret: string, token: string): boolean {
+  for (let i = -1; i <= 1; i++) {
+    const time = Math.floor(Date.now() / 30000) + i;
+    const buffer = Buffer.alloc(8);
+    buffer.writeBigInt64BE(BigInt(time));
+    const hmac = crypto.createHmac('sha1', Buffer.from(secret, 'hex'));
+    hmac.update(buffer);
+    const hash = hmac.digest();
+    const offset = hash[hash.length - 1] & 0x0f;
+    const code =
+      (((hash[offset] & 0x7f) << 24) |
+        (hash[offset + 1] << 16) |
+        (hash[offset + 2] << 8) |
+        hash[offset + 3]) %
+      1000000;
+    if (code.toString().padStart(6, '0') === token) return true;
+  }
+  return false;
+}
 
 @Injectable()
 export class AuthService {
@@ -25,6 +64,7 @@ export class AuthService {
     private creditsService: CreditsService,
     private mailService: MailService,
     private uploadService: UploadService,
+    private auditService: AuditService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -74,6 +114,8 @@ export class AuthService {
     // Send verification email only (non-blocking, fire-and-forget)
     // Welcome email will be sent after email verification
     this.mailService.sendVerificationEmail(user.email, user.name, verificationToken).catch(() => {});
+
+    this.auditService.log({ userId: user.id, action: 'user.register', resource: 'user', resourceId: user.id }).catch(() => {});
 
     return { user, ...tokens };
   }
@@ -156,6 +198,8 @@ export class AuthService {
 
     this.mailService.sendPasswordResetEmail(user.email, user.name, token).catch(() => {});
 
+    this.auditService.log({ userId: user.id, action: 'user.password_reset_requested', resource: 'user', resourceId: user.id }).catch(() => {});
+
     return { message: 'If an account exists with that email, a reset link has been sent.' };
   }
 
@@ -182,6 +226,8 @@ export class AuthService {
       },
     });
 
+    this.auditService.log({ userId: user.id, action: 'user.password_reset', resource: 'user', resourceId: user.id }).catch(() => {});
+
     return { message: 'Password reset successfully' };
   }
 
@@ -194,10 +240,48 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
+    // Account lockout check
+    if (user.lockedUntil && user.lockedUntil > new Date()) {
+      const remainingMs = user.lockedUntil.getTime() - Date.now();
+      const remainingMinutes = Math.ceil(remainingMs / 60000);
+      this.auditService.log({ userId: user.id, action: 'user.account_locked', resource: 'user', resourceId: user.id }).catch(() => {});
+      throw new ForbiddenException(
+        `Account locked. Try again after ${remainingMinutes} minutes.`,
+      );
+    }
+
     const passwordMatch = await bcrypt.compare(dto.password, user.password);
 
     if (!passwordMatch) {
+      const newAttempts = user.failedLoginAttempts + 1;
+      const updateData: { failedLoginAttempts: number; lockedUntil?: Date } = {
+        failedLoginAttempts: newAttempts,
+      };
+      if (newAttempts >= 5) {
+        updateData.lockedUntil = new Date(Date.now() + 15 * 60 * 1000);
+      }
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: updateData,
+      });
+      this.auditService.log({ userId: user.id, action: 'user.login_failed', resource: 'user', resourceId: user.id }).catch(() => {});
+      if (newAttempts >= 5) {
+        this.auditService.log({ userId: user.id, action: 'user.account_locked', resource: 'user', resourceId: user.id }).catch(() => {});
+      }
       throw new UnauthorizedException('Invalid credentials');
+    }
+
+    // Reset failed attempts on successful login
+    if (user.failedLoginAttempts > 0 || user.lockedUntil) {
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: { failedLoginAttempts: 0, lockedUntil: null },
+      });
+    }
+
+    // 2FA check
+    if (user.twoFactorEnabled) {
+      return { requiresTwoFactor: true, userId: user.id };
     }
 
     const tokens = await this.generateTokens(user.id, user.email);
@@ -206,6 +290,8 @@ export class AuthService {
       where: { userId: user.id },
       select: { planSlug: true, status: true },
     });
+
+    this.auditService.log({ userId: user.id, action: 'user.login', resource: 'user', resourceId: user.id }).catch(() => {});
 
     return {
       user: {
@@ -369,6 +455,133 @@ export class AuthService {
 
     const tokens = await this.generateTokens(user.id, user.email);
     return { user, ...tokens };
+  }
+
+  // ─── Two-Factor Authentication ──────────────────────────────────
+
+  async enableTwoFactor(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true, twoFactorEnabled: true },
+    });
+
+    if (!user) throw new UnauthorizedException();
+    if (user.twoFactorEnabled) {
+      throw new BadRequestException('Two-factor authentication is already enabled');
+    }
+
+    const secret = crypto.randomBytes(20).toString('hex');
+
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { twoFactorSecret: secret },
+    });
+
+    const otpauthUri = `otpauth://totp/Architecto:${encodeURIComponent(user.email)}?secret=${secret}&issuer=Architecto&algorithm=SHA1&digits=6&period=30`;
+
+    return { secret, otpauthUri };
+  }
+
+  async verifyAndActivateTwoFactor(userId: string, token: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, twoFactorSecret: true, twoFactorEnabled: true },
+    });
+
+    if (!user) throw new UnauthorizedException();
+    if (user.twoFactorEnabled) {
+      throw new BadRequestException('Two-factor authentication is already enabled');
+    }
+    if (!user.twoFactorSecret) {
+      throw new BadRequestException('Two-factor setup not initiated. Call enable first.');
+    }
+
+    if (!verifyTOTP(user.twoFactorSecret, token)) {
+      throw new BadRequestException('Invalid verification code');
+    }
+
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { twoFactorEnabled: true },
+    });
+
+    this.auditService.log({ userId, action: 'user.2fa_enabled', resource: 'user', resourceId: userId }).catch(() => {});
+
+    return { message: 'Two-factor authentication enabled successfully' };
+  }
+
+  async verifyTwoFactorLogin(userId: string, token: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        avatarUrl: true,
+        credits: true,
+        totalCreditsUsed: true,
+        isEmailVerified: true,
+        isAdmin: true,
+        twoFactorSecret: true,
+        twoFactorEnabled: true,
+      },
+    });
+
+    if (!user) throw new UnauthorizedException('Invalid credentials');
+    if (!user.twoFactorEnabled || !user.twoFactorSecret) {
+      throw new BadRequestException('Two-factor authentication is not enabled');
+    }
+
+    if (!verifyTOTP(user.twoFactorSecret, token)) {
+      throw new UnauthorizedException('Invalid two-factor code');
+    }
+
+    const tokens = await this.generateTokens(user.id, user.email);
+
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { userId: user.id },
+      select: { planSlug: true, status: true },
+    });
+
+    this.auditService.log({ userId: user.id, action: 'user.2fa_login', resource: 'user', resourceId: user.id }).catch(() => {});
+
+    return {
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        avatarUrl: user.avatarUrl ?? null,
+        credits: user.credits,
+        totalCreditsUsed: user.totalCreditsUsed,
+        isEmailVerified: user.isEmailVerified,
+        isAdmin: user.isAdmin,
+        subscription: subscription ? { planSlug: subscription.planSlug, status: subscription.status } : null,
+      },
+      ...tokens,
+    };
+  }
+
+  // ─── Trial Period ─────────────────────────────────────────────────
+
+  async startTrial(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, trialEndsAt: true },
+    });
+
+    if (!user) throw new UnauthorizedException();
+    if (user.trialEndsAt) {
+      throw new BadRequestException('Trial has already been started');
+    }
+
+    const trialEndsAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000); // 14 days
+
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { trialEndsAt },
+    });
+
+    return { message: 'Trial started successfully', trialEndsAt };
   }
 
   private async generateTokens(userId: string, email: string) {

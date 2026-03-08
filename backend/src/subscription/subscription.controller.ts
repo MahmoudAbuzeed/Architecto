@@ -67,6 +67,12 @@ export class SubscriptionController {
     return { subscription };
   }
 
+  @Get('invoices')
+  @UseGuards(JwtAuthGuard)
+  async getInvoices(@CurrentUser('id') userId: string) {
+    return this.subscriptionService.getInvoicePortalUrl(userId);
+  }
+
   @Post('cancel')
   @UseGuards(JwtAuthGuard)
   async cancelSubscription(@CurrentUser('id') userId: string) {

@@ -1,5 +1,5 @@
 import api from './api';
-import type { AuthResponse, User } from '../types';
+import type { AuthResponse, User, TwoFactorSetup, ApiKey, ApiKeyCreated, WebhookEndpoint, WebhookDelivery } from '../types';
 
 export const authService = {
   async register(name: string, email: string, password: string): Promise<AuthResponse> {
@@ -46,6 +46,65 @@ export const authService = {
 
   async resetPassword(token: string, password: string): Promise<{ message: string }> {
     const { data } = await api.post<{ message: string }>('/auth/reset-password', { token, password });
+    return data;
+  },
+
+  // ─── Two-Factor Authentication ──────────────────────────────────
+  async enableTwoFactor(): Promise<TwoFactorSetup> {
+    const { data } = await api.post<TwoFactorSetup>('/auth/2fa/enable');
+    return data;
+  },
+
+  async verifyTwoFactor(token: string): Promise<{ message: string }> {
+    const { data } = await api.post<{ message: string }>('/auth/2fa/verify', { token });
+    return data;
+  },
+
+  async loginWithTwoFactor(userId: string, token: string): Promise<AuthResponse> {
+    const { data } = await api.post<AuthResponse>('/auth/2fa/login', { userId, token });
+    return data;
+  },
+
+  // ─── API Keys ───────────────────────────────────────────────────
+  async getApiKeys(): Promise<ApiKey[]> {
+    const { data } = await api.get<ApiKey[]>('/api-keys');
+    return data;
+  },
+
+  async createApiKey(name: string, scopes: string[] = ['read', 'write']): Promise<ApiKeyCreated> {
+    const { data } = await api.post<ApiKeyCreated>('/api-keys', { name, scopes });
+    return data;
+  },
+
+  async revokeApiKey(id: string): Promise<{ message: string }> {
+    const { data } = await api.delete<{ message: string }>(`/api-keys/${id}`);
+    return data;
+  },
+
+  // ─── Webhooks ──────────────────────────────────────────────────
+  async getWebhooks(): Promise<WebhookEndpoint[]> {
+    const { data } = await api.get<WebhookEndpoint[]>('/webhooks');
+    return data;
+  },
+
+  async createWebhook(url: string, events: string[]): Promise<WebhookEndpoint & { secret: string }> {
+    const { data } = await api.post<WebhookEndpoint & { secret: string }>('/webhooks', { url, events });
+    return data;
+  },
+
+  async deleteWebhook(id: string): Promise<{ message: string }> {
+    const { data } = await api.delete<{ message: string }>(`/webhooks/${id}`);
+    return data;
+  },
+
+  async getWebhookDeliveries(id: string): Promise<WebhookDelivery[]> {
+    const { data } = await api.get<WebhookDelivery[]>(`/webhooks/${id}/deliveries`);
+    return data;
+  },
+
+  // ─── Trial ────────────────────────────────────────────────────
+  async startTrial(): Promise<{ message: string; trialEndsAt: string }> {
+    const { data } = await api.post<{ message: string; trialEndsAt: string }>('/auth/trial/start');
     return data;
   },
 };

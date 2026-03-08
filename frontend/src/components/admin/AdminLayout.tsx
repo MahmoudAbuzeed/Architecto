@@ -9,6 +9,8 @@ import {
   ArrowLeft,
   Mail,
   Building2,
+  ScrollText,
+  Upload,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -21,6 +23,8 @@ const navItems = [
   { to: '/admin/ai-cost', icon: Brain, label: 'AI Cost' },
   { to: '/admin/content', icon: FileText, label: 'Content' },
   { to: '/admin/activity', icon: Activity, label: 'Activity' },
+  { to: '/admin/audit-logs', icon: ScrollText, label: 'Audit Logs' },
+  { to: '/admin/bulk-ops', icon: Upload, label: 'Bulk Ops' },
 ];
 
 export function AdminLayout() {

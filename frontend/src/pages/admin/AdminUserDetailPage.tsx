@@ -12,7 +12,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { adminService } from '@/services/admin.service';
-import { Loader2, ArrowLeft, Shield, Coins, ArrowUpDown } from 'lucide-react';
+import { Loader2, ArrowLeft, Shield, Coins, ArrowUpDown, KeyRound } from 'lucide-react';
 
 const PLANS = ['free', 'pro', 'pro-plus', 'team'];
 
@@ -171,6 +171,85 @@ export function AdminUserDetailPage() {
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg flex items-center gap-2">
+            <KeyRound className="h-5 w-5" />
+            Security & Enterprise
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 text-sm">
+            <div>
+              <p className="text-muted-foreground">Role</p>
+              <Badge
+                variant={user.role === 'USER' ? 'secondary' : 'default'}
+                className={
+                  user.role === 'SUPER_ADMIN'
+                    ? 'bg-purple-600 hover:bg-purple-700 text-white'
+                    : user.role === 'ADMIN'
+                      ? 'bg-blue-600 hover:bg-blue-700 text-white'
+                      : ''
+                }
+              >
+                {user.role || 'USER'}
+              </Badge>
+            </div>
+            <div>
+              <p className="text-muted-foreground">2FA Status</p>
+              <Badge
+                variant={user.twoFactorEnabled ? 'default' : 'secondary'}
+                className={
+                  user.twoFactorEnabled
+                    ? 'bg-green-600 hover:bg-green-700 text-white'
+                    : ''
+                }
+              >
+                {user.twoFactorEnabled ? 'Enabled' : 'Disabled'}
+              </Badge>
+            </div>
+            <div>
+              <p className="text-muted-foreground">Failed Login Attempts</p>
+              <p className={`font-medium ${user.failedLoginAttempts > 0 ? 'text-red-600' : ''}`}>
+                {user.failedLoginAttempts ?? 0}
+              </p>
+            </div>
+            <div>
+              <p className="text-muted-foreground">Account Lock</p>
+              {user.lockedUntil && new Date(user.lockedUntil) > new Date() ? (
+                <p className="font-medium text-red-600">
+                  Locked until {new Date(user.lockedUntil).toLocaleString()}
+                </p>
+              ) : (
+                <p className="font-medium text-green-600">Not locked</p>
+              )}
+            </div>
+            <div>
+              <p className="text-muted-foreground">Trial Status</p>
+              {user.trialEndsAt ? (
+                <div>
+                  <p className="font-medium">
+                    {new Date(user.trialEndsAt).toLocaleDateString()}
+                  </p>
+                  <Badge
+                    variant={new Date(user.trialEndsAt) > new Date() ? 'default' : 'secondary'}
+                    className={
+                      new Date(user.trialEndsAt) > new Date()
+                        ? 'bg-green-600 hover:bg-green-700 text-white'
+                        : 'bg-gray-500 hover:bg-gray-600 text-white'
+                    }
+                  >
+                    {new Date(user.trialEndsAt) > new Date() ? 'Active' : 'Expired'}
+                  </Badge>
+                </div>
+              ) : (
+                <p className="font-medium text-muted-foreground">No trial</p>
+              )}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {user.subscription && (
         <Card>

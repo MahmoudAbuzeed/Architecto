@@ -21,7 +21,16 @@ model User {
   emailVerificationExpiry DateTime?
   passwordResetToken      String?
   passwordResetExpiry     DateTime?
+  failedLoginAttempts     Int                 @default(0)
+  lockedUntil             DateTime?
+  twoFactorSecret         String?
+  twoFactorEnabled        Boolean             @default(false)
+  role                    UserRole            @default(USER)
+  trialEndsAt             DateTime?
   sessions                DesignSession[]
+  apiKeys                 ApiKey[]
+  auditLogs               AuditLog[]
+  webhookEndpoints        WebhookEndpoint[]
   templates               Template[]
   publishedDesigns        PublishedDesign[]
   designLikes             DesignLike[]
@@ -56,8 +65,12 @@ model Team {
   name        String
   slug        String       @unique
   description String?
+  logoUrl     String?
   ownerId     String
   owner       User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  parentId    String?
+  parent      Team?        @relation("TeamHierarchy", fields: [parentId], references: [id])
+  children    Team[]       @relation("TeamHierarchy")
   inviteCode  String       @unique @default(uuid())
   settings    Json?
   members     TeamMember[]
@@ -68,6 +81,8 @@ model Team {
   enterprise  EnterpriseAccount?
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
+
+  @@index([parentId])
 }
 
 model TeamMember {
@@ -1074,4 +1089,105 @@ model EnterpriseAccount {
   updatedAt         DateTime        @updatedAt
 
   @@index([status])
+}
+
+// ─── User Roles ─────────────────────────────────────────────────────
+
+enum UserRole {
+  USER
+  ADMIN
+  SUPER_ADMIN
+}
+
+// ─── Audit Logs ─────────────────────────────────────────────────────
+
+model AuditLog {
+  id          String   @id @default(uuid())
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action      String   // e.g. "user.login", "user.register", "admin.update_subscription"
+  resource    String?  // e.g. "user", "subscription", "team"
+  resourceId  String?
+  metadata    Json?    // Additional context
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([action, createdAt])
+  @@index([resource, resourceId])
+}
+
+// ─── API Keys ───────────────────────────────────────────────────────
+
+model ApiKey {
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  keyHash     String    @unique
+  keyPrefix   String    // First 8 chars for identification (e.g. "arc_1234")
+  scopes      String[]  // e.g. ["designs:read", "designs:write", "learn:read"]
+  lastUsedAt  DateTime?
+  expiresAt   DateTime?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+
+  @@index([userId])
+  @@index([keyPrefix])
+}
+
+// ─── Webhook Endpoints ──────────────────────────────────────────────
+
+model WebhookEndpoint {
+  id          String            @id @default(uuid())
+  userId      String
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  url         String
+  secret      String
+  events      String[]          // e.g. ["design.created", "design.scored", "interview.completed"]
+  isActive    Boolean           @default(true)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  deliveries  WebhookDelivery[]
+
+  @@index([userId])
+}
+
+model WebhookDelivery {
+  id          String          @id @default(uuid())
+  endpointId  String
+  endpoint    WebhookEndpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  event       String
+  payload     Json
+  statusCode  Int?
+  response    String?
+  attempts    Int             @default(0)
+  deliveredAt DateTime?
+  createdAt   DateTime        @default(now())
+
+  @@index([endpointId, createdAt])
+}
+
+// ─── RBAC Permissions ───────────────────────────────────────────────
+
+model Permission {
+  id          String               @id @default(uuid())
+  name        String               @unique // e.g. "designs.create", "team.manage_members"
+  description String?
+  category    String               // e.g. "designs", "team", "learn", "admin"
+  roles       RolePermission[]
+  createdAt   DateTime             @default(now())
+}
+
+model RolePermission {
+  id           String     @id @default(uuid())
+  teamId       String
+  role         TeamRole
+  permissionId String
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now())
+
+  @@unique([teamId, role, permissionId])
+  @@index([teamId, role])
 }

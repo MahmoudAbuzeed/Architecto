@@ -7,25 +7,35 @@ interface AuthState {
   isAuthenticated: boolean;
   isLoading: boolean;
   error: string | null;
+  requiresTwoFactor: boolean;
+  twoFactorUserId: string | null;
   login: (email: string, password: string) => Promise<void>;
+  loginWithTwoFactor: (token: string) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
   logout: () => void;
   loadUser: () => Promise<void>;
   clearError: () => void;
+  clearTwoFactor: () => void;
   updateCredits: (credits: number) => void;
   updateProfile: (payload: { name?: string; avatarUrl?: string | null }) => Promise<void>;
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
+export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   isAuthenticated: !!localStorage.getItem('accessToken'),
   isLoading: false,
   error: null,
+  requiresTwoFactor: false,
+  twoFactorUserId: null,
 
   login: async (email, password) => {
-    set({ isLoading: true, error: null });
+    set({ isLoading: true, error: null, requiresTwoFactor: false, twoFactorUserId: null });
     try {
       const data = await authService.login(email, password);
+      if (data.requiresTwoFactor && data.userId) {
+        set({ requiresTwoFactor: true, twoFactorUserId: data.userId, isLoading: false });
+        return;
+      }
       localStorage.setItem('accessToken', data.accessToken);
       localStorage.setItem('refreshToken', data.refreshToken);
       set({ user: data.user, isAuthenticated: true, isLoading: false });
@@ -33,6 +43,30 @@ export const useAuthStore = create<AuthState>((set) => ({
       const message =
         (err as { response?: { data?: { message?: string } } })?.response?.data
           ?.message || 'Login failed';
+      set({ error: message, isLoading: false });
+      throw err;
+    }
+  },
+
+  loginWithTwoFactor: async (token: string) => {
+    const userId = get().twoFactorUserId;
+    if (!userId) return;
+    set({ isLoading: true, error: null });
+    try {
+      const data = await authService.loginWithTwoFactor(userId, token);
+      localStorage.setItem('accessToken', data.accessToken);
+      localStorage.setItem('refreshToken', data.refreshToken);
+      set({
+        user: data.user,
+        isAuthenticated: true,
+        isLoading: false,
+        requiresTwoFactor: false,
+        twoFactorUserId: null,
+      });
+    } catch (err: unknown) {
+      const message =
+        (err as { response?: { data?: { message?: string } } })?.response?.data
+          ?.message || 'Invalid code';
       set({ error: message, isLoading: false });
       throw err;
     }
@@ -57,7 +91,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   logout: () => {
     localStorage.removeItem('accessToken');
     localStorage.removeItem('refreshToken');
-    set({ user: null, isAuthenticated: false });
+    set({ user: null, isAuthenticated: false, requiresTwoFactor: false, twoFactorUserId: null });
   },
 
   loadUser: async () => {
@@ -76,6 +110,8 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   clearError: () => set({ error: null }),
+
+  clearTwoFactor: () => set({ requiresTwoFactor: false, twoFactorUserId: null, error: null }),
 
   updateCredits: (credits: number) => {
     const clamped = Math.max(0, credits);

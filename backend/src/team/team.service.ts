@@ -4,6 +4,7 @@ import {
   NotFoundException,
   ForbiddenException,
   ConflictException,
+  BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
@@ -441,6 +442,119 @@ export class TeamService {
       include: { user: { select: { id: true, name: true } } },
       orderBy: { createdAt: 'desc' },
       take: limit,
+    });
+  }
+
+  // ─── Analytics ──────────────────────────────────────────────────────
+
+  async getTeamAnalytics(teamId: string, userId: string) {
+    await this.assertMember(teamId, userId);
+
+    const members = await this.prisma.teamMember.findMany({
+      where: { teamId },
+      include: { user: { select: { id: true, name: true, email: true } } },
+    });
+    const memberIds = members.map(m => m.userId);
+
+    // Sessions created by team members
+    const totalSessions = await this.prisma.designSession.count({
+      where: { userId: { in: memberIds } },
+    });
+
+    // Sessions by mode
+    const sessionsByMode = await this.prisma.designSession.groupBy({
+      by: ['mode'],
+      where: { userId: { in: memberIds } },
+      _count: true,
+    });
+
+    // Total XP across learner profiles
+    const xpData = await this.prisma.learnerProfile.aggregate({
+      where: { userId: { in: memberIds } },
+      _sum: { xp: true },
+    });
+
+    // Topics completed
+    const learnerProfiles = await this.prisma.learnerProfile.findMany({
+      where: { userId: { in: memberIds } },
+      select: { userId: true, completedTopics: true, xp: true, category: true },
+    });
+
+    const totalTopicsCompleted = learnerProfiles.reduce(
+      (sum, p) => sum + p.completedTopics.length,
+      0,
+    );
+
+    // Per-member stats
+    const memberStats = members.map(m => {
+      const profiles = learnerProfiles.filter(p => p.userId === m.userId);
+      return {
+        userId: m.userId,
+        name: m.user.name,
+        role: m.role,
+        totalXp: profiles.reduce((sum, p) => sum + p.xp, 0),
+        topicsCompleted: profiles.reduce(
+          (sum, p) => sum + p.completedTopics.length,
+          0,
+        ),
+        categoriesActive: profiles.length,
+      };
+    });
+
+    // Activity in last 30 days
+    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const recentSessions = await this.prisma.designSession.count({
+      where: { userId: { in: memberIds }, createdAt: { gte: thirtyDaysAgo } },
+    });
+
+    return {
+      teamId,
+      memberCount: members.length,
+      totalSessions,
+      sessionsByMode: sessionsByMode.map(s => ({
+        mode: s.mode,
+        count: s._count,
+      })),
+      totalXp: xpData._sum.xp ?? 0,
+      totalTopicsCompleted,
+      recentSessions,
+      memberStats: memberStats.sort((a, b) => b.totalXp - a.totalXp),
+    };
+  }
+
+  // ─── Org Hierarchy ──────────────────────────────────────────────────
+
+  async getChildTeams(teamId: string, userId: string) {
+    await this.assertMember(teamId, userId);
+    return this.prisma.team.findMany({
+      where: { parentId: teamId },
+      include: {
+        _count: { select: { members: true } },
+        owner: { select: { id: true, name: true, email: true } },
+      },
+    });
+  }
+
+  async setParentTeam(teamId: string, parentId: string | null, userId: string) {
+    // Only team owner can change hierarchy
+    const team = await this.prisma.team.findUnique({ where: { id: teamId } });
+    if (!team || team.ownerId !== userId) {
+      throw new ForbiddenException('Only team owner can modify hierarchy');
+    }
+
+    // Prevent circular references
+    if (parentId) {
+      let current: string | null = parentId;
+      while (current) {
+        if (current === teamId) throw new BadRequestException('Circular hierarchy detected');
+        const parent = await this.prisma.team.findUnique({ where: { id: current }, select: { parentId: true } });
+        current = parent?.parentId ?? null;
+      }
+    }
+
+    return this.prisma.team.update({
+      where: { id: teamId },
+      data: { parentId },
     });
   }
 

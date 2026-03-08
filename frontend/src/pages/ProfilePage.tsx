@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Loader2, Camera, User, Mail, Award, ChevronRight, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Loader2, Camera, User, Mail, Award, ChevronRight, CheckCircle2, AlertCircle, ShieldCheck } from 'lucide-react';
 import { AvatarCropModal } from '@/components/profile/AvatarCropModal';
 
 const MAX_AVATAR_SIZE_MB = 5;
@@ -257,6 +257,28 @@ export function ProfilePage() {
           onApply={handleCropApply}
         />
       )}
+
+      {/* Security & Integrations Link */}
+      <Card className="hover:border-primary/30 transition-colors">
+        <button
+          type="button"
+          onClick={() => navigate('/settings/security')}
+          className="w-full text-left p-0"
+        >
+          <CardHeader className="pb-2">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="h-5 w-5 text-primary" />
+                <CardTitle className="text-base">Security & Integrations</CardTitle>
+              </div>
+              <ChevronRight className="h-5 w-5 text-muted-foreground" />
+            </div>
+            <CardDescription>
+              Two-factor authentication, API keys, and webhooks
+            </CardDescription>
+          </CardHeader>
+        </button>
+      </Card>
 
       {/* Badges / Achievements Link */}
       <Card className="hover:border-primary/30 transition-colors">

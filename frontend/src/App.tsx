@@ -42,8 +42,11 @@ import { AdminActivityPage } from '@/pages/admin/AdminActivityPage';
 import { AdminInquiriesPage } from '@/pages/admin/AdminInquiriesPage';
 import { AdminEnterprisePage } from '@/pages/admin/AdminEnterprisePage';
 import { AdminEnterpriseDetailPage } from '@/pages/admin/AdminEnterpriseDetailPage';
+import { AdminAuditLogsPage } from '@/pages/admin/AdminAuditLogsPage';
+import { AdminBulkOpsPage } from '@/pages/admin/AdminBulkOpsPage';
 import { CareerPathsPage } from '@/pages/CareerPathsPage';
 import { ProfilePage } from '@/pages/ProfilePage';
+import { SecuritySettingsPage } from '@/pages/SecuritySettingsPage';
 import { TermsPage } from '@/pages/TermsPage';
 import { PrivacyPage } from '@/pages/PrivacyPage';
 import { useAuthStore } from '@/store/auth.store';
@@ -88,6 +91,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <ProfilePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/settings/security"
+            element={
+              <ProtectedRoute>
+                <SecuritySettingsPage />
               </ProtectedRoute>
             }
           />
@@ -229,6 +240,8 @@ function App() {
             <Route path="ai-cost" element={<AdminAICostPage />} />
             <Route path="content" element={<AdminContentPage />} />
             <Route path="activity" element={<AdminActivityPage />} />
+            <Route path="audit-logs" element={<AdminAuditLogsPage />} />
+            <Route path="bulk-ops" element={<AdminBulkOpsPage />} />
           </Route>
         </Route>
       </Routes>

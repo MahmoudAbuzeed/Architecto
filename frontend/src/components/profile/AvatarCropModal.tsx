@@ -7,9 +7,11 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { ZoomIn, ZoomOut } from 'lucide-react';
 
 const CROP_SIZE = 280;
-const CIRCLE_R = CROP_SIZE / 2;
+// const CIRCLE_R = CROP_SIZE / 2;
+const OUTPUT_SIZE = 512; // Output resolution
 
 interface AvatarCropModalProps {
   open: boolean;
@@ -26,10 +28,22 @@ export function AvatarCropModal({
 }: AvatarCropModalProps) {
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [scale, setScale] = useState(1);
+  const [baseScale, setBaseScale] = useState(1);
   const [isDragging, setIsDragging] = useState(false);
   const dragStart = useRef({ x: 0, y: 0, posX: 0, posY: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
+
+  // Calculate base scale to fit image into crop circle when loaded
+  const handleImageLoad = useCallback(() => {
+    const img = imgRef.current;
+    if (!img) return;
+    const minDim = Math.min(img.naturalWidth, img.naturalHeight);
+    const fitScale = CROP_SIZE / minDim;
+    setBaseScale(fitScale);
+    setScale(1);
+    setPosition({ x: 0, y: 0 });
+  }, []);
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent) => {
@@ -62,28 +76,44 @@ export function AvatarCropModal({
     (e.target as HTMLElement).releasePointerCapture?.(e.pointerId);
   }, []);
 
+  const handleWheel = useCallback((e: React.WheelEvent) => {
+    e.preventDefault();
+    setScale((prev) => Math.min(3, Math.max(0.5, prev - e.deltaY * 0.002)));
+  }, []);
+
   const handleApply = useCallback(() => {
     const img = imgRef.current;
     if (!img || !img.complete) return;
 
     const canvas = document.createElement('canvas');
-    canvas.width = CROP_SIZE;
-    canvas.height = CROP_SIZE;
+    canvas.width = OUTPUT_SIZE;
+    canvas.height = OUTPUT_SIZE;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    // Clip to circle
+    const outR = OUTPUT_SIZE / 2;
     ctx.beginPath();
-    ctx.arc(CIRCLE_R, CIRCLE_R, CIRCLE_R, 0, Math.PI * 2);
+    ctx.arc(outR, outR, outR, 0, Math.PI * 2);
     ctx.closePath();
     ctx.clip();
 
-    const imgW = img.naturalWidth;
-    const imgH = img.naturalHeight;
-    const r = CIRCLE_R / scale;
-    const srcX = imgW / 2 - position.x / scale - r;
-    const srcY = imgH / 2 - position.y / scale - r;
-    const srcSize = 2 * r;
-    ctx.drawImage(img, srcX, srcY, srcSize, srcSize, 0, 0, CROP_SIZE, CROP_SIZE);
+    const totalScale = baseScale * scale;
+    const imgW = img.naturalWidth * totalScale;
+    const imgH = img.naturalHeight * totalScale;
+
+    // Image center in crop viewport
+    const cx = CROP_SIZE / 2 + position.x;
+    const cy = CROP_SIZE / 2 + position.y;
+
+    // Map from crop viewport to source image
+    const ratio = OUTPUT_SIZE / CROP_SIZE;
+    const drawX = (cx - imgW / 2) * ratio;
+    const drawY = (cy - imgH / 2) * ratio;
+    const drawW = imgW * ratio;
+    const drawH = imgH * ratio;
+
+    ctx.drawImage(img, drawX, drawY, drawW, drawH);
 
     canvas.toBlob(
       (blob) => {
@@ -93,49 +123,50 @@ export function AvatarCropModal({
       'image/png',
       0.95,
     );
-  }, [scale, position, onApply, onOpenChange]);
+  }, [scale, baseScale, position, onApply, onOpenChange]);
 
   useEffect(() => {
     if (!open) {
       setPosition({ x: 0, y: 0 });
       setScale(1);
+      setBaseScale(1);
     }
   }, [open]);
 
+  const totalScale = baseScale * scale;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[320px]">
+      <DialogContent className="sm:max-w-[380px]">
         <DialogHeader>
-          <DialogTitle>Position your photo</DialogTitle>
+          <DialogTitle>Resize & position your photo</DialogTitle>
         </DialogHeader>
         <p className="text-sm text-muted-foreground">
-          Drag the image to center your face in the circle, then tap Apply.
+          Drag to reposition, use the slider or scroll to resize.
         </p>
 
         <div
           ref={containerRef}
-          className="relative mx-auto rounded-full overflow-hidden border-2 border-primary/30 bg-muted select-none touch-none"
+          className="relative mx-auto rounded-full overflow-hidden border-2 border-primary/30 bg-muted select-none touch-none cursor-grab active:cursor-grabbing"
           style={{ width: CROP_SIZE, height: CROP_SIZE }}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerLeave={handlePointerUp}
+          onWheel={handleWheel}
         >
           <img
             ref={imgRef}
             src={imageSrc}
             alt="Crop preview"
             className="absolute pointer-events-none max-w-none"
+            onLoad={handleImageLoad}
             style={{
-              width: CROP_SIZE,
-              height: CROP_SIZE,
-              objectFit: 'cover',
-              left: '50%',
-              top: '50%',
-              marginLeft: -CROP_SIZE / 2 + position.x,
-              marginTop: -CROP_SIZE / 2 + position.y,
-              transform: `scale(${scale})`,
-              transformOrigin: 'center center',
+              width: imgRef.current ? imgRef.current.naturalWidth * totalScale : 'auto',
+              height: imgRef.current ? imgRef.current.naturalHeight * totalScale : 'auto',
+              left: CROP_SIZE / 2 + position.x,
+              top: CROP_SIZE / 2 + position.y,
+              transform: 'translate(-50%, -50%)',
             }}
             draggable={false}
           />
@@ -147,16 +178,21 @@ export function AvatarCropModal({
         </div>
 
         <div className="space-y-2">
-          <label className="text-xs font-medium text-muted-foreground">Zoom</label>
-          <input
-            type="range"
-            min={0.5}
-            max={2}
-            step={0.1}
-            value={scale}
-            onChange={(e) => setScale(Number(e.target.value))}
-            className="w-full h-2 rounded-full appearance-none bg-muted accent-primary"
-          />
+          <label className="text-xs font-medium text-muted-foreground">Resize</label>
+          <div className="flex items-center gap-3">
+            <ZoomOut className="h-4 w-4 text-muted-foreground shrink-0" />
+            <input
+              type="range"
+              min={0.5}
+              max={3}
+              step={0.05}
+              value={scale}
+              onChange={(e) => setScale(Number(e.target.value))}
+              className="flex-1 h-2 rounded-full appearance-none bg-muted accent-primary"
+            />
+            <ZoomIn className="h-4 w-4 text-muted-foreground shrink-0" />
+          </div>
+          <p className="text-xs text-center text-muted-foreground">{Math.round(scale * 100)}%</p>
         </div>
 
         <DialogFooter>
