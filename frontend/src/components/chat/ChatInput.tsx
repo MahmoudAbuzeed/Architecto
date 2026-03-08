@@ -42,7 +42,7 @@ export function ChatInput({
   };
 
   return (
-    <div className="border-t bg-background p-4">
+    <div className="border-t bg-background p-2 sm:p-4">
       <div className="flex gap-2 items-end max-w-4xl mx-auto">
         <Textarea
           ref={textareaRef}

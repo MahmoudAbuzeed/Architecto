@@ -54,6 +54,17 @@ const InterviewWhiteboard = lazy(() =>
 
 const CODING_CATEGORIES = ['PROBLEM_SOLVING', 'DATA_STRUCTURES', 'DESIGN_PATTERNS'];
 
+function useIsMobile(breakpoint = 640) {
+  const [isMobile, setIsMobile] = useState(false);
+  useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth < breakpoint);
+    check();
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
+  }, [breakpoint]);
+  return isMobile;
+}
+
 // ─── Resizable Split Hook ────────────────────────────────────────────
 function useResizablePanel(defaultPercent = 50, min = 25, max = 75) {
   const [splitPercent, setSplitPercent] = useState(defaultPercent);
@@ -156,6 +167,10 @@ export function SessionPage() {
   const hasTriggeredInitial = useRef(false);
   const whiteboardRef = useRef<WhiteboardHandle>(null);
   const { splitPercent, onMouseDown, containerRef } = useResizablePanel(50, 25, 75);
+  const isMobile = useIsMobile();
+  const [mobilePanel, setMobilePanel] = useState<'chat' | 'right'>('chat');
+  // For learn mode sidebar toggle on mobile
+  const [showMobileSidebar, setShowMobileSidebar] = useState(false);
 
   // Refs to avoid effect re-running when store identity changes
   const loadSessionRef = useRef(loadSession);
@@ -412,7 +427,7 @@ export function SessionPage() {
   return (
     <div className="h-[calc(100vh-4rem)] flex flex-col overflow-hidden">
       {/* Session Header */}
-      <div className="flex items-center gap-3 px-4 py-2 border-b bg-background shrink-0">
+      <div className="flex items-center gap-2 sm:gap-3 px-2 sm:px-4 py-2 border-b bg-background shrink-0">
         <Button
           variant="ghost"
           size="icon"
@@ -474,7 +489,7 @@ export function SessionPage() {
               }}
             >
               {exportingPdf ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
-              Export
+              <span className="hidden sm:inline">Export</span>
             </Button>
             <Button
               variant="outline"
@@ -483,7 +498,7 @@ export function SessionPage() {
               onClick={() => setShowShareDialog(true)}
             >
               <Share2 className="h-3.5 w-3.5" />
-              Share
+              <span className="hidden sm:inline">Share</span>
             </Button>
           </>
         )}
@@ -520,7 +535,7 @@ export function SessionPage() {
       </div>
 
       {/* Content Area */}
-      <div className="flex-1 flex min-h-0" ref={containerRef}>
+      <div className="flex-1 flex flex-col sm:flex-row min-h-0" ref={containerRef}>
         {isAnalyzeMode ? (
           /* Analyze Mode: Full-width chat */
           <div className="w-full flex flex-col min-h-0">
@@ -529,26 +544,46 @@ export function SessionPage() {
         ) : isInterviewMode ? (
           /* Interview Mode: Resizable chat + whiteboard/results */
           <>
+            {/* Mobile panel toggle */}
+            {isMobile && (
+              <div className="flex items-center border-b shrink-0">
+                <button
+                  onClick={() => setMobilePanel('chat')}
+                  className={`flex-1 py-2 text-xs font-medium text-center border-b-2 transition-colors ${mobilePanel === 'chat' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}
+                >
+                  Chat
+                </button>
+                <button
+                  onClick={() => setMobilePanel('right')}
+                  className={`flex-1 py-2 text-xs font-medium text-center border-b-2 transition-colors ${mobilePanel === 'right' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}
+                >
+                  {interviewResult ? 'Results' : isCodingInterview ? 'Code' : 'Whiteboard'}
+                </button>
+              </div>
+            )}
+
             <div
-              className="flex flex-col min-h-0 overflow-hidden"
-              style={{ width: `${splitPercent}%` }}
+              className={`flex flex-col min-h-0 overflow-hidden ${isMobile ? (mobilePanel === 'chat' ? 'flex-1' : 'hidden') : ''}`}
+              style={isMobile ? undefined : { width: `${splitPercent}%` }}
             >
               <ChatPanel onSendOverride={handleInterviewSend} />
             </div>
 
-            {/* Drag handle */}
-            <div
-              onMouseDown={onMouseDown}
-              className="w-1 shrink-0 bg-border hover:bg-primary/40 active:bg-primary/60 cursor-col-resize transition-colors relative group"
-            >
-              <div className="absolute inset-y-0 -left-1 -right-1" />
-              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1 h-8 rounded-full bg-muted-foreground/30 group-hover:bg-primary/60 transition-colors" />
-            </div>
+            {/* Drag handle — desktop only */}
+            {!isMobile && (
+              <div
+                onMouseDown={onMouseDown}
+                className="w-1 shrink-0 bg-border hover:bg-primary/40 active:bg-primary/60 cursor-col-resize transition-colors relative group"
+              >
+                <div className="absolute inset-y-0 -left-1 -right-1" />
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1 h-8 rounded-full bg-muted-foreground/30 group-hover:bg-primary/60 transition-colors" />
+              </div>
+            )}
 
             {/* Right Panel: Results (completed) or Whiteboard/Code Editor (in progress) */}
             <div
-              className="flex flex-col min-h-0 overflow-hidden"
-              style={{ width: `${100 - splitPercent}%` }}
+              className={`flex flex-col min-h-0 overflow-hidden ${isMobile ? (mobilePanel === 'right' ? 'flex-1' : 'hidden') : ''}`}
+              style={isMobile ? undefined : { width: `${100 - splitPercent}%` }}
             >
               {interviewResult && interviewResult.completedAt ? (
                 <>
@@ -617,9 +652,27 @@ export function SessionPage() {
           isCodingLearn ? (
             /* Coding Learn Mode: Resizable chat + code editor (same layout as coding interview) */
             <>
+              {/* Mobile panel toggle */}
+              {isMobile && (
+                <div className="flex items-center border-b shrink-0">
+                  <button
+                    onClick={() => setMobilePanel('chat')}
+                    className={`flex-1 py-2 text-xs font-medium text-center border-b-2 transition-colors ${mobilePanel === 'chat' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}
+                  >
+                    Chat
+                  </button>
+                  <button
+                    onClick={() => setMobilePanel('right')}
+                    className={`flex-1 py-2 text-xs font-medium text-center border-b-2 transition-colors ${mobilePanel === 'right' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}
+                  >
+                    Code
+                  </button>
+                </div>
+              )}
+
               <div
-                className="flex flex-col min-h-0 overflow-hidden"
-                style={{ width: `${splitPercent}%` }}
+                className={`flex flex-col min-h-0 overflow-hidden ${isMobile ? (mobilePanel === 'chat' ? 'flex-1' : 'hidden') : ''}`}
+                style={isMobile ? undefined : { width: `${splitPercent}%` }}
               >
                 <ChatPanel
                   topicCategory={topicInfo?.category}
@@ -628,18 +681,20 @@ export function SessionPage() {
                 />
               </div>
 
-              {/* Drag handle */}
-              <div
-                onMouseDown={onMouseDown}
-                className="w-1 shrink-0 bg-border hover:bg-primary/40 active:bg-primary/60 cursor-col-resize transition-colors relative group"
-              >
-                <div className="absolute inset-y-0 -left-1 -right-1" />
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1 h-8 rounded-full bg-muted-foreground/30 group-hover:bg-primary/60 transition-colors" />
-              </div>
+              {/* Drag handle — desktop only */}
+              {!isMobile && (
+                <div
+                  onMouseDown={onMouseDown}
+                  className="w-1 shrink-0 bg-border hover:bg-primary/40 active:bg-primary/60 cursor-col-resize transition-colors relative group"
+                >
+                  <div className="absolute inset-y-0 -left-1 -right-1" />
+                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1 h-8 rounded-full bg-muted-foreground/30 group-hover:bg-primary/60 transition-colors" />
+                </div>
+              )}
 
               <div
-                className="flex flex-col min-h-0 overflow-hidden"
-                style={{ width: `${100 - splitPercent}%` }}
+                className={`flex flex-col min-h-0 overflow-hidden ${isMobile ? (mobilePanel === 'right' ? 'flex-1' : 'hidden') : ''}`}
+                style={isMobile ? undefined : { width: `${100 - splitPercent}%` }}
               >
                 <div className="flex items-center gap-2 px-3 py-1.5 border-b bg-emerald-500/5 shrink-0">
                   <Code2 className="h-3.5 w-3.5 text-emerald-500" />
@@ -680,7 +735,29 @@ export function SessionPage() {
           ) : (
             <>
               {/* Non-coding Learn Mode: Full-width chat + optional topic sidebar */}
-              <div className={topicInfo ? 'flex-1 min-w-0 border-r flex flex-col min-h-0 overflow-x-hidden' : 'w-full min-w-0 flex flex-col min-h-0 overflow-x-hidden'}>
+              {/* Mobile sidebar toggle */}
+              {isMobile && topicInfo && (
+                <div className="flex items-center border-b shrink-0">
+                  <button
+                    onClick={() => setShowMobileSidebar(false)}
+                    className={`flex-1 py-2 text-xs font-medium text-center border-b-2 transition-colors ${!showMobileSidebar ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}
+                  >
+                    Chat
+                  </button>
+                  <button
+                    onClick={() => setShowMobileSidebar(true)}
+                    className={`flex-1 py-2 text-xs font-medium text-center border-b-2 transition-colors ${showMobileSidebar ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}
+                  >
+                    Resources
+                  </button>
+                </div>
+              )}
+
+              <div className={
+                topicInfo
+                  ? `${isMobile ? (showMobileSidebar ? 'hidden' : 'flex-1') : 'flex-1'} min-w-0 border-r flex flex-col min-h-0 overflow-x-hidden`
+                  : 'w-full min-w-0 flex flex-col min-h-0 overflow-x-hidden'
+              }>
                 <ChatPanel
                   topicCategory={topicInfo?.category}
                   topicTitle={topicInfo?.title}
@@ -690,7 +767,7 @@ export function SessionPage() {
 
               {/* Topic Objectives Sidebar with Challenges, Quiz, Skill Tree & Flashcards */}
               {topicInfo && (
-                <div className="w-80 shrink-0 overflow-y-auto border-l bg-muted/20 flex flex-col min-h-0">
+                <div className={`${isMobile ? (showMobileSidebar ? 'flex-1' : 'hidden') : 'w-80'} shrink-0 overflow-y-auto border-l bg-muted/20 flex flex-col min-h-0`}>
                   <Tabs value={activeLearnTab} onValueChange={(v) => setActiveLearnTab(v as typeof activeLearnTab)} className="flex flex-col flex-1 min-h-0">
                     <TabsList className="w-full rounded-none border-b h-9 shrink-0 gap-0">
                       <TabsTrigger value="objectives" className="flex-1 text-[10px] h-8 px-1">Goals</TabsTrigger>
@@ -800,33 +877,53 @@ export function SessionPage() {
         ) : (
           <>
             {/* Design Mode: Resizable chat + design panels */}
+            {/* Mobile panel toggle */}
+            {isMobile && (
+              <div className="flex items-center border-b shrink-0">
+                <button
+                  onClick={() => setMobilePanel('chat')}
+                  className={`flex-1 py-2 text-xs font-medium text-center border-b-2 transition-colors ${mobilePanel === 'chat' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}
+                >
+                  Chat
+                </button>
+                <button
+                  onClick={() => setMobilePanel('right')}
+                  className={`flex-1 py-2 text-xs font-medium text-center border-b-2 transition-colors ${mobilePanel === 'right' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}
+                >
+                  Design
+                </button>
+              </div>
+            )}
+
             <div
-              className="flex flex-col min-h-0 overflow-hidden"
-              style={{ width: `${splitPercent}%` }}
+              className={`flex flex-col min-h-0 overflow-hidden ${isMobile ? (mobilePanel === 'chat' ? 'flex-1' : 'hidden') : ''}`}
+              style={isMobile ? undefined : { width: `${splitPercent}%` }}
             >
               <ChatPanel />
             </div>
 
-            {/* Drag handle */}
-            <div
-              onMouseDown={onMouseDown}
-              className="w-1 shrink-0 bg-border hover:bg-primary/40 active:bg-primary/60 cursor-col-resize transition-colors relative group"
-            >
-              <div className="absolute inset-y-0 -left-1 -right-1" />
-              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1 h-8 rounded-full bg-muted-foreground/30 group-hover:bg-primary/60 transition-colors" />
-            </div>
+            {/* Drag handle — desktop only */}
+            {!isMobile && (
+              <div
+                onMouseDown={onMouseDown}
+                className="w-1 shrink-0 bg-border hover:bg-primary/40 active:bg-primary/60 cursor-col-resize transition-colors relative group"
+              >
+                <div className="absolute inset-y-0 -left-1 -right-1" />
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1 h-8 rounded-full bg-muted-foreground/30 group-hover:bg-primary/60 transition-colors" />
+              </div>
+            )}
 
             {currentDesign ? (
               <div
-                className="flex flex-col min-h-0 overflow-hidden"
-                style={{ width: `${100 - splitPercent}%` }}
+                className={`flex flex-col min-h-0 overflow-hidden ${isMobile ? (mobilePanel === 'right' ? 'flex-1' : 'hidden') : ''}`}
+                style={isMobile ? undefined : { width: `${100 - splitPercent}%` }}
               >
                 <DesignPanel design={currentDesign} />
               </div>
             ) : (
               <div
-                className="flex items-center justify-center text-muted-foreground text-sm p-8"
-                style={{ width: `${100 - splitPercent}%` }}
+                className={`flex items-center justify-center text-muted-foreground text-sm p-8 ${isMobile ? (mobilePanel === 'right' ? 'flex-1' : 'hidden') : ''}`}
+                style={isMobile ? undefined : { width: `${100 - splitPercent}%` }}
               >
                 Complete the Session to see your generated design
               </div>

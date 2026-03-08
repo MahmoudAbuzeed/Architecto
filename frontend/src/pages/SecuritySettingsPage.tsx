@@ -22,6 +22,16 @@ import {
   ArrowLeft,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import type { ApiKey, ApiKeyCreated, WebhookEndpoint, TwoFactorSetup } from '@/types';
 
 // ─── Two-Factor Section ──────────────────────────────────────────────
@@ -167,6 +177,7 @@ function ApiKeysSection() {
   const [showForm, setShowForm] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
+  const [revokeKeyId, setRevokeKeyId] = useState<string | null>(null);
 
   useEffect(() => {
     loadKeys();
@@ -201,10 +212,10 @@ function ApiKeysSection() {
   };
 
   const handleRevoke = async (id: string) => {
-    if (!confirm('Are you sure you want to revoke this API key? This action cannot be undone.')) return;
     try {
       await authService.revokeApiKey(id);
       setKeys(keys.filter((k) => k.id !== id));
+      setRevokeKeyId(null);
     } catch {
       setError('Failed to revoke key');
     }
@@ -287,10 +298,10 @@ function ApiKeysSection() {
         ) : (
           <div className="divide-y rounded-md border">
             {keys.map((key) => (
-              <div key={key.id} className="flex items-center justify-between p-3">
-                <div>
-                  <p className="text-sm font-medium">{key.name}</p>
-                  <div className="flex items-center gap-3 text-xs text-muted-foreground mt-0.5">
+              <div key={key.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium truncate">{key.name}</p>
+                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-3 text-xs text-muted-foreground mt-0.5">
                     <span className="font-mono">{key.prefix}...</span>
                     <span>Created {new Date(key.createdAt).toLocaleDateString()}</span>
                     {key.lastUsedAt && (
@@ -307,7 +318,7 @@ function ApiKeysSection() {
                   variant="ghost"
                   size="sm"
                   className="text-destructive hover:text-destructive"
-                  onClick={() => handleRevoke(key.id)}
+                  onClick={() => setRevokeKeyId(key.id)}
                 >
                   <Trash2 className="h-4 w-4" />
                 </Button>
@@ -316,6 +327,26 @@ function ApiKeysSection() {
           </div>
         )}
       </CardContent>
+
+      <AlertDialog open={!!revokeKeyId} onOpenChange={(open) => { if (!open) setRevokeKeyId(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Revoke API Key</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to revoke this API key? This action cannot be undone. Any applications using this key will lose access immediately.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => revokeKeyId && handleRevoke(revokeKeyId)}
+            >
+              Revoke Key
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }
@@ -341,6 +372,7 @@ function WebhooksSection() {
   const [showSecret, setShowSecret] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
+  const [deleteWebhookId, setDeleteWebhookId] = useState<string | null>(null);
 
   useEffect(() => {
     loadWebhooks();
@@ -376,10 +408,10 @@ function WebhooksSection() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Delete this webhook endpoint?')) return;
     try {
       await authService.deleteWebhook(id);
       setWebhooks(webhooks.filter((w) => w.id !== id));
+      setDeleteWebhookId(null);
     } catch {
       setError('Failed to delete webhook');
     }
@@ -515,7 +547,7 @@ function WebhooksSection() {
                   variant="ghost"
                   size="sm"
                   className="text-destructive hover:text-destructive"
-                  onClick={() => handleDelete(wh.id)}
+                  onClick={() => setDeleteWebhookId(wh.id)}
                 >
                   <Trash2 className="h-4 w-4" />
                 </Button>
@@ -524,6 +556,26 @@ function WebhooksSection() {
           </div>
         )}
       </CardContent>
+
+      <AlertDialog open={!!deleteWebhookId} onOpenChange={(open) => { if (!open) setDeleteWebhookId(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Webhook</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this webhook endpoint? It will stop receiving all event notifications.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => deleteWebhookId && handleDelete(deleteWebhookId)}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }

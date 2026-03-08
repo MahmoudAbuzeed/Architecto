@@ -140,17 +140,22 @@ function MobileCategoryList({
   branches,
   categories,
   onSelect,
+  hubLabel = 'Learn Mode',
+  HubIcon,
 }: {
   branches: CategoryBranch[];
   categories: CategoryMeta[];
   onSelect: (cat: LearnCategory) => void;
+  hubLabel?: string;
+  HubIcon?: React.ElementType;
 }) {
   const [expandedBranch, setExpandedBranch] = useState<string | null>(null);
+  const IconComponent = HubIcon ?? GraduationCap;
 
   const catMap = new Map(categories.map((c) => [c.slug, c]));
 
   return (
-    <div className="px-4 pb-10 pt-4">
+    <div className="flex-1 overflow-y-auto px-4 pb-10 pt-4">
       <motion.div
         className="text-center mb-8"
         initial={{ opacity: 0, y: 16 }}
@@ -159,9 +164,9 @@ function MobileCategoryList({
       >
         <div className="mx-auto w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4 relative">
           <div className="absolute inset-0 rounded-full bg-primary/10 animate-ping opacity-30" />
-          <GraduationCap className="h-8 w-8 text-primary" />
+          <IconComponent className="h-8 w-8 text-primary" />
         </div>
-        <h1 className="text-2xl font-bold tracking-tight">Learn Mode</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{hubLabel}</h1>
         <p className="text-muted-foreground text-sm mt-1 max-w-xs mx-auto">
           Choose a track and learn from expert AI tutors
         </p>
@@ -294,6 +299,8 @@ export function OrbitalCategorySelector({
         branches={branches}
         categories={categories}
         onSelect={onSelect}
+        hubLabel={hubLabel}
+        HubIcon={HubIcon}
       />
     );
   }

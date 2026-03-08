@@ -10,6 +10,16 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import {
   GitBranch,
   Plus,
   Trash2,
@@ -403,6 +413,7 @@ function RepoDetailView({
   copiedToken: boolean;
   onCopy: (text: string, type: 'yaml' | 'token') => void;
 }) {
+  const [showRemoveDialog, setShowRemoveDialog] = useState(false);
   const dimensions = useMemo(() => {
     if (!repo.latestAnalysis) return [];
     const la = repo.latestAnalysis;
@@ -456,16 +467,33 @@ function RepoDetailView({
             <Button
               variant="destructive"
               size="sm"
-              onClick={() => {
-                if (window.confirm('Remove this repository?')) {
-                  onDelete(repo.id);
-                  onBack();
-                }
-              }}
+              onClick={() => setShowRemoveDialog(true)}
             >
               <Trash2 className="h-4 w-4 mr-1" />
               Remove
             </Button>
+            <AlertDialog open={showRemoveDialog} onOpenChange={setShowRemoveDialog}>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Remove Repository</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Are you sure you want to remove this repository? This will delete all associated analyses.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    onClick={() => {
+                      onDelete(repo.id);
+                      onBack();
+                    }}
+                  >
+                    Remove
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </div>
         </div>
 
@@ -484,7 +512,7 @@ function RepoDetailView({
             {/* Dimension Breakdown */}
             <div className="md:col-span-2 rounded-lg border bg-card p-5">
               <h3 className="text-sm font-semibold mb-4">Dimension Breakdown</h3>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
                 {dimensions.map((d) => (
                   <div key={d.label} className="flex items-center gap-2">
                     <span className="text-muted-foreground">{d.icon}</span>

@@ -86,6 +86,16 @@ import {
   Wrench,
   ClipboardList,
 } from 'lucide-react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { DailyChallengeBanner } from '@/components/learn/DailyChallengeBanner';
 import { CATEGORY_ICON_COLORS, CATEGORY_BRANCHES, VALID_LEARN_CATEGORIES } from '@/lib/learn-categories';
 import { OrbitalCategorySelector } from '@/components/learn/OrbitalCategorySelector';
@@ -155,6 +165,7 @@ export function LearnPage() {
   const [topics, setTopics] = useState<LearningTopic[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isStarting, setIsStarting] = useState(false);
+  const [levelWarningData, setLevelWarningData] = useState<{ warning: string; sessionId: string } | null>(null);
   const [isEditingPath, setIsEditingPath] = useState(false);
   const [editTopics, setEditTopics] = useState<LearningTopic[]>([]);
   const [isSavingPath, setIsSavingPath] = useState(false);
@@ -372,7 +383,8 @@ export function LearnPage() {
     try {
       setIsStarting(true);
       const result = await learnService.startGeneratedTopic(slug);
-      if (result.levelWarning && !window.confirm(`${result.levelWarning}\n\nDo you want to continue anyway?`)) {
+      if (result.levelWarning) {
+        setLevelWarningData({ warning: result.levelWarning, sessionId: result.sessionId });
         return;
       }
       navigate(`/session/${result.sessionId}`);
@@ -404,7 +416,7 @@ export function LearnPage() {
 
   if (!selectedCategory) {
     return (
-      <div className="h-[calc(100vh-4rem)] flex flex-col overflow-hidden">
+      <div className="h-[calc(100vh-3.5rem)] sm:h-[calc(100vh-4rem)] flex flex-col">
         <div className="flex-1 min-h-0 flex flex-col">
           <CategorySelector categories={categories} onSelect={handleSelectCategory} />
         </div>
@@ -868,6 +880,24 @@ export function LearnPage() {
           )}
         </>
       )}
+
+      <AlertDialog open={!!levelWarningData} onOpenChange={(open) => { if (!open) { setLevelWarningData(null); setIsStarting(false); } }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Level Mismatch</AlertDialogTitle>
+            <AlertDialogDescription>{levelWarningData?.warning}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setIsStarting(false)}>Go Back</AlertDialogCancel>
+            <AlertDialogAction onClick={() => {
+              if (levelWarningData) navigate(`/session/${levelWarningData.sessionId}`);
+              setLevelWarningData(null);
+            }}>
+              Continue Anyway
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
@@ -913,18 +943,18 @@ function AssessmentWelcome({
   const iconColor = CATEGORY_ICON_COLORS[category] ?? 'text-primary';
 
   return (
-    <div className="container mx-auto max-w-3xl px-4 py-16">
+    <div className="container mx-auto max-w-3xl px-4 py-8 sm:py-16">
       <div className="text-center space-y-6">
         <Button variant="ghost" size="sm" onClick={onBack} className="mb-2 text-muted-foreground">
           <ArrowLeft className="h-4 w-4 mr-1" />
           All Categories
         </Button>
 
-        <div className={`mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-primary/10`}>
-          <Icon className={`h-10 w-10 ${iconColor}`} />
+        <div className={`mx-auto flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-full bg-primary/10`}>
+          <Icon className={`h-8 w-8 sm:h-10 sm:w-10 ${iconColor}`} />
         </div>
-        <h1 className="text-4xl font-bold tracking-tight">{meta?.name ?? 'Learn'}</h1>
-        <p className="text-lg text-muted-foreground max-w-xl mx-auto">
+        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">{meta?.name ?? 'Learn'}</h1>
+        <p className="text-base sm:text-lg text-muted-foreground max-w-xl mx-auto">
           {meta?.description ?? 'Start your learning journey with an AI-guided assessment.'}
         </p>
 

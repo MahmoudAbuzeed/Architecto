@@ -461,10 +461,12 @@ export function PricingPage() {
         )}
       </div>
 
-      {/* Comparison Table */}
+      {/* Comparison Table — Desktop */}
       <div className="mb-12">
         <h2 className="text-2xl font-bold text-center mb-6">Feature Comparison</h2>
-        <div className="overflow-x-auto">
+
+        {/* Desktop table (hidden on mobile) */}
+        <div className="hidden sm:block overflow-x-auto">
           <table className="w-full text-sm border-collapse">
             <thead>
               <tr className="border-b">
@@ -506,6 +508,45 @@ export function PricingPage() {
               ))}
             </tbody>
           </table>
+        </div>
+
+        {/* Mobile cards (shown only on small screens) */}
+        <div className="sm:hidden space-y-4">
+          {(['Free', 'Pro', 'Pro+', 'Team'] as const).map((planName, planIdx) => (
+            <div key={planName} className={`rounded-lg border p-4 ${planIdx === 1 ? 'border-primary/40 bg-primary/5' : ''}`}>
+              <h3 className={`font-semibold text-sm mb-3 ${planIdx === 1 ? 'text-primary' : ''}`}>{planName}</h3>
+              <div className="space-y-2">
+                {[
+                  ['Monthly Credits', '50K', '1.4M', '2.4M', '1.47M/seat'],
+                  ['Design Sessions', '3', 'Unlimited', 'Unlimited', 'Unlimited'],
+                  ['Architecture Analysis', '1', 'Unlimited', 'Unlimited', 'Unlimited'],
+                  ['Learning Curriculum', 'Assessment only', 'Full access', 'Full access', 'Full access'],
+                  ['Interview Prep', '--', '5/month', 'Unlimited', 'Unlimited'],
+                  ['IaC Export', '--', true, true, true],
+                  ['CI/CD Integration', '--', '--', '1 repo', 'Unlimited'],
+                  ['Team Workspace', '--', '--', '--', '5 seats'],
+                  ['Comments & ADRs', '--', '--', '--', true],
+                  ['Priority AI (Opus)', '--', '--', true, true],
+                  ['Architecture Benchmarks', '--', '--', true, true],
+                ].map(([feature, ...values], i) => {
+                  const v = values[planIdx];
+                  if (v === '--') return null;
+                  return (
+                    <div key={i} className="flex items-center justify-between text-xs">
+                      <span className="text-muted-foreground">{feature}</span>
+                      <span className="font-medium">
+                        {v === true ? (
+                          <Check className="h-3.5 w-3.5 text-green-500" />
+                        ) : (
+                          <span>{v}</span>
+                        )}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 

@@ -203,15 +203,15 @@ export function InterviewPage() {
       );
     }
     return (
-      <div className="h-[calc(100vh-4rem)] flex flex-col overflow-hidden relative">
+      <div className="h-[calc(100vh-3.5rem)] sm:h-[calc(100vh-4rem)] flex flex-col relative">
         {/* Top-left back */}
-        <div className="absolute top-4 left-4 z-10">
+        <div className="absolute top-2 left-2 sm:top-4 sm:left-4 z-10">
           <Button variant="ghost" size="sm" className="gap-1.5" onClick={() => navigate('/dashboard')}>
-            <ArrowLeft className="h-4 w-4" /> Dashboard
+            <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">Dashboard</span>
           </Button>
         </div>
         {/* Top-right actions */}
-        <div className="absolute top-4 right-4 z-10 flex items-center gap-2">
+        <div className="absolute top-2 right-2 sm:top-4 sm:right-4 z-10 flex items-center gap-1 sm:gap-2">
           <Button
             variant="outline"
             size="sm"
@@ -219,7 +219,7 @@ export function InterviewPage() {
             onClick={() => navigate('/leaderboard')}
           >
             <Trophy className="h-4 w-4 text-yellow-500" />
-            Leaderboard
+            <span className="hidden sm:inline">Leaderboard</span>
           </Button>
           <Button
             variant="ghost"
@@ -228,7 +228,7 @@ export function InterviewPage() {
             onClick={() => setSearchParams({ category: 'ALL' })}
           >
             <LayoutGrid className="h-4 w-4" />
-            Browse All
+            <span className="hidden sm:inline">Browse All</span>
           </Button>
         </div>
         <div className="flex-1 min-h-0 flex flex-col">

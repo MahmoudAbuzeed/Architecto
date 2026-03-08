@@ -168,7 +168,7 @@ export function ProfilePage() {
         </CardHeader>
         <CardContent className="space-y-6">
           {/* Avatar */}
-          <div className="flex items-center gap-6">
+          <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
             <button
               type="button"
               onClick={handleAvatarClick}

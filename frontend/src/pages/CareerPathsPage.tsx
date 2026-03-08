@@ -105,7 +105,7 @@ function TopicPicker({ allTopics, selected, onToggle, onRemove }: TopicPickerPro
         <select
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          className="shrink-0 w-36 text-xs border rounded-md px-2 py-1 h-8 bg-background"
+          className="shrink-0 w-28 sm:w-36 text-xs border rounded-md px-2 py-1 h-8 bg-background"
         >
           {Object.entries(CATEGORY_LABELS).map(([val, label]) => (
             <option key={val} value={val}>{label}</option>
@@ -180,7 +180,7 @@ function TopicPicker({ allTopics, selected, onToggle, onRemove }: TopicPickerPro
 // ── Progress Summary Card ───────────────────────────────────────────────
 function ProgressSummary({ completed, total, pct }: { completed: number; total: number; pct: number }) {
   return (
-    <div className="grid grid-cols-3 gap-3 mt-3 ml-6">
+    <div className="grid grid-cols-3 gap-2 sm:gap-3 mt-3 ml-0 sm:ml-6">
       <div className="flex items-center gap-2 rounded-lg bg-muted/40 px-3 py-2">
         <Trophy className="h-4 w-4 text-yellow-500 shrink-0" />
         <div>
@@ -378,17 +378,17 @@ export function CareerPathsPage() {
       <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')} className="mb-2 gap-1.5 -ml-2">
         <ArrowLeft className="h-4 w-4" /> Back to Dashboard
       </Button>
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2">
-            <GraduationCap className="h-8 w-8 text-primary" />
+          <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2">
+            <GraduationCap className="h-6 sm:h-8 w-6 sm:w-8 text-primary" />
             Career Paths
           </h1>
-          <p className="text-muted-foreground mt-1">
+          <p className="text-muted-foreground mt-1 text-sm sm:text-base">
             Structured learning journeys across multiple topics and categories
           </p>
         </div>
-        <Button onClick={openCreateDialog}>
+        <Button onClick={openCreateDialog} className="w-full sm:w-auto">
           <Plus className="h-4 w-4 mr-2" />
           New Path
         </Button>
@@ -445,7 +445,7 @@ export function CareerPathsPage() {
                       {path.description && (
                         <p className="text-sm text-muted-foreground ml-6 mb-1 line-clamp-1">{path.description}</p>
                       )}
-                      <div className="ml-6 flex items-center gap-4">
+                      <div className="ml-0 sm:ml-6 flex items-center gap-3 sm:gap-4 flex-wrap">
                         <span className="text-xs text-muted-foreground flex items-center gap-1">
                           <BookOpen className="h-3.5 w-3.5" />{total} topics
                         </span>
@@ -582,7 +582,7 @@ export function CareerPathsPage() {
 
       {/* ── Create Dialog ─────────────────────────────────────────────── */}
       <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
-        <DialogContent className="max-w-lg w-[calc(100vw-2rem)] max-h-[90vh] overflow-y-auto overflow-x-hidden">
+        <DialogContent className="sm:max-w-xl w-[calc(100vw-2rem)] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Create Career Path</DialogTitle>
             <DialogDescription>
@@ -646,7 +646,7 @@ export function CareerPathsPage() {
 
       {/* ── Edit Dialog ────────────────────────────────────────────────── */}
       <Dialog open={!!editingPath} onOpenChange={(open: boolean) => { if (!open) setEditingPath(null); }}>
-        <DialogContent className="max-w-lg w-[calc(100vw-2rem)] max-h-[90vh] overflow-y-auto overflow-x-hidden">
+        <DialogContent className="sm:max-w-xl w-[calc(100vw-2rem)] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Edit Career Path</DialogTitle>
             <DialogDescription>

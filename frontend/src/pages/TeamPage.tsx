@@ -350,7 +350,7 @@ export function TeamsListPage() {
                 )}
               </CardHeader>
               <CardContent>
-                <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-xs text-muted-foreground">
                   <span className="flex items-center gap-1">
                     <Users className="h-3 w-3" />
                     {team._count.members} member{team._count.members !== 1 ? 's' : ''}

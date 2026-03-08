@@ -5,6 +5,16 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { adminService } from '@/services/admin.service';
 import { Loader2, Star, Eye, EyeOff, Trash2, ChevronLeft, ChevronRight, Plus, Pencil, BookOpen } from 'lucide-react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 const CATEGORY_LABELS: Record<string, string> = {
   SYSTEM_DESIGN: 'System Design',
@@ -32,6 +42,7 @@ export function AdminContentPage() {
   const [topicsPage, setTopicsPage] = useState(1);
   const [editingTopic, setEditingTopic] = useState<any>(null);
   const [showTopicForm, setShowTopicForm] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<{ title: string; description: string; onConfirm: () => void } | null>(null);
   const [topicForm, setTopicForm] = useState({
     slug: '', title: '', description: '', category: 'SYSTEM_DESIGN',
     level: 'BEGINNER', order: 1, estimatedMinutes: 25, learningObjectives: '',
@@ -92,14 +103,20 @@ export function AdminContentPage() {
     );
   };
 
-  const deleteDesign = async (id: string) => {
-    if (!confirm('Remove this published design?')) return;
-    await adminService.deleteGalleryDesign(id);
-    setGallery((prev: any) => ({
-      ...prev,
-      designs: prev.designs.filter((d: any) => d.id !== id),
-      total: prev.total - 1,
-    }));
+  const deleteDesign = (id: string) => {
+    setConfirmAction({
+      title: 'Remove Published Design',
+      description: 'Are you sure you want to remove this published design? This action cannot be undone.',
+      onConfirm: async () => {
+        await adminService.deleteGalleryDesign(id);
+        setGallery((prev: any) => ({
+          ...prev,
+          designs: prev.designs.filter((d: any) => d.id !== id),
+          total: prev.total - 1,
+        }));
+        setConfirmAction(null);
+      },
+    });
   };
 
   const toggleTopicActive = async (id: string, current: boolean) => {
@@ -107,10 +124,16 @@ export function AdminContentPage() {
     loadTopics();
   };
 
-  const deleteTopic = async (id: string) => {
-    if (!confirm('Delete this learning topic?')) return;
-    await adminService.deleteLearnTopic(id);
-    loadTopics();
+  const deleteTopic = (id: string) => {
+    setConfirmAction({
+      title: 'Delete Learning Topic',
+      description: 'Are you sure you want to delete this learning topic? This action cannot be undone.',
+      onConfirm: async () => {
+        await adminService.deleteLearnTopic(id);
+        loadTopics();
+        setConfirmAction(null);
+      },
+    });
   };
 
   const openEditTopic = (topic: any) => {
@@ -573,6 +596,24 @@ export function AdminContentPage() {
           )}
         </TabsContent>
       </Tabs>
+
+      <AlertDialog open={!!confirmAction} onOpenChange={(open) => { if (!open) setConfirmAction(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{confirmAction?.title}</AlertDialogTitle>
+            <AlertDialogDescription>{confirmAction?.description}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => confirmAction?.onConfirm()}
+            >
+              Confirm
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
