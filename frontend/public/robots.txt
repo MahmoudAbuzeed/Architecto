@@ -1,0 +1,27 @@
+User-agent: *
+Allow: /
+Allow: /gallery
+Allow: /templates
+Allow: /pricing
+Allow: /contact
+Allow: /terms
+Allow: /privacy
+
+Disallow: /dashboard
+Disallow: /session/
+Disallow: /admin
+Disallow: /profile
+Disallow: /settings/
+Disallow: /learn
+Disallow: /analyze
+Disallow: /interview
+Disallow: /leaderboard
+Disallow: /teams
+Disallow: /career-paths
+Disallow: /cicd
+Disallow: /cli-auth
+Disallow: /auth/
+Disallow: /subscription/
+Disallow: /api/
+
+Sitemap: https://architecto.dev/sitemap.xml

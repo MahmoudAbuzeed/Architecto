@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { SEO } from '@/components/SEO';
 import { galleryService } from '@/services/gallery.service';
 import type { PublishedDesign } from '@/types';
 import { Button } from '@/components/ui/button';
@@ -151,6 +152,11 @@ export function GalleryPage() {
 
   return (
     <div className="container mx-auto max-w-7xl px-4 py-8">
+      <SEO
+        title="Architecture Gallery"
+        description="Explore real-world system architecture designs created by the community. Browse e-commerce, fintech, real-time, and more architecture patterns."
+        path="/gallery"
+      />
       {/* Header */}
       <div className="mb-6 sm:mb-8">
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">

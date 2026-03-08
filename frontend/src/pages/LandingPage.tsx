@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { SEO } from '@/components/SEO';
 import { motion, useInView } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/store/auth.store';
@@ -89,6 +90,7 @@ export function LandingPage() {
 
   return (
     <div className="flex flex-col overflow-x-hidden">
+      <SEO path="/" />
       {/* =================== HERO =================== */}
       <section className="relative overflow-hidden py-20 sm:py-28 md:py-36">
         {/* animated gradient blobs */}

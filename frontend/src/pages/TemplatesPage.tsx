@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { SEO } from '@/components/SEO';
 import {
   LayoutTemplate,
   Star,
@@ -157,6 +158,11 @@ export default function TemplatesPage() {
 
   return (
     <div className="min-h-screen bg-background">
+      <SEO
+        title="Architecture Templates"
+        description="Start your system design with battle-tested architecture templates. E-commerce, SaaS, real-time apps, microservices, and more."
+        path="/templates"
+      />
       {/* Header */}
       <div className="border-b bg-gradient-to-b from-muted/50 to-background">
         <div className="mx-auto max-w-7xl px-4 py-8 sm:py-12 sm:px-6 lg:px-8">

@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Check, X, Coins, Zap, Crown, Users, Loader2, Sparkles, Tag, Receipt, Rocket, ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { SEO } from '@/components/SEO';
 
 function formatPrice(cents: number): string {
   if (cents === 0) return 'Free';
@@ -157,6 +158,11 @@ export function PricingPage() {
 
   return (
     <div className="container mx-auto max-w-7xl px-4 py-8 sm:py-12">
+      <SEO
+        title="Pricing"
+        description="Choose the right plan for your system design needs. Free tier available. Upgrade for unlimited AI architecture generation, learning tracks, and team features."
+        path="/pricing"
+      />
       {isAuthenticated && (
         <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')} className="mb-2 gap-1.5 -ml-2">
           <ArrowLeft className="h-4 w-4" /> Back to Dashboard

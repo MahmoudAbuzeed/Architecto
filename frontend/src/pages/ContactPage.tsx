@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAuthStore } from '@/store/auth.store';
+import { SEO } from '@/components/SEO';
 import { contactService } from '@/services/contact.service';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -45,6 +46,11 @@ export function ContactPage() {
 
   return (
     <div className="container mx-auto max-w-2xl px-4 py-12 sm:py-20">
+      <SEO
+        title="Contact Us"
+        description="Get in touch with the Architecto team. Enterprise inquiries, partnerships, and support."
+        path="/contact"
+      />
       <Card>
         <CardHeader className="text-center">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
