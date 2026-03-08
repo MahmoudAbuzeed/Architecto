@@ -383,9 +383,9 @@ function OrbitalDesktop({
 
   return (
     <div className="flex-1 min-h-0 flex flex-col items-center justify-center py-4 select-none overflow-hidden">
-      {/* Page heading */}
+      {/* Page heading — above the outer ring */}
       <motion.div
-        className="text-center mb-4 shrink-0"
+        className="text-center mb-6 shrink-0"
         initial={{ opacity: 0, y: -16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, ease: 'easeOut' }}
@@ -422,12 +422,8 @@ function OrbitalDesktop({
         className="relative shrink-0"
         style={{ width: canvasSize, height: canvasSize }}
       >
-        {/* ── SVG connector lines ── */}
-        <svg
-          className="absolute inset-0 pointer-events-none"
-          width={canvasSize}
-          height={canvasSize}
-        >
+        {/* SVG glow filter for hover effects */}
+        <svg className="absolute" width={0} height={0}>
           <defs>
             <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
               <feGaussianBlur stdDeviation="2" result="coloredBlur" />
@@ -437,77 +433,19 @@ function OrbitalDesktop({
               </feMerge>
             </filter>
           </defs>
-          <AnimatePresence mode="wait">
-            {selectedBranch ? (
-              // Sub-category connector lines
-              <motion.g
-                key="sub-lines"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0, transition: { duration: 0.15 } }}
-              >
-                {subCategoryNodes.map(({ cat, x, y }, i) => {
-                  const isHovered = hoveredSlug === cat.slug;
-                  const lineColor = CATEGORY_HEX_COLORS[cat.slug] ?? selectedBranch.hex;
-                  return (
-                    <motion.line
-                      key={cat.slug}
-                      x1={cx} y1={cy} x2={x} y2={y}
-                      stroke={lineColor}
-                      strokeWidth={isHovered ? 3 : 1.5}
-                      strokeOpacity={isHovered ? 1 : 0.5}
-                      strokeDasharray={isHovered ? '0' : '6 4'}
-                      filter={isHovered ? 'url(#glow)' : undefined}
-                      initial={{ pathLength: 0, opacity: 0 }}
-                      animate={{ pathLength: 1, opacity: 1 }}
-                      exit={{ pathLength: 0, opacity: 0 }}
-                      transition={{ delay: i * 0.06, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-                    />
-                  );
-                })}
-              </motion.g>
-            ) : (
-              // Branch connector lines
-              <motion.g
-                key="branch-lines"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0, transition: { duration: 0.15 } }}
-              >
-                {branchNodes.map(({ branch, x, y }, i) => {
-                  const isHovered = hoveredSlug === branch.slug;
-                  return (
-                    <motion.line
-                      key={branch.slug}
-                      x1={cx} y1={cy} x2={x} y2={y}
-                      stroke={branch.hex}
-                      strokeWidth={isHovered ? 3 : hubHovered ? 1.8 : 1.2}
-                      strokeOpacity={isHovered ? 1 : hubHovered ? 0.7 : 0.35}
-                      strokeDasharray={isHovered ? '0' : '6 4'}
-                      filter={isHovered ? 'url(#glow)' : undefined}
-                      initial={{ pathLength: 0, opacity: 0 }}
-                      animate={{ pathLength: 1, opacity: 1 }}
-                      exit={{ pathLength: 0, opacity: 0 }}
-                      transition={{ delay: 0.5 + i * 0.06, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-                    />
-                  );
-                })}
-              </motion.g>
-            )}
-          </AnimatePresence>
         </svg>
 
-        {/* ── Ambient glow rings ── */}
+        {/* ── Ambient glow rings (symmetric around node circle only) ── */}
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
           <motion.div
             className="absolute rounded-full border border-primary/8"
-            style={{ width: radius * 2 + NODE_SIZE, height: radius * 2 + NODE_SIZE }}
+            style={{ width: (radius - NODE_SIZE / 2 - 8) * 2, height: (radius - NODE_SIZE / 2 - 8) * 2 }}
             animate={{ rotate: 360 }}
             transition={{ duration: 80, repeat: Infinity, ease: 'linear' }}
           />
           <motion.div
             className="absolute rounded-full border border-primary/5"
-            style={{ width: radius * 2 + NODE_SIZE * 2.5, height: radius * 2 + NODE_SIZE * 2.5 }}
+            style={{ width: (radius + NODE_SIZE / 2 + 8) * 2, height: (radius + NODE_SIZE / 2 + 8) * 2 }}
             animate={{ rotate: -360 }}
             transition={{ duration: 120, repeat: Infinity, ease: 'linear' }}
           />
@@ -598,267 +536,323 @@ function OrbitalDesktop({
           </motion.div>
         </motion.div>
 
-        {/* ── Level 1: Branch nodes ── */}
+        {/* ── Level 1: Branch nodes (orbiting) ── */}
         <AnimatePresence mode="popLayout">
-          {!selectedBranch && branchNodes.map(({ branch, x, y, i }) => {
-            const BranchIcon = CATEGORY_ICONS[branch.icon] ?? BookOpen;
-            const isHovered = hoveredSlug === branch.slug;
-            const isRightHalf = x > cx;
-            const isTopHalf = y < cy;
-            const angle = (i / branches.length) * 360;
+          {!selectedBranch && (
+            <motion.div
+              key="branch-orbit"
+              className="absolute inset-0"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1, rotate: 360 }}
+              exit={{ opacity: 0, transition: { duration: 0.25 } }}
+              transition={{ rotate: { duration: 90, repeat: Infinity, ease: 'linear' }, opacity: { duration: 0.5 } }}
+              style={{ willChange: 'transform' }}
+            >
+              {branchNodes.map(({ branch, x, y, i }) => {
+                const BranchIcon = CATEGORY_ICONS[branch.icon] ?? BookOpen;
+                const isHovered = hoveredSlug === branch.slug;
+                const nodeDeg = (i / branches.length) * 360;
 
-            return (
-              <motion.div
-                key={branch.slug}
-                className="absolute"
-                style={{
-                  left: x - NODE_SIZE / 2,
-                  top: y - NODE_SIZE / 2,
-                  width: NODE_SIZE,
-                  zIndex: isHovered ? 50 : 10,
-                }}
-                initial={{ scale: 0, opacity: 0, rotate: -angle * 0.3 }}
-                animate={{ scale: 1, opacity: 1, rotate: 0 }}
-                exit={{ scale: 0.5, opacity: 0, rotate: angle * 0.2, transition: { duration: 0.25, ease: 'easeIn' } }}
-                transition={{
-                  delay: 0.4 + i * staggerDelay,
-                  type: 'spring',
-                  ...springConfig,
-                }}
-                onMouseLeave={() => setHoveredSlug(null)}
-              >
-                <motion.div
-                  className="relative cursor-pointer"
-                  style={{ width: NODE_SIZE }}
-                  onMouseEnter={() => setHoveredSlug(branch.slug)}
-                  onClick={() => { setSelectedBranch(branch); setHoveredSlug(null); }}
-                  whileHover={{ scale: 1.15, y: -4 }}
-                  whileTap={{ scale: 0.92 }}
-                  transition={{ type: 'spring', stiffness: 400, damping: 20 }}
-                >
-                  <AnimatePresence>
-                    {isHovered && (
-                      <>
-                        <motion.div
-                          className="absolute inset-0 rounded-full blur-lg"
-                          style={{ background: branch.hex }}
-                          initial={{ scale: 0.6, opacity: 0 }}
-                          animate={{ scale: 1.6, opacity: 0.4 }}
-                          exit={{ scale: 0.6, opacity: 0 }}
-                          transition={{ duration: 0.25, ease: 'easeOut' }}
-                        />
-                        <motion.div
-                          className="absolute inset-0 rounded-full"
-                          style={{ background: `radial-gradient(circle, ${branch.hex}30, transparent 70%)` }}
-                          initial={{ scale: 1, opacity: 0 }}
-                          animate={{ scale: 2, opacity: 0.6 }}
-                          exit={{ scale: 1, opacity: 0 }}
-                          transition={{ duration: 0.3, ease: 'easeOut' }}
-                        />
-                      </>
-                    )}
-                  </AnimatePresence>
-
+                return (
                   <motion.div
-                    className="w-full aspect-square rounded-full flex items-center justify-center border-2 relative overflow-hidden shadow-lg"
+                    key={branch.slug}
+                    className="absolute"
                     style={{
-                      background: `radial-gradient(circle at 35% 30%, ${branch.hex}33, ${branch.hex}11)`,
-                      borderColor: `${branch.hex}${isHovered ? 'dd' : '66'}`,
+                      left: x - NODE_SIZE / 2,
+                      top: y - NODE_SIZE / 2,
+                      width: NODE_SIZE,
+                      zIndex: isHovered ? 50 : 10,
                     }}
-                    animate={{
-                      boxShadow: isHovered
-                        ? `0 8px 32px ${branch.hex}40, 0 0 0 2px ${branch.hex}20`
-                        : `0 4px 16px ${branch.hex}20`,
-                    }}
-                    transition={{ duration: 0.2 }}
+                    initial={{ scale: 0, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ delay: 0.4 + i * staggerDelay, type: 'spring', ...springConfig }}
+                    onMouseLeave={() => setHoveredSlug(null)}
                   >
-                    <div
-                      className="absolute inset-0"
-                      style={{ background: `radial-gradient(circle at 60% 70%, ${branch.hex}22, transparent)` }}
-                    />
-                    <BranchIcon className="h-7 w-7 relative z-10" style={{ color: branch.hex }} />
-                  </motion.div>
-
-                  <motion.p
-                    className="text-center text-xs font-semibold mt-1.5 leading-tight"
-                    animate={{ color: isHovered ? branch.hex : 'hsl(var(--foreground))' }}
-                    transition={{ duration: 0.15 }}
-                  >
-                    {branch.label.split(' ').join('\n')}
-                  </motion.p>
-                </motion.div>
-
-                {/* Branch hover tooltip */}
-                <AnimatePresence>
-                  {isHovered && (
+                    {/* Counter-rotate so nodes stay upright */}
                     <motion.div
-                      className="absolute z-50 w-52"
-                      style={{
-                        [isRightHalf ? 'left' : 'right']: NODE_SIZE + 8,
-                        [isTopHalf ? 'top' : 'bottom']: 0,
-                      }}
-                      initial={{ opacity: 0, scale: 0.92, y: isTopHalf ? 6 : -6 }}
-                      animate={{ opacity: 1, scale: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.9, y: isTopHalf ? 6 : -6 }}
-                      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                      animate={{ rotate: -360 }}
+                      transition={{ duration: 90, repeat: Infinity, ease: 'linear' }}
+                      style={{ willChange: 'transform' }}
                     >
-                      <div
-                        className="rounded-2xl border bg-card/95 backdrop-blur-xl shadow-2xl p-4 text-left pointer-events-auto"
-                        style={{ borderColor: `${branch.hex}40` }}
+                      <motion.div
+                        className="relative cursor-pointer"
+                        style={{ width: NODE_SIZE }}
+                        onMouseEnter={() => setHoveredSlug(branch.slug)}
+                        onClick={() => { setSelectedBranch(branch); setHoveredSlug(null); }}
+                        whileHover={{ scale: 1.15, y: -4 }}
+                        whileTap={{ scale: 0.92 }}
+                        transition={{ type: 'spring', stiffness: 400, damping: 20 }}
                       >
-                        <div className="h-0.5 w-10 rounded-full mb-3" style={{ background: branch.hex }} />
-                        <p className="font-bold text-sm leading-tight mb-0.5">{branch.label}</p>
-                        <p className="text-xs text-muted-foreground mb-2">{branch.categories.length} tracks</p>
-                        <Button
-                          size="sm"
-                          className="w-full h-7 text-xs gap-1"
-                          style={{ background: branch.hex, color: '#fff', border: 'none' }}
-                          onClick={() => { setSelectedBranch(branch); setHoveredSlug(null); }}
+                        <AnimatePresence>
+                          {isHovered && (
+                            <>
+                              <motion.div
+                                className="absolute inset-0 rounded-full blur-lg"
+                                style={{ background: branch.hex }}
+                                initial={{ scale: 0.6, opacity: 0 }}
+                                animate={{ scale: 1.6, opacity: 0.4 }}
+                                exit={{ scale: 0.6, opacity: 0 }}
+                                transition={{ duration: 0.25, ease: 'easeOut' }}
+                              />
+                              <motion.div
+                                className="absolute inset-0 rounded-full"
+                                style={{ background: `radial-gradient(circle, ${branch.hex}30, transparent 70%)` }}
+                                initial={{ scale: 1, opacity: 0 }}
+                                animate={{ scale: 2, opacity: 0.6 }}
+                                exit={{ scale: 1, opacity: 0 }}
+                                transition={{ duration: 0.3, ease: 'easeOut' }}
+                              />
+                            </>
+                          )}
+                        </AnimatePresence>
+
+                        <div className="relative w-full aspect-square">
+                          {/* Pulse rings (same style as central hub) */}
+                          <motion.div
+                            className="absolute inset-0 rounded-full"
+                            style={{ background: `${branch.hex}25` }}
+                            animate={{ scale: [1, 1.5, 1], opacity: [0.4, 0, 0.4] }}
+                            transition={{ duration: 2.5, repeat: Infinity, ease: 'easeOut' }}
+                          />
+                          <motion.div
+                            className="absolute inset-0 rounded-full"
+                            style={{ background: `${branch.hex}18` }}
+                            animate={{ scale: [1, 1.8, 1], opacity: [0.25, 0, 0.25] }}
+                            transition={{ duration: 3, repeat: Infinity, ease: 'easeOut', delay: 0.4 }}
+                          />
+
+                          <motion.div
+                            className="w-full h-full rounded-full flex items-center justify-center border-2 relative overflow-hidden shadow-lg"
+                          style={{
+                            background: `radial-gradient(circle at 35% 30%, ${branch.hex}33, ${branch.hex}11)`,
+                            borderColor: `${branch.hex}${isHovered ? 'dd' : '66'}`,
+                          }}
+                          animate={{
+                            boxShadow: isHovered
+                              ? `0 8px 32px ${branch.hex}40, 0 0 0 2px ${branch.hex}20`
+                              : `0 4px 16px ${branch.hex}20`,
+                          }}
+                          transition={{ duration: 0.2 }}
                         >
-                          Explore <ArrowRight className="h-3 w-3" />
-                        </Button>
-                      </div>
+                          <div
+                            className="absolute inset-0"
+                            style={{ background: `radial-gradient(circle at 60% 70%, ${branch.hex}22, transparent)` }}
+                          />
+                          <BranchIcon className="h-7 w-7 relative z-10" style={{ color: branch.hex }} />
+                          </motion.div>
+                        </div>
+
+                        <motion.p
+                          className="text-center text-xs font-semibold mt-1.5 leading-tight whitespace-pre-line"
+                          animate={{ color: isHovered ? branch.hex : 'hsl(var(--foreground))' }}
+                          transition={{ duration: 0.15 }}
+                        >
+                          {branch.label.split(' ').join('\n')}
+                        </motion.p>
+                      </motion.div>
+
+                      {/* Branch hover tooltip */}
+                      <AnimatePresence>
+                        {isHovered && (
+                          <motion.div
+                            className="absolute z-50 w-52"
+                            style={{
+                              [nodeDeg > 90 && nodeDeg < 270 ? 'right' : 'left']: NODE_SIZE + 8,
+                              [nodeDeg < 180 ? 'top' : 'bottom']: 0,
+                            }}
+                            initial={{ opacity: 0, scale: 0.92 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={{ opacity: 0, scale: 0.9 }}
+                            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                          >
+                            <div
+                              className="rounded-2xl border bg-card/95 backdrop-blur-xl shadow-2xl p-4 text-left pointer-events-auto"
+                              style={{ borderColor: `${branch.hex}40` }}
+                            >
+                              <div className="h-0.5 w-10 rounded-full mb-3" style={{ background: branch.hex }} />
+                              <p className="font-bold text-sm leading-tight mb-0.5">{branch.label}</p>
+                              <p className="text-xs text-muted-foreground mb-2">{branch.categories.length} tracks</p>
+                              <Button
+                                size="sm"
+                                className="w-full h-7 text-xs gap-1"
+                                style={{ background: branch.hex, color: '#fff', border: 'none' }}
+                                onClick={() => { setSelectedBranch(branch); setHoveredSlug(null); }}
+                              >
+                                Explore <ArrowRight className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
                     </motion.div>
-                  )}
-                </AnimatePresence>
-              </motion.div>
-            );
-          })}
+                  </motion.div>
+                );
+              })}
+            </motion.div>
+          )}
         </AnimatePresence>
 
-        {/* ── Level 2: Category nodes for selected branch ── */}
+        {/* ── Level 2: Category nodes for selected branch (orbiting reverse) ── */}
         <AnimatePresence mode="popLayout">
-          {selectedBranch && subCategoryNodes.map(({ cat, x, y, i }) => {
-            const Icon = CATEGORY_ICONS[cat.icon] ?? BookOpen;
-            const hex = CATEGORY_HEX_COLORS[cat.slug] ?? '#6366f1';
-            const iconColor = CATEGORY_ICON_COLORS[cat.slug] ?? 'text-primary';
-            const isHovered = hoveredSlug === cat.slug;
-            const isRightHalf = x > cx;
-            const isTopHalf = y < cy;
-            const angle = (i / subCategoryNodes.length) * 360;
+          {selectedBranch && (
+            <motion.div
+              key="sub-orbit"
+              className="absolute inset-0"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1, rotate: -360 }}
+              exit={{ opacity: 0, transition: { duration: 0.2 } }}
+              transition={{ rotate: { duration: 70, repeat: Infinity, ease: 'linear' }, opacity: { duration: 0.4 } }}
+              style={{ willChange: 'transform' }}
+            >
+              {subCategoryNodes.map(({ cat, x, y, i }) => {
+                const Icon = CATEGORY_ICONS[cat.icon] ?? BookOpen;
+                const hex = CATEGORY_HEX_COLORS[cat.slug] ?? '#6366f1';
+                const iconColor = CATEGORY_ICON_COLORS[cat.slug] ?? 'text-primary';
+                const isHovered = hoveredSlug === cat.slug;
+                const nodeDeg = (i / subCategoryNodes.length) * 360;
 
-            return (
-              <motion.div
-                key={cat.slug}
-                className="absolute"
-                style={{
-                  left: x - NODE_SIZE / 2,
-                  top: y - NODE_SIZE / 2,
-                  width: NODE_SIZE,
-                  zIndex: isHovered ? 50 : 10,
-                }}
-                initial={{ scale: 0, opacity: 0, rotate: angle * 0.4 }}
-                animate={{ scale: 1, opacity: 1, rotate: 0 }}
-                exit={{ scale: 0.5, opacity: 0, rotate: -angle * 0.2, transition: { duration: 0.2, ease: 'easeIn' } }}
-                transition={{
-                  delay: 0.1 + i * staggerDelay,
-                  type: 'spring',
-                  ...springConfig,
-                }}
-                onMouseLeave={() => setHoveredSlug(null)}
-              >
-                <motion.div
-                  className="relative cursor-pointer"
-                  style={{ width: NODE_SIZE }}
-                  onMouseEnter={() => setHoveredSlug(cat.slug)}
-                  onClick={() => onSelect(cat.slug)}
-                  whileHover={{ scale: 1.15, y: -4 }}
-                  whileTap={{ scale: 0.92 }}
-                  transition={{ type: 'spring', stiffness: 400, damping: 20 }}
-                >
-                  <AnimatePresence>
-                    {isHovered && (
-                      <>
-                        <motion.div
-                          className="absolute inset-0 rounded-full blur-lg"
-                          style={{ background: hex }}
-                          initial={{ scale: 0.6, opacity: 0 }}
-                          animate={{ scale: 1.6, opacity: 0.4 }}
-                          exit={{ scale: 0.6, opacity: 0 }}
-                          transition={{ duration: 0.25, ease: 'easeOut' }}
-                        />
-                        <motion.div
-                          className="absolute inset-0 rounded-full"
-                          style={{ background: `radial-gradient(circle, ${hex}30, transparent 70%)` }}
-                          initial={{ scale: 1, opacity: 0 }}
-                          animate={{ scale: 2, opacity: 0.6 }}
-                          exit={{ scale: 1, opacity: 0 }}
-                          transition={{ duration: 0.3, ease: 'easeOut' }}
-                        />
-                      </>
-                    )}
-                  </AnimatePresence>
-
+                return (
                   <motion.div
-                    className="w-full aspect-square rounded-full flex items-center justify-center border-2 relative overflow-hidden shadow-lg"
+                    key={cat.slug}
+                    className="absolute"
                     style={{
-                      background: `radial-gradient(circle at 35% 30%, ${hex}33, ${hex}11)`,
-                      borderColor: `${hex}${isHovered ? 'dd' : '66'}`,
+                      left: x - NODE_SIZE / 2,
+                      top: y - NODE_SIZE / 2,
+                      width: NODE_SIZE,
+                      zIndex: isHovered ? 50 : 10,
                     }}
-                    animate={{
-                      boxShadow: isHovered
-                        ? `0 8px 32px ${hex}40, 0 0 0 2px ${hex}20`
-                        : `0 4px 16px ${hex}20`,
-                    }}
-                    transition={{ duration: 0.2 }}
+                    initial={{ scale: 0, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ delay: 0.1 + i * staggerDelay, type: 'spring', ...springConfig }}
+                    onMouseLeave={() => setHoveredSlug(null)}
                   >
-                    <div
-                      className="absolute inset-0"
-                      style={{ background: `radial-gradient(circle at 60% 70%, ${hex}22, transparent)` }}
-                    />
-                    <Icon className={`h-7 w-7 ${iconColor} relative z-10`} />
-                  </motion.div>
-
-                  <motion.p
-                    className="text-center text-xs font-semibold mt-1.5 leading-tight"
-                    animate={{ color: isHovered ? hex : 'hsl(var(--foreground))' }}
-                    transition={{ duration: 0.15 }}
-                  >
-                    {cat.name.split(' ').slice(0, 2).join('\n')}
-                  </motion.p>
-                </motion.div>
-
-                {/* Category hover tooltip */}
-                <AnimatePresence>
-                  {isHovered && (
+                    {/* Counter-rotate so nodes stay upright */}
                     <motion.div
-                      className="absolute z-50 w-56"
-                      style={{
-                        [isRightHalf ? 'left' : 'right']: NODE_SIZE + 8,
-                        [isTopHalf ? 'top' : 'bottom']: 0,
-                      }}
-                      initial={{ opacity: 0, scale: 0.92, y: isTopHalf ? 6 : -6 }}
-                      animate={{ opacity: 1, scale: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.9, y: isTopHalf ? 6 : -6 }}
-                      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                      animate={{ rotate: 360 }}
+                      transition={{ duration: 70, repeat: Infinity, ease: 'linear' }}
+                      style={{ willChange: 'transform' }}
                     >
-                      <div
-                        className="rounded-2xl border bg-card/95 backdrop-blur-xl shadow-2xl p-4 text-left pointer-events-auto"
-                        style={{ borderColor: `${hex}40` }}
+                      <motion.div
+                        className="relative cursor-pointer"
+                        style={{ width: NODE_SIZE }}
+                        onMouseEnter={() => setHoveredSlug(cat.slug)}
+                        onClick={() => onSelect(cat.slug)}
+                        whileHover={{ scale: 1.15, y: -4 }}
+                        whileTap={{ scale: 0.92 }}
+                        transition={{ type: 'spring', stiffness: 400, damping: 20 }}
                       >
-                        <div className="h-0.5 w-10 rounded-full mb-3" style={{ background: hex }} />
-                        <p className="font-bold text-sm leading-tight mb-0.5">{cat.name}</p>
-                        <p className="text-[11px] text-muted-foreground mb-2">
-                          {cat.tutorName} · <span className="text-foreground/70">{cat.tutorTitle}</span>
-                        </p>
-                        <p className="text-xs text-muted-foreground line-clamp-3 mb-3">
-                          {cat.description}
-                        </p>
-                        <Button
-                          size="sm"
-                          className="w-full h-7 text-xs gap-1"
-                          style={{ background: hex, color: '#fff', border: 'none' }}
-                          onClick={() => onSelect(cat.slug)}
+                        <AnimatePresence>
+                          {isHovered && (
+                            <>
+                              <motion.div
+                                className="absolute inset-0 rounded-full blur-lg"
+                                style={{ background: hex }}
+                                initial={{ scale: 0.6, opacity: 0 }}
+                                animate={{ scale: 1.6, opacity: 0.4 }}
+                                exit={{ scale: 0.6, opacity: 0 }}
+                                transition={{ duration: 0.25, ease: 'easeOut' }}
+                              />
+                              <motion.div
+                                className="absolute inset-0 rounded-full"
+                                style={{ background: `radial-gradient(circle, ${hex}30, transparent 70%)` }}
+                                initial={{ scale: 1, opacity: 0 }}
+                                animate={{ scale: 2, opacity: 0.6 }}
+                                exit={{ scale: 1, opacity: 0 }}
+                                transition={{ duration: 0.3, ease: 'easeOut' }}
+                              />
+                            </>
+                          )}
+                        </AnimatePresence>
+
+                        <div className="relative w-full aspect-square">
+                          {/* Pulse rings (same style as central hub) */}
+                          <motion.div
+                            className="absolute inset-0 rounded-full"
+                            style={{ background: `${hex}25` }}
+                            animate={{ scale: [1, 1.5, 1], opacity: [0.4, 0, 0.4] }}
+                            transition={{ duration: 2.5, repeat: Infinity, ease: 'easeOut' }}
+                          />
+                          <motion.div
+                            className="absolute inset-0 rounded-full"
+                            style={{ background: `${hex}18` }}
+                            animate={{ scale: [1, 1.8, 1], opacity: [0.25, 0, 0.25] }}
+                            transition={{ duration: 3, repeat: Infinity, ease: 'easeOut', delay: 0.4 }}
+                          />
+
+                          <motion.div
+                            className="w-full h-full rounded-full flex items-center justify-center border-2 relative overflow-hidden shadow-lg"
+                            style={{
+                              background: `radial-gradient(circle at 35% 30%, ${hex}33, ${hex}11)`,
+                              borderColor: `${hex}${isHovered ? 'dd' : '66'}`,
+                            }}
+                            animate={{
+                              boxShadow: isHovered
+                                ? `0 8px 32px ${hex}40, 0 0 0 2px ${hex}20`
+                                : `0 4px 16px ${hex}20`,
+                            }}
+                            transition={{ duration: 0.2 }}
+                          >
+                            <div
+                              className="absolute inset-0"
+                              style={{ background: `radial-gradient(circle at 60% 70%, ${hex}22, transparent)` }}
+                            />
+                            <Icon className={`h-7 w-7 ${iconColor} relative z-10`} />
+                          </motion.div>
+                        </div>
+
+                        <motion.p
+                          className="text-center text-xs font-semibold mt-1.5 leading-tight whitespace-pre-line"
+                          animate={{ color: isHovered ? hex : 'hsl(var(--foreground))' }}
+                          transition={{ duration: 0.15 }}
                         >
-                          Start Learning <ArrowRight className="h-3 w-3" />
-                        </Button>
-                      </div>
+                          {cat.name.split(' ').slice(0, 2).join('\n')}
+                        </motion.p>
+                      </motion.div>
+
+                      {/* Category hover tooltip */}
+                      <AnimatePresence>
+                        {isHovered && (
+                          <motion.div
+                            className="absolute z-50 w-56"
+                            style={{
+                              [nodeDeg > 90 && nodeDeg < 270 ? 'right' : 'left']: NODE_SIZE + 8,
+                              [nodeDeg < 180 ? 'top' : 'bottom']: 0,
+                            }}
+                            initial={{ opacity: 0, scale: 0.92 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={{ opacity: 0, scale: 0.9 }}
+                            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                          >
+                            <div
+                              className="rounded-2xl border bg-card/95 backdrop-blur-xl shadow-2xl p-4 text-left pointer-events-auto"
+                              style={{ borderColor: `${hex}40` }}
+                            >
+                              <div className="h-0.5 w-10 rounded-full mb-3" style={{ background: hex }} />
+                              <p className="font-bold text-sm leading-tight mb-0.5">{cat.name}</p>
+                              <p className="text-[11px] text-muted-foreground mb-2">
+                                {cat.tutorName} · <span className="text-foreground/70">{cat.tutorTitle}</span>
+                              </p>
+                              <p className="text-xs text-muted-foreground line-clamp-3 mb-3">
+                                {cat.description}
+                              </p>
+                              <Button
+                                size="sm"
+                                className="w-full h-7 text-xs gap-1"
+                                style={{ background: hex, color: '#fff', border: 'none' }}
+                                onClick={() => onSelect(cat.slug)}
+                              >
+                                Start Learning <ArrowRight className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
                     </motion.div>
-                  )}
-                </AnimatePresence>
-              </motion.div>
-            );
-          })}
+                  </motion.div>
+                );
+              })}
+            </motion.div>
+          )}
         </AnimatePresence>
       </div>
     </div>
