@@ -6,6 +6,16 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Badge } from '@/components/ui/badge';
 import type { Plan, TopUp, Subscription } from '@/types';
 import { authService } from '@/services/auth.service';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Check, X, Coins, Zap, Crown, Users, Loader2, Sparkles, Tag, Receipt, Rocket } from 'lucide-react';
 
 function formatPrice(cents: number): string {
@@ -48,6 +58,8 @@ export function PricingPage() {
   const [billingPeriod, setBillingPeriod] = useState<'monthly' | 'annual'>('monthly');
   const [trialLoading, setTrialLoading] = useState(false);
   const [invoiceLoading, setInvoiceLoading] = useState(false);
+  const [showCancelDialog, setShowCancelDialog] = useState(false);
+  const [isCancelling, setIsCancelling] = useState(false);
 
   useEffect(() => {
     const load = async () => {
@@ -110,15 +122,16 @@ export function PricingPage() {
   };
 
   const handleCancel = async () => {
-    if (!confirm('Are you sure you want to cancel your subscription? You will keep access until the end of the billing period.')) {
-      return;
-    }
     try {
+      setIsCancelling(true);
       await creditsService.cancelSubscription();
       const { subscription: sub } = await creditsService.getSubscription();
       setSubscription(sub);
+      setShowCancelDialog(false);
     } catch (err) {
       console.error('Cancel failed:', err);
+    } finally {
+      setIsCancelling(false);
     }
   };
 
@@ -262,7 +275,7 @@ export function PricingPage() {
               {invoiceLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Receipt className="h-3.5 w-3.5" />}
               View Invoices
             </Button>
-            <Button variant="ghost" size="sm" className="text-destructive" onClick={handleCancel}>
+            <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setShowCancelDialog(true)}>
               Cancel Subscription
             </Button>
           </div>
@@ -494,6 +507,29 @@ export function PricingPage() {
           </table>
         </div>
       </div>
+
+      {/* Cancel Subscription Dialog */}
+      <AlertDialog open={showCancelDialog} onOpenChange={setShowCancelDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Cancel Subscription?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to cancel your subscription? You will keep access until the end of the billing period.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isCancelling}>Keep Subscription</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={isCancelling}
+              onClick={handleCancel}
+            >
+              {isCancelling && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              Cancel Subscription
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -89,8 +89,8 @@ if [ "$DEPLOY_BACKEND" = true ]; then
   "family": "${APP_NAME}-backend",
   "networkMode": "awsvpc",
   "requiresCompatibilities": ["FARGATE"],
-  "cpu": "256",
-  "memory": "512",
+  "cpu": "512",
+  "memory": "1024",
   "executionRoleArn": "arn:aws:iam::${AWS_ACCOUNT_ID}:role/${APP_NAME}-ecs-exec-role",
   "containerDefinitions": [{
     "name": "${APP_NAME}-backend",
