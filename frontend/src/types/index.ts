@@ -420,7 +420,12 @@ export type LearnCategory =
   // Product Management branch
   | 'UX_RESEARCH'
   | 'PRODUCT_ANALYTICS'
-  | 'GROWTH';
+  | 'GROWTH'
+  // UX & Design branch
+  | 'UI_DESIGN'
+  | 'INTERACTION_DESIGN'
+  | 'UX_DESIGN'
+  | 'DESIGN_SYSTEMS';
 
 export interface CategoryMeta {
   slug: LearnCategory;

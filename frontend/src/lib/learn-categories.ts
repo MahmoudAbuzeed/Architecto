@@ -98,6 +98,11 @@ export const CATEGORY_GRADIENT_COLORS: Record<LearnCategory, string> = {
   UX_RESEARCH: 'from-pink-500/25 to-pink-600/20 border-pink-500/35',
   PRODUCT_ANALYTICS: 'from-indigo-500/25 to-indigo-600/20 border-indigo-500/35',
   GROWTH: 'from-green-500/25 to-green-600/20 border-green-500/35',
+  // UX & Design branch
+  UI_DESIGN: 'from-rose-500/25 to-rose-600/20 border-rose-500/35',
+  INTERACTION_DESIGN: 'from-fuchsia-500/25 to-fuchsia-600/20 border-fuchsia-500/35',
+  UX_DESIGN: 'from-violet-500/25 to-violet-600/20 border-violet-500/35',
+  DESIGN_SYSTEMS: 'from-purple-500/25 to-purple-600/20 border-purple-500/35',
 };
 
 /** All valid learn category slugs (for URL sync and validation) */
@@ -201,6 +206,11 @@ export const CATEGORY_ICON_COLORS: Record<string, string> = {
   UX_RESEARCH: 'text-pink-500',
   PRODUCT_ANALYTICS: 'text-indigo-500',
   GROWTH: 'text-green-500',
+  // UX & Design branch
+  UI_DESIGN: 'text-rose-500',
+  INTERACTION_DESIGN: 'text-fuchsia-500',
+  UX_DESIGN: 'text-violet-500',
+  DESIGN_SYSTEMS: 'text-purple-500',
 };
 
 /** For badges/chips (bg + text) */
@@ -299,6 +309,11 @@ export const CATEGORY_BADGE_COLORS: Record<string, string> = {
   UX_RESEARCH: 'bg-pink-500/10 text-pink-700 dark:text-pink-400',
   PRODUCT_ANALYTICS: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-400',
   GROWTH: 'bg-green-500/10 text-green-700 dark:text-green-400',
+  // UX & Design branch
+  UI_DESIGN: 'bg-rose-500/10 text-rose-700 dark:text-rose-400',
+  INTERACTION_DESIGN: 'bg-fuchsia-500/10 text-fuchsia-700 dark:text-fuchsia-400',
+  UX_DESIGN: 'bg-violet-500/10 text-violet-700 dark:text-violet-400',
+  DESIGN_SYSTEMS: 'bg-purple-500/10 text-purple-700 dark:text-purple-400',
 };
 
 /** Actual hex colors for SVG strokes/fills (Tailwind classes don't apply to SVG attributes) */
@@ -397,6 +412,11 @@ export const CATEGORY_HEX_COLORS: Record<string, string> = {
   UX_RESEARCH: '#ec4899',
   PRODUCT_ANALYTICS: '#6366f1',
   GROWTH: '#22c55e',
+  // UX & Design branch
+  UI_DESIGN: '#f43f5e',
+  INTERACTION_DESIGN: '#d946ef',
+  UX_DESIGN: '#8b5cf6',
+  DESIGN_SYSTEMS: '#a855f7',
 };
 
 export const CATEGORY_LABELS: Record<string, string> = {
@@ -495,6 +515,11 @@ export const CATEGORY_LABELS: Record<string, string> = {
   UX_RESEARCH: 'UX Research',
   PRODUCT_ANALYTICS: 'Product Analytics',
   GROWTH: 'Growth PM',
+  // UX & Design branch
+  UI_DESIGN: 'UI Design',
+  INTERACTION_DESIGN: 'Interaction Design',
+  UX_DESIGN: 'UX Design',
+  DESIGN_SYSTEMS: 'Design Systems',
 };
 
 // ─── Branch Structure ─────────────────────────────────────────────────────────
@@ -664,9 +689,21 @@ export const CATEGORY_BRANCHES: CategoryBranch[] = [
     hex: '#8b5cf6',
     categories: [
       'PRODUCT_OWNER',
-      'UX_RESEARCH',
       'PRODUCT_ANALYTICS',
       'GROWTH',
+    ],
+  },
+  {
+    slug: 'ux-design',
+    label: 'UX & Design',
+    icon: 'Palette',
+    hex: '#d946ef',
+    categories: [
+      'UX_DESIGN',
+      'UI_DESIGN',
+      'INTERACTION_DESIGN',
+      'DESIGN_SYSTEMS',
+      'UX_RESEARCH',
     ],
   },
 ];

@@ -95,6 +95,11 @@ import { PROJECT_MANAGEMENT_TOPICS } from '../src/learn/topics-project-managemen
 import { UX_RESEARCH_TOPICS } from '../src/learn/topics-ux-research.config';
 import { PRODUCT_ANALYTICS_TOPICS } from '../src/learn/topics-product-analytics.config';
 import { GROWTH_TOPICS } from '../src/learn/topics-growth.config';
+// UX & Design branch
+import { UI_DESIGN_TOPICS } from '../src/learn/topics-ui-design.config';
+import { INTERACTION_DESIGN_TOPICS } from '../src/learn/topics-interaction-design.config';
+import { UX_DESIGN_TOPICS } from '../src/learn/topics-ux-design.config';
+import { DESIGN_SYSTEMS_TOPICS } from '../src/learn/topics-design-systems.config';
 
 const prisma = new PrismaClient();
 
@@ -195,6 +200,11 @@ const CATEGORY_TOPIC_MAP: { category: LearnCategory; topics: typeof SYSTEM_DESIG
   { category: 'UX_RESEARCH', topics: UX_RESEARCH_TOPICS },
   { category: 'PRODUCT_ANALYTICS', topics: PRODUCT_ANALYTICS_TOPICS },
   { category: 'GROWTH', topics: GROWTH_TOPICS },
+  // UX & Design branch
+  { category: 'UI_DESIGN', topics: UI_DESIGN_TOPICS },
+  { category: 'INTERACTION_DESIGN', topics: INTERACTION_DESIGN_TOPICS },
+  { category: 'UX_DESIGN', topics: UX_DESIGN_TOPICS },
+  { category: 'DESIGN_SYSTEMS', topics: DESIGN_SYSTEMS_TOPICS },
 ];
 
 async function main() {

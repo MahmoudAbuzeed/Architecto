@@ -670,6 +670,11 @@ import { PROJECT_MANAGEMENT_TOPICS } from './topics-project-management.config';
 import { UX_RESEARCH_TOPICS } from './topics-ux-research.config';
 import { PRODUCT_ANALYTICS_TOPICS } from './topics-product-analytics.config';
 import { GROWTH_TOPICS } from './topics-growth.config';
+// UX & Design
+import { UI_DESIGN_TOPICS } from './topics-ui-design.config';
+import { INTERACTION_DESIGN_TOPICS } from './topics-interaction-design.config';
+import { UX_DESIGN_TOPICS } from './topics-ux-design.config';
+import { DESIGN_SYSTEMS_TOPICS } from './topics-design-systems.config';
 
 export const SYSTEM_DESIGN_TOPICS: TopicConfig[] = [
   ...BEGINNER_TOPICS,
@@ -871,7 +876,12 @@ export type LearnCategorySlug =
   // Product Management branch
   | 'UX_RESEARCH'
   | 'PRODUCT_ANALYTICS'
-  | 'GROWTH';
+  | 'GROWTH'
+  // UX & Design branch
+  | 'UI_DESIGN'
+  | 'INTERACTION_DESIGN'
+  | 'UX_DESIGN'
+  | 'DESIGN_SYSTEMS';
 
 const CATEGORY_TOPICS: Record<LearnCategorySlug, TopicConfig[]> = {
   SYSTEM_DESIGN: SYSTEM_DESIGN_TOPICS,
@@ -970,6 +980,11 @@ const CATEGORY_TOPICS: Record<LearnCategorySlug, TopicConfig[]> = {
   UX_RESEARCH: UX_RESEARCH_TOPICS,
   PRODUCT_ANALYTICS: PRODUCT_ANALYTICS_TOPICS,
   GROWTH: GROWTH_TOPICS,
+  // UX & Design
+  UI_DESIGN: UI_DESIGN_TOPICS,
+  INTERACTION_DESIGN: INTERACTION_DESIGN_TOPICS,
+  UX_DESIGN: UX_DESIGN_TOPICS,
+  DESIGN_SYSTEMS: DESIGN_SYSTEMS_TOPICS,
 };
 
 /** All learn category slugs — used for analytics, leaderboard, etc. */

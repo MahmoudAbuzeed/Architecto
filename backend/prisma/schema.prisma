@@ -456,6 +456,12 @@ enum LearnCategory {
   UX_RESEARCH
   PRODUCT_ANALYTICS
   GROWTH
+
+  // ── UX & Design branch ────────────────────────────────────────────
+  UI_DESIGN
+  INTERACTION_DESIGN
+  UX_DESIGN
+  DESIGN_SYSTEMS
 }
 
 model GeneratedTopic {

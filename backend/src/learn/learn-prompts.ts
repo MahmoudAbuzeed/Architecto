@@ -725,6 +725,38 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
     tutorName: 'Alex',
     tutorTitle: 'Head of Growth',
   },
+  UI_DESIGN: {
+    slug: 'UI_DESIGN',
+    name: 'UI Design',
+    description: 'Master visual design principles, typography, color theory, layout systems, responsive design, and advanced theming for polished digital interfaces.',
+    icon: 'Palette',
+    tutorName: 'Mia',
+    tutorTitle: 'Senior UI Designer',
+  },
+  INTERACTION_DESIGN: {
+    slug: 'INTERACTION_DESIGN',
+    name: 'Interaction Design',
+    description: 'Learn interaction design — affordances, micro-interactions, animation principles, form design, navigation patterns, and multi-step flows.',
+    icon: 'MousePointerClick',
+    tutorName: 'Kai',
+    tutorTitle: 'Interaction Design Lead',
+  },
+  UX_DESIGN: {
+    slug: 'UX_DESIGN',
+    name: 'UX Design',
+    description: 'Master UX design — design thinking, user flows, wireframing, prototyping, information architecture, usability heuristics, and service design.',
+    icon: 'Users',
+    tutorName: 'Priya',
+    tutorTitle: 'UX Design Director',
+  },
+  DESIGN_SYSTEMS: {
+    slug: 'DESIGN_SYSTEMS',
+    name: 'Design Systems',
+    description: 'Build and maintain design systems — atomic design, design tokens, component APIs, versioning, governance, accessibility, and multi-platform delivery.',
+    icon: 'LayoutGrid',
+    tutorName: 'Sam',
+    tutorTitle: 'Design Systems Architect',
+  },
 };
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -1929,6 +1961,10 @@ const ASSESSMENT_PROMPTS: Record<LearnCategorySlug, string> = {
   UX_RESEARCH: buildGenericAssessment('UX_RESEARCH'),
   PRODUCT_ANALYTICS: buildGenericAssessment('PRODUCT_ANALYTICS'),
   GROWTH: buildGenericAssessment('GROWTH'),
+  UI_DESIGN: buildGenericAssessment('UI_DESIGN'),
+  INTERACTION_DESIGN: buildGenericAssessment('INTERACTION_DESIGN'),
+  UX_DESIGN: buildGenericAssessment('UX_DESIGN'),
+  DESIGN_SYSTEMS: buildGenericAssessment('DESIGN_SYSTEMS'),
 };
 
 export function getAssessmentPrompt(category: LearnCategorySlug): string {
@@ -3295,6 +3331,10 @@ const TEACHING_BUILDERS: Record<LearnCategorySlug, (topic: TopicConfig, level: s
   UX_RESEARCH: (t, l) => buildGenericTeaching(t, l, 'UX_RESEARCH'),
   PRODUCT_ANALYTICS: (t, l) => buildGenericTeaching(t, l, 'PRODUCT_ANALYTICS'),
   GROWTH: (t, l) => buildGenericTeaching(t, l, 'GROWTH'),
+  UI_DESIGN: (t, l) => buildGenericTeaching(t, l, 'UI_DESIGN'),
+  INTERACTION_DESIGN: (t, l) => buildGenericTeaching(t, l, 'INTERACTION_DESIGN'),
+  UX_DESIGN: (t, l) => buildGenericTeaching(t, l, 'UX_DESIGN'),
+  DESIGN_SYSTEMS: (t, l) => buildGenericTeaching(t, l, 'DESIGN_SYSTEMS'),
 };
 
 // Anti-bypass rules appended to EVERY teaching prompt (category-specific and generated)
