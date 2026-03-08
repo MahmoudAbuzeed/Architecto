@@ -264,7 +264,7 @@ export function CICDPage() {
 
         {/* Add Repo Dialog */}
         <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
-          <DialogContent className="max-w-md">
+          <DialogContent className="max-w-md" aria-describedby={undefined}>
             <DialogHeader>
               <DialogTitle>Add Repository</DialogTitle>
             </DialogHeader>

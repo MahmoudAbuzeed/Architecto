@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import {
   Trophy, Flame, Target, BookOpen, Code2,
-  Medal, RefreshCw, ChevronRight,
+  Medal, RefreshCw, ChevronRight, ChevronDown,
   Loader2, Zap, Award, TrendingUp,
+  Globe, Smartphone, Component, BarChart3,
+  Cloud, FlaskConical, LayoutDashboard,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -16,13 +18,29 @@ import { learnService } from '@/services/learn.service';
 import type { AchievementWithStatus, LearnLeaderboardEntry, LearnAnalytics } from '@/types';
 import { AchievementBadge } from '@/components/learn/AchievementBadge';
 import { ReviewCalendar, ReviewModal } from '@/components/learn/ReviewCalendar';
-import { CATEGORY_LABELS, CATEGORY_ICON_COLORS } from '@/lib/learn-categories';
+import { CATEGORY_LABELS, CATEGORY_ICON_COLORS, CATEGORY_BRANCHES } from '@/lib/learn-categories';
+
+const BRANCH_ICONS: Record<string, React.ElementType> = {
+  BookOpen, Globe, Smartphone, Component, BarChart3, Cloud, FlaskConical, RefreshCw, LayoutDashboard,
+};
 
 export function LearnGamificationPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [tab, setTab] = useState(searchParams.get('tab') ?? 'overview');
   const [category, setCategory] = useState(searchParams.get('category') ?? 'SYSTEM_DESIGN');
+
+  // Find initial branch from category
+  const initialBranch = useMemo(() => {
+    const cat = searchParams.get('category') ?? 'SYSTEM_DESIGN';
+    return CATEGORY_BRANCHES.find((b) => b.categories.includes(cat as never))?.slug ?? 'architecture';
+  }, []);
+  const [activeBranch, setActiveBranch] = useState(initialBranch);
+
+  const currentBranch = useMemo(
+    () => CATEGORY_BRANCHES.find((b) => b.slug === activeBranch) ?? CATEGORY_BRANCHES[0],
+    [activeBranch],
+  );
 
   const [analytics, setAnalytics] = useState<LearnAnalytics | null>(null);
   const [leaderboard, setLeaderboard] = useState<LearnLeaderboardEntry[]>([]);
@@ -32,6 +50,7 @@ export function LearnGamificationPage() {
   const [dueReviews, setDueReviews] = useState<Array<{ topicSlug: string; masteryLevel: string; nextReviewAt: string | null; daysDue: number }>>([]);
   const [loading, setLoading] = useState(true);
 
+  const [expandedBranches, setExpandedBranches] = useState<Set<string>>(new Set([activeBranch]));
   const [reviewSlug, setReviewSlug] = useState<string | null>(null);
   const [reviewLoading, setReviewLoading] = useState(false);
   const [reviewResult, setReviewResult] = useState<{ masteryLevel: string; xpAwarded: number } | null>(null);
@@ -101,19 +120,48 @@ export function LearnGamificationPage() {
         </Button>
       </div>
 
-      {/* Category selector */}
-      <div className="flex gap-2 flex-wrap">
-        {Object.entries(CATEGORY_LABELS).map(([cat, label]) => (
-          <Button
-            key={cat}
-            size="sm"
-            variant={category === cat ? 'default' : 'outline'}
-            onClick={() => setCategory(cat)}
-            className="text-xs h-8"
-          >
-            {label}
-          </Button>
-        ))}
+      {/* Category selector — grouped by branch */}
+      <div className="space-y-3">
+        {/* Branch tabs */}
+        <div className="flex gap-1.5 flex-wrap">
+          {CATEGORY_BRANCHES.map((branch) => {
+            const Icon = BRANCH_ICONS[branch.icon] ?? BookOpen;
+            const isActive = activeBranch === branch.slug;
+            return (
+              <Button
+                key={branch.slug}
+                size="sm"
+                variant={isActive ? 'default' : 'ghost'}
+                onClick={() => {
+                  setActiveBranch(branch.slug);
+                  // Auto-select first category in branch if current isn't in it
+                  if (!branch.categories.includes(category as never)) {
+                    setCategory(branch.categories[0]);
+                  }
+                }}
+                className={`text-xs h-8 gap-1.5 ${isActive ? '' : 'text-muted-foreground hover:text-foreground'}`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {branch.label}
+              </Button>
+            );
+          })}
+        </div>
+
+        {/* Category pills within selected branch */}
+        <div className="flex gap-1.5 flex-wrap">
+          {currentBranch.categories.map((cat) => (
+            <Button
+              key={cat}
+              size="sm"
+              variant={category === cat ? 'default' : 'outline'}
+              onClick={() => setCategory(cat)}
+              className={`text-xs h-7 ${category === cat ? '' : CATEGORY_ICON_COLORS[cat] ?? ''}`}
+            >
+              {CATEGORY_LABELS[cat] ?? cat}
+            </Button>
+          ))}
+        </div>
       </div>
 
       {/* Stats Row */}
@@ -178,23 +226,63 @@ export function LearnGamificationPage() {
         <TabsContent value="overview" className="space-y-4 mt-4">
           {analytics && (
             <>
-              {/* Category Progress */}
+              {/* Category Progress — grouped by branch */}
               <Card>
                 <CardHeader className="pb-2">
                   <CardTitle className="text-base flex items-center gap-2">
                     <TrendingUp className="h-4 w-4" /> Category Progress
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-3">
-                  {analytics.categoryBreakdown.map((cat) => (
-                    <div key={cat.category}>
-                      <div className="flex items-center justify-between mb-1">
-                        <span className={`text-xs font-medium ${CATEGORY_ICON_COLORS[cat.category]}`}>{CATEGORY_LABELS[cat.category]}</span>
-                        <span className="text-xs text-muted-foreground">{cat.topicsCompleted}/{cat.totalTopics} topics • {cat.xp} XP</span>
+                <CardContent className="space-y-1">
+                  {CATEGORY_BRANCHES.map((branch) => {
+                    const Icon = BRANCH_ICONS[branch.icon] ?? BookOpen;
+                    const isExpanded = expandedBranches.has(branch.slug);
+                    const branchCats = analytics.categoryBreakdown.filter((c) =>
+                      branch.categories.includes(c.category as never),
+                    );
+                    const totalCompleted = branchCats.reduce((sum, c) => sum + c.topicsCompleted, 0);
+                    const totalTopics = branchCats.reduce((sum, c) => sum + c.totalTopics, 0);
+                    const totalXp = branchCats.reduce((sum, c) => sum + c.xp, 0);
+                    const branchPercent = totalTopics > 0 ? Math.round((totalCompleted / totalTopics) * 100) : 0;
+
+                    return (
+                      <div key={branch.slug} className="rounded-lg border">
+                        <button
+                          onClick={() => setExpandedBranches((prev) => {
+                            const next = new Set(prev);
+                            if (next.has(branch.slug)) next.delete(branch.slug);
+                            else next.add(branch.slug);
+                            return next;
+                          })}
+                          className="w-full flex items-center gap-2.5 px-3 py-2.5 hover:bg-muted/50 transition-colors rounded-lg"
+                        >
+                          <Icon className="h-4 w-4 shrink-0" style={{ color: branch.hex }} />
+                          <span className="text-sm font-medium flex-1 text-left">{branch.label}</span>
+                          <span className="text-xs text-muted-foreground mr-2">
+                            {totalCompleted}/{totalTopics} topics • {totalXp} XP
+                          </span>
+                          <Progress value={branchPercent} className="h-1.5 w-16" />
+                          <ChevronDown className={`h-3.5 w-3.5 text-muted-foreground transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+                        </button>
+                        {isExpanded && (
+                          <div className="px-3 pb-3 pt-1 space-y-2.5 border-t ml-2">
+                            {branchCats.map((cat) => (
+                              <div key={cat.category}>
+                                <div className="flex items-center justify-between mb-1">
+                                  <span className={`text-xs font-medium ${CATEGORY_ICON_COLORS[cat.category]}`}>{CATEGORY_LABELS[cat.category]}</span>
+                                  <span className="text-xs text-muted-foreground">{cat.topicsCompleted}/{cat.totalTopics} topics • {cat.xp} XP</span>
+                                </div>
+                                <Progress value={cat.percentComplete} className="h-1.5" />
+                              </div>
+                            ))}
+                            {branchCats.length === 0 && (
+                              <p className="text-xs text-muted-foreground py-1">No progress data yet</p>
+                            )}
+                          </div>
+                        )}
                       </div>
-                      <Progress value={cat.percentComplete} className="h-1.5" />
-                    </div>
-                  ))}
+                    );
+                  })}
                 </CardContent>
               </Card>
 
@@ -378,7 +466,7 @@ export function LearnGamificationPage() {
 
       {/* Review Dialog */}
       <Dialog open={!!reviewSlug} onOpenChange={(open) => { if (!open) { setReviewSlug(null); setReviewResult(null); } }}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className="max-w-sm" aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle>Spaced Repetition Review</DialogTitle>
           </DialogHeader>

@@ -237,7 +237,7 @@ export function AdminUsersPage() {
 
       {/* Credit Adjustment Dialog */}
       <Dialog open={!!creditDialog} onOpenChange={() => setCreditDialog(null)}>
-        <DialogContent>
+        <DialogContent aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle>Adjust Credits for {creditDialog?.name}</DialogTitle>
           </DialogHeader>
@@ -271,7 +271,7 @@ export function AdminUsersPage() {
 
       {/* Plan Change Dialog */}
       <Dialog open={!!planDialog} onOpenChange={() => setPlanDialog(null)}>
-        <DialogContent>
+        <DialogContent aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle>Change Plan for {planDialog?.name}</DialogTitle>
           </DialogHeader>
@@ -304,7 +304,7 @@ export function AdminUsersPage() {
       {/* Admin Toggle Confirmation Dialog */}
       {adminDialog && (
         <Dialog open={!!adminDialog} onOpenChange={() => setAdminDialog(null)}>
-          <DialogContent>
+          <DialogContent aria-describedby={undefined}>
             <DialogHeader>
               <DialogTitle>
                 {adminDialog.isCurrentAdmin ? 'Remove Admin Privileges' : 'Grant Admin Privileges'}

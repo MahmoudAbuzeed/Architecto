@@ -377,7 +377,7 @@ export function AdminUserDetailPage() {
 
       {/* Credit Dialog */}
       <Dialog open={creditDialog} onOpenChange={setCreditDialog}>
-        <DialogContent>
+        <DialogContent aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle>Adjust Credits</DialogTitle>
           </DialogHeader>
@@ -411,7 +411,7 @@ export function AdminUserDetailPage() {
 
       {/* Plan Dialog */}
       <Dialog open={planDialog} onOpenChange={setPlanDialog}>
-        <DialogContent>
+        <DialogContent aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle>Change Plan</DialogTitle>
           </DialogHeader>
@@ -437,7 +437,7 @@ export function AdminUserDetailPage() {
 
       {/* Admin Toggle Confirmation Dialog */}
       <Dialog open={adminDialog} onOpenChange={setAdminDialog}>
-        <DialogContent>
+        <DialogContent aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle>
               {user?.isAdmin ? 'Remove Admin Privileges' : 'Grant Admin Privileges'}

@@ -137,7 +137,7 @@ export function AvatarCropModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[380px]">
+      <DialogContent className="sm:max-w-[380px]" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>Resize & position your photo</DialogTitle>
         </DialogHeader>

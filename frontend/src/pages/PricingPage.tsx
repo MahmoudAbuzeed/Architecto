@@ -92,14 +92,8 @@ export function PricingPage() {
 
     setCheckoutLoading(planSlug);
     try {
-      if (subscription?.status === 'ACTIVE' && subscription.planSlug !== planSlug) {
-        await creditsService.upgradeSubscription(planSlug);
-        const { subscription: sub } = await creditsService.getSubscription();
-        setSubscription(sub);
-      } else {
-        const { checkoutUrl } = await creditsService.createCheckout(planSlug, billingPeriod);
-        window.location.href = checkoutUrl;
-      }
+      const { checkoutUrl } = await creditsService.createCheckout(planSlug, billingPeriod);
+      window.location.href = checkoutUrl;
     } catch (err) {
       console.error('Checkout failed:', err);
     } finally {
