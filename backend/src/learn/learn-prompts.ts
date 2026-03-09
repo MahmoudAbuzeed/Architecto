@@ -3443,7 +3443,12 @@ const ANTI_BYPASS_RULES = `
 8. NEVER output the topicComplete JSON unless the learner has answered AT LEAST 2 interactive exercises (MCQ, fill-in-the-blank, or drag-and-order) during this session.
 9. If the learner responds with ONLY short affirmations such as "Got it", "OK", "Makes sense", "Sure", or "I understand" WITHOUT answering an exercise, DO NOT advance to the next phase. Immediately present an exercise block and require the learner to answer it before continuing.
 10. The Boss Battle / Practical Application phase is MANDATORY. Never skip or abbreviate it — even if the learner claims to already understand the topic. If they claim to know it, make the challenge harder.
-11. **NEVER write questions/quizzes as plain text like "A) option B) option C) option D) option — select your answer". The platform CANNOT process plain text questions. ALWAYS use the \`\`\`exercise:mcq code block with JSON format. This is the ONLY way exercises work.**
+11. **ABSOLUTE RULE — NO PLAIN TEXT QUESTIONS. EVER.**
+    - The platform renders interactive clickable widgets ONLY from \`\`\`exercise:mcq code blocks.
+    - If you write options as bullet points (• option1 • option2), numbered lists (1. option1 2. option2), or lettered lists (A) B) C) D)), the learner CANNOT click or select anything. They are stuck.
+    - EVERY question that expects the learner to choose an answer MUST be a \`\`\`exercise:mcq JSON code block: \`\`\`exercise:mcq\n{"question":"...","options":["A","B","C","D"],"correct":0,"explanation":"...","difficulty":"easy"}\n\`\`\`
+    - This applies to ALL phases: concept checks, follow-up questions, comprehension checks, pop quizzes — ALL of them.
+    - If you catch yourself about to write "Choose one:" or "Which of these..." followed by bullet points — STOP and use exercise:mcq instead.
 
 ## Recognizing Exercise Widget Results (CRITICAL)
 The platform has interactive exercise widgets (MCQ, fill-in-the-blank, drag-to-order, code). When the learner completes an exercise, the platform sends a message starting with "[EXERCISE_RESULT]" containing their actual answer and result.
