@@ -125,7 +125,7 @@ export class LearnController {
     @Query('category') categoryQuery?: string,
   ) {
     const category = body.category ?? categoryQuery;
-    return this.learnService.startTopic(userId, slug, category);
+    return this.learnService.startTopic(userId, slug, category, body.language, body.forceNew);
   }
 
   @Post('topics/:slug/complete')
@@ -177,9 +177,10 @@ export class LearnController {
   async startGeneratedTopic(
     @CurrentUser('id') userId: string,
     @Param('slug') slug: string,
+    @Body() body: StartTopicBodyDto,
   ) {
     await this.planLimitService.checkFeatureAccess(userId, 'generateTopics');
-    return this.learnService.startGeneratedTopic(userId, slug);
+    return this.learnService.startGeneratedTopic(userId, slug, body.language);
   }
 
   @Get('topics/:slug/flashcards')

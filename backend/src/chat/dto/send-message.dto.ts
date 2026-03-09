@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsIn } from 'class-validator';
+import { IsString, IsOptional } from 'class-validator';
 
 export class SendMessageDto {
   /** Optional for Learn/Interview (backend injects "Begin"); required and non-empty for Design/Analyze */
@@ -10,10 +10,4 @@ export class SendMessageDto {
   @IsString()
   @IsOptional()
   whiteboardImage?: string;
-
-  /** Response language preference */
-  @IsOptional()
-  @IsString()
-  @IsIn(['en', 'ar'])
-  language?: 'en' | 'ar';
 }

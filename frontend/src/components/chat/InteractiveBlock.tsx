@@ -218,10 +218,11 @@ function MCQExercise({ data }: { data: MCQData }) {
   );
 }
 
-// ─── Fill in the Blank ────────────────────────────────────────────────────────
+// ─── Word Bank (replaces Fill-in-the-Blank) ──────────────────────────────────
 
 interface FillData {
   template: string;       // "A ___[cache] stores data in ___[memory] for fast access"
+  distractors?: string[]; // Extra wrong options for the word bank
   explanation?: string;
   hint?: string;
   difficulty?: 'easy' | 'medium' | 'hard';
@@ -243,17 +244,75 @@ function parseFillTemplate(template: string): { segments: string[]; blanks: stri
   return { segments, blanks };
 }
 
+function shuffleArray<T>(arr: T[]): T[] {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
 function FillExercise({ data }: { data: FillData }) {
   const { segments, blanks } = parseFillTemplate(data.template);
-  const [values, setValues] = useState<string[]>(blanks.map(() => ''));
+  const [selections, setSelections] = useState<(string | null)[]>(blanks.map(() => null));
   const [revealed, setRevealed] = useState(false);
   const [results, setResults] = useState<boolean[]>([]);
   const [showHint, setShowHint] = useState(false);
+  const [activeSlot, setActiveSlot] = useState<number | null>(null);
   const recordExerciseResult = useChatStore((s) => s.recordExerciseResult);
   const sendMessage = useChatStore((s) => s.sendMessage);
 
+  // Build shuffled word bank: correct answers + distractors
+  const [wordBank] = useState(() => {
+    const extras = data.distractors || [];
+    return shuffleArray([...blanks, ...extras]);
+  });
+
+  // Which words are still available (not placed in a slot)
+  const usedWords = selections.filter((s): s is string => s !== null);
+
+  const handleWordClick = (word: string) => {
+    if (revealed) return;
+
+    // If a slot is active, place the word there
+    if (activeSlot !== null && selections[activeSlot] === null) {
+      const newSel = [...selections];
+      newSel[activeSlot] = word;
+      setSelections(newSel);
+      // Auto-advance to next empty slot
+      const nextEmpty = newSel.findIndex((s, i) => s === null && i > activeSlot);
+      setActiveSlot(nextEmpty >= 0 ? nextEmpty : newSel.findIndex((s) => s === null));
+      return;
+    }
+
+    // Otherwise, place in first empty slot
+    const emptyIdx = selections.findIndex((s) => s === null);
+    if (emptyIdx >= 0) {
+      const newSel = [...selections];
+      newSel[emptyIdx] = word;
+      setSelections(newSel);
+      // Advance active slot
+      const nextEmpty = newSel.findIndex((s) => s === null);
+      setActiveSlot(nextEmpty >= 0 ? nextEmpty : null);
+    }
+  };
+
+  const handleSlotClick = (idx: number) => {
+    if (revealed) return;
+    if (selections[idx] !== null) {
+      // Remove word from slot, return to bank
+      const newSel = [...selections];
+      newSel[idx] = null;
+      setSelections(newSel);
+      setActiveSlot(idx);
+    } else {
+      setActiveSlot(idx);
+    }
+  };
+
   const submit = () => {
-    const r = blanks.map((b, i) => values[i].trim().toLowerCase() === b.toLowerCase());
+    const r = blanks.map((b, i) => (selections[i] || '').toLowerCase() === b.toLowerCase());
     setResults(r);
     setRevealed(true);
     const allCorrect = r.every(Boolean);
@@ -262,14 +321,16 @@ function FillExercise({ data }: { data: FillData }) {
   };
 
   const reset = () => {
-    setValues(blanks.map(() => ''));
+    setSelections(blanks.map(() => null));
     setRevealed(false);
     setResults([]);
     setShowHint(false);
+    setActiveSlot(null);
   };
 
   const allCorrect = results.length > 0 && results.every(Boolean);
   const correctCount = results.filter(Boolean).length;
+  const allFilled = selections.every((s) => s !== null);
 
   return (
     <motion.div
@@ -280,35 +341,31 @@ function FillExercise({ data }: { data: FillData }) {
       <div className="px-4 pt-4 pb-3">
         <div className="flex items-center gap-2 mb-3">
           <div className="w-7 h-7 rounded-lg bg-amber-500/10 flex items-center justify-center shrink-0">
-            <span className="text-xs font-bold text-amber-600">✏</span>
+            <span className="text-xs font-bold text-amber-600">🧩</span>
           </div>
-          <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Fill in the Blanks</span>
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Word Bank</span>
         </div>
 
+        {/* Sentence with clickable slots */}
         <div className="text-sm leading-8 flex flex-wrap items-center gap-x-1">
           {segments.map((seg, i) => (
             <span key={i}>
               <span>{seg}</span>
               {i < blanks.length && (
-                <span className="inline-flex items-center mx-0.5">
-                  <input
-                    type="text"
-                    value={values[i]}
-                    onChange={(e) => {
-                      const v = [...values];
-                      v[i] = e.target.value;
-                      setValues(v);
-                    }}
-                    disabled={revealed}
-                    placeholder="______"
-                    className={cn(
-                      'inline-block border-b-2 bg-transparent text-sm font-medium text-center outline-none transition-colors px-1',
-                      'w-24',
-                      !revealed && 'border-primary/50 focus:border-primary',
-                      revealed && results[i] && 'border-emerald-500 text-emerald-600',
-                      revealed && !results[i] && 'border-red-500 text-red-600',
-                    )}
-                  />
+                <motion.button
+                  onClick={() => handleSlotClick(i)}
+                  disabled={revealed}
+                  className={cn(
+                    'inline-flex items-center gap-1 mx-1 px-2.5 py-0.5 rounded-lg border-2 border-dashed text-sm font-medium transition-all min-w-[80px] justify-center',
+                    !revealed && !selections[i] && activeSlot === i && 'border-primary bg-primary/10 shadow-sm',
+                    !revealed && !selections[i] && activeSlot !== i && 'border-muted-foreground/30 text-muted-foreground/50',
+                    !revealed && selections[i] && 'border-primary/50 bg-primary/5 text-foreground border-solid',
+                    revealed && results[i] && 'border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-solid',
+                    revealed && !results[i] && 'border-red-500 bg-red-500/10 text-red-600 border-solid',
+                  )}
+                  whileTap={!revealed ? { scale: 0.95 } : undefined}
+                >
+                  {selections[i] || (activeSlot === i ? '?' : '···')}
                   {revealed && (
                     <span className="ml-0.5">
                       {results[i]
@@ -316,11 +373,41 @@ function FillExercise({ data }: { data: FillData }) {
                         : <XCircle className="h-3.5 w-3.5 text-red-500 inline" />}
                     </span>
                   )}
-                </span>
+                </motion.button>
               )}
             </span>
           ))}
         </div>
+
+        {/* Word bank chips */}
+        {!revealed && (
+          <div className="flex flex-wrap gap-2 mt-4 pt-3 border-t border-dashed border-muted-foreground/20">
+            <span className="text-[10px] text-muted-foreground uppercase tracking-wider self-center mr-1">Pick:</span>
+            {wordBank.map((word, i) => {
+              const usedCount = usedWords.filter((w) => w === word).length;
+              const thisWordIndex = wordBank.slice(0, i).filter((w) => w === word).length;
+              const isThisOneUsed = thisWordIndex < usedCount;
+
+              return (
+                <motion.button
+                  key={`${word}-${i}`}
+                  onClick={() => handleWordClick(word)}
+                  disabled={isThisOneUsed}
+                  className={cn(
+                    'px-3 py-1.5 rounded-full text-xs font-medium border transition-all',
+                    isThisOneUsed
+                      ? 'opacity-30 cursor-not-allowed border-muted bg-muted/50 text-muted-foreground'
+                      : 'border-primary/30 bg-primary/5 text-foreground hover:bg-primary/15 hover:border-primary/50 cursor-pointer shadow-sm',
+                  )}
+                  whileHover={!isThisOneUsed ? { scale: 1.05 } : undefined}
+                  whileTap={!isThisOneUsed ? { scale: 0.95 } : undefined}
+                >
+                  {word}
+                </motion.button>
+              );
+            })}
+          </div>
+        )}
 
         <AnimatePresence>
           {revealed && (
@@ -334,7 +421,7 @@ function FillExercise({ data }: { data: FillData }) {
               animate={{ opacity: 1, height: 'auto' }}
             >
               {allCorrect
-                ? `Perfect! All ${blanks.length} blanks correct! +${blanks.length * 5} XP ⚡`
+                ? `Perfect! All ${blanks.length} slots correct! +${blanks.length * 5} XP ⚡`
                 : `${correctCount}/${blanks.length} correct. Answers: ${blanks.join(', ')}`}
               {data.explanation && <p className="mt-1 text-muted-foreground">{data.explanation}</p>}
             </motion.div>
@@ -343,7 +430,7 @@ function FillExercise({ data }: { data: FillData }) {
 
         <div className="flex items-center gap-2 mt-3">
           {!revealed ? (
-            <Button size="sm" className="h-7 text-xs" onClick={submit} disabled={values.some((v) => !v.trim())}>
+            <Button size="sm" className="h-7 text-xs" onClick={submit} disabled={!allFilled}>
               Check Answers
             </Button>
           ) : (
@@ -355,9 +442,9 @@ function FillExercise({ data }: { data: FillData }) {
                 size="sm"
                 className="h-7 text-xs gap-1 ml-auto"
                 onClick={() => {
-                  const answerDetail = blanks.map((b, i) => `"${values[i]}" (correct: "${b}")`).join(', ');
+                  const answerDetail = blanks.map((b, i) => `"${selections[i]}" (correct: "${b}")`).join(', ');
                   sendMessage(
-                    `[EXERCISE_RESULT] Fill-in-the-blank: ${correctCount}/${blanks.length} correct. My answers: ${answerDetail}. Please continue teaching.`,
+                    `[EXERCISE_RESULT] Word-bank: ${correctCount}/${blanks.length} correct. My answers: ${answerDetail}. Please continue teaching.`,
                   );
                 }}
               >

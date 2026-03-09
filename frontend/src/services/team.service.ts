@@ -9,6 +9,8 @@ import type {
   TeamRole,
   TeamActivityLog,
   TeamSettings,
+  TeamAnalytics,
+  MemberLearningDetails,
 } from '../types';
 
 export const teamService = {
@@ -158,6 +160,18 @@ export const teamService = {
 
   async getActivityFeed(teamId: string): Promise<TeamActivityLog[]> {
     const { data } = await api.get(`/teams/${teamId}/activity`);
+    return data;
+  },
+
+  // ─── Analytics ──────────────────────────────────────────────────────
+
+  async getTeamAnalytics(teamId: string): Promise<TeamAnalytics> {
+    const { data } = await api.get(`/teams/${teamId}/analytics`);
+    return data;
+  },
+
+  async getMemberLearning(teamId: string, userId: string): Promise<MemberLearningDetails> {
+    const { data } = await api.get(`/teams/${teamId}/members/${userId}/learning`);
     return data;
   },
 };

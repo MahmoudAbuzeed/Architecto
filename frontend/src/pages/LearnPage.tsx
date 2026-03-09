@@ -99,6 +99,7 @@ import {
 import { DailyChallengeBanner } from '@/components/learn/DailyChallengeBanner';
 import { CATEGORY_ICON_COLORS, CATEGORY_BRANCHES, VALID_LEARN_CATEGORIES } from '@/lib/learn-categories';
 import { OrbitalCategorySelector } from '@/components/learn/OrbitalCategorySelector';
+import { SUPPORTED_LANGUAGES, ARABIC_DIALECTS, isArabic } from '@/lib/languages';
 
 const CATEGORY_ICONS: Record<string, React.ElementType> = {
   // existing
@@ -290,11 +291,11 @@ export function LearnPage() {
     }
   }, [selectedCategory, setSearchParams, loadCategoryData]);
 
-  const handleStartTopic = useCallback(async (slug: string) => {
+  const handleStartTopic = useCallback(async (slug: string, language?: string, forceNew?: boolean) => {
     if (!selectedCategory) return;
     try {
       setIsStarting(true);
-      const { sessionId, topic } = await learnService.startTopic(slug, selectedCategory);
+      const { sessionId, topic } = await learnService.startTopic(slug, selectedCategory, language, forceNew);
       // Cache topic info so SessionPage can immediately show the correct layout
       if (topic) {
         sessionStorage.setItem(`learn-topic-${sessionId}`, JSON.stringify(topic));
@@ -379,10 +380,10 @@ export function LearnPage() {
     }
   };
 
-  const handleStartGeneratedTopic = async (slug: string) => {
+  const handleStartGeneratedTopic = async (slug: string, language?: string) => {
     try {
       setIsStarting(true);
-      const result = await learnService.startGeneratedTopic(slug);
+      const result = await learnService.startGeneratedTopic(slug, language);
       if (result.levelWarning) {
         setLevelWarningData({ warning: result.levelWarning, sessionId: result.sessionId });
         return;
@@ -631,29 +632,51 @@ export function LearnPage() {
             <p className="text-sm text-destructive mt-3">{generateError}</p>
           )}
 
-          {generatedTopic && !generatedTopic.existsInCurriculum && (
-            <div className="mt-3 p-3 rounded-lg border border-violet-500/30 bg-violet-500/5">
-              <div className="flex items-center gap-2 mb-1.5">
-                <Sparkles className="h-4 w-4 text-violet-500" />
-                <p className="font-semibold text-sm">Topic Generated!</p>
-                <Badge variant="secondary" className="text-xs">AI</Badge>
+          {generatedTopic && !generatedTopic.existsInCurriculum && (() => {
+            const levelOrder = { BEGINNER: 0, INTERMEDIATE: 1, ADVANCED: 2 };
+            const userLevel = progress?.profile.level || 'BEGINNER';
+            const topicLevel = generatedTopic.level;
+            const isLevelMismatch = levelOrder[topicLevel] > levelOrder[userLevel];
+            return (
+              <div className="mt-3 p-3 rounded-lg border border-violet-500/30 bg-violet-500/5">
+                <div className="flex items-center gap-2 mb-1.5">
+                  <Sparkles className="h-4 w-4 text-violet-500" />
+                  <p className="font-semibold text-sm">Topic Generated!</p>
+                  <Badge variant="secondary" className="text-xs">AI</Badge>
+                </div>
+                <p className="font-medium">{generatedTopic.title}</p>
+                <p className="text-sm text-muted-foreground mt-0.5 mb-3">{generatedTopic.description}</p>
+                <div className="flex items-center gap-2 mb-3">
+                  <Badge variant="outline">{generatedTopic.level}</Badge>
+                  <Badge variant="outline">{generatedTopic.category.replace('_', ' ')}</Badge>
+                  <span className="text-xs text-muted-foreground">{generatedTopic.estimatedMinutes}m</span>
+                </div>
+                {isLevelMismatch && (
+                  <div className="flex items-start gap-2 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 mb-3">
+                    <Flame className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="text-sm font-medium text-amber-600 dark:text-amber-400">Level Mismatch</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        This topic is <span className="font-semibold">{topicLevel}</span> but your current level in this track is <span className="font-semibold">{userLevel}</span>. You may find it challenging.
+                      </p>
+                    </div>
+                  </div>
+                )}
+                {generatedTopic.categoryNote && (
+                  <p className="text-xs text-amber-600 dark:text-amber-400 mb-3">{generatedTopic.categoryNote}</p>
+                )}
+                <div className="flex items-center gap-3">
+                  <Button size="sm" onClick={() => handleStartGeneratedTopic(generatedTopic.slug)} disabled={isStarting}>
+                    {isStarting ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <Play className="h-3.5 w-3.5 mr-1.5" />}
+                    Start Learning
+                  </Button>
+                  <p className="text-xs text-muted-foreground">
+                    Also listed in the <span className="font-medium text-violet-500">Custom Topics</span> section below
+                  </p>
+                </div>
               </div>
-              <p className="font-medium">{generatedTopic.title}</p>
-              <p className="text-sm text-muted-foreground mt-0.5 mb-3">{generatedTopic.description}</p>
-              <div className="flex items-center gap-2 mb-3">
-                <Badge variant="outline">{generatedTopic.level}</Badge>
-                <Badge variant="outline">{generatedTopic.category.replace('_', ' ')}</Badge>
-                <span className="text-xs text-muted-foreground">{generatedTopic.estimatedMinutes}m</span>
-              </div>
-              {generatedTopic.categoryNote && (
-                <p className="text-xs text-amber-600 dark:text-amber-400 mb-3">{generatedTopic.categoryNote}</p>
-              )}
-              <Button size="sm" onClick={() => handleStartGeneratedTopic(generatedTopic.slug)} disabled={isStarting}>
-                {isStarting ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <Play className="h-3.5 w-3.5 mr-1.5" />}
-                Start Learning
-              </Button>
-            </div>
-          )}
+            );
+          })()}
 
           {!canGenerateTopics && (
             <p className="text-xs text-muted-foreground mt-3">
@@ -829,7 +852,7 @@ export function LearnPage() {
                     >
                       <TopicCard
                         topic={topic}
-                        onStart={() => handleStartTopic(topic.slug)}
+                        onStart={(lang, forceNew) => handleStartTopic(topic.slug, lang, forceNew)}
                         isStarting={isStarting}
                         mastery={masteries[topic.slug]}
                       />
@@ -869,7 +892,7 @@ export function LearnPage() {
                   >
                     <TopicCard
                       topic={topic}
-                      onStart={() => handleStartGeneratedTopic(topic.slug)}
+                      onStart={(lang) => handleStartGeneratedTopic(topic.slug, lang)}
                       isStarting={isStarting}
                       mastery={masteries[topic.slug]}
                     />
@@ -1068,7 +1091,7 @@ function TopicCard({
   mastery,
 }: {
   topic: LearningTopic;
-  onStart: () => void;
+  onStart: (language?: string, forceNew?: boolean) => void;
   isStarting: boolean;
   mastery?: { masteryLevel: string; nextReviewAt: string | null; reviewCount: number };
 }) {
@@ -1077,11 +1100,31 @@ function TopicCard({
   const masteryBadge = mastery ? MASTERY_BADGE[mastery.masteryLevel] : null;
   const isDueForReview = mastery?.nextReviewAt ? new Date(mastery.nextReviewAt) <= new Date() : false;
   const isInteractive = !isLocked;
+  const [selectedLang, setSelectedLang] = useState(() => localStorage.getItem('preferred-learn-language') || 'en');
+  const [selectedDialect, setSelectedDialect] = useState(() => localStorage.getItem('preferred-learn-dialect') || 'ar');
+
+  const handleLangChange = (code: string) => {
+    setSelectedLang(code);
+    localStorage.setItem('preferred-learn-language', code);
+    // Reset dialect when switching away from Arabic
+    if (!isArabic(code)) {
+      setSelectedDialect('ar');
+      localStorage.setItem('preferred-learn-dialect', 'ar');
+    }
+  };
+
+  const handleDialectChange = (code: string) => {
+    setSelectedDialect(code);
+    localStorage.setItem('preferred-learn-dialect', code);
+  };
+
+  // The effective language code sent to backend: dialect if Arabic, otherwise base lang
+  const effectiveLang = isArabic(selectedLang) ? selectedDialect : selectedLang;
 
   return (
-    <motion.div whileHover={isInteractive ? { y: -2 } : undefined} whileTap={isInteractive ? { scale: 0.995 } : undefined}>
+    <motion.div className="h-full" whileHover={isInteractive ? { y: -2 } : undefined} whileTap={isInteractive ? { scale: 0.995 } : undefined}>
       <Card
-        className={`relative overflow-hidden border transition-all duration-300 group ${
+        className={`relative h-full flex flex-col border transition-all duration-300 group ${
           isLocked
             ? 'opacity-60'
             : isCompleted
@@ -1116,34 +1159,109 @@ function TopicCard({
             {topic.description}
           </CardDescription>
         </CardHeader>
-        <CardContent className="relative">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3 text-xs text-muted-foreground">
-              <span className="flex items-center gap-1">
-                <Clock className="h-3.5 w-3.5" />
-                {topic.estimatedMinutes}m
-              </span>
-              <span className="flex items-center gap-1">
-                <Target className="h-3.5 w-3.5" />
-                {topic.learningObjectives.length} objectives
-              </span>
-            </div>
-            {!isLocked && !isCompleted && (
-              <Button size="sm" variant="outline" onClick={onStart} disabled={isStarting} className="group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary transition-colors">
-                {topic.inProgress ? (
-                  <>Continue <ArrowRight className="h-3.5 w-3.5 ml-1" /></>
-                ) : (
-                  <><Play className="h-3.5 w-3.5 mr-1" /> Start</>
+        <CardContent className="relative mt-auto">
+          {topic.inProgress && topic.progressData && (
+            <div className="mb-3 space-y-1.5">
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span className="flex items-center gap-1">
+                  <Zap className="h-3 w-3 text-yellow-500" />
+                  {topic.progressData.messageCount} exchanges
+                </span>
+                {topic.progressData.exercisesCompleted > 0 && (
+                  <span className="flex items-center gap-1">
+                    <Target className="h-3 w-3 text-green-500" />
+                    {topic.progressData.exercisesCorrect}/{topic.progressData.exercisesCompleted} exercises
+                  </span>
                 )}
-              </Button>
-            )}
-            {isCompleted && (
-              <Button size="sm" variant="ghost" onClick={onStart} disabled={isStarting} className="group-hover:bg-green-500/10 group-hover:text-green-600 transition-colors">
-                <RefreshCw className="h-3.5 w-3.5 mr-1" />
-                Revisit
-              </Button>
-            )}
+              </div>
+              <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
+                <motion.div
+                  className="h-full rounded-full bg-gradient-to-r from-primary/70 to-primary"
+                  initial={{ width: 0 }}
+                  animate={{ width: `${Math.min(Math.round((topic.progressData.messageCount / 20) * 100), 90)}%` }}
+                  transition={{ duration: 0.6, ease: 'easeOut' }}
+                />
+              </div>
+            </div>
+          )}
+          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+            <span className="flex items-center gap-1">
+              <Clock className="h-3.5 w-3.5" />
+              {topic.estimatedMinutes}m
+            </span>
+            <span className="flex items-center gap-1">
+              <Target className="h-3.5 w-3.5" />
+              {topic.learningObjectives.length} objectives
+            </span>
           </div>
+          {!isLocked && (
+            <div className="mt-2.5 space-y-2">
+              <div className="flex items-center gap-1.5">
+                <select
+                  value={selectedLang}
+                  onChange={(e) => handleLangChange(e.target.value)}
+                  onClick={(e) => e.stopPropagation()}
+                  className="h-7 px-1 rounded border border-border bg-background text-[10px] font-medium text-muted-foreground hover:border-primary/40 focus:outline-none focus:ring-1 focus:ring-primary/30 cursor-pointer"
+                  title="Choose session language"
+                >
+                  {SUPPORTED_LANGUAGES.map((lang) => (
+                    <option key={lang.code} value={lang.code}>
+                      {lang.nativeName}
+                    </option>
+                  ))}
+                </select>
+                {isArabic(selectedLang) && (
+                  <select
+                    value={selectedDialect}
+                    onChange={(e) => handleDialectChange(e.target.value)}
+                    onClick={(e) => e.stopPropagation()}
+                    className="h-7 px-1 rounded border border-border bg-background text-[10px] font-medium text-muted-foreground hover:border-primary/40 focus:outline-none focus:ring-1 focus:ring-primary/30 cursor-pointer"
+                    title="Choose Arabic dialect"
+                  >
+                    {ARABIC_DIALECTS.map((d) => (
+                      <option key={d.code} value={d.code}>
+                        {d.nativeName}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+              <div className="flex items-center justify-end gap-2">
+                {!isCompleted && (
+                  <>
+                    {topic.inProgress ? (
+                      <>
+                        <Button size="sm" variant="outline" onClick={() => onStart()} disabled={isStarting} className="group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary transition-colors">
+                          Continue <ArrowRight className="h-3.5 w-3.5 ml-1" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => onStart(effectiveLang, true)}
+                          disabled={isStarting}
+                          className="text-muted-foreground hover:text-primary hover:border-primary/50 transition-colors"
+                          title="Start a new session in the selected language"
+                        >
+                          <RefreshCw className="h-3 w-3 mr-1" />
+                          Fresh
+                        </Button>
+                      </>
+                    ) : (
+                      <Button size="sm" variant="outline" onClick={() => onStart(effectiveLang)} disabled={isStarting} className="group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary transition-colors">
+                        <Play className="h-3.5 w-3.5 mr-1" /> Start
+                      </Button>
+                    )}
+                  </>
+                )}
+                {isCompleted && (
+                  <Button size="sm" variant="ghost" onClick={() => onStart(effectiveLang, true)} disabled={isStarting} className="group-hover:bg-green-500/10 group-hover:text-green-600 transition-colors">
+                    <RefreshCw className="h-3.5 w-3.5 mr-1" />
+                    Revisit
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
     </motion.div>

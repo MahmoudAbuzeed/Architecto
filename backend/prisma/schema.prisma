@@ -279,6 +279,7 @@ model DesignSession {
   exercisesCompleted Int             @default(0)
   exercisesCorrect   Int             @default(0)
   exerciseXpAwarded  Int             @default(0)
+  language           String          @default("en")
   userId             String
   user               User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   messages           Message[]

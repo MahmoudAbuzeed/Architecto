@@ -5,7 +5,8 @@ import { useAuthStore } from '@/store/auth.store';
 import { ChatMessage } from './ChatMessage';
 import { ChatInput } from './ChatInput';
 import { TopicSummaryCard } from '@/components/learn/TopicSummaryCard';
-import { Loader2, Cpu, Coins, GraduationCap, BookOpen, Languages } from 'lucide-react';
+import { Loader2, Cpu, Coins, GraduationCap, BookOpen, Globe } from 'lucide-react';
+import { getLanguageByCode } from '@/lib/languages';
 import { cn } from '@/lib/utils';
 
 interface ChatPanelProps {
@@ -150,9 +151,9 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, onStartNe
   const sendMessage = useChatStore((s) => s.sendMessage);
   const stopStreaming = useChatStore((s) => s.stopStreaming);
   const clearTopicCompletion = useChatStore((s) => s.clearTopicCompletion);
-  const language = useChatStore((s) => s.language);
-  const setLanguage = useChatStore((s) => s.setLanguage);
-  const isRtl = language === 'ar';
+  const sessionLang = currentSession?.language || 'en';
+  const langInfo = getLanguageByCode(sessionLang);
+  const isRtl = langInfo.dir === 'rtl';
   const credits = useAuthStore((s) => Math.max(0, s.user?.credits ?? 0));
   const userAvatarUrl = useAuthStore((s) => s.user?.avatarUrl ?? null);
   const handleSend = onSendOverride ?? sendMessage;
@@ -211,36 +212,15 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, onStartNe
 
   return (
     <div className="flex flex-col h-full min-h-0 min-w-0">
-      {/* Language toggle + Learn mode phase progress bar */}
-      <div className="shrink-0 flex items-center justify-between px-3 py-1.5 border-b bg-muted/20">
-        <div className="flex items-center gap-1.5">
-          <Languages className="h-3.5 w-3.5 text-muted-foreground" />
-          <div className="flex rounded-md border border-border overflow-hidden">
-            <button
-              onClick={() => setLanguage('en')}
-              className={cn(
-                'px-2 py-0.5 text-[10px] font-semibold transition-colors',
-                language === 'en'
-                  ? 'bg-primary text-primary-foreground'
-                  : 'bg-card text-muted-foreground hover:bg-muted',
-              )}
-            >
-              EN
-            </button>
-            <button
-              onClick={() => setLanguage('ar')}
-              className={cn(
-                'px-2 py-0.5 text-[10px] font-semibold transition-colors',
-                language === 'ar'
-                  ? 'bg-primary text-primary-foreground'
-                  : 'bg-card text-muted-foreground hover:bg-muted',
-              )}
-            >
-              عر
-            </button>
+      {/* Session language badge */}
+      {sessionLang !== 'en' && (
+        <div className="shrink-0 flex items-center px-3 py-1.5 border-b bg-muted/20">
+          <div className="flex items-center gap-1.5" title="Language is locked for this session. Start a new session to change.">
+            <Globe className="h-3.5 w-3.5 text-muted-foreground" />
+            <span className="text-[10px] font-semibold text-muted-foreground">{langInfo.nativeName}</span>
           </div>
         </div>
-      </div>
+      )}
 
       {isLearnMode && visibleMessages.length > 0 && (
         <LearnPhaseBar

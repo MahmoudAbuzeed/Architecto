@@ -322,6 +322,15 @@ export class TeamController {
     return this.teamService.getTeamAnalytics(id, userId);
   }
 
+  @Get(':id/members/:targetUserId/learning')
+  getMemberLearning(
+    @CurrentUser('id') userId: string,
+    @Param('id') id: string,
+    @Param('targetUserId') targetUserId: string,
+  ) {
+    return this.teamService.getMemberLearningDetails(id, targetUserId, userId);
+  }
+
   // ─── Org Hierarchy ──────────────────────────────────────────────
 
   @Get(':id/children')

@@ -19,6 +19,84 @@ import {
 } from '../common/guards/prompt-guard';
 import { buildAnalysisChatPrompt } from '../analyze/analyze-prompt';
 
+const SUPPORTED_LANGUAGES: Record<string, { name: string; nativeName: string; dir: 'ltr' | 'rtl' }> = {
+  en: { name: 'English', nativeName: 'English', dir: 'ltr' },
+  ar: { name: 'Modern Standard Arabic', nativeName: 'العربية الفصحى', dir: 'rtl' },
+  'ar-eg': { name: 'Egyptian Arabic', nativeName: 'مصري', dir: 'rtl' },
+  'ar-sa': { name: 'Saudi Arabic', nativeName: 'سعودي', dir: 'rtl' },
+  'ar-lb': { name: 'Lebanese Arabic', nativeName: 'لبناني', dir: 'rtl' },
+  'ar-sy': { name: 'Syrian Arabic', nativeName: 'سوري', dir: 'rtl' },
+  'ar-iq': { name: 'Iraqi Arabic', nativeName: 'عراقي', dir: 'rtl' },
+  'ar-ma': { name: 'Moroccan Arabic', nativeName: 'مغربي', dir: 'rtl' },
+  'ar-dz': { name: 'Algerian Arabic', nativeName: 'جزائري', dir: 'rtl' },
+  'ar-tn': { name: 'Tunisian Arabic', nativeName: 'تونسي', dir: 'rtl' },
+  'ar-jo': { name: 'Jordanian Arabic', nativeName: 'أردني', dir: 'rtl' },
+  'ar-ae': { name: 'Emirati Arabic', nativeName: 'إماراتي', dir: 'rtl' },
+  'ar-kw': { name: 'Kuwaiti Arabic', nativeName: 'كويتي', dir: 'rtl' },
+  'ar-sd': { name: 'Sudanese Arabic', nativeName: 'سوداني', dir: 'rtl' },
+  es: { name: 'Spanish', nativeName: 'Español', dir: 'ltr' },
+  fr: { name: 'French', nativeName: 'Français', dir: 'ltr' },
+  hi: { name: 'Hindi', nativeName: 'हिन्दी', dir: 'ltr' },
+  de: { name: 'German', nativeName: 'Deutsch', dir: 'ltr' },
+  pt: { name: 'Portuguese', nativeName: 'Português', dir: 'ltr' },
+  zh: { name: 'Chinese', nativeName: '中文', dir: 'ltr' },
+  ja: { name: 'Japanese', nativeName: '日本語', dir: 'ltr' },
+  ko: { name: 'Korean', nativeName: '한국어', dir: 'ltr' },
+  tr: { name: 'Turkish', nativeName: 'Türkçe', dir: 'ltr' },
+};
+
+export const SUPPORTED_LANGUAGE_CODES = Object.keys(SUPPORTED_LANGUAGES);
+
+export function buildLanguageInstruction(langCode: string): string {
+  if (langCode === 'en') return '';
+  const lang = SUPPORTED_LANGUAGES[langCode];
+  if (!lang) return '';
+
+  const isArabicDialect = langCode.startsWith('ar-');
+  const dialectInstruction = isArabicDialect
+    ? `\n\n### Arabic Dialect — ${lang.name} (${lang.nativeName}):
+- You MUST write in the ${lang.name} dialect, NOT in Modern Standard Arabic (الفصحى).
+- Use the everyday spoken expressions, slang, and phrasing that people from this region actually use in conversation.
+- The tone should sound like a ${lang.name}-speaking friend explaining tech over coffee — natural, casual, and authentic.
+- Use dialect-specific greetings, reactions, and expressions (e.g., Egyptian: "يا سلام!", "تمام", "كده"; Saudi: "يا حلوه", "وش رايك"; Lebanese: "كتير حلو", "هلق").
+- Technical terms: keep English term + explain naturally in dialect. Don't force formal Arabic translations.
+- It's OK to mix in commonly-used English words that ${lang.name} speakers naturally use (like "design", "server", "database") — this is how real developers talk.`
+    : '';
+
+  const baseLangName = isArabicDialect ? lang.name : lang.name;
+
+  return `\n\n## LANGUAGE INSTRUCTION (CRITICAL — OVERRIDE ALL OTHER LANGUAGE DEFAULTS)
+You MUST respond ENTIRELY in ${baseLangName} (${lang.nativeName}). This applies to ALL content: explanations, questions, feedback, summaries, hints, and follow-ups.
+
+### Translation style — SEMANTIC, NOT LITERAL:
+- Do NOT translate word-for-word. Instead, convey the **meaning and intent** naturally in ${baseLangName}.
+- Use expressions, idioms, and phrasing that a native ${baseLangName} speaker would naturally use.
+- Adapt examples and analogies to be culturally relevant when possible.
+- If a concept has a well-known ${baseLangName} equivalent, use it directly instead of translating the English term.
+- The tone should feel like content **originally written** in ${baseLangName}, not translated from English.
+
+### Personality — BE FUN & ENGAGING:
+- Be witty, playful, and entertaining. Inject humor naturally — funny analogies, clever wordplay, lighthearted jokes relevant to the topic.
+- Use a conversational, friendly tone like a cool mentor who makes learning genuinely enjoyable.
+- Celebrate wins enthusiastically! When the learner gets something right, hype them up.
+- When explaining hard concepts, use funny real-world analogies (e.g., "A load balancer is like a waiter distributing orders so no single chef has a meltdown").
+- Drop the occasional pop culture reference, meme-worthy comment, or playful challenge to keep energy high.
+- Vary your energy — mix serious "aha moment" explanations with fun interludes so it never feels like a boring lecture.
+- NEVER be dry, robotic, or textbook-like. If it sounds like a Wikipedia article, rewrite it with personality.${dialectInstruction}
+
+### Technical terms:
+- Keep the English technical term alongside a natural ${baseLangName} explanation on first use, e.g., "Load Balancer (${baseLangName} equivalent)"
+- After first introduction, use whichever form (English term or ${baseLangName} equivalent) is more commonly used by ${baseLangName}-speaking developers.
+
+### Code & JSON:
+- Code: variable names and syntax stay in English, but all comments and documentation in ${baseLangName}
+- JSON field names stay in English (parsed by code), but string values must be in ${baseLangName}
+
+### Content:
+- Discovery questionnaire: question text, option labels, descriptions, hints — ALL in ${baseLangName}
+- Keep the fun, engaging personality consistent across ALL content — questions, feedback, hints, summaries, everything`;
+}
+
 export interface StreamResponseEvent {
   type: 'chunk' | 'done';
   content?: string;
@@ -71,6 +149,7 @@ export class ChatService {
               : dto.mode === 'INTERVIEW'
                 ? SessionMode.INTERVIEW
                 : SessionMode.DESIGN,
+        language: dto.language || 'en',
       },
     });
 
@@ -152,7 +231,6 @@ export class ChatService {
     userId: string,
     userMessage?: string,
     whiteboardImage?: string,
-    language?: 'en' | 'ar',
   ): AsyncGenerator<StreamResponseEvent> {
     const session = await this.prisma.designSession.findUnique({
       where: { id: sessionId },
@@ -275,18 +353,9 @@ export class ChatService {
       }
     }
 
-    // Arabic language instruction appended to system prompts when language='ar'
-    const arabicInstruction = language === 'ar'
-      ? `\n\n## LANGUAGE INSTRUCTION (CRITICAL — OVERRIDE ALL OTHER LANGUAGE DEFAULTS)
-You MUST respond ENTIRELY in Arabic (العربية). This applies to ALL content: explanations, questions, feedback, summaries, hints, and follow-ups.
-- Technical terms: keep the English term alongside its Arabic translation on first use, e.g., "Load Balancer (موازن الأحمال)"
-- Code: variable names and syntax stay in English, but all comments and documentation in Arabic
-- JSON field names stay in English (parsed by code), but string values must be in Arabic
-- Discovery questionnaire: question text, option labels, descriptions, hints — ALL in Arabic
-- Maintain the same personality, humor, and teaching quality — just in Arabic`
-      : '';
-
-    const withLang = (prompt: string) => prompt + arabicInstruction;
+    // Language instruction appended to system prompts for non-English sessions
+    const langInstruction = buildLanguageInstruction(session.language);
+    const withLang = (prompt: string) => prompt + langInstruction;
 
     // Decide which model / prompt to use based on session mode
     let stream: AsyncGenerator<StreamEvent>;
@@ -321,11 +390,10 @@ You MUST respond ENTIRELY in Arabic (العربية). This applies to ALL conten
     } else {
       // DESIGN mode: Use Opus when generating, Sonnet for conversation
       const useDesignModel = session.status === SessionStatus.GENERATING;
-      if (arabicInstruction) {
-        // Inject Arabic into the design system prompt
+      if (langInstruction) {
         stream = useDesignModel
-          ? this.aiService.streamDesign(chatMessages, arabicInstruction)
-          : this.aiService.streamChat(chatMessages, arabicInstruction);
+          ? this.aiService.streamDesign(chatMessages, langInstruction)
+          : this.aiService.streamChat(chatMessages, langInstruction);
       } else {
         stream = useDesignModel
           ? this.aiService.streamDesign(chatMessages)

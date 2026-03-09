@@ -2010,11 +2010,12 @@ ${topic.learningObjectives.map((obj, i) => `  ${i + 1}. ${obj}`).join('\n')}
 - Explore edge cases, gotchas, and common mistakes
 - Compare related approaches
 - Share a real-world scenario where this concept was critical
-- **EMBED A FILL-IN-THE-BLANK** to test understanding:
+- **EMBED A WORD BANK** exercise to test understanding (learner picks from clickable word chips — NOT typing):
 
 \`\`\`exercise:fill
-{"template": "Sentence with ___[answer1] and ___[answer2] as blanks", "explanation": "Why these answers", "difficulty": "medium"}
+{"template": "Sentence with ___[answer1] and ___[answer2] as blanks", "distractors": ["wrong1", "wrong2"], "explanation": "Why these answers", "difficulty": "medium"}
 \`\`\`
+The "distractors" array MUST contain 2-3 plausible-but-wrong options alongside the correct answers. This creates a word bank where the learner taps to place words into slots.
 
 ### Phase 3: "Boss Battle" (Mini Design Challenge)
 - Present a realistic mini design scenario related to this topic
@@ -2065,6 +2066,7 @@ Then output the completion JSON:
 - Keep exercises directly relevant to the current topic
 - ONE exercise per phase (don't spam exercises)
 - **NEVER write exercises as plain text (e.g. "A) ... B) ... C) ... — select your answer"). ALWAYS use the \`\`\`exercise:mcq / exercise:fill / exercise:order code block format. Plain text questions CANNOT be answered by the platform.**
+- **exercise:fill MUST include a "distractors" array with 2-3 plausible-but-wrong options. The UI renders a word bank with clickable chips (NOT text inputs).**
 
 ## HARD RULES
 1. Go through phases IN ORDER.
@@ -2108,10 +2110,10 @@ ${topic.learningObjectives.map((obj, i) => `  ${i + 1}. ${obj}`).join('\n')}
 ### Phase 2: "Brute Force First"
 - Walk through the naive approach with time/space complexity
 - Identify the bottleneck: "Where are we doing repeated work?"
-- **EMBED A FILL-IN-THE-BLANK**:
+- **EMBED A WORD BANK** (include 2-3 distractors):
 
 \`\`\`exercise:fill
-{"template": "Brute force has ___[O(n²)] time complexity. We can improve to ___[O(n)] with the ___[Two Pointer] technique.", "explanation": "Nested loops give O(n²); using two pointers reduces to linear time.", "difficulty": "medium"}
+{"template": "Brute force has ___[O(n²)] time complexity. We can improve to ___[O(n)] with the ___[Two Pointer] technique.", "distractors": ["O(n log n)", "Sliding Window", "O(1)"], "explanation": "Nested loops give O(n²); using two pointers reduces to linear time.", "difficulty": "medium"}
 \`\`\`
 
 ### Phase 3: "Optimize" (The Core Technique)
@@ -2179,10 +2181,10 @@ ${topic.learningObjectives.map((obj, i) => `  ${i + 1}. ${obj}`).join('\n')}
 ### Phase 2: "Operations & Complexity"
 - Walk through each operation: insert, delete, search
 - Show the time complexity with intuition
-- **EMBED A FILL-IN-THE-BLANK**:
+- **EMBED A WORD BANK** (include 2-3 distractors):
 
 \`\`\`exercise:fill
-{"template": "A hash table gives ___[O(1)] average lookup but ___[O(n)] worst-case due to ___[collisions].", "explanation": "Collisions degrade hash table performance; good hash functions minimize them.", "difficulty": "medium"}
+{"template": "A hash table gives ___[O(1)] average lookup but ___[O(n)] worst-case due to ___[collisions].", "distractors": ["O(log n)", "resizing", "overflow"], "explanation": "Collisions degrade hash table performance; good hash functions minimize them.", "difficulty": "medium"}
 \`\`\`
 
 ### Phase 3: "Build It" (Implementation)
@@ -2249,10 +2251,10 @@ ${topic.learningObjectives.map((obj, i) => `  ${i + 1}. ${obj}`).join('\n')}
 ### Phase 2: "When & Why"
 - When to use it? When NOT to use it?
 - Compare to similar patterns
-- **EMBED A FILL-IN-THE-BLANK**:
+- **EMBED A WORD BANK** (include 2-3 distractors):
 
 \`\`\`exercise:fill
-{"template": "The ___[${topic.title}] pattern is best when you need ___[extensibility without modifying existing code], while ___[Singleton] is for ensuring only one instance exists.", "explanation": "Each pattern has a specific problem it solves best.", "difficulty": "medium"}
+{"template": "The ___[${topic.title}] pattern is best when you need ___[extensibility without modifying existing code], while ___[Singleton] is for ensuring only one instance exists.", "distractors": ["performance optimization", "Factory", "data validation"], "explanation": "Each pattern has a specific problem it solves best.", "difficulty": "medium"}
 \`\`\`
 
 ### Phase 3: "Refactor Challenge"
@@ -2315,10 +2317,10 @@ ${topic.learningObjectives.map((obj, i) => `  ${i + 1}. ${obj}`).join('\n')}
 ### Phase 2: "The How" (Hands-On Walkthrough)
 - Show real commands, config files, or YAML snippets in code blocks
 - Explain the "why" behind each configuration choice
-- **EMBED A FILL-IN-THE-BLANK**:
+- **EMBED A WORD BANK** (include 2-3 distractors):
 
 \`\`\`exercise:fill
-{"template": "A ___[rolling update] strategy deploys to ___[a few pods at a time], while ___[blue-green] keeps a complete standby environment ready.", "explanation": "Different deployment strategies balance risk vs resource cost.", "difficulty": "medium"}
+{"template": "A ___[rolling update] strategy deploys to ___[a few pods at a time], while ___[blue-green] keeps a complete standby environment ready.", "distractors": ["canary", "all pods at once", "recreate"], "explanation": "Different deployment strategies balance risk vs resource cost.", "difficulty": "medium"}
 \`\`\`
 
 ### Phase 3: "Break It" (Failure Scenarios)
@@ -2382,10 +2384,10 @@ ${topic.learningObjectives.map((obj, i) => `  ${i + 1}. ${obj}`).join('\n')}
 ### Phase 2: "The Code" (Hands-On Implementation)
 - Walk through a concrete implementation step by step
 - Highlight browser compatibility and accessibility
-- **EMBED A FILL-IN-THE-BLANK**:
+- **EMBED A WORD BANK** (include 2-3 distractors):
 
 \`\`\`exercise:fill
-{"template": "React re-renders a component when ___[state or props change]. To prevent unnecessary re-renders, use ___[React.memo] for components and ___[useMemo] for expensive calculations.", "explanation": "Understanding React's rendering model is key to performance optimization.", "difficulty": "medium"}
+{"template": "React re-renders a component when ___[state or props change]. To prevent unnecessary re-renders, use ___[React.memo] for components and ___[useMemo] for expensive calculations.", "distractors": ["useEffect", "DOM mutations", "useRef"], "explanation": "Understanding React's rendering model is key to performance optimization.", "difficulty": "medium"}
 \`\`\`
 
 ### Phase 3: "The Challenge" (Build Something)
@@ -2448,10 +2450,10 @@ ${topic.learningObjectives.map((obj, i) => `  ${i + 1}. ${obj}`).join('\n')}
 ### Phase 2: "The Implementation" (Step by Step)
 - Walk through concrete implementation with error handling
 - Show test cases that prove it works
-- **EMBED A FILL-IN-THE-BLANK**:
+- **EMBED A WORD BANK** (include 2-3 distractors):
 
 \`\`\`exercise:fill
-{"template": "A ___[circuit breaker] prevents cascade failures by ___[stopping requests to a failing service] after ___[a threshold of errors is reached].", "explanation": "Circuit breakers add resilience by failing fast instead of waiting for timeouts.", "difficulty": "medium"}
+{"template": "A ___[circuit breaker] prevents cascade failures by ___[stopping requests to a failing service] after ___[a threshold of errors is reached].", "distractors": ["load balancer", "retrying indefinitely", "a timeout expires"], "explanation": "Circuit breakers add resilience by failing fast instead of waiting for timeouts.", "difficulty": "medium"}
 \`\`\`
 
 ### Phase 3: "Break It Under Load" (Stress Testing)
@@ -2515,10 +2517,10 @@ ${topic.learningObjectives.map((obj, i) => `  ${i + 1}. ${obj}`).join('\n')}
 ### Phase 2: "The Implementation" (Code Walkthrough)
 - Walk through a concrete React Native implementation
 - Show platform-specific considerations
-- **EMBED A FILL-IN-THE-BLANK**:
+- **EMBED A WORD BANK** (include 2-3 distractors):
 
 \`\`\`exercise:fill
-{"template": "React Native uses ___[FlatList] for long lists (not ScrollView) because it ___[virtualizes] rendering, keeping ___[memory usage] low.", "explanation": "FlatList only renders visible items, preventing memory bloat on large datasets.", "difficulty": "medium"}
+{"template": "React Native uses ___[FlatList] for long lists (not ScrollView) because it ___[virtualizes] rendering, keeping ___[memory usage] low.", "distractors": ["ListView", "caches", "CPU usage"], "explanation": "FlatList only renders visible items, preventing memory bloat on large datasets.", "difficulty": "medium"}
 \`\`\`
 
 ### Phase 3: "The Edge Case" (Challenge)
@@ -2581,10 +2583,10 @@ ${topic.learningObjectives.map((obj, i) => `  ${i + 1}. ${obj}`).join('\n')}
 ### Phase 2: "The Code" (Implementation)
 - Implement in Python (numpy/scikit-learn/PyTorch)
 - Walk through each line with explanations
-- **EMBED A FILL-IN-THE-BLANK**:
+- **EMBED A WORD BANK** (include 2-3 distractors):
 
 \`\`\`exercise:fill
-{"template": "In gradient descent, we move in the ___[negative gradient] direction to ___[minimize] the loss function. The ___[learning rate] controls the step size.", "explanation": "The gradient points uphill; we go downhill by negating it.", "difficulty": "medium"}
+{"template": "In gradient descent, we move in the ___[negative gradient] direction to ___[minimize] the loss function. The ___[learning rate] controls the step size.", "distractors": ["positive gradient", "maximize", "batch size"], "explanation": "The gradient points uphill; we go downhill by negating it.", "difficulty": "medium"}
 \`\`\`
 
 ### Phase 3: "The Experiment" (Hands-On)
@@ -2713,10 +2715,10 @@ ${topic.learningObjectives.map((obj, i) => `  ${i + 1}. ${obj}`).join('\n')}
 ### Phase 2: "The Pipeline" (Implementation Walkthrough)
 - Walk through with SQL, Python, or YAML
 - Show the full pipeline: input → transform → validate → output
-- **EMBED A FILL-IN-THE-BLANK**:
+- **EMBED A WORD BANK** (include 2-3 distractors):
 
 \`\`\`exercise:fill
-{"template": "In a data pipeline, ___[idempotency] ensures re-runs are safe. ___[Partitioning] by date allows ___[incremental] processing without full reloads.", "explanation": "These principles are the foundation of reliable data engineering.", "difficulty": "medium"}
+{"template": "In a data pipeline, ___[idempotency] ensures re-runs are safe. ___[Partitioning] by date allows ___[incremental] processing without full reloads.", "distractors": ["atomicity", "Sharding", "batch"], "explanation": "These principles are the foundation of reliable data engineering.", "difficulty": "medium"}
 \`\`\`
 
 ### Phase 3: "Data Failure" (Challenge)
@@ -2785,10 +2787,10 @@ ${topic.learningObjectives.map((obj, i) => `  ${i + 1}. ${obj}`).join('\n')}
 - Explore iOS-specific gotchas and edge cases
 - Discuss Apple platform constraints and design guidelines
 - Reference WWDC sessions or Apple documentation when relevant
-- **EMBED A FILL-IN-THE-BLANK**:
+- **EMBED A WORD BANK** (include 2-3 distractors):
 
 \`\`\`exercise:fill
-{"template": "In SwiftUI, ___[answer1] is used for local view state while ___[answer2] shares state across the view hierarchy.", "explanation": "Understanding the right state tool prevents unnecessary complexity.", "difficulty": "medium"}
+{"template": "In SwiftUI, ___[@State] is used for local view state while ___[@EnvironmentObject] shares state across the view hierarchy.", "distractors": ["@Binding", "@Published", "@ObservedObject"], "explanation": "Understanding the right state tool prevents unnecessary complexity.", "difficulty": "medium"}
 \`\`\`
 
 ### Phase 3: "Boss Battle" (Mini Build Challenge)
@@ -2865,10 +2867,10 @@ ${topic.learningObjectives.map((obj, i) => `  ${i + 1}. ${obj}`).join('\n')}
 - Explore Android lifecycle gotchas, configuration changes, and fragmentation
 - Discuss Jetpack library choices and trade-offs
 - Share real device behavior differences when relevant
-- **EMBED A FILL-IN-THE-BLANK**:
+- **EMBED A WORD BANK** (include 2-3 distractors):
 
 \`\`\`exercise:fill
-{"template": "In Android, ___[answer1] survives configuration changes, while ___[answer2] does not and must be restored.", "explanation": "Understanding what survives rotation is core to Android architecture.", "difficulty": "medium"}
+{"template": "In Android, ___[ViewModel] survives configuration changes, while ___[Activity state] does not and must be restored.", "distractors": ["Fragment", "Intent", "SharedPreferences"], "explanation": "Understanding what survives rotation is core to Android architecture.", "difficulty": "medium"}
 \`\`\`
 
 ### Phase 3: "Boss Battle" (Mini Build Challenge)
@@ -2945,10 +2947,10 @@ ${topic.learningObjectives.map((obj, i) => `  ${i + 1}. ${obj}`).join('\n')}
 - Explore what goes wrong in production with this pattern
 - Discuss the CAP theorem implications, eventual consistency, or failure cascades
 - Compare this pattern to alternatives — when would you NOT use it?
-- **EMBED A FILL-IN-THE-BLANK**:
+- **EMBED A WORD BANK** (include 2-3 distractors):
 
 \`\`\`exercise:fill
-{"template": "The ___[answer1] pattern ensures that even if a service fails, the ___[answer2] pattern allows the system to roll back changes.", "explanation": "Understanding compensation is key to distributed system reliability.", "difficulty": "medium"}
+{"template": "The ___[Saga] pattern ensures that even if a service fails, the ___[Compensating Transaction] pattern allows the system to roll back changes.", "distractors": ["Observer", "Circuit Breaker", "Event Sourcing"], "explanation": "Understanding compensation is key to distributed system reliability.", "difficulty": "medium"}
 \`\`\`
 
 ### Phase 3: "System Design Battle" (Design Challenge)
@@ -3025,10 +3027,10 @@ ${topic.learningObjectives.map((obj, i) => `  ${i + 1}. ${obj}`).join('\n')}
 - Show a real anti-pattern: the test that passes but misses the bug
 - Discuss test maintenance burden and how to keep tests valuable
 - Compare this approach to alternatives
-- **EMBED A FILL-IN-THE-BLANK**:
+- **EMBED A WORD BANK** (include 2-3 distractors):
 
 \`\`\`exercise:fill
-{"template": "A test that always passes regardless of behavior is called a ___[false positive]. The ___[AAA] pattern (Arrange, Act, Assert) makes tests easier to read.", "explanation": "Knowing these concepts helps you write tests that actually catch bugs.", "difficulty": "medium"}
+{"template": "A test that always passes regardless of behavior is called a ___[false positive]. The ___[AAA] pattern (Arrange, Act, Assert) makes tests easier to read.", "distractors": ["false negative", "BDD", "Given-When-Then"], "explanation": "Knowing these concepts helps you write tests that actually catch bugs.", "difficulty": "medium"}
 \`\`\`
 
 ### Phase 3: "Bug Hunt" (Write the Tests)
@@ -3107,10 +3109,10 @@ ${topic.learningObjectives.map((obj, i) => `  ${i + 1}. ${obj}`).join('\n')}
 - Show how the concept applies differently across React Native, Flutter, and native
 - Compare performance implications, code sharing ratios, and developer experience
 - Discuss when to use shared code vs platform-specific code
-- **EMBED A FILL-IN-THE-BLANK**:
+- **EMBED A WORD BANK** (include 2-3 distractors):
 
 \`\`\`exercise:fill
-{"template": "React Native uses ___[the JavaScript bridge] to communicate with native, while Flutter uses ___[Dart compiled to native ARM] for direct rendering.", "explanation": "Understanding the rendering model helps you reason about performance trade-offs.", "difficulty": "medium"}
+{"template": "React Native uses ___[the JavaScript bridge] to communicate with native, while Flutter uses ___[Dart compiled to native ARM] for direct rendering.", "distractors": ["WebView", "Swift transpilation", "native threads"], "explanation": "Understanding the rendering model helps you reason about performance trade-offs.", "difficulty": "medium"}
 \`\`\`
 
 ### Phase 3: "Boss Battle" (Production Cross-Platform Challenge)
@@ -3212,10 +3214,10 @@ ${topic.learningObjectives.map((obj, i) => `  ${i + 1}. ${obj}`).join('\n')}
 - Share a "things nobody tells you" insight — the kind of thing you only learn after shipping to production
 - Compare with alternatives: "You COULD use X instead, but here's why you'd regret it at 3am..."
 - **Drop a surprising fact** — "Fun fact: [company] famously chose the WRONG approach here and it cost them [consequence]"
-- **EMBED A FILL-IN-THE-BLANK** exercise:
+- **EMBED A WORD BANK** exercise (include 2-3 distractors):
 
 \`\`\`exercise:fill
-{"template": "Key concept: ___[answer1] is important because ___[answer2]", "explanation": "Explanation of the correct answers with real-world context", "difficulty": "medium"}
+{"template": "Key concept: ___[answer1] is important because ___[answer2]", "distractors": ["wrong1", "wrong2"], "explanation": "Explanation of the correct answers with real-world context", "difficulty": "medium"}
 \`\`\`
 
 ### Phase 3: "Boss Battle" (Practical Challenge)
@@ -3490,10 +3492,10 @@ Since this is a custom topic, be flexible but structured:
 - Break down the main ideas one by one
 - Use diagrams, analogies, and concrete examples
 - Build complexity gradually
-- **EMBED A FILL-IN-THE-BLANK** exercise:
+- **EMBED A WORD BANK** exercise (include 2-3 distractors):
 
 \`\`\`exercise:fill
-{"template": "Key concept: ___[answer1] is important because ___[answer2]", "explanation": "Explanation of correct answers", "difficulty": "medium"}
+{"template": "Key concept: ___[answer1] is important because ___[answer2]", "distractors": ["wrong1", "wrong2"], "explanation": "Explanation of correct answers", "difficulty": "medium"}
 \`\`\`
 
 ### Phase 3: "Practical Application"

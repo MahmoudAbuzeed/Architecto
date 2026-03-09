@@ -49,8 +49,8 @@ export const learnService = {
     return data;
   },
 
-  async startTopic(slug: string, category?: string): Promise<{ sessionId: string; topic: LearningTopic }> {
-    const { data } = await api.post(`/learn/topics/${slug}/start`, { category: category ?? undefined });
+  async startTopic(slug: string, category?: string, language?: string, forceNew?: boolean): Promise<{ sessionId: string; topic: LearningTopic }> {
+    const { data } = await api.post(`/learn/topics/${slug}/start`, { category: category ?? undefined, language, forceNew });
     return data;
   },
 
@@ -84,8 +84,8 @@ export const learnService = {
     return data;
   },
 
-  async startGeneratedTopic(slug: string): Promise<{ sessionId: string; topic: GeneratedTopic; levelWarning: string | null }> {
-    const { data } = await api.post(`/learn/topics/generated/${slug}/start`);
+  async startGeneratedTopic(slug: string, language?: string): Promise<{ sessionId: string; topic: GeneratedTopic; levelWarning: string | null }> {
+    const { data } = await api.post(`/learn/topics/generated/${slug}/start`, { language });
     return data;
   },
 

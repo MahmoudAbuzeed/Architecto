@@ -17,4 +17,9 @@ export class CreateSessionDto {
   @IsString()
   @IsIn(['DESIGN', 'LEARN', 'ANALYZE', 'INTERVIEW'])
   mode?: 'DESIGN' | 'LEARN' | 'ANALYZE' | 'INTERVIEW';
+
+  @IsOptional()
+  @IsString()
+  @IsIn(['en', 'ar', 'ar-eg', 'ar-sa', 'ar-lb', 'ar-sy', 'ar-iq', 'ar-ma', 'ar-dz', 'ar-tn', 'ar-jo', 'ar-ae', 'ar-kw', 'ar-sd', 'es', 'fr', 'hi', 'de', 'pt', 'zh', 'ja', 'ko', 'tr'])
+  language?: string;
 }

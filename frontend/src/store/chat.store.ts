@@ -30,8 +30,6 @@ function parseTopicCompletion(content: string): TopicCompletionData | null {
   }
 }
 
-type ChatLanguage = 'en' | 'ar';
-
 interface ChatState {
   sessions: DesignSession[];
   currentSession: DesignSession | null;
@@ -45,7 +43,6 @@ interface ChatState {
   showOutOfCredits: boolean;
   topicCompletionData: TopicCompletionData | null;
   exercisePerformance: { correct: number; total: number };
-  language: ChatLanguage;
 
   loadSessions: () => Promise<void>;
   loadSession: (sessionId: string) => Promise<void>;
@@ -59,7 +56,6 @@ interface ChatState {
   setShowOutOfCredits: (show: boolean) => void;
   clearTopicCompletion: () => void;
   recordExerciseResult: (correct: boolean) => void;
-  setLanguage: (lang: ChatLanguage) => void;
 }
 
 export const useChatStore = create<ChatState>((set, get) => ({
@@ -75,7 +71,6 @@ export const useChatStore = create<ChatState>((set, get) => ({
   showOutOfCredits: false,
   topicCompletionData: null,
   exercisePerformance: { correct: 0, total: 0 },
-  language: (localStorage.getItem('chat-language') as ChatLanguage) || 'en',
 
   loadSessions: async () => {
     set({ isLoading: true });
@@ -127,13 +122,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
     });
   },
 
-  setLanguage: (lang: ChatLanguage) => {
-    localStorage.setItem('chat-language', lang);
-    set({ language: lang });
-  },
-
   sendMessage: (content: string, whiteboardImage?: string) => {
-    const { currentSession, exercisePerformance, language } = get();
+    const { currentSession, exercisePerformance } = get();
     if (!currentSession) return;
 
     // Inject adaptive difficulty context for learn mode based on exercise performance
@@ -226,7 +216,6 @@ export const useChatStore = create<ChatState>((set, get) => ({
         }
       },
       whiteboardImage,
-      language,
     );
 
     set({ abortController: controller });

@@ -72,6 +72,7 @@ import {
   Sparkles,
   X,
   BookOpen,
+  BarChart3,
 } from 'lucide-react';
 import type {
   Team,
@@ -85,6 +86,7 @@ import type {
   CareerPathTopic,
 } from '@/types';
 import { CATEGORY_BADGE_COLORS, CATEGORY_LABELS } from '@/lib/learn-categories';
+import { TeamLearningDashboard } from '@/components/team/TeamLearningDashboard';
 
 const roleColors: Record<string, string> = {
   OWNER: 'bg-amber-500/10 text-amber-600',
@@ -384,7 +386,7 @@ export function TeamDetailPage() {
   const [decisions, setDecisions] = useState<ArchitectureDecision[]>([]);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
-  const [tab, setTab] = useState<'sessions' | 'decisions' | 'career-paths' | 'members' | 'activity' | 'settings'>('sessions');
+  const [tab, setTab] = useState<'sessions' | 'decisions' | 'career-paths' | 'members' | 'activity' | 'dashboard' | 'settings'>('sessions');
   // ── Career path state ──────────────────────────────────────────────
   const [teamCareerPaths, setTeamCareerPaths] = useState<CareerPath[]>([]);
   const [loadingCareerPaths, setLoadingCareerPaths] = useState(false);
@@ -989,7 +991,7 @@ export function TeamDetailPage() {
 
       {/* Tabs */}
       <div className="flex gap-1 mb-6 border-b overflow-x-auto scrollbar-hide -mx-4 px-4 sm:mx-0 sm:px-0">
-        {(['sessions', 'decisions', 'career-paths', 'members', 'activity', ...(isOwnerOrAdmin ? ['settings'] : [])] as const).map((t) => (
+        {(['sessions', 'decisions', 'career-paths', 'members', 'activity', ...(isOwnerOrAdmin ? ['dashboard', 'settings'] : [])] as const).map((t) => (
           <button
             key={t}
             onClick={() => {
@@ -1011,9 +1013,11 @@ export function TeamDetailPage() {
                   ? <span className="flex items-center gap-1"><Route className="h-3.5 w-3.5" />Career Paths</span>
                   : t === 'members'
                     ? `Members (${team!.members.length})`
-                    : t === 'settings'
-                      ? <span className="flex items-center gap-1"><Settings className="h-3.5 w-3.5" />Settings</span>
-                      : 'Activity'}
+                    : t === 'dashboard'
+                      ? <span className="flex items-center gap-1"><BarChart3 className="h-3.5 w-3.5" />Dashboard</span>
+                      : t === 'settings'
+                        ? <span className="flex items-center gap-1"><Settings className="h-3.5 w-3.5" />Settings</span>
+                        : 'Activity'}
           </button>
         ))}
       </div>
@@ -1971,6 +1975,11 @@ export function TeamDetailPage() {
             <TeamActivityFeed teamId={id} />
           </CardContent>
         </Card>
+      )}
+
+      {/* ─── DASHBOARD TAB ────────────────────────────────────────── */}
+      {tab === 'dashboard' && isOwnerOrAdmin && id && (
+        <TeamLearningDashboard teamId={id} />
       )}
 
       {/* ─── SETTINGS TAB ─────────────────────────────────────────── */}

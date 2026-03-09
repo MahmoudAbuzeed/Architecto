@@ -12,11 +12,13 @@ export const chatService = {
     initialMessage?: string,
     description?: string,
     mode?: string,
+    language?: string,
   ): Promise<{ sessionId: string }> {
     const body: Record<string, string> = { title };
     if (initialMessage) body.initialMessage = initialMessage;
     if (description) body.description = description;
     if (mode) body.mode = mode;
+    if (language) body.language = language;
     const { data } = await api.post('/chat/sessions', body);
     return data;
   },
@@ -104,14 +106,12 @@ export const chatService = {
     onDone: (data: StreamDoneData) => void,
     onError: (error: string) => void,
     whiteboardImage?: string,
-    language?: 'en' | 'ar',
   ): AbortController {
     const controller = new AbortController();
     const token = localStorage.getItem('accessToken');
 
     const body: Record<string, string> = { content };
     if (whiteboardImage) body.whiteboardImage = whiteboardImage;
-    if (language && language !== 'en') body.language = language;
 
     fetch(`/api/chat/sessions/${sessionId}/messages`, {
       method: 'POST',

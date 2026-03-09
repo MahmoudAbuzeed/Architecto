@@ -448,7 +448,7 @@ export class TeamService {
   // ─── Analytics ──────────────────────────────────────────────────────
 
   async getTeamAnalytics(teamId: string, userId: string) {
-    await this.assertMember(teamId, userId);
+    await this.assertMember(teamId, userId, [TeamRole.OWNER, TeamRole.ADMIN]);
 
     const members = await this.prisma.teamMember.findMany({
       where: { teamId },
@@ -474,10 +474,19 @@ export class TeamService {
       _sum: { xp: true },
     });
 
-    // Topics completed
+    // Topics completed + enriched per-member data
     const learnerProfiles = await this.prisma.learnerProfile.findMany({
       where: { userId: { in: memberIds } },
-      select: { userId: true, completedTopics: true, xp: true, category: true },
+      select: {
+        userId: true,
+        completedTopics: true,
+        xp: true,
+        category: true,
+        level: true,
+        currentStreak: true,
+        longestStreak: true,
+        lastActivityAt: true,
+      },
     });
 
     const totalTopicsCompleted = learnerProfiles.reduce(
@@ -485,19 +494,45 @@ export class TeamService {
       0,
     );
 
+    // Active learners (activity in last 7 days)
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    const activeLearnerIds = new Set(
+      learnerProfiles
+        .filter(p => p.lastActivityAt && new Date(p.lastActivityAt) >= sevenDaysAgo)
+        .map(p => p.userId),
+    );
+
+    // Average streak across profiles with activity
+    const streaks = learnerProfiles.filter(p => p.currentStreak > 0).map(p => p.currentStreak);
+    const avgStreak = streaks.length > 0 ? Math.round(streaks.reduce((a, b) => a + b, 0) / streaks.length) : 0;
+
+    // Level hierarchy for determining highest level
+    const levelOrder = { BEGINNER: 0, INTERMEDIATE: 1, ADVANCED: 2 };
+
     // Per-member stats
     const memberStats = members.map(m => {
       const profiles = learnerProfiles.filter(p => p.userId === m.userId);
+      const highestLevel = profiles.reduce((best, p) => {
+        return (levelOrder[p.level] ?? 0) > (levelOrder[best] ?? 0) ? p.level : best;
+      }, 'BEGINNER' as string);
+      const maxStreak = profiles.reduce((max, p) => Math.max(max, p.currentStreak), 0);
+      const maxLongestStreak = profiles.reduce((max, p) => Math.max(max, p.longestStreak), 0);
+      const lastActive = profiles
+        .map(p => p.lastActivityAt)
+        .filter((d): d is Date => d != null)
+        .sort((a, b) => b.getTime() - a.getTime())[0] ?? null;
+
       return {
         userId: m.userId,
         name: m.user.name,
         role: m.role,
         totalXp: profiles.reduce((sum, p) => sum + p.xp, 0),
-        topicsCompleted: profiles.reduce(
-          (sum, p) => sum + p.completedTopics.length,
-          0,
-        ),
+        topicsCompleted: profiles.reduce((sum, p) => sum + p.completedTopics.length, 0),
         categoriesActive: profiles.length,
+        currentStreak: maxStreak,
+        longestStreak: maxLongestStreak,
+        level: highestLevel,
+        lastActivityAt: lastActive?.toISOString() ?? null,
       };
     });
 
@@ -518,7 +553,89 @@ export class TeamService {
       totalXp: xpData._sum.xp ?? 0,
       totalTopicsCompleted,
       recentSessions,
+      activeLearners: activeLearnerIds.size,
+      avgStreak,
       memberStats: memberStats.sort((a, b) => b.totalXp - a.totalXp),
+    };
+  }
+
+  async getMemberLearningDetails(teamId: string, targetUserId: string, requesterId: string) {
+    // Only OWNER/ADMIN can view member learning details
+    await this.assertMember(teamId, requesterId, [TeamRole.OWNER, TeamRole.ADMIN]);
+    // Verify target is a team member
+    await this.assertMember(teamId, targetUserId);
+
+    // Get user info
+    const user = await this.prisma.user.findUnique({
+      where: { id: targetUserId },
+      select: { name: true, email: true },
+    });
+    if (!user) throw new NotFoundException('User not found');
+
+    // Get all LearnerProfiles for this user
+    const profiles = await this.prisma.learnerProfile.findMany({
+      where: { userId: targetUserId },
+      select: {
+        category: true,
+        level: true,
+        xp: true,
+        completedTopics: true,
+        currentTopicSlug: true,
+        currentStreak: true,
+        longestStreak: true,
+        lastActivityAt: true,
+        assessmentCompleted: true,
+      },
+    });
+
+    // Get total topic counts per category from DB
+    const topicCounts = await this.prisma.learnTopic.groupBy({
+      by: ['category'],
+      where: { isActive: true },
+      _count: true,
+    });
+    const topicCountMap = new Map(topicCounts.map(tc => [tc.category, tc._count]));
+
+    // Get leaderboard entries for challenge/quiz stats
+    const leaderboardEntries = await this.prisma.learnLeaderboard.findMany({
+      where: { userId: targetUserId },
+      select: {
+        category: true,
+        challengesSolved: true,
+        quizAccuracy: true,
+      },
+    });
+
+    const categories = profiles.map(p => {
+      const totalTopics = topicCountMap.get(p.category) ?? 0;
+      const lbEntry = leaderboardEntries.find(l => l.category === p.category);
+      return {
+        category: p.category,
+        level: p.level,
+        xp: p.xp,
+        completedTopics: p.completedTopics.length,
+        totalTopics,
+        completionPercent: totalTopics > 0
+          ? Math.round((p.completedTopics.length / totalTopics) * 100)
+          : 0,
+        currentTopicSlug: p.currentTopicSlug,
+        currentStreak: p.currentStreak,
+        longestStreak: p.longestStreak,
+        lastActivityAt: p.lastActivityAt?.toISOString() ?? null,
+        assessmentCompleted: p.assessmentCompleted,
+        challengesSolved: lbEntry?.challengesSolved ?? 0,
+        quizAccuracy: lbEntry?.quizAccuracy ?? 0,
+      };
+    });
+
+    return {
+      userId: targetUserId,
+      name: user.name,
+      email: user.email,
+      totalXp: profiles.reduce((sum, p) => sum + p.xp, 0),
+      totalTopicsCompleted: profiles.reduce((sum, p) => sum + p.completedTopics.length, 0),
+      categoriesActive: profiles.length,
+      categories: categories.sort((a, b) => b.xp - a.xp),
     };
   }
 
