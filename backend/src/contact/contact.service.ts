@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { MailService } from '../mail/mail.service';
-import { CreateContactInquiryDto } from './contact.dto';
+import { CreateContactInquiryDto, CreateFeedbackDto } from './contact.dto';
 
 @Injectable()
 export class ContactService {
@@ -38,8 +38,43 @@ export class ContactService {
     return { ok: true };
   }
 
-  async getInquiries(page = 1, limit = 20, status?: string) {
-    const where = status ? { status } : {};
+  async submitFeedback(userId: string, dto: CreateFeedbackDto) {
+    const user = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { name: true, email: true },
+    });
+
+    const inquiry = await this.prisma.contactInquiry.create({
+      data: {
+        name: user.name,
+        email: user.email,
+        message: dto.message,
+        type: dto.type,
+        source: 'feedback',
+        userId,
+        page: dto.page,
+      },
+    });
+
+    this.logger.log(`New feedback (${dto.type}) from ${user.email} (id: ${inquiry.id})`);
+
+    await this.mail.sendFeedbackEmail({
+      id: inquiry.id,
+      name: user.name,
+      email: user.email,
+      type: dto.type,
+      message: dto.message,
+      page: dto.page,
+      createdAt: inquiry.createdAt,
+    });
+
+    return { ok: true };
+  }
+
+  async getInquiries(page = 1, limit = 20, status?: string, source?: string) {
+    const where: Record<string, string> = {};
+    if (status) where.status = status;
+    if (source) where.source = source;
     const skip = (page - 1) * limit;
 
     const [items, total] = await Promise.all([

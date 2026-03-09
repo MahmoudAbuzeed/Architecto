@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
+import { FeedbackWidget } from '@/components/FeedbackWidget';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AdminRoute } from '@/components/auth/AdminRoute';
 import { AdminLayout } from '@/components/admin/AdminLayout';
@@ -245,6 +246,7 @@ function App() {
           </Route>
         </Route>
       </Routes>
+      <FeedbackWidget />
     </BrowserRouter>
   );
 }

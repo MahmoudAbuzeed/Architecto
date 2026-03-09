@@ -1,6 +1,8 @@
-import { Body, Controller, Post, HttpCode, HttpStatus } from '@nestjs/common';
+import { Body, Controller, Post, HttpCode, HttpStatus, UseGuards } from '@nestjs/common';
 import { ContactService } from './contact.service';
-import { CreateContactInquiryDto } from './contact.dto';
+import { CreateContactInquiryDto, CreateFeedbackDto } from './contact.dto';
+import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
 
 @Controller('contact')
 export class ContactController {
@@ -10,5 +12,15 @@ export class ContactController {
   @HttpCode(HttpStatus.OK)
   submitInquiry(@Body() dto: CreateContactInquiryDto) {
     return this.contactService.submitInquiry(dto);
+  }
+
+  @Post('feedback')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  submitFeedback(
+    @CurrentUser('id') userId: string,
+    @Body() dto: CreateFeedbackDto,
+  ) {
+    return this.contactService.submitFeedback(userId, dto);
   }
 }

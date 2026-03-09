@@ -1,4 +1,4 @@
-import { IsEmail, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsEmail, IsIn, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 
 export class CreateContactInquiryDto {
   @IsNotEmpty()
@@ -24,4 +24,21 @@ export class CreateContactInquiryDto {
   @IsString()
   @MaxLength(2000)
   message: string;
+}
+
+export class CreateFeedbackDto {
+  @IsNotEmpty()
+  @IsString()
+  @IsIn(['feature_request', 'bug_report', 'feedback', 'other'])
+  type: string;
+
+  @IsNotEmpty()
+  @IsString()
+  @MaxLength(2000)
+  message: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  page?: string;
 }

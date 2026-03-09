@@ -143,6 +143,8 @@ export class AuthService {
 
     // Send welcome email after successful email verification (non-blocking, fire-and-forget)
     this.mailService.sendWelcomeEmail(user.email, user.name).catch(() => {});
+    // Notify admin about new user registration
+    this.mailService.sendNewUserNotificationEmail({ name: user.name, email: user.email, method: 'email' }).catch(() => {});
 
     return { message: 'Email verified successfully' };
   }
@@ -445,6 +447,8 @@ export class AuthService {
       );
 
       this.mailService.sendWelcomeEmail(user.email, user.name).catch(() => {});
+      // Notify admin about new Google OAuth user
+      this.mailService.sendNewUserNotificationEmail({ name: user.name, email: user.email, method: 'google' }).catch(() => {});
     } else if (!user.isEmailVerified) {
       await this.prisma.user.update({
         where: { id: user.id },

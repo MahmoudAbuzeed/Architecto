@@ -54,6 +54,7 @@ model User {
   createdCareerPaths      CareerPath[]        @relation("CareerPathCreator")
   careerPathAssignments   CareerPathAssignment[]
   dailyChallengeAttempts  DailyChallengeAttempt[]
+  feedbackInquiries       ContactInquiry[]
   createdAt               DateTime            @default(now())
   updatedAt               DateTime            @updatedAt
 }
@@ -1063,13 +1064,18 @@ model ContactInquiry {
   company    String?
   teamSize   String?
   message    String
+  type       String             @default("general")
   source     String             @default("enterprise")
   status     String             @default("new")
+  userId     String?
+  user       User?              @relation(fields: [userId], references: [id])
+  page       String?
   enterprise EnterpriseAccount?
   createdAt  DateTime           @default(now())
   updatedAt  DateTime           @updatedAt
 
   @@index([status, createdAt])
+  @@index([source])
 }
 
 // ─── Enterprise Accounts ────────────────────────────────────────────────

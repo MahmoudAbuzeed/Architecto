@@ -229,8 +229,9 @@ export class AdminController {
     @Query('page') page?: string,
     @Query('limit') limit?: string,
     @Query('status') status?: string,
+    @Query('source') source?: string,
   ) {
-    return this.contactService.getInquiries(page ? +page : 1, limit ? +limit : 20, status);
+    return this.contactService.getInquiries(page ? +page : 1, limit ? +limit : 20, status, source);
   }
 
   @Patch('contact-inquiries/:id/status')

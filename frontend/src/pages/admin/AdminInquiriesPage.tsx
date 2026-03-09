@@ -33,6 +33,7 @@ interface ContactInquiry {
   teamSize?: string | null;
   message: string;
   source: string;
+  type?: string;
   status: string;
   createdAt: string;
   updatedAt: string;
@@ -63,6 +64,7 @@ export function AdminInquiriesPage() {
   const [data, setData] = useState<{ items: ContactInquiry[]; total: number; page: number; limit: number; totalPages: number } | null>(null);
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('');
+  const [sourceFilter, setSourceFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -82,12 +84,12 @@ export function AdminInquiriesPage() {
 
   useEffect(() => {
     load();
-  }, [page, statusFilter]);
+  }, [page, statusFilter, sourceFilter]);
 
   async function load() {
     setLoading(true);
     adminService
-      .getContactInquiries({ page, limit: 15, status: statusFilter || undefined })
+      .getContactInquiries({ page, limit: 15, status: statusFilter || undefined, source: sourceFilter || undefined })
       .then(setData)
       .finally(() => setLoading(false));
   }
@@ -178,12 +180,21 @@ export function AdminInquiriesPage() {
       <div>
         <h1 className="text-2xl font-bold flex items-center gap-2">
           <Mail className="h-6 w-6" />
-          Contact Inquiries
+          Inquiries & Feedback
         </h1>
-        <p className="text-muted-foreground">{total} total inquiries</p>
+        <p className="text-muted-foreground">{total} total entries</p>
       </div>
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
+        <select
+          className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+          value={sourceFilter}
+          onChange={(e) => { setSourceFilter(e.target.value); setPage(1); }}
+        >
+          <option value="">All Sources</option>
+          <option value="enterprise">Enterprise</option>
+          <option value="feedback">User Feedback</option>
+        </select>
         <select
           className="h-10 rounded-md border border-input bg-background px-3 text-sm"
           value={statusFilter}
@@ -215,6 +226,24 @@ export function AdminInquiriesPage() {
                         <a href={`mailto:${inquiry.email}`} className="text-sm text-primary hover:underline truncate">
                           {inquiry.email}
                         </a>
+                        {inquiry.source === 'feedback' && (
+                          <Badge variant="outline" className={`text-xs shrink-0 ${
+                            inquiry.type === 'feature_request' ? 'bg-purple-500/10 text-purple-600 border-purple-500/20'
+                            : inquiry.type === 'bug_report' ? 'bg-red-500/10 text-red-600 border-red-500/20'
+                            : inquiry.type === 'feedback' ? 'bg-blue-500/10 text-blue-600 border-blue-500/20'
+                            : 'bg-gray-500/10 text-gray-600 border-gray-500/20'
+                          }`}>
+                            {inquiry.type === 'feature_request' ? '💡 Feature'
+                              : inquiry.type === 'bug_report' ? '🐛 Bug'
+                              : inquiry.type === 'feedback' ? '💬 Feedback'
+                              : '📝 Other'}
+                          </Badge>
+                        )}
+                        {inquiry.source === 'enterprise' && (
+                          <Badge variant="outline" className="text-xs shrink-0 bg-indigo-500/10 text-indigo-600 border-indigo-500/20">
+                            🏢 Enterprise
+                          </Badge>
+                        )}
                         <Badge
                           variant={
                             inquiry.status === 'new' ? 'default'
