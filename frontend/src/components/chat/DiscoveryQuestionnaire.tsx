@@ -2,7 +2,7 @@ import { useState, useCallback } from 'react';
 import { useChatStore } from '@/store/chat.store';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Check, ChevronRight, ChevronLeft, Sparkles, PenLine } from 'lucide-react';
+import { Check, ChevronRight, ChevronLeft, Sparkles, ArrowRight, PenLine } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 // ─── Types ──────────────────────────────────────────────────────────
@@ -23,6 +23,9 @@ interface DiscoveryQuestion {
 }
 
 interface DiscoveryData {
+  title?: string;
+  subtitle?: string;
+  phase?: 'vibe-check' | 'technical' | string;
   questions: DiscoveryQuestion[];
 }
 
@@ -167,8 +170,20 @@ export function DiscoveryQuestionnaire({ data, readOnly, onSendOverride }: Disco
   const isCustomOpen = customExpanded[currentQuestion.id] ?? false;
   const progressPercent = ((currentStep + 1) / totalSteps) * 100;
 
+  const isVibeCheck = data.phase === 'vibe-check';
+
   return (
     <div className="my-4">
+      {/* Phase title */}
+      {data.title && (
+        <div className="mb-3">
+          <p className="text-sm font-bold text-foreground">{data.title}</p>
+          {data.subtitle && (
+            <p className="text-xs text-muted-foreground mt-0.5">{data.subtitle}</p>
+          )}
+        </div>
+      )}
+
       {/* Progress header */}
       <div className="mb-4">
         <div className="flex items-center justify-between mb-2">
@@ -305,9 +320,18 @@ export function DiscoveryQuestionnaire({ data, readOnly, onSendOverride }: Disco
             className="gap-2"
             size="sm"
           >
-            <Sparkles className="h-3.5 w-3.5" />
-            Generate Architecture
-            <ChevronRight className="h-3.5 w-3.5" />
+            {isVibeCheck ? (
+              <>
+                Next
+                <ArrowRight className="h-3.5 w-3.5" />
+              </>
+            ) : (
+              <>
+                <Sparkles className="h-3.5 w-3.5" />
+                Generate Architecture
+                <ChevronRight className="h-3.5 w-3.5" />
+              </>
+            )}
           </Button>
         ) : (
           <Button
