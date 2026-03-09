@@ -119,6 +119,7 @@ export class ChatController {
         userId,
         dto.content,
         dto.whiteboardImage,
+        dto.language,
       )) {
         if (event.type === 'chunk') {
           res.write(`data: ${JSON.stringify({ content: event.content })}\n\n`);

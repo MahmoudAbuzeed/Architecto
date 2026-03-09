@@ -152,6 +152,7 @@ export class ChatService {
     userId: string,
     userMessage?: string,
     whiteboardImage?: string,
+    language?: 'en' | 'ar',
   ): AsyncGenerator<StreamResponseEvent> {
     const session = await this.prisma.designSession.findUnique({
       where: { id: sessionId },
@@ -274,6 +275,19 @@ export class ChatService {
       }
     }
 
+    // Arabic language instruction appended to system prompts when language='ar'
+    const arabicInstruction = language === 'ar'
+      ? `\n\n## LANGUAGE INSTRUCTION (CRITICAL — OVERRIDE ALL OTHER LANGUAGE DEFAULTS)
+You MUST respond ENTIRELY in Arabic (العربية). This applies to ALL content: explanations, questions, feedback, summaries, hints, and follow-ups.
+- Technical terms: keep the English term alongside its Arabic translation on first use, e.g., "Load Balancer (موازن الأحمال)"
+- Code: variable names and syntax stay in English, but all comments and documentation in Arabic
+- JSON field names stay in English (parsed by code), but string values must be in Arabic
+- Discovery questionnaire: question text, option labels, descriptions, hints — ALL in Arabic
+- Maintain the same personality, humor, and teaching quality — just in Arabic`
+      : '';
+
+    const withLang = (prompt: string) => prompt + arabicInstruction;
+
     // Decide which model / prompt to use based on session mode
     let stream: AsyncGenerator<StreamEvent>;
 
@@ -282,7 +296,7 @@ export class ChatService {
       const interviewPrompt =
         await this.interviewService.getInterviewSystemPrompt(sessionId);
       if (interviewPrompt) {
-        stream = this.aiService.streamWithCustomPrompt(interviewPrompt, chatMessages);
+        stream = this.aiService.streamWithCustomPrompt(withLang(interviewPrompt), chatMessages);
       } else {
         stream = this.aiService.streamChat(chatMessages);
       }
@@ -291,7 +305,7 @@ export class ChatService {
       const learnPrompt = await this.learnService.getLearnSystemPrompt(sessionId);
       if (learnPrompt) {
         this.logger.debug(`Learn prompt found for session ${sessionId} (${learnPrompt.length} chars)`);
-        stream = this.aiService.streamWithCustomPrompt(learnPrompt, chatMessages);
+        stream = this.aiService.streamWithCustomPrompt(withLang(learnPrompt), chatMessages);
       } else {
         this.logger.warn(`No learn system prompt found for session ${sessionId}, falling back to default`);
         stream = this.aiService.streamChat(chatMessages);
@@ -300,16 +314,23 @@ export class ChatService {
       // ANALYZE mode: Load the project report as context for follow-up chat
       const analyzePrompt = await this.getAnalyzeChatPrompt(sessionId);
       if (analyzePrompt) {
-        stream = this.aiService.streamWithCustomPrompt(analyzePrompt, chatMessages);
+        stream = this.aiService.streamWithCustomPrompt(withLang(analyzePrompt), chatMessages);
       } else {
         stream = this.aiService.streamChat(chatMessages);
       }
     } else {
       // DESIGN mode: Use Opus when generating, Sonnet for conversation
       const useDesignModel = session.status === SessionStatus.GENERATING;
-      stream = useDesignModel
-        ? this.aiService.streamDesign(chatMessages)
-        : this.aiService.streamChat(chatMessages);
+      if (arabicInstruction) {
+        // Inject Arabic into the design system prompt
+        stream = useDesignModel
+          ? this.aiService.streamDesign(chatMessages, arabicInstruction)
+          : this.aiService.streamChat(chatMessages, arabicInstruction);
+      } else {
+        stream = useDesignModel
+          ? this.aiService.streamDesign(chatMessages)
+          : this.aiService.streamChat(chatMessages);
+      }
     }
 
     // Stream AI response (with retry on empty)

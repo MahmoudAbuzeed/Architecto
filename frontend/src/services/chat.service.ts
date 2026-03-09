@@ -104,12 +104,14 @@ export const chatService = {
     onDone: (data: StreamDoneData) => void,
     onError: (error: string) => void,
     whiteboardImage?: string,
+    language?: 'en' | 'ar',
   ): AbortController {
     const controller = new AbortController();
     const token = localStorage.getItem('accessToken');
 
     const body: Record<string, string> = { content };
     if (whiteboardImage) body.whiteboardImage = whiteboardImage;
+    if (language && language !== 'en') body.language = language;
 
     fetch(`/api/chat/sessions/${sessionId}/messages`, {
       method: 'POST',

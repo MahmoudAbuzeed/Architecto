@@ -49,16 +49,18 @@ export class AiService {
    * Stream chat response using Sonnet (conversation / Q&A).
    * Yields text chunks, then a final usage event.
    */
-  async *streamChat(messages: ChatMessage[]): AsyncGenerator<StreamEvent> {
-    yield* this.streamWithModel(AI_MODEL_CHAT, CHAT_CREDIT_MULTIPLIER, ARCHITECT_SYSTEM_PROMPT, messages);
+  async *streamChat(messages: ChatMessage[], extraInstruction?: string): AsyncGenerator<StreamEvent> {
+    const prompt = extraInstruction ? ARCHITECT_SYSTEM_PROMPT + extraInstruction : ARCHITECT_SYSTEM_PROMPT;
+    yield* this.streamWithModel(AI_MODEL_CHAT, CHAT_CREDIT_MULTIPLIER, prompt, messages);
   }
 
   /**
    * Stream design generation using Opus (final architecture output).
    * Yields text chunks, then a final usage event.
    */
-  async *streamDesign(messages: ChatMessage[]): AsyncGenerator<StreamEvent> {
-    yield* this.streamWithModel(AI_MODEL_DESIGN, DESIGN_CREDIT_MULTIPLIER, ARCHITECT_SYSTEM_PROMPT, messages);
+  async *streamDesign(messages: ChatMessage[], extraInstruction?: string): AsyncGenerator<StreamEvent> {
+    const prompt = extraInstruction ? ARCHITECT_SYSTEM_PROMPT + extraInstruction : ARCHITECT_SYSTEM_PROMPT;
+    yield* this.streamWithModel(AI_MODEL_DESIGN, DESIGN_CREDIT_MULTIPLIER, prompt, messages);
   }
 
   /**
