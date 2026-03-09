@@ -189,4 +189,17 @@ export class LearnController {
   ) {
     return this.learnService.getFlashcardsForTopic(slug);
   }
+
+  @Post('certificates')
+  saveCertificate(
+    @CurrentUser('id') userId: string,
+    @Body() body: { topicSlug: string; topicTitle: string; category: string; imageUrl: string; certId: string; xpEarned?: number; performanceRating?: number },
+  ) {
+    return this.learnService.saveCertificate(userId, body);
+  }
+
+  @Get('certificates')
+  getCertificates(@CurrentUser('id') userId: string) {
+    return this.learnService.getCertificates(userId);
+  }
 }

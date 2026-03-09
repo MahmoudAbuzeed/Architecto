@@ -677,6 +677,7 @@ export function SessionPage() {
                 <ChatPanel
                   topicCategory={topicInfo?.category}
                   topicTitle={topicInfo?.title}
+                  topicSlug={topicInfo?.slug}
                   onStartNextTopic={() => navigate('/learn')}
                 />
               </div>
@@ -761,6 +762,7 @@ export function SessionPage() {
                 <ChatPanel
                   topicCategory={topicInfo?.category}
                   topicTitle={topicInfo?.title}
+                  topicSlug={topicInfo?.slug}
                   onStartNextTopic={() => navigate('/learn')}
                 />
               </div>

@@ -866,6 +866,43 @@ Rules:
       difficulty: i < 2 ? 'easy' : i < 4 ? 'medium' : 'hard',
     }));
   }
+
+  async saveCertificate(userId: string, data: {
+    topicSlug: string;
+    topicTitle: string;
+    category: string;
+    imageUrl: string;
+    certId: string;
+    xpEarned?: number;
+    performanceRating?: number;
+  }) {
+    return this.prisma.certificate.upsert({
+      where: { userId_topicSlug: { userId, topicSlug: data.topicSlug } },
+      create: {
+        userId,
+        topicSlug: data.topicSlug,
+        topicTitle: data.topicTitle,
+        category: data.category,
+        imageUrl: data.imageUrl,
+        certId: data.certId,
+        xpEarned: data.xpEarned ?? 0,
+        performanceRating: data.performanceRating,
+      },
+      update: {
+        imageUrl: data.imageUrl,
+        certId: data.certId,
+        xpEarned: data.xpEarned ?? 0,
+        performanceRating: data.performanceRating,
+      },
+    });
+  }
+
+  async getCertificates(userId: string) {
+    return this.prisma.certificate.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
 }
 
 export interface GeneratedTopicResult {

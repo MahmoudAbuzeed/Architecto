@@ -5,8 +5,21 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Loader2, Camera, User, Mail, Award, ChevronRight, CheckCircle2, AlertCircle, ShieldCheck, ArrowLeft } from 'lucide-react';
+import { Loader2, Camera, User, Mail, Award, ChevronRight, CheckCircle2, AlertCircle, ShieldCheck, ArrowLeft, ScrollText, Download, ExternalLink } from 'lucide-react';
 import { AvatarCropModal } from '@/components/profile/AvatarCropModal';
+import { CATEGORY_LABELS } from '@/lib/learn-categories';
+
+interface CertificateRecord {
+  id: string;
+  topicSlug: string;
+  topicTitle: string;
+  category: string;
+  imageUrl: string;
+  certId: string;
+  xpEarned: number;
+  performanceRating: number | null;
+  createdAt: string;
+}
 
 const MAX_AVATAR_SIZE_MB = 5;
 const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
@@ -40,6 +53,19 @@ export function ProfilePage() {
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [cropModalOpen, setCropModalOpen] = useState(false);
   const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
+  const [certificates, setCertificates] = useState<CertificateRecord[]>([]);
+  const [loadingCerts, setLoadingCerts] = useState(true);
+
+  useEffect(() => {
+    const token = localStorage.getItem('accessToken') ?? '';
+    fetch('/api/learn/certificates', {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => setCertificates(data as CertificateRecord[]))
+      .catch(() => {})
+      .finally(() => setLoadingCerts(false));
+  }, []);
 
   const showMessage = (type: 'success' | 'error', text: string) => {
     setMessage({ type, text });
@@ -262,6 +288,74 @@ export function ProfilePage() {
           onApply={handleCropApply}
         />
       )}
+
+      {/* Certificates */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base flex items-center gap-2">
+            <ScrollText className="h-4 w-4 text-yellow-500" />
+            Certificates
+          </CardTitle>
+          <CardDescription>Your earned certificates of completion</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {loadingCerts ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+            </div>
+          ) : certificates.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-6">
+              No certificates yet. Complete topics in Learn mode to earn certificates.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {certificates.map((cert) => (
+                <div
+                  key={cert.id}
+                  className="group relative rounded-lg border bg-muted/30 overflow-hidden hover:border-primary/30 transition-colors"
+                >
+                  <a href={cert.imageUrl} target="_blank" rel="noopener noreferrer" className="block">
+                    <img
+                      src={cert.imageUrl}
+                      alt={`Certificate: ${cert.topicTitle}`}
+                      className="w-full aspect-[960/680] object-cover"
+                      loading="lazy"
+                    />
+                  </a>
+                  <div className="p-2.5">
+                    <p className="text-sm font-medium leading-tight truncate">{cert.topicTitle}</p>
+                    <div className="flex items-center justify-between mt-1">
+                      <span className="text-[10px] text-muted-foreground uppercase tracking-wide">
+                        {CATEGORY_LABELS[cert.category] ?? cert.category}
+                      </span>
+                      <span className="text-[10px] text-muted-foreground">
+                        {new Date(cert.createdAt).toLocaleDateString()}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 mt-2">
+                      <a
+                        href={cert.imageUrl}
+                        download={`certificate-${cert.topicSlug}.png`}
+                        className="text-[10px] text-primary hover:underline flex items-center gap-0.5"
+                      >
+                        <Download className="h-3 w-3" /> Download
+                      </a>
+                      <a
+                        href={cert.imageUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[10px] text-primary hover:underline flex items-center gap-0.5"
+                      >
+                        <ExternalLink className="h-3 w-3" /> View
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Security & Integrations Link */}
       <Card className="hover:border-primary/30 transition-colors">

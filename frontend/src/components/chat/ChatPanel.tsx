@@ -14,6 +14,7 @@ interface ChatPanelProps {
   onSendOverride?: (content: string) => void;
   topicCategory?: string;
   topicTitle?: string;
+  topicSlug?: string;
   onStartNextTopic?: (slug: string) => void;
 }
 
@@ -141,7 +142,7 @@ function StreamingPlaceholder({ isLearnMode }: { isLearnMode?: boolean }) {
 
 // ─── ChatPanel ────────────────────────────────────────────────────────────────
 
-export function ChatPanel({ onSendOverride, topicCategory, topicTitle, onStartNextTopic }: ChatPanelProps = {}) {
+export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug, onStartNextTopic }: ChatPanelProps = {}) {
   const currentSession = useChatStore((s) => s.currentSession);
   const messages = useChatStore((s) => s.messages);
   const streamingContent = useChatStore((s) => s.streamingContent);
@@ -390,6 +391,7 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, onStartNe
                   <TopicSummaryCard
                     data={topicCompletionData}
                     topicTitle={topicTitle}
+                    topicSlug={topicSlug}
                     topicCategory={topicCategory}
                     onStartNext={onStartNextTopic}
                     onReview={clearTopicCompletion}

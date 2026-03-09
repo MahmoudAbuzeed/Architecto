@@ -1,6 +1,6 @@
-import { useCallback } from 'react';
-import { motion } from 'framer-motion';
-import { Download, Share2, Award } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import html2canvas from 'html2canvas';
+import { Download, Share2, Loader2, CheckCircle2, CloudUpload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { CATEGORY_LABELS } from '@/lib/learn-categories';
@@ -8,165 +8,500 @@ import { CATEGORY_LABELS } from '@/lib/learn-categories';
 export interface CertificateData {
   userName: string;
   topicTitle: string;
+  topicSlug: string;
   category: string;
   completedAt: string;
   xpEarned: number;
   performanceRating?: number;
   topicsCompleted?: number;
+  keyTakeaways?: string[];
+  strengths?: string[];
 }
 
-const CATEGORY_COLORS: Record<string, { from: string; to: string; accent: string }> = {
-  SYSTEM_DESIGN:    { from: '#6366f1', to: '#8b5cf6', accent: '#a78bfa' },
-  PROBLEM_SOLVING:  { from: '#f59e0b', to: '#ef4444', accent: '#fcd34d' },
-  DATA_STRUCTURES:  { from: '#3b82f6', to: '#06b6d4', accent: '#93c5fd' },
-  DESIGN_PATTERNS:  { from: '#8b5cf6', to: '#ec4899', accent: '#d8b4fe' },
-  DEVOPS:           { from: '#10b981', to: '#0ea5e9', accent: '#6ee7b7' },
-  FRONTEND:         { from: '#f97316', to: '#f59e0b', accent: '#fed7aa' },
-  BACKEND:          { from: '#6366f1', to: '#3b82f6', accent: '#a5b4fc' },
-  MOBILE:           { from: '#ec4899', to: '#8b5cf6', accent: '#f9a8d4' },
-  AI_ML:            { from: '#14b8a6', to: '#6366f1', accent: '#99f6e4' },
-  SECURITY:         { from: '#ef4444', to: '#f97316', accent: '#fca5a5' },
-  DATA_ENGINEERING: { from: '#22c55e', to: '#0ea5e9', accent: '#86efac' },
+const CATEGORY_ACCENT: Record<string, string> = {
+  SYSTEM_DESIGN: '#6366f1',
+  PROBLEM_SOLVING: '#f59e0b',
+  DATA_STRUCTURES: '#3b82f6',
+  DESIGN_PATTERNS: '#8b5cf6',
+  DEVOPS: '#10b981',
+  FRONTEND: '#f97316',
+  BACKEND: '#6366f1',
+  MOBILE: '#ec4899',
+  AI_ML: '#14b8a6',
+  SECURITY: '#ef4444',
+  DATA_ENGINEERING: '#22c55e',
+  IOS_DEVELOPMENT: '#0ea5e9',
+  ANDROID_DEVELOPMENT: '#22c55e',
+  MICROSERVICES: '#6366f1',
+  TESTING: '#8b5cf6',
+  CROSS_PLATFORM: '#ec4899',
 };
 
-const STARS = ['☆', '★', '★★', '★★★', '★★★★', '★★★★★'];
+const RATING_LABELS: Record<number, string> = {
+  1: 'Participant',
+  2: 'Competent',
+  3: 'Proficient',
+  4: 'Distinguished',
+  5: 'Outstanding',
+};
+
+function generateCertId(category: string, date: string): string {
+  const catCode = category.replace(/_/g, '').slice(0, 3).toUpperCase();
+  const ts = Math.floor(new Date(date).getTime() / 1000).toString(16).toUpperCase();
+  return `ARC-${catCode}-${ts}`;
+}
 
 interface CertificateCardProps {
   data: CertificateData;
   className?: string;
+  autoSave?: boolean;
 }
 
-export function CertificateCard({ data, className }: CertificateCardProps) {
-  const colors = CATEGORY_COLORS[data.category] ?? CATEGORY_COLORS.SYSTEM_DESIGN;
+async function uploadCertificateToS3(blob: Blob): Promise<string> {
+  const token = localStorage.getItem('accessToken') ?? '';
+  const res = await fetch('/api/upload/certificate', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'image/png',
+      Authorization: `Bearer ${token}`,
+    },
+    body: blob,
+  });
+  if (!res.ok) throw new Error('Upload failed');
+  const json = await res.json() as { url: string };
+  return json.url;
+}
+
+async function saveCertificateMetadata(data: {
+  topicSlug: string;
+  topicTitle: string;
+  category: string;
+  imageUrl: string;
+  certId: string;
+  xpEarned: number;
+  performanceRating?: number;
+}): Promise<void> {
+  const token = localStorage.getItem('accessToken') ?? '';
+  const res = await fetch('/api/learn/certificates', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error('Failed to save certificate');
+}
+
+export function CertificateCard({ data, className, autoSave = true }: CertificateCardProps) {
+  const certRef = useRef<HTMLDivElement>(null);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const [downloading, setDownloading] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const hasSavedRef = useRef(false);
+
+  // Scale certificate to fit container width
+  useEffect(() => {
+    const wrapper = wrapperRef.current;
+    if (!wrapper) return;
+    const updateScale = () => {
+      const scale = Math.min(1, wrapper.clientWidth / 960);
+      wrapper.style.setProperty('--cert-scale', String(scale));
+    };
+    updateScale();
+    const observer = new ResizeObserver(updateScale);
+    observer.observe(wrapper);
+    return () => observer.disconnect();
+  }, []);
+  const accent = CATEGORY_ACCENT[data.category] ?? '#6366f1';
   const categoryLabel = CATEGORY_LABELS[data.category] ?? data.category;
+  const rating = data.performanceRating ?? 4;
+  const ratingLabel = RATING_LABELS[rating] ?? 'Proficient';
+  const certId = generateCertId(data.category, data.completedAt);
   const dateStr = new Date(data.completedAt).toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
   });
-  const stars = STARS[data.performanceRating ?? 4] ?? '★★★★';
 
-  const handleDownload = useCallback(() => {
-    // Generate a simple text certificate as a downloadable markdown file
-    const text = [
-      `# Architecto Certificate of Completion`,
-      ``,
-      `**Awarded to:** ${data.userName}`,
-      `**Topic:** ${data.topicTitle}`,
-      `**Track:** ${categoryLabel}`,
-      `**XP Earned:** +${data.xpEarned}`,
-      `**Completed:** ${dateStr}`,
-      data.performanceRating ? `**Performance:** ${stars}` : '',
-      ``,
-      `Verified at architecto.com`,
-    ].filter((l) => l !== undefined).join('\n');
-    const blob = new Blob([text], { type: 'text/markdown' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.download = `architecto-certificate-${data.topicTitle.replace(/\s+/g, '-').toLowerCase()}.md`;
-    link.href = url;
-    link.click();
-    URL.revokeObjectURL(url);
-  }, [data, categoryLabel, dateStr, stars]);
+  // html2canvas options — strip oklch() stylesheets from TailwindCSS 4
+  // since the certificate uses only inline hex styles
+  const html2canvasOpts = {
+    scale: 2,
+    backgroundColor: '#fdfbf7',
+    useCORS: true,
+    logging: false,
+    onclone: (doc: Document) => {
+      doc.querySelectorAll('link[rel="stylesheet"], style').forEach((s) => s.remove());
+    },
+  };
+
+  // Auto-save certificate to S3 when component mounts
+  useEffect(() => {
+    if (!autoSave || hasSavedRef.current || !certRef.current) return;
+    hasSavedRef.current = true;
+
+    const timer = setTimeout(async () => {
+      if (!certRef.current) return;
+      setSaveStatus('saving');
+      try {
+        const canvas = await html2canvas(certRef.current, html2canvasOpts);
+        const blob = await new Promise<Blob>((resolve, reject) => {
+          canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('No blob'))), 'image/png');
+        });
+        const imageUrl = await uploadCertificateToS3(blob);
+        await saveCertificateMetadata({
+          topicSlug: data.topicSlug,
+          topicTitle: data.topicTitle,
+          category: data.category,
+          imageUrl,
+          certId,
+          xpEarned: data.xpEarned,
+          performanceRating: data.performanceRating,
+        });
+        setSaveStatus('saved');
+      } catch {
+        setSaveStatus('error');
+      }
+    }, 500); // Small delay to ensure DOM is fully painted
+
+    return () => clearTimeout(timer);
+  }, [autoSave, data, certId]);
+
+  const handleDownload = useCallback(async () => {
+    if (!certRef.current) return;
+    setDownloading(true);
+    try {
+      const canvas = await html2canvas(certRef.current, html2canvasOpts);
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.download = `architecto-certificate-${data.topicTitle.replace(/\s+/g, '-').toLowerCase()}.png`;
+        link.href = url;
+        link.click();
+        URL.revokeObjectURL(url);
+      }, 'image/png');
+    } finally {
+      setDownloading(false);
+    }
+  }, [data.topicTitle]);
 
   const handleShare = useCallback(async () => {
-    const shareText = `🏆 I just completed "${data.topicTitle}" on Architecto! +${data.xpEarned} XP earned. Join me and level up your engineering skills! 🚀 https://architecto.com`;
+    const shareText = `🏆 I earned a Certificate of Completion for "${data.topicTitle}" in ${categoryLabel} on Architecto!\n\n⭐ Performance: ${ratingLabel}\n⚡ +${data.xpEarned} XP earned\n📜 Certificate ID: ${certId}\n\nLevel up your engineering skills at archeticto.com`;
     if (navigator.share) {
       await navigator.share({ title: 'Architecto Certificate', text: shareText }).catch(() => {});
     } else {
       await navigator.clipboard.writeText(shareText).catch(() => {});
     }
-  }, [data]);
+  }, [data, categoryLabel, ratingLabel, certId]);
 
   return (
-    <div className={cn('space-y-3', className)}>
-      {/* Certificate Card */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.4, ease: 'easeOut' }}
-        className="relative overflow-hidden rounded-2xl border border-white/10 shadow-2xl"
-        style={{
-          background: `linear-gradient(135deg, ${colors.from}dd 0%, ${colors.to}dd 100%)`,
-          minHeight: 200,
-        }}
-      >
-        {/* Decorative circles */}
-        <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full opacity-10" style={{ background: colors.accent }} />
-        <div className="absolute -bottom-12 -left-12 w-40 h-40 rounded-full opacity-10" style={{ background: colors.accent }} />
+    <div className={cn('space-y-4', className)}>
+      {/* Scaled wrapper — shrinks 960px certificate to fit container without horizontal scroll.
+          The inner div stays 960×680 for crisp html2canvas capture at 2x. */}
+      <div ref={wrapperRef} style={{ width: '100%', maxWidth: 960, aspectRatio: '960/680', position: 'relative' }}>
+        <div
+          ref={certRef}
+          style={{
+            width: 960,
+            height: 680,
+            background: '#fdfbf7',
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            transformOrigin: 'top left',
+            transform: 'scale(var(--cert-scale, 1))',
+            overflow: 'hidden',
+            fontFamily: 'Georgia, "Times New Roman", serif',
+          }}
+        >
+        {/* Outer gold border */}
+        <div
+          style={{
+            position: 'absolute',
+            inset: 12,
+            border: '3px solid #c9a84c',
+            borderRadius: 4,
+          }}
+        />
+        {/* Inner border */}
+        <div
+          style={{
+            position: 'absolute',
+            inset: 20,
+            border: '1px solid #d4b966',
+            borderRadius: 2,
+          }}
+        />
 
-        {/* Border glow */}
-        <div className="absolute inset-0 rounded-2xl ring-1 ring-white/20" />
+        {/* Corner ornaments */}
+        {[
+          { top: 16, left: 16 },
+          { top: 16, right: 16 },
+          { bottom: 16, left: 16 },
+          { bottom: 16, right: 16 },
+        ].map((pos, i) => (
+          <div
+            key={i}
+            style={{
+              position: 'absolute',
+              ...pos,
+              width: 28,
+              height: 28,
+              border: '2px solid #c9a84c',
+              borderRadius: '50%',
+              opacity: 0.6,
+            } as React.CSSProperties}
+          />
+        ))}
 
-        <div className="relative z-10 p-6 text-white">
+        {/* Subtle watermark */}
+        <div
+          style={{
+            position: 'absolute',
+            top: '50%',
+            left: '50%',
+            transform: 'translate(-50%, -50%)',
+            fontSize: 180,
+            fontWeight: 700,
+            color: 'rgba(0,0,0,0.02)',
+            letterSpacing: 20,
+            fontFamily: 'Georgia, serif',
+            userSelect: 'none',
+            pointerEvents: 'none',
+          }}
+        >
+          A
+        </div>
+
+        {/* Content */}
+        <div
+          style={{
+            position: 'relative',
+            zIndex: 1,
+            padding: '40px 60px',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            height: '100%',
+          }}
+        >
           {/* Header */}
-          <div className="flex items-start justify-between mb-5">
-            <div className="flex items-center gap-2">
-              <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center backdrop-blur-sm">
-                <Award className="h-5 w-5 text-white" />
+          <div style={{ textAlign: 'center', marginBottom: 8 }}>
+            <div
+              style={{
+                fontSize: 11,
+                fontWeight: 600,
+                letterSpacing: 6,
+                textTransform: 'uppercase',
+                color: accent,
+                fontFamily: 'system-ui, sans-serif',
+                marginBottom: 4,
+              }}
+            >
+              Architecto
+            </div>
+            <div
+              style={{
+                fontSize: 28,
+                fontWeight: 400,
+                letterSpacing: 8,
+                textTransform: 'uppercase',
+                color: '#1a1a1a',
+                marginBottom: 2,
+              }}
+            >
+              Certificate
+            </div>
+            <div
+              style={{
+                fontSize: 13,
+                letterSpacing: 5,
+                textTransform: 'uppercase',
+                color: '#666',
+              }}
+            >
+              of Completion
+            </div>
+            {/* Decorative line */}
+            <div
+              style={{
+                width: 120,
+                height: 2,
+                background: `linear-gradient(90deg, transparent, ${accent}, transparent)`,
+                margin: '12px auto 0',
+              }}
+            />
+          </div>
+
+          {/* Body */}
+          <div style={{ textAlign: 'center', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 4, marginTop: -8 }}>
+            <div style={{ fontSize: 13, color: '#888', marginBottom: 4 }}>
+              This is to certify that
+            </div>
+            <div
+              style={{
+                fontSize: 36,
+                fontWeight: 700,
+                color: '#1a1a1a',
+                lineHeight: 1.2,
+                borderBottom: `2px solid ${accent}`,
+                display: 'inline-block',
+                paddingBottom: 4,
+                margin: '0 auto',
+                maxWidth: 700,
+              }}
+            >
+              {data.userName}
+            </div>
+            <div style={{ fontSize: 13, color: '#888', marginTop: 12 }}>
+              has successfully completed the course
+            </div>
+            <div
+              style={{
+                fontSize: 24,
+                fontWeight: 700,
+                color: accent,
+                lineHeight: 1.3,
+                marginTop: 4,
+                maxWidth: 700,
+              }}
+            >
+              {data.topicTitle}
+            </div>
+            <div style={{ fontSize: 13, color: '#888', marginTop: 6 }}>
+              in the <strong style={{ color: '#444' }}>{categoryLabel}</strong> learning track
+            </div>
+            <div style={{ fontSize: 13, color: '#888', marginTop: 2 }}>
+              demonstrating proficiency at the{' '}
+              <strong style={{ color: accent }}>{ratingLabel}</strong> level
+            </div>
+
+            {/* Stars */}
+            <div style={{ marginTop: 12, fontSize: 20, letterSpacing: 4, color: '#c9a84c' }}>
+              {'★'.repeat(rating)}
+              {'☆'.repeat(5 - rating)}
+            </div>
+
+          </div>
+
+          {/* Footer */}
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'flex-end',
+              width: '100%',
+              borderTop: '1px solid #e5e0d5',
+              paddingTop: 16,
+              marginTop: 8,
+            }}
+          >
+            <div style={{ textAlign: 'left' }}>
+              <div
+                style={{
+                  fontSize: 9,
+                  letterSpacing: 2,
+                  textTransform: 'uppercase',
+                  color: '#aaa',
+                  fontFamily: 'system-ui, sans-serif',
+                  marginBottom: 2,
+                }}
+              >
+                Date of Completion
               </div>
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-widest text-white/70">Architecto</p>
-                <p className="text-xs font-bold text-white/90">Certificate of Completion</p>
+              <div style={{ fontSize: 13, color: '#444' }}>{dateStr}</div>
+            </div>
+            <div style={{ textAlign: 'center' }}>
+              <div
+                style={{
+                  fontSize: 9,
+                  letterSpacing: 2,
+                  textTransform: 'uppercase',
+                  color: '#aaa',
+                  fontFamily: 'system-ui, sans-serif',
+                  marginBottom: 2,
+                }}
+              >
+                Certificate ID
+              </div>
+              <div
+                style={{
+                  fontSize: 12,
+                  color: '#666',
+                  fontFamily: '"Courier New", monospace',
+                  letterSpacing: 1,
+                }}
+              >
+                {certId}
               </div>
             </div>
-            <div className="text-right">
-              <p className="text-[10px] text-white/60">{dateStr}</p>
-              {data.performanceRating && (
-                <p className="text-xs text-yellow-300 font-medium">{stars}</p>
-              )}
+            <div style={{ textAlign: 'right' }}>
+              <div
+                style={{
+                  fontSize: 9,
+                  letterSpacing: 2,
+                  textTransform: 'uppercase',
+                  color: '#aaa',
+                  fontFamily: 'system-ui, sans-serif',
+                  marginBottom: 2,
+                }}
+              >
+                XP Earned
+              </div>
+              <div style={{ fontSize: 13, color: accent, fontWeight: 700 }}>+{data.xpEarned} XP</div>
             </div>
           </div>
 
-          {/* Main content */}
-          <div className="mb-4">
-            <p className="text-xs text-white/70 mb-1">This certifies that</p>
-            <p className="text-2xl font-bold text-white drop-shadow mb-1">{data.userName}</p>
-            <p className="text-xs text-white/70">has successfully completed</p>
-            <p className="text-lg font-bold text-white mt-1 leading-tight">{data.topicTitle}</p>
-          </div>
-
-          {/* Footer stats */}
-          <div className="flex items-end justify-between">
-            <div className="flex items-center gap-3">
-              <div className="rounded-lg bg-white/15 backdrop-blur-sm px-3 py-1.5">
-                <p className="text-[10px] text-white/60 uppercase tracking-wide">Track</p>
-                <p className="text-xs font-bold text-white">{categoryLabel}</p>
-              </div>
-              <div className="rounded-lg bg-white/15 backdrop-blur-sm px-3 py-1.5">
-                <p className="text-[10px] text-white/60 uppercase tracking-wide">XP Earned</p>
-                <p className="text-xs font-bold text-yellow-300">+{data.xpEarned}</p>
-              </div>
-              {data.topicsCompleted !== undefined && (
-                <div className="rounded-lg bg-white/15 backdrop-blur-sm px-3 py-1.5">
-                  <p className="text-[10px] text-white/60 uppercase tracking-wide">Topics</p>
-                  <p className="text-xs font-bold text-white">{data.topicsCompleted}</p>
-                </div>
-              )}
-            </div>
-            <div className="text-right opacity-60">
-              <p className="text-[9px] text-white/50 font-mono">architecto.com</p>
-            </div>
+          {/* Bottom branding */}
+          <div
+            style={{
+              textAlign: 'center',
+              marginTop: 10,
+              fontSize: 9,
+              color: '#bbb',
+              fontFamily: 'system-ui, sans-serif',
+              letterSpacing: 2,
+            }}
+          >
+            archeticto.com · Verified Digital Certificate
           </div>
         </div>
-      </motion.div>
+        </div>
+      </div>
+
+      {/* Save status */}
+      {saveStatus !== 'idle' && (
+        <div className={cn(
+          'flex items-center gap-1.5 text-xs px-2 py-1 rounded',
+          saveStatus === 'saving' && 'text-muted-foreground',
+          saveStatus === 'saved' && 'text-emerald-600',
+          saveStatus === 'error' && 'text-destructive',
+        )}>
+          {saveStatus === 'saving' && <><Loader2 className="h-3 w-3 animate-spin" /> Saving to profile...</>}
+          {saveStatus === 'saved' && <><CheckCircle2 className="h-3 w-3" /> Saved to your profile</>}
+          {saveStatus === 'error' && <><CloudUpload className="h-3 w-3" /> Could not save — download manually</>}
+        </div>
+      )}
 
       {/* Action buttons */}
       <div className="flex gap-2">
         <Button
           size="sm"
           variant="outline"
-          className="flex-1 gap-2 text-xs h-8"
+          className="flex-1 gap-2 text-xs h-9"
           onClick={handleDownload}
+          disabled={downloading}
         >
-          <Download className="h-3.5 w-3.5" />
-          Download PNG
+          {downloading ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <Download className="h-3.5 w-3.5" />
+          )}
+          {downloading ? 'Generating...' : 'Download PNG'}
         </Button>
-        <Button
-          size="sm"
-          className="flex-1 gap-2 text-xs h-8"
-          onClick={handleShare}
-        >
+        <Button size="sm" className="flex-1 gap-2 text-xs h-9" onClick={handleShare}>
           <Share2 className="h-3.5 w-3.5" />
           Share
         </Button>

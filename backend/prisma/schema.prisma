@@ -55,6 +55,7 @@ model User {
   careerPathAssignments   CareerPathAssignment[]
   dailyChallengeAttempts  DailyChallengeAttempt[]
   feedbackInquiries       ContactInquiry[]
+  certificates            Certificate[]
   createdAt               DateTime            @default(now())
   updatedAt               DateTime            @updatedAt
 }
@@ -1226,4 +1227,23 @@ model RolePermission {
 
   @@unique([teamId, role, permissionId])
   @@index([teamId, role])
+}
+
+// ─── Certificates ───────────────────────────────────────────────────
+
+model Certificate {
+  id                String   @id @default(uuid())
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topicSlug         String
+  topicTitle        String
+  category          String
+  imageUrl          String
+  certId            String   @unique
+  xpEarned          Int      @default(0)
+  performanceRating Int?
+  createdAt         DateTime @default(now())
+
+  @@unique([userId, topicSlug])
+  @@index([userId])
 }

@@ -22,6 +22,7 @@ export interface TopicCompletionData {
 interface TopicSummaryCardProps {
   data: TopicCompletionData;
   topicTitle?: string;
+  topicSlug?: string;
   topicCategory?: string;
   onStartNext?: (slug: string) => void;
   onReview?: () => void;
@@ -74,7 +75,7 @@ function AnimatedXP({ xp }: { xp: number }) {
   );
 }
 
-export function TopicSummaryCard({ data, topicTitle, topicCategory, onStartNext, onReview }: TopicSummaryCardProps) {
+export function TopicSummaryCard({ data, topicTitle, topicSlug, topicCategory, onStartNext, onReview }: TopicSummaryCardProps) {
   const [showTakeaways, setShowTakeaways] = useState(false);
   const [showCertificate, setShowCertificate] = useState(false);
   const user = useAuthStore((s) => s.user);
@@ -260,7 +261,7 @@ export function TopicSummaryCard({ data, topicTitle, topicCategory, onStartNext,
 
       {/* Certificate Dialog */}
       <Dialog open={showCertificate} onOpenChange={setShowCertificate}>
-        <DialogContent className="sm:max-w-md" aria-describedby={undefined}>
+        <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto" aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Award className="h-5 w-5 text-yellow-500" />
@@ -271,6 +272,7 @@ export function TopicSummaryCard({ data, topicTitle, topicCategory, onStartNext,
             data={{
               userName: user?.name ?? user?.email?.split('@')[0] ?? 'Learner',
               topicTitle: topicTitle ?? 'Topic Completion',
+              topicSlug: topicSlug ?? topicTitle?.replace(/\s+/g, '-').toLowerCase() ?? 'unknown',
               category: topicCategory ?? 'SYSTEM_DESIGN',
               completedAt: new Date().toISOString(),
               xpEarned: data.xpEarned,
