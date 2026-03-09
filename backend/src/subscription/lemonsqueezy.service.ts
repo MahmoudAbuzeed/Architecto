@@ -41,7 +41,7 @@ export class LemonSqueezyService {
   }
 
   private get webhookSecret(): string {
-    return this.configService.get<string>('LEMONSQUEEZY_WEBHOOK_SECRET', '');
+    return (this.configService.get<string>('LEMONSQUEEZY_WEBHOOK_SECRET', '') ?? '').trim();
   }
 
   private get headers() {

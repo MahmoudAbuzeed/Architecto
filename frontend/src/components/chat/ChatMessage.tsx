@@ -8,6 +8,7 @@ import { Cpu, User, GraduationCap, CheckCircle2, ChevronDown, Swords } from 'luc
 import { MermaidDiagram } from '@/components/diagrams/MermaidDiagram';
 import { DiscoveryQuestionnaire, parseDiscoveryBlock } from './DiscoveryQuestionnaire';
 import { InteractiveBlock, isExerciseLanguage } from './InteractiveBlock';
+import { ReadOnlyCodeBlock } from './ReadOnlyCodeBlock';
 import type { MessageRole } from '@/types';
 
 // ─── CATEGORY TUTOR NAME MAP ─────────────────────────────────────────────────
@@ -465,28 +466,11 @@ function CodeBlock({
   }
 
   if (language) {
-    return (
-      <div className="my-2 rounded-lg overflow-hidden border border-border/50">
-        <div className="flex items-center justify-between bg-muted/80 px-3 py-1.5 text-xs text-muted-foreground">
-          <span>{language}</span>
-        </div>
-        <pre className="p-3 overflow-x-auto bg-muted/30 !my-0 !rounded-none !border-0">
-          <code className={cn('text-sm font-mono text-foreground/90', className)} {...props}>
-            {children}
-          </code>
-        </pre>
-      </div>
-    );
+    return <ReadOnlyCodeBlock code={codeString} language={language} />;
   }
 
   if (isMultilineBlock) {
-    return (
-      <pre className="my-2 p-3 overflow-x-auto bg-muted/40 rounded-lg border border-border/50">
-        <code className="text-sm font-mono text-foreground/85 whitespace-pre" {...props}>
-          {children}
-        </code>
-      </pre>
-    );
+    return <ReadOnlyCodeBlock code={codeString} language="text" />;
   }
 
   return (

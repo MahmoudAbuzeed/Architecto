@@ -8,6 +8,7 @@ import {
   HttpStatus,
   BadRequestException,
   Headers,
+  Logger,
   Req,
 } from '@nestjs/common';
 import { Request } from 'express';
@@ -19,6 +20,8 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 
 @Controller('subscription')
 export class SubscriptionController {
+  private readonly logger = new Logger(SubscriptionController.name);
+
   constructor(
     private subscriptionService: SubscriptionService,
     private lemonSqueezyService: LemonSqueezyService,
@@ -92,7 +95,10 @@ export class SubscriptionController {
     @Headers('x-signature') signature: string,
     @Body() body: Record<string, unknown>,
   ) {
+    this.logger.log(`Webhook received: hasBody=${!!body}, hasSignature=${!!signature}, hasRawBody=${!!req.rawBody}`);
+
     if (!body || Object.keys(body).length === 0) {
+      this.logger.error('Webhook rejected: empty body');
       throw new BadRequestException('Empty webhook body');
     }
 
@@ -101,11 +107,16 @@ export class SubscriptionController {
     if (rawBody && signature) {
       const valid = this.lemonSqueezyService.verifyWebhookSignature(rawBody, signature);
       if (!valid) {
+        this.logger.error(`Webhook rejected: invalid signature (rawBody length=${rawBody.length}, signature=${signature.substring(0, 16)}...)`);
         throw new BadRequestException('Invalid webhook signature');
       }
+      this.logger.log('Webhook signature verified successfully');
+    } else {
+      this.logger.warn(`Webhook signature check skipped: rawBody=${!!rawBody}, signature=${!!signature}`);
     }
 
     const event = this.lemonSqueezyService.parseWebhookEvent(body);
+    this.logger.log(`Webhook event: ${event.eventName}`);
     await this.subscriptionService.handleLemonSqueezyWebhook(event);
 
     return { received: true };
