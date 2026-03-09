@@ -103,6 +103,29 @@ export const CATEGORY_GRADIENT_COLORS: Record<LearnCategory, string> = {
   INTERACTION_DESIGN: 'from-fuchsia-500/25 to-fuchsia-600/20 border-fuchsia-500/35',
   UX_DESIGN: 'from-violet-500/25 to-violet-600/20 border-violet-500/35',
   DESIGN_SYSTEMS: 'from-purple-500/25 to-purple-600/20 border-purple-500/35',
+  // Agile & Process (expanded)
+  SAFE: 'from-blue-600/25 to-blue-700/20 border-blue-600/35',
+  SPRINT_PLANNING: 'from-teal-500/25 to-teal-600/20 border-teal-500/35',
+  RETROSPECTIVES: 'from-amber-500/25 to-amber-600/20 border-amber-500/35',
+  AGILE_METRICS: 'from-cyan-500/25 to-cyan-600/20 border-cyan-500/35',
+  RELEASE_MANAGEMENT: 'from-indigo-600/25 to-indigo-700/20 border-indigo-600/35',
+  STAKEHOLDER_MANAGEMENT: 'from-rose-600/25 to-rose-700/20 border-rose-600/35',
+  // Product Management (expanded)
+  PRODUCT_STRATEGY: 'from-purple-600/25 to-purple-700/20 border-purple-600/35',
+  PRODUCT_DISCOVERY: 'from-amber-600/25 to-amber-700/20 border-amber-600/35',
+  ROADMAPPING: 'from-blue-500/25 to-blue-600/20 border-blue-500/35',
+  USER_STORY_MAPPING: 'from-teal-600/25 to-teal-700/20 border-teal-600/35',
+  PRIORITIZATION: 'from-orange-600/25 to-orange-700/20 border-orange-600/35',
+  AB_TESTING: 'from-emerald-600/25 to-emerald-700/20 border-emerald-600/35',
+  PRODUCT_LED_GROWTH: 'from-lime-500/25 to-lime-600/20 border-lime-500/35',
+  MARKET_RESEARCH: 'from-cyan-600/25 to-cyan-700/20 border-cyan-600/35',
+  // UX & Design (expanded)
+  USER_TESTING: 'from-pink-600/25 to-pink-700/20 border-pink-600/35',
+  INFORMATION_ARCHITECTURE: 'from-sky-600/25 to-sky-700/20 border-sky-600/35',
+  ACCESSIBILITY_DESIGN: 'from-emerald-500/25 to-emerald-600/20 border-emerald-500/35',
+  MOTION_DESIGN: 'from-orange-500/25 to-orange-600/20 border-orange-500/35',
+  DESIGN_THINKING: 'from-yellow-500/25 to-yellow-600/20 border-yellow-500/35',
+  CONTENT_STRATEGY: 'from-teal-500/25 to-teal-600/20 border-teal-500/35',
 };
 
 /** All valid learn category slugs (for URL sync and validation) */
@@ -211,6 +234,29 @@ export const CATEGORY_ICON_COLORS: Record<string, string> = {
   INTERACTION_DESIGN: 'text-fuchsia-500',
   UX_DESIGN: 'text-violet-500',
   DESIGN_SYSTEMS: 'text-purple-500',
+  // Agile & Process (expanded)
+  SAFE: 'text-blue-600',
+  SPRINT_PLANNING: 'text-teal-500',
+  RETROSPECTIVES: 'text-amber-500',
+  AGILE_METRICS: 'text-cyan-500',
+  RELEASE_MANAGEMENT: 'text-indigo-600',
+  STAKEHOLDER_MANAGEMENT: 'text-rose-600',
+  // Product Management (expanded)
+  PRODUCT_STRATEGY: 'text-purple-600',
+  PRODUCT_DISCOVERY: 'text-amber-600',
+  ROADMAPPING: 'text-blue-500',
+  USER_STORY_MAPPING: 'text-teal-600',
+  PRIORITIZATION: 'text-orange-600',
+  AB_TESTING: 'text-emerald-600',
+  PRODUCT_LED_GROWTH: 'text-lime-500',
+  MARKET_RESEARCH: 'text-cyan-600',
+  // UX & Design (expanded)
+  USER_TESTING: 'text-pink-600',
+  INFORMATION_ARCHITECTURE: 'text-sky-600',
+  ACCESSIBILITY_DESIGN: 'text-emerald-500',
+  MOTION_DESIGN: 'text-orange-500',
+  DESIGN_THINKING: 'text-yellow-500',
+  CONTENT_STRATEGY: 'text-teal-500',
 };
 
 /** For badges/chips (bg + text) */
@@ -314,6 +360,29 @@ export const CATEGORY_BADGE_COLORS: Record<string, string> = {
   INTERACTION_DESIGN: 'bg-fuchsia-500/10 text-fuchsia-700 dark:text-fuchsia-400',
   UX_DESIGN: 'bg-violet-500/10 text-violet-700 dark:text-violet-400',
   DESIGN_SYSTEMS: 'bg-purple-500/10 text-purple-700 dark:text-purple-400',
+  // Agile & Process (expanded)
+  SAFE: 'bg-blue-600/10 text-blue-700 dark:text-blue-400',
+  SPRINT_PLANNING: 'bg-teal-500/10 text-teal-700 dark:text-teal-400',
+  RETROSPECTIVES: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
+  AGILE_METRICS: 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-400',
+  RELEASE_MANAGEMENT: 'bg-indigo-600/10 text-indigo-700 dark:text-indigo-400',
+  STAKEHOLDER_MANAGEMENT: 'bg-rose-600/10 text-rose-700 dark:text-rose-400',
+  // Product Management (expanded)
+  PRODUCT_STRATEGY: 'bg-purple-600/10 text-purple-700 dark:text-purple-400',
+  PRODUCT_DISCOVERY: 'bg-amber-600/10 text-amber-700 dark:text-amber-400',
+  ROADMAPPING: 'bg-blue-500/10 text-blue-700 dark:text-blue-400',
+  USER_STORY_MAPPING: 'bg-teal-600/10 text-teal-700 dark:text-teal-400',
+  PRIORITIZATION: 'bg-orange-600/10 text-orange-700 dark:text-orange-400',
+  AB_TESTING: 'bg-emerald-600/10 text-emerald-700 dark:text-emerald-400',
+  PRODUCT_LED_GROWTH: 'bg-lime-500/10 text-lime-700 dark:text-lime-400',
+  MARKET_RESEARCH: 'bg-cyan-600/10 text-cyan-700 dark:text-cyan-400',
+  // UX & Design (expanded)
+  USER_TESTING: 'bg-pink-600/10 text-pink-700 dark:text-pink-400',
+  INFORMATION_ARCHITECTURE: 'bg-sky-600/10 text-sky-700 dark:text-sky-400',
+  ACCESSIBILITY_DESIGN: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+  MOTION_DESIGN: 'bg-orange-500/10 text-orange-700 dark:text-orange-400',
+  DESIGN_THINKING: 'bg-yellow-500/10 text-yellow-700 dark:text-yellow-400',
+  CONTENT_STRATEGY: 'bg-teal-500/10 text-teal-700 dark:text-teal-400',
 };
 
 /** Actual hex colors for SVG strokes/fills (Tailwind classes don't apply to SVG attributes) */
@@ -417,6 +486,29 @@ export const CATEGORY_HEX_COLORS: Record<string, string> = {
   INTERACTION_DESIGN: '#d946ef',
   UX_DESIGN: '#8b5cf6',
   DESIGN_SYSTEMS: '#a855f7',
+  // Agile & Process (expanded)
+  SAFE: '#2563eb',
+  SPRINT_PLANNING: '#14b8a6',
+  RETROSPECTIVES: '#f59e0b',
+  AGILE_METRICS: '#06b6d4',
+  RELEASE_MANAGEMENT: '#4f46e5',
+  STAKEHOLDER_MANAGEMENT: '#e11d48',
+  // Product Management (expanded)
+  PRODUCT_STRATEGY: '#9333ea',
+  PRODUCT_DISCOVERY: '#d97706',
+  ROADMAPPING: '#3b82f6',
+  USER_STORY_MAPPING: '#0d9488',
+  PRIORITIZATION: '#ea580c',
+  AB_TESTING: '#059669',
+  PRODUCT_LED_GROWTH: '#84cc16',
+  MARKET_RESEARCH: '#0891b2',
+  // UX & Design (expanded)
+  USER_TESTING: '#db2777',
+  INFORMATION_ARCHITECTURE: '#0284c7',
+  ACCESSIBILITY_DESIGN: '#10b981',
+  MOTION_DESIGN: '#f97316',
+  DESIGN_THINKING: '#eab308',
+  CONTENT_STRATEGY: '#14b8a6',
 };
 
 export const CATEGORY_LABELS: Record<string, string> = {
@@ -520,6 +612,29 @@ export const CATEGORY_LABELS: Record<string, string> = {
   INTERACTION_DESIGN: 'Interaction Design',
   UX_DESIGN: 'UX Design',
   DESIGN_SYSTEMS: 'Design Systems',
+  // Agile & Process (expanded)
+  SAFE: 'SAFe (Scaled Agile)',
+  SPRINT_PLANNING: 'Sprint Planning',
+  RETROSPECTIVES: 'Retrospectives',
+  AGILE_METRICS: 'Agile Metrics',
+  RELEASE_MANAGEMENT: 'Release Management',
+  STAKEHOLDER_MANAGEMENT: 'Stakeholder Management',
+  // Product Management (expanded)
+  PRODUCT_STRATEGY: 'Product Strategy',
+  PRODUCT_DISCOVERY: 'Product Discovery',
+  ROADMAPPING: 'Roadmapping',
+  USER_STORY_MAPPING: 'User Story Mapping',
+  PRIORITIZATION: 'Prioritization Frameworks',
+  AB_TESTING: 'A/B Testing',
+  PRODUCT_LED_GROWTH: 'Product-Led Growth',
+  MARKET_RESEARCH: 'Market Research',
+  // UX & Design (expanded)
+  USER_TESTING: 'User Testing',
+  INFORMATION_ARCHITECTURE: 'Information Architecture',
+  ACCESSIBILITY_DESIGN: 'Accessibility Design',
+  MOTION_DESIGN: 'Motion Design',
+  DESIGN_THINKING: 'Design Thinking',
+  CONTENT_STRATEGY: 'Content Strategy',
 };
 
 // ─── Branch Structure ─────────────────────────────────────────────────────────
@@ -680,6 +795,12 @@ export const CATEGORY_BRANCHES: CategoryBranch[] = [
       'KANBAN',
       'LEAN',
       'PROJECT_MANAGEMENT',
+      'SAFE',
+      'SPRINT_PLANNING',
+      'RETROSPECTIVES',
+      'AGILE_METRICS',
+      'RELEASE_MANAGEMENT',
+      'STAKEHOLDER_MANAGEMENT',
     ],
   },
   {
@@ -691,6 +812,14 @@ export const CATEGORY_BRANCHES: CategoryBranch[] = [
       'PRODUCT_OWNER',
       'PRODUCT_ANALYTICS',
       'GROWTH',
+      'PRODUCT_STRATEGY',
+      'PRODUCT_DISCOVERY',
+      'ROADMAPPING',
+      'USER_STORY_MAPPING',
+      'PRIORITIZATION',
+      'AB_TESTING',
+      'PRODUCT_LED_GROWTH',
+      'MARKET_RESEARCH',
     ],
   },
   {
@@ -704,6 +833,12 @@ export const CATEGORY_BRANCHES: CategoryBranch[] = [
       'INTERACTION_DESIGN',
       'DESIGN_SYSTEMS',
       'UX_RESEARCH',
+      'USER_TESTING',
+      'INFORMATION_ARCHITECTURE',
+      'ACCESSIBILITY_DESIGN',
+      'MOTION_DESIGN',
+      'DESIGN_THINKING',
+      'CONTENT_STRATEGY',
     ],
   },
 ];

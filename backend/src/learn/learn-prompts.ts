@@ -757,6 +757,29 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
     tutorName: 'Sam',
     tutorTitle: 'Design Systems Architect',
   },
+  // Agile & Process (expanded)
+  SAFE: { slug: 'SAFE', name: 'SAFe (Scaled Agile)', description: 'Apply the Scaled Agile Framework to coordinate multiple teams, program increments, and portfolio-level agility.', icon: 'Layers', tutorName: 'Sage', tutorTitle: 'SAFe Program Consultant' },
+  SPRINT_PLANNING: { slug: 'SPRINT_PLANNING', name: 'Sprint Planning', description: 'Master sprint planning ceremonies — capacity planning, story selection, sprint goals, and commitment-based planning.', icon: 'CalendarCheck', tutorName: 'Sage', tutorTitle: 'Sprint Planning Coach' },
+  RETROSPECTIVES: { slug: 'RETROSPECTIVES', name: 'Retrospectives', description: 'Facilitate effective retrospectives that drive continuous improvement — formats, anti-patterns, and action tracking.', icon: 'RotateCcw', tutorName: 'Sage', tutorTitle: 'Retrospective Facilitator' },
+  AGILE_METRICS: { slug: 'AGILE_METRICS', name: 'Agile Metrics', description: 'Track the right Agile metrics — velocity, cycle time, throughput, predictability, and team health indicators.', icon: 'BarChart', tutorName: 'Sage', tutorTitle: 'Agile Metrics Specialist' },
+  RELEASE_MANAGEMENT: { slug: 'RELEASE_MANAGEMENT', name: 'Release Management', description: 'Plan and execute software releases — release trains, feature toggles, rollback strategies, and go/no-go decisions.', icon: 'Rocket', tutorName: 'Sage', tutorTitle: 'Release Management Lead' },
+  STAKEHOLDER_MANAGEMENT: { slug: 'STAKEHOLDER_MANAGEMENT', name: 'Stakeholder Management', description: 'Engage and manage stakeholders effectively — communication plans, expectation management, and influence strategies.', icon: 'Users', tutorName: 'Sage', tutorTitle: 'Stakeholder Engagement Coach' },
+  // Product Management (expanded)
+  PRODUCT_STRATEGY: { slug: 'PRODUCT_STRATEGY', name: 'Product Strategy', description: 'Define winning product strategies — vision, positioning, competitive analysis, and go-to-market planning.', icon: 'Target', tutorName: 'Priya', tutorTitle: 'Product Strategy Director' },
+  PRODUCT_DISCOVERY: { slug: 'PRODUCT_DISCOVERY', name: 'Product Discovery', description: 'Discover what to build — opportunity assessment, assumption testing, prototyping, and evidence-based decision making.', icon: 'Search', tutorName: 'Priya', tutorTitle: 'Product Discovery Coach' },
+  ROADMAPPING: { slug: 'ROADMAPPING', name: 'Roadmapping', description: 'Build outcome-driven roadmaps — NOW/NEXT/LATER, theme-based roadmaps, and stakeholder alignment.', icon: 'Map', tutorName: 'Priya', tutorTitle: 'Product Roadmap Specialist' },
+  USER_STORY_MAPPING: { slug: 'USER_STORY_MAPPING', name: 'User Story Mapping', description: 'Map user journeys to stories — story mapping workshops, release slicing, and backlog organization.', icon: 'LayoutList', tutorName: 'Priya', tutorTitle: 'Story Mapping Facilitator' },
+  PRIORITIZATION: { slug: 'PRIORITIZATION', name: 'Prioritization Frameworks', description: 'Prioritize with confidence — RICE, ICE, MoSCoW, Kano model, weighted scoring, and opportunity scoring.', icon: 'ListOrdered', tutorName: 'Priya', tutorTitle: 'Prioritization Expert' },
+  AB_TESTING: { slug: 'AB_TESTING', name: 'A/B Testing', description: 'Design and analyze experiments — hypothesis formation, statistical significance, multivariate testing, and feature flags.', icon: 'FlaskConical', tutorName: 'Priya', tutorTitle: 'Experimentation Lead' },
+  PRODUCT_LED_GROWTH: { slug: 'PRODUCT_LED_GROWTH', name: 'Product-Led Growth', description: 'Drive growth through the product — onboarding funnels, activation metrics, viral loops, and self-serve monetization.', icon: 'TrendingUp', tutorName: 'Priya', tutorTitle: 'PLG Strategist' },
+  MARKET_RESEARCH: { slug: 'MARKET_RESEARCH', name: 'Market Research', description: 'Research markets systematically — TAM/SAM/SOM, competitive intelligence, customer segmentation, and pricing research.', icon: 'Globe', tutorName: 'Priya', tutorTitle: 'Market Research Analyst' },
+  // UX & Design (expanded)
+  USER_TESTING: { slug: 'USER_TESTING', name: 'User Testing', description: 'Plan and conduct user tests — usability testing, moderated/unmoderated sessions, think-aloud protocol, and analysis.', icon: 'UserCheck', tutorName: 'Uma', tutorTitle: 'User Testing Lead' },
+  INFORMATION_ARCHITECTURE: { slug: 'INFORMATION_ARCHITECTURE', name: 'Information Architecture', description: 'Organize information effectively — card sorting, tree testing, site maps, navigation design, and labeling systems.', icon: 'FolderTree', tutorName: 'Uma', tutorTitle: 'Information Architect' },
+  ACCESSIBILITY_DESIGN: { slug: 'ACCESSIBILITY_DESIGN', name: 'Accessibility Design', description: 'Design for everyone — WCAG guidelines, inclusive design patterns, assistive technology, and accessibility audits.', icon: 'Accessibility', tutorName: 'Uma', tutorTitle: 'Accessibility Design Specialist' },
+  MOTION_DESIGN: { slug: 'MOTION_DESIGN', name: 'Motion Design', description: 'Add meaningful motion — animation principles, micro-interactions, transitions, loading states, and performance.', icon: 'Sparkles', tutorName: 'Uma', tutorTitle: 'Motion Design Expert' },
+  DESIGN_THINKING: { slug: 'DESIGN_THINKING', name: 'Design Thinking', description: 'Apply design thinking methodology — empathize, define, ideate, prototype, and test for human-centered solutions.', icon: 'Lightbulb', tutorName: 'Uma', tutorTitle: 'Design Thinking Coach' },
+  CONTENT_STRATEGY: { slug: 'CONTENT_STRATEGY', name: 'Content Strategy', description: 'Plan and govern content — content audits, voice & tone, content models, editorial workflows, and UX writing.', icon: 'FileText', tutorName: 'Uma', tutorTitle: 'Content Strategist' },
 };
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -1965,6 +1988,29 @@ const ASSESSMENT_PROMPTS: Record<LearnCategorySlug, string> = {
   INTERACTION_DESIGN: buildGenericAssessment('INTERACTION_DESIGN'),
   UX_DESIGN: buildGenericAssessment('UX_DESIGN'),
   DESIGN_SYSTEMS: buildGenericAssessment('DESIGN_SYSTEMS'),
+  // Agile & Process (expanded)
+  SAFE: buildGenericAssessment('SAFE'),
+  SPRINT_PLANNING: buildGenericAssessment('SPRINT_PLANNING'),
+  RETROSPECTIVES: buildGenericAssessment('RETROSPECTIVES'),
+  AGILE_METRICS: buildGenericAssessment('AGILE_METRICS'),
+  RELEASE_MANAGEMENT: buildGenericAssessment('RELEASE_MANAGEMENT'),
+  STAKEHOLDER_MANAGEMENT: buildGenericAssessment('STAKEHOLDER_MANAGEMENT'),
+  // Product Management (expanded)
+  PRODUCT_STRATEGY: buildGenericAssessment('PRODUCT_STRATEGY'),
+  PRODUCT_DISCOVERY: buildGenericAssessment('PRODUCT_DISCOVERY'),
+  ROADMAPPING: buildGenericAssessment('ROADMAPPING'),
+  USER_STORY_MAPPING: buildGenericAssessment('USER_STORY_MAPPING'),
+  PRIORITIZATION: buildGenericAssessment('PRIORITIZATION'),
+  AB_TESTING: buildGenericAssessment('AB_TESTING'),
+  PRODUCT_LED_GROWTH: buildGenericAssessment('PRODUCT_LED_GROWTH'),
+  MARKET_RESEARCH: buildGenericAssessment('MARKET_RESEARCH'),
+  // UX & Design (expanded)
+  USER_TESTING: buildGenericAssessment('USER_TESTING'),
+  INFORMATION_ARCHITECTURE: buildGenericAssessment('INFORMATION_ARCHITECTURE'),
+  ACCESSIBILITY_DESIGN: buildGenericAssessment('ACCESSIBILITY_DESIGN'),
+  MOTION_DESIGN: buildGenericAssessment('MOTION_DESIGN'),
+  DESIGN_THINKING: buildGenericAssessment('DESIGN_THINKING'),
+  CONTENT_STRATEGY: buildGenericAssessment('CONTENT_STRATEGY'),
 };
 
 export function getAssessmentPrompt(category: LearnCategorySlug): string {
@@ -3365,6 +3411,29 @@ const TEACHING_BUILDERS: Record<LearnCategorySlug, (topic: TopicConfig, level: s
   INTERACTION_DESIGN: (t, l) => buildGenericTeaching(t, l, 'INTERACTION_DESIGN'),
   UX_DESIGN: (t, l) => buildGenericTeaching(t, l, 'UX_DESIGN'),
   DESIGN_SYSTEMS: (t, l) => buildGenericTeaching(t, l, 'DESIGN_SYSTEMS'),
+  // Agile & Process (expanded)
+  SAFE: (t, l) => buildGenericTeaching(t, l, 'SAFE'),
+  SPRINT_PLANNING: (t, l) => buildGenericTeaching(t, l, 'SPRINT_PLANNING'),
+  RETROSPECTIVES: (t, l) => buildGenericTeaching(t, l, 'RETROSPECTIVES'),
+  AGILE_METRICS: (t, l) => buildGenericTeaching(t, l, 'AGILE_METRICS'),
+  RELEASE_MANAGEMENT: (t, l) => buildGenericTeaching(t, l, 'RELEASE_MANAGEMENT'),
+  STAKEHOLDER_MANAGEMENT: (t, l) => buildGenericTeaching(t, l, 'STAKEHOLDER_MANAGEMENT'),
+  // Product Management (expanded)
+  PRODUCT_STRATEGY: (t, l) => buildGenericTeaching(t, l, 'PRODUCT_STRATEGY'),
+  PRODUCT_DISCOVERY: (t, l) => buildGenericTeaching(t, l, 'PRODUCT_DISCOVERY'),
+  ROADMAPPING: (t, l) => buildGenericTeaching(t, l, 'ROADMAPPING'),
+  USER_STORY_MAPPING: (t, l) => buildGenericTeaching(t, l, 'USER_STORY_MAPPING'),
+  PRIORITIZATION: (t, l) => buildGenericTeaching(t, l, 'PRIORITIZATION'),
+  AB_TESTING: (t, l) => buildGenericTeaching(t, l, 'AB_TESTING'),
+  PRODUCT_LED_GROWTH: (t, l) => buildGenericTeaching(t, l, 'PRODUCT_LED_GROWTH'),
+  MARKET_RESEARCH: (t, l) => buildGenericTeaching(t, l, 'MARKET_RESEARCH'),
+  // UX & Design (expanded)
+  USER_TESTING: (t, l) => buildGenericTeaching(t, l, 'USER_TESTING'),
+  INFORMATION_ARCHITECTURE: (t, l) => buildGenericTeaching(t, l, 'INFORMATION_ARCHITECTURE'),
+  ACCESSIBILITY_DESIGN: (t, l) => buildGenericTeaching(t, l, 'ACCESSIBILITY_DESIGN'),
+  MOTION_DESIGN: (t, l) => buildGenericTeaching(t, l, 'MOTION_DESIGN'),
+  DESIGN_THINKING: (t, l) => buildGenericTeaching(t, l, 'DESIGN_THINKING'),
+  CONTENT_STRATEGY: (t, l) => buildGenericTeaching(t, l, 'CONTENT_STRATEGY'),
 };
 
 // Anti-bypass rules appended to EVERY teaching prompt (category-specific and generated)

@@ -22,7 +22,13 @@ import {
   FileText,
   Sparkles,
   CheckCircle2,
-  Star,
+  Globe,
+  Flame,
+  Trophy,
+  Terminal,
+  Target,
+  Calendar,
+  Pencil,
 } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
 import { LottieDogLogo } from '@/components/animations/LottieDogLogo';
@@ -74,25 +80,25 @@ export function LandingPage() {
   const { isAuthenticated } = useAuthStore();
   const ctaLink = isAuthenticated ? '/dashboard' : '/register';
 
-  const learnCategories = [
-    { name: 'System Design', progress: 65 },
-    { name: 'DevOps & Cloud', progress: 52 },
-    { name: 'Frontend Engineering', progress: 48 },
-    { name: 'Backend Engineering', progress: 44 },
-    { name: 'AI & Machine Learning', progress: 38 },
-    { name: 'Security Engineering', progress: 35 },
-    { name: 'Mobile Development', progress: 30 },
-    { name: 'Data Engineering', progress: 28 },
-    { name: 'Data Structures', progress: 42 },
-    { name: 'Design Patterns', progress: 36 },
-    { name: 'Problem Solving', progress: 58 },
+  const learnBranches = [
+    { name: 'Fundamentals', count: 11 },
+    { name: 'Web Development', count: 11 },
+    { name: 'Architecture', count: 11 },
+    { name: 'Infrastructure', count: 11 },
+    { name: 'Data & AI', count: 11 },
+    { name: 'Quality & Testing', count: 12 },
+    { name: 'Mobile Development', count: 11 },
+    { name: 'Agile & Process', count: 11 },
+    { name: 'Product Management', count: 11 },
+    { name: 'UX & Design', count: 11 },
   ];
+  const maxTopics = Math.max(...learnBranches.map((b) => b.count));
 
   return (
     <div className="flex flex-col overflow-x-hidden">
       <SEO path="/" />
       {/* =================== HERO =================== */}
-      <section className="relative overflow-hidden py-20 sm:py-28 md:py-36">
+      <section className="relative overflow-hidden pt-6 pb-14 sm:pt-10 sm:pb-20 md:pt-12 md:pb-24">
         {/* animated gradient blobs */}
         <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
           <div
@@ -121,10 +127,14 @@ export function LandingPage() {
           </motion.div>
 
           {/* Badge */}
-          <motion.div variants={fadeUp} className="mb-4 flex justify-center">
+          <motion.div variants={fadeUp} className="mb-4 flex justify-center gap-2 flex-wrap">
             <span className="inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs sm:text-sm font-medium bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800">
               <Sparkles className="h-3.5 w-3.5 text-amber-500" />
               AI Chief Architect for real-world systems
+            </span>
+            <span className="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800">
+              <Globe className="h-3.5 w-3.5 text-blue-500" />
+              20+ Languages
             </span>
           </motion.div>
 
@@ -174,10 +184,13 @@ export function LandingPage() {
           {/* Mini mode pills */}
           <motion.div variants={fadeUp} className="mt-8 flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm text-muted-foreground">
             {[
-              { icon: PenTool, label: 'Design mode' },
-              { icon: GraduationCap, label: 'Learn mode' },
-              { icon: ScanSearch, label: 'Analyze mode' },
-              { icon: Swords, label: 'Interview mode' },
+              { icon: PenTool, label: 'Design' },
+              { icon: GraduationCap, label: 'Learn' },
+              { icon: ScanSearch, label: 'Analyze' },
+              { icon: Swords, label: 'Interview' },
+              { icon: Trophy, label: 'Leaderboards' },
+              { icon: Calendar, label: 'Daily Challenges' },
+              { icon: Terminal, label: 'CLI' },
             ].map(({ icon: Icon, label }) => (
               <span key={label} className="flex items-center gap-1.5 rounded-full border bg-background/60 px-3 py-1">
                 <Icon className="h-3.5 w-3.5 text-primary" />
@@ -199,11 +212,11 @@ export function LandingPage() {
             viewport={{ once: true, margin: '-60px' }}
           >
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
-              Four modes, one architecture workspace
+              Four modes. One architecture workspace.
             </h2>
             <p className="mt-3 text-lg text-muted-foreground max-w-2xl mx-auto">
-              Switch seamlessly between designing, learning, analyzing, and interview prep — all
-              powered by the same AI Chief Architect.
+              Design production systems, master 121 topics, scan your repos, and practice 32 interview
+              questions — all in 20+ languages with gamified progress tracking.
             </p>
           </motion.div>
 
@@ -215,10 +228,10 @@ export function LandingPage() {
             viewport={{ once: true, margin: '-40px' }}
           >
             {modeCards.map((mode) => (
-              <motion.div key={mode.title} variants={fadeUp}>
+              <motion.div key={mode.title} variants={fadeUp} className="h-full">
                 <Link
                   to={isAuthenticated ? mode.href : '/register'}
-                  className="group flex flex-col gap-3 rounded-2xl border bg-card p-6 shadow-sm transition-all duration-300 hover:-translate-y-2 hover:shadow-xl"
+                  className="group flex h-full flex-col gap-3 rounded-2xl border bg-card p-6 shadow-sm transition-all duration-300 hover:-translate-y-2 hover:shadow-xl"
                 >
                   <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 transition-transform duration-300 group-hover:scale-110">
                     <mode.icon className="h-6 w-6 text-primary" />
@@ -266,7 +279,7 @@ export function LandingPage() {
                 <div className="relative z-10 mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground text-xl font-bold shadow-lg shadow-primary/25">
                   {i + 1}
                 </div>
-                <div className="rounded-xl border bg-card p-6 shadow-sm">
+                <div className="flex h-full flex-col rounded-xl border bg-card p-6 shadow-sm">
                   <step.icon className="mx-auto mb-3 h-8 w-8 text-primary/70" />
                   <h3 className="text-lg font-semibold mb-2">{step.title}</h3>
                   <p className="text-sm text-muted-foreground leading-relaxed">{step.description}</p>
@@ -372,11 +385,11 @@ export function LandingPage() {
               <motion.div variants={fadeUp}>
                 <span className="text-sm font-semibold uppercase tracking-wider text-primary">Learn Mode</span>
                 <h2 className="mt-2 text-3xl sm:text-4xl font-bold tracking-tight">
-                  Master architecture at your own pace
+                  121 categories. Your pace. Your language.
                 </h2>
                 <p className="mt-3 text-muted-foreground text-lg">
-                  Four categories, expert AI tutors, personalized career paths, and interactive
-                  assessments that adapt to your level.
+                  Ten learning branches from fundamentals to AI/ML, gamified with XP, streaks,
+                  daily challenges, achievements, and career paths — all in 20+ languages.
                 </p>
               </motion.div>
               <motion.ul className="mt-6 space-y-3" variants={staggerContainer} initial="hidden" whileInView="visible" viewport={{ once: true }}>
@@ -397,22 +410,25 @@ export function LandingPage() {
               viewport={{ once: true, margin: '-60px' }}
               className="order-1 lg:order-2 rounded-2xl border bg-card p-6 shadow-lg"
             >
-              <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-primary">
-                <GraduationCap className="h-5 w-5" />
-                Learning Dashboard
+              <div className="mb-4 flex items-center justify-between">
+                <div className="flex items-center gap-2 text-sm font-semibold text-primary">
+                  <GraduationCap className="h-5 w-5" />
+                  Learning Dashboard
+                </div>
+                <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[10px] font-bold text-primary">121 Categories</span>
               </div>
-              <div className="space-y-4">
-                {learnCategories.map((cat) => (
-                  <div key={cat.name} className="space-y-1.5">
+              <div className="space-y-3">
+                {learnBranches.map((branch) => (
+                  <div key={branch.name} className="space-y-1">
                     <div className="flex items-center justify-between text-sm">
-                      <span className="font-medium">{cat.name}</span>
-                      <span className="text-muted-foreground">{cat.progress}%</span>
+                      <span className="font-medium">{branch.name}</span>
+                      <span className="text-[11px] text-muted-foreground">{branch.count} topics</span>
                     </div>
-                    <div className="h-2.5 rounded-full bg-muted overflow-hidden">
+                    <div className="h-2 rounded-full bg-muted overflow-hidden">
                       <motion.div
                         className="h-full rounded-full bg-gradient-to-r from-primary to-violet-500"
                         initial={{ width: 0 }}
-                        whileInView={{ width: `${cat.progress}%` }}
+                        whileInView={{ width: `${Math.round((branch.count / maxTopics) * 100)}%` }}
                         viewport={{ once: true }}
                         transition={{ duration: 1.2, delay: 0.3, ease: 'easeOut' }}
                       />
@@ -420,11 +436,18 @@ export function LandingPage() {
                   </div>
                 ))}
               </div>
-              <div className="mt-5 grid grid-cols-2 gap-2">
-                {['Career Paths', 'AI Tutor', 'Assessments', 'Topic Generation'].map((tag) => (
-                  <div key={tag} className="flex items-center gap-1.5 rounded-lg bg-primary/5 px-3 py-2 text-xs font-medium">
-                    <Star className="h-3 w-3 text-amber-500" />
-                    {tag}
+              <div className="mt-4 grid grid-cols-2 gap-1.5">
+                {[
+                  { icon: Route, label: 'Career Paths' },
+                  { icon: Brain, label: 'AI Tutor' },
+                  { icon: Calendar, label: 'Daily Challenges' },
+                  { icon: Flame, label: 'XP & Streaks' },
+                  { icon: Trophy, label: 'Leaderboards' },
+                  { icon: Globe, label: 'Multi-language' },
+                ].map((tag) => (
+                  <div key={tag.label} className="flex items-center gap-1.5 rounded-lg bg-primary/5 px-2.5 py-1.5 text-[11px] font-medium">
+                    <tag.icon className="h-3 w-3 text-primary" />
+                    {tag.label}
                   </div>
                 ))}
               </div>
@@ -444,10 +467,10 @@ export function LandingPage() {
             viewport={{ once: true }}
           >
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
-              Analyze your code. Ace your interviews.
+              Scan your codebase. Ace 32 interview questions.
             </h2>
             <p className="mt-3 text-lg text-muted-foreground max-w-2xl mx-auto">
-              Two powerful modes that complete your architecture journey.
+              Two powerful modes that complete your architecture journey — from real repo analysis to mock interviews with whiteboard.
             </p>
           </motion.div>
 
@@ -508,6 +531,55 @@ export function LandingPage() {
               </ul>
             </motion.div>
           </div>
+        </div>
+      </section>
+
+      {/* =================== PLATFORM FEATURES (Language, Gamification, CLI) =================== */}
+      <section className="py-14 sm:py-20 bg-muted/40">
+        <div className="container mx-auto max-w-7xl px-4">
+          <motion.div
+            className="mb-10 text-center"
+            variants={fadeUp}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+          >
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
+              More than a tool. A complete platform.
+            </h2>
+            <p className="mt-3 text-lg text-muted-foreground max-w-2xl mx-auto">
+              Multi-language support, gamification, CLI integration, and enterprise-ready features.
+            </p>
+          </motion.div>
+
+          <motion.div
+            className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+            variants={staggerContainer}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, margin: '-40px' }}
+          >
+            {platformFeatures.map((f) => (
+              <motion.div
+                key={f.title}
+                variants={fadeUp}
+                className="rounded-2xl border bg-card p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
+              >
+                <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl" style={{ backgroundColor: `${f.color}15` }}>
+                  <f.icon className="h-6 w-6" style={{ color: f.color }} />
+                </div>
+                <h3 className="text-lg font-bold mb-2">{f.title}</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">{f.description}</p>
+                {f.tags && (
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {f.tags.map((tag) => (
+                      <span key={tag} className="rounded-full bg-muted px-2.5 py-0.5 text-[10px] font-medium">{tag}</span>
+                    ))}
+                  </div>
+                )}
+              </motion.div>
+            ))}
+          </motion.div>
         </div>
       </section>
 
@@ -768,28 +840,28 @@ const modeCards = [
     title: 'Design',
     href: '/dashboard',
     description:
-      'Describe your idea and the AI conducts a rigorous architecture interview, then generates a complete production-ready system design with diagrams.',
+      'AI-guided architecture discovery, Mermaid diagrams, ADRs, infrastructure code export, design versioning, and a public gallery — all in your language.',
   },
   {
     icon: GraduationCap,
     title: 'Learn',
     href: '/learn',
     description:
-      'Follow a structured curriculum across System Design, Problem Solving, Data Structures, and Design Patterns with hands-on practice.',
+      '121 categories across 10 branches — from fundamentals to AI/ML. Daily challenges, XP, streaks, achievements, coding challenges, and career paths.',
   },
   {
     icon: ScanSearch,
     title: 'Analyze',
     href: '/analyze',
     description:
-      'Point at your repo and get architecture scorecards, risks, CI/CD integration, and health trends over time.',
+      'Scan your repo via CLI, get architecture scorecards across weighted dimensions, CI/CD integration, and health trends over time.',
   },
   {
     icon: Swords,
     title: 'Interview',
     href: '/interview',
     description:
-      'Practice realistic system design interviews with scoring, a global leaderboard, and a built-in code editor.',
+      '32 system design questions across 13 categories. AI interviewer, whiteboard, code editor, 5-dimension scoring, and global leaderboard.',
   },
 ];
 
@@ -815,38 +887,88 @@ const howItWorksSteps = [
 ];
 
 const designFeatures = [
-  'Design from scratch with AI-guided discovery questionnaire',
-  '12+ curated architecture templates to start from',
-  'Architecture Quality Score across 6 dimensions',
+  'AI-guided discovery questionnaire with adaptive follow-ups',
+  'Curated architecture templates to jumpstart your design',
+  'Architecture Quality Score across 6 weighted dimensions',
   'AI-powered Architecture Decision Records (ADRs)',
   'Design versioning with full change history',
   'Export to Docker Compose, Terraform, Kubernetes & CI/CD',
-  'Community gallery to share and explore designs',
+  'Public gallery to share designs with the community',
+  'Multi-language support — design in 20+ languages including Arabic dialects',
 ];
 
 const learnFeatures = [
-  '4 categories: System Design, Problem Solving, Data Structures, Design Patterns',
+  '121 categories across 10 branches — Fundamentals, Web, Mobile, Architecture, Data & AI, Infrastructure, Testing, Agile, Product, UX',
+  'Gamified XP system with streaks, achievements, and badges',
+  'Daily challenges per category to build consistent habits',
   'Personalized career paths — self-serve or team-assigned',
-  'AI tutor personas adapted to each subject',
-  'Adaptive assessments that match your level',
-  'Generate your own topic if it\'s not in the catalog',
-  'Built-in code editor for hands-on practice',
+  'AI tutor personas adapted to each subject and your level',
+  'Coding challenges with built-in editor and test case validation',
+  'Learn & Interview leaderboards to track your progress',
+  'Multi-language learning — study in 20+ languages including Arabic dialects',
 ];
 
 const analyzeFeatures = [
-  'CLI-based repo scanning',
+  'CLI-based repo scanning via architecto-cli',
   'Architecture Score with weighted dimensions',
   'CI/CD integration for continuous monitoring',
   'Health trends dashboard across multiple runs',
   'Repository management with repo-specific history',
+  'Actionable recommendations and risk identification',
 ];
 
 const interviewFeatures = [
-  'AI interviewer across 4 categories',
-  '5-dimension structured scoring',
-  'Global leaderboard with filtering',
-  'Built-in code editor for coding challenges',
-  'Detailed feedback and improvement tips',
+  '32 questions across 13 categories (Web, Social, Real-time, Infra, E-commerce, etc.)',
+  '5-dimension structured scoring with detailed feedback',
+  'Global leaderboard with filtering by difficulty and category',
+  'Built-in code editor and Excalidraw whiteboard',
+  'Easy, Medium, and Hard difficulty levels',
+  'Multi-language interviews — practice in your native language',
+];
+
+const platformFeatures: { icon: typeof Globe; title: string; description: string; color: string; tags?: string[] }[] = [
+  {
+    icon: Globe,
+    title: 'Multi-Language Support',
+    description: 'Learn, design, and interview in 20+ languages. Full Arabic dialect support with Egyptian, Saudi, Lebanese, and more.',
+    color: '#3b82f6',
+    tags: ['English', 'Arabic', 'Spanish', 'French', 'Hindi', 'German', 'Chinese', 'Japanese', '13 Arabic Dialects'],
+  },
+  {
+    icon: Flame,
+    title: 'Gamification & XP',
+    description: 'Earn XP for every lesson, challenge, and quiz. Maintain streaks, unlock achievements, and compete on leaderboards.',
+    color: '#f97316',
+    tags: ['XP System', 'Streaks', 'Achievements', 'Badges', 'Leaderboards'],
+  },
+  {
+    icon: Calendar,
+    title: 'Daily Challenges',
+    description: 'Fresh challenges every day per category. Build consistent habits and earn bonus XP for completing daily goals.',
+    color: '#8b5cf6',
+    tags: ['Per-Category', 'Bonus XP', 'Habit Building'],
+  },
+  {
+    icon: Terminal,
+    title: 'CLI Tool',
+    description: 'Scan your codebase from the terminal with architecto-cli. Integrate into CI/CD pipelines for continuous architecture monitoring.',
+    color: '#10b981',
+    tags: ['npm install', 'CI/CD Integration', 'Repo Scanning'],
+  },
+  {
+    icon: Pencil,
+    title: 'Whiteboard & Code Editor',
+    description: 'Built-in Excalidraw whiteboard for diagramming and Monaco code editor for coding challenges with test case validation.',
+    color: '#ec4899',
+    tags: ['Excalidraw', 'Monaco Editor', 'Test Cases'],
+  },
+  {
+    icon: Target,
+    title: 'Career Paths',
+    description: 'Structured learning journeys across categories. Self-serve or team-assigned paths that guide your growth from junior to senior.',
+    color: '#06b6d4',
+    tags: ['Cross-Category', 'Team Assignment', 'Progress Tracking'],
+  },
 ];
 
 const teamFeatures = [
@@ -861,10 +983,10 @@ const teamFeatures = [
 ];
 
 const stats = [
-  { value: 25, suffix: '+', label: 'Learning Topics' },
-  { value: 4, suffix: '', label: 'Learning Categories' },
-  { value: 16, suffix: '+', label: 'Interview Questions' },
-  { value: 12, suffix: '+', label: 'Architecture Templates' },
+  { value: 121, suffix: '', label: 'Learning Categories' },
+  { value: 10, suffix: '', label: 'Learning Branches' },
+  { value: 32, suffix: '', label: 'Interview Questions' },
+  { value: 20, suffix: '+', label: 'Languages Supported' },
 ];
 
 const pricingPlans = [
@@ -878,9 +1000,10 @@ const pricingPlans = [
     cta: 'Get Started',
     highlights: [
       'Unlimited design sessions',
-      'Full Learn & Interview access',
-      'Analyze mode with CI/CD (1 repo)',
-      'Design versioning & export',
+      'Full Learn, Interview & Analyze access',
+      '121 learning categories & daily challenges',
+      'Multi-language support (20+ languages)',
+      'XP, streaks & achievements',
     ],
   },
   {
@@ -895,7 +1018,7 @@ const pricingPlans = [
       'Everything in Pro',
       'Personal topic generation',
       'Personal career paths',
-      'Architecture intelligence',
+      'Architecture intelligence & ADRs',
       'Priority support',
     ],
   },
@@ -910,7 +1033,7 @@ const pricingPlans = [
     highlights: [
       'Everything in Pro+',
       '5 team seats included',
-      'Shared design workspace',
+      'Shared design workspace & reviews',
       'Comment threads & ADRs',
       'Career path assignment',
       'Unlimited CI/CD repos',

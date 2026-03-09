@@ -426,7 +426,30 @@ export type LearnCategory =
   | 'UI_DESIGN'
   | 'INTERACTION_DESIGN'
   | 'UX_DESIGN'
-  | 'DESIGN_SYSTEMS';
+  | 'DESIGN_SYSTEMS'
+  // Agile & Process (expanded)
+  | 'SAFE'
+  | 'SPRINT_PLANNING'
+  | 'RETROSPECTIVES'
+  | 'AGILE_METRICS'
+  | 'RELEASE_MANAGEMENT'
+  | 'STAKEHOLDER_MANAGEMENT'
+  // Product Management (expanded)
+  | 'PRODUCT_STRATEGY'
+  | 'PRODUCT_DISCOVERY'
+  | 'ROADMAPPING'
+  | 'USER_STORY_MAPPING'
+  | 'PRIORITIZATION'
+  | 'AB_TESTING'
+  | 'PRODUCT_LED_GROWTH'
+  | 'MARKET_RESEARCH'
+  // UX & Design (expanded)
+  | 'USER_TESTING'
+  | 'INFORMATION_ARCHITECTURE'
+  | 'ACCESSIBILITY_DESIGN'
+  | 'MOTION_DESIGN'
+  | 'DESIGN_THINKING'
+  | 'CONTENT_STRATEGY';
 
 export interface CategoryMeta {
   slug: LearnCategory;

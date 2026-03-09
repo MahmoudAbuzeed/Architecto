@@ -675,6 +675,29 @@ import { UI_DESIGN_TOPICS } from './topics-ui-design.config';
 import { INTERACTION_DESIGN_TOPICS } from './topics-interaction-design.config';
 import { UX_DESIGN_TOPICS } from './topics-ux-design.config';
 import { DESIGN_SYSTEMS_TOPICS } from './topics-design-systems.config';
+// Agile & Process (expanded)
+import { SAFE_TOPICS } from './topics-safe.config';
+import { SPRINT_PLANNING_TOPICS } from './topics-sprint-planning.config';
+import { RETROSPECTIVES_TOPICS } from './topics-retrospectives.config';
+import { AGILE_METRICS_TOPICS } from './topics-agile-metrics.config';
+import { RELEASE_MANAGEMENT_TOPICS } from './topics-release-management.config';
+import { STAKEHOLDER_MANAGEMENT_TOPICS } from './topics-stakeholder-management.config';
+// Product Management (expanded)
+import { PRODUCT_STRATEGY_TOPICS } from './topics-product-strategy.config';
+import { PRODUCT_DISCOVERY_TOPICS } from './topics-product-discovery.config';
+import { ROADMAPPING_TOPICS } from './topics-roadmapping.config';
+import { USER_STORY_MAPPING_TOPICS } from './topics-user-story-mapping.config';
+import { PRIORITIZATION_TOPICS } from './topics-prioritization.config';
+import { AB_TESTING_TOPICS } from './topics-ab-testing.config';
+import { PRODUCT_LED_GROWTH_TOPICS } from './topics-product-led-growth.config';
+import { MARKET_RESEARCH_TOPICS } from './topics-market-research.config';
+// UX & Design (expanded)
+import { USER_TESTING_TOPICS } from './topics-user-testing.config';
+import { INFORMATION_ARCHITECTURE_TOPICS } from './topics-information-architecture.config';
+import { ACCESSIBILITY_DESIGN_TOPICS } from './topics-accessibility-design.config';
+import { MOTION_DESIGN_TOPICS } from './topics-motion-design.config';
+import { DESIGN_THINKING_TOPICS } from './topics-design-thinking.config';
+import { CONTENT_STRATEGY_TOPICS } from './topics-content-strategy.config';
 
 export const SYSTEM_DESIGN_TOPICS: TopicConfig[] = [
   ...BEGINNER_TOPICS,
@@ -778,6 +801,29 @@ export const ALL_TOPICS: TopicConfig[] = [
   ...UX_RESEARCH_TOPICS,
   ...PRODUCT_ANALYTICS_TOPICS,
   ...GROWTH_TOPICS,
+  // Agile & Process (expanded)
+  ...SAFE_TOPICS,
+  ...SPRINT_PLANNING_TOPICS,
+  ...RETROSPECTIVES_TOPICS,
+  ...AGILE_METRICS_TOPICS,
+  ...RELEASE_MANAGEMENT_TOPICS,
+  ...STAKEHOLDER_MANAGEMENT_TOPICS,
+  // Product Management (expanded)
+  ...PRODUCT_STRATEGY_TOPICS,
+  ...PRODUCT_DISCOVERY_TOPICS,
+  ...ROADMAPPING_TOPICS,
+  ...USER_STORY_MAPPING_TOPICS,
+  ...PRIORITIZATION_TOPICS,
+  ...AB_TESTING_TOPICS,
+  ...PRODUCT_LED_GROWTH_TOPICS,
+  ...MARKET_RESEARCH_TOPICS,
+  // UX & Design (expanded)
+  ...USER_TESTING_TOPICS,
+  ...INFORMATION_ARCHITECTURE_TOPICS,
+  ...ACCESSIBILITY_DESIGN_TOPICS,
+  ...MOTION_DESIGN_TOPICS,
+  ...DESIGN_THINKING_TOPICS,
+  ...CONTENT_STRATEGY_TOPICS,
 ];
 
 export type LearnCategorySlug =
@@ -881,7 +927,30 @@ export type LearnCategorySlug =
   | 'UI_DESIGN'
   | 'INTERACTION_DESIGN'
   | 'UX_DESIGN'
-  | 'DESIGN_SYSTEMS';
+  | 'DESIGN_SYSTEMS'
+  // Agile & Process (expanded)
+  | 'SAFE'
+  | 'SPRINT_PLANNING'
+  | 'RETROSPECTIVES'
+  | 'AGILE_METRICS'
+  | 'RELEASE_MANAGEMENT'
+  | 'STAKEHOLDER_MANAGEMENT'
+  // Product Management (expanded)
+  | 'PRODUCT_STRATEGY'
+  | 'PRODUCT_DISCOVERY'
+  | 'ROADMAPPING'
+  | 'USER_STORY_MAPPING'
+  | 'PRIORITIZATION'
+  | 'AB_TESTING'
+  | 'PRODUCT_LED_GROWTH'
+  | 'MARKET_RESEARCH'
+  // UX & Design (expanded)
+  | 'USER_TESTING'
+  | 'INFORMATION_ARCHITECTURE'
+  | 'ACCESSIBILITY_DESIGN'
+  | 'MOTION_DESIGN'
+  | 'DESIGN_THINKING'
+  | 'CONTENT_STRATEGY';
 
 const CATEGORY_TOPICS: Record<LearnCategorySlug, TopicConfig[]> = {
   SYSTEM_DESIGN: SYSTEM_DESIGN_TOPICS,
@@ -985,6 +1054,29 @@ const CATEGORY_TOPICS: Record<LearnCategorySlug, TopicConfig[]> = {
   INTERACTION_DESIGN: INTERACTION_DESIGN_TOPICS,
   UX_DESIGN: UX_DESIGN_TOPICS,
   DESIGN_SYSTEMS: DESIGN_SYSTEMS_TOPICS,
+  // Agile & Process (expanded)
+  SAFE: SAFE_TOPICS,
+  SPRINT_PLANNING: SPRINT_PLANNING_TOPICS,
+  RETROSPECTIVES: RETROSPECTIVES_TOPICS,
+  AGILE_METRICS: AGILE_METRICS_TOPICS,
+  RELEASE_MANAGEMENT: RELEASE_MANAGEMENT_TOPICS,
+  STAKEHOLDER_MANAGEMENT: STAKEHOLDER_MANAGEMENT_TOPICS,
+  // Product Management (expanded)
+  PRODUCT_STRATEGY: PRODUCT_STRATEGY_TOPICS,
+  PRODUCT_DISCOVERY: PRODUCT_DISCOVERY_TOPICS,
+  ROADMAPPING: ROADMAPPING_TOPICS,
+  USER_STORY_MAPPING: USER_STORY_MAPPING_TOPICS,
+  PRIORITIZATION: PRIORITIZATION_TOPICS,
+  AB_TESTING: AB_TESTING_TOPICS,
+  PRODUCT_LED_GROWTH: PRODUCT_LED_GROWTH_TOPICS,
+  MARKET_RESEARCH: MARKET_RESEARCH_TOPICS,
+  // UX & Design (expanded)
+  USER_TESTING: USER_TESTING_TOPICS,
+  INFORMATION_ARCHITECTURE: INFORMATION_ARCHITECTURE_TOPICS,
+  ACCESSIBILITY_DESIGN: ACCESSIBILITY_DESIGN_TOPICS,
+  MOTION_DESIGN: MOTION_DESIGN_TOPICS,
+  DESIGN_THINKING: DESIGN_THINKING_TOPICS,
+  CONTENT_STRATEGY: CONTENT_STRATEGY_TOPICS,
 };
 
 /** All learn category slugs — used for analytics, leaderboard, etc. */

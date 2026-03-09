@@ -100,6 +100,29 @@ import { UI_DESIGN_TOPICS } from '../src/learn/topics-ui-design.config';
 import { INTERACTION_DESIGN_TOPICS } from '../src/learn/topics-interaction-design.config';
 import { UX_DESIGN_TOPICS } from '../src/learn/topics-ux-design.config';
 import { DESIGN_SYSTEMS_TOPICS } from '../src/learn/topics-design-systems.config';
+// Agile & Process (expanded)
+import { SAFE_TOPICS } from '../src/learn/topics-safe.config';
+import { SPRINT_PLANNING_TOPICS } from '../src/learn/topics-sprint-planning.config';
+import { RETROSPECTIVES_TOPICS } from '../src/learn/topics-retrospectives.config';
+import { AGILE_METRICS_TOPICS } from '../src/learn/topics-agile-metrics.config';
+import { RELEASE_MANAGEMENT_TOPICS } from '../src/learn/topics-release-management.config';
+import { STAKEHOLDER_MANAGEMENT_TOPICS } from '../src/learn/topics-stakeholder-management.config';
+// Product Management (expanded)
+import { PRODUCT_STRATEGY_TOPICS } from '../src/learn/topics-product-strategy.config';
+import { PRODUCT_DISCOVERY_TOPICS } from '../src/learn/topics-product-discovery.config';
+import { ROADMAPPING_TOPICS } from '../src/learn/topics-roadmapping.config';
+import { USER_STORY_MAPPING_TOPICS } from '../src/learn/topics-user-story-mapping.config';
+import { PRIORITIZATION_TOPICS } from '../src/learn/topics-prioritization.config';
+import { AB_TESTING_TOPICS } from '../src/learn/topics-ab-testing.config';
+import { PRODUCT_LED_GROWTH_TOPICS } from '../src/learn/topics-product-led-growth.config';
+import { MARKET_RESEARCH_TOPICS } from '../src/learn/topics-market-research.config';
+// UX & Design (expanded)
+import { USER_TESTING_TOPICS } from '../src/learn/topics-user-testing.config';
+import { INFORMATION_ARCHITECTURE_TOPICS } from '../src/learn/topics-information-architecture.config';
+import { ACCESSIBILITY_DESIGN_TOPICS } from '../src/learn/topics-accessibility-design.config';
+import { MOTION_DESIGN_TOPICS } from '../src/learn/topics-motion-design.config';
+import { DESIGN_THINKING_TOPICS } from '../src/learn/topics-design-thinking.config';
+import { CONTENT_STRATEGY_TOPICS } from '../src/learn/topics-content-strategy.config';
 
 const prisma = new PrismaClient();
 
@@ -205,6 +228,29 @@ const CATEGORY_TOPIC_MAP: { category: LearnCategory; topics: typeof SYSTEM_DESIG
   { category: 'INTERACTION_DESIGN', topics: INTERACTION_DESIGN_TOPICS },
   { category: 'UX_DESIGN', topics: UX_DESIGN_TOPICS },
   { category: 'DESIGN_SYSTEMS', topics: DESIGN_SYSTEMS_TOPICS },
+  // Agile & Process (expanded)
+  { category: 'SAFE', topics: SAFE_TOPICS },
+  { category: 'SPRINT_PLANNING', topics: SPRINT_PLANNING_TOPICS },
+  { category: 'RETROSPECTIVES', topics: RETROSPECTIVES_TOPICS },
+  { category: 'AGILE_METRICS', topics: AGILE_METRICS_TOPICS },
+  { category: 'RELEASE_MANAGEMENT', topics: RELEASE_MANAGEMENT_TOPICS },
+  { category: 'STAKEHOLDER_MANAGEMENT', topics: STAKEHOLDER_MANAGEMENT_TOPICS },
+  // Product Management (expanded)
+  { category: 'PRODUCT_STRATEGY', topics: PRODUCT_STRATEGY_TOPICS },
+  { category: 'PRODUCT_DISCOVERY', topics: PRODUCT_DISCOVERY_TOPICS },
+  { category: 'ROADMAPPING', topics: ROADMAPPING_TOPICS },
+  { category: 'USER_STORY_MAPPING', topics: USER_STORY_MAPPING_TOPICS },
+  { category: 'PRIORITIZATION', topics: PRIORITIZATION_TOPICS },
+  { category: 'AB_TESTING', topics: AB_TESTING_TOPICS },
+  { category: 'PRODUCT_LED_GROWTH', topics: PRODUCT_LED_GROWTH_TOPICS },
+  { category: 'MARKET_RESEARCH', topics: MARKET_RESEARCH_TOPICS },
+  // UX & Design (expanded)
+  { category: 'USER_TESTING', topics: USER_TESTING_TOPICS },
+  { category: 'INFORMATION_ARCHITECTURE', topics: INFORMATION_ARCHITECTURE_TOPICS },
+  { category: 'ACCESSIBILITY_DESIGN', topics: ACCESSIBILITY_DESIGN_TOPICS },
+  { category: 'MOTION_DESIGN', topics: MOTION_DESIGN_TOPICS },
+  { category: 'DESIGN_THINKING', topics: DESIGN_THINKING_TOPICS },
+  { category: 'CONTENT_STRATEGY', topics: CONTENT_STRATEGY_TOPICS },
 ];
 
 async function main() {
