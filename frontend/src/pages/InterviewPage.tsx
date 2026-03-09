@@ -31,11 +31,13 @@ import {
   ChevronLeft,
   ChevronRight,
   ArrowLeft,
+  Globe,
 } from 'lucide-react';
 import type { InterviewQuestion, InterviewStats, InterviewResult, LearnCategory, CategoryMeta } from '@/types';
 import type { QuestionSortBy } from '@/services/interview.service';
 import { OrbitalCategorySelector } from '@/components/learn/OrbitalCategorySelector';
 import { CATEGORY_LABELS, CATEGORY_BRANCHES } from '@/lib/learn-categories';
+import { SUPPORTED_LANGUAGES, ARABIC_DIALECTS, isArabic as isArabicLang } from '@/lib/languages';
 
 const PAGE_SIZE = 12;
 
@@ -142,11 +144,16 @@ export function InterviewPage() {
     if (!showHub) loadData();
   }, [categoryParam, page, sortBy, filter]);
 
+  // Language state for interview
+  const [interviewLang, setInterviewLang] = useState(() => localStorage.getItem('preferred-learn-language') || 'en');
+  const [interviewDialect, setInterviewDialect] = useState(() => localStorage.getItem('preferred-learn-dialect') || 'ar');
+
   const handleStart = async (slug: string) => {
     setStartError(null);
     setStarting(slug);
+    const effectiveLang = isArabicLang(interviewLang) ? interviewDialect : interviewLang;
     try {
-      const res = await interviewService.startInterview(slug);
+      const res = await interviewService.startInterview(slug, effectiveLang !== 'en' ? effectiveLang : undefined);
       const sessionId = res?.sessionId;
       if (sessionId) {
         // Cache question info so SessionPage can immediately show the right UI
@@ -417,6 +424,39 @@ export function InterviewPage() {
               </span>
             </Button>
           ))}
+        </div>
+        <div className="flex items-center gap-2 ml-auto shrink-0">
+          <Globe className="h-3.5 w-3.5 text-muted-foreground" />
+          <select
+            value={interviewLang}
+            onChange={(e) => {
+              setInterviewLang(e.target.value);
+              localStorage.setItem('preferred-learn-language', e.target.value);
+              if (!isArabicLang(e.target.value)) {
+                setInterviewDialect('ar');
+                localStorage.setItem('preferred-learn-dialect', 'ar');
+              }
+            }}
+            className="h-8 rounded-md border border-input bg-background px-2 text-sm"
+          >
+            {SUPPORTED_LANGUAGES.map((lang) => (
+              <option key={lang.code} value={lang.code}>{lang.nativeName}</option>
+            ))}
+          </select>
+          {isArabicLang(interviewLang) && (
+            <select
+              value={interviewDialect}
+              onChange={(e) => {
+                setInterviewDialect(e.target.value);
+                localStorage.setItem('preferred-learn-dialect', e.target.value);
+              }}
+              className="h-8 rounded-md border border-input bg-background px-2 text-sm"
+            >
+              {ARABIC_DIALECTS.map((d) => (
+                <option key={d.code} value={d.code}>{d.nativeName}</option>
+              ))}
+            </select>
+          )}
         </div>
       </div>
 

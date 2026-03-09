@@ -46,7 +46,7 @@ interface ChatState {
 
   loadSessions: () => Promise<void>;
   loadSession: (sessionId: string) => Promise<void>;
-  createSession: (title: string, initialMessage?: string, description?: string, mode?: string) => Promise<string>;
+  createSession: (title: string, initialMessage?: string, description?: string, mode?: string, language?: string) => Promise<string>;
   deleteSession: (sessionId: string) => Promise<void>;
   sendMessage: (content: string, whiteboardImage?: string) => void;
   streamInitial: () => void;
@@ -102,12 +102,13 @@ export const useChatStore = create<ChatState>((set, get) => ({
     }
   },
 
-  createSession: async (title, initialMessage?, description?, mode?) => {
+  createSession: async (title, initialMessage?, description?, mode?, language?) => {
     const { sessionId } = await chatService.createSession(
       title,
       initialMessage,
       description,
       mode,
+      language,
     );
     return sessionId;
   },

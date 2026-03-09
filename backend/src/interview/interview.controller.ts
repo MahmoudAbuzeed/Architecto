@@ -38,8 +38,9 @@ export class InterviewController {
   startInterview(
     @CurrentUser('id') userId: string,
     @Param('slug') slug: string,
+    @Body('language') language?: string,
   ) {
-    return this.interviewService.startInterview(userId, slug);
+    return this.interviewService.startInterview(userId, slug, language);
   }
 
   @Get('session/:sessionId/question')

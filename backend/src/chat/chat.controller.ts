@@ -3,6 +3,7 @@ import {
   Post,
   Get,
   Delete,
+  Patch,
   Param,
   Body,
   UseGuards,
@@ -44,6 +45,15 @@ export class ChatController {
     @CurrentUser('id') userId: string,
   ) {
     return this.chatService.getSession(sessionId, userId);
+  }
+
+  @Patch('sessions/:id/language')
+  async updateSessionLanguage(
+    @Param('id') sessionId: string,
+    @CurrentUser('id') userId: string,
+    @Body('language') language: string,
+  ) {
+    return this.chatService.updateSessionLanguage(sessionId, userId, language);
   }
 
   @Delete('sessions/:id')

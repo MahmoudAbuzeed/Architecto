@@ -206,6 +206,20 @@ export class ChatService {
     return session;
   }
 
+  async updateSessionLanguage(sessionId: string, userId: string, language: string) {
+    if (!SUPPORTED_LANGUAGES[language]) {
+      throw new BadRequestException(`Unsupported language: ${language}`);
+    }
+    const session = await this.prisma.designSession.findUnique({ where: { id: sessionId } });
+    if (!session) throw new NotFoundException('Session not found');
+    if (session.userId !== userId) throw new ForbiddenException('Access denied');
+    await this.prisma.designSession.update({
+      where: { id: sessionId },
+      data: { language },
+    });
+    return { language };
+  }
+
   async deleteSession(sessionId: string, userId: string) {
     const session = await this.prisma.designSession.findUnique({
       where: { id: sessionId },

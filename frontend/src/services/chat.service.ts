@@ -33,6 +33,10 @@ export const chatService = {
     return data;
   },
 
+  async updateSessionLanguage(sessionId: string, language: string): Promise<void> {
+    await api.patch(`/chat/sessions/${sessionId}/language`, { language });
+  },
+
   async deleteSession(sessionId: string): Promise<void> {
     await api.delete(`/chat/sessions/${sessionId}`);
   },

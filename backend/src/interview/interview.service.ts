@@ -4,6 +4,7 @@ import { PlanLimitService } from '../subscription/plan-limit.service';
 import { MailService } from '../mail/mail.service';
 import { SessionMode, LearnCategory, Prisma } from '@prisma/client';
 import { buildInterviewPrompt } from './interview-prompts';
+import { buildLanguageInstruction } from '../chat/chat.service';
 
 export interface InterviewQuestion {
   slug: string;
@@ -160,6 +161,7 @@ export class InterviewService {
   async startInterview(
     userId: string,
     questionSlug: string,
+    language?: string,
   ): Promise<{ sessionId: string; question: InterviewQuestion }> {
     await this.planLimitService.checkUsageLimit(userId, 'interviewsPerMonth');
 
@@ -188,16 +190,18 @@ export class InterviewService {
       starterCode: dbQuestion.starterCode,
     };
 
+    const lang = language || 'en';
     const session = await this.prisma.designSession.create({
       data: {
         title: `Interview: ${question.title}`,
         description: question.description,
         mode: SessionMode.INTERVIEW,
+        language: lang,
         userId,
       },
     });
 
-    const systemPrompt = buildInterviewPrompt(question, dbQuestion.interviewCategory);
+    const systemPrompt = buildInterviewPrompt(question, dbQuestion.interviewCategory) + buildLanguageInstruction(lang);
     await this.prisma.message.create({
       data: {
         role: 'SYSTEM',

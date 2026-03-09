@@ -33,8 +33,8 @@ export const interviewService = {
     return data;
   },
 
-  async startInterview(questionSlug: string): Promise<{ sessionId: string; question: InterviewQuestion }> {
-    const { data } = await api.post(`/interview/start/${questionSlug}`);
+  async startInterview(questionSlug: string, language?: string): Promise<{ sessionId: string; question: InterviewQuestion }> {
+    const { data } = await api.post(`/interview/start/${questionSlug}`, { language });
     return data;
   },
 

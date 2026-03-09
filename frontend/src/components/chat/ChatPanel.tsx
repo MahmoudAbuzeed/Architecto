@@ -2,11 +2,12 @@ import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useChatStore } from '@/store/chat.store';
 import { useAuthStore } from '@/store/auth.store';
+import { chatService } from '@/services/chat.service';
 import { ChatMessage } from './ChatMessage';
 import { ChatInput } from './ChatInput';
 import { TopicSummaryCard } from '@/components/learn/TopicSummaryCard';
-import { Loader2, Cpu, Coins, GraduationCap, BookOpen, Globe } from 'lucide-react';
-import { getLanguageByCode } from '@/lib/languages';
+import { Loader2, Cpu, Coins, GraduationCap, BookOpen, Globe, MessageSquare } from 'lucide-react';
+import { getLanguageByCode, SUPPORTED_LANGUAGES, ARABIC_DIALECTS, isArabic } from '@/lib/languages';
 import { cn } from '@/lib/utils';
 
 interface ChatPanelProps {
@@ -176,7 +177,37 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, onStartNe
     return true;
   }), [messages, isLearnMode]);
   const isNewDesignChat = isDesignMode && visibleMessages.length === 0 && !isStreaming;
+  const isNewInterviewChat = isInterviewMode && visibleMessages.length === 0 && !isStreaming;
+  const showWelcomeLangPicker = isNewDesignChat || isNewInterviewChat;
   const isTopicComplete = !!topicCompletionData;
+
+  // Language picker for new Design/Interview sessions
+  const [welcomeLang, setWelcomeLang] = useState(() => localStorage.getItem('preferred-learn-language') || 'en');
+  const [welcomeDialect, setWelcomeDialect] = useState(() => localStorage.getItem('preferred-learn-dialect') || 'ar');
+  const effectiveWelcomeLang = isArabic(welcomeLang) ? welcomeDialect : welcomeLang;
+
+  const handleWelcomeLangChange = (code: string) => {
+    setWelcomeLang(code);
+    localStorage.setItem('preferred-learn-language', code);
+    if (!isArabic(code)) {
+      setWelcomeDialect('ar');
+      localStorage.setItem('preferred-learn-dialect', 'ar');
+    }
+  };
+  const handleWelcomeDialectChange = (code: string) => {
+    setWelcomeDialect(code);
+    localStorage.setItem('preferred-learn-dialect', code);
+  };
+
+  // Wrap handleSend to set language on first message for Design/Interview
+  const handleSendWithLang = useCallback(async (content: string, whiteboardImage?: string) => {
+    if (showWelcomeLangPicker && currentSession && effectiveWelcomeLang !== 'en') {
+      try {
+        await chatService.updateSessionLanguage(currentSession.id, effectiveWelcomeLang);
+      } catch { /* proceed anyway */ }
+    }
+    handleSend(content, whiteboardImage);
+  }, [showWelcomeLangPicker, currentSession, effectiveWelcomeLang, handleSend]);
 
   const handleScroll = useCallback(() => {
     if (!scrollRef.current) return;
@@ -244,6 +275,30 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, onStartNe
             <p className="text-muted-foreground text-sm max-w-md mb-6">
               Describe your system, problem, or architecture question. I'll help you design, troubleshoot, or review it.
             </p>
+            {/* Language selector */}
+            <div className="flex items-center gap-2 mb-5">
+              <Globe className="h-3.5 w-3.5 text-muted-foreground" />
+              <select
+                value={welcomeLang}
+                onChange={(e) => handleWelcomeLangChange(e.target.value)}
+                className="h-7 px-1.5 rounded border border-border bg-background text-xs font-medium text-muted-foreground hover:border-primary/40 focus:outline-none focus:ring-1 focus:ring-primary/30 cursor-pointer"
+              >
+                {SUPPORTED_LANGUAGES.map((lang) => (
+                  <option key={lang.code} value={lang.code}>{lang.nativeName}</option>
+                ))}
+              </select>
+              {isArabic(welcomeLang) && (
+                <select
+                  value={welcomeDialect}
+                  onChange={(e) => handleWelcomeDialectChange(e.target.value)}
+                  className="h-7 px-1.5 rounded border border-border bg-background text-xs font-medium text-muted-foreground hover:border-primary/40 focus:outline-none focus:ring-1 focus:ring-primary/30 cursor-pointer"
+                >
+                  {ARABIC_DIALECTS.map((d) => (
+                    <option key={d.code} value={d.code}>{d.nativeName}</option>
+                  ))}
+                </select>
+              )}
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-w-lg w-full">
               {[
                 'Design a ride-sharing platform for 10M users',
@@ -253,12 +308,46 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, onStartNe
               ].map((suggestion) => (
                 <button
                   key={suggestion}
-                  onClick={() => handleSend(suggestion)}
+                  onClick={() => handleSendWithLang(suggestion)}
                   className="text-left text-xs px-3 py-2.5 rounded-lg border bg-card hover:bg-accent transition-colors text-muted-foreground hover:text-foreground"
                 >
                   {suggestion}
                 </button>
               ))}
+            </div>
+          </div>
+        ) : isNewInterviewChat ? (
+          <div className="flex flex-col items-center justify-center h-full px-6 text-center">
+            <div className="w-14 h-14 rounded-2xl bg-orange-500/10 flex items-center justify-center mb-4">
+              <MessageSquare className="h-7 w-7 text-orange-500" />
+            </div>
+            <h2 className="text-xl font-semibold mb-2">Interview Session</h2>
+            <p className="text-muted-foreground text-sm max-w-md mb-5">
+              Choose your preferred language for this interview session.
+            </p>
+            {/* Language selector */}
+            <div className="flex items-center gap-2 mb-5">
+              <Globe className="h-3.5 w-3.5 text-muted-foreground" />
+              <select
+                value={welcomeLang}
+                onChange={(e) => handleWelcomeLangChange(e.target.value)}
+                className="h-7 px-1.5 rounded border border-border bg-background text-xs font-medium text-muted-foreground hover:border-primary/40 focus:outline-none focus:ring-1 focus:ring-primary/30 cursor-pointer"
+              >
+                {SUPPORTED_LANGUAGES.map((lang) => (
+                  <option key={lang.code} value={lang.code}>{lang.nativeName}</option>
+                ))}
+              </select>
+              {isArabic(welcomeLang) && (
+                <select
+                  value={welcomeDialect}
+                  onChange={(e) => handleWelcomeDialectChange(e.target.value)}
+                  className="h-7 px-1.5 rounded border border-border bg-background text-xs font-medium text-muted-foreground hover:border-primary/40 focus:outline-none focus:ring-1 focus:ring-primary/30 cursor-pointer"
+                >
+                  {ARABIC_DIALECTS.map((d) => (
+                    <option key={d.code} value={d.code}>{d.nativeName}</option>
+                  ))}
+                </select>
+              )}
             </div>
           </div>
         ) : (
@@ -343,7 +432,7 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, onStartNe
           </div>
         ) : (
           <ChatInput
-            onSend={handleSend}
+            onSend={showWelcomeLangPicker ? handleSendWithLang : handleSend}
             onStop={stopStreaming}
             isStreaming={isStreaming}
             placeholder={isNewDesignChat
