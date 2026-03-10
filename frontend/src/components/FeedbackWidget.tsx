@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
 import { feedbackService } from '@/services/feedback.service';
@@ -21,6 +21,34 @@ import {
   CheckCircle,
 } from 'lucide-react';
 
+const STORAGE_KEY = 'feedback-btn-pos';
+const BTN_SIZE = 48; // h-12 = 48px
+const MARGIN = 12;
+
+function clampPosition(x: number, y: number) {
+  const maxX = window.innerWidth - BTN_SIZE - MARGIN;
+  const maxY = window.innerHeight - BTN_SIZE - MARGIN;
+  return {
+    x: Math.max(MARGIN, Math.min(x, maxX)),
+    y: Math.max(MARGIN, Math.min(y, maxY)),
+  };
+}
+
+function loadPosition(): { x: number; y: number } {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored) {
+      const { x, y } = JSON.parse(stored);
+      return clampPosition(x, y);
+    }
+  } catch {}
+  return { x: window.innerWidth - BTN_SIZE - 24, y: window.innerHeight - BTN_SIZE - 24 };
+}
+
+function savePosition(x: number, y: number) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ x, y }));
+}
+
 const FEEDBACK_TYPES = [
   { value: 'feature_request', label: 'Feature Request', icon: Lightbulb, color: 'text-purple-500 bg-purple-500/10 border-purple-500/20 hover:bg-purple-500/20' },
   { value: 'bug_report', label: 'Bug Report', icon: Bug, color: 'text-red-500 bg-red-500/10 border-red-500/20 hover:bg-red-500/20' },
@@ -37,6 +65,46 @@ export function FeedbackWidget() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
+
+  // Draggable state
+  const [pos, setPos] = useState(loadPosition);
+  const [dragging, setDragging] = useState(false);
+  const dragRef = useRef<{ startX: number; startY: number; btnX: number; btnY: number; moved: boolean } | null>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+
+  // Re-clamp on window resize
+  useEffect(() => {
+    const onResize = () => setPos((p) => clampPosition(p.x, p.y));
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  // Pointer event handlers for drag
+  const onPointerDown = useCallback((e: React.PointerEvent) => {
+    e.preventDefault();
+    dragRef.current = { startX: e.clientX, startY: e.clientY, btnX: pos.x, btnY: pos.y, moved: false };
+    setDragging(true);
+    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+  }, [pos]);
+
+  const onPointerMove = useCallback((e: React.PointerEvent) => {
+    if (!dragRef.current) return;
+    const dx = e.clientX - dragRef.current.startX;
+    const dy = e.clientY - dragRef.current.startY;
+    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragRef.current.moved = true;
+    const clamped = clampPosition(dragRef.current.btnX + dx, dragRef.current.btnY + dy);
+    setPos(clamped);
+  }, []);
+
+  const onPointerUp = useCallback((e: React.PointerEvent) => {
+    if (!dragRef.current) return;
+    const wasDrag = dragRef.current.moved;
+    savePosition(pos.x, pos.y);
+    dragRef.current = null;
+    setDragging(false);
+    if (!wasDrag) handleOpen();
+    (e.target as HTMLElement).releasePointerCapture(e.pointerId);
+  }, [pos]);
 
   const reset = useCallback(() => {
     setType('');
@@ -75,13 +143,19 @@ export function FeedbackWidget() {
 
   return (
     <>
-      {/* Floating button */}
+      {/* Floating draggable button */}
       <button
-        onClick={handleOpen}
-        className="fixed bottom-6 right-6 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-200 active:scale-95"
-        title="Send feedback"
+        ref={btnRef}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        className={`fixed z-50 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-shadow duration-200 ${
+          dragging ? 'shadow-2xl scale-110 cursor-grabbing' : 'hover:shadow-xl cursor-grab'
+        }`}
+        style={{ left: pos.x, top: pos.y, touchAction: 'none' }}
+        title="Send feedback — drag to reposition"
       >
-        <MessageSquarePlus className="h-5 w-5" />
+        <MessageSquarePlus className="h-5 w-5 pointer-events-none" />
       </button>
 
       {/* Feedback dialog */}
