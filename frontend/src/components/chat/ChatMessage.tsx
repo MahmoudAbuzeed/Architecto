@@ -1,7 +1,7 @@
-import { memo, useEffect, useMemo, useState, useRef } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Cpu, User, GraduationCap, CheckCircle2, ChevronDown, Swords } from 'lucide-react';
@@ -81,58 +81,7 @@ function StickerBurst({ emoji }: { emoji: string }) {
   );
 }
 
-// ─── REACTION BUTTONS ─────────────────────────────────────────────────────────
-
-interface ReactionButtonsProps {
-  onReact: (type: 'gotit' | 'mindblown' | 'confused') => void;
-}
-
-function ReactionButtons({ onReact }: ReactionButtonsProps) {
-  const [reacted, setReacted] = useState<string | null>(null);
-
-  const reactions = [
-    { id: 'gotit' as const, emoji: '💡', label: 'Got it!' },
-    { id: 'mindblown' as const, emoji: '🤯', label: 'Mind blown!' },
-    { id: 'confused' as const, emoji: '🤔', label: 'Explain more' },
-  ];
-
-  return (
-    <motion.div
-      className="flex items-center gap-1 mt-1.5"
-      initial={{ opacity: 0, y: 4 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 4 }}
-      transition={{ duration: 0.15 }}
-    >
-      {reactions.map((r) => (
-        <motion.button
-          key={r.id}
-          type="button"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            if (reacted) return;
-            setReacted(r.id);
-            onReact(r.id);
-          }}
-          className={cn(
-            'flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full border transition-all',
-            reacted === r.id
-              ? 'border-primary/40 bg-primary/10 text-primary font-medium'
-              : 'border-border/40 bg-background hover:border-primary/30 hover:bg-primary/5 text-muted-foreground',
-            reacted && reacted !== r.id && 'opacity-40',
-          )}
-          whileHover={!reacted ? { scale: 1.05 } : {}}
-          whileTap={!reacted ? { scale: 0.95 } : {}}
-          disabled={!!reacted}
-        >
-          <span>{r.emoji}</span>
-          <span>{r.label}</span>
-        </motion.button>
-      ))}
-    </motion.div>
-  );
-}
+// ─── REACTION BUTTONS (hidden for now — re-enable when needed) ───────────────
 
 // ─── JSON STRIPPING UTILS ─────────────────────────────────────────────────────
 
@@ -507,17 +456,10 @@ export const ChatMessage = memo(function ChatMessage({
   hasFollowUp,
   topicCategory,
   messageIndex = 0,
-  onReaction,
+  // onReaction, // hidden for now — re-enable when needed
   userAvatarUrl,
 }: ChatMessageProps) {
   const isUser = role === 'USER';
-  // Reaction buttons must be hidden on messages that contain an unanswered exercise — user must engage with the widget
-  const hasExerciseBlock = !isUser && /```exercise[:\w]*\s*\n/.test(content);
-  // In Learn mode, show reaction buttons on last assistant message without hover (so they're always clickable)
-  // But NOT if the message contains an exercise block (user must answer it first)
-  const isLastAssistantInLearn = Boolean(isLearnMode && !isUser && !isStreaming && onReaction && !hasFollowUp && !hasExerciseBlock);
-  const [showReactions, setShowReactions] = useState(isLastAssistantInLearn);
-  const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const tutorName = useMemo(() => {
     if (!isLearnMode) return isInterviewMode ? 'AI Interviewer' : 'Chief Technology Architect';
@@ -623,26 +565,6 @@ export const ChatMessage = memo(function ChatMessage({
     </div>
   );
 
-  // Keep reaction visibility in sync: always show for last assistant in Learn, otherwise follow hover.
-  // Only update when value actually changes to avoid contributing to update depth.
-  useEffect(() => {
-    setShowReactions((prev) => (prev !== isLastAssistantInLearn ? isLastAssistantInLearn : prev));
-  }, [isLastAssistantInLearn]);
-
-  const handleMouseEnter = () => {
-    if (isUser || isStreaming) return;
-    hoverTimer.current = setTimeout(() => setShowReactions(true), 300);
-  };
-
-  const handleMouseLeave = () => {
-    if (hoverTimer.current) clearTimeout(hoverTimer.current);
-    if (!isLastAssistantInLearn) setShowReactions(false);
-  };
-
-  const handleReaction = (type: 'gotit' | 'mindblown' | 'confused') => {
-    onReaction?.(type);
-  };
-
   return (
     <motion.div
       className={cn(
@@ -652,8 +574,6 @@ export const ChatMessage = memo(function ChatMessage({
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25, delay: Math.min(messageIndex * 0.03, 0.15) }}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
     >
       <Avatar className="h-7 w-7 sm:h-8 sm:w-8 shrink-0 mt-0.5">
         {isUser && userAvatarUrl ? (
@@ -744,12 +664,12 @@ export const ChatMessage = memo(function ChatMessage({
           )}
         </div>
 
-        {/* Reaction buttons — appear on hover for non-streaming assistant messages */}
-        <AnimatePresence>
+        {/* Reaction buttons — hidden for now across all modes */}
+        {/* <AnimatePresence>
           {showReactions && !isUser && !isStreaming && onReaction && (
             <ReactionButtons onReact={handleReaction} />
           )}
-        </AnimatePresence>
+        </AnimatePresence> */}
       </div>
     </motion.div>
   );

@@ -2,7 +2,7 @@ import { useState, useCallback } from 'react';
 import { useChatStore } from '@/store/chat.store';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Check, ChevronRight, ChevronLeft, Sparkles, ArrowRight, PenLine } from 'lucide-react';
+import { Check, CheckCircle, ChevronRight, ChevronLeft, ArrowRight, PenLine } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 // ─── Types ──────────────────────────────────────────────────────────
@@ -70,10 +70,19 @@ export function DiscoveryQuestionnaire({ data, readOnly, onSendOverride }: Disco
     setSelections((prev) => {
       if (allowMultiple) {
         const current = (prev[questionId] as string[] | undefined) ?? [];
-        if (current.includes(value)) {
-          return { ...prev, [questionId]: current.filter((v) => v !== value) };
+        // "architect_decides" is mutually exclusive — selecting it clears all others, and selecting anything else clears it
+        if (value === 'architect_decides') {
+          // Toggle: if already selected, deselect; otherwise select ONLY this
+          return current.includes(value)
+            ? { ...prev, [questionId]: [] }
+            : { ...prev, [questionId]: [value] };
         }
-        return { ...prev, [questionId]: [...current, value] };
+        // Selecting a normal option — remove "architect_decides" if present
+        const withoutArchitect = current.filter((v) => v !== 'architect_decides');
+        if (current.includes(value)) {
+          return { ...prev, [questionId]: withoutArchitect.filter((v) => v !== value) };
+        }
+        return { ...prev, [questionId]: [...withoutArchitect, value] };
       }
       if (prev[questionId] === value) {
         const next = { ...prev };
@@ -170,7 +179,9 @@ export function DiscoveryQuestionnaire({ data, readOnly, onSendOverride }: Disco
   const isCustomOpen = customExpanded[currentQuestion.id] ?? false;
   const progressPercent = ((currentStep + 1) / totalSteps) * 100;
 
-  const isVibeCheck = data.phase === 'vibe-check';
+  // const isVibeCheck = data.phase === 'vibe-check';
+  const isChallenge = data.phase === 'challenge' || data.phase === 'challenge-followup';
+  const isArchitectContext = data.phase === 'architect-context';
 
   return (
     <div className="my-4">
@@ -320,16 +331,22 @@ export function DiscoveryQuestionnaire({ data, readOnly, onSendOverride }: Disco
             className="gap-2"
             size="sm"
           >
-            {isVibeCheck ? (
+            {isChallenge ? (
               <>
-                Next
+                <CheckCircle className="h-3.5 w-3.5" />
+                Confirm & Generate
+                <ChevronRight className="h-3.5 w-3.5" />
+              </>
+            ) : isArchitectContext ? (
+              <>
+                <CheckCircle className="h-3.5 w-3.5" />
+                Let's Go
                 <ArrowRight className="h-3.5 w-3.5" />
               </>
             ) : (
               <>
-                <Sparkles className="h-3.5 w-3.5" />
-                Generate Architecture
-                <ChevronRight className="h-3.5 w-3.5" />
+                Next
+                <ArrowRight className="h-3.5 w-3.5" />
               </>
             )}
           </Button>
