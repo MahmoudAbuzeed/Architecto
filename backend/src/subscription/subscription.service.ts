@@ -219,6 +219,18 @@ export class SubscriptionService {
       },
     });
 
+    // Notify user about cancellation
+    const plan = getPlanBySlug(subscription.planSlug);
+    const cancelUser = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true, name: true } });
+    if (cancelUser && plan) {
+      this.mailService.sendCancellationConfirmEmail(
+        cancelUser.email,
+        cancelUser.name,
+        plan.name,
+        subscription.currentPeriodEnd,
+      ).catch(() => {});
+    }
+
     return {
       message: 'Subscription cancelled. You will retain access until the end of the current billing period.',
     };
@@ -329,6 +341,9 @@ export class SubscriptionService {
       if (user) {
         this.mailService
           .sendSubscriptionActivatedEmail(user.email, user.name, plan.name)
+          .catch(() => {});
+        this.mailService
+          .sendAdminNewSubscriptionEmail({ name: user.name, email: user.email }, plan.name, userCredits)
           .catch(() => {});
       }
     }
@@ -449,6 +464,17 @@ export class SubscriptionService {
       data: { status: SubscriptionStatus.PAST_DUE },
     });
 
+    // Notify user and admin about payment failure
+    const plan = getPlanBySlug(subscription.planSlug);
+    const failedUser = await this.prisma.user.findUnique({
+      where: { id: subscription.userId },
+      select: { email: true, name: true },
+    });
+    if (failedUser && plan) {
+      this.mailService.sendPaymentFailedEmail(failedUser.email, failedUser.name, plan.name).catch(() => {});
+      this.mailService.sendAdminPaymentFailedEmail({ name: failedUser.name, email: failedUser.email }, plan.name).catch(() => {});
+    }
+
     this.logger.warn(`Subscription payment failed: user=${subscription.userId} marked PAST_DUE`);
   }
 
@@ -521,6 +547,15 @@ export class SubscriptionService {
       CreditTransactionType.TOP_UP,
       `${topUp.name}: +${topUp.credits.toLocaleString()} credits`,
     );
+
+    // Notify user about top-up purchase
+    const topUpUser = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { email: true, name: true },
+    });
+    if (topUpUser) {
+      this.mailService.sendTopUpConfirmEmail(topUpUser.email, topUpUser.name, topUp.credits, topUp.name).catch(() => {});
+    }
 
     this.logger.log(`Top-up applied: user=${userId} slug=${topUpSlug} +${topUp.credits} credits`);
   }

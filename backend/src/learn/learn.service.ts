@@ -7,6 +7,7 @@ import { AiService } from '../ai/ai.service';
 import { buildLanguageInstruction } from '../chat/chat.service';
 import type { LearnCategorySlug } from './topics.config';
 import { LearnGamificationService } from './learn-gamification.service';
+import { MailService } from '../mail/mail.service';
 
 export interface TopicWithStatus {
   id: string;
@@ -91,6 +92,7 @@ export class LearnService {
     private aiService: AiService,
     private gamification: LearnGamificationService,
     private planLimitService: PlanLimitService,
+    private mailService: MailService,
   ) {}
 
   private async getTopicsByCategory(category: LearnCategory): Promise<LearnTopic[]> {
@@ -1005,7 +1007,7 @@ Rules:
     xpEarned?: number;
     performanceRating?: number;
   }) {
-    return this.prisma.certificate.upsert({
+    const cert = await this.prisma.certificate.upsert({
       where: { userId_topicSlug: { userId, topicSlug: data.topicSlug } },
       create: {
         userId,
@@ -1024,6 +1026,14 @@ Rules:
         performanceRating: data.performanceRating,
       },
     });
+
+    // Notify user about certificate earned
+    const certUser = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true, name: true } });
+    if (certUser) {
+      this.mailService.sendCertificateEarnedEmail(certUser.email, certUser.name, data.topicTitle, data.category, data.imageUrl).catch(() => {});
+    }
+
+    return cert;
   }
 
   async getCertificates(userId: string) {

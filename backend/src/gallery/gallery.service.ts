@@ -5,12 +5,16 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { MailService } from '../mail/mail.service';
 import { PublishDesignDto } from './dto/publish-design.dto';
 import { Prisma } from '@prisma/client';
 
 @Injectable()
 export class GalleryService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private mailService: MailService,
+  ) {}
 
   async browse(options: {
     category?: string;
@@ -155,7 +159,7 @@ export class GalleryService {
       techStack: session.design.techStack,
     };
 
-    return this.prisma.publishedDesign.create({
+    const published = await this.prisma.publishedDesign.create({
       data: {
         sessionId: dto.sessionId,
         authorId: userId,
@@ -168,10 +172,17 @@ export class GalleryService {
       },
       include: {
         author: {
-          select: { id: true, name: true },
+          select: { id: true, name: true, email: true },
         },
       },
     });
+
+    // Notify author that their design was published
+    if (published.author.email) {
+      this.mailService.sendDesignPublishedEmail(published.author.email, published.author.name, dto.title).catch(() => {});
+    }
+
+    return published;
   }
 
   async fork(slug: string, userId: string) {
@@ -253,10 +264,22 @@ export class GalleryService {
       },
     });
 
-    await this.prisma.publishedDesign.update({
+    const updatedDesign = await this.prisma.publishedDesign.update({
       where: { slug },
       data: { likeCount: { increment: 1 } },
+      select: { title: true, likeCount: true, authorId: true },
     });
+
+    // Notify design author about the like (don't notify if liking own design)
+    if (published.authorId !== userId) {
+      const [author, liker] = await Promise.all([
+        this.prisma.user.findUnique({ where: { id: published.authorId }, select: { email: true, name: true } }),
+        this.prisma.user.findUnique({ where: { id: userId }, select: { name: true } }),
+      ]);
+      if (author && liker) {
+        this.mailService.sendDesignLikedEmail(author.email, author.name, updatedDesign.title, liker.name, updatedDesign.likeCount).catch(() => {});
+      }
+    }
 
     return { liked: true };
   }
@@ -364,14 +387,14 @@ export class GalleryService {
   async addComment(slug: string, userId: string, content: string, parentId?: string) {
     const published = await this.prisma.publishedDesign.findUnique({
       where: { slug },
-      select: { sessionId: true },
+      select: { sessionId: true, authorId: true, title: true },
     });
 
     if (!published) {
       throw new NotFoundException('Published design not found');
     }
 
-    return this.prisma.designComment.create({
+    const comment = await this.prisma.designComment.create({
       data: {
         sessionId: published.sessionId,
         userId,
@@ -380,6 +403,24 @@ export class GalleryService {
       },
       include: { user: { select: { id: true, name: true } } },
     });
+
+    // Notify design author about the comment (don't notify self-comments)
+    if (published.authorId !== userId) {
+      const author = await this.prisma.user.findUnique({
+        where: { id: published.authorId },
+        select: { email: true, name: true },
+      });
+      if (author) {
+        this.mailService.sendCommentNotificationEmail(
+          author.email,
+          comment.user.name,
+          published.title,
+          content.substring(0, 200),
+        ).catch(() => {});
+      }
+    }
+
+    return comment;
   }
 
   async deleteComment(commentId: string, userId: string) {

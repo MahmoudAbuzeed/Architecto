@@ -5,6 +5,7 @@ import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreditsService } from '../credits/credits.service';
 import { AuditService } from '../audit/audit.service';
+import { MailService } from '../mail/mail.service';
 import { CATEGORY_META, CATEGORY_BRANCHES } from '../learn/learn-prompts';
 import { CreditTransactionType, SessionMode } from '@prisma/client';
 
@@ -16,6 +17,7 @@ export class AdminService {
     private prisma: PrismaService,
     private creditsService: CreditsService,
     private auditService: AuditService,
+    private mailService: MailService,
   ) {}
 
   // ─── Dashboard Stats ──────────────────────────────────────────────
@@ -305,6 +307,12 @@ export class AdminService {
 
       this.auditService.log({ action: 'admin.update_subscription', resource: 'user', resourceId: userId, metadata: { planSlug: slug, userId } }).catch(() => {});
 
+      // Notify user about their plan upgrade
+      const planNames: Record<string, string> = { free: 'Free', pro: 'Pro', 'pro-plus': 'Pro Plus', team: 'Team' };
+      this.mailService
+        .sendSubscriptionActivatedEmail(user.email, user.name, planNames[slug] ?? slug)
+        .catch(() => {});
+
       return subscription;
     } catch (err) {
       this.logger.error(`updateUserSubscription failed for ${userId}: ${err}`);
@@ -324,6 +332,13 @@ export class AdminService {
     );
 
     this.auditService.log({ action: 'admin.adjust_credits', resource: 'user', resourceId: userId, metadata: { amount, userId } }).catch(() => {});
+
+    // Notify user when credits are added
+    if (amount > 0) {
+      this.mailService
+        .sendCreditsGrantedEmail(user.email, user.name, amount, description || 'Admin credit grant')
+        .catch(() => {});
+    }
 
     return { userId, newBalance, amount };
   }
@@ -1043,6 +1058,9 @@ export class AdminService {
             data: { teamId, userId: user.id, role: 'MEMBER' },
           });
         }
+
+        // Send verification email to invited user
+        this.mailService.sendVerificationEmail(email, user.name, user.emailVerificationToken!).catch(() => {});
 
         invited.push(email);
       } catch (err) {

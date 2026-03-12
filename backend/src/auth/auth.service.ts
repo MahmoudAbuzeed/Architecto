@@ -232,6 +232,9 @@ export class AuthService {
 
     this.auditService.log({ userId: user.id, action: 'user.password_reset', resource: 'user', resourceId: user.id }).catch(() => {});
 
+    // Notify user that their password was changed
+    this.mailService.sendPasswordChangedEmail(user.email, user.name).catch(() => {});
+
     return { message: 'Password reset successfully' };
   }
 
@@ -271,6 +274,8 @@ export class AuthService {
       this.auditService.log({ userId: user.id, action: 'user.login_failed', resource: 'user', resourceId: user.id }).catch(() => {});
       if (newAttempts >= 5) {
         this.auditService.log({ userId: user.id, action: 'user.account_locked', resource: 'user', resourceId: user.id }).catch(() => {});
+        // Notify user their account has been locked
+        this.mailService.sendAccountLockedEmail(user.email, user.name).catch(() => {});
       }
       throw new UnauthorizedException('Invalid credentials');
     }
@@ -513,6 +518,12 @@ export class AuthService {
 
     this.auditService.log({ userId, action: 'user.2fa_enabled', resource: 'user', resourceId: userId }).catch(() => {});
 
+    // Notify user that 2FA was enabled
+    const twoFaUser = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true, name: true } });
+    if (twoFaUser) {
+      this.mailService.sendTwoFactorEnabledEmail(twoFaUser.email, twoFaUser.name).catch(() => {});
+    }
+
     return { message: 'Two-factor authentication enabled successfully' };
   }
 
@@ -587,6 +598,12 @@ export class AuthService {
       data: { trialEndsAt },
     });
 
+    // Notify user that trial has started
+    const trialUser = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true, name: true } });
+    if (trialUser) {
+      this.mailService.sendTrialStartedEmail(trialUser.email, trialUser.name, trialEndsAt).catch(() => {});
+    }
+
     return { message: 'Trial started successfully', trialEndsAt };
   }
 
@@ -595,10 +612,14 @@ export class AuthService {
   async deleteAccount(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, avatarUrl: true },
+      select: { id: true, email: true, name: true, avatarUrl: true },
     });
 
     if (!user) throw new UnauthorizedException();
+
+    // Send deletion confirmation email BEFORE deleting user data
+    this.mailService.sendAccountDeletedEmail(user.email, user.name).catch(() => {});
+    this.mailService.sendAdminAccountDeletedEmail({ name: user.name, email: user.email }).catch(() => {});
 
     // Cancel active subscription via Lemon Squeezy if exists
     try {

@@ -35,6 +35,9 @@ export class ContactService {
       createdAt: inquiry.createdAt,
     });
 
+    // Send auto-reply to the person who submitted the contact form
+    this.mail.sendContactAutoReplyEmail(dto.email, dto.name).catch(() => {});
+
     return { ok: true };
   }
 

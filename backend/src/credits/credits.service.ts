@@ -73,6 +73,17 @@ export class CreditsService {
 
     this.logger.log(`Deducted ${amount} credits from user ${userId}. Remaining: ${result}`);
 
+    // Send credits depleted email when balance hits zero
+    if (result === 0) {
+      const depletedUser = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { email: true, name: true },
+      });
+      if (depletedUser) {
+        this.mailService.sendCreditsDepletedEmail(depletedUser.email, depletedUser.name).catch(() => {});
+      }
+    }
+
     // Send low-credit warning once per session (avoid spamming)
     if (result > 0 && result <= LOW_CREDIT_THRESHOLD && !this.lowCreditNotified.has(userId)) {
       this.lowCreditNotified.add(userId);

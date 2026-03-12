@@ -147,6 +147,16 @@ export class TeamService {
     await this.prisma.teamMember.delete({
       where: { teamId_userId: { teamId, userId: targetUserId } },
     });
+
+    // Notify removed member
+    const [removedUser, removedTeam] = await Promise.all([
+      this.prisma.user.findUnique({ where: { id: targetUserId }, select: { email: true, name: true } }),
+      this.prisma.team.findUnique({ where: { id: teamId }, select: { name: true } }),
+    ]);
+    if (removedUser && removedTeam) {
+      this.mailService.sendMemberRemovedEmail(removedUser.email, removedUser.name, removedTeam.name).catch(() => {});
+    }
+
     return { message: 'Member removed' };
   }
 
@@ -214,10 +224,32 @@ export class TeamService {
     const canAccess = await this.canAccessSession(sessionId, userId);
     if (!canAccess) throw new ForbiddenException('Access denied');
 
-    return this.prisma.designComment.create({
+    const comment = await this.prisma.designComment.create({
       data: { sessionId, userId, content, parentId },
       include: { user: { select: { id: true, name: true } } },
     });
+
+    // Notify session owner about the new comment
+    const session = await this.prisma.designSession.findUnique({
+      where: { id: sessionId },
+      select: { userId: true, title: true },
+    });
+    if (session && session.userId !== userId) {
+      const sessionOwner = await this.prisma.user.findUnique({
+        where: { id: session.userId },
+        select: { email: true, name: true },
+      });
+      if (sessionOwner) {
+        this.mailService.sendCommentNotificationEmail(
+          sessionOwner.email,
+          comment.user.name,
+          session.title,
+          content.substring(0, 200),
+        ).catch(() => {});
+      }
+    }
+
+    return comment;
   }
 
   async getComments(sessionId: string, userId: string) {
@@ -341,6 +373,28 @@ export class TeamService {
       IN_REVIEW: 'in_review',
     };
     await this.logActivity(teamId, userId, actionMap[status] || 'review_updated', sessionId, { title: ts.session.title, status });
+
+    // Notify session owner about review status change
+    const session = await this.prisma.designSession.findUnique({
+      where: { id: sessionId },
+      select: { userId: true },
+    });
+    if (session && session.userId !== userId) {
+      const [sessionOwner, reviewer] = await Promise.all([
+        this.prisma.user.findUnique({ where: { id: session.userId }, select: { email: true, name: true } }),
+        this.prisma.user.findUnique({ where: { id: userId }, select: { name: true } }),
+      ]);
+      if (sessionOwner && reviewer) {
+        this.mailService.sendReviewStatusEmail(
+          sessionOwner.email,
+          sessionOwner.name,
+          ts.session.title,
+          status,
+          reviewer.name,
+        ).catch(() => {});
+      }
+    }
+
     return updated;
   }
 

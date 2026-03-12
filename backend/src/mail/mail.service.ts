@@ -692,6 +692,39 @@ ${this.preheader(preheaderText)}
     });
   }
 
+  // ─── 14a. Credits Granted Notification ──────────────────────────────
+
+  async sendCreditsGrantedEmail(to: string, name: string, amount: number, reason: string): Promise<void> {
+    const formatted = amount >= 1_000_000 ? `${(amount / 1_000_000).toFixed(1)}M` : amount >= 1_000 ? `${(amount / 1_000).toFixed(0)}K` : String(amount);
+    const theme: EmailTheme = {
+      gradient: 'linear-gradient(135deg,#059669 0%,#10b981 50%,#34d399 100%)',
+      emoji: '\u{1F381}',
+      title: 'Credits Added!',
+      btnColor: '#059669',
+      btnHover: '#047857',
+      accentColor: '#059669',
+    };
+
+    await this.send({
+      to,
+      subject: `\u{1F381} ${formatted} credits just landed in your account!`,
+      html: this.baseLayout(theme, `${name}, you just received ${formatted} credits on Architecto!`, `
+        <h2 style="margin:0 0 8px;font-size:22px;color:#18181b;font-weight:800;text-align:center" class="text-main">You got credits! \u{1F389}</h2>
+        <p style="margin:0 0 24px;color:#52525b;line-height:1.7;font-size:15px;text-align:center" class="text-sub">
+          ${name}, <strong>${formatted}</strong> credits have been added to your account.
+        </p>
+
+        <div style="background:linear-gradient(135deg,#ecfdf5,#d1fae5);border-radius:16px;padding:24px;text-align:center;margin:0 0 20px">
+          <p style="margin:0;font-size:42px;font-weight:800;color:#059669;letter-spacing:-2px">+${formatted}</p>
+          <p style="margin:8px 0 0;font-size:13px;color:#065f46;font-weight:600">${reason}</p>
+        </div>
+
+        ${this.btn(`${this.frontendUrl}/dashboard`, '\u{1F680} Start Building', '#059669', '#047857')}
+      `),
+      text: `Hi ${name}, ${formatted} credits have been added to your account. Reason: ${reason}. Go: ${this.frontendUrl}/dashboard`,
+    });
+  }
+
   // ─── 14. Low Credits Warning ──────────────────────────────────────
 
   async sendLowCreditsEmail(to: string, name: string, remainingCredits: number): Promise<void> {
@@ -929,6 +962,385 @@ ${this.preheader(preheaderText)}
         body,
       ),
       text: `New user registered\nName: ${user.name}\nEmail: ${user.email}\nMethod: ${user.method}`,
+    });
+  }
+
+  // ─── Password Changed ──────────────────────────────────────────
+
+  async sendPasswordChangedEmail(to: string, name: string): Promise<void> {
+    const theme: EmailTheme = { gradient: 'linear-gradient(135deg,#dc2626 0%,#ef4444 50%,#f87171 100%)', emoji: '\u{1F512}', title: 'Password Changed', btnColor: '#dc2626', btnHover: '#b91c1c', accentColor: '#dc2626' };
+    await this.send({
+      to,
+      subject: '\u{1F512} Your password was changed',
+      html: this.baseLayout(theme, `${name}, your Architecto password was just changed.`, `
+        <h2 style="margin:0 0 8px;font-size:20px;color:#18181b;font-weight:700;text-align:center" class="text-main">Password Updated \u{2705}</h2>
+        <p style="margin:0 0 24px;color:#52525b;line-height:1.7;font-size:15px;text-align:center" class="text-sub">
+          Hi ${name}, your password was successfully changed. If you did not make this change, please reset your password immediately.
+        </p>
+        <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:16px;text-align:center;margin:0 0 20px">
+          <p style="margin:0;font-size:13px;color:#991b1b;font-weight:600">\u{26A0}\u{FE0F} Didn't do this?</p>
+          <p style="margin:4px 0 0;font-size:13px;color:#b91c1c">Reset your password immediately to secure your account.</p>
+        </div>
+        ${this.btn(`${this.frontendUrl}/forgot-password`, '\u{1F512} Reset Password', '#dc2626', '#b91c1c')}
+      `),
+      text: `Hi ${name}, your Architecto password was changed. If this wasn't you, reset it here: ${this.frontendUrl}/forgot-password`,
+    });
+  }
+
+  // ─── Account Locked ──────────────────────────────────────────
+
+  async sendAccountLockedEmail(to: string, name: string): Promise<void> {
+    const theme: EmailTheme = { gradient: 'linear-gradient(135deg,#dc2626 0%,#ef4444 50%,#f87171 100%)', emoji: '\u{1F6A8}', title: 'Account Locked', btnColor: '#dc2626', btnHover: '#b91c1c', accentColor: '#dc2626' };
+    await this.send({
+      to,
+      subject: '\u{1F6A8} Your account has been temporarily locked',
+      html: this.baseLayout(theme, `${name}, your Architecto account was locked due to multiple failed login attempts.`, `
+        <h2 style="margin:0 0 8px;font-size:20px;color:#18181b;font-weight:700;text-align:center" class="text-main">Account Temporarily Locked</h2>
+        <p style="margin:0 0 24px;color:#52525b;line-height:1.7;font-size:15px;text-align:center" class="text-sub">
+          Hi ${name}, we detected 5 failed login attempts on your account. For your security, your account has been locked for 15 minutes.
+        </p>
+        <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:16px;text-align:center;margin:0 0 20px">
+          <p style="margin:0;font-size:13px;color:#991b1b;font-weight:600">\u{26A0}\u{FE0F} Not you?</p>
+          <p style="margin:4px 0 0;font-size:13px;color:#b91c1c">Someone may be trying to access your account. We recommend resetting your password.</p>
+        </div>
+        ${this.btn(`${this.frontendUrl}/forgot-password`, '\u{1F512} Reset Password', '#dc2626', '#b91c1c')}
+      `),
+      text: `Hi ${name}, your account was locked after 5 failed login attempts. It will unlock in 15 minutes. Reset password: ${this.frontendUrl}/forgot-password`,
+    });
+  }
+
+  // ─── Two-Factor Enabled ──────────────────────────────────────────
+
+  async sendTwoFactorEnabledEmail(to: string, name: string): Promise<void> {
+    const theme: EmailTheme = { gradient: 'linear-gradient(135deg,#059669 0%,#10b981 50%,#34d399 100%)', emoji: '\u{1F6E1}\u{FE0F}', title: '2FA Enabled', btnColor: '#059669', btnHover: '#047857', accentColor: '#059669' };
+    await this.send({
+      to,
+      subject: '\u{1F6E1}\u{FE0F} Two-factor authentication is now active',
+      html: this.baseLayout(theme, `${name}, 2FA has been enabled on your Architecto account.`, `
+        <h2 style="margin:0 0 8px;font-size:20px;color:#18181b;font-weight:700;text-align:center" class="text-main">2FA Activated \u{2705}</h2>
+        <p style="margin:0 0 24px;color:#52525b;line-height:1.7;font-size:15px;text-align:center" class="text-sub">
+          Great move, ${name}! Your account is now protected with two-factor authentication.
+        </p>
+        <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;padding:16px;text-align:center;margin:0 0 20px">
+          <p style="margin:0;font-size:36px;line-height:1">\u{1F6E1}\u{FE0F}</p>
+          <p style="margin:8px 0 0;font-size:14px;font-weight:700;color:#065f46">Your account is more secure now</p>
+        </div>
+      `),
+      text: `Hi ${name}, two-factor authentication has been enabled on your Architecto account.`,
+    });
+  }
+
+  // ─── Payment Failed ──────────────────────────────────────────
+
+  async sendPaymentFailedEmail(to: string, name: string, planName: string): Promise<void> {
+    const theme: EmailTheme = { gradient: 'linear-gradient(135deg,#dc2626 0%,#ef4444 50%,#f87171 100%)', emoji: '\u{26A0}\u{FE0F}', title: 'Payment Failed', btnColor: '#dc2626', btnHover: '#b91c1c', accentColor: '#dc2626' };
+    await this.send({
+      to,
+      subject: `\u{26A0}\u{FE0F} Payment failed for your ${planName} subscription`,
+      html: this.baseLayout(theme, `${name}, we couldn't process your payment for the ${planName} plan.`, `
+        <h2 style="margin:0 0 8px;font-size:20px;color:#18181b;font-weight:700;text-align:center" class="text-main">Payment Issue \u{1F4B3}</h2>
+        <p style="margin:0 0 24px;color:#52525b;line-height:1.7;font-size:15px;text-align:center" class="text-sub">
+          Hi ${name}, we tried to charge your payment method for your <strong>${planName}</strong> subscription but it failed. Please update your payment details to avoid losing access.
+        </p>
+        <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:16px;text-align:center;margin:0 0 20px">
+          <p style="margin:0;font-size:14px;color:#991b1b;font-weight:700">\u{23F0} Action Required</p>
+          <p style="margin:4px 0 0;font-size:13px;color:#b91c1c">Update your payment method to keep your ${planName} plan active.</p>
+        </div>
+        ${this.btn(`${this.frontendUrl}/subscription`, '\u{1F4B3} Update Payment', '#dc2626', '#b91c1c')}
+      `),
+      text: `Hi ${name}, payment failed for your ${planName} subscription. Update payment: ${this.frontendUrl}/subscription`,
+    });
+  }
+
+  // ─── Cancellation Confirmation ──────────────────────────────────────────
+
+  async sendCancellationConfirmEmail(to: string, name: string, planName: string, periodEnd: Date): Promise<void> {
+    const endDate = periodEnd.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+    const theme: EmailTheme = { gradient: 'linear-gradient(135deg,#71717a 0%,#a1a1aa 100%)', emoji: '\u{1F44B}', title: 'Subscription Cancelled', btnColor: '#6366f1', btnHover: '#4f46e5', accentColor: '#71717a' };
+    await this.send({
+      to,
+      subject: `\u{1F44B} Your ${planName} subscription has been cancelled`,
+      html: this.baseLayout(theme, `${name}, your ${planName} subscription has been cancelled.`, `
+        <h2 style="margin:0 0 8px;font-size:20px;color:#18181b;font-weight:700;text-align:center" class="text-main">Subscription Cancelled</h2>
+        <p style="margin:0 0 24px;color:#52525b;line-height:1.7;font-size:15px;text-align:center" class="text-sub">
+          Hi ${name}, your <strong>${planName}</strong> subscription has been cancelled. You'll still have access until <strong>${endDate}</strong>.
+        </p>
+        <div style="background:#fafafa;border:1px solid #e4e4e7;border-radius:12px;padding:16px;text-align:center;margin:0 0 20px">
+          <p style="margin:0;font-size:13px;color:#71717a;font-weight:600">Access until</p>
+          <p style="margin:4px 0 0;font-size:24px;font-weight:800;color:#18181b">${endDate}</p>
+        </div>
+        ${this.btn(`${this.frontendUrl}/pricing`, '\u{1F504} View Plans', '#6366f1', '#4f46e5')}
+      `),
+      text: `Hi ${name}, your ${planName} subscription is cancelled. Access until ${endDate}. Resubscribe: ${this.frontendUrl}/pricing`,
+    });
+  }
+
+  // ─── Top-Up Confirmation ──────────────────────────────────────────
+
+  async sendTopUpConfirmEmail(to: string, name: string, credits: number, topUpName: string): Promise<void> {
+    const formatted = credits >= 1_000_000 ? `${(credits / 1_000_000).toFixed(1)}M` : `${(credits / 1_000).toFixed(0)}K`;
+    const theme: EmailTheme = { gradient: 'linear-gradient(135deg,#059669 0%,#10b981 50%,#34d399 100%)', emoji: '\u{26A1}', title: 'Credits Added!', btnColor: '#059669', btnHover: '#047857', accentColor: '#059669' };
+    await this.send({
+      to,
+      subject: `\u{26A1} ${formatted} credits added \u{2014} ${topUpName} top-up confirmed!`,
+      html: this.baseLayout(theme, `${name}, your ${topUpName} top-up has been applied!`, `
+        <h2 style="margin:0 0 8px;font-size:22px;color:#18181b;font-weight:800;text-align:center" class="text-main">Top-Up Confirmed! \u{1F389}</h2>
+        <p style="margin:0 0 24px;color:#52525b;line-height:1.7;font-size:15px;text-align:center" class="text-sub">
+          Your <strong>${topUpName}</strong> purchase is complete and credits are ready.
+        </p>
+        <div style="background:linear-gradient(135deg,#ecfdf5,#d1fae5);border-radius:16px;padding:24px;text-align:center;margin:0 0 20px">
+          <p style="margin:0;font-size:42px;font-weight:800;color:#059669;letter-spacing:-2px">+${formatted}</p>
+          <p style="margin:8px 0 0;font-size:13px;color:#065f46;font-weight:600">${topUpName}</p>
+        </div>
+        ${this.btn(`${this.frontendUrl}/dashboard`, '\u{1F680} Start Building', '#059669', '#047857')}
+      `),
+      text: `Hi ${name}, your ${topUpName} top-up is confirmed! +${formatted} credits. Go: ${this.frontendUrl}/dashboard`,
+    });
+  }
+
+  // ─── Certificate Earned ──────────────────────────────────────────
+
+  async sendCertificateEarnedEmail(to: string, name: string, topicTitle: string, category: string, certUrl: string): Promise<void> {
+    const theme: EmailTheme = { gradient: 'linear-gradient(135deg,#d97706 0%,#f59e0b 50%,#fbbf24 100%)', emoji: '\u{1F3C6}', title: 'Certificate Earned!', btnColor: '#d97706', btnHover: '#b45309', accentColor: '#d97706' };
+    await this.send({
+      to,
+      subject: `\u{1F3C6} Certificate earned: ${topicTitle}`,
+      html: this.baseLayout(theme, `Congrats ${name}! You earned a certificate for "${topicTitle}".`, `
+        <h2 style="margin:0 0 8px;font-size:22px;color:#18181b;font-weight:800;text-align:center" class="text-main">Certificate Earned! \u{1F389}</h2>
+        <p style="margin:0 0 24px;color:#52525b;line-height:1.7;font-size:15px;text-align:center" class="text-sub">
+          ${name}, you've mastered <strong>${topicTitle}</strong> in ${category}. Your certificate is ready!
+        </p>
+        <div style="background:linear-gradient(135deg,#fffbeb,#fef3c7);border:2px solid #fde68a;border-radius:16px;padding:24px;text-align:center;margin:0 0 20px">
+          <p style="margin:0;font-size:48px;line-height:1">\u{1F3C6}</p>
+          <p style="margin:12px 0 4px;font-size:18px;font-weight:800;color:#92400e">${topicTitle}</p>
+          <p style="margin:0;font-size:12px;color:#b45309;text-transform:uppercase;letter-spacing:1px">${category}</p>
+        </div>
+        ${this.btn(certUrl || `${this.frontendUrl}/profile`, '\u{1F4DC} View Certificate', '#d97706', '#b45309')}
+      `),
+      text: `Congrats ${name}! Certificate earned for "${topicTitle}" in ${category}. View: ${certUrl || `${this.frontendUrl}/profile`}`,
+    });
+  }
+
+  // ─── Achievement Unlocked ──────────────────────────────────────────
+
+  async sendAchievementUnlockedEmail(to: string, name: string, achievementName: string, achievementDescription: string): Promise<void> {
+    const theme: EmailTheme = { gradient: 'linear-gradient(135deg,#7c3aed 0%,#8b5cf6 50%,#a78bfa 100%)', emoji: '\u{1F3C5}', title: 'Achievement Unlocked!', btnColor: '#7c3aed', btnHover: '#6d28d9', accentColor: '#7c3aed' };
+    await this.send({
+      to,
+      subject: `\u{1F3C5} Achievement unlocked: ${achievementName}`,
+      html: this.baseLayout(theme, `${name} just unlocked a new achievement!`, `
+        <h2 style="margin:0 0 8px;font-size:22px;color:#18181b;font-weight:800;text-align:center" class="text-main">Achievement Unlocked! \u{1F389}</h2>
+        <div style="background:linear-gradient(135deg,#f5f3ff,#ede9fe);border:2px solid #c4b5fd;border-radius:16px;padding:24px;text-align:center;margin:0 0 20px">
+          <p style="margin:0;font-size:48px;line-height:1">\u{1F3C5}</p>
+          <p style="margin:12px 0 4px;font-size:18px;font-weight:800;color:#5b21b6">${achievementName}</p>
+          <p style="margin:0;font-size:13px;color:#7c3aed">${achievementDescription}</p>
+        </div>
+        ${this.btn(`${this.frontendUrl}/learn/progress?tab=achievements`, '\u{1F3C6} View Achievements', '#7c3aed', '#6d28d9')}
+      `),
+      text: `Congrats ${name}! Achievement unlocked: ${achievementName} - ${achievementDescription}`,
+    });
+  }
+
+  // ─── Member Removed from Team ──────────────────────────────────────────
+
+  async sendMemberRemovedEmail(to: string, name: string, teamName: string): Promise<void> {
+    const theme: EmailTheme = { gradient: 'linear-gradient(135deg,#71717a 0%,#a1a1aa 100%)', emoji: '\u{1F465}', title: 'Team Update', btnColor: '#6366f1', btnHover: '#4f46e5', accentColor: '#71717a' };
+    await this.send({
+      to,
+      subject: `\u{1F465} You've been removed from ${teamName}`,
+      html: this.baseLayout(theme, `${name}, you've been removed from "${teamName}".`, `
+        <h2 style="margin:0 0 8px;font-size:20px;color:#18181b;font-weight:700;text-align:center" class="text-main">Team Membership Update</h2>
+        <p style="margin:0 0 24px;color:#52525b;line-height:1.7;font-size:15px;text-align:center" class="text-sub">
+          Hi ${name}, you've been removed from <strong>${teamName}</strong>.
+        </p>
+        ${this.btn(`${this.frontendUrl}/dashboard`, '\u{1F3AF} Go to Dashboard', '#6366f1', '#4f46e5')}
+      `),
+      text: `Hi ${name}, you've been removed from the team "${teamName}".`,
+    });
+  }
+
+  // ─── Design Published ──────────────────────────────────────────
+
+  async sendDesignPublishedEmail(to: string, name: string, designTitle: string): Promise<void> {
+    const theme: EmailTheme = { gradient: 'linear-gradient(135deg,#6366f1 0%,#818cf8 50%,#a5b4fc 100%)', emoji: '\u{1F680}', title: 'Design Published!', btnColor: '#6366f1', btnHover: '#4f46e5', accentColor: '#6366f1' };
+    await this.send({
+      to,
+      subject: `\u{1F680} Your design "${designTitle}" is now live!`,
+      html: this.baseLayout(theme, `${name}, your design has been published to the gallery!`, `
+        <h2 style="margin:0 0 8px;font-size:22px;color:#18181b;font-weight:800;text-align:center" class="text-main">Design Published! \u{1F389}</h2>
+        <p style="margin:0 0 24px;color:#52525b;line-height:1.7;font-size:15px;text-align:center" class="text-sub">
+          Your design <strong>"${designTitle}"</strong> is now live in the public gallery.
+        </p>
+        <div style="background:linear-gradient(135deg,#eef2ff,#e0e7ff);border:2px solid #c7d2fe;border-radius:16px;padding:24px;text-align:center;margin:0 0 20px">
+          <p style="margin:0;font-size:48px;line-height:1">\u{1F3D7}\u{FE0F}</p>
+          <p style="margin:12px 0 0;font-size:16px;font-weight:700;color:#4338ca">${designTitle}</p>
+        </div>
+        ${this.btn(`${this.frontendUrl}/gallery`, '\u{1F517} View in Gallery', '#6366f1', '#4f46e5')}
+      `),
+      text: `Hi ${name}, your design "${designTitle}" is published! View: ${this.frontendUrl}/gallery`,
+    });
+  }
+
+  // ─── Design Liked ──────────────────────────────────────────
+
+  async sendDesignLikedEmail(to: string, authorName: string, designTitle: string, likerName: string, likeCount: number): Promise<void> {
+    const theme: EmailTheme = { gradient: 'linear-gradient(135deg,#e11d48 0%,#f43f5e 50%,#fb7185 100%)', emoji: '\u{2764}\u{FE0F}', title: 'New Like!', btnColor: '#e11d48', btnHover: '#be123c', accentColor: '#e11d48' };
+    await this.send({
+      to,
+      subject: `\u{2764}\u{FE0F} ${likerName} liked your design "${designTitle}"`,
+      html: this.baseLayout(theme, `${authorName}, someone liked your design!`, `
+        <h2 style="margin:0 0 8px;font-size:20px;color:#18181b;font-weight:700;text-align:center" class="text-main">${likerName} liked your design! \u{2764}\u{FE0F}</h2>
+        <p style="margin:0 0 24px;color:#52525b;line-height:1.7;font-size:15px;text-align:center" class="text-sub">
+          <strong>"${designTitle}"</strong> now has <strong>${likeCount}</strong> ${likeCount === 1 ? 'like' : 'likes'}!
+        </p>
+        ${this.btn(`${this.frontendUrl}/gallery`, '\u{1F3A8} View Gallery', '#e11d48', '#be123c')}
+      `),
+      text: `Hi ${authorName}, ${likerName} liked your design "${designTitle}". Total likes: ${likeCount}.`,
+    });
+  }
+
+  // ─── Trial Started ──────────────────────────────────────────
+
+  async sendTrialStartedEmail(to: string, name: string, trialEndsAt: Date): Promise<void> {
+    const endDate = trialEndsAt.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+    const theme: EmailTheme = { gradient: 'linear-gradient(135deg,#6366f1 0%,#818cf8 50%,#a5b4fc 100%)', emoji: '\u{1F680}', title: 'Trial Started!', btnColor: '#6366f1', btnHover: '#4f46e5', accentColor: '#6366f1' };
+    await this.send({
+      to,
+      subject: '\u{1F680} Your 14-day trial has started!',
+      html: this.baseLayout(theme, `${name}, your Architecto trial is now active!`, `
+        <h2 style="margin:0 0 8px;font-size:22px;color:#18181b;font-weight:800;text-align:center" class="text-main">Trial Activated! \u{1F389}</h2>
+        <p style="margin:0 0 24px;color:#52525b;line-height:1.7;font-size:15px;text-align:center" class="text-sub">
+          ${name}, you have full access to all features for 14 days!
+        </p>
+        <div style="background:linear-gradient(135deg,#eef2ff,#e0e7ff);border-radius:16px;padding:24px;text-align:center;margin:0 0 20px">
+          <p style="margin:0;font-size:13px;color:#4338ca;font-weight:600">Trial ends on</p>
+          <p style="margin:4px 0 0;font-size:24px;font-weight:800;color:#4338ca">${endDate}</p>
+        </div>
+        ${this.btn(`${this.frontendUrl}/dashboard`, '\u{1F3AF} Start Exploring', '#6366f1', '#4f46e5')}
+      `),
+      text: `Hi ${name}, your 14-day trial has started! Trial ends: ${endDate}. Start: ${this.frontendUrl}/dashboard`,
+    });
+  }
+
+  // ─── Account Deleted ──────────────────────────────────────────
+
+  async sendAccountDeletedEmail(to: string, name: string): Promise<void> {
+    const theme: EmailTheme = { gradient: 'linear-gradient(135deg,#71717a 0%,#a1a1aa 100%)', emoji: '\u{1F44B}', title: 'Account Deleted', btnColor: '#6366f1', btnHover: '#4f46e5', accentColor: '#71717a' };
+    await this.send({
+      to,
+      subject: '\u{1F44B} Your Architecto account has been deleted',
+      html: this.baseLayout(theme, `${name}, your Architecto account has been permanently deleted.`, `
+        <h2 style="margin:0 0 8px;font-size:20px;color:#18181b;font-weight:700;text-align:center" class="text-main">Account Deleted</h2>
+        <p style="margin:0 0 24px;color:#52525b;line-height:1.7;font-size:15px;text-align:center" class="text-sub">
+          Hi ${name}, your account and all data have been permanently removed. We're sad to see you go \u{1F49C}
+        </p>
+        ${this.btn(`${this.frontendUrl}/register`, '\u{1F504} Create New Account', '#6366f1', '#4f46e5')}
+      `),
+      text: `Hi ${name}, your Architecto account has been permanently deleted. Create a new one: ${this.frontendUrl}/register`,
+    });
+  }
+
+  // ─── Credits Depleted ──────────────────────────────────────────
+
+  async sendCreditsDepletedEmail(to: string, name: string): Promise<void> {
+    const theme: EmailTheme = { gradient: 'linear-gradient(135deg,#dc2626 0%,#ef4444 50%,#f87171 100%)', emoji: '\u{1FAB6}', title: 'Credits Depleted', btnColor: '#6366f1', btnHover: '#4f46e5', accentColor: '#dc2626' };
+    await this.send({
+      to,
+      subject: '\u{1FAB6} You\'ve used all your credits',
+      html: this.baseLayout(theme, `${name}, your Architecto credits are fully used.`, `
+        <h2 style="margin:0 0 8px;font-size:20px;color:#18181b;font-weight:700;text-align:center" class="text-main">Credits Used Up \u{1FAB6}</h2>
+        <p style="margin:0 0 24px;color:#52525b;line-height:1.7;font-size:15px;text-align:center" class="text-sub">
+          Hi ${name}, you've used all your credits. Subscribe or top up to keep building!
+        </p>
+        <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:16px;text-align:center;margin:0 0 20px">
+          <p style="margin:0;font-size:36px;font-weight:800;color:#dc2626">0</p>
+          <p style="margin:4px 0 0;font-size:13px;color:#991b1b;font-weight:600">credits remaining</p>
+        </div>
+        ${this.btn(`${this.frontendUrl}/pricing`, '\u{26A1} Get More Credits', '#6366f1', '#4f46e5')}
+      `),
+      text: `Hi ${name}, you've used all your credits. Get more: ${this.frontendUrl}/pricing`,
+    });
+  }
+
+  // ─── Contact Auto-Reply ──────────────────────────────────────────
+
+  async sendContactAutoReplyEmail(to: string, name: string): Promise<void> {
+    const theme: EmailTheme = { gradient: 'linear-gradient(135deg,#6366f1 0%,#818cf8 50%,#a5b4fc 100%)', emoji: '\u{2709}\u{FE0F}', title: 'Message Received', btnColor: '#6366f1', btnHover: '#4f46e5', accentColor: '#6366f1' };
+    await this.send({
+      to,
+      subject: '\u{2709}\u{FE0F} We received your message!',
+      html: this.baseLayout(theme, `Thanks for reaching out, ${name}!`, `
+        <h2 style="margin:0 0 8px;font-size:20px;color:#18181b;font-weight:700;text-align:center" class="text-main">Message Received! \u{2705}</h2>
+        <p style="margin:0 0 24px;color:#52525b;line-height:1.7;font-size:15px;text-align:center" class="text-sub">
+          Hi ${name}, we've received your message and will get back to you within 1-2 business days.
+        </p>
+        <div style="background:#eef2ff;border:1px solid #c7d2fe;border-radius:12px;padding:16px;text-align:center;margin:0 0 20px">
+          <p style="margin:0;font-size:13px;color:#4338ca;font-weight:600">\u{1F4E8} Our team is on it</p>
+          <p style="margin:4px 0 0;font-size:13px;color:#6366f1">We typically respond within 24 hours</p>
+        </div>
+        ${this.btn(`${this.frontendUrl}`, '\u{1F3E0} Back to Architecto', '#6366f1', '#4f46e5')}
+      `),
+      text: `Hi ${name}, we received your message and will get back to you within 1-2 business days.`,
+    });
+  }
+
+  // ─── Admin: New Subscription ──────────────────────────────────────────
+
+  async sendAdminNewSubscriptionEmail(user: { name: string; email: string }, planName: string, credits: number): Promise<void> {
+    const formatted = credits >= 1_000_000 ? `${(credits / 1_000_000).toFixed(1)}M` : `${(credits / 1_000).toFixed(0)}K`;
+    const theme: EmailTheme = { gradient: 'linear-gradient(135deg,#d97706 0%,#f59e0b 50%,#fbbf24 100%)', emoji: '\u{1F4B0}', title: 'New Subscriber!', btnColor: '#d97706', btnHover: '#b45309', accentColor: '#d97706' };
+    await this.send({
+      to: this.contactEmail,
+      subject: `\u{1F4B0} New subscriber: ${user.name} \u{2192} ${planName}`,
+      html: this.baseLayout(theme, `${user.name} just subscribed to the ${planName} plan!`, `
+        <h2 style="margin:0 0 16px;font-size:20px;color:#18181b;font-weight:700;text-align:center" class="text-main">New Paying Customer! \u{1F389}</h2>
+        <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:20px;text-align:center;margin:0 0 24px">
+          <p style="margin:0 0 4px;font-size:16px;font-weight:700;color:#18181b">${user.name}</p>
+          <p style="margin:0 0 8px;font-size:14px;color:#52525b"><a href="mailto:${user.email}" style="color:#d97706;text-decoration:none">${user.email}</a></p>
+          <div style="display:inline-block;padding:4px 12px;border-radius:12px;font-size:12px;font-weight:700;color:#92400e;background:#fde68a">${planName} \u{00B7} ${formatted} credits</div>
+        </div>
+        ${this.btn(`${this.frontendUrl}/admin/subscriptions`, '\u{1F4CA} View Subscriptions', '#d97706', '#b45309')}
+      `),
+      text: `New subscriber: ${user.name} (${user.email}) - ${planName} plan (${formatted} credits)`,
+    });
+  }
+
+  // ─── Admin: Account Deleted ──────────────────────────────────────────
+
+  async sendAdminAccountDeletedEmail(user: { name: string; email: string }): Promise<void> {
+    const theme: EmailTheme = { gradient: 'linear-gradient(135deg,#71717a 0%,#a1a1aa 100%)', emoji: '\u{1F6AE}', title: 'Account Deleted', btnColor: '#71717a', btnHover: '#52525b', accentColor: '#71717a' };
+    await this.send({
+      to: this.contactEmail,
+      subject: `\u{1F6AE} Account deleted: ${user.name} (${user.email})`,
+      html: this.baseLayout(theme, `${user.name} deleted their Architecto account.`, `
+        <h2 style="margin:0 0 16px;font-size:20px;color:#18181b;font-weight:700;text-align:center" class="text-main">User Account Deleted</h2>
+        <div style="background:#fafafa;border:1px solid #e4e4e7;border-radius:12px;padding:20px;text-align:center;margin:0 0 24px">
+          <p style="margin:0 0 4px;font-size:16px;font-weight:700;color:#18181b">${user.name}</p>
+          <p style="margin:0;font-size:14px;color:#52525b">${user.email}</p>
+          <p style="margin:8px 0 0;font-size:12px;color:#a1a1aa">Deleted at ${new Date().toUTCString()}</p>
+        </div>
+      `),
+      text: `Account deleted: ${user.name} (${user.email}) at ${new Date().toUTCString()}`,
+    });
+  }
+
+  // ─── Admin: Payment Failed ──────────────────────────────────────────
+
+  async sendAdminPaymentFailedEmail(user: { name: string; email: string }, planName: string): Promise<void> {
+    const theme: EmailTheme = { gradient: 'linear-gradient(135deg,#dc2626 0%,#ef4444 50%,#f87171 100%)', emoji: '\u{26A0}\u{FE0F}', title: 'Payment Failed', btnColor: '#dc2626', btnHover: '#b91c1c', accentColor: '#dc2626' };
+    await this.send({
+      to: this.contactEmail,
+      subject: `\u{26A0}\u{FE0F} Payment failed: ${user.name} (${planName})`,
+      html: this.baseLayout(theme, `Payment failed for ${user.name}'s ${planName} subscription.`, `
+        <h2 style="margin:0 0 16px;font-size:20px;color:#18181b;font-weight:700;text-align:center" class="text-main">Subscription Payment Failed</h2>
+        <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:20px;text-align:center;margin:0 0 24px">
+          <p style="margin:0 0 4px;font-size:16px;font-weight:700;color:#18181b">${user.name}</p>
+          <p style="margin:0 0 8px;font-size:14px;color:#52525b">${user.email}</p>
+          <div style="display:inline-block;padding:4px 12px;border-radius:12px;font-size:12px;font-weight:700;color:#991b1b;background:#fecaca">${planName} \u{00B7} PAST DUE</div>
+        </div>
+        ${this.btn(`${this.frontendUrl}/admin/subscriptions`, '\u{1F4CA} View Subscriptions', '#dc2626', '#b91c1c')}
+      `),
+      text: `Payment failed: ${user.name} (${user.email}) - ${planName} plan marked PAST_DUE`,
     });
   }
 }

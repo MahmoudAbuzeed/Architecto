@@ -1,6 +1,7 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiService } from '../ai/ai.service';
+import { MailService } from '../mail/mail.service';
 import { LearnCategory } from '@prisma/client';
 import { LEARN_CATEGORY_SLUGS } from './topics.config';
 
@@ -114,6 +115,7 @@ export class LearnGamificationService {
   constructor(
     private prisma: PrismaService,
     private aiService: AiService,
+    private mailService: MailService,
   ) {}
 
   // ─── CHALLENGES ────────────────────────────────────────────────────
@@ -593,6 +595,11 @@ export class LearnGamificationService {
         // Award XP for achievement if it has xpReward
         if (ach.xpReward > 0) {
           await this.awardXpDirect(userId, ach.xpReward);
+        }
+        // Notify user about unlocked achievement
+        const achUser = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true, name: true } });
+        if (achUser) {
+          this.mailService.sendAchievementUnlockedEmail(achUser.email, achUser.name, ach.title, ach.description).catch(() => {});
         }
       }
     }
