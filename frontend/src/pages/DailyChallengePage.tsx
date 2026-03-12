@@ -5,7 +5,7 @@ import { Calendar, ArrowLeft, CheckCircle2, Loader2, Code2, HelpCircle, Lightbul
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { learnService } from '@/services/learn.service';
-import { CATEGORY_LABELS } from '@/lib/learn-categories';
+import { useCategoriesStore } from '@/store/categories.store';
 import type { AllCategoryDailyChallenges, CategoryDailyChallenge } from '@/types';
 
 const DIFFICULTY_COLORS: Record<string, string> = {
@@ -47,6 +47,9 @@ function getChallengeDifficulty(c: CategoryDailyChallenge): string {
 }
 
 export default function DailyChallengePage() {
+  const { labels: categoryLabels, fetchCategories } = useCategoriesStore();
+  useEffect(() => { fetchCategories(); }, [fetchCategories]);
+
   const navigate = useNavigate();
   const [dailyData, setDailyData] = useState<AllCategoryDailyChallenges | null>(null);
   const [loading, setLoading] = useState(true);
@@ -155,7 +158,7 @@ export default function DailyChallengePage() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1">
                     <p className="font-semibold text-sm truncate">
-                      {CATEGORY_LABELS[challenge.category] ?? challenge.category.replace(/_/g, ' ')}
+                      {categoryLabels[challenge.category] ?? challenge.category.replace(/_/g, ' ')}
                     </p>
                     {challenge.userSolvedToday && (
                       <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0" />

@@ -20,11 +20,17 @@ function buildAdaptiveContext(perf: { correct: number; total: number }): string 
 }
 
 function parseTopicCompletion(content: string): TopicCompletionData | null {
-  const match = content.match(/```json\s*(\{[\s\S]*?"topicComplete"\s*:\s*true[\s\S]*?\})\s*```/);
+  // Match both topicComplete and deepDiveComplete JSON blocks
+  const match = content.match(/```json\s*(\{[\s\S]*?"(?:topicComplete|deepDiveComplete)"\s*:\s*true[\s\S]*?\})\s*```/);
   if (!match) return null;
   try {
     const data = JSON.parse(match[1]) as TopicCompletionData;
-    return data.topicComplete ? data : null;
+    if (data.topicComplete) return data;
+    // Handle deepDiveComplete — map it to the same structure
+    if ((data as unknown as Record<string, unknown>).deepDiveComplete) {
+      return { ...data, topicComplete: true, isDeepDive: true } as TopicCompletionData;
+    }
+    return null;
   } catch {
     return null;
   }
@@ -191,9 +197,9 @@ export const useChatStore = create<ChatState>((set, get) => ({
           get().loadSession(sessionId);
         }
 
-        // Detect topic completion in learn mode
+        // Detect topic completion or deep dive completion in learn mode
         if (
-          streamingContent.includes('"topicComplete"') &&
+          (streamingContent.includes('"topicComplete"') || streamingContent.includes('"deepDiveComplete"')) &&
           streamingContent.includes('true')
         ) {
           const completionData = parseTopicCompletion(streamingContent);

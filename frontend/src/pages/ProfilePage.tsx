@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Loader2, Camera, User, Mail, Award, ChevronRight, CheckCircle2, AlertCircle, ShieldCheck, ArrowLeft, ScrollText, Download, ExternalLink } from 'lucide-react';
 import { AvatarCropModal } from '@/components/profile/AvatarCropModal';
-import { CATEGORY_LABELS } from '@/lib/learn-categories';
+import { useCategoriesStore } from '@/store/categories.store';
 
 interface CertificateRecord {
   id: string;
@@ -19,6 +19,20 @@ interface CertificateRecord {
   xpEarned: number;
   performanceRating: number | null;
   createdAt: string;
+}
+
+/** Convert old absolute S3 URLs to backend proxy URLs */
+function resolveCertUrl(url: string): string {
+  if (!url) return url;
+  // Already a relative proxy URL
+  if (url.startsWith('/api/')) return url;
+  // Extract S3 key from absolute URL (e.g. https://bucket.s3.region.amazonaws.com/certificates/uuid.png)
+  try {
+    const u = new URL(url);
+    const key = u.pathname.replace(/^\//, '');
+    if (key) return `/api/upload/file/${key}`;
+  } catch { /* not a valid URL, return as-is */ }
+  return url;
 }
 
 const MAX_AVATAR_SIZE_MB = 5;
@@ -43,6 +57,9 @@ async function uploadAvatarToS3(file: File): Promise<string> {
 }
 
 export function ProfilePage() {
+  const { labels: categoryLabels, fetchCategories } = useCategoriesStore();
+  useEffect(() => { fetchCategories(); }, [fetchCategories]);
+
   const { user, updateProfile } = useAuthStore();
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -314,9 +331,9 @@ export function ProfilePage() {
                   key={cert.id}
                   className="group relative rounded-lg border bg-muted/30 overflow-hidden hover:border-primary/30 transition-colors"
                 >
-                  <a href={cert.imageUrl} target="_blank" rel="noopener noreferrer" className="block">
+                  <a href={resolveCertUrl(cert.imageUrl)} target="_blank" rel="noopener noreferrer" className="block">
                     <img
-                      src={cert.imageUrl}
+                      src={resolveCertUrl(cert.imageUrl)}
                       alt={`Certificate: ${cert.topicTitle}`}
                       className="w-full aspect-[960/680] object-cover"
                       loading="lazy"
@@ -326,7 +343,7 @@ export function ProfilePage() {
                     <p className="text-sm font-medium leading-tight truncate">{cert.topicTitle}</p>
                     <div className="flex items-center justify-between mt-1">
                       <span className="text-[10px] text-muted-foreground uppercase tracking-wide">
-                        {CATEGORY_LABELS[cert.category] ?? cert.category}
+                        {categoryLabels[cert.category] ?? cert.category}
                       </span>
                       <span className="text-[10px] text-muted-foreground">
                         {new Date(cert.createdAt).toLocaleDateString()}
@@ -334,14 +351,14 @@ export function ProfilePage() {
                     </div>
                     <div className="flex items-center gap-1.5 mt-2">
                       <a
-                        href={cert.imageUrl}
+                        href={resolveCertUrl(cert.imageUrl)}
                         download={`certificate-${cert.topicSlug}.png`}
                         className="text-[10px] text-primary hover:underline flex items-center gap-0.5"
                       >
                         <Download className="h-3 w-3" /> Download
                       </a>
                       <a
-                        href={cert.imageUrl}
+                        href={resolveCertUrl(cert.imageUrl)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-[10px] text-primary hover:underline flex items-center gap-0.5"

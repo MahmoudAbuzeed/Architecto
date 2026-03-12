@@ -9,6 +9,7 @@ import {
   UseGuards,
   Logger,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { LearnService } from './learn.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -20,6 +21,7 @@ import {
   UpdatePathDto,
   StartTopicBodyDto,
   CompleteTopicBodyDto,
+  CompleteDeepDiveDto,
   ExerciseResultDto,
   SearchTopicsDto,
   GenerateTopicDto,
@@ -37,8 +39,9 @@ export class LearnController {
   ) {}
 
   @Get('categories')
-  getCategories() {
-    return this.learnService.getCategories();
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  getCategories(@CurrentUser('id') userId: string) {
+    return this.learnService.getCategories(userId);
   }
 
   @Get('profile')
@@ -125,7 +128,18 @@ export class LearnController {
     @Query('category') categoryQuery?: string,
   ) {
     const category = body.category ?? categoryQuery;
-    return this.learnService.startTopic(userId, slug, category, body.language, body.forceNew);
+    return this.learnService.startTopic(userId, slug, category, body.language, body.forceNew, body.difficultyTier, body.isDeepDive);
+  }
+
+  @Post('topics/:slug/complete-deep-dive')
+  completeDeepDive(
+    @CurrentUser('id') userId: string,
+    @Param('slug') slug: string,
+    @Body() body: CompleteDeepDiveDto,
+    @Query('category') categoryQuery?: string,
+  ) {
+    const category = body.category ?? categoryQuery;
+    return this.learnService.completeDeepDive(userId, slug, body.xpEarned ?? 150, category);
   }
 
   @Post('topics/:slug/complete')
@@ -181,6 +195,14 @@ export class LearnController {
   ) {
     await this.planLimitService.checkFeatureAccess(userId, 'generateTopics');
     return this.learnService.startGeneratedTopic(userId, slug, body.language);
+  }
+
+  @Get('challenges/:id/parts')
+  getChallengeParts(
+    @CurrentUser('id') userId: string,
+    @Param('id') challengeId: string,
+  ) {
+    return this.learnService.getChallengeParts(userId, challengeId);
   }
 
   @Get('topics/:slug/flashcards')

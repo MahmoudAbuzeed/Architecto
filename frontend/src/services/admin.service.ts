@@ -63,6 +63,11 @@ export const adminService = {
     api.patch(`/admin/learn-topics/${id}`, data).then((r) => r.data),
   deleteLearnTopic: (id: string) => api.delete(`/admin/learn-topics/${id}`).then((r) => r.data),
 
+  // Category Config
+  getCategoryConfigs: () => api.get('/admin/category-configs').then((r) => r.data),
+  updateCategoryConfig: (slug: string, data: { isHidden?: boolean; isFree?: boolean; sortOrder?: number }) =>
+    api.patch(`/admin/category-configs/${slug}`, data).then((r) => r.data),
+
   getGallery: (params?: { page?: number; limit?: number }) =>
     api.get('/admin/gallery', { params }).then((r) => r.data),
   deleteGalleryDesign: (id: string) => api.delete(`/admin/gallery/${id}`).then((r) => r.data),

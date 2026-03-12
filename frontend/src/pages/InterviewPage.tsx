@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { interviewService } from '@/services/interview.service';
-import { learnService } from '@/services/learn.service';
 import { useTeamSettings } from '@/hooks/useTeamSettings';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -33,10 +32,10 @@ import {
   ArrowLeft,
   Globe,
 } from 'lucide-react';
-import type { InterviewQuestion, InterviewStats, InterviewResult, LearnCategory, CategoryMeta } from '@/types';
+import type { InterviewQuestion, InterviewStats, InterviewResult, LearnCategory } from '@/types';
 import type { QuestionSortBy } from '@/services/interview.service';
 import { OrbitalCategorySelector } from '@/components/learn/OrbitalCategorySelector';
-import { CATEGORY_LABELS, CATEGORY_BRANCHES } from '@/lib/learn-categories';
+import { useCategoriesStore } from '@/store/categories.store';
 import { SUPPORTED_LANGUAGES, ARABIC_DIALECTS, isArabic as isArabicLang } from '@/lib/languages';
 
 const PAGE_SIZE = 12;
@@ -70,6 +69,7 @@ export function InterviewPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { settings: teamSettings } = useTeamSettings();
+  const { branches, labels: categoryLabels, fetchCategories, isLoaded: categoriesLoaded } = useCategoriesStore();
 
   // Category from URL — undefined means "show orbital hub"
   const categoryParam = searchParams.get('category') as LearnCategory | null;
@@ -77,8 +77,7 @@ export function InterviewPage() {
   const showHub = !categoryParam;
 
   // Orbital selector state
-  const [categories, setCategories] = useState<CategoryMeta[]>([]);
-  const [categoriesLoading, setCategoriesLoading] = useState(true);
+  const categoriesLoading = !categoriesLoaded;
 
   const [questions, setQuestions] = useState<InterviewQuestion[]>([]);
   const [stats, setStats] = useState<InterviewStats | null>(null);
@@ -97,10 +96,7 @@ export function InterviewPage() {
 
   // Load all categories for orbital hub
   useEffect(() => {
-    learnService.getCategories()
-      .then(cats => setCategories(cats))
-      .catch(() => setCategories([]))
-      .finally(() => setCategoriesLoading(false));
+    fetchCategories();
   }, []);
 
   const apiCategory = selectedCategory === 'ALL' ? undefined : selectedCategory;
@@ -240,8 +236,8 @@ export function InterviewPage() {
         </div>
         <div className="flex-1 min-h-0 flex flex-col">
           <OrbitalCategorySelector
-            branches={CATEGORY_BRANCHES}
-            categories={categories}
+            branches={branches}
+            categories={branches.flatMap(b => b.categories)}
             hubLabel="Interview Prep"
             HubIcon={Swords}
             onSelect={(slug) => setSearchParams({ category: slug })}
@@ -281,7 +277,7 @@ export function InterviewPage() {
               <span className="truncate">
                 {selectedCategory === 'ALL'
                   ? 'All Interview Questions'
-                  : `${CATEGORY_LABELS[selectedCategory] ?? selectedCategory} Interviews`}
+                  : `${categoryLabels[selectedCategory] ?? selectedCategory} Interviews`}
               </span>
             </h1>
             <p className="text-muted-foreground mt-0.5 text-sm">

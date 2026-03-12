@@ -56,8 +56,7 @@ import {
   Target,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import type { CategoryMeta, LearnCategory } from '@/types';
-import type { CategoryBranch } from '@/lib/learn-categories';
+import type { CategoryMeta, LearnCategory, CategoryBranchResponse } from '@/types';
 import {
   CATEGORY_HEX_COLORS,
   CATEGORY_ICON_COLORS,
@@ -138,12 +137,12 @@ function useIsMobile() {
 
 function MobileCategoryList({
   branches,
-  categories,
+  categories: _categories,
   onSelect,
   hubLabel = 'Learn Mode',
   HubIcon,
 }: {
-  branches: CategoryBranch[];
+  branches: CategoryBranchResponse[];
   categories: CategoryMeta[];
   onSelect: (cat: LearnCategory) => void;
   hubLabel?: string;
@@ -151,8 +150,6 @@ function MobileCategoryList({
 }) {
   const [expandedBranch, setExpandedBranch] = useState<string | null>(null);
   const IconComponent = HubIcon ?? GraduationCap;
-
-  const catMap = new Map(categories.map((c) => [c.slug, c]));
 
   return (
     <div className="flex-1 overflow-y-auto px-4 pb-10 pt-4">
@@ -222,9 +219,7 @@ function MobileCategoryList({
                     className="overflow-hidden"
                   >
                     <div className="flex flex-col gap-2 ml-4 mt-2 pl-3 border-l-2" style={{ borderColor: `${branch.hex}40` }}>
-                      {branch.categories.map((catSlug) => {
-                        const cat = catMap.get(catSlug);
-                        if (!cat) return null;
+                      {branch.categories.map((cat) => {
                         const Icon = CATEGORY_ICONS[cat.icon] ?? BookOpen;
                         const hex = CATEGORY_HEX_COLORS[cat.slug] ?? '#6366f1';
                         const iconColor = CATEGORY_ICON_COLORS[cat.slug] ?? 'text-primary';
@@ -277,7 +272,7 @@ const springConfig = { stiffness: 260, damping: 20, mass: 0.8 };
 const staggerDelay = 0.08;
 
 interface OrbitalProps {
-  branches: CategoryBranch[];
+  branches: CategoryBranchResponse[];
   categories: CategoryMeta[];
   onSelect: (cat: LearnCategory) => void;
   hubLabel?: string;
@@ -320,12 +315,12 @@ export function OrbitalCategorySelector({
 
 function OrbitalDesktop({
   branches,
-  categories,
+  categories: _categories,
   onSelect,
   hubLabel,
   HubIcon,
 }: OrbitalProps) {
-  const [selectedBranch, setSelectedBranch] = useState<CategoryBranch | null>(null);
+  const [selectedBranch, setSelectedBranch] = useState<CategoryBranchResponse | null>(null);
   const [hoveredSlug, setHoveredSlug] = useState<string | null>(null);
   const [hubHovered, setHubHovered] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -353,8 +348,6 @@ function OrbitalDesktop({
   const cx = canvasSize / 2;
   const cy = canvasSize / 2;
 
-  const catMap = new Map(categories.map((c) => [c.slug, c]));
-
   // Level 1: branch nodes
   const branchNodes = branches.map((branch, i) => {
     const total = branches.length;
@@ -367,14 +360,12 @@ function OrbitalDesktop({
   // Level 2: category nodes for selected branch
   const subCategoryNodes = selectedBranch
     ? selectedBranch.categories
-        .map((slug) => catMap.get(slug))
-        .filter(Boolean)
         .map((cat, i) => {
           const total = selectedBranch.categories.length;
           const angle = (i / total) * 2 * Math.PI - Math.PI / 2;
           const x = cx + radius * Math.cos(angle);
           const y = cy + radius * Math.sin(angle);
-          return { cat: cat!, x, y, i };
+          return { cat, x, y, i };
         })
     : [];
 

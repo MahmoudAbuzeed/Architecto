@@ -17,6 +17,7 @@ export interface TopicCompletionData {
   nextRecommendedTopic?: string;
   keyTakeaways?: string[];
   feedback?: string;
+  isDeepDive?: boolean;
 }
 
 interface TopicSummaryCardProps {

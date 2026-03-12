@@ -85,7 +85,8 @@ import type {
   CareerPath,
   CareerPathTopic,
 } from '@/types';
-import { CATEGORY_BADGE_COLORS, CATEGORY_LABELS } from '@/lib/learn-categories';
+import { CATEGORY_BADGE_COLORS } from '@/lib/learn-categories';
+import { useCategoriesStore } from '@/store/categories.store';
 import { TeamLearningDashboard } from '@/components/team/TeamLearningDashboard';
 
 const roleColors: Record<string, string> = {
@@ -119,6 +120,9 @@ function TeamTopicPickerList({
   onToggle: (t: LearningTopic) => void;
   onRemove: (slug: string) => void;
 }) {
+  const { labels: categoryLabels, fetchCategories } = useCategoriesStore();
+  React.useEffect(() => { fetchCategories(); }, [fetchCategories]);
+
   const [catFilter, setCatFilter] = React.useState('ALL');
   const selectedSet = new Set(selected.map((s) => s.topicSlug));
   const filtered = topics.filter((t) => {
@@ -131,7 +135,7 @@ function TeamTopicPickerList({
       <div className="flex gap-2 min-w-0">
         <Input placeholder="Search…" value={search} onChange={(e) => onSearch(e.target.value)} className="flex-1 min-w-0 h-8 text-sm" />
         <select value={catFilter} onChange={(e) => setCatFilter(e.target.value)} className="shrink-0 w-36 text-xs border rounded-md px-2 py-1 h-8 bg-background">
-          {Object.entries(CATEGORY_LABELS).map(([val, label]) => (
+          {Object.entries(categoryLabels).map(([val, label]) => (
             <option key={val} value={val}>{label}</option>
           ))}
         </select>
@@ -149,7 +153,7 @@ function TeamTopicPickerList({
                 </div>
                 <div className="flex-1 min-w-0 overflow-hidden">
                   <span className="font-medium truncate block">{t.title}</span>
-                  <span className={`text-xs px-1.5 py-0.5 rounded inline-block truncate max-w-full ${CATEGORY_BADGE_COLORS[t.category] ?? ''}`}>{CATEGORY_LABELS[t.category] ?? t.category}</span>
+                  <span className={`text-xs px-1.5 py-0.5 rounded inline-block truncate max-w-full ${CATEGORY_BADGE_COLORS[t.category] ?? ''}`}>{categoryLabels[t.category] ?? t.category}</span>
                 </div>
               </button>
             );
@@ -378,6 +382,9 @@ export function TeamsListPage() {
 // ─── Team Detail View ────────────────────────────────────────────────
 
 export function TeamDetailPage() {
+  const { labels: categoryLabels, fetchCategories } = useCategoriesStore();
+  useEffect(() => { fetchCategories(); }, [fetchCategories]);
+
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const currentUser = useAuthStore((s) => s.user);
@@ -1684,7 +1691,7 @@ export function TeamDetailPage() {
                                   {topic.isGenerated && <Sparkles className="h-3 w-3 text-violet-500 shrink-0" />}
                                   <span className="truncate flex-1 font-medium">{topic.topicTitle}</span>
                                   <span className={`text-xs px-1.5 py-0.5 rounded shrink-0 ${CATEGORY_BADGE_COLORS[topic.topicCategory] ?? 'bg-muted text-muted-foreground'}`}>
-                                    {CATEGORY_LABELS[topic.topicCategory] ?? topic.topicCategory}
+                                    {categoryLabels[topic.topicCategory] ?? topic.topicCategory}
                                   </span>
                                 </div>
                               ))}

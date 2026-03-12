@@ -25,7 +25,7 @@ import { CSS } from '@dnd-kit/utilities';
 
 // ─── Shared Types ─────────────────────────────────────────────────────────────
 
-export type ExerciseType = 'mcq' | 'fill' | 'code' | 'order';
+export type ExerciseType = 'mcq' | 'fill' | 'code' | 'order' | 'scenario' | 'debug';
 
 interface ExerciseResult {
   correct: boolean;
@@ -766,6 +766,416 @@ function CodeExercise({ data }: { data: CodeExerciseData }) {
   );
 }
 
+// ─── Scenario Exercise (Multi-Step Decision) ─────────────────────────────────
+
+interface ScenarioDecisionOption {
+  label: string;
+  consequence: string;
+  isOptimal: boolean;
+}
+
+interface ScenarioDecision {
+  question: string;
+  options: ScenarioDecisionOption[];
+}
+
+interface ScenarioData {
+  scenario: string;
+  context: string;
+  decisions: ScenarioDecision[];
+}
+
+function ScenarioExercise({ data }: { data: ScenarioData }) {
+  const [currentStep, setCurrentStep] = useState(0);
+  const [selections, setSelections] = useState<number[]>([]);
+  const [showConsequence, setShowConsequence] = useState(false);
+  const [completed, setCompleted] = useState(false);
+  const recordExerciseResult = useChatStore((s) => s.recordExerciseResult);
+  const sendMessage = useChatStore((s) => s.sendMessage);
+
+  const decisions = data.decisions || [];
+  const currentDecision = decisions[currentStep];
+  const optimalCount = selections.filter((sel, i) => decisions[i]?.options[sel]?.isOptimal).length;
+
+  const handleSelect = (optionIdx: number) => {
+    if (showConsequence) return;
+    setSelections([...selections, optionIdx]);
+    setShowConsequence(true);
+  };
+
+  const handleNext = () => {
+    setShowConsequence(false);
+    if (currentStep + 1 >= decisions.length) {
+      setCompleted(true);
+      const allOptimal = optimalCount === decisions.length;
+      recordExerciseResult(allOptimal);
+      if (allOptimal) fireMiniCelebration();
+    } else {
+      setCurrentStep(currentStep + 1);
+    }
+  };
+
+  const reset = () => {
+    setCurrentStep(0);
+    setSelections([]);
+    setShowConsequence(false);
+    setCompleted(false);
+  };
+
+  return (
+    <motion.div
+      className="my-3 rounded-xl border border-purple-500/20 bg-gradient-to-br from-purple-500/5 via-background to-fuchsia-500/5 overflow-hidden"
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+    >
+      <div className="px-4 pt-4 pb-3">
+        <div className="flex items-center gap-2 mb-3">
+          <div className="w-7 h-7 rounded-lg bg-purple-500/10 flex items-center justify-center shrink-0">
+            <span className="text-xs font-bold text-purple-600">🎭</span>
+          </div>
+          <div>
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Scenario Challenge</span>
+            {!completed && (
+              <span className="text-[10px] text-muted-foreground ml-2">Step {currentStep + 1}/{decisions.length}</span>
+            )}
+          </div>
+        </div>
+
+        {/* Scenario context */}
+        <div className="mb-3 px-3 py-2 rounded-lg bg-purple-500/5 border border-purple-500/10">
+          <p className="text-sm font-medium">{data.scenario}</p>
+          <p className="text-xs text-muted-foreground mt-1">{data.context}</p>
+        </div>
+
+        {/* Progress bar */}
+        <div className="flex gap-1 mb-3">
+          {decisions.map((_, i) => (
+            <div
+              key={i}
+              className={cn(
+                'h-1.5 flex-1 rounded-full transition-all',
+                i < currentStep ? (selections[i] !== undefined && decisions[i]?.options[selections[i]]?.isOptimal
+                  ? 'bg-emerald-500' : 'bg-amber-500')
+                : i === currentStep ? 'bg-purple-500'
+                : 'bg-muted',
+              )}
+            />
+          ))}
+        </div>
+
+        {!completed && currentDecision && (
+          <>
+            <p className="text-sm font-medium mb-3">{currentDecision.question}</p>
+
+            <div className="space-y-2">
+              {currentDecision.options.map((opt, i) => {
+                const isSelected = showConsequence && selections[currentStep] === i;
+                return (
+                  <motion.button
+                    key={i}
+                    onClick={() => handleSelect(i)}
+                    disabled={showConsequence}
+                    className={cn(
+                      'w-full text-left px-3 py-2.5 rounded-lg border text-sm transition-all',
+                      !showConsequence && 'hover:border-purple-500/40 hover:bg-purple-500/5 cursor-pointer border-border/50',
+                      isSelected && opt.isOptimal && 'border-emerald-500/40 bg-emerald-500/10',
+                      isSelected && !opt.isOptimal && 'border-amber-500/40 bg-amber-500/10',
+                      showConsequence && !isSelected && 'border-border/30 bg-muted/20 text-muted-foreground',
+                    )}
+                    whileHover={!showConsequence ? { scale: 1.01 } : {}}
+                  >
+                    <span className="font-medium">{opt.label}</span>
+                    <AnimatePresence>
+                      {showConsequence && isSelected && (
+                        <motion.p
+                          className="text-xs text-muted-foreground mt-1"
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: 'auto' }}
+                        >
+                          {opt.consequence}
+                        </motion.p>
+                      )}
+                    </AnimatePresence>
+                  </motion.button>
+                );
+              })}
+            </div>
+
+            {showConsequence && (
+              <div className="mt-3 flex justify-end">
+                <Button size="sm" className="h-7 text-xs gap-1" onClick={handleNext}>
+                  {currentStep + 1 < decisions.length ? 'Next Decision' : 'See Results'} <ArrowRight className="h-3 w-3" />
+                </Button>
+              </div>
+            )}
+          </>
+        )}
+
+        {completed && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <div className={cn(
+              'px-3 py-2.5 rounded-lg border',
+              optimalCount === decisions.length
+                ? 'border-emerald-500/30 bg-emerald-500/10'
+                : 'border-amber-500/30 bg-amber-500/10',
+            )}>
+              <p className={cn('text-xs font-semibold',
+                optimalCount === decisions.length ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400',
+              )}>
+                {optimalCount === decisions.length
+                  ? `All ${decisions.length} decisions optimal! +10 XP ⚡`
+                  : `${optimalCount}/${decisions.length} optimal decisions. Good thinking!`}
+              </p>
+            </div>
+            <div className="mt-2 flex items-center gap-2">
+              <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={reset}>
+                <RotateCcw className="h-3 w-3" /> Retry
+              </Button>
+              <Button
+                size="sm"
+                className="h-7 text-xs gap-1 ml-auto"
+                onClick={() => {
+                  sendMessage(
+                    `[EXERCISE_RESULT] Scenario: "${data.scenario}" — ${optimalCount}/${decisions.length} optimal decisions. Please continue teaching.`,
+                  );
+                }}
+              >
+                Continue <ArrowRight className="h-3 w-3" />
+              </Button>
+            </div>
+          </motion.div>
+        )}
+      </div>
+    </motion.div>
+  );
+}
+
+// ─── Debug Exercise (Find the Bugs) ──────────────────────────────────────────
+
+interface BugInfo {
+  line: number;
+  description: string;
+  hint?: string;
+}
+
+interface DebugData {
+  title: string;
+  description: string;
+  code: string;
+  language?: string;
+  bugs: BugInfo[];
+  difficulty?: 'easy' | 'medium' | 'hard';
+}
+
+function DebugExercise({ data }: { data: DebugData }) {
+  const [selectedLines, setSelectedLines] = useState<Set<number>>(new Set());
+  const [revealed, setRevealed] = useState(false);
+  const [showHints, setShowHints] = useState(false);
+  const recordExerciseResult = useChatStore((s) => s.recordExerciseResult);
+  const sendMessage = useChatStore((s) => s.sendMessage);
+
+  const codeLines = data.code.split('\n');
+  const bugLines = new Set(data.bugs.map(b => b.line));
+  const foundBugs = [...selectedLines].filter(l => bugLines.has(l)).length;
+  const falsePositives = [...selectedLines].filter(l => !bugLines.has(l)).length;
+
+  const toggleLine = (lineNum: number) => {
+    if (revealed) return;
+    const newSet = new Set(selectedLines);
+    if (newSet.has(lineNum)) {
+      newSet.delete(lineNum);
+    } else {
+      newSet.add(lineNum);
+    }
+    setSelectedLines(newSet);
+  };
+
+  const submit = () => {
+    setRevealed(true);
+    const allFound = foundBugs === data.bugs.length && falsePositives === 0;
+    recordExerciseResult(allFound || foundBugs >= Math.ceil(data.bugs.length / 2));
+    if (allFound) fireMiniCelebration();
+  };
+
+  const reset = () => {
+    setSelectedLines(new Set());
+    setRevealed(false);
+    setShowHints(false);
+  };
+
+  const diffColor = data.difficulty === 'easy'
+    ? 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20'
+    : data.difficulty === 'hard'
+      ? 'text-red-500 bg-red-500/10 border-red-500/20'
+      : 'text-amber-500 bg-amber-500/10 border-amber-500/20';
+
+  return (
+    <motion.div
+      className="my-3 rounded-xl border border-rose-500/20 bg-gradient-to-br from-rose-500/5 via-background to-orange-500/5 overflow-hidden"
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+    >
+      <div className="px-4 pt-4 pb-3">
+        <div className="flex items-start gap-2 mb-3">
+          <div className="w-7 h-7 rounded-lg bg-rose-500/10 flex items-center justify-center shrink-0 mt-0.5">
+            <span className="text-xs font-bold text-rose-600">🐛</span>
+          </div>
+          <div className="flex-1">
+            <div className="flex items-center gap-2 mb-1">
+              <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Debug Challenge</span>
+              {data.difficulty && (
+                <span className={cn('text-[9px] font-semibold px-1.5 py-0.5 rounded-full border', diffColor)}>
+                  {data.difficulty}
+                </span>
+              )}
+            </div>
+            <p className="text-sm font-medium">{data.title}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{data.description}</p>
+          </div>
+        </div>
+
+        <p className="text-xs text-muted-foreground mb-2">Click on lines you think contain bugs ({data.bugs.length} bugs to find)</p>
+
+        {/* Code display with clickable lines */}
+        <div className="rounded-lg overflow-hidden border border-border/50">
+          <div className="flex items-center justify-between bg-muted/80 px-3 py-1.5">
+            <span className="text-[10px] font-mono text-muted-foreground">{data.language || 'code'}</span>
+            <span className="text-[10px] text-muted-foreground">
+              {selectedLines.size} line{selectedLines.size !== 1 ? 's' : ''} selected
+            </span>
+          </div>
+          <div className="bg-muted/30 overflow-x-auto">
+            {codeLines.map((line, i) => {
+              const lineNum = i + 1;
+              const isSelected = selectedLines.has(lineNum);
+              const isBug = bugLines.has(lineNum);
+              const showCorrect = revealed && isBug;
+              const showFalsePositive = revealed && isSelected && !isBug;
+              const showMissed = revealed && isBug && !isSelected;
+
+              return (
+                <button
+                  key={i}
+                  onClick={() => toggleLine(lineNum)}
+                  disabled={revealed}
+                  className={cn(
+                    'w-full text-left flex items-center gap-0 font-mono text-xs transition-all',
+                    !revealed && 'hover:bg-primary/5 cursor-pointer',
+                    !revealed && isSelected && 'bg-rose-500/10 border-l-2 border-rose-500',
+                    !revealed && !isSelected && 'border-l-2 border-transparent',
+                    showCorrect && isSelected && 'bg-emerald-500/10 border-l-2 border-emerald-500',
+                    showMissed && 'bg-amber-500/10 border-l-2 border-amber-500',
+                    showFalsePositive && 'bg-red-500/10 border-l-2 border-red-500',
+                    revealed && !isBug && !isSelected && 'border-l-2 border-transparent',
+                  )}
+                >
+                  <span className="w-8 text-right pr-2 text-muted-foreground/50 select-none shrink-0 py-0.5">
+                    {lineNum}
+                  </span>
+                  <span className="py-0.5 pr-3 whitespace-pre">{line}</span>
+                  {revealed && isSelected && isBug && (
+                    <CheckCircle2 className="h-3 w-3 text-emerald-500 shrink-0 mr-2" />
+                  )}
+                  {showFalsePositive && (
+                    <XCircle className="h-3 w-3 text-red-500 shrink-0 mr-2" />
+                  )}
+                  {showMissed && (
+                    <span className="text-[10px] text-amber-600 shrink-0 mr-2">missed</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Bug explanations after reveal */}
+        <AnimatePresence>
+          {revealed && (
+            <motion.div
+              className="mt-3 space-y-2"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+            >
+              <div className={cn(
+                'px-3 py-2 rounded-lg border text-xs',
+                foundBugs === data.bugs.length && falsePositives === 0
+                  ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                  : 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400',
+              )}>
+                Found {foundBugs}/{data.bugs.length} bugs
+                {falsePositives > 0 && ` (${falsePositives} false positive${falsePositives > 1 ? 's' : ''})`}
+                {foundBugs === data.bugs.length && falsePositives === 0 && ' — Perfect! +15 XP ⚡'}
+              </div>
+              {data.bugs.map((bug, i) => (
+                <div key={i} className="px-3 py-2 rounded-lg bg-muted/30 border border-border/30">
+                  <p className="text-xs">
+                    <span className="font-semibold text-rose-600">Line {bug.line}:</span>{' '}
+                    <span className="text-muted-foreground">{bug.description}</span>
+                  </p>
+                </div>
+              ))}
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <div className="flex items-center gap-2 mt-3">
+          {!revealed ? (
+            <>
+              <Button size="sm" className="h-7 text-xs" onClick={submit} disabled={selectedLines.size === 0}>
+                Check for Bugs
+              </Button>
+              <button
+                onClick={() => setShowHints(!showHints)}
+                className="flex items-center gap-1 text-[11px] text-amber-600 hover:text-amber-500 font-medium"
+              >
+                <Lightbulb className="h-3 w-3" />
+                {showHints ? 'Hide hints' : 'Show hints'}
+              </button>
+            </>
+          ) : (
+            <>
+              <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={reset}>
+                <RotateCcw className="h-3 w-3" /> Try Again
+              </Button>
+              <Button
+                size="sm"
+                className="h-7 text-xs gap-1 ml-auto"
+                onClick={() => {
+                  sendMessage(
+                    `[EXERCISE_RESULT] Debug: "${data.title}" — Found ${foundBugs}/${data.bugs.length} bugs${falsePositives > 0 ? `, ${falsePositives} false positives` : ''}. Please continue teaching.`,
+                  );
+                }}
+              >
+                Continue <ArrowRight className="h-3 w-3" />
+              </Button>
+            </>
+          )}
+        </div>
+
+        {/* Hints */}
+        <AnimatePresence>
+          {showHints && !revealed && (
+            <motion.div
+              className="mt-2 space-y-1"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+            >
+              {data.bugs.map((bug, i) => (
+                bug.hint && (
+                  <p key={i} className="text-[11px] text-amber-700 dark:text-amber-400 italic pl-2">
+                    Hint {i + 1}: {bug.hint}
+                  </p>
+                )
+              ))}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </motion.div>
+  );
+}
+
 // ─── Main InteractiveBlock Router ─────────────────────────────────────────────
 
 interface InteractiveBlockProps {
@@ -845,6 +1255,18 @@ export function InteractiveBlock({ language, content, isStreaming }: Interactive
     const data = parseJson<CodeExerciseData>(content);
     if (!data) return null;
     return <CodeExercise data={data} />;
+  }
+
+  if (type === 'scenario') {
+    const data = parseJson<ScenarioData>(content);
+    if (!data) return null;
+    return <ScenarioExercise data={data} />;
+  }
+
+  if (type === 'debug') {
+    const data = parseJson<DebugData>(content);
+    if (!data) return null;
+    return <DebugExercise data={data} />;
   }
 
   return null;

@@ -61,6 +61,15 @@ export class StartTopicBodyDto {
   @IsOptional()
   @IsBoolean()
   forceNew?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @IsIn(['learn', 'challenge', 'expert'])
+  difficultyTier?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  isDeepDive?: boolean;
 }
 
 export class CompleteTopicBodyDto {
@@ -82,6 +91,16 @@ export class ExerciseResultDto {
 
   @IsNumber()
   xp: number;
+}
+
+export class CompleteDeepDiveDto {
+  @IsOptional()
+  @IsNumber()
+  xpEarned?: number;
+
+  @IsOptional()
+  @IsString()
+  category?: string;
 }
 
 export class SearchTopicsDto {

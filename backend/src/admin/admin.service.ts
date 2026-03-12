@@ -5,6 +5,7 @@ import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreditsService } from '../credits/credits.service';
 import { AuditService } from '../audit/audit.service';
+import { CATEGORY_META, CATEGORY_BRANCHES } from '../learn/learn-prompts';
 import { CreditTransactionType, SessionMode } from '@prisma/client';
 
 @Injectable()
@@ -646,6 +647,43 @@ export class AdminService {
 
   async deleteLearnTopic(id: string) {
     return this.prisma.learnTopic.delete({ where: { id } });
+  }
+
+  // ─── Category Config ───────────────────────────────────────────────
+
+  async getCategoryConfigs() {
+    const configs = await this.prisma.categoryConfig.findMany({ orderBy: { slug: 'asc' } });
+    const configMap = new Map(configs.map((c) => [c.slug, c]));
+
+    const allSlugs = Object.keys(CATEGORY_META);
+    // Find which branch each category belongs to
+    const branchMap = new Map<string, string>();
+    for (const branch of CATEGORY_BRANCHES) {
+      for (const cat of branch.categories) {
+        branchMap.set(cat, branch.label);
+      }
+    }
+
+    return allSlugs.map((slug) => {
+      const config = configMap.get(slug);
+      const meta = CATEGORY_META[slug as keyof typeof CATEGORY_META];
+      return {
+        slug,
+        name: meta?.name ?? slug,
+        branch: branchMap.get(slug) ?? 'Unknown',
+        isHidden: config?.isHidden ?? false,
+        isFree: config?.isFree ?? null,
+        sortOrder: config?.sortOrder ?? null,
+      };
+    });
+  }
+
+  async updateCategoryConfig(slug: string, data: { isHidden?: boolean; isFree?: boolean; sortOrder?: number }) {
+    return this.prisma.categoryConfig.upsert({
+      where: { slug },
+      create: { slug, ...data },
+      update: data,
+    });
   }
 
   // ─── Activity ─────────────────────────────────────────────────────

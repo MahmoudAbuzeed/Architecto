@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { adminService } from '@/services/admin.service';
-import { Loader2, Star, Eye, EyeOff, Trash2, ChevronLeft, ChevronRight, Plus, Pencil, BookOpen } from 'lucide-react';
+import { Loader2, Star, Eye, EyeOff, Trash2, ChevronLeft, ChevronRight, Plus, Pencil, BookOpen, Lock, Unlock, Settings2 } from 'lucide-react';
+import { useCategoriesStore } from '@/store/categories.store';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,13 +16,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-
-const CATEGORY_LABELS: Record<string, string> = {
-  SYSTEM_DESIGN: 'System Design',
-  PROBLEM_SOLVING: 'Problem Solving',
-  DATA_STRUCTURES: 'Data Structures',
-  DESIGN_PATTERNS: 'Design Patterns',
-};
 
 const LEVEL_COLORS: Record<string, string> = {
   BEGINNER: 'bg-green-100 text-green-800',
@@ -34,7 +28,12 @@ export function AdminContentPage() {
   const [questions, setQuestions] = useState<any[]>([]);
   const [gallery, setGallery] = useState<any>(null);
   const [galleryPage, setGalleryPage] = useState(1);
-  const [loading, setLoading] = useState({ templates: true, questions: true, gallery: true, topics: true });
+  const [loading, setLoading] = useState({ templates: true, questions: true, gallery: true, topics: true, categories: true });
+  const { labels: categoryLabels, fetchCategories } = useCategoriesStore();
+
+  // Category configs state
+  const [categoryConfigs, setCategoryConfigs] = useState<any[]>([]);
+  const [categoryFilter, setCategoryFilter] = useState('');
 
   const [topicsData, setTopicsData] = useState<any>(null);
   const [topicCategory, setTopicCategory] = useState<string>('');
@@ -61,7 +60,22 @@ export function AdminContentPage() {
       .finally(() => setLoading((l) => ({ ...l, topics: false })));
   };
 
+  const loadCategoryConfigs = () => {
+    setLoading((l) => ({ ...l, categories: true }));
+    adminService.getCategoryConfigs().then(setCategoryConfigs).finally(() =>
+      setLoading((l) => ({ ...l, categories: false })),
+    );
+  };
+
+  const toggleCategoryConfig = async (slug: string, field: 'isHidden' | 'isFree', value: boolean | null) => {
+    await adminService.updateCategoryConfig(slug, { [field]: value });
+    setCategoryConfigs((prev) =>
+      prev.map((c) => (c.slug === slug ? { ...c, [field]: value } : c)),
+    );
+  };
+
   useEffect(() => {
+    fetchCategories();
     adminService.getTemplates().then(setTemplates).finally(() =>
       setLoading((l) => ({ ...l, templates: false })),
     );
@@ -69,6 +83,7 @@ export function AdminContentPage() {
       setLoading((l) => ({ ...l, questions: false })),
     );
     loadTopics();
+    loadCategoryConfigs();
   }, []);
 
   useEffect(() => {
@@ -190,6 +205,10 @@ export function AdminContentPage() {
             Learn Topics ({topicsData?.total || 0})
           </TabsTrigger>
           <TabsTrigger value="gallery">Gallery ({gallery?.total || 0})</TabsTrigger>
+          <TabsTrigger value="categories">
+            <Settings2 className="h-4 w-4 mr-1" />
+            Categories ({categoryConfigs.length})
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="templates" className="mt-4">
@@ -344,7 +363,7 @@ export function AdminContentPage() {
                     value={topicForm.category}
                     onChange={(e) => setTopicForm({ ...topicForm, category: e.target.value })}
                   >
-                    {Object.entries(CATEGORY_LABELS).map(([k, v]) => (
+                    {Object.entries(categoryLabels).filter(([k]) => k !== 'ALL').map(([k, v]) => (
                       <option key={k} value={k}>{v}</option>
                     ))}
                   </select>
@@ -405,7 +424,7 @@ export function AdminContentPage() {
               onChange={(e) => { setTopicCategory(e.target.value); setTopicsPage(1); }}
             >
               <option value="">All Categories</option>
-              {Object.entries(CATEGORY_LABELS).map(([k, v]) => (
+              {Object.entries(categoryLabels).filter(([k]) => k !== 'ALL').map(([k, v]) => (
                 <option key={k} value={k}>{v}</option>
               ))}
             </select>
@@ -455,7 +474,7 @@ export function AdminContentPage() {
                               <div className="text-xs text-muted-foreground truncate max-w-xs">{t.slug}</div>
                             </td>
                             <td className="p-3">
-                              <Badge variant="outline">{CATEGORY_LABELS[t.category] || t.category}</Badge>
+                              <Badge variant="outline">{categoryLabels[t.category] || t.category}</Badge>
                             </td>
                             <td className="p-3">
                               <span className={`text-xs font-medium px-2 py-0.5 rounded ${LEVEL_COLORS[t.level] || ''}`}>
@@ -593,6 +612,96 @@ export function AdminContentPage() {
                 </div>
               </div>
             </>
+          )}
+        </TabsContent>
+
+        <TabsContent value="categories" className="mt-4">
+          <div className="flex items-center gap-3 mb-4">
+            <input
+              className="border rounded px-3 py-2 text-sm bg-background w-64"
+              placeholder="Filter categories..."
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground flex-1">
+              Hidden categories are removed from the API. Free categories are visible to free-tier users.
+              First 3 per branch are free by default (null = default).
+            </p>
+          </div>
+          {loading.categories ? (
+            <div className="flex justify-center p-8">
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : (
+            <Card>
+              <CardContent className="p-0">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b bg-muted/50">
+                        <th className="text-left p-3 font-medium">Category</th>
+                        <th className="text-left p-3 font-medium">Branch</th>
+                        <th className="text-center p-3 font-medium">Visible</th>
+                        <th className="text-center p-3 font-medium">Free Tier</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {categoryConfigs
+                        .filter((c) =>
+                          !categoryFilter ||
+                          c.name.toLowerCase().includes(categoryFilter.toLowerCase()) ||
+                          c.slug.toLowerCase().includes(categoryFilter.toLowerCase()) ||
+                          c.branch.toLowerCase().includes(categoryFilter.toLowerCase())
+                        )
+                        .map((c) => (
+                          <tr key={c.slug} className={`border-b hover:bg-muted/30 ${c.isHidden ? 'opacity-50' : ''}`}>
+                            <td className="p-3">
+                              <div className="font-medium">{c.name}</div>
+                              <div className="text-xs text-muted-foreground">{c.slug}</div>
+                            </td>
+                            <td className="p-3">
+                              <Badge variant="outline">{c.branch}</Badge>
+                            </td>
+                            <td className="p-3 text-center">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => toggleCategoryConfig(c.slug, 'isHidden', !c.isHidden)}
+                              >
+                                {c.isHidden ? (
+                                  <EyeOff className="h-4 w-4 text-muted-foreground" />
+                                ) : (
+                                  <Eye className="h-4 w-4 text-green-600" />
+                                )}
+                              </Button>
+                            </td>
+                            <td className="p-3 text-center">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => {
+                                  // Cycle: null (default) → true (free) → false (premium) → null
+                                  const next = c.isFree === null ? true : c.isFree === true ? false : null;
+                                  toggleCategoryConfig(c.slug, 'isFree', next);
+                                }}
+                                className="gap-1.5"
+                              >
+                                {c.isFree === null ? (
+                                  <Badge variant="secondary">Default</Badge>
+                                ) : c.isFree ? (
+                                  <Badge className="bg-green-100 text-green-800"><Unlock className="h-3 w-3 mr-1" />Free</Badge>
+                                ) : (
+                                  <Badge className="bg-amber-100 text-amber-800"><Lock className="h-3 w-3 mr-1" />Premium</Badge>
+                                )}
+                              </Button>
+                            </td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </div>
+              </CardContent>
+            </Card>
           )}
         </TabsContent>
       </Tabs>

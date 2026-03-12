@@ -172,6 +172,7 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
       let cleaned = msg.content
         .replace(/```json\s*\{[\s\S]*?"assessmentComplete"\s*:\s*true[\s\S]*?\}\s*```/g, '')
         .replace(/```json\s*\{[\s\S]*?"topicComplete"\s*:\s*true[\s\S]*?\}\s*```/g, '')
+        .replace(/```json\s*\{[\s\S]*?"deepDiveComplete"\s*:\s*true[\s\S]*?\}\s*```/g, '')
         .trim();
       if (!cleaned) return false;
     }

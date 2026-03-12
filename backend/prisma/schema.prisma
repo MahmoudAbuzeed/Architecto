@@ -282,6 +282,8 @@ model DesignSession {
   exercisesCorrect   Int             @default(0)
   exerciseXpAwarded  Int             @default(0)
   language           String          @default("en")
+  difficultyTier     String?                          // learn | challenge | expert
+  isDeepDive         Boolean         @default(false)
   userId             String
   user               User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   messages           Message[]
@@ -323,6 +325,7 @@ model LearnerProfile {
   currentTopicSlug    String?
   customTopicOrder    String[]      @default([])
   xp                  Int           @default(0)
+  deepDiveCompletedTopics String[]  @default([])
   currentStreak       Int           @default(0)
   longestStreak       Int           @default(0)
   lastActivityAt      DateTime?
@@ -511,25 +514,30 @@ model GeneratedTopic {
 // ─── Learn Challenges ────────────────────────────────────────────────
 
 model LearnChallenge {
-  id              String                    @id @default(uuid())
-  slug            String                    @unique
-  topicSlug       String
-  title           String
-  description     String
-  difficulty      String                    @default("easy") // easy | medium | hard
-  starterCode     Json                      // { javascript: "...", python: "...", ... }
-  solutionCode    Json?
-  hints           String[]
-  order           Int                       @default(0)
-  isActive        Boolean                   @default(true)
-  testCases       LearnTestCase[]
-  submissions     LearnChallengeSubmission[]
-  dailyChallenges DailyChallenge[]
-  createdAt       DateTime                  @default(now())
-  updatedAt       DateTime                  @updatedAt
+  id                String                    @id @default(uuid())
+  slug              String                    @unique
+  topicSlug         String
+  title             String
+  description       String
+  difficulty        String                    @default("easy") // easy | medium | hard
+  starterCode       Json                      // { javascript: "...", python: "...", ... }
+  solutionCode      Json?
+  hints             String[]
+  order             Int                       @default(0)
+  isActive          Boolean                   @default(true)
+  part              Int                       @default(1) // part number in multi-part challenges
+  parentChallengeId String?                               // self-ref FK for multi-part challenges
+  parentChallenge   LearnChallenge?           @relation("ChallengeParts", fields: [parentChallengeId], references: [id], onDelete: SetNull)
+  childParts        LearnChallenge[]          @relation("ChallengeParts")
+  testCases         LearnTestCase[]
+  submissions       LearnChallengeSubmission[]
+  dailyChallenges   DailyChallenge[]
+  createdAt         DateTime                  @default(now())
+  updatedAt         DateTime                  @updatedAt
 
   @@index([topicSlug, order])
   @@index([topicSlug, isActive])
+  @@index([parentChallengeId, part])
 }
 
 model LearnTestCase {
@@ -1227,6 +1235,18 @@ model RolePermission {
 
   @@unique([teamId, role, permissionId])
   @@index([teamId, role])
+}
+
+// ─── Category Config (admin visibility & free-tier control) ─────────
+
+model CategoryConfig {
+  id        String   @id @default(uuid())
+  slug      String   @unique
+  isHidden  Boolean  @default(false)
+  isFree    Boolean?
+  sortOrder Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 // ─── Certificates ───────────────────────────────────────────────────

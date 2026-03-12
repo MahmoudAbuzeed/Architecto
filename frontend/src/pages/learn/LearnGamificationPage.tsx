@@ -18,7 +18,8 @@ import { learnService } from '@/services/learn.service';
 import type { AchievementWithStatus, LearnLeaderboardEntry, LearnAnalytics } from '@/types';
 import { AchievementBadge } from '@/components/learn/AchievementBadge';
 import { ReviewCalendar, ReviewModal } from '@/components/learn/ReviewCalendar';
-import { CATEGORY_LABELS, CATEGORY_ICON_COLORS, CATEGORY_BRANCHES } from '@/lib/learn-categories';
+import { CATEGORY_ICON_COLORS } from '@/lib/learn-categories';
+import { useCategoriesStore } from '@/store/categories.store';
 
 const BRANCH_ICONS: Record<string, React.ElementType> = {
   BookOpen, Globe, Smartphone, Component, BarChart3, Cloud, FlaskConical, RefreshCw, LayoutDashboard,
@@ -29,17 +30,20 @@ export function LearnGamificationPage() {
   const [searchParams] = useSearchParams();
   const [tab, setTab] = useState(searchParams.get('tab') ?? 'overview');
   const [category, setCategory] = useState(searchParams.get('category') ?? 'SYSTEM_DESIGN');
+  const { branches, labels: categoryLabels, fetchCategories } = useCategoriesStore();
+
+  useEffect(() => { fetchCategories(); }, [fetchCategories]);
 
   // Find initial branch from category
   const initialBranch = useMemo(() => {
     const cat = searchParams.get('category') ?? 'SYSTEM_DESIGN';
-    return CATEGORY_BRANCHES.find((b) => b.categories.includes(cat as never))?.slug ?? 'architecture';
-  }, []);
+    return branches.find((b) => b.categories.some((c) => c.slug === cat))?.slug ?? 'architecture';
+  }, [branches]);
   const [activeBranch, setActiveBranch] = useState(initialBranch);
 
   const currentBranch = useMemo(
-    () => CATEGORY_BRANCHES.find((b) => b.slug === activeBranch) ?? CATEGORY_BRANCHES[0],
-    [activeBranch],
+    () => branches.find((b) => b.slug === activeBranch) ?? branches[0],
+    [activeBranch, branches],
   );
 
   const [analytics, setAnalytics] = useState<LearnAnalytics | null>(null);
@@ -124,7 +128,7 @@ export function LearnGamificationPage() {
       <div className="space-y-3">
         {/* Branch tabs */}
         <div className="flex gap-1.5 flex-wrap">
-          {CATEGORY_BRANCHES.map((branch) => {
+          {branches.map((branch) => {
             const Icon = BRANCH_ICONS[branch.icon] ?? BookOpen;
             const isActive = activeBranch === branch.slug;
             return (
@@ -135,8 +139,8 @@ export function LearnGamificationPage() {
                 onClick={() => {
                   setActiveBranch(branch.slug);
                   // Auto-select first category in branch if current isn't in it
-                  if (!branch.categories.includes(category as never)) {
-                    setCategory(branch.categories[0]);
+                  if (!branch.categories.some((c) => c.slug === category)) {
+                    setCategory(branch.categories[0]?.slug ?? category);
                   }
                 }}
                 className={`text-xs h-8 gap-1.5 ${isActive ? '' : 'text-muted-foreground hover:text-foreground'}`}
@@ -150,15 +154,15 @@ export function LearnGamificationPage() {
 
         {/* Category pills within selected branch */}
         <div className="flex gap-1.5 flex-wrap">
-          {currentBranch.categories.map((cat) => (
+          {currentBranch?.categories.map((cat) => (
             <Button
-              key={cat}
+              key={cat.slug}
               size="sm"
-              variant={category === cat ? 'default' : 'outline'}
-              onClick={() => setCategory(cat)}
-              className={`text-xs h-7 ${category === cat ? '' : CATEGORY_ICON_COLORS[cat] ?? ''}`}
+              variant={category === cat.slug ? 'default' : 'outline'}
+              onClick={() => setCategory(cat.slug)}
+              className={`text-xs h-7 ${category === cat.slug ? '' : CATEGORY_ICON_COLORS[cat.slug] ?? ''}`}
             >
-              {CATEGORY_LABELS[cat] ?? cat}
+              {cat.name}
             </Button>
           ))}
         </div>
@@ -234,11 +238,11 @@ export function LearnGamificationPage() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-1">
-                  {CATEGORY_BRANCHES.map((branch) => {
+                  {branches.map((branch) => {
                     const Icon = BRANCH_ICONS[branch.icon] ?? BookOpen;
                     const isExpanded = expandedBranches.has(branch.slug);
                     const branchCats = analytics.categoryBreakdown.filter((c) =>
-                      branch.categories.includes(c.category as never),
+                      branch.categories.some((bc) => bc.slug === c.category),
                     );
                     const totalCompleted = branchCats.reduce((sum, c) => sum + c.topicsCompleted, 0);
                     const totalTopics = branchCats.reduce((sum, c) => sum + c.totalTopics, 0);
@@ -269,7 +273,7 @@ export function LearnGamificationPage() {
                             {branchCats.map((cat) => (
                               <div key={cat.category}>
                                 <div className="flex items-center justify-between mb-1">
-                                  <span className={`text-xs font-medium ${CATEGORY_ICON_COLORS[cat.category]}`}>{CATEGORY_LABELS[cat.category]}</span>
+                                  <span className={`text-xs font-medium ${CATEGORY_ICON_COLORS[cat.category]}`}>{categoryLabels[cat.category]}</span>
                                   <span className="text-xs text-muted-foreground">{cat.topicsCompleted}/{cat.totalTopics} topics • {cat.xp} XP</span>
                                 </div>
                                 <Progress value={cat.percentComplete} className="h-1.5" />
@@ -311,7 +315,7 @@ export function LearnGamificationPage() {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-base flex items-center gap-2">
-                <Trophy className="h-4 w-4 text-yellow-500" /> {CATEGORY_LABELS[category]} Leaderboard
+                <Trophy className="h-4 w-4 text-yellow-500" /> {categoryLabels[category]} Leaderboard
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -365,7 +369,7 @@ export function LearnGamificationPage() {
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-base flex items-center gap-2">
-                  <Trophy className="h-4 w-4 text-yellow-500" /> Team {CATEGORY_LABELS[category]} Rankings
+                  <Trophy className="h-4 w-4 text-yellow-500" /> Team {categoryLabels[category]} Rankings
                 </CardTitle>
               </CardHeader>
               <CardContent>

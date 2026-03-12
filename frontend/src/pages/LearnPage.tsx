@@ -97,7 +97,8 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { DailyChallengeBanner } from '@/components/learn/DailyChallengeBanner';
-import { CATEGORY_ICON_COLORS, CATEGORY_BRANCHES, VALID_LEARN_CATEGORIES } from '@/lib/learn-categories';
+import { CATEGORY_ICON_COLORS } from '@/lib/learn-categories';
+import { useCategoriesStore, getValidCategories } from '@/store/categories.store';
 import { OrbitalCategorySelector } from '@/components/learn/OrbitalCategorySelector';
 import { SUPPORTED_LANGUAGES, ARABIC_DIALECTS, isArabic } from '@/lib/languages';
 
@@ -160,6 +161,7 @@ const CATEGORY_ICONS: Record<string, React.ElementType> = {
 export function LearnPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { branches, fetchCategories } = useCategoriesStore();
   const [categories, setCategories] = useState<CategoryMeta[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<LearnCategory | null>(null);
   const [progress, setProgress] = useState<LearnerProgress | null>(null);
@@ -189,9 +191,10 @@ export function LearnPage() {
 
   useEffect(() => {
     const cat = searchParams.get('category') as LearnCategory | null;
-    if (cat && VALID_LEARN_CATEGORIES.includes(cat)) {
+    if (cat && getValidCategories(branches).includes(cat)) {
       setSelectedCategory(cat);
     }
+    fetchCategories();
     loadCategories();
   }, []);
 
@@ -203,8 +206,9 @@ export function LearnPage() {
 
   const loadCategories = async () => {
     try {
-      const cats = await learnService.getCategories();
-      setCategories(cats);
+      const data = await learnService.getCategories();
+      const allCats = data.branches.flatMap((b) => b.categories);
+      setCategories(allCats);
     } catch (error) {
       console.error('Failed to load categories:', error);
     } finally {
@@ -291,11 +295,11 @@ export function LearnPage() {
     }
   }, [selectedCategory, setSearchParams, loadCategoryData]);
 
-  const handleStartTopic = useCallback(async (slug: string, language?: string, forceNew?: boolean) => {
+  const handleStartTopic = useCallback(async (slug: string, language?: string, forceNew?: boolean, difficultyTier?: string, isDeepDive?: boolean) => {
     if (!selectedCategory) return;
     try {
       setIsStarting(true);
-      const { sessionId, topic } = await learnService.startTopic(slug, selectedCategory, language, forceNew);
+      const { sessionId, topic } = await learnService.startTopic(slug, selectedCategory, language, forceNew, difficultyTier, isDeepDive);
       // Cache topic info so SessionPage can immediately show the correct layout
       if (topic) {
         sessionStorage.setItem(`learn-topic-${sessionId}`, JSON.stringify(topic));
@@ -852,7 +856,7 @@ export function LearnPage() {
                     >
                       <TopicCard
                         topic={topic}
-                        onStart={(lang, forceNew) => handleStartTopic(topic.slug, lang, forceNew)}
+                        onStart={(lang, forceNew, tier, deepDive) => handleStartTopic(topic.slug, lang, forceNew, tier, deepDive)}
                         isStarting={isStarting}
                         mastery={masteries[topic.slug]}
                       />
@@ -934,9 +938,10 @@ function CategorySelector({
   categories: CategoryMeta[];
   onSelect: (cat: LearnCategory) => void;
 }) {
+  const { branches } = useCategoriesStore();
   return (
     <OrbitalCategorySelector
-      branches={CATEGORY_BRANCHES}
+      branches={branches}
       categories={categories}
       onSelect={onSelect}
     />
@@ -1091,7 +1096,7 @@ function TopicCard({
   mastery,
 }: {
   topic: LearningTopic;
-  onStart: (language?: string, forceNew?: boolean) => void;
+  onStart: (language?: string, forceNew?: boolean, difficultyTier?: string, isDeepDive?: boolean) => void;
   isStarting: boolean;
   mastery?: { masteryLevel: string; nextReviewAt: string | null; reviewCount: number };
 }) {
@@ -1102,6 +1107,8 @@ function TopicCard({
   const isInteractive = !isLocked;
   const [selectedLang, setSelectedLang] = useState(() => localStorage.getItem('preferred-learn-language') || 'en');
   const [selectedDialect, setSelectedDialect] = useState(() => localStorage.getItem('preferred-learn-dialect') || 'ar');
+  const [showTierMenu, setShowTierMenu] = useState(false);
+  const [showFreshTierMenu, setShowFreshTierMenu] = useState(false);
 
   const handleLangChange = (code: string) => {
     setSelectedLang(code);
@@ -1226,7 +1233,7 @@ function TopicCard({
                   </select>
                 )}
               </div>
-              <div className="flex items-center justify-end gap-2">
+              <div className="flex items-center justify-end gap-2 flex-wrap">
                 {!isCompleted && (
                   <>
                     {topic.inProgress ? (
@@ -1234,30 +1241,108 @@ function TopicCard({
                         <Button size="sm" variant="outline" onClick={() => onStart()} disabled={isStarting} className="group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary transition-colors">
                           Continue <ArrowRight className="h-3.5 w-3.5 ml-1" />
                         </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => onStart(effectiveLang, true)}
-                          disabled={isStarting}
-                          className="text-muted-foreground hover:text-primary hover:border-primary/50 transition-colors"
-                          title="Start a new session in the selected language"
-                        >
-                          <RefreshCw className="h-3 w-3 mr-1" />
-                          Fresh
-                        </Button>
+                        {!showFreshTierMenu ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setShowFreshTierMenu(true)}
+                            disabled={isStarting}
+                            className="text-muted-foreground hover:text-primary hover:border-primary/50 transition-colors"
+                            title="Start a new session in the selected language"
+                          >
+                            <RefreshCw className="h-3 w-3 mr-1" />
+                            Fresh
+                          </Button>
+                        ) : (
+                          <div className="flex items-center gap-1">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => { setShowFreshTierMenu(false); onStart(effectiveLang, true, 'learn'); }}
+                              disabled={isStarting}
+                              className="text-xs px-2 hover:bg-primary hover:text-primary-foreground transition-colors"
+                              title="Guided walkthrough"
+                            >
+                              Learn
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => { setShowFreshTierMenu(false); onStart(effectiveLang, true, 'challenge'); }}
+                              disabled={isStarting}
+                              className="text-xs px-2 hover:bg-amber-500 hover:text-white border-amber-500/30 text-amber-600 transition-colors"
+                              title="Less hand-holding, harder exercises"
+                            >
+                              Challenge
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => { setShowFreshTierMenu(false); onStart(effectiveLang, true, 'expert'); }}
+                              disabled={isStarting}
+                              className="text-xs px-2 hover:bg-red-500 hover:text-white border-red-500/30 text-red-600 transition-colors"
+                              title="No hints, open-ended"
+                            >
+                              Expert
+                            </Button>
+                          </div>
+                        )}
                       </>
                     ) : (
-                      <Button size="sm" variant="outline" onClick={() => onStart(effectiveLang)} disabled={isStarting} className="group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary transition-colors">
-                        <Play className="h-3.5 w-3.5 mr-1" /> Start
-                      </Button>
+                      <>
+                        {!showTierMenu ? (
+                          <Button size="sm" variant="outline" onClick={() => setShowTierMenu(true)} disabled={isStarting} className="group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary transition-colors">
+                            <Play className="h-3.5 w-3.5 mr-1" /> Start
+                          </Button>
+                        ) : (
+                          <div className="flex items-center gap-1">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => { setShowTierMenu(false); onStart(effectiveLang, false, 'learn'); }}
+                              disabled={isStarting}
+                              className="text-xs px-2 hover:bg-primary hover:text-primary-foreground transition-colors"
+                              title="Guided walkthrough"
+                            >
+                              Learn
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => { setShowTierMenu(false); onStart(effectiveLang, false, 'challenge'); }}
+                              disabled={isStarting}
+                              className="text-xs px-2 hover:bg-amber-500 hover:text-white border-amber-500/30 text-amber-600 transition-colors"
+                              title="Less hand-holding, harder exercises"
+                            >
+                              Challenge
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => { setShowTierMenu(false); onStart(effectiveLang, false, 'expert'); }}
+                              disabled={isStarting}
+                              className="text-xs px-2 hover:bg-red-500 hover:text-white border-red-500/30 text-red-600 transition-colors"
+                              title="No hints, open-ended"
+                            >
+                              Expert
+                            </Button>
+                          </div>
+                        )}
+                      </>
                     )}
                   </>
                 )}
                 {isCompleted && (
-                  <Button size="sm" variant="ghost" onClick={() => onStart(effectiveLang, true)} disabled={isStarting} className="group-hover:bg-green-500/10 group-hover:text-green-600 transition-colors">
-                    <RefreshCw className="h-3.5 w-3.5 mr-1" />
-                    Revisit
-                  </Button>
+                  <>
+                    <Button size="sm" variant="ghost" onClick={() => onStart(effectiveLang, true)} disabled={isStarting} className="group-hover:bg-green-500/10 group-hover:text-green-600 transition-colors">
+                      <RefreshCw className="h-3.5 w-3.5 mr-1" />
+                      Revisit
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => onStart(effectiveLang, true, undefined, true)} disabled={isStarting} className="text-purple-600 border-purple-500/30 hover:bg-purple-500/10 hover:border-purple-500/50 transition-colors">
+                      <BookOpen className="h-3.5 w-3.5 mr-1" />
+                      Deep Dive
+                    </Button>
+                  </>
                 )}
               </div>
             </div>

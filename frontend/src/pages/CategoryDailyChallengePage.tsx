@@ -5,7 +5,7 @@ import { Calendar, ArrowLeft, CheckCircle2, Loader2, Code2, HelpCircle, Lightbul
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { learnService } from '@/services/learn.service';
-import { CATEGORY_LABELS } from '@/lib/learn-categories';
+import { useCategoriesStore } from '@/store/categories.store';
 import { LearnChallengePanel } from '@/components/learn/LearnChallengePanel';
 import { DailyQuizPanel } from '@/components/learn/DailyQuizPanel';
 import type { CategoryDailyChallenge } from '@/types';
@@ -37,6 +37,9 @@ const TYPE_ICONS: Record<string, typeof Code2> = {
 };
 
 export function CategoryDailyChallengePage() {
+  const { labels: categoryLabels, fetchCategories } = useCategoriesStore();
+  useEffect(() => { fetchCategories(); }, [fetchCategories]);
+
   const { category } = useParams<{ category: string }>();
   const navigate = useNavigate();
   const [daily, setDaily] = useState<CategoryDailyChallenge | null>(null);
@@ -84,7 +87,7 @@ export function CategoryDailyChallengePage() {
     );
   }
 
-  const categoryLabel = CATEGORY_LABELS[daily.category] ?? daily.category.replace(/_/g, ' ');
+  const categoryLabel = categoryLabels[daily.category] ?? daily.category.replace(/_/g, ' ');
   const TypeIcon = TYPE_ICONS[daily.challengeType] ?? HelpCircle;
   const difficulty = daily.challengeType === 'CODING' && daily.challenge
     ? daily.challenge.difficulty

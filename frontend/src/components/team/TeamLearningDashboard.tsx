@@ -2,7 +2,7 @@ import { useEffect, useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { teamService } from '@/services/team.service';
 import type { TeamAnalytics, MemberLearningDetails, MemberCategoryProgress } from '@/types';
-import { CATEGORY_LABELS } from '@/lib/learn-categories';
+import { useCategoriesStore } from '@/store/categories.store';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -55,6 +55,9 @@ function timeAgo(dateStr: string | null): string {
 }
 
 export function TeamLearningDashboard({ teamId }: { teamId: string }) {
+  const { fetchCategories } = useCategoriesStore();
+  useEffect(() => { fetchCategories(); }, [fetchCategories]);
+
   const [analytics, setAnalytics] = useState<TeamAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
   const [sortKey, setSortKey] = useState<SortKey>('totalXp');
@@ -365,7 +368,8 @@ function MemberDetailDialog({
 }
 
 function CategoryCard({ cat }: { cat: MemberCategoryProgress }) {
-  const label = CATEGORY_LABELS[cat.category] || cat.category.replace(/_/g, ' ');
+  const { labels: categoryLabels } = useCategoriesStore();
+  const label = categoryLabels[cat.category] || cat.category.replace(/_/g, ' ');
 
   return (
     <motion.div

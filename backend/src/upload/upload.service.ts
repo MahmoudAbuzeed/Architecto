@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import {
   S3Client,
   PutObjectCommand,
+  GetObjectCommand,
   DeleteObjectCommand,
 } from '@aws-sdk/client-s3';
 import { randomUUID } from 'crypto';
@@ -58,16 +59,34 @@ export class UploadService {
         Key: key,
         Body: buffer,
         ContentType: mimeType,
+        ContentDisposition: 'inline',
         CacheControl: 'max-age=31536000', // 1 year
+        ACL: 'public-read',
       }),
     );
 
-    // Return public URL (works if bucket has public access or CloudFront)
+    // Return CloudFront URL if configured, otherwise use our proxy endpoint
     const cdnUrl = this.config.get<string>('AWS_CLOUDFRONT_URL');
     if (cdnUrl) {
       return `${cdnUrl.replace(/\/$/, '')}/${key}`;
     }
-    return `https://${this.bucket}.s3.${this.region}.amazonaws.com/${key}`;
+    // Use backend proxy to avoid S3 public access requirements
+    return `/api/upload/file/${key}`;
+  }
+
+  /**
+   * Get a file from S3 by key. Returns the buffer and content type.
+   */
+  async getFile(key: string): Promise<{ buffer: Buffer; contentType: string | undefined }> {
+    const response = await this.s3.send(
+      new GetObjectCommand({ Bucket: this.bucket, Key: key }),
+    );
+    const stream = response.Body as NodeJS.ReadableStream;
+    const chunks: Buffer[] = [];
+    for await (const chunk of stream) {
+      chunks.push(Buffer.from(chunk as Uint8Array));
+    }
+    return { buffer: Buffer.concat(chunks), contentType: response.ContentType };
   }
 
   /**

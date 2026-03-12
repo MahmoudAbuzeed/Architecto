@@ -458,6 +458,19 @@ export interface CategoryMeta {
   icon: string;
   tutorName: string;
   tutorTitle: string;
+  locked?: boolean;
+}
+
+export interface CategoryBranchResponse {
+  slug: string;
+  label: string;
+  icon: string;
+  hex: string;
+  categories: CategoryMeta[];
+}
+
+export interface CategoriesResponse {
+  branches: CategoryBranchResponse[];
 }
 
 export interface LearnerProfile {

@@ -1,7 +1,8 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { LearnerLevel, LearnCategory, SessionMode, SessionStatus, LearnTopic } from '@prisma/client';
-import { getAssessmentPrompt, buildTeachingPrompt, buildTopicGenerationPrompt, buildGeneratedTopicTeachingPrompt, CATEGORY_META } from './learn-prompts';
+import { getAssessmentPrompt, buildTeachingPrompt, buildDeepDivePrompt, buildTopicGenerationPrompt, buildGeneratedTopicTeachingPrompt, CATEGORY_META, CATEGORY_BRANCHES } from './learn-prompts';
+import { PlanLimitService } from '../subscription/plan-limit.service';
 import { AiService } from '../ai/ai.service';
 import { buildLanguageInstruction } from '../chat/chat.service';
 import type { LearnCategorySlug } from './topics.config';
@@ -89,6 +90,7 @@ export class LearnService {
     private prisma: PrismaService,
     private aiService: AiService,
     private gamification: LearnGamificationService,
+    private planLimitService: PlanLimitService,
   ) {}
 
   private async getTopicsByCategory(category: LearnCategory): Promise<LearnTopic[]> {
@@ -333,7 +335,7 @@ export class LearnService {
     return profile;
   }
 
-  async startTopic(userId: string, topicSlug: string, category?: string, language?: string, forceNew?: boolean) {
+  async startTopic(userId: string, topicSlug: string, category?: string, language?: string, forceNew?: boolean, difficultyTier?: string, isDeepDive?: boolean) {
     const topic = await this.getTopicBySlug(topicSlug);
     if (!topic) {
       throw new NotFoundException(`Topic "${topicSlug}" not found`);
@@ -342,6 +344,11 @@ export class LearnService {
     const cat = toLearnCategory(category);
     const profile = await this.getOrCreateProfile(userId, cat);
     const lang = language || 'en';
+
+    // Deep dives always start a new session
+    if (isDeepDive) {
+      forceNew = true;
+    }
 
     // Resume existing in-progress session for this topic if one exists (unless forceNew)
     const topicAlreadyCompleted = profile.completedTopics.includes(topicSlug);
@@ -365,21 +372,24 @@ export class LearnService {
 
     const learningObjectives = Array.isArray(topic.learningObjectives) ? topic.learningObjectives : [];
     const level = typeof topic.level === 'string' ? topic.level : 'BEGINNER';
-    const systemPrompt = buildTeachingPrompt(
-      { slug: topic.slug, title: topic.title, description: topic.description ?? '', level, order: topic.order, estimatedMinutes: topic.estimatedMinutes ?? 30, learningObjectives },
-      String(profile.level),
-      cat,
-    ) + buildLanguageInstruction(lang);
+    const topicConfig = { slug: topic.slug, title: topic.title, description: topic.description ?? '', level, order: topic.order, estimatedMinutes: topic.estimatedMinutes ?? 30, learningObjectives };
+
+    const systemPrompt = isDeepDive
+      ? buildDeepDivePrompt(topicConfig, String(profile.level), cat) + buildLanguageInstruction(lang)
+      : buildTeachingPrompt(topicConfig, String(profile.level), cat, difficultyTier) + buildLanguageInstruction(lang);
 
     const meta = CATEGORY_META[cat as keyof typeof CATEGORY_META] ?? CATEGORY_META.SYSTEM_DESIGN;
+    const sessionTitle = isDeepDive ? `${meta.name}: ${topic.title} (Deep Dive)` : `${meta.name}: ${topic.title}`;
     const session = await this.prisma.designSession.create({
       data: {
-        title: `${meta.name}: ${topic.title}`,
+        title: sessionTitle,
         description: topic.description ?? undefined,
         userId,
         mode: SessionMode.LEARN,
         topicSlug,
         language: lang,
+        difficultyTier: difficultyTier ?? null,
+        isDeepDive: isDeepDive ?? false,
       },
     });
 
@@ -487,6 +497,83 @@ export class LearnService {
     return { profile: updated, nextTopic: nextTopic || null };
   }
 
+  async completeDeepDive(userId: string, topicSlug: string, xpEarned: number, category?: string) {
+    const topic = await this.getTopicBySlug(topicSlug);
+    if (!topic) {
+      throw new NotFoundException(`Topic "${topicSlug}" not found`);
+    }
+
+    const cat = toLearnCategory(category);
+    const profile = await this.getOrCreateProfile(userId, cat);
+    const deepDiveCompletedTopics = [...new Set([...(profile.deepDiveCompletedTopics ?? []), topicSlug])];
+
+    const updated = await this.prisma.learnerProfile.update({
+      where: { userId_category: { userId, category: cat } },
+      data: {
+        deepDiveCompletedTopics,
+        xp: { increment: xpEarned },
+      },
+    });
+
+    this.logger.log(`Deep dive "${topicSlug}" completed by user ${userId} / ${cat}. +${xpEarned} XP`);
+
+    // Update streak and achievements asynchronously
+    void this.gamification.updateStreak(userId, cat).catch(() => {});
+    void this.gamification.refreshLeaderboard(userId).catch(() => {});
+    void this.gamification.checkAchievements(userId).catch(() => {});
+
+    // Upgrade mastery to REVIEWED if it exists
+    void this.prisma.topicMastery.updateMany({
+      where: { userId, topicSlug, masteryLevel: 'LEARNED' },
+      data: { masteryLevel: 'REVIEWED' },
+    }).catch(() => {});
+
+    return { profile: updated };
+  }
+
+  async getChallengeParts(userId: string, challengeId: string) {
+    const challenge = await this.prisma.learnChallenge.findUnique({
+      where: { id: challengeId },
+    });
+    if (!challenge) {
+      throw new NotFoundException(`Challenge "${challengeId}" not found`);
+    }
+
+    // Find the parent ID — either this challenge IS the parent, or it HAS a parent
+    const parentId = challenge.parentChallengeId ?? challenge.id;
+
+    // Get all parts for this challenge series
+    const parts = await this.prisma.learnChallenge.findMany({
+      where: {
+        OR: [
+          { id: parentId },
+          { parentChallengeId: parentId },
+        ],
+        isActive: true,
+      },
+      orderBy: { part: 'asc' },
+    });
+
+    // Check which parts the user has solved
+    const submissions = await this.prisma.learnChallengeSubmission.findMany({
+      where: {
+        userId,
+        challengeId: { in: parts.map(p => p.id) },
+        isSubmission: true,
+        status: 'ACCEPTED',
+      },
+      select: { challengeId: true },
+    });
+    const solvedIds = new Set(submissions.map(s => s.challengeId));
+
+    // Determine unlock status: part N is unlocked if part N-1 is solved (or it's part 1)
+    return parts.map((part, index) => ({
+      ...part,
+      solved: solvedIds.has(part.id),
+      unlocked: index === 0 || solvedIds.has(parts[index - 1].id),
+    }));
+  }
+
   async getProgress(userId: string, category?: string): Promise<LearnerProgress> {
     const cat = toLearnCategory(category);
     const profile = await this.getOrCreateProfile(userId, cat);
@@ -543,8 +630,50 @@ The platform has interactive exercise widgets (MCQ, fill-in-the-blank, drag-to-o
     return systemMsg.content;
   }
 
-  getCategories() {
-    return Object.values(CATEGORY_META);
+  async getCategories(userId: string) {
+    const [configs, userPlan] = await Promise.all([
+      this.prisma.categoryConfig.findMany(),
+      this.planLimitService.getUserPlan(userId),
+    ]);
+    const configMap = new Map(configs.map((c) => [c.slug, c]));
+    const hasFullAccess = userPlan.limits.learnTopics;
+
+    const branches = CATEGORY_BRANCHES.map((branch) => {
+      const categories = branch.categories
+        .filter((slug) => {
+          const config = configMap.get(slug);
+          return !config?.isHidden;
+        })
+        .map((slug, index) => {
+          const meta = CATEGORY_META[slug];
+          if (!meta) return null;
+          const config = configMap.get(slug);
+          const isFreeDefault = index < 3;
+          const isFree = config?.isFree ?? isFreeDefault;
+          const locked = !hasFullAccess && !isFree;
+
+          return {
+            slug: meta.slug,
+            name: locked ? 'Premium Topic' : meta.name,
+            description: locked ? 'Upgrade to unlock this topic' : meta.description,
+            icon: meta.icon,
+            tutorName: locked ? '' : meta.tutorName,
+            tutorTitle: locked ? '' : meta.tutorTitle,
+            locked,
+          };
+        })
+        .filter(Boolean);
+
+      return {
+        slug: branch.slug,
+        label: branch.label,
+        icon: branch.icon,
+        hex: branch.hex,
+        categories,
+      };
+    });
+
+    return { branches };
   }
 
   async searchTopics(query: string): Promise<{ topics: TopicWithStatus[]; generatedTopics: GeneratedTopicResult[] }> {

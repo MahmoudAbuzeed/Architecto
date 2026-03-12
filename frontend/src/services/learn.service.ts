@@ -1,8 +1,8 @@
 import api from './api';
-import type { CategoryMeta, LearnerProgress, LearningTopic, GeneratedTopic, TopicSearchResult, LearnChallenge, QuizWithQuestions, QuizSubmitResult, AchievementWithStatus, LearnLeaderboardEntry, TopicMastery, LearnAnalytics, AllCategoryDailyChallenges, CategoryDailyChallenge } from '@/types';
+import type { CategoriesResponse, LearnerProgress, LearningTopic, GeneratedTopic, TopicSearchResult, LearnChallenge, QuizWithQuestions, QuizSubmitResult, AchievementWithStatus, LearnLeaderboardEntry, TopicMastery, LearnAnalytics, AllCategoryDailyChallenges, CategoryDailyChallenge } from '@/types';
 
 export const learnService = {
-  async getCategories(): Promise<CategoryMeta[]> {
+  async getCategories(): Promise<CategoriesResponse> {
     const { data } = await api.get('/learn/categories');
     return data;
   },
@@ -49,13 +49,23 @@ export const learnService = {
     return data;
   },
 
-  async startTopic(slug: string, category?: string, language?: string, forceNew?: boolean): Promise<{ sessionId: string; topic: LearningTopic }> {
-    const { data } = await api.post(`/learn/topics/${slug}/start`, { category: category ?? undefined, language, forceNew });
+  async startTopic(slug: string, category?: string, language?: string, forceNew?: boolean, difficultyTier?: string, isDeepDive?: boolean): Promise<{ sessionId: string; topic: LearningTopic }> {
+    const { data } = await api.post(`/learn/topics/${slug}/start`, { category: category ?? undefined, language, forceNew, difficultyTier, isDeepDive });
     return data;
   },
 
   async completeTopic(slug: string, xpEarned?: number, category?: string) {
     const { data } = await api.post(`/learn/topics/${slug}/complete`, { xpEarned, category });
+    return data;
+  },
+
+  async completeDeepDive(slug: string, xpEarned?: number, category?: string) {
+    const { data } = await api.post(`/learn/topics/${slug}/complete-deep-dive`, { xpEarned, category });
+    return data;
+  },
+
+  async getChallengeParts(challengeId: string) {
+    const { data } = await api.get(`/learn/challenges/${challengeId}/parts`);
     return data;
   },
 

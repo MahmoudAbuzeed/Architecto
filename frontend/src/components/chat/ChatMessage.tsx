@@ -89,6 +89,7 @@ function stripSystemJson(text: string): string {
   return text
     .replace(/```json\s*\{[\s\S]*?"assessmentComplete"\s*:\s*true[\s\S]*?\}\s*```/g, '')
     .replace(/```json\s*\{[\s\S]*?"topicComplete"\s*:\s*true[\s\S]*?\}\s*```/g, '')
+    .replace(/```json\s*\{[\s\S]*?"deepDiveComplete"\s*:\s*true[\s\S]*?\}\s*```/g, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }

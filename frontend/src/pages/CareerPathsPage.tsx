@@ -46,7 +46,8 @@ import {
   RotateCcw,
   ArrowLeft,
 } from 'lucide-react';
-import { CATEGORY_BADGE_COLORS, CATEGORY_LABELS } from '@/lib/learn-categories';
+import { CATEGORY_BADGE_COLORS } from '@/lib/learn-categories';
+import { useCategoriesStore } from '@/store/categories.store';
 
 function getProgressStats(path: CareerPath) {
   const myAssignment = path.assignments?.[0];
@@ -81,6 +82,9 @@ interface TopicPickerProps {
 }
 
 function TopicPicker({ allTopics, selected, onToggle, onRemove }: TopicPickerProps) {
+  const { labels: categoryLabels, fetchCategories } = useCategoriesStore();
+  useEffect(() => { fetchCategories(); }, [fetchCategories]);
+
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('ALL');
 
@@ -107,7 +111,7 @@ function TopicPicker({ allTopics, selected, onToggle, onRemove }: TopicPickerPro
           onChange={(e) => setCategory(e.target.value)}
           className="shrink-0 w-28 sm:w-36 text-xs border rounded-md px-2 py-1 h-8 bg-background"
         >
-          {Object.entries(CATEGORY_LABELS).map(([val, label]) => (
+          {Object.entries(categoryLabels).map(([val, label]) => (
             <option key={val} value={val}>{label}</option>
           ))}
         </select>
@@ -139,7 +143,7 @@ function TopicPicker({ allTopics, selected, onToggle, onRemove }: TopicPickerPro
                 <div className="flex-1 min-w-0 overflow-hidden">
                   <span className="font-medium truncate block">{t.title}</span>
                   <span className={`text-xs px-1.5 py-0.5 rounded inline-block truncate max-w-full ${CATEGORY_BADGE_COLORS[t.category] ?? ''}`}>
-                    {CATEGORY_LABELS[t.category] ?? t.category}
+                    {categoryLabels[t.category] ?? t.category}
                   </span>
                 </div>
                 <Badge variant="outline" className="text-xs py-0 shrink-0">{t.level}</Badge>
@@ -159,7 +163,7 @@ function TopicPicker({ allTopics, selected, onToggle, onRemove }: TopicPickerPro
                 <span className="font-mono text-muted-foreground w-4 shrink-0 text-center">{i + 1}</span>
                 <span className="flex-1 min-w-0 truncate">{t.topicTitle}</span>
                 <span className={`text-xs px-1.5 py-0.5 rounded shrink-0 ${CATEGORY_BADGE_COLORS[t.topicCategory] ?? ''}`}>
-                  {CATEGORY_LABELS[t.topicCategory]?.split(' ')[0] ?? t.topicCategory}
+                  {categoryLabels[t.topicCategory]?.split(' ')[0] ?? t.topicCategory}
                 </span>
                 <button
                   type="button"
@@ -208,6 +212,9 @@ function ProgressSummary({ completed, total, pct }: { completed: number; total: 
 
 // ── Main Page ───────────────────────────────────────────────────────────
 export function CareerPathsPage() {
+  const { labels: categoryLabels, fetchCategories } = useCategoriesStore();
+  useEffect(() => { fetchCategories(); }, [fetchCategories]);
+
   const navigate = useNavigate();
   const [paths, setPaths] = useState<CareerPath[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -548,7 +555,7 @@ export function CareerPathsPage() {
                                   )}
                                 </div>
                                 <span className={`text-xs px-1.5 py-0.5 rounded ${CATEGORY_BADGE_COLORS[topic.topicCategory] ?? 'bg-muted text-muted-foreground'}`}>
-                                  {CATEGORY_LABELS[topic.topicCategory] ?? topic.topicCategory}
+                                  {categoryLabels[topic.topicCategory] ?? topic.topicCategory}
                                 </span>
                               </div>
 

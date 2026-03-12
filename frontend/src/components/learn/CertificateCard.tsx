@@ -3,7 +3,7 @@ import html2canvas from 'html2canvas';
 import { Download, Share2, Loader2, CheckCircle2, CloudUpload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { CATEGORY_LABELS } from '@/lib/learn-categories';
+import { useCategoriesStore } from '@/store/categories.store';
 
 export interface CertificateData {
   userName: string;
@@ -94,6 +94,9 @@ async function saveCertificateMetadata(data: {
 }
 
 export function CertificateCard({ data, className, autoSave = true }: CertificateCardProps) {
+  const { labels: categoryLabels, fetchCategories } = useCategoriesStore();
+  useEffect(() => { fetchCategories(); }, [fetchCategories]);
+
   const certRef = useRef<HTMLDivElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [downloading, setDownloading] = useState(false);
@@ -114,7 +117,7 @@ export function CertificateCard({ data, className, autoSave = true }: Certificat
     return () => observer.disconnect();
   }, []);
   const accent = CATEGORY_ACCENT[data.category] ?? '#6366f1';
-  const categoryLabel = CATEGORY_LABELS[data.category] ?? data.category;
+  const categoryLabel = categoryLabels[data.category] ?? data.category;
   const rating = data.performanceRating ?? 4;
   const ratingLabel = RATING_LABELS[rating] ?? 'Proficient';
   const certId = generateCertId(data.category, data.completedAt);

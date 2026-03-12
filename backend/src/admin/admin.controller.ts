@@ -191,6 +191,21 @@ export class AdminController {
     return this.adminService.deleteLearnTopic(id);
   }
 
+  // ─── Content: Category Config ──────────────────────────────────────
+
+  @Get('category-configs')
+  getCategoryConfigs() {
+    return this.adminService.getCategoryConfigs();
+  }
+
+  @Patch('category-configs/:slug')
+  updateCategoryConfig(
+    @Param('slug') slug: string,
+    @Body() data: { isHidden?: boolean; isFree?: boolean; sortOrder?: number },
+  ) {
+    return this.adminService.updateCategoryConfig(slug, data);
+  }
+
   // ─── Content: Gallery ─────────────────────────────────────────────
 
   @Get('gallery')
