@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
 import { useTeamSettings } from '@/hooks/useTeamSettings';
@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { LogOut, User, LayoutDashboard, BookTemplate, Globe2, Coins, CreditCard, GraduationCap, ScanSearch, Swords, Users, Trophy, Menu, X, Activity, Shield, Route, PenTool, ChevronDown } from 'lucide-react';
+import { LogOut, User, LayoutDashboard, BookTemplate, Globe2, Coins, CreditCard, GraduationCap, ScanSearch, Swords, Users, Trophy, Menu, X, Activity, Shield, Route, PenTool, ChevronDown, Gift } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
 
 function formatCredits(credits: number): string {
@@ -43,8 +43,29 @@ export function Navbar() {
     setMobileMenuOpen(false);
   };
 
+  // Hide on scroll down, show on scroll up
+  const [visible, setVisible] = useState(true);
+  const lastScrollY = useRef(0);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const currentY = window.scrollY;
+      if (currentY < 10) {
+        setVisible(true);
+      } else if (currentY > lastScrollY.current) {
+        setVisible(false); // scrolling down
+      } else {
+        setVisible(true); // scrolling up
+      }
+      lastScrollY.current = currentY;
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className={`sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 transition-transform duration-300 ${visible ? 'translate-y-0' : '-translate-y-full'}`}>
       <div className="container flex h-14 sm:h-16 items-center justify-between px-4 mx-auto max-w-7xl">
         <Link to="/" className="flex items-center gap-2 font-bold text-lg sm:text-xl shrink-0">
           <OjitectoLogo size={40} className="shrink-0" />
@@ -189,6 +210,10 @@ export function Navbar() {
                   <DropdownMenuItem onClick={() => navigate('/pricing')}>
                     <Coins className="mr-2 h-4 w-4" />
                     Credits & Pricing
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate('/referrals')}>
+                    <Gift className="mr-2 h-4 w-4" />
+                    Referral Program
                   </DropdownMenuItem>
                   {user?.isAdmin && (
                     <>

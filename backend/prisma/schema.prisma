@@ -56,6 +56,10 @@ model User {
   dailyChallengeAttempts  DailyChallengeAttempt[]
   feedbackInquiries       ContactInquiry[]
   certificates            Certificate[]
+  referralCode            String?             @unique
+  referredById            String?
+  referredBy              User?               @relation("UserReferrals", fields: [referredById], references: [id], onDelete: SetNull)
+  referrals               User[]              @relation("UserReferrals")
   createdAt               DateTime            @default(now())
   updatedAt               DateTime            @updatedAt
 }
@@ -269,6 +273,7 @@ enum CreditTransactionType {
   TOP_UP
   USAGE
   ADMIN_ADJUSTMENT
+  REFERRAL_BONUS
 }
 
 model DesignSession {
@@ -1266,4 +1271,32 @@ model Certificate {
 
   @@unique([userId, topicSlug])
   @@index([userId])
+}
+
+// ─── Referral System ──────────────────────────────────────────────
+
+model ReferralReward {
+  id             String   @id @default(uuid())
+  referrerId     String
+  referredId     String
+  referrerAmount Int
+  referredAmount Int
+  createdAt      DateTime @default(now())
+
+  @@index([referrerId, createdAt])
+}
+
+// ─── Newsletter ───────────────────────────────────────────────────
+
+model NewsletterSubscriber {
+  id               String    @id @default(uuid())
+  email            String    @unique
+  name             String?
+  source           String    @default("landing")
+  isActive         Boolean   @default(true)
+  unsubscribeToken String    @unique @default(uuid())
+  subscribedAt     DateTime  @default(now())
+  unsubscribedAt   DateTime?
+
+  @@index([isActive, subscribedAt])
 }

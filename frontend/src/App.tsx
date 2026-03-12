@@ -47,6 +47,7 @@ import { AdminAuditLogsPage } from '@/pages/admin/AdminAuditLogsPage';
 import { AdminBulkOpsPage } from '@/pages/admin/AdminBulkOpsPage';
 import { CareerPathsPage } from '@/pages/CareerPathsPage';
 import { ProfilePage } from '@/pages/ProfilePage';
+import { ReferralPage } from '@/pages/ReferralPage';
 import { SecuritySettingsPage } from '@/pages/SecuritySettingsPage';
 import { TermsPage } from '@/pages/TermsPage';
 import { PrivacyPage } from '@/pages/PrivacyPage';
@@ -92,6 +93,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <ProfilePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/referrals"
+            element={
+              <ProtectedRoute>
+                <ReferralPage />
               </ProtectedRoute>
             }
           />

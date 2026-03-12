@@ -2,12 +2,29 @@ import api from './api';
 import type { AuthResponse, User, TwoFactorSetup, ApiKey, ApiKeyCreated, WebhookEndpoint, WebhookDelivery } from '../types';
 
 export const authService = {
-  async register(name: string, email: string, password: string): Promise<AuthResponse> {
+  async register(name: string, email: string, password: string, referralCode?: string): Promise<AuthResponse> {
     const { data } = await api.post<AuthResponse>('/auth/register', {
       name,
       email,
       password,
+      ...(referralCode && { referralCode }),
     });
+    return data;
+  },
+
+  async validateReferralCode(code: string): Promise<{ valid: boolean; referrerName: string }> {
+    const { data } = await api.get<{ valid: boolean; referrerName: string }>(`/auth/referral/${code}`);
+    return data;
+  },
+
+  async getReferralStats(): Promise<{
+    referralCode: string;
+    referralLink: string;
+    totalReferrals: number;
+    totalCreditsEarned: number;
+    recentRewards: Array<{ id: string; referredId: string; referrerAmount: number; createdAt: string }>;
+  }> {
+    const { data } = await api.get('/auth/referral/stats');
     return data;
   },
 

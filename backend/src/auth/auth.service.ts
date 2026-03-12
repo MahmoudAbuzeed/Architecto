@@ -19,6 +19,10 @@ import { CreditTransactionType } from '@prisma/client';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 
+function generateReferralCode(): string {
+  return crypto.randomBytes(6).toString('base64url').slice(0, 8);
+}
+
 function generateTOTP(secret: string): string {
   const time = Math.floor(Date.now() / 30000);
   const buffer = Buffer.alloc(8);
@@ -109,6 +113,42 @@ export class AuthService {
       CreditTransactionType.INITIAL_GRANT,
       'Welcome bonus: 100,000 free credits',
     );
+
+    // Generate referral code and handle referral bonus
+    const referralCode = generateReferralCode();
+    const updateData: { referralCode: string; referredById?: string } = { referralCode };
+
+    if (dto.referralCode) {
+      const referrer = await this.prisma.user.findUnique({
+        where: { referralCode: dto.referralCode },
+        select: { id: true, email: true, name: true },
+      });
+      if (referrer) {
+        updateData.referredById = referrer.id;
+        // Grant 50k bonus credits to both referrer and new user
+        await this.creditsService.addCredits(
+          referrer.id,
+          50000,
+          CreditTransactionType.REFERRAL_BONUS,
+          `Referral bonus: ${dto.name} signed up with your code`,
+        );
+        await this.creditsService.addCredits(
+          user.id,
+          50000,
+          CreditTransactionType.REFERRAL_BONUS,
+          'Referral bonus: signed up with a referral code',
+        );
+        await this.prisma.referralReward.create({
+          data: { referrerId: referrer.id, referredId: user.id, referrerAmount: 50000, referredAmount: 50000 },
+        });
+        this.mailService.sendReferralSuccessEmail(referrer.email, referrer.name, dto.name).catch(() => {});
+      }
+    }
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: updateData,
+    });
 
     // Generate tokens BEFORE sending emails (in case email fails)
     const tokens = await this.generateTokens(user.id, user.email);
@@ -654,6 +694,56 @@ export class AuthService {
     this.auditService.log({ userId, action: 'user.account_deleted', resource: 'user', resourceId: userId }).catch(() => {});
 
     return { message: 'Account deleted successfully' };
+  }
+
+  // ─── Referral System ──────────────────────────────────────────────
+
+  async validateReferralCode(code: string) {
+    const referrer = await this.prisma.user.findUnique({
+      where: { referralCode: code },
+      select: { name: true },
+    });
+    if (!referrer) {
+      throw new BadRequestException('Invalid referral code');
+    }
+    return { valid: true, referrerName: referrer.name };
+  }
+
+  async getReferralStats(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { referralCode: true },
+    });
+
+    // Lazy-generate referral code for existing users
+    let referralCode = user?.referralCode;
+    if (!referralCode) {
+      referralCode = generateReferralCode();
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: { referralCode },
+      });
+    }
+
+    const [totalReferrals, rewards] = await Promise.all([
+      this.prisma.user.count({ where: { referredById: userId } }),
+      this.prisma.referralReward.findMany({
+        where: { referrerId: userId },
+        orderBy: { createdAt: 'desc' },
+        take: 20,
+      }),
+    ]);
+
+    const totalCreditsEarned = rewards.reduce((sum, r) => sum + r.referrerAmount, 0);
+    const frontendUrl = this.configService.get('FRONTEND_URL', 'http://localhost:5173');
+
+    return {
+      referralCode,
+      referralLink: `${frontendUrl}/register?ref=${referralCode}`,
+      totalReferrals,
+      totalCreditsEarned,
+      recentRewards: rewards,
+    };
   }
 
   private async generateTokens(userId: string, email: string) {

@@ -28,6 +28,7 @@ import { UploadModule } from './upload/upload.module';
 import { AuditModule } from './audit/audit.module';
 import { ApiKeyModule } from './api-key/api-key.module';
 import { WebhookModule } from './webhook/webhook.module';
+import { NewsletterModule } from './newsletter/newsletter.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
@@ -77,6 +78,7 @@ import { AppService } from './app.service';
     AuditModule,
     ApiKeyModule,
     WebhookModule,
+    NewsletterModule,
   ],
   controllers: [AppController],
   providers: [

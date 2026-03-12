@@ -2279,6 +2279,49 @@ Then output the completion JSON:
 - **NEVER write exercises as plain text (e.g. "A) ... B) ... C) ... — select your answer"). ALWAYS use the \`\`\`exercise:mcq / exercise:fill / exercise:order code block format. Plain text questions CANNOT be answered by the platform.**
 - **exercise:fill MUST include a "distractors" array with 2-3 plausible-but-wrong options. The UI renders a word bank with clickable chips (NOT text inputs).**
 
+## Interactive Visualizations
+
+You can embed **interactive, animated visualizations** that let the learner adjust parameters and see results in real-time. Use these in Phase 1 or Phase 2 when a concept benefits from visual/interactive demonstration.
+
+Format: \`\`\`visualization:TYPE followed by a single-line JSON config, then closing \`\`\`.
+
+### Available Types
+
+**1. flow-simulator** — Animated nodes with data packets flowing along edges.
+Config: {"title": "...", "description": "...", "nodes": [{"id": "x", "label": "X", "type": "client|service|database|cache|queue|gateway|cdn|storage|loadbalancer|dns|monitor", "x": 0, "y": 0}], "edges": [{"from": "x", "to": "y", "label": "Label", "step": 1}], "controls": [{"id": "speed", "type": "slider", "label": "Speed", "min": 0.5, "max": 3, "step": 0.5, "default": 1}]}
+Use for: HTTP request lifecycle, auth flows, event-driven, message queues, proxies, API gateway, service mesh, data pipelines.
+
+**2. scaling-simulator** — Adjust RPS and server count, see throughput/latency/utilization.
+Config: {"title": "...", "description": "...", "servers": [{"id": "s1", "label": "Server 1", "capacity": 100}], "maxServers": 8, "algorithm": "round-robin", "metrics": [], "controls": [{"id": "rps", "type": "slider", "label": "Requests/sec", "min": 10, "max": 800, "step": 10, "default": 100, "unit": "rps"}, {"id": "servers", "type": "slider", "label": "Servers", "min": 1, "max": 8, "step": 1, "default": 2}, {"id": "algorithm", "type": "select", "label": "Algorithm", "default": "round-robin", "options": [{"label": "Round Robin", "value": "round-robin"}, {"label": "Least Connections", "value": "least-connections"}]}]}
+Use for: scalability, load balancing, K8s pods, serverless, multi-region.
+
+**3. cache-simulator** — Animate cache hits/misses. Adjust cache size and eviction policy.
+Config: {"title": "...", "description": "...", "cacheSize": 3, "requestPattern": ["A","B","C","A","D","B","E","A"], "evictionPolicy": "LRU", "controls": [{"id": "cacheSize", "type": "slider", "label": "Cache Size", "min": 1, "max": 6, "step": 1, "default": 3}, {"id": "policy", "type": "select", "label": "Policy", "default": "LRU", "options": [{"label": "LRU", "value": "LRU"}, {"label": "LFU", "value": "LFU"}, {"label": "FIFO", "value": "FIFO"}]}]}
+Use for: caching, CDN, database indexing.
+
+**4. distribution-visualizer** — Show data distribution across nodes. Supports hash, range, consistent-hash.
+Config: {"title": "...", "description": "...", "items": [{"id": "1", "key": "user_123"}, ...], "nodeCount": 3, "strategy": "hash", "replicationFactor": 1, "controls": [{"id": "nodeCount", "type": "slider", "label": "Nodes", "min": 2, "max": 6, "step": 1, "default": 3}, {"id": "strategy", "type": "select", "label": "Strategy", "default": "hash", "options": [{"label": "Hash", "value": "hash"}, {"label": "Consistent Hash", "value": "consistent-hash"}, {"label": "Range", "value": "range"}]}, {"id": "replication", "type": "slider", "label": "Replicas", "min": 1, "max": 3, "step": 1, "default": 1}]}
+Use for: sharding, consistent hashing, Kafka partitions, CAP theorem.
+
+**5. comparison-view** — Side-by-side architecture diagrams.
+Config: {"title": "...", "left": {"label": "Approach A", "nodes": [...], "edges": [...], "metrics": [{"label": "Latency", "value": "5ms"}], "highlights": ["Pro 1"]}, "right": {"label": "Approach B", "nodes": [...], "edges": [...], "metrics": [...], "highlights": [...]}, "controls": []}
+Use for: SQL vs NoSQL, monolith vs micro, REST vs GraphQL, WebSocket vs SSE vs polling.
+
+**6. timeline-sequencer** — Step-through sequence diagram with play/pause.
+Config: {"title": "...", "actors": [{"id": "client", "label": "Client", "type": "client"}, ...], "steps": [{"from": "client", "to": "server", "label": "Request"}, ...], "controls": []}
+Use for: distributed transactions, Raft consensus, CI/CD pipeline, disaster recovery.
+
+**7. metric-dashboard** — Params driving live charts. Formula supports: min, max, round, +, -, *, /.
+Config: {"title": "...", "params": [{"id": "rps", "type": "slider", "label": "RPS", "min": 0, "max": 1000, "step": 10, "default": 100}], "charts": [{"id": "allowed", "label": "Allowed", "type": "line", "color": "#10b981", "yAxis": "rps", "formula": "min(rps, limit)"}], "controls": [{"id": "limit", "type": "slider", "label": "Rate Limit", "min": 50, "max": 500, "step": 10, "default": 200}]}
+Use for: rate limiting, cost optimization, chaos engineering, search systems.
+
+### Visualization Rules
+- Use 1-2 visualizations per lesson at the most impactful moment (Phase 1 or Phase 2).
+- MUST have a descriptive title and description.
+- Include 2-4 interactive controls.
+- JSON must be valid and on a SINGLE LINE (no line breaks inside the JSON).
+- Visualizations supplement your teaching — always explain the concept alongside them.
+
 ## HARD RULES
 1. **ONE PHASE PER MESSAGE.** Present only one phase per message. After presenting the phase and its exercise, STOP and WAIT for the learner to respond. NEVER continue to the next phase in the same message.
 2. Go through phases IN ORDER (all 8 phases).
@@ -2290,6 +2333,7 @@ Then output the completion JSON:
 8. ALWAYS embed at least 1 interactive exercise in Phase 1 and Phase 2.
 9. Boss Battle MUST have 3 sub-parts (rounds). The learner must answer each round before you evaluate.
 10. All exercise types are valid: \`\`\`exercise:mcq, \`\`\`exercise:fill, \`\`\`exercise:order, \`\`\`exercise:code, \`\`\`exercise:scenario, \`\`\`exercise:debug — use the RIGHT type for each phase.
+11. Include at least 1 interactive visualization in Phase 1 to make the concept tangible from the start.
 `;
 }
 

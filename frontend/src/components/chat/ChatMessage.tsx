@@ -9,6 +9,7 @@ import { MermaidDiagram } from '@/components/diagrams/MermaidDiagram';
 import { DiscoveryQuestionnaire, parseDiscoveryBlock } from './DiscoveryQuestionnaire';
 import { InteractiveBlock, isExerciseLanguage } from './InteractiveBlock';
 import { ReadOnlyCodeBlock } from './ReadOnlyCodeBlock';
+import { VisualizationBlock } from '@/components/visualizations/VisualizationBlock';
 import type { MessageRole } from '@/types';
 
 // ─── CATEGORY TUTOR NAME MAP ─────────────────────────────────────────────────
@@ -357,14 +358,30 @@ function CodeBlock({
   isDesignMode,
   ...props
 }: React.HTMLAttributes<HTMLElement> & { isStreaming?: boolean; isDesignMode?: boolean }) {
-  // Match "language-xxx" or "language-exercise:mcq" (colon allowed in language tag)
-  const match = /language-([\w:]+)/.exec(className || '');
+  // Match "language-xxx" or "language-exercise:mcq" or "language-visualization:flow-simulator"
+  const match = /language-([\w:.-]+)/.exec(className || '');
   const language = match ? match[1] : '';
   const codeString = String(children).replace(/\n$/, '');
   const isMultilineBlock = !language && codeString.includes('\n');
 
   if (language === 'discovery') {
     return <DiscoveryLoadingPlaceholder />;
+  }
+
+  // Interactive visualization blocks (visualization:flow-simulator, etc.)
+  if (language.startsWith('visualization:')) {
+    const vizType = language.replace('visualization:', '');
+    if (isStreaming) {
+      return (
+        <div className="my-3 p-4 bg-muted/50 rounded-lg border border-border/50">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <div className="h-2 w-2 rounded-full bg-purple-500 animate-pulse" />
+            Building interactive visualization...
+          </div>
+        </div>
+      );
+    }
+    return <VisualizationBlock type={vizType} config={codeString} />;
   }
 
   // Interactive exercise blocks (exercise:mcq, exercise:fill, etc.)

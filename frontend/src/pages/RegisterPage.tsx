@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
+import { authService } from '@/services/auth.service';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -12,7 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Loader2, Check, X, Eye, EyeOff } from 'lucide-react';
+import { Loader2, Check, X, Eye, EyeOff, Gift } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
 import { cn } from '@/lib/utils';
 
@@ -41,11 +42,19 @@ export function RegisterPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [referrerName, setReferrerName] = useState<string | null>(null);
   const { register, isLoading, error, clearError } = useAuthStore();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const refCode = searchParams.get('ref');
 
   useEffect(() => {
     clearError();
+    if (refCode) {
+      authService.validateReferralCode(refCode)
+        .then((res) => setReferrerName(res.referrerName))
+        .catch(() => setReferrerName(null));
+    }
   }, []);
 
   const checks = useMemo(
@@ -61,7 +70,7 @@ export function RegisterPage() {
     e.preventDefault();
     if (!canSubmit) return;
     try {
-      await register(name, email, password);
+      await register(name, email, password, refCode || undefined);
       navigate('/dashboard');
     } catch {
       // error is already set in store
@@ -80,6 +89,15 @@ export function RegisterPage() {
             Join Architecto — like perfecto, but for your system design
           </CardDescription>
         </CardHeader>
+
+        {referrerName && (
+          <div className="mx-6 mb-2 rounded-lg bg-purple-50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800 p-3 flex items-center gap-2">
+            <Gift className="h-4 w-4 text-purple-600 shrink-0" />
+            <p className="text-sm text-purple-700 dark:text-purple-300">
+              Referred by <strong>{referrerName}</strong> — you'll get <strong>50,000 bonus credits</strong>!
+            </p>
+          </div>
+        )}
 
         {/* Google OAuth */}
         <div className="px-6">

@@ -1343,4 +1343,82 @@ ${this.preheader(preheaderText)}
       text: `Payment failed: ${user.name} (${user.email}) - ${planName} plan marked PAST_DUE`,
     });
   }
+
+  // ─── Referral Success ──────────────────────────────────────────────
+
+  async sendReferralSuccessEmail(to: string, referrerName: string, newUserName: string): Promise<void> {
+    const theme: EmailTheme = {
+      gradient: 'linear-gradient(135deg,#7c3aed 0%,#a855f7 50%,#c084fc 100%)',
+      emoji: '\u{1F381}',
+      title: 'Referral Bonus!',
+      btnColor: '#7c3aed',
+      btnHover: '#6d28d9',
+      accentColor: '#7c3aed',
+    };
+
+    await this.send({
+      to,
+      subject: `\u{1F381} You earned 50,000 credits! ${newUserName} joined with your referral`,
+      html: this.baseLayout(theme, `${newUserName} signed up using your referral link. You both earned bonus credits!`, `
+        <h2 style="margin:0 0 8px;font-size:20px;color:#18181b;font-weight:700;text-align:center" class="text-main">Hey ${referrerName}! \u{1F389}</h2>
+        <p style="margin:0 0 20px;color:#52525b;line-height:1.7;font-size:15px;text-align:center" class="text-sub">
+          Great news! <strong>${newUserName}</strong> just signed up using your referral link.
+        </p>
+
+        <div style="background:#f5f3ff;border-radius:10px;padding:20px;text-align:center;margin:0 0 20px">
+          <p style="margin:0;font-size:32px;font-weight:800;color:#7c3aed">+50,000</p>
+          <p style="margin:6px 0 0;font-size:13px;color:#5b21b6;font-weight:500">bonus credits added to your account</p>
+        </div>
+
+        <p style="margin:0 0 20px;color:#52525b;line-height:1.7;font-size:14px;text-align:center" class="text-sub">
+          Keep sharing your referral link to earn more credits with every signup!
+        </p>
+
+        ${this.btn(`${this.frontendUrl}/referrals`, '\u{1F517} View Referrals', '#7c3aed', '#6d28d9')}
+      `),
+      text: `${newUserName} signed up with your referral! You earned 50,000 bonus credits.`,
+    });
+  }
+
+  // ─── Newsletter Welcome ────────────────────────────────────────────
+
+  async sendNewsletterWelcomeEmail(to: string, name: string | null, unsubscribeToken: string): Promise<void> {
+    const theme: EmailTheme = {
+      gradient: 'linear-gradient(135deg,#2563eb 0%,#3b82f6 50%,#60a5fa 100%)',
+      emoji: '\u{1F4E8}',
+      title: 'Welcome to Architecto!',
+      btnColor: '#2563eb',
+      btnHover: '#1d4ed8',
+      accentColor: '#2563eb',
+    };
+
+    const greeting = name ? `Hey ${name}!` : 'Hey there!';
+
+    await this.send({
+      to,
+      subject: '\u{1F4E8} Welcome to the Architecto newsletter!',
+      html: this.baseLayout(theme, `You're now subscribed to the Architecto newsletter.`, `
+        <h2 style="margin:0 0 8px;font-size:20px;color:#18181b;font-weight:700;text-align:center" class="text-main">${greeting} \u{1F44B}</h2>
+        <p style="margin:0 0 20px;color:#52525b;line-height:1.7;font-size:15px;text-align:center" class="text-sub">
+          Thanks for subscribing! You'll get updates on new features, system design tips, and architecture best practices.
+        </p>
+
+        <div style="background:#eff6ff;border-radius:10px;padding:16px;margin:0 0 20px">
+          <p style="margin:0 0 8px;font-size:14px;color:#1e40af;font-weight:600">What to expect:</p>
+          <ul style="margin:0;padding-left:18px;color:#3b82f6;font-size:13px;line-height:2">
+            <li>New architecture templates & patterns</li>
+            <li>System design tips & best practices</li>
+            <li>Product updates & new features</li>
+          </ul>
+        </div>
+
+        ${this.btn(`${this.frontendUrl}`, '\u{1F680} Explore Architecto', '#2563eb', '#1d4ed8')}
+
+        <p style="margin:20px 0 0;text-align:center;font-size:11px;color:#a1a1aa" class="text-sub">
+          <a href="${this.frontendUrl}/api/newsletter/unsubscribe/${unsubscribeToken}" style="color:#a1a1aa;text-decoration:underline">Unsubscribe</a>
+        </p>
+      `),
+      text: `Welcome to the Architecto newsletter! Unsubscribe: ${this.frontendUrl}/api/newsletter/unsubscribe/${unsubscribeToken}`,
+    });
+  }
 }

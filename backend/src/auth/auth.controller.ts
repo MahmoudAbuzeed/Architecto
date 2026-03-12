@@ -138,6 +138,19 @@ export class AuthController {
     return this.authService.verifyTwoFactorLogin(dto.userId, dto.token);
   }
 
+  // ─── Referral System ──────────────────────────────────────────────
+
+  @Get('referral/stats')
+  @UseGuards(JwtAuthGuard)
+  getReferralStats(@CurrentUser('id') userId: string) {
+    return this.authService.getReferralStats(userId);
+  }
+
+  @Get('referral/:code')
+  validateReferralCode(@Param('code') code: string) {
+    return this.authService.validateReferralCode(code);
+  }
+
   // ─── Trial Period ─────────────────────────────────────────────────
 
   @UseGuards(JwtAuthGuard)

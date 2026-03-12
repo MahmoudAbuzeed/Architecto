@@ -4,6 +4,8 @@ import { galleryService, type GalleryComment } from '@/services/gallery.service'
 import { useAuthStore } from '@/store/auth.store';
 import type { PublishedDesign } from '@/types';
 import { DesignPanel } from '@/components/design/DesignPanel';
+import { SEO } from '@/components/SEO';
+import { ShareButtons } from '@/components/gallery/ShareButtons';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -247,6 +249,11 @@ export function GalleryDesignPage() {
 
   return (
     <div className="container mx-auto max-w-7xl px-4 py-8">
+      <SEO
+        title={design.title}
+        description={(design.description || '').slice(0, 160)}
+        path={`/gallery/${design.slug}`}
+      />
       {/* Back button */}
       <Button
         variant="ghost"
@@ -299,7 +306,7 @@ export function GalleryDesignPage() {
           </div>
 
           {/* Actions */}
-          <div className="flex gap-2 shrink-0">
+          <div className="flex flex-wrap gap-2 shrink-0">
             <Button
               variant={isLiked ? 'default' : 'outline'}
               size="sm"
@@ -326,6 +333,8 @@ export function GalleryDesignPage() {
               )}
               Fork This Design
             </Button>
+
+            <ShareButtons title={design.title} slug={design.slug} />
           </div>
         </div>
       </div>

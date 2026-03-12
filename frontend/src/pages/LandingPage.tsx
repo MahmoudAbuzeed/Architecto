@@ -29,8 +29,11 @@ import {
   Target,
   Calendar,
   Pencil,
+  Mail,
+  Check,
 } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
+import { newsletterService } from '@/services/newsletter.service';
 import { LottieDogLogo } from '@/components/animations/LottieDogLogo';
 import {
   fadeUp,
@@ -95,7 +98,7 @@ export function LandingPage() {
   const maxTopics = Math.max(...learnBranches.map((b) => b.count));
 
   return (
-    <div className="flex flex-col overflow-x-hidden">
+    <div className="flex flex-col overflow-x-clip">
       <SEO path="/" />
       {/* =================== HERO =================== */}
       <section className="relative overflow-hidden pt-6 pb-14 sm:pt-10 sm:pb-20 md:pt-12 md:pb-24">
@@ -802,6 +805,25 @@ export function LandingPage() {
         </motion.div>
       </section>
 
+      {/* =================== NEWSLETTER =================== */}
+      <section className="py-12 sm:py-16">
+        <div className="container mx-auto max-w-2xl px-4 text-center">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5 }}
+          >
+            <Mail className="h-8 w-8 mx-auto mb-4 text-primary" />
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight mb-2">Stay in the Loop</h2>
+            <p className="text-muted-foreground mb-6">
+              Get system design tips, new features, and architecture best practices — straight to your inbox.
+            </p>
+            <NewsletterForm />
+          </motion.div>
+        </div>
+      </section>
+
       {/* =================== FOOTER =================== */}
       <footer className="border-t py-6 sm:py-8">
         <div className="container mx-auto max-w-7xl px-4 space-y-4">
@@ -827,6 +849,56 @@ export function LandingPage() {
         </div>
       </footer>
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Newsletter Form                                                    */
+/* ------------------------------------------------------------------ */
+
+function NewsletterForm() {
+  const [email, setEmail] = useState('');
+  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email) return;
+    setStatus('loading');
+    try {
+      await newsletterService.subscribe(email, 'landing');
+      setStatus('success');
+      setEmail('');
+    } catch {
+      setStatus('error');
+    }
+  };
+
+  if (status === 'success') {
+    return (
+      <div className="flex items-center justify-center gap-2 rounded-lg border bg-green-50 dark:bg-green-950/30 p-4 text-green-700 dark:text-green-300">
+        <Check className="h-5 w-5" />
+        <span className="font-medium">You're subscribed! Check your inbox.</span>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-2 max-w-md mx-auto">
+      <input
+        type="email"
+        placeholder="you@example.com"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        required
+        className="flex-1 rounded-md border bg-background px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+      />
+      <Button type="submit" disabled={status === 'loading'} className="shrink-0">
+        {status === 'loading' ? 'Subscribing...' : 'Subscribe'}
+      </Button>
+      {status === 'error' && (
+        <p className="text-xs text-destructive sm:absolute sm:mt-12">Something went wrong. Try again.</p>
+      )}
+    </form>
   );
 }
 

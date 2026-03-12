@@ -6,16 +6,27 @@ import {
   Param,
   Query,
   Body,
+  Res,
+  Header,
   UseGuards,
 } from '@nestjs/common';
+import type { Response } from 'express';
+import { ConfigService } from '@nestjs/config';
 import { GalleryService } from './gallery.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { PublishDesignDto } from './dto/publish-design.dto';
 
+function escapeHtml(str: string): string {
+  return str.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
 @Controller('gallery')
 export class GalleryController {
-  constructor(private galleryService: GalleryService) {}
+  constructor(
+    private galleryService: GalleryService,
+    private configService: ConfigService,
+  ) {}
 
   @Get()
   browse(
@@ -32,6 +43,34 @@ export class GalleryController {
       limit: limit ? parseInt(limit, 10) : undefined,
       search,
     });
+  }
+
+  @Get(':slug/og')
+  @Header('Content-Type', 'text/html')
+  async getOgMeta(@Param('slug') slug: string, @Res() res: Response) {
+    const design = await this.galleryService.getBySlug(slug);
+    const frontendUrl = this.configService.get('FRONTEND_URL', 'http://localhost:5173');
+    const title = escapeHtml(design.title);
+    const description = escapeHtml((design.description || '').slice(0, 200));
+    const url = `${frontendUrl}/gallery/${design.slug}`;
+
+    res.send(`<!DOCTYPE html>
+<html><head>
+<meta charset="utf-8"/>
+<title>${title} | Architecto Gallery</title>
+<meta name="description" content="${description}"/>
+<meta property="og:type" content="article"/>
+<meta property="og:title" content="${title} | Architecto Gallery"/>
+<meta property="og:description" content="${description}"/>
+<meta property="og:url" content="${url}"/>
+<meta property="og:image" content="${frontendUrl}/og-image.png"/>
+<meta property="og:site_name" content="Architecto"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="${title} | Architecto Gallery"/>
+<meta name="twitter:description" content="${description}"/>
+<meta name="twitter:image" content="${frontendUrl}/og-image.png"/>
+<meta http-equiv="refresh" content="0;url=${url}"/>
+</head><body>Redirecting to <a href="${url}">${title}</a>...</body></html>`);
   }
 
   @Get(':slug')
