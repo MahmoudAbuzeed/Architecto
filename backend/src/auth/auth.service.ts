@@ -14,6 +14,7 @@ import { CreditsService } from '../credits/credits.service';
 import { MailService } from '../mail/mail.service';
 import { UploadService } from '../upload/upload.service';
 import { AuditService } from '../audit/audit.service';
+import { SubscriptionService } from '../subscription/subscription.service';
 import { CreditTransactionType } from '@prisma/client';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
@@ -65,6 +66,7 @@ export class AuthService {
     private mailService: MailService,
     private uploadService: UploadService,
     private auditService: AuditService,
+    private subscriptionService: SubscriptionService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -105,7 +107,7 @@ export class AuthService {
       user.id,
       0,
       CreditTransactionType.INITIAL_GRANT,
-      'Welcome bonus: 50,000 free credits',
+      'Welcome bonus: 100,000 free credits',
     );
 
     // Generate tokens BEFORE sending emails (in case email fails)
@@ -443,7 +445,7 @@ export class AuthService {
         user.id,
         0,
         CreditTransactionType.INITIAL_GRANT,
-        'Welcome bonus: 50,000 free credits',
+        'Welcome bonus: 100,000 free credits',
       );
 
       this.mailService.sendWelcomeEmail(user.email, user.name).catch(() => {});
@@ -586,6 +588,51 @@ export class AuthService {
     });
 
     return { message: 'Trial started successfully', trialEndsAt };
+  }
+
+  // ─── Delete Account ──────────────────────────────────────────────
+
+  async deleteAccount(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, avatarUrl: true },
+    });
+
+    if (!user) throw new UnauthorizedException();
+
+    // Cancel active subscription via Lemon Squeezy if exists
+    try {
+      await this.subscriptionService.cancelSubscription(userId);
+    } catch {
+      // Subscription may not exist — that's fine
+    }
+
+    // Delete S3 avatar
+    if (user.avatarUrl) {
+      this.uploadService.deleteFile(user.avatarUrl).catch(() => {});
+    }
+
+    // Delete S3 certificate images
+    const certificates = await this.prisma.certificate.findMany({
+      where: { userId },
+      select: { imageUrl: true },
+    });
+    for (const cert of certificates) {
+      if (cert.imageUrl) {
+        this.uploadService.deleteFile(cert.imageUrl).catch(() => {});
+      }
+    }
+
+    // Delete records with RESTRICT FK constraints (must be removed before user deletion)
+    await this.prisma.designLike.deleteMany({ where: { userId } });
+    await this.prisma.publishedDesign.deleteMany({ where: { authorId: userId } });
+
+    // Delete user — all CASCADE relations are cleaned up automatically
+    await this.prisma.user.delete({ where: { id: userId } });
+
+    this.auditService.log({ userId, action: 'user.account_deleted', resource: 'user', resourceId: userId }).catch(() => {});
+
+    return { message: 'Account deleted successfully' };
   }
 
   private async generateTokens(userId: string, email: string) {

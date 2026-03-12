@@ -102,6 +102,12 @@ export const authService = {
     return data;
   },
 
+  // ─── Account Deletion ────────────────────────────────────────
+  async deleteAccount(): Promise<{ message: string }> {
+    const { data } = await api.delete<{ message: string }>('/auth/account', { data: { confirmation: 'DELETE MY ACCOUNT' } });
+    return data;
+  },
+
   // ─── Trial ────────────────────────────────────────────────────
   async startTrial(): Promise<{ message: string; trialEndsAt: string }> {
     const { data } = await api.post<{ message: string; trialEndsAt: string }>('/auth/trial/start');

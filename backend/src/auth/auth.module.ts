@@ -9,6 +9,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
 import { GoogleStrategy } from './strategies/google.strategy';
 import { CreditsModule } from '../credits/credits.module';
 import { UploadModule } from '../upload/upload.module';
+import { SubscriptionModule } from '../subscription/subscription.module';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { UploadModule } from '../upload/upload.module';
     }),
     CreditsModule,
     UploadModule,
+    SubscriptionModule,
   ],
   controllers: [AuthController],
   providers: [AuthService, CliAuthService, JwtStrategy, GoogleStrategy],
