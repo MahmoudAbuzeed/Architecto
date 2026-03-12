@@ -678,19 +678,46 @@ export class LearnGamificationService {
     const record = await this.prisma.dailyChallenge.findUnique({ where: { id: dailyChallengeId } });
     if (!record || !record.generatedContent) throw new NotFoundException('Daily challenge not found');
 
-    const content = record.generatedContent as { questions?: Array<{ id: string; question: string; type: string; correctAnswer?: string; explanation?: string }> };
+    const content = record.generatedContent as { questions?: Array<{ id: string; question: string; type: string; options?: string[]; correctAnswer?: string; explanation?: string }> };
     const questions = content.questions ?? [];
 
     let score = 0;
     const results = questions.map((q) => {
       const userAnswer = answers[q.id] ?? '';
-      const isCorrect = q.type !== 'SCENARIO' && userAnswer === q.correctAnswer;
+      let isCorrect = false;
+      if (q.type !== 'SCENARIO' && q.correctAnswer) {
+        const normalize = (s: string) => s.trim().toLowerCase();
+        const normalizedUser = normalize(userAnswer);
+        const normalizedCorrect = normalize(q.correctAnswer);
+        // Direct match (handles whitespace/case differences)
+        isCorrect = normalizedUser === normalizedCorrect;
+        // If correctAnswer is a letter/index (e.g. "A", "B"), match against options array
+        if (!isCorrect && q.options?.length) {
+          const letterIndex = normalizedCorrect.charCodeAt(0) - 'a'.charCodeAt(0);
+          if (normalizedCorrect.length === 1 && letterIndex >= 0 && letterIndex < q.options.length) {
+            isCorrect = normalize(q.options[letterIndex]) === normalizedUser;
+          }
+          // Also check if user answer is a letter matching the correct option
+          const userLetterIndex = normalizedUser.charCodeAt(0) - 'a'.charCodeAt(0);
+          if (!isCorrect && normalizedUser.length === 1 && userLetterIndex >= 0 && userLetterIndex < q.options.length) {
+            isCorrect = normalize(q.options[userLetterIndex]) === normalizedCorrect;
+          }
+        }
+      }
       if (isCorrect) score++;
+      // Resolve correctAnswer to the actual option text if it's stored as a letter
+      let resolvedCorrectAnswer = q.correctAnswer;
+      if (q.correctAnswer && q.options?.length) {
+        const idx = q.correctAnswer.trim().toLowerCase().charCodeAt(0) - 'a'.charCodeAt(0);
+        if (q.correctAnswer.trim().length === 1 && idx >= 0 && idx < q.options.length) {
+          resolvedCorrectAnswer = q.options[idx];
+        }
+      }
       return {
         questionId: q.id,
         question: q.question,
         userAnswer,
-        correctAnswer: q.type !== 'SCENARIO' ? q.correctAnswer : undefined,
+        correctAnswer: q.type !== 'SCENARIO' ? resolvedCorrectAnswer : undefined,
         isCorrect,
         explanation: q.explanation,
       };
@@ -783,9 +810,9 @@ Return ONLY valid JSON (no markdown, no code fences) with this exact structure:
       "id": "q1",
       "question": "Question text",
       "type": "MCQ",
-      "options": ["A", "B", "C", "D"],
-      "correctAnswer": "A",
-      "explanation": "Why A is correct"
+      "options": ["Option text A", "Option text B", "Option text C", "Option text D"],
+      "correctAnswer": "Option text A",
+      "explanation": "Why this option is correct"
     }
   ]
 }
@@ -793,6 +820,7 @@ Return ONLY valid JSON (no markdown, no code fences) with this exact structure:
 Rules:
 - Generate 3-5 questions
 - Question types: MCQ (4 options), TRUE_FALSE (options: ["True", "False"]), or SCENARIO (open-ended reflection — no options or correctAnswer needed)
+- IMPORTANT: "correctAnswer" must be the EXACT text of one of the options (not a letter like "A" or index)
 - For ${categoryLabel}, focus on practical, real-world situations
 - Difficulty should vary: "${['easy', 'medium', 'hard'][Math.abs(date.charCodeAt(date.length - 1)) % 3]}"
 - Make questions progressively harder`;
