@@ -47,6 +47,11 @@ export const teamService = {
     return data;
   },
 
+  async syncEnterpriseCredits(teamId: string): Promise<{ allocated: number; total: number; creditsPerSeat: number }> {
+    const { data } = await api.post(`/teams/${teamId}/sync-credits`);
+    return data;
+  },
+
   async removeMember(teamId: string, userId: string): Promise<void> {
     await api.delete(`/teams/${teamId}/members/${userId}`);
   },

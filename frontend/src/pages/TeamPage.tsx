@@ -75,6 +75,7 @@ import {
   X,
   BookOpen,
   BarChart3,
+  RefreshCw,
 } from 'lucide-react';
 import type {
   Team,
@@ -437,6 +438,8 @@ export function TeamDetailPage() {
   const [adrContext, setAdrContext] = useState('');
   const [adrExploring, setAdrExploring] = useState(false);
   const [showNewDesign, setShowNewDesign] = useState(false);
+  const [syncingCredits, setSyncingCredits] = useState(false);
+  const [syncResult, setSyncResult] = useState<{ allocated: number; total: number; creditsPerSeat: number } | null>(null);
   const [error, setError] = useState<{ title?: string; message: string } | null>(null);
   const [newDecision, setNewDecision] = useState({
     title: '',
@@ -2140,6 +2143,48 @@ export function TeamDetailPage() {
                   )}
                 </CardContent>
               </Card>
+
+              {/* Enterprise Credit Sync */}
+              {team?.enterprise && (
+                <Card>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <RefreshCw className="h-4 w-4" />
+                      Enterprise Credit Sync
+                    </CardTitle>
+                    <CardDescription className="text-xs">
+                      Allocate enterprise credits to members who joined before the credit system was activated.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    {syncResult && (
+                      <div className="rounded-md bg-green-500/10 border border-green-500/20 p-3 text-sm text-green-700 dark:text-green-400 mb-3">
+                        Allocated credits to {syncResult.allocated} of {syncResult.total} members ({syncResult.creditsPerSeat.toLocaleString()} credits each).
+                      </div>
+                    )}
+                    <Button
+                      size="sm"
+                      disabled={syncingCredits}
+                      onClick={async () => {
+                        if (!id) return;
+                        setSyncingCredits(true);
+                        setSyncResult(null);
+                        try {
+                          const result = await teamService.syncEnterpriseCredits(id);
+                          setSyncResult(result);
+                        } catch (err: any) {
+                          setError({ title: 'Sync Failed', message: err.response?.data?.message || err.message || 'Failed to sync credits' });
+                        } finally {
+                          setSyncingCredits(false);
+                        }
+                      }}
+                    >
+                      {syncingCredits ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5 mr-1.5" />}
+                      Sync Member Credits
+                    </Button>
+                  </CardContent>
+                </Card>
+              )}
             </>
           )}
         </div>

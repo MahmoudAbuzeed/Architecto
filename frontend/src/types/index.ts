@@ -784,6 +784,7 @@ export interface Team {
   settings?: TeamSettings | null;
   owner: { name: string; email: string };
   members: TeamMember[];
+  enterprise?: { id: string; name: string; status: string; creditsPerSeat: number; maxSeats: number } | null;
   _count: { members: number; sessions: number; decisions: number };
   createdAt: string;
   updatedAt: string;

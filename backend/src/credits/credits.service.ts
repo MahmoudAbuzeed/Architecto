@@ -130,6 +130,58 @@ export class CreditsService {
     return result;
   }
 
+  /**
+   * Transfer credits from one user to another atomically.
+   * Does not affect totalCreditsUsed or trigger low-credit emails.
+   */
+  async transferCredits(
+    fromUserId: string,
+    toUserId: string,
+    amount: number,
+    description?: string,
+    metadata?: Record<string, unknown>,
+  ): Promise<{ fromBalance: number; toBalance: number }> {
+    const result = await this.prisma.$transaction(async (tx) => {
+      const fromUser = await tx.user.findUnique({
+        where: { id: fromUserId },
+        select: { credits: true },
+      });
+      if (!fromUser) throw new ForbiddenException('Source user not found');
+      if (fromUser.credits < amount) {
+        throw new ForbiddenException(
+          `Insufficient credits. Available: ${fromUser.credits}, required: ${amount}`,
+        );
+      }
+
+      const updatedFrom = await tx.user.update({
+        where: { id: fromUserId },
+        data: { credits: { decrement: amount } },
+        select: { credits: true },
+      });
+
+      const updatedTo = await tx.user.update({
+        where: { id: toUserId },
+        data: { credits: { increment: amount } },
+        select: { credits: true },
+      });
+
+      const desc = description ?? `Transferred ${amount} credits`;
+      const meta = metadata ? (metadata as Prisma.InputJsonValue) : undefined;
+
+      await tx.creditTransaction.createMany({
+        data: [
+          { userId: fromUserId, amount: -amount, type: CreditTransactionType.ADMIN_ADJUSTMENT, description: desc, metadata: meta },
+          { userId: toUserId, amount, type: CreditTransactionType.ADMIN_ADJUSTMENT, description: desc, metadata: meta },
+        ],
+      });
+
+      return { fromBalance: updatedFrom.credits, toBalance: updatedTo.credits };
+    });
+
+    this.logger.log(`Transferred ${amount} credits from ${fromUserId} to ${toUserId}. Balances: ${result.fromBalance} / ${result.toBalance}`);
+    return result;
+  }
+
   async resetCredits(
     userId: string,
     creditsPerPeriod: number,

@@ -169,6 +169,14 @@ export class TeamController {
     return this.teamService.joinByInvite(inviteCode, userId);
   }
 
+  @Post(':id/sync-credits')
+  syncEnterpriseCredits(
+    @CurrentUser('id') userId: string,
+    @Param('id') id: string,
+  ) {
+    return this.teamService.syncEnterpriseCredits(id, userId);
+  }
+
   @Delete(':id/members/:targetUserId')
   removeMember(
     @CurrentUser('id') userId: string,

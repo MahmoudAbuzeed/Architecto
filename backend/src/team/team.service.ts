@@ -12,7 +12,7 @@ import { MailService } from '../mail/mail.service';
 import { AiService } from '../ai/ai.service';
 import { CreditsService } from '../credits/credits.service';
 import { UploadService } from '../upload/upload.service';
-import { TeamRole, DecisionStatus, ReviewStatus, Prisma, CreditTransactionType } from '@prisma/client';
+import { TeamRole, DecisionStatus, ReviewStatus, Prisma } from '@prisma/client';
 
 @Injectable()
 export class TeamService {
@@ -79,6 +79,7 @@ export class TeamService {
           orderBy: { joinedAt: 'asc' },
         },
         owner: { select: { id: true, name: true, email: true } },
+        enterprise: { select: { id: true, name: true, status: true, creditsPerSeat: true, maxSeats: true } },
         _count: { select: { sessions: true, decisions: true } },
       },
     });
@@ -139,11 +140,13 @@ export class TeamService {
       select: { creditsPerSeat: true, status: true, name: true, contractEndDate: true, contractStartDate: true },
     });
     if (enterprise?.status === 'active' && enterprise.creditsPerSeat > 0) {
-      await this.creditsService.addCredits(
+      // Transfer credits from enterprise owner to new member
+      await this.creditsService.transferCredits(
+        team.ownerId,
         userId,
         enterprise.creditsPerSeat,
-        CreditTransactionType.ADMIN_ADJUSTMENT,
-        `Enterprise credit allocation (${enterprise.name})`,
+        `Enterprise seat allocation (${enterprise.name})`,
+        { reason: 'enterprise_seat_allocation', enterprise: enterprise.name },
       );
 
       // Give the member an enterprise subscription so plan checks pass
@@ -169,7 +172,7 @@ export class TeamService {
         },
       });
 
-      this.logger.log(`Allocated ${enterprise.creditsPerSeat} credits to user ${userId} from enterprise "${enterprise.name}"`);
+      this.logger.log(`Transferred ${enterprise.creditsPerSeat} credits from owner ${team.ownerId} to user ${userId} — enterprise "${enterprise.name}"`);
     }
 
     // Notify team owner that a new member joined
@@ -182,6 +185,83 @@ export class TeamService {
     }
 
     return { teamId: team.id, teamName: team.name };
+  }
+
+  /**
+   * Retroactively allocate enterprise credits to existing members
+   * who joined before the credit allocation feature was deployed.
+   */
+  async syncEnterpriseCredits(teamId: string, requesterId: string) {
+    await this.assertMember(teamId, requesterId, [TeamRole.OWNER, TeamRole.ADMIN]);
+
+    const enterprise = await this.prisma.enterpriseAccount.findUnique({
+      where: { teamId },
+      select: { creditsPerSeat: true, status: true, name: true, contractStartDate: true, contractEndDate: true },
+    });
+    if (!enterprise || enterprise.status !== 'active') {
+      throw new BadRequestException('No active enterprise account for this team');
+    }
+    if (enterprise.creditsPerSeat <= 0) {
+      throw new BadRequestException('Enterprise has no per-seat credit allocation');
+    }
+
+    // Get all team members (excluding owner)
+    const team = await this.prisma.team.findUnique({ where: { id: teamId }, select: { ownerId: true } });
+    if (!team) throw new NotFoundException('Team not found');
+
+    const members = await this.prisma.teamMember.findMany({
+      where: { teamId, userId: { not: team.ownerId } },
+      select: { userId: true },
+    });
+
+    let allocated = 0;
+    for (const member of members) {
+      // Check if this member already has an enterprise subscription
+      const existingSub = await this.prisma.subscription.findUnique({
+        where: { userId: member.userId },
+        select: { planSlug: true },
+      });
+      if (existingSub?.planSlug === 'enterprise') {
+        continue; // Already allocated
+      }
+
+      // Transfer credits from enterprise owner to member
+      await this.creditsService.transferCredits(
+        team.ownerId,
+        member.userId,
+        enterprise.creditsPerSeat,
+        `Enterprise seat allocation (${enterprise.name}) — retroactive sync`,
+        { reason: 'enterprise_seat_allocation_sync', enterprise: enterprise.name },
+      );
+
+      // Create/update enterprise subscription
+      await this.prisma.subscription.upsert({
+        where: { userId: member.userId },
+        update: {
+          planSlug: 'enterprise',
+          status: 'ACTIVE',
+          creditsPerPeriod: enterprise.creditsPerSeat,
+          currentPeriodStart: enterprise.contractStartDate,
+          currentPeriodEnd: enterprise.contractEndDate ?? new Date('2099-12-31'),
+        },
+        create: {
+          userId: member.userId,
+          planSlug: 'enterprise',
+          status: 'ACTIVE',
+          lemonSqueezySubscriptionId: `ent_member_${Date.now()}`,
+          lemonSqueezyCustomerId: `ent_cust_${Date.now()}`,
+          billingCycle: 'ANNUAL',
+          creditsPerPeriod: enterprise.creditsPerSeat,
+          currentPeriodStart: enterprise.contractStartDate,
+          currentPeriodEnd: enterprise.contractEndDate ?? new Date('2099-12-31'),
+        },
+      });
+
+      allocated++;
+      this.logger.log(`Retroactively allocated ${enterprise.creditsPerSeat} credits to user ${member.userId} from enterprise "${enterprise.name}"`);
+    }
+
+    return { allocated, total: members.length, creditsPerSeat: enterprise.creditsPerSeat };
   }
 
   async removeMember(teamId: string, targetUserId: string, requesterId: string) {
