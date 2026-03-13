@@ -124,10 +124,18 @@ export function TeamImportsGallery({ teamId }: TeamImportsGalleryProps) {
     }
   };
 
-  const handleWheel = useCallback((e: React.WheelEvent) => {
-    e.preventDefault();
-    setZoom((prev) => Math.min(5, Math.max(0.25, prev - e.deltaY * 0.001)));
-  }, []);
+  const zoomContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = zoomContainerRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      setZoom((prev) => Math.min(5, Math.max(0.25, prev - e.deltaY * 0.001)));
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [selectedImport]);
 
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
     if (e.button !== 0) return;
@@ -225,7 +233,7 @@ export function TeamImportsGallery({ teamId }: TeamImportsGalleryProps) {
             <div
               className="relative border rounded-lg overflow-hidden bg-muted/30 cursor-grab active:cursor-grabbing"
               style={{ height: '500px' }}
-              onWheel={handleWheel}
+              ref={zoomContainerRef}
               onMouseDown={handleMouseDown}
               onMouseMove={handleMouseMove}
               onMouseUp={handleMouseUp}
