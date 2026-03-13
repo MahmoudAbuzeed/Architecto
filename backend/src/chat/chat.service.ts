@@ -11,6 +11,7 @@ import { CreditsService } from '../credits/credits.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
 import { LearnService } from '../learn/learn.service';
 import { InterviewService } from '../interview/interview.service';
+import { UploadService } from '../upload/upload.service';
 import { CreateSessionDto } from './dto/create-session.dto';
 import { SessionStatus, SessionMode } from '@prisma/client';
 import {
@@ -115,6 +116,7 @@ export class ChatService {
     private planLimitService: PlanLimitService,
     private learnService: LearnService,
     private interviewService: InterviewService,
+    private uploadService: UploadService,
   ) {}
 
   async createSession(userId: string, dto: CreateSessionDto) {
@@ -182,7 +184,10 @@ export class ChatService {
     const session = await this.prisma.designSession.findUnique({
       where: { id: sessionId },
       include: {
-        messages: { orderBy: { createdAt: 'asc' } },
+        messages: {
+          orderBy: { createdAt: 'asc' },
+          include: { attachments: true },
+        },
         design: true,
       },
     });
@@ -245,6 +250,7 @@ export class ChatService {
     userId: string,
     userMessage?: string,
     whiteboardImage?: string,
+    attachmentUrls?: string[],
   ): AsyncGenerator<StreamResponseEvent> {
     const session = await this.prisma.designSession.findUnique({
       where: { id: sessionId },
@@ -301,15 +307,31 @@ export class ChatService {
         return;
       }
 
-      await this.prisma.message.create({
+      const savedMsg = await this.prisma.message.create({
         data: { role: 'USER', content: userMessage, sessionId },
       });
+
+      // Save attachments if provided
+      this.logger.log(`attachmentUrls received: ${JSON.stringify(attachmentUrls)}`);
+      if (attachmentUrls && attachmentUrls.length > 0) {
+        this.logger.log(`Saving ${attachmentUrls.length} attachment(s) for message ${savedMsg.id}`);
+        await this.prisma.messageAttachment.createMany({
+          data: attachmentUrls.map((url) => ({
+            messageId: savedMsg.id,
+            url,
+            fileName: url.split('/').pop() || 'attachment',
+            mimeType: this.guessMimeType(url),
+            size: 0,
+          })),
+        });
+      }
     }
 
-    // Get all messages for context
+    // Get all messages for context (with attachments)
     const allMessages = await this.prisma.message.findMany({
       where: { sessionId },
       orderBy: { createdAt: 'asc' },
+      include: { attachments: true },
     });
 
     let chatMessages: ChatMessage[] = allMessages
@@ -317,7 +339,38 @@ export class ChatService {
       .map((m) => ({
         role: m.role.toLowerCase() as 'user' | 'assistant',
         content: m.content,
-      }));
+        _attachments: m.attachments || [],
+      })) as (ChatMessage & { _attachments: Array<{ url: string; mimeType: string }> })[];
+
+    // Convert attachments to base64 images for AI
+    for (const msg of chatMessages as (ChatMessage & { _attachments: Array<{ url: string; mimeType: string }> })[]) {
+      if (msg._attachments && msg._attachments.length > 0 && msg.role === 'user') {
+        this.logger.log(`Processing ${msg._attachments.length} attachment(s) for user message`);
+        const images: Array<{ base64: string; mediaType: string }> = [];
+        for (const att of msg._attachments) {
+          this.logger.log(`Attachment: url=${att.url}, mimeType=${att.mimeType}`);
+          if (att.mimeType.startsWith('image/')) {
+            try {
+              const key = this.extractS3Key(att.url);
+              this.logger.log(`Extracted S3 key: ${key}`);
+              if (key) {
+                const { buffer } = await this.uploadService.getFile(key);
+                this.logger.log(`Loaded image from S3: ${buffer.length} bytes`);
+                images.push({ base64: buffer.toString('base64'), mediaType: att.mimeType });
+              }
+            } catch (e) {
+              this.logger.warn(`Failed to load attachment ${att.url}: ${e}`);
+            }
+          }
+        }
+        if (images.length > 0) {
+          this.logger.log(`Adding ${images.length} image(s) to AI message`);
+          msg.images = images;
+          msg.content = msg.content + '\n\n[The user has attached ' + images.length + ' image(s). Please analyze them and incorporate your observations into your response.]';
+        }
+      }
+      delete (msg as unknown as Record<string, unknown>)._attachments;
+    }
 
     // For Learn/Interview mode: the first request has no saved user message, so the
     // history can start with an ASSISTANT message — which the Anthropic API rejects.
@@ -344,9 +397,11 @@ export class ChatService {
       chatMessages.push({ role: 'user', content: 'Continue' });
     }
 
+    const msgsWithImages = chatMessages.filter((m) => m.images && m.images.length > 0);
     this.logger.debug(
       `Session ${sessionId} [${session.mode}]: sending ${chatMessages.length} messages ` +
-      `[${chatMessages.map((m) => `${m.role}(${m.content.length}c)`).join(', ')}]`,
+      `[${chatMessages.map((m) => `${m.role}(${m.content.length}c${m.images ? `,${m.images.length}img` : ''})`).join(', ')}]` +
+      (msgsWithImages.length > 0 ? ` — ${msgsWithImages.length} message(s) have images` : ''),
     );
 
     // Attach the whiteboard screenshot to the LAST user message (interview mode)
@@ -704,11 +759,19 @@ export class ChatService {
    */
   private mergeConsecutiveMessages(messages: ChatMessage[]): ChatMessage[] {
     if (messages.length <= 1) return messages;
-    const merged: ChatMessage[] = [messages[0]];
+    const merged: ChatMessage[] = [{ ...messages[0] }];
     for (let i = 1; i < messages.length; i++) {
       const prev = merged[merged.length - 1];
       if (messages[i].role === prev.role) {
         prev.content = prev.content + '\n\n' + messages[i].content;
+        // Preserve images from merged messages
+        if (messages[i].images && messages[i].images!.length > 0) {
+          prev.images = [...(prev.images || []), ...messages[i].images!];
+        }
+        if (messages[i].imageBase64) {
+          prev.imageBase64 = messages[i].imageBase64;
+          prev.imageMediaType = messages[i].imageMediaType;
+        }
       } else {
         merged.push({ ...messages[i] });
       }
@@ -778,6 +841,28 @@ export class ChatService {
         `Failed to parse design JSON for session ${sessionId}`,
         error,
       );
+    }
+  }
+
+  private guessMimeType(url: string): string {
+    const ext = url.split('.').pop()?.toLowerCase();
+    const map: Record<string, string> = {
+      jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
+      gif: 'image/gif', webp: 'image/webp',
+    };
+    return map[ext || ''] || 'image/png';
+  }
+
+  private extractS3Key(url: string): string | null {
+    try {
+      // Handle proxy URLs: /api/upload/file/chat-attachments/uuid.png
+      if (url.startsWith('/api/upload/file/')) {
+        return url.replace('/api/upload/file/', '');
+      }
+      const u = new URL(url);
+      return u.pathname.replace(/^\//, '');
+    } catch {
+      return null;
     }
   }
 }

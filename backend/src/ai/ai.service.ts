@@ -9,6 +9,8 @@ export interface ChatMessage {
   /** Optional base64-encoded image (PNG/JPEG) to include with this message */
   imageBase64?: string;
   imageMediaType?: 'image/png' | 'image/jpeg' | 'image/webp' | 'image/gif';
+  /** Multiple images to include with this message */
+  images?: Array<{ base64: string; mediaType: string }>;
 }
 
 export interface TokenUsage {
@@ -82,32 +84,7 @@ export class AiService {
         model,
         max_tokens: MAX_TOKENS,
         system: systemPrompt,
-        messages: messages.map((m) => {
-          // If the message has an image, send multimodal content
-          if (m.imageBase64 && m.role === 'user') {
-            return {
-              role: m.role as 'user',
-              content: [
-                {
-                  type: 'image' as const,
-                  source: {
-                    type: 'base64' as const,
-                    media_type: m.imageMediaType || 'image/png',
-                    data: m.imageBase64,
-                  },
-                },
-                {
-                  type: 'text' as const,
-                  text: m.content,
-                },
-              ],
-            };
-          }
-          return {
-            role: m.role,
-            content: m.content,
-          };
-        }),
+        messages: messages.map((m) => this.buildMessage(m)),
       });
 
       let outputText = '';
@@ -174,14 +151,27 @@ export class AiService {
    * Simple text generation — takes a single prompt, returns the AI text.
    * Uses claude-haiku for cost-effective content generation tasks.
    */
-  async generateText(prompt: string, options?: { maxTokens?: number }): Promise<string> {
+  async generateText(prompt: string, options?: { maxTokens?: number }): Promise<{ text: string; usage: TokenUsage }> {
+    const model = 'claude-haiku-4-20250514';
+    const creditMultiplier = 0.5;
     const response = await this.client.messages.create({
-      model: 'claude-haiku-4-20250514',
+      model,
       max_tokens: options?.maxTokens ?? 1200,
       messages: [{ role: 'user', content: prompt }],
     });
     const textBlock = response.content.find((b) => b.type === 'text');
-    return textBlock ? textBlock.text : '';
+    const inputTokens = response.usage?.input_tokens ?? 0;
+    const outputTokens = response.usage?.output_tokens ?? 0;
+    const totalTokens = inputTokens + outputTokens;
+    const usage: TokenUsage = {
+      inputTokens,
+      outputTokens,
+      totalTokens,
+      model,
+      creditMultiplier,
+      creditsUsed: Math.ceil(totalTokens * creditMultiplier),
+    };
+    return { text: textBlock ? textBlock.text : '', usage };
   }
 
   private async chatWithModel(
@@ -195,31 +185,7 @@ export class AiService {
         model,
         max_tokens: MAX_TOKENS,
         system: systemPrompt,
-        messages: messages.map((m) => {
-          if (m.imageBase64 && m.role === 'user') {
-            return {
-              role: m.role as 'user',
-              content: [
-                {
-                  type: 'image' as const,
-                  source: {
-                    type: 'base64' as const,
-                    media_type: m.imageMediaType || 'image/png',
-                    data: m.imageBase64,
-                  },
-                },
-                {
-                  type: 'text' as const,
-                  text: m.content,
-                },
-              ],
-            };
-          }
-          return {
-            role: m.role,
-            content: m.content,
-          };
-        }),
+        messages: messages.map((m) => this.buildMessage(m)),
       });
 
       const textBlock = response.content.find(
@@ -246,5 +212,48 @@ export class AiService {
       this.logger.error(`Error calling Claude (${model})`, error);
       throw error;
     }
+  }
+
+  private buildMessage(m: ChatMessage) {
+    type ImageMediaType = 'image/png' | 'image/jpeg' | 'image/webp' | 'image/gif';
+    const hasImages = (m.images && m.images.length > 0) || m.imageBase64;
+    if (hasImages) {
+      this.logger.debug(`buildMessage: role=${m.role}, images=${m.images?.length ?? 0}, imageBase64=${!!m.imageBase64}, content=${m.content.substring(0, 80)}...`);
+    }
+    if (hasImages && m.role === 'user') {
+      const content: Array<
+        | { type: 'image'; source: { type: 'base64'; media_type: ImageMediaType; data: string } }
+        | { type: 'text'; text: string }
+      > = [];
+
+      if (m.images) {
+        for (const img of m.images) {
+          content.push({
+            type: 'image' as const,
+            source: {
+              type: 'base64' as const,
+              media_type: (img.mediaType || 'image/png') as ImageMediaType,
+              data: img.base64,
+            },
+          });
+        }
+      }
+
+      if (m.imageBase64) {
+        content.push({
+          type: 'image' as const,
+          source: {
+            type: 'base64' as const,
+            media_type: (m.imageMediaType || 'image/png') as ImageMediaType,
+            data: m.imageBase64,
+          },
+        });
+      }
+
+      content.push({ type: 'text' as const, text: m.content });
+
+      return { role: m.role as 'user', content };
+    }
+    return { role: m.role, content: m.content };
   }
 }

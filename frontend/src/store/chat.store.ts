@@ -54,7 +54,7 @@ interface ChatState {
   loadSession: (sessionId: string) => Promise<void>;
   createSession: (title: string, initialMessage?: string, description?: string, mode?: string, language?: string) => Promise<string>;
   deleteSession: (sessionId: string) => Promise<void>;
-  sendMessage: (content: string, whiteboardImage?: string) => void;
+  sendMessage: (content: string, whiteboardImage?: string, attachmentUrls?: string[]) => void;
   streamInitial: () => void;
   stopStreaming: () => void;
   setCurrentDesign: (design: Design | null) => void;
@@ -129,7 +129,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     });
   },
 
-  sendMessage: (content: string, whiteboardImage?: string) => {
+  sendMessage: (content: string, whiteboardImage?: string, attachmentUrls?: string[]) => {
     const { currentSession, exercisePerformance } = get();
     if (!currentSession) return;
 
@@ -223,6 +223,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
         }
       },
       whiteboardImage,
+      attachmentUrls,
     );
 
     set({ abortController: controller });

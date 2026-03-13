@@ -25,6 +25,7 @@ import { InterviewPage } from '@/pages/InterviewPage';
 import { InterviewResultPage } from '@/pages/InterviewResultPage';
 import { LeaderboardPage } from '@/pages/LeaderboardPage';
 import { TeamsListPage, TeamDetailPage } from '@/pages/TeamPage';
+import { TeamWhiteboardPage } from '@/pages/TeamWhiteboardPage';
 import { TeamJoinPage } from '@/pages/TeamJoinPage';
 import { CICDPage } from '@/pages/CICDPage';
 import { VerifyEmailPage } from '@/pages/VerifyEmailPage';
@@ -197,6 +198,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <TeamDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/teams/:teamId/whiteboard/:whiteboardId"
+            element={
+              <ProtectedRoute>
+                <TeamWhiteboardPage />
               </ProtectedRoute>
             }
           />

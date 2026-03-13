@@ -29,6 +29,7 @@ import { AuditModule } from './audit/audit.module';
 import { ApiKeyModule } from './api-key/api-key.module';
 import { WebhookModule } from './webhook/webhook.module';
 import { NewsletterModule } from './newsletter/newsletter.module';
+import { WhiteboardModule } from './whiteboard/whiteboard.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
@@ -79,6 +80,7 @@ import { AppService } from './app.service';
     ApiKeyModule,
     WebhookModule,
     NewsletterModule,
+    WhiteboardModule,
   ],
   controllers: [AppController],
   providers: [

@@ -85,6 +85,8 @@ model Team {
   activities  TeamActivityLog[]
   careerPaths CareerPath[]
   enterprise  EnterpriseAccount?
+  whiteboards TeamWhiteboard[]
+  imports     TeamImport[]
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 
@@ -961,12 +963,26 @@ model AnalysisReport {
 }
 
 model Message {
-  id        String        @id @default(uuid())
-  role      Role
-  content   String
-  sessionId String
-  session   DesignSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  createdAt DateTime      @default(now())
+  id          String              @id @default(uuid())
+  role        Role
+  content     String
+  sessionId   String
+  session     DesignSession       @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  attachments MessageAttachment[]
+  createdAt   DateTime            @default(now())
+}
+
+model MessageAttachment {
+  id        String   @id @default(uuid())
+  messageId String
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  url       String
+  fileName  String
+  mimeType  String
+  size      Int
+  createdAt DateTime @default(now())
+
+  @@index([messageId])
 }
 
 enum Role {
@@ -1299,4 +1315,55 @@ model NewsletterSubscriber {
   unsubscribedAt   DateTime?
 
   @@index([isActive, subscribedAt])
+}
+
+// ─── Team Whiteboard ─────────────────────────────────────────────
+
+model TeamWhiteboard {
+  id        String             @id @default(uuid())
+  teamId    String
+  team      Team               @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  title     String
+  data      Json?
+  createdBy String
+  updatedBy String?
+  access    WhiteboardAccess[]
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  @@index([teamId, updatedAt])
+}
+
+model WhiteboardAccess {
+  id           String               @id @default(uuid())
+  whiteboardId String
+  whiteboard   TeamWhiteboard       @relation(fields: [whiteboardId], references: [id], onDelete: Cascade)
+  userId       String
+  permission   WhiteboardPermission @default(VIEW)
+
+  @@unique([whiteboardId, userId])
+}
+
+enum WhiteboardPermission {
+  VIEW
+  COMMENT
+  EDIT
+}
+
+// ─── Team Imports ────────────────────────────────────────────────
+
+model TeamImport {
+  id          String   @id @default(uuid())
+  teamId      String
+  team        Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  imageUrl    String
+  sourceType  String   @default("screenshot")
+  aiAnalysis  String?
+  uploadedBy  String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([teamId, createdAt])
 }

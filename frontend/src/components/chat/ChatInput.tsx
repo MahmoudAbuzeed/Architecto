@@ -1,14 +1,23 @@
 import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Send, Square } from 'lucide-react';
+import { Send, Square, Paperclip, X } from 'lucide-react';
+
+interface UploadedFile {
+  url: string;
+  fileName: string;
+  mimeType: string;
+  size: number;
+}
 
 interface ChatInputProps {
-  onSend: (message: string) => void;
+  onSend: (message: string, attachmentUrls?: string[]) => void;
   onStop?: () => void;
   isStreaming: boolean;
   disabled?: boolean;
   placeholder?: string;
+  onUpload?: (file: File) => Promise<UploadedFile>;
+  showAttachButton?: boolean;
 }
 
 export function ChatInput({
@@ -17,9 +26,14 @@ export function ChatInput({
   isStreaming,
   disabled,
   placeholder = 'Type your message...',
+  onUpload,
+  showAttachButton = false,
 }: ChatInputProps) {
   const [message, setMessage] = useState('');
+  const [pendingAttachments, setPendingAttachments] = useState<UploadedFile[]>([]);
+  const [uploading, setUploading] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!isStreaming && textareaRef.current) {
@@ -28,9 +42,11 @@ export function ChatInput({
   }, [isStreaming]);
 
   const handleSubmit = () => {
-    if (message.trim() && !isStreaming && !disabled) {
-      onSend(message.trim());
+    if ((message.trim() || pendingAttachments.length > 0) && !isStreaming && !disabled) {
+      const urls = pendingAttachments.map((a) => a.url);
+      onSend(message.trim(), urls.length > 0 ? urls : undefined);
       setMessage('');
+      setPendingAttachments([]);
     }
   };
 
@@ -41,17 +57,87 @@ export function ChatInput({
     }
   };
 
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || !onUpload) return;
+
+    setUploading(true);
+    try {
+      for (const file of Array.from(files)) {
+        const uploaded = await onUpload(file);
+        setPendingAttachments((prev) => [...prev, uploaded]);
+      }
+    } catch (err) {
+      console.error('Upload failed:', err);
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const removeAttachment = (index: number) => {
+    setPendingAttachments((prev) => prev.filter((_, i) => i !== index));
+  };
+
   return (
     <div className="border-t bg-background p-2 sm:p-4">
+      {pendingAttachments.length > 0 && (
+        <div className="flex gap-2 flex-wrap mb-2 max-w-4xl mx-auto">
+          {pendingAttachments.map((att, i) => (
+            <div key={i} className="relative group">
+              {att.mimeType.startsWith('image/') ? (
+                <img
+                  src={att.url}
+                  alt={att.fileName}
+                  className="h-16 w-16 object-cover rounded-lg border"
+                />
+              ) : (
+                <div className="h-16 w-16 flex items-center justify-center rounded-lg border bg-muted text-xs text-center p-1">
+                  {att.fileName}
+                </div>
+              )}
+              <button
+                onClick={() => removeAttachment(i)}
+                className="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
       <div className="flex gap-2 items-end max-w-4xl mx-auto">
+        {showAttachButton && onUpload && (
+          <>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={handleFileSelect}
+            />
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isStreaming || disabled || uploading}
+              className="shrink-0"
+              title="Attach image"
+            >
+              <Paperclip className="h-4 w-4" />
+            </Button>
+          </>
+        )}
         <Textarea
           ref={textareaRef}
           dir="auto"
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder={placeholder}
-          disabled={isStreaming || disabled}
+          placeholder={uploading ? 'Uploading...' : placeholder}
+          disabled={isStreaming || disabled || uploading}
           className="min-h-[44px] max-h-[200px] resize-none"
           rows={1}
         />
@@ -68,7 +154,7 @@ export function ChatInput({
           <Button
             size="icon"
             onClick={handleSubmit}
-            disabled={!message.trim() || disabled}
+            disabled={(!message.trim() && pendingAttachments.length === 0) || disabled || uploading}
             className="shrink-0"
           >
             <Send className="h-4 w-4" />

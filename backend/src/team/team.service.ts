@@ -9,6 +9,9 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
 import { MailService } from '../mail/mail.service';
+import { AiService } from '../ai/ai.service';
+import { CreditsService } from '../credits/credits.service';
+import { UploadService } from '../upload/upload.service';
 import { TeamRole, DecisionStatus, ReviewStatus, Prisma } from '@prisma/client';
 
 @Injectable()
@@ -19,6 +22,9 @@ export class TeamService {
     private prisma: PrismaService,
     private planLimitService: PlanLimitService,
     private mailService: MailService,
+    private aiService: AiService,
+    private creditsService: CreditsService,
+    private uploadService: UploadService,
   ) {}
 
   // ─── Team CRUD ─────────────────────────────────────────────────────
@@ -758,5 +764,148 @@ export class TeamService {
       },
     });
     return !!teamSession;
+  }
+
+  // ─── Diagram Imports ──────────────────────────────────────────────
+
+  async importDiagram(
+    teamId: string,
+    userId: string,
+    data: { title: string; description?: string; imageUrl: string; sourceType?: string },
+  ) {
+    await this.assertMember(teamId, userId);
+
+    const imported = await this.prisma.teamImport.create({
+      data: {
+        teamId,
+        title: data.title,
+        description: data.description,
+        imageUrl: data.imageUrl,
+        sourceType: data.sourceType || 'screenshot',
+        uploadedBy: userId,
+      },
+    });
+
+    await this.logActivity(teamId, userId, 'import_diagram', imported.id, {
+      title: data.title,
+    });
+
+    return imported;
+  }
+
+  async getImports(teamId: string, userId: string) {
+    await this.assertMember(teamId, userId);
+
+    return this.prisma.teamImport.findMany({
+      where: { teamId },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async deleteImport(teamId: string, importId: string, userId: string) {
+    await this.assertMember(teamId, userId, [TeamRole.OWNER, TeamRole.ADMIN]);
+
+    const imported = await this.prisma.teamImport.findFirst({
+      where: { id: importId, teamId },
+    });
+    if (!imported) throw new NotFoundException('Import not found');
+
+    // Delete from S3
+    if (imported.imageUrl) {
+      await this.uploadService.deleteFile(imported.imageUrl);
+    }
+
+    await this.prisma.teamImport.delete({ where: { id: importId } });
+    return { message: 'Import deleted' };
+  }
+
+  async analyzeImport(teamId: string, importId: string, userId: string) {
+    await this.assertMember(teamId, userId);
+    await this.creditsService.checkBalance(userId);
+
+    const imported = await this.prisma.teamImport.findFirst({
+      where: { id: importId, teamId },
+    });
+    if (!imported) throw new NotFoundException('Import not found');
+
+    // Download image and send to AI for analysis
+    const key = this.extractS3Key(imported.imageUrl);
+    if (!key) throw new BadRequestException('Cannot access import image');
+
+    const { buffer, contentType } = await this.uploadService.getFile(key);
+    const base64 = buffer.toString('base64');
+    const mediaType = contentType || 'image/png';
+
+    const { text, usage } = await this.aiService.chat([
+      {
+        role: 'user',
+        content: `You are a senior system architect analyzing an architecture diagram or system design image. Provide a comprehensive analysis covering ALL of the following sections:
+
+## Overview
+Describe what this diagram represents at a high level. What system or subsystem does it depict?
+
+## Components & Services
+List every component, service, database, queue, cache, and external system visible in the diagram. For each, explain its likely role and responsibility.
+
+## Data Flow & Communication
+Describe how data flows between components. Identify:
+- Synchronous vs asynchronous communication patterns
+- API calls, message queues, event streams
+- Request/response flows and their direction
+
+## Technology Stack
+Identify any technologies, frameworks, cloud services, or protocols visible or implied (e.g., AWS services, Kubernetes, Redis, PostgreSQL, REST, gRPC, GraphQL).
+
+## Architecture Patterns
+Identify architectural patterns used (e.g., microservices, event-driven, CQRS, saga, API gateway, BFF, pub/sub, load balancing).
+
+## Strengths
+What does this architecture do well? What good practices are visible?
+
+## Potential Issues & Improvements
+Identify:
+- Single points of failure
+- Scalability bottlenecks
+- Missing components (monitoring, logging, circuit breakers, etc.)
+- Security concerns
+- Suggestions for improvement
+
+## Summary
+A brief 2-3 sentence summary of the architecture's overall quality and readiness.
+
+Be detailed and thorough. Use bullet points within each section for clarity.`,
+        images: [{ base64, mediaType }],
+      },
+    ]);
+
+    await this.prisma.teamImport.update({
+      where: { id: importId },
+      data: { aiAnalysis: text },
+    });
+
+    // Deduct credits for image analysis
+    if (usage) {
+      await this.creditsService.deductCredits(userId, usage.creditsUsed, {
+        sessionId: `import-${importId}`,
+        inputTokens: usage.inputTokens,
+        outputTokens: usage.outputTokens,
+        model: usage.model,
+        creditMultiplier: usage.creditMultiplier,
+      });
+    }
+
+    return { analysis: text };
+  }
+
+  private extractS3Key(url: string): string | null {
+    try {
+      if (url.startsWith('/api/upload/file/')) {
+        return url.replace('/api/upload/file/', '');
+      }
+      const u = new URL(url);
+      return u.pathname.replace(/^\//, '');
+    } catch {
+      return null;
+    }
   }
 }

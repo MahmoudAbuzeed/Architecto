@@ -202,14 +202,25 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
   };
 
   // Wrap handleSend to set language on first message for Design/Interview
-  const handleSendWithLang = useCallback(async (content: string, whiteboardImage?: string) => {
+  const handleSendWithLang = useCallback(async (content: string, attachmentUrls?: string[]) => {
     if (showWelcomeLangPicker && currentSession && effectiveWelcomeLang !== 'en') {
       try {
         await chatService.updateSessionLanguage(currentSession.id, effectiveWelcomeLang);
       } catch { /* proceed anyway */ }
     }
-    handleSend(content, whiteboardImage);
+    handleSend(content, undefined, attachmentUrls);
   }, [showWelcomeLangPicker, currentSession, effectiveWelcomeLang, handleSend]);
+
+  const handleSendWithAttachments = useCallback((content: string, attachmentUrls?: string[]) => {
+    handleSend(content, undefined, attachmentUrls);
+  }, [handleSend]);
+
+  const handleUploadAttachment = useCallback(async (file: File) => {
+    if (!currentSession) throw new Error('No session');
+    return chatService.uploadAttachment(currentSession.id, file);
+  }, [currentSession]);
+
+  const canAttach = isDesignMode || isAnalyzeMode;
 
   const handleScroll = useCallback(() => {
     if (!scrollRef.current) return;
@@ -367,6 +378,7 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
                 messageIndex={idx}
                 onReaction={msg.role === 'ASSISTANT' ? handleReaction : undefined}
                 userAvatarUrl={userAvatarUrl}
+                attachments={msg.attachments}
               />
             ))}
             {isStreaming && streamingContent && (
@@ -435,9 +447,11 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
           </div>
         ) : (
           <ChatInput
-            onSend={showWelcomeLangPicker ? handleSendWithLang : handleSend}
+            onSend={showWelcomeLangPicker ? handleSendWithLang : handleSendWithAttachments}
             onStop={stopStreaming}
             isStreaming={isStreaming}
+            onUpload={canAttach ? handleUploadAttachment : undefined}
+            showAttachButton={canAttach}
             placeholder={isNewDesignChat
               ? "Describe the system you want to design..."
               : isInterviewMode

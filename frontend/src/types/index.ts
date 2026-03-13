@@ -139,12 +139,21 @@ export type SessionStatus = 'INTERVIEWING' | 'GENERATING' | 'COMPLETED';
 export type SessionMode = 'DESIGN' | 'LEARN' | 'ANALYZE' | 'INTERVIEW';
 export type MessageRole = 'USER' | 'ASSISTANT' | 'SYSTEM';
 
+export interface MessageAttachment {
+  id: string;
+  url: string;
+  fileName: string;
+  mimeType: string;
+  size: number;
+}
+
 export interface Message {
   id: string;
   role: MessageRole;
   content: string;
   sessionId: string;
   createdAt: string;
+  attachments?: MessageAttachment[];
 }
 
 export interface DesignSession {

@@ -368,4 +368,41 @@ export class TeamController {
   ) {
     return this.teamService.updateTeamSettings(id, userId, body.settings);
   }
+
+  // ─── Diagram Imports ──────────────────────────────────────────────
+
+  @Post(':id/imports')
+  importDiagram(
+    @CurrentUser('id') userId: string,
+    @Param('id') id: string,
+    @Body() body: { title: string; description?: string; imageUrl: string; sourceType?: string },
+  ) {
+    return this.teamService.importDiagram(id, userId, body);
+  }
+
+  @Get(':id/imports')
+  getImports(
+    @CurrentUser('id') userId: string,
+    @Param('id') id: string,
+  ) {
+    return this.teamService.getImports(id, userId);
+  }
+
+  @Delete(':id/imports/:importId')
+  deleteImport(
+    @CurrentUser('id') userId: string,
+    @Param('id') id: string,
+    @Param('importId') importId: string,
+  ) {
+    return this.teamService.deleteImport(id, importId, userId);
+  }
+
+  @Post(':id/imports/:importId/analyze')
+  analyzeImport(
+    @CurrentUser('id') userId: string,
+    @Param('id') id: string,
+    @Param('importId') importId: string,
+  ) {
+    return this.teamService.analyzeImport(id, importId, userId);
+  }
 }

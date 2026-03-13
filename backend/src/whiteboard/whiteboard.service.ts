@@ -1,0 +1,193 @@
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+  Logger,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { WhiteboardPermission, TeamRole } from '@prisma/client';
+
+@Injectable()
+export class WhiteboardService {
+  private readonly logger = new Logger(WhiteboardService.name);
+
+  constructor(private prisma: PrismaService) {}
+
+  async createWhiteboard(teamId: string, userId: string, title: string) {
+    await this.assertTeamMember(teamId, userId);
+
+    const whiteboard = await this.prisma.teamWhiteboard.create({
+      data: {
+        teamId,
+        title,
+        createdBy: userId,
+        access: {
+          create: { userId, permission: WhiteboardPermission.EDIT },
+        },
+      },
+      include: { access: true },
+    });
+
+    return whiteboard;
+  }
+
+  async getTeamWhiteboards(teamId: string, userId: string) {
+    await this.assertTeamMember(teamId, userId);
+
+    return this.prisma.teamWhiteboard.findMany({
+      where: { teamId },
+      orderBy: { updatedAt: 'desc' },
+      include: {
+        access: {
+          include: {
+            whiteboard: false,
+          },
+        },
+      },
+    });
+  }
+
+  async getWhiteboard(whiteboardId: string, userId: string) {
+    const whiteboard = await this.prisma.teamWhiteboard.findUnique({
+      where: { id: whiteboardId },
+      include: { access: true },
+    });
+
+    if (!whiteboard) {
+      throw new NotFoundException('Whiteboard not found');
+    }
+
+    // Check team membership
+    await this.assertTeamMember(whiteboard.teamId, userId);
+
+    return whiteboard;
+  }
+
+  async updateWhiteboard(whiteboardId: string, userId: string, title: string) {
+    const whiteboard = await this.getWhiteboard(whiteboardId, userId);
+    await this.assertWhiteboardPermission(whiteboardId, userId, WhiteboardPermission.EDIT);
+
+    return this.prisma.teamWhiteboard.update({
+      where: { id: whiteboardId },
+      data: { title, updatedBy: userId },
+    });
+  }
+
+  async saveWhiteboardData(whiteboardId: string, userId: string, data: object) {
+    await this.assertWhiteboardPermission(whiteboardId, userId, WhiteboardPermission.EDIT);
+
+    return this.prisma.teamWhiteboard.update({
+      where: { id: whiteboardId },
+      data: { data: data as any, updatedBy: userId },
+    });
+  }
+
+  async deleteWhiteboard(whiteboardId: string, userId: string) {
+    const whiteboard = await this.prisma.teamWhiteboard.findUnique({
+      where: { id: whiteboardId },
+    });
+    if (!whiteboard) throw new NotFoundException('Whiteboard not found');
+
+    // Only team owner/admin or whiteboard creator can delete
+    const member = await this.assertTeamMember(whiteboard.teamId, userId);
+    if (whiteboard.createdBy !== userId && member.role !== TeamRole.OWNER && member.role !== TeamRole.ADMIN) {
+      throw new ForbiddenException('Only the creator or team admins can delete whiteboards');
+    }
+
+    await this.prisma.teamWhiteboard.delete({ where: { id: whiteboardId } });
+    return { message: 'Whiteboard deleted' };
+  }
+
+  async setAccess(
+    whiteboardId: string,
+    userId: string,
+    targetUserId: string,
+    permission: WhiteboardPermission,
+  ) {
+    const whiteboard = await this.prisma.teamWhiteboard.findUnique({
+      where: { id: whiteboardId },
+    });
+    if (!whiteboard) throw new NotFoundException('Whiteboard not found');
+
+    // Only creator or team admin can manage access
+    const member = await this.assertTeamMember(whiteboard.teamId, userId);
+    if (whiteboard.createdBy !== userId && member.role !== TeamRole.OWNER && member.role !== TeamRole.ADMIN) {
+      throw new ForbiddenException('Insufficient permissions to manage access');
+    }
+
+    // Verify target is a team member
+    await this.assertTeamMember(whiteboard.teamId, targetUserId);
+
+    return this.prisma.whiteboardAccess.upsert({
+      where: {
+        whiteboardId_userId: { whiteboardId, userId: targetUserId },
+      },
+      create: { whiteboardId, userId: targetUserId, permission },
+      update: { permission },
+    });
+  }
+
+  async revokeAccess(whiteboardId: string, userId: string, targetUserId: string) {
+    const whiteboard = await this.prisma.teamWhiteboard.findUnique({
+      where: { id: whiteboardId },
+    });
+    if (!whiteboard) throw new NotFoundException('Whiteboard not found');
+
+    const member = await this.assertTeamMember(whiteboard.teamId, userId);
+    if (whiteboard.createdBy !== userId && member.role !== TeamRole.OWNER && member.role !== TeamRole.ADMIN) {
+      throw new ForbiddenException('Insufficient permissions');
+    }
+
+    await this.prisma.whiteboardAccess.deleteMany({
+      where: { whiteboardId, userId: targetUserId },
+    });
+    return { message: 'Access revoked' };
+  }
+
+  async checkPermission(
+    whiteboardId: string,
+    userId: string,
+  ): Promise<WhiteboardPermission | null> {
+    // Check explicit access first
+    const access = await this.prisma.whiteboardAccess.findUnique({
+      where: { whiteboardId_userId: { whiteboardId, userId } },
+    });
+    if (access) return access.permission;
+
+    // Team members without explicit access get VIEW by default
+    const whiteboard = await this.prisma.teamWhiteboard.findUnique({
+      where: { id: whiteboardId },
+      select: { teamId: true },
+    });
+    if (!whiteboard) return null;
+
+    const member = await this.prisma.teamMember.findUnique({
+      where: { teamId_userId: { teamId: whiteboard.teamId, userId } },
+    });
+    return member ? WhiteboardPermission.VIEW : null;
+  }
+
+  private async assertWhiteboardPermission(
+    whiteboardId: string,
+    userId: string,
+    requiredPermission: WhiteboardPermission,
+  ) {
+    const permission = await this.checkPermission(whiteboardId, userId);
+    if (!permission) {
+      throw new ForbiddenException('No access to this whiteboard');
+    }
+    const levels = { VIEW: 0, COMMENT: 1, EDIT: 2 };
+    if (levels[permission] < levels[requiredPermission]) {
+      throw new ForbiddenException(`Requires ${requiredPermission} permission`);
+    }
+    return permission;
+  }
+
+  private async assertTeamMember(teamId: string, userId: string) {
+    const member = await this.prisma.teamMember.findUnique({
+      where: { teamId_userId: { teamId, userId } },
+    });
+    if (!member) throw new ForbiddenException('Not a member of this team');
+    return member;
+  }
+}

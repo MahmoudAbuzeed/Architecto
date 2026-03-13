@@ -4,6 +4,7 @@ import { LearnerLevel, LearnCategory, SessionMode, SessionStatus, LearnTopic } f
 import { getAssessmentPrompt, buildTeachingPrompt, buildDeepDivePrompt, buildTopicGenerationPrompt, buildGeneratedTopicTeachingPrompt, CATEGORY_META, CATEGORY_BRANCHES } from './learn-prompts';
 import { PlanLimitService } from '../subscription/plan-limit.service';
 import { AiService } from '../ai/ai.service';
+import { CreditsService } from '../credits/credits.service';
 import { buildLanguageInstruction } from '../chat/chat.service';
 import type { LearnCategorySlug } from './topics.config';
 import { LearnGamificationService } from './learn-gamification.service';
@@ -90,6 +91,7 @@ export class LearnService {
   constructor(
     private prisma: PrismaService,
     private aiService: AiService,
+    private creditsService: CreditsService,
     private gamification: LearnGamificationService,
     private planLimitService: PlanLimitService,
     private mailService: MailService,
@@ -737,10 +739,22 @@ The platform has interactive exercise widgets (MCQ, fill-in-the-blank, drag-to-o
   }
 
   async generatePersonalTopic(userId: string, topicRequest: string): Promise<GeneratedTopicResult> {
+    await this.creditsService.checkBalance(userId);
+
     const prompt = buildTopicGenerationPrompt(topicRequest);
-    const { text } = await this.aiService.chatWithCustomPrompt(prompt, [
+    const { text, usage } = await this.aiService.chatWithCustomPrompt(prompt, [
       { role: 'user', content: `Generate a learning topic for: ${topicRequest}` },
     ]);
+
+    if (usage) {
+      await this.creditsService.deductCredits(userId, usage.creditsUsed, {
+        sessionId: `learn-topic-gen-${Date.now()}`,
+        inputTokens: usage.inputTokens,
+        outputTokens: usage.outputTokens,
+        model: usage.model,
+        creditMultiplier: usage.creditMultiplier,
+      });
+    }
 
     let topicData: {
       title: string;
@@ -978,7 +992,7 @@ Rules:
 - Return ONLY the JSON block, nothing else`;
 
     try {
-      const response = await this.aiService.generateText(prompt, { maxTokens: 1200 });
+      const { text: response } = await this.aiService.generateText(prompt, { maxTokens: 1200 });
       const match = response.match(/```json\s*(\[[\s\S]*?\])\s*```/);
       if (!match) return this.buildStaticFlashcards(topic);
       const cards = JSON.parse(match[1]) as { front: string; back: string; difficulty: string }[];

@@ -10,10 +10,15 @@ import {
   Res,
   HttpCode,
   HttpStatus,
+  UseInterceptors,
+  UploadedFile,
+  BadRequestException,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { SkipThrottle } from '@nestjs/throttler';
 import { ChatService } from './chat.service';
+import { UploadService } from '../upload/upload.service';
 import { CreateSessionDto } from './dto/create-session.dto';
 import { SendMessageDto } from './dto/send-message.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
@@ -22,7 +27,10 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 @Controller('chat')
 @UseGuards(JwtAuthGuard)
 export class ChatController {
-  constructor(private chatService: ChatService) {}
+  constructor(
+    private chatService: ChatService,
+    private uploadService: UploadService,
+  ) {}
 
   @Post('sessions')
   async createSession(
@@ -63,6 +71,29 @@ export class ChatController {
     @CurrentUser('id') userId: string,
   ) {
     return this.chatService.deleteSession(sessionId, userId);
+  }
+
+  @Post('sessions/:id/upload')
+  @UseInterceptors(FileInterceptor('file'))
+  async uploadAttachment(
+    @Param('id') sessionId: string,
+    @CurrentUser('id') userId: string,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    if (!file) {
+      throw new BadRequestException('No file provided');
+    }
+    const url = await this.uploadService.uploadFile(
+      file.buffer,
+      file.mimetype,
+      'chat-attachments',
+    );
+    return {
+      url,
+      fileName: file.originalname,
+      mimeType: file.mimetype,
+      size: file.size,
+    };
   }
 
   @SkipThrottle()
@@ -129,6 +160,7 @@ export class ChatController {
         userId,
         dto.content,
         dto.whiteboardImage,
+        dto.attachmentUrls,
       )) {
         if (event.type === 'chunk') {
           res.write(`data: ${JSON.stringify({ content: event.content })}\n\n`);

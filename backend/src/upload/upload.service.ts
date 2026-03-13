@@ -61,7 +61,6 @@ export class UploadService {
         ContentType: mimeType,
         ContentDisposition: 'inline',
         CacheControl: 'max-age=31536000', // 1 year
-        ACL: 'public-read',
       }),
     );
 

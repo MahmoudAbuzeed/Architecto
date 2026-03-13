@@ -1,4 +1,4 @@
-import { IsString, IsOptional } from 'class-validator';
+import { IsString, IsOptional, IsArray } from 'class-validator';
 
 export class SendMessageDto {
   /** Optional for Learn/Interview (backend injects "Begin"); required and non-empty for Design/Analyze */
@@ -10,4 +10,10 @@ export class SendMessageDto {
   @IsString()
   @IsOptional()
   whiteboardImage?: string;
+
+  /** URLs of uploaded attachments to include with this message */
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  attachmentUrls?: string[];
 }

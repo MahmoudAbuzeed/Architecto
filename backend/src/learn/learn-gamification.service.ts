@@ -1,6 +1,7 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiService } from '../ai/ai.service';
+import { CreditsService } from '../credits/credits.service';
 import { MailService } from '../mail/mail.service';
 import { LearnCategory } from '@prisma/client';
 import { LEARN_CATEGORY_SLUGS } from './topics.config';
@@ -115,6 +116,7 @@ export class LearnGamificationService {
   constructor(
     private prisma: PrismaService,
     private aiService: AiService,
+    private creditsService: CreditsService,
     private mailService: MailService,
   ) {}
 
@@ -825,7 +827,7 @@ Rules:
 - Difficulty should vary: "${['easy', 'medium', 'hard'][Math.abs(date.charCodeAt(date.length - 1)) % 3]}"
 - Make questions progressively harder`;
 
-      const text = await this.aiService.generateText(prompt, { maxTokens: 2000 });
+      const { text } = await this.aiService.generateText(prompt, { maxTokens: 2000 });
       return JSON.parse(text);
     } catch (err) {
       this.logger.warn(`generateDailyQuizContent failed for ${category}: ${err}`);

@@ -7,6 +7,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { AiService, ChatMessage } from '../ai/ai.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
+import { CreditsService } from '../credits/credits.service';
 import {
   DOCKER_COMPOSE_PROMPT,
   TERRAFORM_PROMPT,
@@ -47,6 +48,7 @@ export class ExportService {
     private prisma: PrismaService,
     private aiService: AiService,
     private planLimitService: PlanLimitService,
+    private creditsService: CreditsService,
   ) {}
 
   async generateDesignPdf(sessionId: string, userId: string): Promise<{ html: string; filename: string }> {
@@ -197,10 +199,22 @@ export class ExportService {
       },
     ];
 
-    const { text: code } = await this.aiService.chatWithCustomPrompt(
+    await this.creditsService.checkBalance(userId);
+
+    const { text: code, usage } = await this.aiService.chatWithCustomPrompt(
       systemPrompt,
       messages,
     );
+
+    if (usage) {
+      await this.creditsService.deductCredits(userId, usage.creditsUsed, {
+        sessionId: `export-${sessionId}-${validFormat}`,
+        inputTokens: usage.inputTokens,
+        outputTokens: usage.outputTokens,
+        model: usage.model,
+        creditMultiplier: usage.creditMultiplier,
+      });
+    }
 
     await this.prisma.designExport.upsert({
       where: {

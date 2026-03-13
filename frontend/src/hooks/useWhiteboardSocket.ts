@@ -1,0 +1,100 @@
+import { useEffect, useRef, useCallback, useState } from 'react';
+import { io, Socket } from 'socket.io-client';
+
+interface UseWhiteboardSocketOptions {
+  whiteboardId: string;
+  onSceneUpdate: (data: { elements: unknown; appState?: unknown; userId: string }) => void;
+  onCursorUpdate: (data: { userId: string; cursor: { x: number; y: number } }) => void;
+  onUserJoined?: (data: { userId: string; permission: string }) => void;
+  onUserLeft?: (data: { userId: string }) => void;
+  onInitialState?: (data: { data: unknown; permission: string }) => void;
+}
+
+export function useWhiteboardSocket({
+  whiteboardId,
+  onSceneUpdate,
+  onCursorUpdate,
+  onUserJoined,
+  onUserLeft,
+  onInitialState,
+}: UseWhiteboardSocketOptions) {
+  const socketRef = useRef<Socket | null>(null);
+  const [connected, setConnected] = useState(false);
+  const [permission, setPermission] = useState<string>('VIEW');
+
+  useEffect(() => {
+    const token = localStorage.getItem('accessToken');
+    if (!token || !whiteboardId) return;
+
+    const socket = io('/whiteboard', {
+      auth: { token },
+      transports: ['websocket', 'polling'],
+    });
+
+    socketRef.current = socket;
+
+    socket.on('connect', () => {
+      setConnected(true);
+      socket.emit('join-whiteboard', { whiteboardId });
+    });
+
+    socket.on('disconnect', () => setConnected(false));
+
+    socket.on('whiteboard-state', (data: { data: unknown; permission: string }) => {
+      setPermission(data.permission);
+      onInitialState?.(data);
+    });
+
+    socket.on('scene-update', onSceneUpdate);
+    socket.on('cursor-update', onCursorUpdate);
+    if (onUserJoined) socket.on('user-joined', onUserJoined);
+    if (onUserLeft) socket.on('user-left', onUserLeft);
+
+    socket.on('error', (err: { message: string }) => {
+      console.error('Whiteboard socket error:', err.message);
+    });
+
+    return () => {
+      socket.emit('leave-whiteboard', { whiteboardId });
+      socket.disconnect();
+      socketRef.current = null;
+    };
+  }, [whiteboardId]);
+
+  const emitSceneUpdate = useCallback(
+    (elements: unknown, appState?: unknown) => {
+      socketRef.current?.emit('scene-update', {
+        whiteboardId,
+        elements,
+        appState,
+      });
+    },
+    [whiteboardId],
+  );
+
+  const emitCursorUpdate = useCallback(
+    (cursor: { x: number; y: number }) => {
+      socketRef.current?.emit('cursor-update', { whiteboardId, cursor });
+    },
+    [whiteboardId],
+  );
+
+  const emitSave = useCallback(
+    (elements: unknown, appState?: unknown) => {
+      socketRef.current?.emit('save-whiteboard', {
+        whiteboardId,
+        elements,
+        appState,
+      });
+    },
+    [whiteboardId],
+  );
+
+  return {
+    connected,
+    permission,
+    emitSceneUpdate,
+    emitCursorUpdate,
+    emitSave,
+  };
+}

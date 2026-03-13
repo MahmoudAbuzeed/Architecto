@@ -449,6 +449,13 @@ function CodeBlock({
 
 // ─── MAIN CHAT MESSAGE ────────────────────────────────────────────────────────
 
+interface Attachment {
+  id: string;
+  url: string;
+  fileName: string;
+  mimeType: string;
+}
+
 interface ChatMessageProps {
   role: MessageRole;
   content: string;
@@ -462,6 +469,8 @@ interface ChatMessageProps {
   onReaction?: (type: 'gotit' | 'mindblown' | 'confused') => void;
   /** User's profile image URL — shown for USER messages when set */
   userAvatarUrl?: string | null;
+  /** Attachments on this message */
+  attachments?: Attachment[];
 }
 
 export const ChatMessage = memo(function ChatMessage({
@@ -476,6 +485,7 @@ export const ChatMessage = memo(function ChatMessage({
   messageIndex = 0,
   // onReaction, // hidden for now — re-enable when needed
   userAvatarUrl,
+  attachments,
 }: ChatMessageProps) {
   const isUser = role === 'USER';
 
@@ -636,7 +646,24 @@ export const ChatMessage = memo(function ChatMessage({
           {isUser ? (() => {
             const selPairs = parseSelections(displayContent);
             if (selPairs) return <SelectionsSummaryCard pairs={selPairs} />;
-            return <p className="whitespace-pre-wrap break-words">{displayContent}</p>;
+            return (
+              <>
+                {attachments && attachments.length > 0 && (
+                  <div className="flex gap-2 flex-wrap mb-2">
+                    {attachments.filter((a) => a.mimeType.startsWith('image/')).map((att) => (
+                      <a key={att.id} href={att.url.startsWith('/') ? `${import.meta.env.VITE_API_URL?.replace('/api', '')}${att.url}` : att.url} target="_blank" rel="noopener noreferrer">
+                        <img
+                          src={att.url.startsWith('/') ? `${import.meta.env.VITE_API_URL?.replace('/api', '')}${att.url}` : att.url}
+                          alt={att.fileName}
+                          className="h-24 max-w-[200px] object-cover rounded-lg border hover:opacity-80 transition-opacity"
+                        />
+                      </a>
+                    ))}
+                  </div>
+                )}
+                <p className="whitespace-pre-wrap break-words">{displayContent}</p>
+              </>
+            );
           })() : hasDiscovery && contentParts ? (
             <>
               {contentParts.map((part, i) => {

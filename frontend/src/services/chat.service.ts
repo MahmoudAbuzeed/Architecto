@@ -103,6 +103,18 @@ export const chatService = {
     return controller;
   },
 
+  async uploadAttachment(
+    sessionId: string,
+    file: File,
+  ): Promise<{ url: string; fileName: string; mimeType: string; size: number }> {
+    const formData = new FormData();
+    formData.append('file', file);
+    const { data } = await api.post(`/chat/sessions/${sessionId}/upload`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return data;
+  },
+
   streamMessage(
     sessionId: string,
     content: string,
@@ -110,12 +122,14 @@ export const chatService = {
     onDone: (data: StreamDoneData) => void,
     onError: (error: string) => void,
     whiteboardImage?: string,
+    attachmentUrls?: string[],
   ): AbortController {
     const controller = new AbortController();
     const token = localStorage.getItem('accessToken');
 
-    const body: Record<string, string> = { content };
+    const body: Record<string, unknown> = { content };
     if (whiteboardImage) body.whiteboardImage = whiteboardImage;
+    if (attachmentUrls && attachmentUrls.length > 0) body.attachmentUrls = attachmentUrls;
 
     fetch(`/api/chat/sessions/${sessionId}/messages`, {
       method: 'POST',
