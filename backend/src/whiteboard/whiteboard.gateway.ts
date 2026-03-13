@@ -19,7 +19,7 @@ interface AuthenticatedSocket extends Socket {
 
 @WebSocketGateway({
   namespace: '/whiteboard',
-  cors: { origin: '*', credentials: true },
+  cors: { origin: true, credentials: true },
 })
 export class WhiteboardGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()
