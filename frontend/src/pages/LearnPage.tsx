@@ -98,7 +98,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { DailyChallengeBanner } from '@/components/learn/DailyChallengeBanner';
 import { CATEGORY_ICON_COLORS } from '@/lib/learn-categories';
-import { useCategoriesStore, getValidCategories } from '@/store/categories.store';
+import { useCategoriesStore } from '@/store/categories.store';
 import { OrbitalCategorySelector } from '@/components/learn/OrbitalCategorySelector';
 import { SUPPORTED_LANGUAGES, ARABIC_DIALECTS, isArabic } from '@/lib/languages';
 
@@ -161,7 +161,7 @@ const CATEGORY_ICONS: Record<string, React.ElementType> = {
 export function LearnPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { branches, fetchCategories } = useCategoriesStore();
+  const { fetchCategories } = useCategoriesStore();
   const [categories, setCategories] = useState<CategoryMeta[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<LearnCategory | null>(null);
   const [progress, setProgress] = useState<LearnerProgress | null>(null);
