@@ -26,9 +26,10 @@ export function useWhiteboardSocket({
     const token = localStorage.getItem('accessToken');
     if (!token || !whiteboardId) return;
 
-    const socket = io('/whiteboard', {
+    const wsUrl = import.meta.env.VITE_WS_URL;
+    const socket = io(wsUrl ? `${wsUrl}/whiteboard` : '/whiteboard', {
       auth: { token },
-      transports: ['websocket', 'polling'],
+      transports: wsUrl ? ['websocket', 'polling'] : ['polling'],
     });
 
     socketRef.current = socket;
