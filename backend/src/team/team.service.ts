@@ -12,7 +12,7 @@ import { MailService } from '../mail/mail.service';
 import { AiService } from '../ai/ai.service';
 import { CreditsService } from '../credits/credits.service';
 import { UploadService } from '../upload/upload.service';
-import { TeamRole, DecisionStatus, ReviewStatus, Prisma } from '@prisma/client';
+import { TeamRole, DecisionStatus, ReviewStatus, Prisma, CreditTransactionType } from '@prisma/client';
 
 @Injectable()
 export class TeamService {
@@ -132,6 +132,45 @@ export class TeamService {
 
     this.logger.log(`User ${userId} joined team "${team.name}" via invite`);
     await this.logActivity(team.id, userId, 'member_joined', undefined, { teamName: team.name });
+
+    // For enterprise teams, allocate per-seat credits and subscription to the new member
+    const enterprise = await this.prisma.enterpriseAccount.findUnique({
+      where: { teamId: team.id },
+      select: { creditsPerSeat: true, status: true, name: true, contractEndDate: true, contractStartDate: true },
+    });
+    if (enterprise?.status === 'active' && enterprise.creditsPerSeat > 0) {
+      await this.creditsService.addCredits(
+        userId,
+        enterprise.creditsPerSeat,
+        CreditTransactionType.ADMIN_ADJUSTMENT,
+        `Enterprise credit allocation (${enterprise.name})`,
+      );
+
+      // Give the member an enterprise subscription so plan checks pass
+      await this.prisma.subscription.upsert({
+        where: { userId },
+        update: {
+          planSlug: 'enterprise',
+          status: 'ACTIVE',
+          creditsPerPeriod: enterprise.creditsPerSeat,
+          currentPeriodStart: enterprise.contractStartDate,
+          currentPeriodEnd: enterprise.contractEndDate ?? new Date('2099-12-31'),
+        },
+        create: {
+          userId,
+          planSlug: 'enterprise',
+          status: 'ACTIVE',
+          lemonSqueezySubscriptionId: `ent_member_${Date.now()}`,
+          lemonSqueezyCustomerId: `ent_cust_${Date.now()}`,
+          billingCycle: 'ANNUAL',
+          creditsPerPeriod: enterprise.creditsPerSeat,
+          currentPeriodStart: enterprise.contractStartDate,
+          currentPeriodEnd: enterprise.contractEndDate ?? new Date('2099-12-31'),
+        },
+      });
+
+      this.logger.log(`Allocated ${enterprise.creditsPerSeat} credits to user ${userId} from enterprise "${enterprise.name}"`);
+    }
 
     // Notify team owner that a new member joined
     const [newMember, owner] = await Promise.all([
