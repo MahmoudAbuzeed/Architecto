@@ -184,6 +184,8 @@ export function LearnPage() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedTopic, setGeneratedTopic] = useState<GeneratedTopic | null>(null);
   const [generateError, setGenerateError] = useState('');
+  const [genTopicLang, setGenTopicLang] = useState(() => localStorage.getItem('preferred-learn-language') || 'en');
+  const [genTopicDialect, setGenTopicDialect] = useState(() => localStorage.getItem('preferred-learn-dialect') || 'ar');
   const searchTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const sub = user?.subscription;
@@ -191,7 +193,7 @@ export function LearnPage() {
 
   useEffect(() => {
     const cat = searchParams.get('category') as LearnCategory | null;
-    if (cat && getValidCategories(branches).includes(cat)) {
+    if (cat) {
       setSelectedCategory(cat);
     }
     fetchCategories();
@@ -375,6 +377,10 @@ export function LearnPage() {
       setGeneratedTopic(topic);
       if (topic.existsInCurriculum) {
         // Navigate to existing topic if found in curriculum
+      } else if (selectedCategory) {
+        // Refresh topics list to show in Custom Topics section
+        const updatedTopics = await learnService.getTopics(selectedCategory);
+        setTopics(updatedTopics);
       }
     } catch (err: unknown) {
       const error = err as { response?: { data?: { message?: string } } };
@@ -669,8 +675,42 @@ export function LearnPage() {
                 {generatedTopic.categoryNote && (
                   <p className="text-xs text-amber-600 dark:text-amber-400 mb-3">{generatedTopic.categoryNote}</p>
                 )}
+                <div className="flex items-center gap-2 mb-3">
+                  <select
+                    value={genTopicLang}
+                    onChange={(e) => {
+                      setGenTopicLang(e.target.value);
+                      localStorage.setItem('preferred-learn-language', e.target.value);
+                      if (!isArabic(e.target.value)) {
+                        setGenTopicDialect('ar');
+                        localStorage.setItem('preferred-learn-dialect', 'ar');
+                      }
+                    }}
+                    className="h-7 px-1 rounded border border-border bg-background text-[10px] font-medium text-muted-foreground hover:border-primary/40 focus:outline-none focus:ring-1 focus:ring-primary/30 cursor-pointer"
+                    title="Choose session language"
+                  >
+                    {SUPPORTED_LANGUAGES.map((lang) => (
+                      <option key={lang.code} value={lang.code}>{lang.nativeName}</option>
+                    ))}
+                  </select>
+                  {isArabic(genTopicLang) && (
+                    <select
+                      value={genTopicDialect}
+                      onChange={(e) => {
+                        setGenTopicDialect(e.target.value);
+                        localStorage.setItem('preferred-learn-dialect', e.target.value);
+                      }}
+                      className="h-7 px-1 rounded border border-border bg-background text-[10px] font-medium text-muted-foreground hover:border-primary/40 focus:outline-none focus:ring-1 focus:ring-primary/30 cursor-pointer"
+                      title="Choose Arabic dialect"
+                    >
+                      {ARABIC_DIALECTS.map((d) => (
+                        <option key={d.code} value={d.code}>{d.nativeName}</option>
+                      ))}
+                    </select>
+                  )}
+                </div>
                 <div className="flex items-center gap-3">
-                  <Button size="sm" onClick={() => handleStartGeneratedTopic(generatedTopic.slug)} disabled={isStarting}>
+                  <Button size="sm" onClick={() => handleStartGeneratedTopic(generatedTopic.slug, isArabic(genTopicLang) ? genTopicDialect : genTopicLang)} disabled={isStarting}>
                     {isStarting ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <Play className="h-3.5 w-3.5 mr-1.5" />}
                     Start Learning
                   </Button>

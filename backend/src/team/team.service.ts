@@ -836,47 +836,55 @@ export class TeamService {
     const base64 = buffer.toString('base64');
     const mediaType = contentType || 'image/png';
 
-    const { text, usage } = await this.aiService.chat([
-      {
-        role: 'user',
-        content: `You are a senior system architect analyzing an architecture diagram or system design image. Provide a comprehensive analysis covering ALL of the following sections:
+    const analysisSystemPrompt = `You are an expert system architecture analyst. Your task is to analyze architecture diagrams, system design images, screenshots, and technical visuals.
+
+CRITICAL RULES:
+- NEVER ask questions or request clarification. You must analyze whatever is visible in the image.
+- NEVER say you cannot see the image or that it is unclear. Describe exactly what you see.
+- If the image is not an architecture diagram (e.g., a screenshot of a UI, quiz, code, or any other content), still analyze what is visible and provide relevant technical observations.
+- Provide a definitive, comprehensive analysis. This is a one-shot analysis with no opportunity for follow-up.
+- Use markdown formatting with headers and bullet points.`;
+
+    const { text, usage } = await this.aiService.chatWithCustomPrompt(
+      analysisSystemPrompt,
+      [
+        {
+          role: 'user',
+          content: `Analyze this image thoroughly. Provide a comprehensive analysis covering these sections:
 
 ## Overview
-Describe what this diagram represents at a high level. What system or subsystem does it depict?
+What does this image represent? Describe everything visible at a high level.
 
 ## Components & Services
-List every component, service, database, queue, cache, and external system visible in the diagram. For each, explain its likely role and responsibility.
+List every component, service, database, queue, cache, UI element, and external system visible. Explain each one's role.
 
 ## Data Flow & Communication
-Describe how data flows between components. Identify:
-- Synchronous vs asynchronous communication patterns
-- API calls, message queues, event streams
-- Request/response flows and their direction
+How does data flow between components? Identify synchronous vs asynchronous patterns, API calls, message queues, event streams.
 
 ## Technology Stack
-Identify any technologies, frameworks, cloud services, or protocols visible or implied (e.g., AWS services, Kubernetes, Redis, PostgreSQL, REST, gRPC, GraphQL).
+Identify any technologies, frameworks, cloud services, or protocols visible or implied.
 
 ## Architecture Patterns
-Identify architectural patterns used (e.g., microservices, event-driven, CQRS, saga, API gateway, BFF, pub/sub, load balancing).
+Identify architectural patterns (microservices, event-driven, CQRS, API gateway, pub/sub, load balancing, etc.).
 
 ## Strengths
-What does this architecture do well? What good practices are visible?
+What does this architecture/design do well?
 
 ## Potential Issues & Improvements
-Identify:
 - Single points of failure
 - Scalability bottlenecks
-- Missing components (monitoring, logging, circuit breakers, etc.)
+- Missing components (monitoring, logging, etc.)
 - Security concerns
-- Suggestions for improvement
+- Concrete suggestions for improvement
 
 ## Summary
-A brief 2-3 sentence summary of the architecture's overall quality and readiness.
+A 2-3 sentence summary of overall quality and readiness.
 
-Be detailed and thorough. Use bullet points within each section for clarity.`,
-        images: [{ base64, mediaType }],
-      },
-    ]);
+Be thorough and specific. Use bullet points within each section.`,
+          images: [{ base64, mediaType }],
+        },
+      ],
+    );
 
     await this.prisma.teamImport.update({
       where: { id: importId },
