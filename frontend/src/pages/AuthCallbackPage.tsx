@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
 import { Loader2 } from 'lucide-react';
+import api from '@/services/api';
 
 export function AuthCallbackPage() {
   const [params] = useSearchParams();
@@ -17,7 +18,21 @@ export function AuthCallbackPage() {
       localStorage.setItem('refreshToken', refreshToken);
       const returnTo = localStorage.getItem('authReturnTo') || '/dashboard';
       localStorage.removeItem('authReturnTo');
-      loadUser().then(() => navigate(returnTo, { replace: true }));
+      const pendingRef = localStorage.getItem('pendingReferralCode');
+      localStorage.removeItem('pendingReferralCode');
+
+      const finalize = async () => {
+        if (pendingRef) {
+          try {
+            await api.post('/auth/referral/apply', { referralCode: pendingRef });
+          } catch {
+            // Referral may already be applied or invalid — non-fatal
+          }
+        }
+        await loadUser();
+        navigate(returnTo, { replace: true });
+      };
+      finalize();
     } else {
       navigate('/login', { replace: true });
     }

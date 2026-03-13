@@ -145,21 +145,31 @@ export class AuthService {
       }
     }
 
-    await this.prisma.user.update({
+    const freshUser = await this.prisma.user.update({
       where: { id: user.id },
       data: updateData,
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        avatarUrl: true,
+        credits: true,
+        totalCreditsUsed: true,
+        isEmailVerified: true,
+        isAdmin: true,
+      },
     });
 
     // Generate tokens BEFORE sending emails (in case email fails)
-    const tokens = await this.generateTokens(user.id, user.email);
+    const tokens = await this.generateTokens(freshUser.id, freshUser.email);
 
     // Send verification email only (non-blocking, fire-and-forget)
     // Welcome email will be sent after email verification
-    this.mailService.sendVerificationEmail(user.email, user.name, verificationToken).catch(() => {});
+    this.mailService.sendVerificationEmail(freshUser.email, freshUser.name, verificationToken).catch(() => {});
 
-    this.auditService.log({ userId: user.id, action: 'user.register', resource: 'user', resourceId: user.id }).catch(() => {});
+    this.auditService.log({ userId: freshUser.id, action: 'user.register', resource: 'user', resourceId: freshUser.id }).catch(() => {});
 
-    return { user, ...tokens };
+    return { user: freshUser, ...tokens };
   }
 
   async verifyEmail(token: string) {
@@ -697,6 +707,56 @@ export class AuthService {
   }
 
   // ─── Referral System ──────────────────────────────────────────────
+
+  async applyReferralCode(userId: string, code: string) {
+    // Check if user already used a referral
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { referredById: true, name: true },
+    });
+    if (!user) throw new BadRequestException('User not found');
+    if (user.referredById) throw new BadRequestException('Referral code already applied');
+
+    const referrer = await this.prisma.user.findUnique({
+      where: { referralCode: code },
+      select: { id: true, email: true, name: true },
+    });
+    if (!referrer) throw new BadRequestException('Invalid referral code');
+    if (referrer.id === userId) throw new BadRequestException('Cannot refer yourself');
+
+    // Check if reward already exists
+    const existing = await this.prisma.referralReward.findFirst({
+      where: { referredId: userId },
+    });
+    if (existing) throw new BadRequestException('Referral bonus already claimed');
+
+    // Grant 50k bonus credits to both
+    await this.creditsService.addCredits(
+      referrer.id,
+      50000,
+      CreditTransactionType.REFERRAL_BONUS,
+      `Referral bonus: ${user.name} signed up with your code`,
+    );
+    await this.creditsService.addCredits(
+      userId,
+      50000,
+      CreditTransactionType.REFERRAL_BONUS,
+      'Referral bonus: signed up with a referral code',
+    );
+
+    await this.prisma.referralReward.create({
+      data: { referrerId: referrer.id, referredId: userId, referrerAmount: 50000, referredAmount: 50000 },
+    });
+
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { referredById: referrer.id },
+    });
+
+    this.mailService.sendReferralSuccessEmail(referrer.email, referrer.name, user.name).catch(() => {});
+
+    return { success: true, creditsAwarded: 50000 };
+  }
 
   async validateReferralCode(code: string) {
     const referrer = await this.prisma.user.findUnique({

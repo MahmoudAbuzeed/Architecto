@@ -146,6 +146,15 @@ export class AuthController {
     return this.authService.getReferralStats(userId);
   }
 
+  @Post('referral/apply')
+  @UseGuards(JwtAuthGuard)
+  applyReferralCode(
+    @CurrentUser('id') userId: string,
+    @Body('referralCode') referralCode: string,
+  ) {
+    return this.authService.applyReferralCode(userId, referralCode);
+  }
+
   @Get('referral/:code')
   validateReferralCode(@Param('code') code: string) {
     return this.authService.validateReferralCode(code);
