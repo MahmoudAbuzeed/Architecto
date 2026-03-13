@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -25,6 +25,8 @@ export function LoginPage() {
   const twoFactorRef = useRef<HTMLInputElement>(null);
   const { login, loginWithTwoFactor, isLoading, error, clearError, requiresTwoFactor, clearTwoFactor } = useAuthStore();
   const navigate = useNavigate();
+  const location = useLocation();
+  const returnTo = (location.state as { from?: string })?.from || '/dashboard';
 
   useEffect(() => {
     clearError();
@@ -42,7 +44,7 @@ export function LoginPage() {
     try {
       await login(email, password);
       if (!useAuthStore.getState().requiresTwoFactor) {
-        navigate('/dashboard');
+        navigate(returnTo);
       }
     } catch {
       // error is already set in store
@@ -53,7 +55,7 @@ export function LoginPage() {
     e.preventDefault();
     try {
       await loginWithTwoFactor(twoFactorCode);
-      navigate('/dashboard');
+      navigate(returnTo);
     } catch {
       setTwoFactorCode('');
     }
@@ -153,7 +155,9 @@ export function LoginPage() {
 
         {/* Google OAuth */}
         <div className="px-6">
-          <a href={GOOGLE_AUTH_URL} className="block">
+          <a href={GOOGLE_AUTH_URL} className="block" onClick={() => {
+            if (returnTo !== '/dashboard') localStorage.setItem('authReturnTo', returnTo);
+          }}>
             <Button variant="outline" className="w-full gap-2" type="button">
               <svg className="h-4 w-4" viewBox="0 0 24 24">
                 <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4" />

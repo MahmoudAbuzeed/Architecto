@@ -15,7 +15,9 @@ export function AuthCallbackPage() {
     if (accessToken && refreshToken) {
       localStorage.setItem('accessToken', accessToken);
       localStorage.setItem('refreshToken', refreshToken);
-      loadUser().then(() => navigate('/dashboard', { replace: true }));
+      const returnTo = localStorage.getItem('authReturnTo') || '/dashboard';
+      localStorage.removeItem('authReturnTo');
+      loadUser().then(() => navigate(returnTo, { replace: true }));
     } else {
       navigate('/login', { replace: true });
     }

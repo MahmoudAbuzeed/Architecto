@@ -33,12 +33,20 @@ export function TeamJoinPage() {
       } catch (err: any) {
         setJoining(false);
         const message = err.response?.data?.message || err.message || 'Unknown error';
-        setError({
-          title: 'Join Failed',
-          message: message.includes('already a member')
-            ? 'You are already a member of this team.'
-            : 'Invalid or expired invite link. Please request a new one from your team.',
-        });
+        const status = err.response?.status;
+        let title = 'Join Failed';
+        let displayMessage = message;
+
+        if (message.includes('already a member')) {
+          displayMessage = 'You are already a member of this team.';
+        } else if (status === 404) {
+          displayMessage = 'Invalid or expired invite link. Please request a new one from your team.';
+        } else if (status === 403) {
+          title = 'Team Full';
+          displayMessage = message;
+        }
+
+        setError({ title, message: displayMessage });
       }
     };
 
