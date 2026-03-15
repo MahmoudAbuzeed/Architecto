@@ -1,4 +1,4 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { LearnerLevel, LearnCategory, SessionMode, SessionStatus, LearnTopic } from '@prisma/client';
 import { getAssessmentPrompt, buildTeachingPrompt, buildDeepDivePrompt, buildTopicGenerationPrompt, buildGeneratedTopicTeachingPrompt, CATEGORY_META, CATEGORY_BRANCHES } from './learn-prompts';
@@ -738,10 +738,11 @@ The platform has interactive exercise widgets (MCQ, fill-in-the-blank, drag-to-o
     };
   }
 
-  async generatePersonalTopic(userId: string, topicRequest: string): Promise<GeneratedTopicResult> {
+  async generatePersonalTopic(userId: string, topicRequest: string, category?: string): Promise<GeneratedTopicResult> {
     await this.creditsService.checkBalance(userId);
 
-    const prompt = buildTopicGenerationPrompt(topicRequest);
+    const resolvedCategory = category ? toLearnCategory(category) : undefined;
+    const prompt = buildTopicGenerationPrompt(topicRequest, resolvedCategory);
     const { text, usage } = await this.aiService.chatWithCustomPrompt(prompt, [
       { role: 'user', content: `Generate a learning topic for: ${topicRequest}` },
     ]);
@@ -764,6 +765,8 @@ The platform has interactive exercise widgets (MCQ, fill-in-the-blank, drag-to-o
       level: string;
       estimatedMinutes: number;
       learningObjectives: string[];
+      rejected?: boolean;
+      reason?: string;
     };
 
     try {
@@ -774,8 +777,16 @@ The platform has interactive exercise widgets (MCQ, fill-in-the-blank, drag-to-o
       throw new Error('Failed to parse AI-generated topic metadata');
     }
 
+    // Handle AI rejection for off-topic requests
+    if (topicData.rejected) {
+      throw new BadRequestException(
+        topicData.reason || 'This topic is not related to the current learning track.',
+      );
+    }
+
     const requestedCategory = topicData.category?.toUpperCase();
-    const cat = toLearnCategory(topicData.category);
+    // If a category was required, force it regardless of what AI returned
+    const cat = resolvedCategory || toLearnCategory(topicData.category);
     const categoryFallback = requestedCategory && requestedCategory !== cat;
     const level = this.parseLevel(topicData.level);
 

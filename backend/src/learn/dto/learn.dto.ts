@@ -111,6 +111,10 @@ export class SearchTopicsDto {
 export class GenerateTopicDto {
   @IsString()
   topicRequest: string;
+
+  @IsString()
+  @IsOptional()
+  category?: string;
 }
 
 export class SubmitLearnFeedbackDto {

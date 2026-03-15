@@ -241,6 +241,9 @@ export function LearnPage() {
   const handleSelectCategory = (cat: LearnCategory) => {
     setSelectedCategory(cat);
     setSearchParams({ category: cat });
+    setGenerateError('');
+    setGeneratedTopic(null);
+    setTopicQuery('');
   };
 
   const handleBack = () => {
@@ -373,7 +376,7 @@ export function LearnPage() {
     try {
       setIsGenerating(true);
       setGenerateError('');
-      const topic = await learnService.generateTopic(topicQuery.trim());
+      const topic = await learnService.generateTopic(topicQuery.trim(), selectedCategory || undefined);
       setGeneratedTopic(topic);
       if (topic.existsInCurriculum) {
         // Navigate to existing topic if found in curriculum

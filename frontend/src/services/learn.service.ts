@@ -79,8 +79,8 @@ export const learnService = {
     return data;
   },
 
-  async generateTopic(topicRequest: string): Promise<GeneratedTopic> {
-    const { data } = await api.post('/learn/topics/generate', { topicRequest });
+  async generateTopic(topicRequest: string, category?: string): Promise<GeneratedTopic> {
+    const { data } = await api.post('/learn/topics/generate', { topicRequest, category });
     return data;
   },
 

@@ -175,7 +175,7 @@ export class LearnController {
     @Body() body: GenerateTopicDto,
   ) {
     await this.planLimitService.checkFeatureAccess(userId, 'generateTopics');
-    return this.learnService.generatePersonalTopic(userId, body.topicRequest);
+    return this.learnService.generatePersonalTopic(userId, body.topicRequest, body.category);
   }
 
   @Get('topics/generated')
