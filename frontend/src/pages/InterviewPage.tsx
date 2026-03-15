@@ -216,6 +216,15 @@ export function InterviewPage() {
         {/* Top-right actions */}
         <div className="absolute top-2 right-2 sm:top-4 sm:right-4 z-10 flex items-center gap-1 sm:gap-2">
           <Button
+            variant="default"
+            size="sm"
+            className="gap-1.5 bg-blue-600 hover:bg-blue-700"
+            onClick={() => navigate('/interview/mock')}
+          >
+            <Target className="h-4 w-4" />
+            <span className="hidden sm:inline">Mock Interview</span>
+          </Button>
+          <Button
             variant="outline"
             size="sm"
             className="gap-1.5"

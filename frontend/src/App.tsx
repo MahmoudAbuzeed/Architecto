@@ -23,6 +23,9 @@ import { AnalyzePage } from '@/pages/AnalyzePage';
 import { AnalysisResultPage } from '@/pages/AnalysisResultPage';
 import { InterviewPage } from '@/pages/InterviewPage';
 import { InterviewResultPage } from '@/pages/InterviewResultPage';
+import MockInterviewPage from '@/pages/MockInterviewPage';
+import MockInterviewSessionPage from '@/pages/MockInterviewSessionPage';
+import MockInterviewResultPage from '@/pages/MockInterviewResultPage';
 import { LeaderboardPage } from '@/pages/LeaderboardPage';
 import { TeamsListPage, TeamDetailPage } from '@/pages/TeamPage';
 import { TeamWhiteboardPage } from '@/pages/TeamWhiteboardPage';
@@ -184,6 +187,30 @@ function App() {
             element={
               <ProtectedRoute>
                 <FlaggedRoute flag="interview"><InterviewResultPage /></FlaggedRoute>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/interview/mock"
+            element={
+              <ProtectedRoute>
+                <FlaggedRoute flag="interview"><MockInterviewPage /></FlaggedRoute>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/interview/mock/:id"
+            element={
+              <ProtectedRoute>
+                <FlaggedRoute flag="interview"><MockInterviewSessionPage /></FlaggedRoute>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/interview/mock/:id/results"
+            element={
+              <ProtectedRoute>
+                <FlaggedRoute flag="interview"><MockInterviewResultPage /></FlaggedRoute>
               </ProtectedRoute>
             }
           />

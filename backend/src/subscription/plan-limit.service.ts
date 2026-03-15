@@ -13,7 +13,7 @@ type BooleanLimit =
   | 'generateTopics'
   | 'careerPaths';
 
-type NumericLimit = 'designs' | 'analyses' | 'interviewsPerMonth';
+type NumericLimit = 'designs' | 'analyses' | 'interviewsPerMonth' | 'mockInterviewsPerMonth';
 
 const FREE_PLAN = PLANS.find((p) => p.slug === 'free')!;
 
@@ -32,6 +32,7 @@ const LIMIT_LABELS: Record<NumericLimit, string> = {
   designs: 'design sessions',
   analyses: 'architecture analyses',
   interviewsPerMonth: 'interview sessions',
+  mockInterviewsPerMonth: 'mock interview sessions',
 };
 
 @Injectable()
@@ -171,6 +172,14 @@ export class PlanLimitService {
           where: {
             userId,
             mode: SessionMode.INTERVIEW,
+            createdAt: { gte: startOfMonth },
+          },
+        });
+
+      case 'mockInterviewsPerMonth':
+        return this.prisma.mockInterview.count({
+          where: {
+            userId,
             createdAt: { gte: startOfMonth },
           },
         });

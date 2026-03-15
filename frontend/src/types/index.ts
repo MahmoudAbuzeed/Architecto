@@ -1071,3 +1071,108 @@ export interface EnterpriseUsage {
   totalCreditsUsed: number;
   perMember: EnterpriseMemberUsage[];
 }
+
+// ─── Mock Interview Tracks ──────────────────────────────────────────
+
+export type MockInterviewRole =
+  | 'FRONTEND_ENGINEER' | 'BACKEND_ENGINEER' | 'FULLSTACK_ENGINEER'
+  | 'MOBILE_ENGINEER' | 'DEVOPS_ENGINEER' | 'SRE'
+  | 'PLATFORM_ENGINEER' | 'CLOUD_ENGINEER' | 'DATA_ENGINEER'
+  | 'ML_AI_ENGINEER' | 'SECURITY_ENGINEER' | 'QA_SDET'
+  | 'ENGINEERING_MANAGER' | 'TEAM_LEAD' | 'VP_ENGINEERING'
+  | 'CTO' | 'DIRECTOR_ENGINEERING'
+  | 'PRODUCT_OWNER' | 'PRODUCT_MANAGER' | 'SCRUM_MASTER'
+  | 'AGILE_COACH' | 'PROJECT_MANAGER'
+  | 'UI_DESIGNER' | 'UX_DESIGNER' | 'UX_RESEARCHER' | 'DESIGN_LEAD'
+  | 'CUSTOM';
+
+export type MockInterviewLevel =
+  | 'JUNIOR' | 'MID_LEVEL' | 'SENIOR' | 'STAFF' | 'LEAD' | 'DIRECTOR';
+
+export type MockInterviewPhaseType =
+  | 'BEHAVIORAL' | 'TECHNICAL_DEEP_DIVE' | 'SYSTEM_DESIGN'
+  | 'CODING' | 'ARCHITECTURE_REVIEW' | 'LEADERSHIP'
+  | 'CASE_STUDY' | 'STRATEGY' | 'PROCESS_METHODOLOGY'
+  | 'STAKEHOLDER_SCENARIO' | 'PORTFOLIO_REVIEW';
+
+export type MockInterviewStatus = 'IN_PROGRESS' | 'COMPLETED' | 'ABANDONED';
+
+export interface MockTrackInfo {
+  role: MockInterviewRole;
+  label: string;
+  category: 'engineering' | 'management' | 'product_agile' | 'design_ux';
+  description: string;
+  validLevels: { level: MockInterviewLevel; label: string }[];
+  phases: {
+    phaseType: MockInterviewPhaseType;
+    label: string;
+    durationMinutes: number;
+  }[];
+}
+
+export interface MockInterviewPhase {
+  id: string;
+  phaseType: MockInterviewPhaseType;
+  phaseLabel: string;
+  phaseOrder: number;
+  durationMinutes: number;
+  status: MockInterviewStatus;
+  score?: number | null;
+  feedback?: Record<string, string> | null;
+  strengths?: string[];
+  improvements?: string[];
+  topicFocus?: string | null;
+  durationSeconds?: number | null;
+  sessionId?: string | null;
+  sessionStatus?: string | null;
+  startedAt?: string | null;
+  completedAt?: string | null;
+}
+
+export interface MockInterview {
+  id: string;
+  role: MockInterviewRole;
+  roleLabel: string;
+  level: MockInterviewLevel;
+  levelLabel: string;
+  category?: string;
+  status: MockInterviewStatus;
+  attemptNumber: number;
+  currentPhase: number;
+  overallScore?: number | null;
+  overallFeedback?: {
+    phases: MockInterviewPhase[];
+    overallScore: number;
+    summary: string;
+  } | null;
+  completedAt?: string | null;
+  createdAt: string;
+  phases: MockInterviewPhase[];
+}
+
+export interface MockInterviewStats {
+  totalCompleted: number;
+  averageScore: number | null;
+  bestScore: number | null;
+  byRole: Record<string, { count: number; avgScore: number | null; bestScore: number | null }>;
+  recent: {
+    role: MockInterviewRole;
+    roleLabel: string;
+    level: MockInterviewLevel;
+    levelLabel: string;
+    score: number | null;
+    completedAt: string | null;
+  }[];
+}
+
+export interface CustomRoleValidation {
+  valid: boolean;
+  reason?: string;
+  track?: {
+    label: string;
+    category: 'engineering' | 'management' | 'product_agile' | 'design_ux';
+    description: string;
+    validLevels: { level: MockInterviewLevel; label: string }[];
+    phases: { phaseType: MockInterviewPhaseType; label: string; durationMinutes: number; weight: number }[];
+  };
+}

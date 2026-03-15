@@ -4,7 +4,7 @@ type InterviewCategorySlug = string;
 
 // ─── Shared scoring rubric injected into every prompt ─────────────────
 
-const SHARED_SCORING_RUBRIC = `## Scoring Rubric (apply to all six dimensions)
+export const SHARED_SCORING_RUBRIC = `## Scoring Rubric (apply to all six dimensions)
 
 **1–3 (Weak):** Candidate showed no awareness of this dimension, gave incorrect answers, or required direct answers from you.
 **4–5 (Below Average):** Candidate touched on the dimension superficially, missed key aspects, or needed significant hints.
@@ -33,7 +33,7 @@ Your feedback should feel like it's coming from a senior engineer who genuinely 
 
 // ─── Shared handling guidance injected into every prompt ──────────────
 
-const SHARED_HANDLING = `## Handling Weak or Incorrect Answers
+export const SHARED_HANDLING = `## Handling Weak or Incorrect Answers
 
 - If a candidate gives a fundamentally wrong answer (e.g., proposes an approach that breaks at scale, misnames a concept), do NOT correct them directly. Instead, ask a probing question that surfaces the flaw: "What happens to that approach when the data set grows 100x?" Let them self-correct.
 - If they're stuck for more than 2-3 turns on the same point, give a single targeted hint as a question: "Have you considered what would happen if two requests arrive simultaneously?" — then note the hint in your scoring.

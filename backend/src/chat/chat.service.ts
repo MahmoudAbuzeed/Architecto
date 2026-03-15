@@ -11,6 +11,7 @@ import { CreditsService } from '../credits/credits.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
 import { LearnService } from '../learn/learn.service';
 import { InterviewService } from '../interview/interview.service';
+import { MockInterviewService } from '../interview/mock-interview.service';
 import { UploadService } from '../upload/upload.service';
 import { CreateSessionDto } from './dto/create-session.dto';
 import { SessionStatus, SessionMode } from '@prisma/client';
@@ -116,6 +117,7 @@ export class ChatService {
     private planLimitService: PlanLimitService,
     private learnService: LearnService,
     private interviewService: InterviewService,
+    private mockInterviewService: MockInterviewService,
     private uploadService: UploadService,
   ) {}
 
@@ -667,6 +669,37 @@ export class ChatService {
     response: string,
   ) {
     try {
+      // Check for mock interview phase completion
+      if (
+        response.includes('"phaseComplete"') &&
+        response.includes('true')
+      ) {
+        const jsonMatch = response.match(/```json\s*([\s\S]*?)\s*```/);
+        if (jsonMatch) {
+          const data = JSON.parse(jsonMatch[1]);
+          if (data.phaseComplete) {
+            const isMock =
+              await this.mockInterviewService.isMockInterviewSession(
+                sessionId,
+              );
+            if (isMock) {
+              await this.mockInterviewService.completePhase(sessionId, {
+                score: data.score ?? 0,
+                topicCovered: data.topicCovered ?? '',
+                feedback: data.feedback ?? {},
+                strengths: data.strengths ?? [],
+                improvements: data.improvements ?? [],
+              });
+              this.logger.log(
+                `Mock interview phase completed for session ${sessionId}, score: ${data.score}`,
+              );
+              return;
+            }
+          }
+        }
+      }
+
+      // Check for standard interview completion
       if (
         response.includes('"interviewComplete"') &&
         response.includes('true')

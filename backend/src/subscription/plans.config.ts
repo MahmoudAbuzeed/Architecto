@@ -12,6 +12,7 @@ export interface PlanConfig {
     designs: number;       // -1 = unlimited
     analyses: number;      // -1 = unlimited
     interviewsPerMonth: number; // -1 = unlimited
+    mockInterviewsPerMonth: number; // -1 = unlimited
     learnTopics: boolean;  // full curriculum access
     iacExport: boolean;
     teamSeats: number;     // 0 = no team features
@@ -54,6 +55,7 @@ export const PLANS: PlanConfig[] = [
       designs: 3,
       analyses: 1,
       interviewsPerMonth: 0,
+      mockInterviewsPerMonth: 0,
       learnTopics: false,
       iacExport: false,
       teamSeats: 0,
@@ -89,6 +91,7 @@ export const PLANS: PlanConfig[] = [
       designs: -1,
       analyses: -1,
       interviewsPerMonth: 5,
+      mockInterviewsPerMonth: 2,
       learnTopics: true,
       iacExport: true,
       teamSeats: 0,
@@ -123,6 +126,7 @@ export const PLANS: PlanConfig[] = [
       designs: -1,
       analyses: -1,
       interviewsPerMonth: -1,
+      mockInterviewsPerMonth: -1,
       learnTopics: true,
       iacExport: true,
       teamSeats: 0,
@@ -160,6 +164,7 @@ export const PLANS: PlanConfig[] = [
       designs: -1,
       analyses: -1,
       interviewsPerMonth: -1,
+      mockInterviewsPerMonth: -1,
       learnTopics: true,
       iacExport: true,
       teamSeats: 5,

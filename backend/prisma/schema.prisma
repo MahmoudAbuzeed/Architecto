@@ -60,6 +60,7 @@ model User {
   feedbackInquiries       ContactInquiry[]
   certificates            Certificate[]
   learnFeedbacks          LearnFeedback[]
+  mockInterviews          MockInterview[]
   referralCode            String?             @unique
   referredById            String?
   referredBy              User?               @relation("UserReferrals", fields: [referredById], references: [id], onDelete: SetNull)
@@ -302,6 +303,7 @@ model DesignSession {
   publishedDesign    PublishedDesign?
   analysisReport     AnalysisReport?
   interviewResult    InterviewResult?
+  mockPhase          MockInterviewPhase?
   codeSubmissions    CodeSubmission[]
   teamSessions       TeamSession[]
   comments           DesignComment[]
@@ -1387,6 +1389,121 @@ model LearnFeedback {
 
   @@index([userId, createdAt])
   @@index([category])
+}
+
+// ─── Mock Interview Tracks ──────────────────────────────────────────
+
+enum MockInterviewRole {
+  // Engineering
+  FRONTEND_ENGINEER
+  BACKEND_ENGINEER
+  FULLSTACK_ENGINEER
+  MOBILE_ENGINEER
+  DEVOPS_ENGINEER
+  SRE
+  PLATFORM_ENGINEER
+  CLOUD_ENGINEER
+  DATA_ENGINEER
+  ML_AI_ENGINEER
+  SECURITY_ENGINEER
+  QA_SDET
+  // Management
+  ENGINEERING_MANAGER
+  TEAM_LEAD
+  VP_ENGINEERING
+  CTO
+  DIRECTOR_ENGINEERING
+  // Product & Agile
+  PRODUCT_OWNER
+  PRODUCT_MANAGER
+  SCRUM_MASTER
+  AGILE_COACH
+  PROJECT_MANAGER
+  // Design & UX
+  UI_DESIGNER
+  UX_DESIGNER
+  UX_RESEARCHER
+  DESIGN_LEAD
+  // Custom (AI-validated)
+  CUSTOM
+}
+
+enum MockInterviewLevel {
+  JUNIOR
+  MID_LEVEL
+  SENIOR
+  STAFF
+  LEAD
+  DIRECTOR
+}
+
+enum MockInterviewPhaseType {
+  BEHAVIORAL
+  TECHNICAL_DEEP_DIVE
+  SYSTEM_DESIGN
+  CODING
+  ARCHITECTURE_REVIEW
+  LEADERSHIP
+  CASE_STUDY
+  STRATEGY
+  PROCESS_METHODOLOGY
+  STAKEHOLDER_SCENARIO
+  PORTFOLIO_REVIEW
+}
+
+enum MockInterviewStatus {
+  IN_PROGRESS
+  COMPLETED
+  ABANDONED
+}
+
+model MockInterview {
+  id              String               @id @default(uuid())
+  userId          String
+  user            User                 @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  role            MockInterviewRole
+  customRoleTitle String?
+  customRoleDesc  String?
+  level           MockInterviewLevel
+  status          MockInterviewStatus  @default(IN_PROGRESS)
+  attemptNumber   Int                  @default(1)
+  currentPhase    Int                  @default(1)
+  overallScore    Float?
+  overallFeedback Json?
+  phases          MockInterviewPhase[]
+  topicsUsed      String[]             @default([])
+  language        String               @default("en")
+  completedAt     DateTime?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  @@index([userId, role, level])
+  @@index([userId, createdAt])
+}
+
+model MockInterviewPhase {
+  id                String                 @id @default(uuid())
+  mockInterviewId   String
+  mockInterview     MockInterview          @relation(fields: [mockInterviewId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  phaseType         MockInterviewPhaseType
+  phaseOrder        Int
+  title             String?
+  topicFocus        String?
+  durationMinutes   Int                    @default(15)
+  sessionId         String?                @unique
+  session           DesignSession?         @relation(fields: [sessionId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  status            MockInterviewStatus    @default(IN_PROGRESS)
+  score             Float?
+  feedback          Json?
+  strengths         String[]               @default([])
+  improvements      String[]               @default([])
+  durationSeconds   Int?
+  startedAt         DateTime?
+  completedAt       DateTime?
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+
+  @@index([mockInterviewId, phaseOrder])
 }
 
 // ─── Feature Flags ──────────────────────────────────────────────────
