@@ -66,19 +66,18 @@ export class PlanLimitService {
    */
   private async isEnterpriseUser(userId: string): Promise<boolean> {
     const membership = await this.prisma.teamMember.findFirst({
-      where: { userId },
-      select: {
+      where: {
+        userId,
         team: {
-          select: {
-            enterprise: {
-              select: { status: true },
-            },
+          enterprise: {
+            status: 'active',
           },
         },
       },
+      select: { id: true },
     });
 
-    return membership?.team?.enterprise?.status === 'active';
+    return !!membership;
   }
 
   async checkFeatureAccess(userId: string, feature: BooleanLimit): Promise<void> {
