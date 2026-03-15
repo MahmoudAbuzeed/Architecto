@@ -55,11 +55,12 @@ export default function MockInterviewPage() {
   const [selectedLevel, setSelectedLevel] = useState<MockInterviewLevel | null>(null);
 
   const configPanelRef = useRef<HTMLDivElement>(null);
+  const [panelHighlight, setPanelHighlight] = useState(false);
 
   function scrollToConfigPanel() {
-    setTimeout(() => {
-      configPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 100);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setPanelHighlight(true);
+    setTimeout(() => setPanelHighlight(false), 2000);
   }
 
   // Custom role state
@@ -390,7 +391,14 @@ export default function MockInterviewPage() {
           <div ref={configPanelRef}>
             {selectedRole ? (
               <div className="sticky top-24 space-y-4">
-                <Card className="animate-in fade-in-0 slide-in-from-bottom-2 duration-300 ring-2 ring-primary/20">
+                <Card
+                  className={`transition-all duration-300 ${
+                    panelHighlight
+                      ? 'ring-2 ring-blue-500 bg-blue-50/50 animate-[shake_0.5s_ease-in-out_0s_2]'
+                      : ''
+                  }`}
+                  style={panelHighlight ? {} : undefined}
+                >
                   <CardHeader>
                     <CardTitle>{selectedRole.label}</CardTitle>
                     <CardDescription>{selectedRole.description}</CardDescription>
