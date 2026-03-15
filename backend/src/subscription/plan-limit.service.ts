@@ -47,11 +47,38 @@ export class PlanLimitService {
       select: { planSlug: true, status: true },
     });
 
-    if (!subscription || subscription.status !== SubscriptionStatus.ACTIVE) {
-      return FREE_PLAN;
+    if (subscription?.status === SubscriptionStatus.ACTIVE) {
+      return getPlanBySlug(subscription.planSlug) ?? FREE_PLAN;
     }
 
-    return getPlanBySlug(subscription.planSlug) ?? FREE_PLAN;
+    // Check if user belongs to a team with an active enterprise account
+    const hasEnterprise = await this.isEnterpriseUser(userId);
+    if (hasEnterprise) {
+      // Enterprise users get Team-level features
+      return getPlanBySlug('team') ?? FREE_PLAN;
+    }
+
+    return FREE_PLAN;
+  }
+
+  /**
+   * Check if a user belongs to any team with an active enterprise account.
+   */
+  private async isEnterpriseUser(userId: string): Promise<boolean> {
+    const membership = await this.prisma.teamMember.findFirst({
+      where: { userId },
+      select: {
+        team: {
+          select: {
+            enterprise: {
+              select: { status: true },
+            },
+          },
+        },
+      },
+    });
+
+    return membership?.team?.enterprise?.status === 'active';
   }
 
   async checkFeatureAccess(userId: string, feature: BooleanLimit): Promise<void> {
