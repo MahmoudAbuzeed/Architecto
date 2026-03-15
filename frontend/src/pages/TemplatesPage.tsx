@@ -29,7 +29,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { templateService } from '@/services/template.service';
+import { Textarea } from '@/components/ui/textarea';
+import { templateService, type GeneratedTemplatePreview } from '@/services/template.service';
 import { useChatStore } from '@/store/chat.store';
 import type { Template } from '@/types';
 
@@ -101,6 +102,15 @@ export default function TemplatesPage() {
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null);
   const [sessionTitle, setSessionTitle] = useState('');
 
+  // AI Generate state
+  const [genDialogOpen, setGenDialogOpen] = useState(false);
+  const [genStep, setGenStep] = useState(0); // 0=describe, 1=preview
+  const [genDescription, setGenDescription] = useState('');
+  const [generating, setGenerating] = useState(false);
+  const [genError, setGenError] = useState('');
+  const [genPreview, setGenPreview] = useState<GeneratedTemplatePreview | null>(null);
+  const [savingGen, setSavingGen] = useState(false);
+
   useEffect(() => {
     loadTemplates();
   }, [activeCategory]);
@@ -144,6 +154,64 @@ export default function TemplatesPage() {
     }
   }
 
+  async function handleGenerate() {
+    if (!genDescription.trim()) return;
+    try {
+      setGenerating(true);
+      setGenError('');
+      const result = await templateService.generateTemplate(genDescription.trim());
+      setGenPreview(result);
+      setGenStep(1);
+    } catch (err: any) {
+      setGenError(err.response?.data?.message || 'Failed to generate. Please try again.');
+    } finally {
+      setGenerating(false);
+    }
+  }
+
+  async function handleSaveGenerated() {
+    if (!genPreview) return;
+    try {
+      setSavingGen(true);
+      await templateService.saveGenerated(genPreview);
+      setGenDialogOpen(false);
+      setGenStep(0);
+      setGenDescription('');
+      setGenPreview(null);
+      loadTemplates();
+    } catch (err: any) {
+      setGenError(err.response?.data?.message || 'Failed to save template.');
+    } finally {
+      setSavingGen(false);
+    }
+  }
+
+  async function handleStartSessionFromGen() {
+    if (!genPreview) return;
+    try {
+      setSavingGen(true);
+      const sessionId = await createSession(
+        genPreview.name,
+        `I'm starting from an AI-generated architecture for: ${genPreview.description}. Let's refine it.`,
+        genPreview.description,
+      );
+      setGenDialogOpen(false);
+      navigate(`/session/${sessionId}`);
+    } catch {
+      setGenError('Failed to create session.');
+    } finally {
+      setSavingGen(false);
+    }
+  }
+
+  function resetGenDialog() {
+    setGenDialogOpen(false);
+    setGenStep(0);
+    setGenDescription('');
+    setGenPreview(null);
+    setGenError('');
+  }
+
   const filteredTemplates = searchQuery
     ? templates.filter(
         (t) =>
@@ -176,15 +244,21 @@ export default function TemplatesPage() {
             Start your system design with battle-tested architecture templates.
           </p>
 
-          {/* Search */}
-          <div className="relative mt-4 sm:mt-6 max-w-md">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              placeholder="Search templates..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9"
-            />
+          {/* Search + Generate */}
+          <div className="flex flex-col sm:flex-row gap-3 mt-4 sm:mt-6">
+            <div className="relative flex-1 max-w-md">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                placeholder="Search templates..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+            <Button onClick={() => setGenDialogOpen(true)}>
+              <Sparkles className="h-4 w-4 mr-2" />
+              Generate with AI
+            </Button>
           </div>
         </div>
       </div>
@@ -320,6 +394,137 @@ export default function TemplatesPage() {
               )}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* AI Generate Dialog */}
+      <Dialog open={genDialogOpen} onOpenChange={(open) => { if (!open) resetGenDialog(); else setGenDialogOpen(true); }}>
+        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+          {genStep === 0 ? (
+            <>
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                  <Sparkles className="h-5 w-5 text-primary" />
+                  Generate Template with AI
+                </DialogTitle>
+                <DialogDescription>
+                  Describe the system you want to build. AI will generate a complete architecture template with diagrams, database design, API contracts, and more.
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="space-y-4 py-2">
+                <Textarea
+                  placeholder="e.g., A food delivery app like DoorDash with real-time order tracking, restaurant management, and driver matching..."
+                  value={genDescription}
+                  onChange={(e) => setGenDescription(e.target.value)}
+                  rows={4}
+                  className="resize-none"
+                  maxLength={500}
+                />
+                <div className="flex flex-wrap gap-2">
+                  {['E-commerce marketplace', 'Real-time chat app', 'Payment processing system', 'Video streaming platform', 'IoT monitoring dashboard'].map((s) => (
+                    <button
+                      key={s}
+                      onClick={() => setGenDescription(s)}
+                      className="px-3 py-1 rounded-full border text-xs text-muted-foreground hover:border-primary hover:text-primary transition-colors"
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+                {genError && <p className="text-sm text-destructive">{genError}</p>}
+              </div>
+
+              <DialogFooter>
+                <Button variant="outline" onClick={resetGenDialog}>Cancel</Button>
+                <Button onClick={handleGenerate} disabled={!genDescription.trim() || generating}>
+                  {generating ? (
+                    <><Loader2 className="h-4 w-4 animate-spin mr-2" />Generating...</>
+                  ) : (
+                    <><Sparkles className="h-4 w-4 mr-2" />Generate</>
+                  )}
+                </Button>
+              </DialogFooter>
+            </>
+          ) : genPreview ? (
+            <>
+              <DialogHeader>
+                <DialogTitle>{genPreview.name}</DialogTitle>
+                <DialogDescription>{genPreview.description}</DialogDescription>
+              </DialogHeader>
+
+              <div className="space-y-4 py-2">
+                {/* Meta */}
+                <div className="flex flex-wrap gap-2">
+                  <Badge variant="outline">{genPreview.category}</Badge>
+                  <Badge variant="outline" className={DIFFICULTY_STYLES[genPreview.difficulty]?.className}>
+                    {DIFFICULTY_STYLES[genPreview.difficulty]?.label || genPreview.difficulty}
+                  </Badge>
+                  {genPreview.tags.map((tag) => (
+                    <Badge key={tag} variant="secondary" className="text-xs">{tag}</Badge>
+                  ))}
+                </div>
+
+                {/* Summary */}
+                {genPreview.designJson.summary && (
+                  <div>
+                    <h4 className="text-sm font-semibold mb-1">Architecture Summary</h4>
+                    <p className="text-sm text-muted-foreground">{genPreview.designJson.summary}</p>
+                  </div>
+                )}
+
+                {/* Components */}
+                {genPreview.designJson.components && (
+                  <div>
+                    <h4 className="text-sm font-semibold mb-2">Components ({genPreview.designJson.components.length})</h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {(genPreview.designJson.components as any[]).map((comp: any, i: number) => (
+                        <div key={i} className="border rounded-lg px-3 py-2">
+                          <p className="text-sm font-medium">{comp.name}</p>
+                          <p className="text-xs text-muted-foreground">{comp.technology}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Tech Stack */}
+                {genPreview.designJson.techStack && (
+                  <div>
+                    <h4 className="text-sm font-semibold mb-1">Tech Stack</h4>
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                      {Object.entries(genPreview.designJson.techStack as Record<string, string>)
+                        .filter(([k]) => k !== 'reasoning')
+                        .map(([key, value]) => (
+                          <div key={key}>
+                            <span className="font-medium capitalize text-foreground">{key}: </span>
+                            {value}
+                          </div>
+                        ))}
+                    </div>
+                  </div>
+                )}
+
+                {genError && <p className="text-sm text-destructive">{genError}</p>}
+              </div>
+
+              <DialogFooter className="flex-col sm:flex-row gap-2">
+                <Button variant="outline" onClick={() => { setGenStep(0); setGenPreview(null); }}>
+                  Regenerate
+                </Button>
+                <div className="flex gap-2">
+                  <Button variant="outline" onClick={handleSaveGenerated} disabled={savingGen}>
+                    {savingGen ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
+                    Save as Template
+                  </Button>
+                  <Button onClick={handleStartSessionFromGen} disabled={savingGen}>
+                    Start Session
+                    <ArrowRight className="h-4 w-4 ml-1" />
+                  </Button>
+                </div>
+              </DialogFooter>
+            </>
+          ) : null}
         </DialogContent>
       </Dialog>
     </div>

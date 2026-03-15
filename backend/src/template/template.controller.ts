@@ -32,6 +32,28 @@ export class TemplateController {
     return this.templateService.findFeatured();
   }
 
+  @Post('generate')
+  @UseGuards(JwtAuthGuard)
+  generateTemplate(@Body('description') description: string) {
+    return this.templateService.generateTemplate(description);
+  }
+
+  @Post('generate/save')
+  @UseGuards(JwtAuthGuard)
+  saveGeneratedTemplate(
+    @CurrentUser('id') userId: string,
+    @Body() body: {
+      name: string;
+      description: string;
+      category: string;
+      difficulty: string;
+      tags: string[];
+      designJson: object;
+    },
+  ) {
+    return this.templateService.saveGeneratedTemplate(userId, body);
+  }
+
   @Get(':id')
   @SkipThrottle()
   findById(@Param('id') id: string) {

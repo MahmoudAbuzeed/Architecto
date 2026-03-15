@@ -1,6 +1,15 @@
 import api from './api';
 import type { Template } from '@/types';
 
+export interface GeneratedTemplatePreview {
+  name: string;
+  description: string;
+  category: string;
+  difficulty: string;
+  tags: string[];
+  designJson: Record<string, any>;
+}
+
 export const templateService = {
   getAll: (category?: string) =>
     api.get<Template[]>('/templates', { params: { category } }).then((r) => r.data),
@@ -14,5 +23,15 @@ export const templateService = {
   useTemplate: (id: string) =>
     api
       .post<{ name: string; designJson: any }>(`/templates/${id}/use`)
+      .then((r) => r.data),
+
+  generateTemplate: (description: string) =>
+    api
+      .post<GeneratedTemplatePreview>('/templates/generate', { description })
+      .then((r) => r.data),
+
+  saveGenerated: (templateData: GeneratedTemplatePreview) =>
+    api
+      .post<Template>('/templates/generate/save', templateData)
       .then((r) => r.data),
 };

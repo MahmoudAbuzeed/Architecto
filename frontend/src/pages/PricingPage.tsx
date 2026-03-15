@@ -516,7 +516,7 @@ export function PricingPage() {
                 ['CI/CD Integration', '--', '--', '1 repo', 'Unlimited'],
                 ['Team Workspace', '--', '--', '--', '5 seats'],
                 ['Comments & ADRs', '--', '--', '--', true],
-                ['Priority AI (Opus)', '--', '--', true, true],
+                ['Priority AI (Opus for design)', '--', '--', true, true],
                 ['Architecture Benchmarks', '--', '--', true, true],
               ].map(([feature, ...values], i) => (
                 <tr key={i} className="border-b last:border-0">
@@ -554,7 +554,7 @@ export function PricingPage() {
                   ['CI/CD Integration', '--', '--', '1 repo', 'Unlimited'],
                   ['Team Workspace', '--', '--', '--', '5 seats'],
                   ['Comments & ADRs', '--', '--', '--', true],
-                  ['Priority AI (Opus)', '--', '--', true, true],
+                  ['Priority AI (Opus for design)', '--', '--', true, true],
                   ['Architecture Benchmarks', '--', '--', true, true],
                 ].map(([feature, ...values], i) => {
                   const v = values[planIdx];

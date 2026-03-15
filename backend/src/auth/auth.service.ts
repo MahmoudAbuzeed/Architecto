@@ -111,7 +111,7 @@ export class AuthService {
       user.id,
       0,
       CreditTransactionType.INITIAL_GRANT,
-      'Welcome bonus: 100,000 free credits',
+      'Welcome bonus: 50,000 free credits',
     );
 
     // Generate referral code and handle referral bonus
@@ -500,7 +500,7 @@ export class AuthService {
         user.id,
         0,
         CreditTransactionType.INITIAL_GRANT,
-        'Welcome bonus: 100,000 free credits',
+        'Welcome bonus: 50,000 free credits',
       );
 
       this.mailService.sendWelcomeEmail(user.email, user.name).catch(() => {});

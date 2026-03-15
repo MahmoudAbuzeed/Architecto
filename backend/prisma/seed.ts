@@ -4,6 +4,8 @@ import path from 'path';
 
 
 
+import { extraTemplates } from './seed-templates-extra';
+
 const prisma = new PrismaClient();
 
 const templates = [
@@ -482,7 +484,8 @@ async function main() {
 
   // Templates have no unique slug, so we match by name + null authorId (system templates).
   // User-created templates (authorId set) are never touched.
-  for (const template of templates) {
+  const allTemplates = [...templates, ...extraTemplates];
+  for (const template of allTemplates) {
     const existing = await prisma.template.findFirst({
       where: { name: template.name, authorId: null },
     });
@@ -503,7 +506,7 @@ async function main() {
     }
   }
 
-  console.log(`Seeded ${templates.length} templates successfully.`);
+  console.log(`Seeded ${allTemplates.length} templates successfully.`);
 
   // Seed interview questions and learn topics (same DB, run after templates)
   const root = path.resolve(__dirname, '..');

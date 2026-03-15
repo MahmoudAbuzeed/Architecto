@@ -45,6 +45,32 @@ export class WhiteboardGateway implements OnGatewayConnection, OnGatewayDisconne
   // Map<roomId, Map<userId, ActiveUser>>
   private rooms = new Map<string, Map<string, ActiveUser>>();
 
+  /** In-memory permission cache to avoid DB hits on every scene/cursor event */
+  private permissionCache = new Map<string, { permission: string; expiresAt: number }>();
+  private static PERMISSION_CACHE_TTL = 60_000; // 60s
+
+  private getCachedPermission(whiteboardId: string, userId: string): string | null {
+    const key = `${whiteboardId}:${userId}`;
+    const cached = this.permissionCache.get(key);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.permission;
+    }
+    this.permissionCache.delete(key);
+    return null;
+  }
+
+  private setCachedPermission(whiteboardId: string, userId: string, permission: string) {
+    const key = `${whiteboardId}:${userId}`;
+    this.permissionCache.set(key, {
+      permission,
+      expiresAt: Date.now() + WhiteboardGateway.PERMISSION_CACHE_TTL,
+    });
+  }
+
+  private clearCachedPermission(whiteboardId: string, userId: string) {
+    this.permissionCache.delete(`${whiteboardId}:${userId}`);
+  }
+
   constructor(
     private jwtService: JwtService,
     private whiteboardService: WhiteboardService,
@@ -90,6 +116,9 @@ export class WhiteboardGateway implements OnGatewayConnection, OnGatewayDisconne
       client.emit('error', { message: 'No access to this whiteboard' });
       return;
     }
+
+    // Cache the permission so scene-update/cursor events skip DB lookups
+    this.setCachedPermission(data.whiteboardId, client.userId, permission);
 
     const room = `wb:${data.whiteboardId}`;
     await client.join(room);
@@ -144,10 +173,17 @@ export class WhiteboardGateway implements OnGatewayConnection, OnGatewayDisconne
   ) {
     if (!client.userId) return;
 
-    const permission = await this.whiteboardService.checkPermission(
-      data.whiteboardId,
-      client.userId,
-    );
+    // Use cached permission (populated on join) — falls back to DB if cache expired
+    let permission = this.getCachedPermission(data.whiteboardId, client.userId);
+    if (!permission) {
+      permission = await this.whiteboardService.checkPermission(
+        data.whiteboardId,
+        client.userId,
+      );
+      if (permission) {
+        this.setCachedPermission(data.whiteboardId, client.userId, permission);
+      }
+    }
     if (permission !== WhiteboardPermission.EDIT) return;
 
     const room = `wb:${data.whiteboardId}`;
@@ -216,6 +252,9 @@ export class WhiteboardGateway implements OnGatewayConnection, OnGatewayDisconne
 
     const room = `wb:${data.whiteboardId}`;
 
+    // Invalidate permission cache for the target user
+    this.clearCachedPermission(data.whiteboardId, data.targetUserId);
+
     // Update rooms map if target user is currently in room
     const roomUsers = this.rooms.get(room);
     if (roomUsers?.has(data.targetUserId)) {
@@ -254,6 +293,7 @@ export class WhiteboardGateway implements OnGatewayConnection, OnGatewayDisconne
         this.rooms.delete(room);
       }
     }
+    this.clearCachedPermission(whiteboardId, userId);
     this.server.to(room).emit('user-left', { userId });
   }
 }

@@ -101,6 +101,13 @@ const modes = [
 
 const highlights = [
   {
+    icon: GraduationCap,
+    title: 'Gamified Learning Engine',
+    description: '121 categories across 10 branches — from fundamentals to advanced distributed systems. AI tutor adapts to your level with interactive lessons, quizzes, and coding challenges.',
+    features: ['121 categories & 10 branches', 'AI-powered adaptive tutoring', 'Coding challenges with test cases', 'XP, streaks & achievements'],
+    color: 'from-green-500 to-emerald-500',
+  },
+  {
     icon: Target,
     title: 'Mock Interview Tracks',
     tag: 'New',
@@ -128,7 +135,7 @@ const highlights = [
 const pricingPlans = [
   {
     name: 'Pro',
-    price: 15,
+    price: 19,
     originalPrice: 29,
     offer: true,
     popular: false,
@@ -138,22 +145,22 @@ const pricingPlans = [
   },
   {
     name: 'Pro+',
-    price: 25,
-    originalPrice: 49,
+    price: 29,
+    originalPrice: 39,
     offer: true,
     popular: true,
     description: 'Maximum individual power',
-    highlights: ['2.4M credits/month', 'Unlimited mock interviews', 'AI career path generation', 'Priority AI (Opus)'],
+    highlights: ['2.4M credits/month', 'Unlimited mock interviews', 'AI career path generation', 'Priority AI (Opus for design)'],
     cta: 'Get Pro+',
   },
   {
     name: 'Team',
-    price: 110,
-    originalPrice: 149,
+    price: 69,
+    originalPrice: 99,
     offer: true,
     popular: false,
     description: 'Collaborate with your engineering team',
-    highlights: ['5 seats included (~$22/seat)', 'Shared design workspace', 'Team career paths & assignment', 'CI/CD integration'],
+    highlights: ['5 seats included (~$14/seat)', 'Shared design workspace', 'Team career paths & assignment', 'CI/CD integration'],
     cta: 'Start Team Trial',
   },
 ];

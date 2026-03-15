@@ -21,6 +21,29 @@ interface UseWhiteboardSocketOptions {
   onPermissionChanged?: (data: { targetUserId: string; permission: string; changedBy: string }) => void;
 }
 
+// Throttle: fires at most once per `limit` ms, always sends the latest args
+function throttle<T extends (...args: unknown[]) => void>(fn: T, limit: number): T {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let latestArgs: Parameters<T> | null = null;
+
+  const throttled = (...args: Parameters<T>) => {
+    latestArgs = args;
+    if (!timer) {
+      fn(...latestArgs);
+      latestArgs = null;
+      timer = setTimeout(() => {
+        timer = null;
+        if (latestArgs) {
+          fn(...latestArgs);
+          latestArgs = null;
+        }
+      }, limit);
+    }
+  };
+
+  return throttled as T;
+}
+
 export function useWhiteboardSocket({
   whiteboardId,
   onSceneUpdate,
@@ -77,22 +100,36 @@ export function useWhiteboardSocket({
     };
   }, [whiteboardId]);
 
-  const emitSceneUpdate = useCallback(
-    (elements: unknown, appState?: unknown) => {
+  // Throttled scene update: at most once per 50ms (~20 fps — smooth enough, avoids flood)
+  const throttledSceneEmit = useRef(
+    throttle(((wbId: string, elements: unknown, appState?: unknown) => {
       socketRef.current?.emit('scene-update', {
-        whiteboardId,
+        whiteboardId: wbId,
         elements,
         appState,
       });
+    }) as (...args: unknown[]) => void, 50),
+  ).current;
+
+  const emitSceneUpdate = useCallback(
+    (elements: unknown, appState?: unknown) => {
+      throttledSceneEmit(whiteboardId, elements, appState);
     },
-    [whiteboardId],
+    [whiteboardId, throttledSceneEmit],
   );
+
+  // Throttled cursor update: at most once per 80ms (~12 fps — plenty for pointer position)
+  const throttledCursorEmit = useRef(
+    throttle(((wbId: string, cursor: { x: number; y: number }) => {
+      socketRef.current?.emit('cursor-update', { whiteboardId: wbId, cursor });
+    }) as (...args: unknown[]) => void, 80),
+  ).current;
 
   const emitCursorUpdate = useCallback(
     (cursor: { x: number; y: number }) => {
-      socketRef.current?.emit('cursor-update', { whiteboardId, cursor });
+      throttledCursorEmit(whiteboardId, cursor);
     },
-    [whiteboardId],
+    [whiteboardId, throttledCursorEmit],
   );
 
   const emitSave = useCallback(

@@ -1,10 +1,17 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { AiService } from '../ai/ai.service';
 import { CreateTemplateDto } from './dto/create-template.dto';
+import { buildTemplateGenerationPrompt } from './template-prompts';
 
 @Injectable()
 export class TemplateService {
-  constructor(private prisma: PrismaService) {}
+  private readonly logger = new Logger(TemplateService.name);
+
+  constructor(
+    private prisma: PrismaService,
+    private aiService: AiService,
+  ) {}
 
   async findAll(category?: string, tag?: string) {
     const where: Record<string, unknown> = { isPublic: true };
@@ -87,5 +94,67 @@ export class TemplateService {
         authorId,
       },
     });
+  }
+
+  async generateTemplate(description: string) {
+    if (!description?.trim() || description.trim().length < 5) {
+      throw new BadRequestException('Please provide a more detailed system description.');
+    }
+
+    const prompt = buildTemplateGenerationPrompt(description.trim());
+
+    const { text } = await this.aiService.chatWithCustomPrompt(prompt, [
+      { role: 'user', content: `Generate an architecture template for: ${description.trim()}` },
+    ]);
+
+    const jsonMatch = text.match(/```json\s*([\s\S]*?)\s*```/);
+    if (!jsonMatch) {
+      throw new BadRequestException('Failed to generate template. Please try again.');
+    }
+
+    const data = JSON.parse(jsonMatch[1]);
+    if (!data.name || !data.designJson) {
+      throw new BadRequestException('Invalid template generated. Please try again.');
+    }
+
+    this.logger.log(`Generated template: "${data.name}" (${data.category})`);
+
+    return {
+      name: data.name,
+      description: data.description || '',
+      category: data.category || 'SaaS',
+      difficulty: data.difficulty || 'intermediate',
+      tags: data.tags || [],
+      designJson: data.designJson,
+    };
+  }
+
+  async saveGeneratedTemplate(
+    userId: string,
+    templateData: {
+      name: string;
+      description: string;
+      category: string;
+      difficulty: string;
+      tags: string[];
+      designJson: object;
+    },
+  ) {
+    const template = await this.prisma.template.create({
+      data: {
+        name: templateData.name,
+        description: templateData.description,
+        category: templateData.category,
+        difficulty: templateData.difficulty,
+        tags: templateData.tags,
+        designJson: templateData.designJson,
+        isPublic: false,
+        isFeatured: false,
+        authorId: userId,
+      },
+    });
+
+    this.logger.log(`User ${userId} saved generated template "${template.name}"`);
+    return template;
   }
 }

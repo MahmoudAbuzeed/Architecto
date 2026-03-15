@@ -26,35 +26,49 @@ export function TeamWhiteboardPage() {
   const excalidrawAPIRef = useRef<ExcalidrawImperativeAPI | null>(null);
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const isRemoteUpdate = useRef(false);
+  const remoteUpdateCounter = useRef(0);
   const collaboratorsRef = useRef<Map<string, Collaborator>>(new Map());
+  const collaboratorsSyncScheduled = useRef(false);
 
   const isAdmin = currentUser?.id === createdBy;
 
   const handleSceneUpdate = useCallback((data: { elements: unknown; appState?: unknown; userId: string }) => {
     if (!excalidrawAPIRef.current) return;
+    remoteUpdateCounter.current++;
     isRemoteUpdate.current = true;
     excalidrawAPIRef.current.updateScene({
       elements: data.elements as any,
     });
-    setTimeout(() => { isRemoteUpdate.current = false; }, 100);
+    // Use a counter to safely reset — only clear when no new remote updates arrived
+    const counterAtSet = remoteUpdateCounter.current;
+    setTimeout(() => {
+      if (remoteUpdateCounter.current === counterAtSet) {
+        isRemoteUpdate.current = false;
+      }
+    }, 150);
+  }, []);
+
+  // Batch collaborator syncs into a single rAF to avoid per-cursor re-renders
+  const syncCollaborators = useCallback(() => {
+    if (collaboratorsSyncScheduled.current) return;
+    collaboratorsSyncScheduled.current = true;
+    requestAnimationFrame(() => {
+      collaboratorsSyncScheduled.current = false;
+      excalidrawAPIRef.current?.updateScene({
+        collaborators: new Map(collaboratorsRef.current) as any,
+      });
+    });
   }, []);
 
   const handleCursorUpdate = useCallback((data: { userId: string; name: string; color: string; cursor: { x: number; y: number } }) => {
-    const existing = collaboratorsRef.current.get(data.userId);
     collaboratorsRef.current.set(data.userId, {
-      ...existing,
+      ...collaboratorsRef.current.get(data.userId),
       username: data.name,
       color: { background: data.color, stroke: data.color },
       pointer: { x: data.cursor.x, y: data.cursor.y, tool: 'pointer' },
     });
     syncCollaborators();
-  }, []);
-
-  const syncCollaborators = useCallback(() => {
-    excalidrawAPIRef.current?.updateScene({
-      collaborators: new Map(collaboratorsRef.current) as any,
-    });
-  }, []);
+  }, [syncCollaborators]);
 
   const handleInitialState = useCallback((data: { data: unknown; permission: string; createdBy: string }) => {
     const wbData = data.data as { elements?: unknown[]; appState?: unknown } | null;
