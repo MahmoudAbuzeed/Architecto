@@ -24,4 +24,4 @@ Disallow: /auth/
 Disallow: /subscription/
 Disallow: /api/
 
-Sitemap: https://architecto.dev/sitemap.xml
+Sitemap: https://www.archeticto.com/sitemap.xml

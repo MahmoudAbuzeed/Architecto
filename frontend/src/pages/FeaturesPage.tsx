@@ -154,7 +154,11 @@ export default function FeaturesPage() {
 
   return (
     <div className="flex flex-col">
-      <SEO path="/features" />
+      <SEO
+        title="Features — System Design Learning, Interview Prep & AI Architecture"
+        description="Explore Architecto's features: 121 learning categories, AI-powered mock interviews for 30+ roles, architecture diagram generation, coding challenges, career path planning, and team collaboration."
+        path="/features"
+      />
 
       {/* Hero */}
       <section className="py-16 sm:py-24 border-b">

@@ -181,7 +181,11 @@ export function LandingPage() {
 
   return (
     <div className="flex flex-col overflow-x-clip">
-      <SEO path="/" />
+      <SEO
+        title="Learn System Design, Mock Interviews & AI Architecture Generator"
+        description="Master system design with 121 AI-powered learning categories, mock interviews for 30+ engineering roles, and instant architecture diagram generation. Free to start."
+        path="/"
+      />
 
       {/* =================== HERO =================== */}
       <section className="relative overflow-hidden pt-6 pb-14 sm:pt-10 sm:pb-20 md:pt-12 md:pb-24">

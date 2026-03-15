@@ -7,10 +7,10 @@ interface SEOProps {
   image?: string;
 }
 
-const BASE_URL = 'https://architecto.dev';
-const DEFAULT_TITLE = 'Architecto — AI-Powered System Design Assistant';
+const BASE_URL = 'https://www.archeticto.com';
+const DEFAULT_TITLE = 'Architecto — Learn System Design, Mock Interviews & AI Architecture Generator';
 const DEFAULT_DESCRIPTION =
-  'Design production-ready system architectures with AI. Get architecture diagrams, database designs, API contracts, scaling strategies, and cost estimates in minutes.';
+  'Master system design with 121 AI-powered learning categories, mock interviews for 30+ roles, and instant architecture diagram generation. Learn distributed systems, microservices, databases, and ace your system design interview.';
 
 export function SEO({
   title,
