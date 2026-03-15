@@ -1,4 +1,4 @@
-import { IsOptional, IsString, IsNumber, IsBoolean, IsArray, IsIn } from 'class-validator';
+import { IsOptional, IsString, IsNumber, IsBoolean, IsArray, IsIn, IsInt, Min, Max, IsObject, MaxLength } from 'class-validator';
 
 export class CategoryBodyDto {
   @IsOptional()
@@ -111,4 +111,27 @@ export class SearchTopicsDto {
 export class GenerateTopicDto {
   @IsString()
   topicRequest: string;
+}
+
+export class SubmitLearnFeedbackDto {
+  @IsString()
+  category: string;
+
+  @IsInt()
+  @Min(1)
+  @Max(5)
+  rating: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  message?: string;
+
+  @IsString()
+  @IsIn(['topic_completion', 'certificate', 'streak_milestone'])
+  trigger: string;
+
+  @IsOptional()
+  @IsObject()
+  context?: Record<string, any>;
 }

@@ -1,20 +1,26 @@
 import { NavLink } from 'react-router-dom';
 import { useTeamSettings } from '@/hooks/useTeamSettings';
+import { useFeatureFlagStore } from '@/store/feature-flags.store';
 import { PenTool, GraduationCap, ScanSearch, Swords } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const modes = [
-  { to: '/dashboard', label: 'Design', icon: PenTool },
-  { to: '/learn', label: 'Learn', icon: GraduationCap },
-  { to: '/analyze', label: 'Analyze', icon: ScanSearch },
-  { to: '/interview', label: 'Interview', icon: Swords },
-] as const;
+  { to: '/dashboard', label: 'Design', icon: PenTool, flag: null as string | null },
+  { to: '/learn', label: 'Learn', icon: GraduationCap, flag: 'learn' },
+  { to: '/analyze', label: 'Analyze', icon: ScanSearch, flag: 'analyze' },
+  { to: '/interview', label: 'Interview', icon: Swords, flag: 'interview' },
+];
 
 export function ModeBar() {
   const { settings: teamSettings } = useTeamSettings();
   const hideInterview = teamSettings?.hideInterview === true;
+  const isFeatureEnabled = useFeatureFlagStore((s) => s.isEnabled);
 
-  const visibleModes = modes.filter((m) => !(m.to === '/interview' && hideInterview));
+  const visibleModes = modes.filter((m) => {
+    if (m.to === '/interview' && hideInterview) return false;
+    if (m.flag && !isFeatureEnabled(m.flag)) return false;
+    return true;
+  });
 
   return (
     <nav className="sticky top-14 sm:top-16 z-40 w-full border-b bg-muted/30 px-4">

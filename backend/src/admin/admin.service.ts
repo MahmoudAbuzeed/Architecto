@@ -122,6 +122,8 @@ export class AdminService {
           credits: true,
           totalCreditsUsed: true,
           isAdmin: true,
+          isBanned: true,
+          banReason: true,
           isEmailVerified: true,
           createdAt: true,
           subscription: {
@@ -1114,5 +1116,37 @@ export class AdminService {
     );
 
     return { adjusted: results.length };
+  }
+
+  // ─── User Ban/Block ──────────────────────────────────────────────
+
+  async toggleBan(userId: string, isBanned: boolean, reason?: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, name: true, email: true, isAdmin: true },
+    });
+    if (!user) throw new NotFoundException('User not found');
+    if (user.isAdmin) throw new BadRequestException('Cannot ban an admin user');
+
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        isBanned,
+        banReason: isBanned ? (reason || null) : null,
+        bannedAt: isBanned ? new Date() : null,
+      },
+      select: { id: true, isBanned: true, banReason: true, bannedAt: true },
+    });
+
+    this.auditService.log({
+      action: isBanned ? 'admin.ban_user' : 'admin.unban_user',
+      resource: 'user',
+      resourceId: userId,
+      metadata: { reason, userName: user.name, userEmail: user.email },
+    }).catch(() => {});
+
+    this.logger.log(`User ${user.email} ${isBanned ? 'banned' : 'unbanned'}${reason ? `: ${reason}` : ''}`);
+
+    return updated;
   }
 }

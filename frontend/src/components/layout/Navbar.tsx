@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
+import { useFeatureFlagStore } from '@/store/feature-flags.store';
 import { useTeamSettings } from '@/hooks/useTeamSettings';
 import { Button } from '@/components/ui/button';
 import {
@@ -27,6 +28,7 @@ export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { settings: teamSettings } = useTeamSettings();
   const hideInterview = teamSettings?.hideInterview === true;
+  const isFeatureEnabled = useFeatureFlagStore((s) => s.isEnabled);
 
   const handleLogout = () => {
     logout();
@@ -83,19 +85,23 @@ export function Navbar() {
                   <span className="hidden lg:inline">Design</span>
                 </NavLink>
               </Button>
-              <Button variant="ghost" size="sm" asChild>
-                <NavLink to="/learn" className={({ isActive }) => `gap-1.5 ${isActive ? 'text-primary font-medium' : ''}`}>
-                  <GraduationCap className="h-4 w-4" />
-                  <span className="hidden lg:inline">Learn</span>
-                </NavLink>
-              </Button>
-              <Button variant="ghost" size="sm" asChild>
-                <NavLink to="/career-paths" className={({ isActive }) => `gap-1.5 ${isActive ? 'text-primary font-medium' : ''}`}>
-                  <Route className="h-4 w-4" />
-                  <span className="hidden lg:inline">Paths</span>
-                </NavLink>
-              </Button>
-              {!hideInterview && (
+              {isFeatureEnabled('learn') && (
+                <Button variant="ghost" size="sm" asChild>
+                  <NavLink to="/learn" className={({ isActive }) => `gap-1.5 ${isActive ? 'text-primary font-medium' : ''}`}>
+                    <GraduationCap className="h-4 w-4" />
+                    <span className="hidden lg:inline">Learn</span>
+                  </NavLink>
+                </Button>
+              )}
+              {isFeatureEnabled('career_paths') && (
+                <Button variant="ghost" size="sm" asChild>
+                  <NavLink to="/career-paths" className={({ isActive }) => `gap-1.5 ${isActive ? 'text-primary font-medium' : ''}`}>
+                    <Route className="h-4 w-4" />
+                    <span className="hidden lg:inline">Paths</span>
+                  </NavLink>
+                </Button>
+              )}
+              {isFeatureEnabled('interview') && !hideInterview && (
                 <Button variant="ghost" size="sm" asChild>
                   <NavLink to="/interview" className={({ isActive }) => `gap-1.5 ${isActive ? 'text-primary font-medium' : ''}`}>
                     <Swords className="h-4 w-4" />
@@ -112,45 +118,57 @@ export function Navbar() {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="w-52">
-                  <DropdownMenuItem asChild>
-                    <Link to="/templates" className="flex items-center gap-2 cursor-pointer">
-                      <BookTemplate className="h-4 w-4" />
-                      Template
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link to="/gallery" className="flex items-center gap-2 cursor-pointer">
-                      <Globe2 className="h-4 w-4" />
-                      Gallery
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link to="/cicd" className="flex items-center gap-2 cursor-pointer">
-                      <Activity className="h-4 w-4" />
-                      CI/CD
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link to="/analyze" className="flex items-center gap-2 cursor-pointer">
-                      <ScanSearch className="h-4 w-4" />
-                      Analyze
-                    </Link>
-                  </DropdownMenuItem>
+                  {isFeatureEnabled('templates') && (
+                    <DropdownMenuItem asChild>
+                      <Link to="/templates" className="flex items-center gap-2 cursor-pointer">
+                        <BookTemplate className="h-4 w-4" />
+                        Template
+                      </Link>
+                    </DropdownMenuItem>
+                  )}
+                  {isFeatureEnabled('gallery') && (
+                    <DropdownMenuItem asChild>
+                      <Link to="/gallery" className="flex items-center gap-2 cursor-pointer">
+                        <Globe2 className="h-4 w-4" />
+                        Gallery
+                      </Link>
+                    </DropdownMenuItem>
+                  )}
+                  {isFeatureEnabled('cicd') && (
+                    <DropdownMenuItem asChild>
+                      <Link to="/cicd" className="flex items-center gap-2 cursor-pointer">
+                        <Activity className="h-4 w-4" />
+                        CI/CD
+                      </Link>
+                    </DropdownMenuItem>
+                  )}
+                  {isFeatureEnabled('analyze') && (
+                    <DropdownMenuItem asChild>
+                      <Link to="/analyze" className="flex items-center gap-2 cursor-pointer">
+                        <ScanSearch className="h-4 w-4" />
+                        Analyze
+                      </Link>
+                    </DropdownMenuItem>
+                  )}
                 </DropdownMenuContent>
               </DropdownMenu>
               <div className="w-px h-6 bg-border mx-0.5" />
-              <Button variant="ghost" size="sm" asChild>
-                <Link to="/leaderboard" className="gap-1.5">
-                  <Trophy className="h-4 w-4" />
-                  <span className="hidden lg:inline">Leaderboard</span>
-                </Link>
-              </Button>
-              <Button variant="ghost" size="sm" asChild>
-                <Link to="/teams" className="gap-1.5">
-                  <Users className="h-4 w-4" />
-                  <span className="hidden lg:inline">Teams</span>
-                </Link>
-              </Button>
+              {isFeatureEnabled('leaderboard') && (
+                <Button variant="ghost" size="sm" asChild>
+                  <Link to="/leaderboard" className="gap-1.5">
+                    <Trophy className="h-4 w-4" />
+                    <span className="hidden lg:inline">Leaderboard</span>
+                  </Link>
+                </Button>
+              )}
+              {isFeatureEnabled('teams') && (
+                <Button variant="ghost" size="sm" asChild>
+                  <Link to="/teams" className="gap-1.5">
+                    <Users className="h-4 w-4" />
+                    <span className="hidden lg:inline">Teams</span>
+                  </Link>
+                </Button>
+              )}
               <div className="w-px h-6 bg-border mx-0.5" />
               <Button variant="ghost" size="sm" asChild>
                 <Link to="/pricing" className="gap-1.5">
@@ -211,10 +229,12 @@ export function Navbar() {
                     <Coins className="mr-2 h-4 w-4" />
                     Credits & Pricing
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => navigate('/referrals')}>
-                    <Gift className="mr-2 h-4 w-4" />
-                    Referral Program
-                  </DropdownMenuItem>
+                  {isFeatureEnabled('referrals') && (
+                    <DropdownMenuItem onClick={() => navigate('/referrals')}>
+                      <Gift className="mr-2 h-4 w-4" />
+                      Referral Program
+                    </DropdownMenuItem>
+                  )}
                   {user?.isAdmin && (
                     <>
                       <DropdownMenuSeparator />
@@ -303,15 +323,19 @@ export function Navbar() {
                   <PenTool className="h-4 w-4 text-muted-foreground" />
                   Design
                 </button>
-                <button onClick={() => mobileNavigate('/learn')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
-                  <GraduationCap className="h-4 w-4 text-muted-foreground" />
-                  Learn
-                </button>
-                <button onClick={() => mobileNavigate('/career-paths')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
-                  <Route className="h-4 w-4 text-muted-foreground" />
-                  Paths
-                </button>
-                {!hideInterview && (
+                {isFeatureEnabled('learn') && (
+                  <button onClick={() => mobileNavigate('/learn')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
+                    <GraduationCap className="h-4 w-4 text-muted-foreground" />
+                    Learn
+                  </button>
+                )}
+                {isFeatureEnabled('career_paths') && (
+                  <button onClick={() => mobileNavigate('/career-paths')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
+                    <Route className="h-4 w-4 text-muted-foreground" />
+                    Paths
+                  </button>
+                )}
+                {isFeatureEnabled('interview') && !hideInterview && (
                   <button onClick={() => mobileNavigate('/interview')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
                     <Swords className="h-4 w-4 text-muted-foreground" />
                     Interview
@@ -319,32 +343,44 @@ export function Navbar() {
                 )}
 
                 <p className="text-[10px] uppercase font-semibold text-muted-foreground px-2 pt-3">More</p>
-                <button onClick={() => mobileNavigate('/templates')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
-                  <BookTemplate className="h-4 w-4 text-muted-foreground" />
-                  Template
-                </button>
-                <button onClick={() => mobileNavigate('/gallery')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
-                  <Globe2 className="h-4 w-4 text-muted-foreground" />
-                  Gallery
-                </button>
-                <button onClick={() => mobileNavigate('/cicd')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
-                  <Activity className="h-4 w-4 text-muted-foreground" />
-                  CI/CD
-                </button>
-                <button onClick={() => mobileNavigate('/analyze')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
-                  <ScanSearch className="h-4 w-4 text-muted-foreground" />
-                  Analyze
-                </button>
+                {isFeatureEnabled('templates') && (
+                  <button onClick={() => mobileNavigate('/templates')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
+                    <BookTemplate className="h-4 w-4 text-muted-foreground" />
+                    Template
+                  </button>
+                )}
+                {isFeatureEnabled('gallery') && (
+                  <button onClick={() => mobileNavigate('/gallery')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
+                    <Globe2 className="h-4 w-4 text-muted-foreground" />
+                    Gallery
+                  </button>
+                )}
+                {isFeatureEnabled('cicd') && (
+                  <button onClick={() => mobileNavigate('/cicd')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
+                    <Activity className="h-4 w-4 text-muted-foreground" />
+                    CI/CD
+                  </button>
+                )}
+                {isFeatureEnabled('analyze') && (
+                  <button onClick={() => mobileNavigate('/analyze')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
+                    <ScanSearch className="h-4 w-4 text-muted-foreground" />
+                    Analyze
+                  </button>
+                )}
 
                 <p className="text-[10px] uppercase font-semibold text-muted-foreground px-2 pt-3">Discover</p>
-                <button onClick={() => mobileNavigate('/leaderboard')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
-                  <Trophy className="h-4 w-4 text-muted-foreground" />
-                  Leaderboard
-                </button>
-                <button onClick={() => mobileNavigate('/teams')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
-                  <Users className="h-4 w-4 text-muted-foreground" />
-                  Teams
-                </button>
+                {isFeatureEnabled('leaderboard') && (
+                  <button onClick={() => mobileNavigate('/leaderboard')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
+                    <Trophy className="h-4 w-4 text-muted-foreground" />
+                    Leaderboard
+                  </button>
+                )}
+                {isFeatureEnabled('teams') && (
+                  <button onClick={() => mobileNavigate('/teams')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
+                    <Users className="h-4 w-4 text-muted-foreground" />
+                    Teams
+                  </button>
+                )}
 
                 <div className="border-t my-2" />
                 <button onClick={() => mobileNavigate('/pricing')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">

@@ -5,6 +5,7 @@ import { learnService } from '@/services/learn.service';
 import { careerPathService } from '@/services/career-path.service';
 import { useAuthStore } from '@/store/auth.store';
 import { useChatStore } from '@/store/chat.store';
+import { useFeatureFlagStore } from '@/store/feature-flags.store';
 import { WhiteboardList } from '@/components/team/WhiteboardList';
 import { TeamImportsGallery } from '@/components/team/TeamImportsGallery';
 import { Button } from '@/components/ui/button';
@@ -472,6 +473,9 @@ export function TeamDetailPage() {
     setLoading(true);
     setError(null);
     
+    // Refresh user profile to pick up any credit changes (enterprise seat allocation)
+    useAuthStore.getState().loadUser().catch(() => {});
+
     Promise.all([
       teamService.getTeam(id),
       teamService.getTeamSessions(id),
@@ -917,6 +921,7 @@ export function TeamDetailPage() {
 
   const currentMember = team?.members.find((m) => m.userId === currentUser?.id);
   const isOwnerOrAdmin = currentMember?.role === 'OWNER' || currentMember?.role === 'ADMIN';
+  const isFeatureEnabled = useFeatureFlagStore((s) => s.isEnabled);
 
   if (loading) {
     return (
@@ -1003,7 +1008,7 @@ export function TeamDetailPage() {
 
       {/* Tabs */}
       <div className="flex gap-1 mb-6 border-b overflow-x-auto scrollbar-hide -mx-4 px-4 sm:mx-0 sm:px-0">
-        {(['sessions', 'decisions', 'career-paths', 'whiteboards', 'imports', 'members', 'activity', ...(isOwnerOrAdmin ? ['dashboard', 'settings'] : [])] as const).map((t) => (
+        {(['sessions', 'decisions', 'career-paths', ...(isFeatureEnabled('whiteboard') ? ['whiteboards'] as const : []), 'imports', 'members', 'activity', ...(isOwnerOrAdmin ? ['dashboard', 'settings'] : [])] as const).map((t) => (
           <button
             key={t}
             onClick={() => {
@@ -1118,14 +1123,12 @@ export function TeamDetailPage() {
               {filteredSessions.map((ts) => (
                 <Card
                   key={ts.id}
-                  className="hover:shadow-md transition-shadow group"
+                  className="hover:shadow-md transition-shadow group cursor-pointer"
+                  onClick={() => navigate(`/session/${ts.session.id}`)}
                 >
                   <CardContent className="py-4">
                     <div className="flex items-start justify-between mb-2">
-                      <div
-                        className="flex-1 min-w-0 cursor-pointer"
-                        onClick={() => navigate(`/session/${ts.session.id}`)}
-                      >
+                      <div className="flex-1 min-w-0">
                         <p className="font-medium text-sm truncate">{ts.session.title}</p>
                         {ts.session.design?.summary && (
                           <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">
@@ -1133,37 +1136,39 @@ export function TeamDetailPage() {
                           </p>
                         )}
                       </div>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0">
-                            <MoreVertical className="h-3.5 w-3.5" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => navigate(`/session/${ts.session.id}`)}>
-                            <ExternalLink className="h-3 w-3 mr-2" /> View Design
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => setCommentsSessionId(ts.sessionId)}>
-                            <MessageSquare className="h-3 w-3 mr-2" /> Comments
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          {ts.reviewStatus === 'DRAFT' && (
-                            <DropdownMenuItem onClick={() => handleRequestReview(ts)}>
-                              <Eye className="h-3 w-3 mr-2" /> Request Review
+                      <div onClick={(e) => e.stopPropagation()}>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0">
+                              <MoreVertical className="h-3.5 w-3.5" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => navigate(`/session/${ts.session.id}`)}>
+                              <ExternalLink className="h-3 w-3 mr-2" /> View Design
                             </DropdownMenuItem>
-                          )}
-                          {isOwnerOrAdmin && ts.reviewStatus === 'PENDING_REVIEW' && (
-                            <>
-                              <DropdownMenuItem onClick={() => handleReviewAction(ts, 'APPROVED')}>
-                                <CheckCircle className="h-3 w-3 mr-2" /> Approve
+                            <DropdownMenuItem onClick={() => setCommentsSessionId(ts.sessionId)}>
+                              <MessageSquare className="h-3 w-3 mr-2" /> Comments
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            {ts.reviewStatus === 'DRAFT' && (
+                              <DropdownMenuItem onClick={() => handleRequestReview(ts)}>
+                                <Eye className="h-3 w-3 mr-2" /> Request Review
                               </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => handleReviewAction(ts, 'CHANGES_REQUESTED')}>
-                                <AlertTriangle className="h-3 w-3 mr-2" /> Request Changes
-                              </DropdownMenuItem>
-                            </>
-                          )}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                            )}
+                            {isOwnerOrAdmin && ts.reviewStatus === 'PENDING_REVIEW' && (
+                              <>
+                                <DropdownMenuItem onClick={() => handleReviewAction(ts, 'APPROVED')}>
+                                  <CheckCircle className="h-3 w-3 mr-2" /> Approve
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => handleReviewAction(ts, 'CHANGES_REQUESTED')}>
+                                  <AlertTriangle className="h-3 w-3 mr-2" /> Request Changes
+                                </DropdownMenuItem>
+                              </>
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
                     </div>
 
                     <div className="flex items-center gap-2 flex-wrap mt-2">
@@ -1176,7 +1181,7 @@ export function TeamDetailPage() {
                       <span>{ts.session._count.messages} messages</span>
                       {ts.session._count.comments > 0 && (
                         <button
-                          onClick={() => setCommentsSessionId(ts.sessionId)}
+                          onClick={(e) => { e.stopPropagation(); setCommentsSessionId(ts.sessionId); }}
                           className="flex items-center gap-0.5 hover:text-foreground transition-colors"
                         >
                           <MessageSquare className="h-3 w-3" />

@@ -25,6 +25,7 @@ import {
   ExerciseResultDto,
   SearchTopicsDto,
   GenerateTopicDto,
+  SubmitLearnFeedbackDto,
 } from './dto/learn.dto';
 
 @Controller('learn')
@@ -223,5 +224,18 @@ export class LearnController {
   @Get('certificates')
   getCertificates(@CurrentUser('id') userId: string) {
     return this.learnService.getCertificates(userId);
+  }
+
+  @Post('feedback')
+  submitLearnFeedback(
+    @CurrentUser('id') userId: string,
+    @Body() body: SubmitLearnFeedbackDto,
+  ) {
+    return this.learnService.submitLearnFeedback(userId, body);
+  }
+
+  @Get('feedback/can-show')
+  canShowFeedback(@CurrentUser('id') userId: string) {
+    return this.learnService.canShowFeedback(userId);
   }
 }

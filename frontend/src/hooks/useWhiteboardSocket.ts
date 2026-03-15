@@ -1,13 +1,24 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
 
+export interface ActiveUser {
+  userId: string;
+  socketId: string;
+  name: string;
+  avatarUrl: string | null;
+  permission: string;
+  color: string;
+}
+
 interface UseWhiteboardSocketOptions {
   whiteboardId: string;
   onSceneUpdate: (data: { elements: unknown; appState?: unknown; userId: string }) => void;
-  onCursorUpdate: (data: { userId: string; cursor: { x: number; y: number } }) => void;
-  onUserJoined?: (data: { userId: string; permission: string }) => void;
+  onCursorUpdate: (data: { userId: string; name: string; color: string; cursor: { x: number; y: number } }) => void;
+  onUserJoined?: (data: ActiveUser) => void;
   onUserLeft?: (data: { userId: string }) => void;
-  onInitialState?: (data: { data: unknown; permission: string }) => void;
+  onInitialState?: (data: { data: unknown; permission: string; createdBy: string }) => void;
+  onActiveUsers?: (users: ActiveUser[]) => void;
+  onPermissionChanged?: (data: { targetUserId: string; permission: string; changedBy: string }) => void;
 }
 
 export function useWhiteboardSocket({
@@ -17,6 +28,8 @@ export function useWhiteboardSocket({
   onUserJoined,
   onUserLeft,
   onInitialState,
+  onActiveUsers,
+  onPermissionChanged,
 }: UseWhiteboardSocketOptions) {
   const socketRef = useRef<Socket | null>(null);
   const [connected, setConnected] = useState(false);
@@ -41,7 +54,7 @@ export function useWhiteboardSocket({
 
     socket.on('disconnect', () => setConnected(false));
 
-    socket.on('whiteboard-state', (data: { data: unknown; permission: string }) => {
+    socket.on('whiteboard-state', (data: { data: unknown; permission: string; createdBy: string }) => {
       setPermission(data.permission);
       onInitialState?.(data);
     });
@@ -50,6 +63,8 @@ export function useWhiteboardSocket({
     socket.on('cursor-update', onCursorUpdate);
     if (onUserJoined) socket.on('user-joined', onUserJoined);
     if (onUserLeft) socket.on('user-left', onUserLeft);
+    if (onActiveUsers) socket.on('active-users', onActiveUsers);
+    if (onPermissionChanged) socket.on('permission-changed', onPermissionChanged);
 
     socket.on('error', (err: { message: string }) => {
       console.error('Whiteboard socket error:', err.message);
@@ -91,11 +106,24 @@ export function useWhiteboardSocket({
     [whiteboardId],
   );
 
+  const emitPermissionChanged = useCallback(
+    (targetUserId: string, newPermission: string) => {
+      socketRef.current?.emit('permission-changed', {
+        whiteboardId,
+        targetUserId,
+        permission: newPermission,
+      });
+    },
+    [whiteboardId],
+  );
+
   return {
     connected,
     permission,
+    setPermission,
     emitSceneUpdate,
     emitCursorUpdate,
     emitSave,
+    emitPermissionChanged,
   };
 }

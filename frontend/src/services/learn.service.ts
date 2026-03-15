@@ -214,4 +214,20 @@ export const learnService = {
     const { data } = await api.get('/learn/leaderboard/team', { params: { category } });
     return data;
   },
+
+  async submitLearnFeedback(body: {
+    category: string;
+    rating: number;
+    message?: string;
+    trigger: string;
+    context?: Record<string, unknown>;
+  }): Promise<{ ok: boolean }> {
+    const { data } = await api.post('/learn/feedback', body);
+    return data;
+  },
+
+  async canShowFeedback(): Promise<{ canShow: boolean }> {
+    const { data } = await api.get('/learn/feedback/can-show');
+    return data;
+  },
 };

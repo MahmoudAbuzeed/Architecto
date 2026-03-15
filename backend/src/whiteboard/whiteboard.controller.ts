@@ -78,6 +78,14 @@ export class WhiteboardController {
     return this.whiteboardService.setAccess(whiteboardId, userId, body.userId, body.permission);
   }
 
+  @Get('whiteboards/:id/members')
+  getWhiteboardMembers(
+    @Param('id') whiteboardId: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.whiteboardService.getWhiteboardTeamMembers(whiteboardId, userId);
+  }
+
   @Delete('whiteboards/:id/access/:targetUserId')
   revokeAccess(
     @Param('id') whiteboardId: string,

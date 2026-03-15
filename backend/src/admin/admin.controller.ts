@@ -12,6 +12,7 @@ import {
 import { ContactService } from '../contact/contact.service';
 import { AdminGuard } from '../common/guards/admin.guard';
 import { AdminService } from './admin.service';
+import { FeatureFlagService } from '../feature-flag/feature-flag.service';
 
 @Controller('admin')
 @UseGuards(AdminGuard)
@@ -19,6 +20,7 @@ export class AdminController {
   constructor(
     private readonly adminService: AdminService,
     private readonly contactService: ContactService,
+    private readonly featureFlagService: FeatureFlagService,
   ) {}
 
   // ─── Dashboard ────────────────────────────────────────────────────
@@ -334,5 +336,30 @@ export class AdminController {
   @Post('bulk-credits')
   bulkCredits(@Body() body: { userIds: string[]; amount: number; reason: string }) {
     return this.adminService.bulkAdjustCredits(body.userIds, body.amount, body.reason);
+  }
+
+  // ─── Feature Flags ──────────────────────────────────────────────────
+
+  @Get('feature-flags')
+  getFeatureFlags() {
+    return this.featureFlagService.getAll();
+  }
+
+  @Patch('feature-flags/:key')
+  updateFeatureFlag(
+    @Param('key') key: string,
+    @Body() body: { enabled: boolean },
+  ) {
+    return this.featureFlagService.update(key, body.enabled);
+  }
+
+  // ─── User Ban/Block ──────────────────────────────────────────────────
+
+  @Patch('users/:id/ban')
+  toggleBan(
+    @Param('id') id: string,
+    @Body() body: { isBanned: boolean; reason?: string },
+  ) {
+    return this.adminService.toggleBan(id, body.isBanned, body.reason);
   }
 }

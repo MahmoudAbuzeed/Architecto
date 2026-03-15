@@ -1056,6 +1056,53 @@ Rules:
       orderBy: { createdAt: 'desc' },
     });
   }
+
+  async submitLearnFeedback(
+    userId: string,
+    dto: { category: string; rating: number; message?: string; trigger: string; context?: Record<string, any> },
+  ) {
+    const feedback = await this.prisma.learnFeedback.create({
+      data: {
+        userId,
+        category: dto.category as LearnCategory,
+        rating: dto.rating,
+        message: dto.message,
+        trigger: dto.trigger,
+        context: dto.context ?? undefined,
+      },
+    });
+
+    // Notify admin via existing feedback email (fire-and-forget)
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { email: true, name: true },
+    });
+    if (user) {
+      const ratingStars = '\u2B50'.repeat(dto.rating);
+      this.mailService
+        .sendFeedbackEmail({
+          id: feedback.id,
+          name: user.name,
+          email: user.email,
+          type: 'feedback',
+          message: `[Learn Mode - ${dto.category}] ${ratingStars} (${dto.rating}/5)\n\n${dto.message || 'No comment provided'}`,
+          page: `/learn/${dto.category}`,
+          createdAt: feedback.createdAt,
+        })
+        .catch(() => {});
+    }
+
+    return { ok: true, id: feedback.id };
+  }
+
+  async canShowFeedback(userId: string): Promise<{ canShow: boolean }> {
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    const recent = await this.prisma.learnFeedback.findFirst({
+      where: { userId, createdAt: { gte: sevenDaysAgo } },
+      select: { id: true },
+    });
+    return { canShow: !recent };
+  }
 }
 
 export interface GeneratedTopicResult {

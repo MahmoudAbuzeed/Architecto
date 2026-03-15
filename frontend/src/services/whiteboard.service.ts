@@ -63,4 +63,19 @@ export const whiteboardService = {
   async revokeAccess(whiteboardId: string, userId: string): Promise<void> {
     await api.delete(`/whiteboards/${whiteboardId}/access/${userId}`);
   },
+
+  async getMembers(whiteboardId: string): Promise<WhiteboardMember[]> {
+    const { data } = await api.get(`/whiteboards/${whiteboardId}/members`);
+    return data;
+  },
 };
+
+export interface WhiteboardMember {
+  userId: string;
+  name: string;
+  email: string;
+  avatarUrl: string | null;
+  role: string;
+  whiteboardPermission: 'VIEW' | 'COMMENT' | 'EDIT';
+  isCreator: boolean;
+}

@@ -28,8 +28,15 @@ export function LoginPage() {
   const location = useLocation();
   const returnTo = (location.state as { from?: string })?.from || '/dashboard';
 
+  const [banMessage, setBanMessage] = useState('');
+
   useEffect(() => {
     clearError();
+    const msg = sessionStorage.getItem('banMessage');
+    if (msg) {
+      setBanMessage(msg);
+      sessionStorage.removeItem('banMessage');
+    }
     return () => clearTwoFactor();
   }, []);
 
@@ -180,6 +187,11 @@ export function LoginPage() {
 
         <form onSubmit={handleSubmit}>
           <CardContent className="space-y-4 pt-0">
+            {banMessage && (
+              <div className="rounded-md bg-destructive/10 border border-destructive/20 p-3 text-sm text-destructive">
+                {banMessage}
+              </div>
+            )}
             {error && (
               <div className={`rounded-md p-3 text-sm ${isLockedOut ? 'bg-orange-500/10 text-orange-700 dark:text-orange-400 border border-orange-500/20' : 'bg-destructive/10 text-destructive'}`}>
                 {error}

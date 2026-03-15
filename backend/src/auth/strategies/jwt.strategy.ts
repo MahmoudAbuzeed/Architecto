@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, UnauthorizedException, ForbiddenException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
@@ -29,11 +29,19 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   async validate(payload: JwtPayload) {
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
-      select: { id: true, email: true, name: true, isAdmin: true },
+      select: { id: true, email: true, name: true, isAdmin: true, isBanned: true, banReason: true },
     });
 
     if (!user) {
       throw new UnauthorizedException();
+    }
+
+    if (user.isBanned) {
+      throw new ForbiddenException(
+        user.banReason
+          ? `Your account has been suspended: ${user.banReason}`
+          : 'Your account has been suspended. Contact support for assistance.',
+      );
     }
 
     return user;

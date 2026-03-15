@@ -31,6 +31,18 @@ api.interceptors.response.use(
       return Promise.reject(error);
     }
 
+    // Handle banned user
+    if (error.response?.status === 403) {
+      const msg = error.response?.data?.message || '';
+      if (msg.includes('suspended')) {
+        localStorage.removeItem('accessToken');
+        localStorage.removeItem('refreshToken');
+        sessionStorage.setItem('banMessage', msg);
+        window.location.href = '/login';
+        return Promise.reject(error);
+      }
+    }
+
     if (error.response?.status === 401) {
       const refreshToken = localStorage.getItem('refreshToken');
       if (refreshToken && !error.config._retry) {

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
 import { FeedbackWidget } from '@/components/FeedbackWidget';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
@@ -46,6 +46,7 @@ import { AdminEnterprisePage } from '@/pages/admin/AdminEnterprisePage';
 import { AdminEnterpriseDetailPage } from '@/pages/admin/AdminEnterpriseDetailPage';
 import { AdminAuditLogsPage } from '@/pages/admin/AdminAuditLogsPage';
 import { AdminBulkOpsPage } from '@/pages/admin/AdminBulkOpsPage';
+import { AdminFeatureFlagsPage } from '@/pages/admin/AdminFeatureFlagsPage';
 import { CareerPathsPage } from '@/pages/CareerPathsPage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import { ReferralPage } from '@/pages/ReferralPage';
@@ -53,13 +54,22 @@ import { SecuritySettingsPage } from '@/pages/SecuritySettingsPage';
 import { TermsPage } from '@/pages/TermsPage';
 import { PrivacyPage } from '@/pages/PrivacyPage';
 import { useAuthStore } from '@/store/auth.store';
+import { useFeatureFlagStore } from '@/store/feature-flags.store';
+
+function FlaggedRoute({ flag, children }: { flag: string; children: React.ReactNode }) {
+  const isEnabled = useFeatureFlagStore((s) => s.isEnabled);
+  if (!isEnabled(flag)) return <Navigate to="/dashboard" replace />;
+  return <>{children}</>;
+}
 
 function App() {
   const { loadUser } = useAuthStore();
+  const { fetchFlags } = useFeatureFlagStore();
 
   useEffect(() => {
     loadUser();
-  }, [loadUser]);
+    fetchFlags();
+  }, [loadUser, fetchFlags]);
 
   return (
     <BrowserRouter>
@@ -68,9 +78,9 @@ function App() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
-          <Route path="/templates" element={<TemplatesPage />} />
-          <Route path="/gallery" element={<GalleryPage />} />
-          <Route path="/gallery/:slug" element={<GalleryDesignPage />} />
+          <Route path="/templates" element={<FlaggedRoute flag="templates"><TemplatesPage /></FlaggedRoute>} />
+          <Route path="/gallery" element={<FlaggedRoute flag="gallery"><GalleryPage /></FlaggedRoute>} />
+          <Route path="/gallery/:slug" element={<FlaggedRoute flag="gallery"><GalleryDesignPage /></FlaggedRoute>} />
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/terms" element={<TermsPage />} />
@@ -101,7 +111,7 @@ function App() {
             path="/referrals"
             element={
               <ProtectedRoute>
-                <ReferralPage />
+                <FlaggedRoute flag="referrals"><ReferralPage /></FlaggedRoute>
               </ProtectedRoute>
             }
           />
@@ -117,7 +127,7 @@ function App() {
             path="/learn"
             element={
               <ProtectedRoute>
-                <LearnPage />
+                <FlaggedRoute flag="learn"><LearnPage /></FlaggedRoute>
               </ProtectedRoute>
             }
           />
@@ -125,7 +135,7 @@ function App() {
             path="/learn/daily"
             element={
               <ProtectedRoute>
-                <DailyChallengePage />
+                <FlaggedRoute flag="daily_challenges"><DailyChallengePage /></FlaggedRoute>
               </ProtectedRoute>
             }
           />
@@ -133,7 +143,7 @@ function App() {
             path="/learn/daily/:category"
             element={
               <ProtectedRoute>
-                <CategoryDailyChallengePage />
+                <FlaggedRoute flag="daily_challenges"><CategoryDailyChallengePage /></FlaggedRoute>
               </ProtectedRoute>
             }
           />
@@ -141,7 +151,7 @@ function App() {
             path="/learn/progress"
             element={
               <ProtectedRoute>
-                <LearnGamificationPage />
+                <FlaggedRoute flag="learn"><LearnGamificationPage /></FlaggedRoute>
               </ProtectedRoute>
             }
           />
@@ -149,7 +159,7 @@ function App() {
             path="/analyze"
             element={
               <ProtectedRoute>
-                <AnalyzePage />
+                <FlaggedRoute flag="analyze"><AnalyzePage /></FlaggedRoute>
               </ProtectedRoute>
             }
           />
@@ -157,7 +167,7 @@ function App() {
             path="/analyze/:id"
             element={
               <ProtectedRoute>
-                <AnalysisResultPage />
+                <FlaggedRoute flag="analyze"><AnalysisResultPage /></FlaggedRoute>
               </ProtectedRoute>
             }
           />
@@ -165,7 +175,7 @@ function App() {
             path="/interview"
             element={
               <ProtectedRoute>
-                <InterviewPage />
+                <FlaggedRoute flag="interview"><InterviewPage /></FlaggedRoute>
               </ProtectedRoute>
             }
           />
@@ -173,7 +183,7 @@ function App() {
             path="/interview/results/:id"
             element={
               <ProtectedRoute>
-                <InterviewResultPage />
+                <FlaggedRoute flag="interview"><InterviewResultPage /></FlaggedRoute>
               </ProtectedRoute>
             }
           />
@@ -181,7 +191,7 @@ function App() {
             path="/leaderboard"
             element={
               <ProtectedRoute>
-                <LeaderboardPage />
+                <FlaggedRoute flag="leaderboard"><LeaderboardPage /></FlaggedRoute>
               </ProtectedRoute>
             }
           />
@@ -189,7 +199,7 @@ function App() {
             path="/teams"
             element={
               <ProtectedRoute>
-                <TeamsListPage />
+                <FlaggedRoute flag="teams"><TeamsListPage /></FlaggedRoute>
               </ProtectedRoute>
             }
           />
@@ -197,7 +207,7 @@ function App() {
             path="/teams/:id"
             element={
               <ProtectedRoute>
-                <TeamDetailPage />
+                <FlaggedRoute flag="teams"><TeamDetailPage /></FlaggedRoute>
               </ProtectedRoute>
             }
           />
@@ -205,7 +215,7 @@ function App() {
             path="/teams/:teamId/whiteboard/:whiteboardId"
             element={
               <ProtectedRoute>
-                <TeamWhiteboardPage />
+                <FlaggedRoute flag="whiteboard"><TeamWhiteboardPage /></FlaggedRoute>
               </ProtectedRoute>
             }
           />
@@ -213,7 +223,7 @@ function App() {
             path="/teams/join/:inviteCode"
             element={
               <ProtectedRoute>
-                <TeamJoinPage />
+                <FlaggedRoute flag="teams"><TeamJoinPage /></FlaggedRoute>
               </ProtectedRoute>
             }
           />
@@ -221,7 +231,7 @@ function App() {
             path="/career-paths"
             element={
               <ProtectedRoute>
-                <CareerPathsPage />
+                <FlaggedRoute flag="career_paths"><CareerPathsPage /></FlaggedRoute>
               </ProtectedRoute>
             }
           />
@@ -229,7 +239,7 @@ function App() {
             path="/cicd"
             element={
               <ProtectedRoute>
-                <CICDPage />
+                <FlaggedRoute flag="cicd"><CICDPage /></FlaggedRoute>
               </ProtectedRoute>
             }
           />
@@ -259,6 +269,7 @@ function App() {
             <Route path="ai-cost" element={<AdminAICostPage />} />
             <Route path="content" element={<AdminContentPage />} />
             <Route path="activity" element={<AdminActivityPage />} />
+            <Route path="feature-flags" element={<AdminFeatureFlagsPage />} />
             <Route path="audit-logs" element={<AdminAuditLogsPage />} />
             <Route path="bulk-ops" element={<AdminBulkOpsPage />} />
           </Route>

@@ -16,7 +16,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Check, X, Coins, Zap, Crown, Users, Loader2, Sparkles, Tag, Receipt, Rocket, ArrowLeft } from 'lucide-react';
+import { Check, X, Coins, Zap, Crown, Users, Loader2, Sparkles, Tag, Receipt, Rocket, ArrowLeft, Building2, Mail } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { SEO } from '@/components/SEO';
 
@@ -465,6 +465,28 @@ export function PricingPage() {
             to purchase credits.
           </p>
         )}
+      </div>
+
+      {/* Contact Sales — Enterprise */}
+      <div className="mb-12">
+        <Card className="max-w-3xl mx-auto border-primary/20 bg-gradient-to-br from-primary/5 to-primary/10">
+          <CardContent className="py-8 text-center">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
+              <Building2 className="h-7 w-7 text-primary" />
+            </div>
+            <h2 className="text-2xl font-bold mb-2">Need an Enterprise Plan?</h2>
+            <p className="text-muted-foreground max-w-lg mx-auto mb-6">
+              Custom seat counts, dedicated support, SSO, SLA guarantees, and volume discounts.
+              Let's build a plan that fits your organization.
+            </p>
+            <Button size="lg" className="gap-2" asChild>
+              <a href="mailto:mahmoudabuzeed@archeticto.com?subject=Enterprise%20Plan%20Inquiry">
+                <Mail className="h-4 w-4" />
+                Contact Sales
+              </a>
+            </Button>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Comparison Table — Desktop */}

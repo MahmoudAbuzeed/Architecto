@@ -26,6 +26,9 @@ model User {
   twoFactorSecret         String?
   twoFactorEnabled        Boolean             @default(false)
   role                    UserRole            @default(USER)
+  isBanned                Boolean             @default(false)
+  banReason               String?
+  bannedAt                DateTime?
   trialEndsAt             DateTime?
   sessions                DesignSession[]
   apiKeys                 ApiKey[]
@@ -56,6 +59,7 @@ model User {
   dailyChallengeAttempts  DailyChallengeAttempt[]
   feedbackInquiries       ContactInquiry[]
   certificates            Certificate[]
+  learnFeedbacks          LearnFeedback[]
   referralCode            String?             @unique
   referredById            String?
   referredBy              User?               @relation("UserReferrals", fields: [referredById], references: [id], onDelete: SetNull)
@@ -1366,4 +1370,36 @@ model TeamImport {
   updatedAt   DateTime @updatedAt
 
   @@index([teamId, createdAt])
+}
+
+// ─── Learn Feedback ─────────────────────────────────────────────────
+
+model LearnFeedback {
+  id        String        @id @default(uuid())
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category  LearnCategory
+  rating    Int
+  message   String?
+  trigger   String
+  context   Json?
+  createdAt DateTime      @default(now())
+
+  @@index([userId, createdAt])
+  @@index([category])
+}
+
+// ─── Feature Flags ──────────────────────────────────────────────────
+
+model FeatureFlag {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  label       String
+  description String?
+  enabled     Boolean  @default(true)
+  category    String   @default("general")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([category])
 }

@@ -1,11 +1,13 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Star, Zap, CheckCircle2, ArrowRight, Trophy, BookOpen, Download, Award } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { CertificateCard } from './CertificateCard';
+import { LearnFeedbackPrompt, shouldShowFeedbackPrompt } from './LearnFeedbackPrompt';
 import { useAuthStore } from '@/store/auth.store';
+import { learnService } from '@/services/learn.service';
 
 export interface TopicCompletionData {
   topicComplete: true;
@@ -79,8 +81,26 @@ function AnimatedXP({ xp }: { xp: number }) {
 export function TopicSummaryCard({ data, topicTitle, topicSlug, topicCategory, onStartNext, onReview }: TopicSummaryCardProps) {
   const [showTakeaways, setShowTakeaways] = useState(false);
   const [showCertificate, setShowCertificate] = useState(false);
+  const [showFeedback, setShowFeedback] = useState(false);
+  const [feedbackContext, setFeedbackContext] = useState<{ topicsCompleted: number; streak: number; level: string }>({ topicsCompleted: 0, streak: 0, level: '' });
   const user = useAuthStore((s) => s.user);
   const rating = data.performanceRating ?? (data.xpEarned >= 90 ? 5 : data.xpEarned >= 75 ? 4 : data.xpEarned >= 60 ? 3 : 2);
+
+  // Check if we should show the feedback prompt
+  useEffect(() => {
+    if (!topicCategory) return;
+    learnService.getProfile(topicCategory).then((progress) => {
+      const completed = progress.stats?.topicsCompleted ?? progress.profile?.completedTopics?.length ?? 0;
+      if (shouldShowFeedbackPrompt(completed)) {
+        learnService.canShowFeedback().then(({ canShow }) => {
+          if (canShow) {
+            setFeedbackContext({ topicsCompleted: completed, streak: 0, level: progress.profile?.level ?? '' });
+            setShowFeedback(true);
+          }
+        }).catch(() => {});
+      }
+    }).catch(() => {});
+  }, [topicCategory]);
 
   const ratingLabel = rating >= 5 ? 'Outstanding!' : rating >= 4 ? 'Great job!' : rating >= 3 ? 'Good effort!' : 'Keep going!';
   const ratingEmoji = rating >= 5 ? '🏆' : rating >= 4 ? '🎉' : rating >= 3 ? '👍' : '💪';
@@ -259,6 +279,18 @@ export function TopicSummaryCard({ data, topicTitle, topicSlug, topicCategory, o
           Certificate
         </Button>
       </div>
+
+      {/* Learn Feedback Prompt */}
+      {showFeedback && topicCategory && (
+        <LearnFeedbackPrompt
+          category={topicCategory}
+          topicsCompleted={feedbackContext.topicsCompleted}
+          streak={feedbackContext.streak}
+          level={feedbackContext.level}
+          trigger="topic_completion"
+          onDismiss={() => setShowFeedback(false)}
+        />
+      )}
 
       {/* Certificate Dialog */}
       <Dialog open={showCertificate} onOpenChange={setShowCertificate}>

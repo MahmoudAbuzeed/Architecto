@@ -12,7 +12,8 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { adminService } from '@/services/admin.service';
-import { Loader2, ArrowLeft, Shield, Coins, ArrowUpDown, KeyRound } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
+import { Loader2, ArrowLeft, Shield, Coins, ArrowUpDown, KeyRound, Ban } from 'lucide-react';
 
 const PLANS = ['free', 'pro', 'pro-plus', 'team'];
 
@@ -28,6 +29,8 @@ export function AdminUserDetailPage() {
   const [planDialog, setPlanDialog] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState('');
   const [adminDialog, setAdminDialog] = useState(false);
+  const [banDialog, setBanDialog] = useState(false);
+  const [banReason, setBanReason] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
 
   const loadUser = () => {
@@ -88,6 +91,18 @@ export function AdminUserDetailPage() {
     }
   };
 
+  const handleToggleBan = async () => {
+    setActionLoading(true);
+    try {
+      await adminService.toggleUserBan(user.id, !user.isBanned, user.isBanned ? undefined : banReason || undefined);
+      setBanDialog(false);
+      setBanReason('');
+      loadUser();
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4">
@@ -99,10 +114,26 @@ export function AdminUserDetailPage() {
           <h1 className="text-2xl font-bold flex items-center gap-2">
             {user.name}
             {user.isAdmin && <Badge variant="outline">Admin</Badge>}
+            {user.isBanned && <Badge variant="destructive">Banned</Badge>}
           </h1>
           <p className="text-muted-foreground">{user.email}</p>
         </div>
       </div>
+
+      {user.isBanned && (
+        <div className="rounded-lg border border-destructive bg-destructive/10 p-4">
+          <div className="flex items-center gap-2 text-destructive font-medium">
+            <Ban className="h-4 w-4" />
+            This user is banned
+          </div>
+          {user.banReason && (
+            <p className="text-sm text-muted-foreground mt-1">Reason: {user.banReason}</p>
+          )}
+          {user.bannedAt && (
+            <p className="text-xs text-muted-foreground mt-1">Banned on: {new Date(user.bannedAt).toLocaleString()}</p>
+          )}
+        </div>
+      )}
 
       <div className="flex gap-2">
         <Button
@@ -124,6 +155,16 @@ export function AdminUserDetailPage() {
           <Shield className="h-3.5 w-3.5 mr-2" />
           {user.isAdmin ? 'Remove Admin' : 'Make Admin'}
         </Button>
+        {!user.isAdmin && (
+          <Button
+            variant={user.isBanned ? 'outline' : 'destructive'}
+            size="sm"
+            onClick={() => setBanDialog(true)}
+          >
+            <Ban className="h-3.5 w-3.5 mr-2" />
+            {user.isBanned ? 'Unban User' : 'Ban User'}
+          </Button>
+        )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -447,12 +488,12 @@ export function AdminUserDetailPage() {
             <p className="text-sm">
               {user?.isAdmin ? (
                 <>
-                  Are you sure you want to remove admin privileges from <strong>{user.name}</strong>? 
+                  Are you sure you want to remove admin privileges from <strong>{user.name}</strong>?
                   They will no longer have access to the admin panel.
                 </>
               ) : (
                 <>
-                  Are you sure you want to make <strong>{user.name}</strong> an admin? 
+                  Are you sure you want to make <strong>{user.name}</strong> an admin?
                   They will have access to all admin features.
                 </>
               )}
@@ -460,12 +501,50 @@ export function AdminUserDetailPage() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setAdminDialog(false)}>Cancel</Button>
-            <Button 
+            <Button
               variant={user?.isAdmin ? 'destructive' : 'default'}
               onClick={handleToggleAdmin}
               disabled={actionLoading}
             >
               {actionLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : (user?.isAdmin ? 'Remove Admin' : 'Make Admin')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Ban/Unban Dialog */}
+      <Dialog open={banDialog} onOpenChange={(open) => { setBanDialog(open); if (!open) setBanReason(''); }}>
+        <DialogContent aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle>
+              {user?.isBanned ? 'Unban User' : 'Ban User'}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <p className="text-sm">
+              {user?.isBanned ? (
+                <>Are you sure you want to unban <strong>{user.name}</strong>? They will regain access to the platform.</>
+              ) : (
+                <>Are you sure you want to ban <strong>{user.name}</strong>? They will be immediately blocked from all API access.</>
+              )}
+            </p>
+            {!user?.isBanned && (
+              <Textarea
+                placeholder="Reason for ban (optional)"
+                value={banReason}
+                onChange={(e) => setBanReason(e.target.value)}
+                rows={2}
+              />
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setBanDialog(false); setBanReason(''); }}>Cancel</Button>
+            <Button
+              variant={user?.isBanned ? 'default' : 'destructive'}
+              onClick={handleToggleBan}
+              disabled={actionLoading}
+            >
+              {actionLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : (user?.isBanned ? 'Unban User' : 'Ban User')}
             </Button>
           </DialogFooter>
         </DialogContent>

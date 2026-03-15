@@ -12,11 +12,13 @@ import { MailService } from '../mail/mail.service';
 import { AiService } from '../ai/ai.service';
 import { CreditsService } from '../credits/credits.service';
 import { UploadService } from '../upload/upload.service';
+import { ConfigService } from '@nestjs/config';
 import { TeamRole, DecisionStatus, ReviewStatus, Prisma } from '@prisma/client';
 
 @Injectable()
 export class TeamService {
   private readonly logger = new Logger(TeamService.name);
+  private readonly frontendUrl: string;
 
   constructor(
     private prisma: PrismaService,
@@ -25,7 +27,10 @@ export class TeamService {
     private aiService: AiService,
     private creditsService: CreditsService,
     private uploadService: UploadService,
-  ) {}
+    private configService: ConfigService,
+  ) {
+    this.frontendUrl = this.configService.get('FRONTEND_URL', 'http://localhost:5173');
+  }
 
   // ─── Team CRUD ─────────────────────────────────────────────────────
 
@@ -56,6 +61,16 @@ export class TeamService {
     });
 
     this.logger.log(`Team "${name}" created by user ${userId}`);
+
+    // Send the owner an email with the invitation link to invite teammates
+    const owner = team.members.find((m) => m.userId === userId)?.user;
+    if (owner) {
+      const inviteLink = `${this.frontendUrl}/teams/join/${team.inviteCode}`;
+      this.mailService
+        .sendTeamInviteEmail(owner.email, owner.name, name, inviteLink)
+        .catch(() => {});
+    }
+
     return team;
   }
 

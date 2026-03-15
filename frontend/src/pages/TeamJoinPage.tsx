@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { teamService } from '@/services/team.service';
+import { useAuthStore } from '@/store/auth.store';
 import { Loader2, Users, CheckCircle } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { ErrorDialog } from '@/components/ui/error-dialog';
@@ -25,6 +26,8 @@ export function TeamJoinPage() {
     const joinTeam = async () => {
       try {
         const { teamId } = await teamService.joinByInvite(inviteCode);
+        // Refresh user profile to pick up updated credits (enterprise seat allocation)
+        await useAuthStore.getState().loadUser();
         // Show success briefly before redirecting
         setJoining(false);
         setTimeout(() => {

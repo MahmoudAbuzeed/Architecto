@@ -15,7 +15,23 @@ import { WhiteboardPermission } from '@prisma/client';
 
 interface AuthenticatedSocket extends Socket {
   userId?: string;
+  data: { whiteboardId?: string } & Record<string, unknown>;
 }
+
+interface ActiveUser {
+  userId: string;
+  socketId: string;
+  name: string;
+  avatarUrl: string | null;
+  permission: string;
+  color: string;
+}
+
+const CURSOR_COLORS = [
+  '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4',
+  '#FFEAA7', '#DDA0DD', '#98D8C8', '#F7DC6F',
+  '#BB8FCE', '#85C1E9', '#F8C471', '#82E0AA',
+];
 
 @WebSocketGateway({
   namespace: '/whiteboard',
@@ -26,6 +42,8 @@ export class WhiteboardGateway implements OnGatewayConnection, OnGatewayDisconne
   server: Server;
 
   private readonly logger = new Logger(WhiteboardGateway.name);
+  // Map<roomId, Map<userId, ActiveUser>>
+  private rooms = new Map<string, Map<string, ActiveUser>>();
 
   constructor(
     private jwtService: JwtService,
@@ -51,6 +69,10 @@ export class WhiteboardGateway implements OnGatewayConnection, OnGatewayDisconne
 
   handleDisconnect(client: AuthenticatedSocket) {
     this.logger.debug(`Client disconnected: ${client.id}`);
+    const whiteboardId = client.data?.whiteboardId;
+    if (whiteboardId && client.userId) {
+      this.removeUserFromRoom(whiteboardId, client.userId);
+    }
   }
 
   @SubscribeMessage('join-whiteboard')
@@ -71,14 +93,33 @@ export class WhiteboardGateway implements OnGatewayConnection, OnGatewayDisconne
 
     const room = `wb:${data.whiteboardId}`;
     await client.join(room);
+    client.data.whiteboardId = data.whiteboardId;
 
-    // Notify others
-    client.to(room).emit('user-joined', {
+    // Fetch user info and assign color
+    let userInfo: { id: string; name: string; avatarUrl: string | null };
+    try {
+      userInfo = await this.whiteboardService.getUserBasicInfo(client.userId);
+    } catch {
+      userInfo = { id: client.userId, name: 'Unknown', avatarUrl: null };
+    }
+
+    if (!this.rooms.has(room)) {
+      this.rooms.set(room, new Map());
+    }
+    const roomUsers = this.rooms.get(room)!;
+    const colorIndex = roomUsers.size % CURSOR_COLORS.length;
+
+    const activeUser: ActiveUser = {
       userId: client.userId,
+      socketId: client.id,
+      name: userInfo.name,
+      avatarUrl: userInfo.avatarUrl,
       permission,
-    });
+      color: CURSOR_COLORS[colorIndex],
+    };
+    roomUsers.set(client.userId, activeUser);
 
-    // Send current whiteboard data
+    // Send current whiteboard data + active users list to the joining client
     const whiteboard = await this.whiteboardService.getWhiteboard(
       data.whiteboardId,
       client.userId,
@@ -87,7 +128,13 @@ export class WhiteboardGateway implements OnGatewayConnection, OnGatewayDisconne
     client.emit('whiteboard-state', {
       data: whiteboard.data,
       permission,
+      createdBy: whiteboard.createdBy,
     });
+
+    client.emit('active-users', Array.from(roomUsers.values()));
+
+    // Notify others in the room
+    client.to(room).emit('user-joined', activeUser);
   }
 
   @SubscribeMessage('scene-update')
@@ -109,8 +156,6 @@ export class WhiteboardGateway implements OnGatewayConnection, OnGatewayDisconne
       appState: data.appState,
       userId: client.userId,
     });
-
-    // Debounced save handled client-side; this saves immediately on explicit save
   }
 
   @SubscribeMessage('save-whiteboard')
@@ -127,7 +172,7 @@ export class WhiteboardGateway implements OnGatewayConnection, OnGatewayDisconne
         { elements: data.elements, appState: data.appState },
       );
       client.emit('save-confirmed', { whiteboardId: data.whiteboardId });
-    } catch (e) {
+    } catch {
       client.emit('error', { message: 'Failed to save whiteboard' });
     }
   }
@@ -139,9 +184,50 @@ export class WhiteboardGateway implements OnGatewayConnection, OnGatewayDisconne
   ) {
     if (!client.userId) return;
     const room = `wb:${data.whiteboardId}`;
+
+    // Enrich with user info from rooms map (no DB call)
+    const roomUsers = this.rooms.get(room);
+    const user = roomUsers?.get(client.userId);
+
     client.to(room).emit('cursor-update', {
       userId: client.userId,
+      name: user?.name || 'Unknown',
+      color: user?.color || CURSOR_COLORS[0],
       cursor: data.cursor,
+    });
+  }
+
+  @SubscribeMessage('permission-changed')
+  async handlePermissionChanged(
+    @ConnectedSocket() client: AuthenticatedSocket,
+    @MessageBody() data: { whiteboardId: string; targetUserId: string; permission: string },
+  ) {
+    if (!client.userId) return;
+
+    // Verify the sender is admin/creator
+    const isAdmin = await this.whiteboardService.isWhiteboardAdmin(
+      data.whiteboardId,
+      client.userId,
+    );
+    if (!isAdmin) {
+      client.emit('error', { message: 'Insufficient permissions' });
+      return;
+    }
+
+    const room = `wb:${data.whiteboardId}`;
+
+    // Update rooms map if target user is currently in room
+    const roomUsers = this.rooms.get(room);
+    if (roomUsers?.has(data.targetUserId)) {
+      const user = roomUsers.get(data.targetUserId)!;
+      user.permission = data.permission;
+    }
+
+    // Broadcast to everyone in the room
+    this.server.to(room).emit('permission-changed', {
+      targetUserId: data.targetUserId,
+      permission: data.permission,
+      changedBy: client.userId,
     });
   }
 
@@ -152,6 +238,22 @@ export class WhiteboardGateway implements OnGatewayConnection, OnGatewayDisconne
   ) {
     const room = `wb:${data.whiteboardId}`;
     await client.leave(room);
-    client.to(room).emit('user-left', { userId: client.userId });
+    client.data.whiteboardId = undefined;
+
+    if (client.userId) {
+      this.removeUserFromRoom(data.whiteboardId, client.userId);
+    }
+  }
+
+  private removeUserFromRoom(whiteboardId: string, userId: string) {
+    const room = `wb:${whiteboardId}`;
+    const roomUsers = this.rooms.get(room);
+    if (roomUsers) {
+      roomUsers.delete(userId);
+      if (roomUsers.size === 0) {
+        this.rooms.delete(room);
+      }
+    }
+    this.server.to(room).emit('user-left', { userId });
   }
 }

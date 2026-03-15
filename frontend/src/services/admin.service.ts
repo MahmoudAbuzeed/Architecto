@@ -124,4 +124,14 @@ export const adminService = {
     api.post('/admin/bulk-invite', data).then((r) => r.data),
   bulkCredits: (data: { userIds: string[]; amount: number; reason: string }) =>
     api.post('/admin/bulk-credits', data).then((r) => r.data),
+
+  // Feature Flags
+  getFeatureFlags: () =>
+    api.get('/admin/feature-flags').then((r) => r.data),
+  updateFeatureFlag: (key: string, enabled: boolean) =>
+    api.patch(`/admin/feature-flags/${key}`, { enabled }).then((r) => r.data),
+
+  // User Ban
+  toggleUserBan: (id: string, isBanned: boolean, reason?: string) =>
+    api.patch(`/admin/users/${id}/ban`, { isBanned, reason }).then((r) => r.data),
 };

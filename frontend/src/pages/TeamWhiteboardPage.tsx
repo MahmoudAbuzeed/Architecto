@@ -3,21 +3,32 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { Excalidraw } from '@excalidraw/excalidraw';
 import '@excalidraw/excalidraw/index.css';
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
+import type { Collaborator } from '@excalidraw/excalidraw/types';
 import { whiteboardService } from '@/services/whiteboard.service';
-import { useWhiteboardSocket } from '@/hooks/useWhiteboardSocket';
+import { useWhiteboardSocket, type ActiveUser } from '@/hooks/useWhiteboardSocket';
+import { useAuthStore } from '@/store/auth.store';
+import { WhiteboardPresencePanel } from '@/components/team/WhiteboardPresencePanel';
+import { WhiteboardAccessManager } from '@/components/team/WhiteboardAccessManager';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Save, Wifi, WifiOff } from 'lucide-react';
 
 export function TeamWhiteboardPage() {
   const { teamId, whiteboardId } = useParams<{ teamId: string; whiteboardId: string }>();
   const navigate = useNavigate();
+  const currentUser = useAuthStore((s) => s.user);
   const [title, setTitle] = useState('Loading...');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [initialData, setInitialData] = useState<{ elements?: unknown[]; appState?: unknown } | null>(null);
+  const [activeUsers, setActiveUsers] = useState<ActiveUser[]>([]);
+  const [createdBy, setCreatedBy] = useState<string>('');
+  const [accessDialogOpen, setAccessDialogOpen] = useState(false);
   const excalidrawAPIRef = useRef<ExcalidrawImperativeAPI | null>(null);
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const isRemoteUpdate = useRef(false);
+  const collaboratorsRef = useRef<Map<string, Collaborator>>(new Map());
+
+  const isAdmin = currentUser?.id === createdBy;
 
   const handleSceneUpdate = useCallback((data: { elements: unknown; appState?: unknown; userId: string }) => {
     if (!excalidrawAPIRef.current) return;
@@ -28,29 +39,100 @@ export function TeamWhiteboardPage() {
     setTimeout(() => { isRemoteUpdate.current = false; }, 100);
   }, []);
 
-  const handleCursorUpdate = useCallback((_data: { userId: string; cursor: { x: number; y: number } }) => {
-    // Cursor overlays could be rendered here
+  const handleCursorUpdate = useCallback((data: { userId: string; name: string; color: string; cursor: { x: number; y: number } }) => {
+    const existing = collaboratorsRef.current.get(data.userId);
+    collaboratorsRef.current.set(data.userId, {
+      ...existing,
+      username: data.name,
+      color: { background: data.color, stroke: data.color },
+      pointer: { x: data.cursor.x, y: data.cursor.y, tool: 'pointer' },
+    });
+    syncCollaborators();
   }, []);
 
-  const handleInitialState = useCallback((data: { data: unknown; permission: string }) => {
+  const syncCollaborators = useCallback(() => {
+    excalidrawAPIRef.current?.updateScene({
+      collaborators: new Map(collaboratorsRef.current) as any,
+    });
+  }, []);
+
+  const handleInitialState = useCallback((data: { data: unknown; permission: string; createdBy: string }) => {
     const wbData = data.data as { elements?: unknown[]; appState?: unknown } | null;
     if (wbData) {
       setInitialData(wbData);
     }
+    setCreatedBy(data.createdBy);
     setLoading(false);
   }, []);
 
-  const { connected, permission, emitSceneUpdate, emitSave } = useWhiteboardSocket({
+  const handleActiveUsers = useCallback((users: ActiveUser[]) => {
+    setActiveUsers(users);
+    users.forEach((u) => {
+      if (u.userId === currentUser?.id) return;
+      if (!collaboratorsRef.current.has(u.userId)) {
+        collaboratorsRef.current.set(u.userId, {
+          username: u.name,
+          color: { background: u.color, stroke: u.color },
+          avatarUrl: u.avatarUrl || undefined,
+        });
+      }
+    });
+    syncCollaborators();
+  }, [currentUser?.id]);
+
+  const handleUserJoined = useCallback((user: ActiveUser) => {
+    setActiveUsers((prev) => [...prev.filter((u) => u.userId !== user.userId), user]);
+    if (user.userId !== currentUser?.id) {
+      collaboratorsRef.current.set(user.userId, {
+        username: user.name,
+        color: { background: user.color, stroke: user.color },
+        avatarUrl: user.avatarUrl || undefined,
+      });
+      syncCollaborators();
+    }
+  }, [currentUser?.id]);
+
+  const handleUserLeft = useCallback(({ userId }: { userId: string }) => {
+    setActiveUsers((prev) => prev.filter((u) => u.userId !== userId));
+    collaboratorsRef.current.delete(userId);
+    syncCollaborators();
+  }, []);
+
+  const handlePermissionChanged = useCallback((data: { targetUserId: string; permission: string }) => {
+    setActiveUsers((prev) =>
+      prev.map((u) =>
+        u.userId === data.targetUserId ? { ...u, permission: data.permission } : u,
+      ),
+    );
+    if (data.targetUserId === currentUser?.id) {
+      setPermission(data.permission);
+    }
+  }, [currentUser?.id]);
+
+  const {
+    connected,
+    permission,
+    setPermission,
+    emitSceneUpdate,
+    emitCursorUpdate,
+    emitSave,
+    emitPermissionChanged,
+  } = useWhiteboardSocket({
     whiteboardId: whiteboardId || '',
     onSceneUpdate: handleSceneUpdate,
     onCursorUpdate: handleCursorUpdate,
     onInitialState: handleInitialState,
+    onActiveUsers: handleActiveUsers,
+    onUserJoined: handleUserJoined,
+    onUserLeft: handleUserLeft,
+    onPermissionChanged: handlePermissionChanged,
   });
 
   useEffect(() => {
     if (!whiteboardId) return;
     whiteboardService.get(whiteboardId).then((wb) => {
       setTitle(wb.title);
+      setCreatedBy(wb.createdBy);
       if (wb.data) {
         setInitialData(wb.data);
       }
@@ -98,6 +180,13 @@ export function TeamWhiteboardPage() {
     }
   };
 
+  const handlePointerUpdate = useCallback(
+    (payload: { pointer: { x: number; y: number; tool: 'pointer' | 'laser' } }) => {
+      emitCursorUpdate({ x: payload.pointer.x, y: payload.pointer.y });
+    },
+    [emitCursorUpdate],
+  );
+
   const canEdit = permission === 'EDIT';
 
   if (loading) {
@@ -116,7 +205,12 @@ export function TeamWhiteboardPage() {
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <h1 className="font-semibold truncate">{title}</h1>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-3">
+          <WhiteboardPresencePanel
+            activeUsers={activeUsers}
+            isAdmin={isAdmin}
+            onManageAccess={() => setAccessDialogOpen(true)}
+          />
           {connected ? (
             <span className="flex items-center gap-1 text-xs text-green-600">
               <Wifi className="h-3 w-3" /> Live
@@ -148,6 +242,8 @@ export function TeamWhiteboardPage() {
           } : undefined}
           onChange={canEdit ? handleChange : undefined}
           viewModeEnabled={!canEdit}
+          isCollaborating={true}
+          onPointerUpdate={handlePointerUpdate}
           UIOptions={{
             canvasActions: {
               export: { saveFileToDisk: true },
@@ -155,6 +251,16 @@ export function TeamWhiteboardPage() {
           }}
         />
       </div>
+
+      {/* Access Management Dialog */}
+      <WhiteboardAccessManager
+        whiteboardId={whiteboardId || ''}
+        isOpen={accessDialogOpen}
+        onClose={() => setAccessDialogOpen(false)}
+        onPermissionChanged={(targetUserId, newPermission) => {
+          emitPermissionChanged(targetUserId, newPermission);
+        }}
+      />
     </div>
   );
 }

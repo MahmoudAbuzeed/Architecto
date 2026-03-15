@@ -12,7 +12,8 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { adminService } from '@/services/admin.service';
-import { Loader2, Search, ChevronLeft, ChevronRight, Shield, Coins, ArrowUpDown } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
+import { Loader2, Search, ChevronLeft, ChevronRight, Shield, Coins, ArrowUpDown, Ban } from 'lucide-react';
 
 interface UserRow {
   id: string;
@@ -21,6 +22,8 @@ interface UserRow {
   credits: number;
   totalCreditsUsed: number;
   isAdmin: boolean;
+  isBanned: boolean;
+  banReason: string | null;
   isEmailVerified: boolean;
   createdAt: string;
   subscription: { planSlug: string; status: string; creditsPerPeriod: number } | null;
@@ -45,6 +48,8 @@ export function AdminUsersPage() {
   const [planDialog, setPlanDialog] = useState<{ userId: string; name: string; current: string } | null>(null);
   const [selectedPlan, setSelectedPlan] = useState('');
   const [adminDialog, setAdminDialog] = useState<{ userId: string; name: string; isCurrentAdmin: boolean } | null>(null);
+  const [banDialog, setBanDialog] = useState<{ userId: string; name: string; isBanned: boolean } | null>(null);
+  const [banReason, setBanReason] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
 
   const loadUsers = useCallback(async () => {
@@ -73,6 +78,19 @@ export function AdminUsersPage() {
     try {
       await adminService.toggleAdmin(userId, !current);
       setAdminDialog(null);
+      loadUsers();
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleToggleBan = async () => {
+    if (!banDialog) return;
+    setActionLoading(true);
+    try {
+      await adminService.toggleUserBan(banDialog.userId, !banDialog.isBanned, banDialog.isBanned ? undefined : banReason || undefined);
+      setBanDialog(null);
+      setBanReason('');
       loadUsers();
     } finally {
       setActionLoading(false);
@@ -168,6 +186,9 @@ export function AdminUsersPage() {
                           {u.isAdmin && (
                             <Badge variant="outline" className="text-xs">Admin</Badge>
                           )}
+                          {u.isBanned && (
+                            <Badge variant="destructive" className="text-xs">Banned</Badge>
+                          )}
                         </div>
                       </td>
                       <td className="p-3 text-muted-foreground">{u.email}</td>
@@ -210,6 +231,16 @@ export function AdminUsersPage() {
                           >
                             <Shield className={`h-3.5 w-3.5 ${u.isAdmin ? 'text-primary' : ''}`} />
                           </Button>
+                          {!u.isAdmin && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              title={u.isBanned ? 'Unban user' : 'Ban user'}
+                              onClick={() => setBanDialog({ userId: u.id, name: u.name, isBanned: u.isBanned })}
+                            >
+                              <Ban className={`h-3.5 w-3.5 ${u.isBanned ? 'text-destructive' : ''}`} />
+                            </Button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -333,6 +364,46 @@ export function AdminUsersPage() {
                 disabled={actionLoading}
               >
                 {actionLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : (adminDialog.isCurrentAdmin ? 'Remove Admin' : 'Make Admin')}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {/* Ban/Unban Dialog */}
+      {banDialog && (
+        <Dialog open={!!banDialog} onOpenChange={() => { setBanDialog(null); setBanReason(''); }}>
+          <DialogContent aria-describedby={undefined}>
+            <DialogHeader>
+              <DialogTitle>
+                {banDialog.isBanned ? 'Unban User' : 'Ban User'}
+              </DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <p className="text-sm">
+                {banDialog.isBanned ? (
+                  <>Are you sure you want to unban <strong>{banDialog.name}</strong>? They will regain access to the platform.</>
+                ) : (
+                  <>Are you sure you want to ban <strong>{banDialog.name}</strong>? They will be immediately blocked from all API access.</>
+                )}
+              </p>
+              {!banDialog.isBanned && (
+                <Textarea
+                  placeholder="Reason for ban (optional)"
+                  value={banReason}
+                  onChange={(e) => setBanReason(e.target.value)}
+                  rows={2}
+                />
+              )}
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => { setBanDialog(null); setBanReason(''); }}>Cancel</Button>
+              <Button
+                variant={banDialog.isBanned ? 'default' : 'destructive'}
+                onClick={handleToggleBan}
+                disabled={actionLoading}
+              >
+                {actionLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : (banDialog.isBanned ? 'Unban User' : 'Ban User')}
               </Button>
             </DialogFooter>
           </DialogContent>

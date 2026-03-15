@@ -66,7 +66,7 @@ export function FeedbackWidget() {
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
 
-  // Draggable state
+  // Draggable state — use ref for position during drag to avoid React re-renders
   const [pos, setPos] = useState(loadPosition);
   const [dragging, setDragging] = useState(false);
   const dragRef = useRef<{ startX: number; startY: number; btnX: number; btnY: number; moved: boolean } | null>(null);
@@ -79,7 +79,6 @@ export function FeedbackWidget() {
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  // Pointer event handlers for drag
   const onPointerDown = useCallback((e: React.PointerEvent) => {
     e.preventDefault();
     dragRef.current = { startX: e.clientX, startY: e.clientY, btnX: pos.x, btnY: pos.y, moved: false };
@@ -88,23 +87,33 @@ export function FeedbackWidget() {
   }, [pos]);
 
   const onPointerMove = useCallback((e: React.PointerEvent) => {
-    if (!dragRef.current) return;
+    if (!dragRef.current || !btnRef.current) return;
     const dx = e.clientX - dragRef.current.startX;
     const dy = e.clientY - dragRef.current.startY;
     if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragRef.current.moved = true;
     const clamped = clampPosition(dragRef.current.btnX + dx, dragRef.current.btnY + dy);
-    setPos(clamped);
+    // Write directly to DOM — bypasses React renders for smooth 60fps drag
+    btnRef.current.style.transform = `translate3d(${clamped.x}px, ${clamped.y}px, 0) scale(1.1)`;
   }, []);
 
   const onPointerUp = useCallback((e: React.PointerEvent) => {
     if (!dragRef.current) return;
     const wasDrag = dragRef.current.moved;
-    savePosition(pos.x, pos.y);
+    const dx = e.clientX - dragRef.current.startX;
+    const dy = e.clientY - dragRef.current.startY;
+    const final = clampPosition(dragRef.current.btnX + dx, dragRef.current.btnY + dy);
     dragRef.current = null;
+    // Commit final position to React state
+    setPos(final);
+    savePosition(final.x, final.y);
     setDragging(false);
+    // Reset inline transform so React-controlled style takes over
+    if (btnRef.current) {
+      btnRef.current.style.transform = '';
+    }
     if (!wasDrag) handleOpen();
     (e.target as HTMLElement).releasePointerCapture(e.pointerId);
-  }, [pos]);
+  }, []);
 
   const reset = useCallback(() => {
     setType('');
@@ -138,21 +147,73 @@ export function FeedbackWidget() {
     }
   };
 
+  // Periodic gentle pulse animation (like central node in learning mode)
+  const [pulsing, setPulsing] = useState(false);
+  useEffect(() => {
+    const initialTimeout = setTimeout(() => {
+      setPulsing(true);
+      setTimeout(() => setPulsing(false), 2000);
+    }, 15000);
+
+    const interval = setInterval(() => {
+      if (!open && !dragging) {
+        setPulsing(true);
+        setTimeout(() => setPulsing(false), 2000);
+      }
+    }, 30000);
+
+    return () => {
+      clearTimeout(initialTimeout);
+      clearInterval(interval);
+    };
+  }, [open, dragging]);
+
   // Only show for authenticated users
   if (!user) return null;
 
   return (
     <>
-      {/* Floating draggable button */}
+      {/* Pulse keyframes — smooth scale + ring pulse like central node */}
+      <style>{`
+        @keyframes feedback-pulse {
+          0% { transform: translate3d(var(--fb-x), var(--fb-y), 0) scale(1); }
+          50% { transform: translate3d(var(--fb-x), var(--fb-y), 0) scale(1.18); }
+          100% { transform: translate3d(var(--fb-x), var(--fb-y), 0) scale(1); }
+        }
+        @keyframes feedback-ring {
+          0% { transform: translate3d(var(--fb-x), var(--fb-y), 0) scale(1); opacity: 0.5; }
+          100% { transform: translate3d(var(--fb-x), var(--fb-y), 0) scale(2.2); opacity: 0; }
+        }
+      `}</style>
+
+      {/* Expanding ring behind the button — visible only during pulse */}
+      {pulsing && !dragging && (
+        <div
+          className="fixed top-0 left-0 h-12 w-12 rounded-full bg-primary pointer-events-none will-change-transform"
+          style={{
+            animation: 'feedback-ring 1s ease-out infinite',
+            '--fb-x': `${pos.x}px`,
+            '--fb-y': `${pos.y}px`,
+          } as React.CSSProperties}
+        />
+      )}
+
+      {/* Floating draggable button — positioned via transform for GPU compositing */}
       <button
         ref={btnRef}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
-        className={`fixed z-50 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-shadow duration-200 ${
-          dragging ? 'shadow-2xl scale-110 cursor-grabbing' : 'hover:shadow-xl cursor-grab'
+        className={`fixed top-0 left-0 z-50 flex h-12 w-12 items-center justify-center rounded-full shadow-lg bg-primary text-primary-foreground will-change-transform ${
+          dragging ? 'shadow-2xl cursor-grabbing' : 'hover:shadow-xl cursor-grab'
         }`}
-        style={{ left: pos.x, top: pos.y, touchAction: 'none' }}
+        style={{
+          transform: `translate3d(${pos.x}px, ${pos.y}px, 0)`,
+          touchAction: 'none',
+          animation: pulsing && !dragging ? 'feedback-pulse 1s ease-in-out infinite' : 'none',
+          '--fb-x': `${pos.x}px`,
+          '--fb-y': `${pos.y}px`,
+        } as React.CSSProperties}
         title="Send feedback — drag to reposition"
       >
         <MessageSquarePlus className="h-5 w-5 pointer-events-none" />

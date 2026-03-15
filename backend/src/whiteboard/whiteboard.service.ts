@@ -183,6 +183,49 @@ export class WhiteboardService {
     return permission;
   }
 
+  async getUserBasicInfo(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, name: true, avatarUrl: true },
+    });
+    if (!user) throw new NotFoundException('User not found');
+    return user;
+  }
+
+  async isWhiteboardAdmin(whiteboardId: string, userId: string): Promise<boolean> {
+    const whiteboard = await this.prisma.teamWhiteboard.findUnique({
+      where: { id: whiteboardId },
+      select: { createdBy: true, teamId: true },
+    });
+    if (!whiteboard) return false;
+    if (whiteboard.createdBy === userId) return true;
+    const member = await this.prisma.teamMember.findUnique({
+      where: { teamId_userId: { teamId: whiteboard.teamId, userId } },
+    });
+    return member?.role === 'OWNER' || member?.role === 'ADMIN';
+  }
+
+  async getWhiteboardTeamMembers(whiteboardId: string, userId: string) {
+    const whiteboard = await this.getWhiteboard(whiteboardId, userId);
+    const members = await this.prisma.teamMember.findMany({
+      where: { teamId: whiteboard.teamId },
+      include: { user: { select: { id: true, name: true, email: true, avatarUrl: true } } },
+    });
+    const accessList = await this.prisma.whiteboardAccess.findMany({
+      where: { whiteboardId },
+    });
+    const accessMap = new Map(accessList.map(a => [a.userId, a.permission]));
+    return members.map(m => ({
+      userId: m.userId,
+      name: m.user.name,
+      email: m.user.email,
+      avatarUrl: m.user.avatarUrl,
+      role: m.role,
+      whiteboardPermission: accessMap.get(m.userId) || 'VIEW',
+      isCreator: whiteboard.createdBy === m.userId,
+    }));
+  }
+
   private async assertTeamMember(teamId: string, userId: string) {
     const member = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId, userId } },

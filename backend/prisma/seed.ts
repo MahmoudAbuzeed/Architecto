@@ -530,6 +530,41 @@ async function main() {
   }
 }
 
+async function seedFeatureFlags() {
+  const flags = [
+    { key: 'learn', label: 'Learning Module', category: 'modules', enabled: true },
+    { key: 'interview', label: 'Interview Mode', category: 'modules', enabled: true },
+    { key: 'gallery', label: 'Public Gallery', category: 'modules', enabled: true },
+    { key: 'teams', label: 'Team Collaboration', category: 'modules', enabled: true },
+    { key: 'analyze', label: 'Architecture Analysis', category: 'modules', enabled: true },
+    { key: 'cicd', label: 'CI/CD Integration', category: 'modules', enabled: false },
+    { key: 'analytics', label: 'Analytics Features', category: 'modules', enabled: false },
+    { key: 'career_paths', label: 'Career Paths', category: 'features', enabled: true },
+    { key: 'leaderboard', label: 'Leaderboard', category: 'features', enabled: true },
+    { key: 'referrals', label: 'Referral System', category: 'features', enabled: true },
+    { key: 'templates', label: 'Template Gallery', category: 'features', enabled: true },
+    { key: 'whiteboard', label: 'Team Whiteboard', category: 'features', enabled: true },
+    { key: 'daily_challenges', label: 'Daily Challenges', category: 'features', enabled: true },
+    { key: 'certificates', label: 'Certificate Generation', category: 'features', enabled: true },
+  ];
+
+  for (const flag of flags) {
+    await prisma.featureFlag.upsert({
+      where: { key: flag.key },
+      update: {},
+      create: {
+        key: flag.key,
+        label: flag.label,
+        description: `Controls the ${flag.label.toLowerCase()} feature`,
+        enabled: flag.enabled,
+        category: flag.category,
+      },
+    });
+  }
+  console.log(`Seeded ${flags.length} feature flags`);
+}
+
 main()
+  .then(() => seedFeatureFlags())
   .catch(console.error)
   .finally(() => prisma.$disconnect());
