@@ -3,6 +3,7 @@ Allow: /
 Allow: /gallery
 Allow: /templates
 Allow: /pricing
+Allow: /blog
 Allow: /contact
 Allow: /terms
 Allow: /privacy

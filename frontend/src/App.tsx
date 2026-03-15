@@ -58,6 +58,8 @@ import { ReferralPage } from '@/pages/ReferralPage';
 import { SecuritySettingsPage } from '@/pages/SecuritySettingsPage';
 import { TermsPage } from '@/pages/TermsPage';
 import { PrivacyPage } from '@/pages/PrivacyPage';
+import BlogPage from '@/pages/BlogPage';
+import BlogPostPage from '@/pages/BlogPostPage';
 import { useAuthStore } from '@/store/auth.store';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
 
@@ -87,6 +89,8 @@ function App() {
           <Route path="/gallery" element={<FlaggedRoute flag="gallery"><GalleryPage /></FlaggedRoute>} />
           <Route path="/gallery/:slug" element={<FlaggedRoute flag="gallery"><GalleryDesignPage /></FlaggedRoute>} />
           <Route path="/features" element={<FeaturesPage />} />
+          <Route path="/blog" element={<BlogPage />} />
+          <Route path="/blog/:slug" element={<BlogPostPage />} />
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/terms" element={<TermsPage />} />

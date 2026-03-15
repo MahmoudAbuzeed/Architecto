@@ -255,6 +255,9 @@ export function Navbar() {
           ) : (
             <>
               <Button variant="ghost" size="sm" asChild>
+                <Link to="/blog">Blog</Link>
+              </Button>
+              <Button variant="ghost" size="sm" asChild>
                 <Link to="/pricing">
                   <CreditCard className="h-4 w-4 mr-1.5" />
                   Pricing
@@ -407,6 +410,10 @@ export function Navbar() {
                 <button onClick={() => mobileNavigate('/gallery')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
                   <Globe2 className="h-4 w-4 text-muted-foreground" />
                   Gallery
+                </button>
+                <button onClick={() => mobileNavigate('/blog')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
+                  <BookTemplate className="h-4 w-4 text-muted-foreground" />
+                  Blog
                 </button>
                 <button onClick={() => mobileNavigate('/pricing')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
                   <CreditCard className="h-4 w-4 text-muted-foreground" />
