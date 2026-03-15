@@ -1,6 +1,7 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { careerPathService } from '@/services/career-path.service';
+import { teamService } from '@/services/team.service';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -35,8 +36,9 @@ import {
   Cpu,
   Globe,
   Container,
+  Users,
 } from 'lucide-react';
-import type { CareerLevel, LearnCategory, GeneratedPathPreview } from '@/types';
+import type { CareerLevel, LearnCategory, GeneratedPathPreview, Team } from '@/types';
 
 // ─── Constants ──────────────────────────────────────────────────────
 
@@ -78,6 +80,8 @@ const STEPS = ['Track', 'Level', 'Goal', 'Preview'] as const;
 export default function GenerateCareerPathPage() {
   const navigate = useNavigate();
 
+  const [searchParams] = useSearchParams();
+
   const [step, setStep] = useState(0);
   const [selectedTrack, setSelectedTrack] = useState<LearnCategory | null>(null);
   const [currentLevel, setCurrentLevel] = useState<CareerLevel | null>(null);
@@ -88,7 +92,53 @@ export default function GenerateCareerPathPage() {
   const [error, setError] = useState('');
   const [preview, setPreview] = useState<GeneratedPathPreview | null>(null);
 
+  // Team state
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [isTeamMode, setIsTeamMode] = useState(false);
+  const [selectedTeamIds, setSelectedTeamIds] = useState<string[]>([]);
+  const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>([]);
+
   const selectedTrackInfo = TRACKS.find((t) => t.value === selectedTrack);
+  const selectedTeams = teams.filter((t) => selectedTeamIds.includes(t.id));
+  // Full team details (with members) — fetched when teams are selected
+  const [teamDetails, setTeamDetails] = useState<Record<string, Team>>({});
+
+  // Aggregate all members across selected teams (deduplicated by userId)
+  const allSelectedTeamMembers = (() => {
+    const seen = new Set<string>();
+    const members: Team['members'][number][] = [];
+    for (const teamId of selectedTeamIds) {
+      const team = teamDetails[teamId];
+      if (!team?.members) continue;
+      for (const member of team.members) {
+        if (!seen.has(member.userId)) {
+          seen.add(member.userId);
+          members.push(member);
+        }
+      }
+    }
+    return members;
+  })();
+
+  useEffect(() => {
+    teamService.getMyTeams().then(setTeams).catch(() => {});
+    const teamId = searchParams.get('teamId');
+    if (teamId) {
+      setIsTeamMode(true);
+      setSelectedTeamIds([teamId]);
+    }
+  }, [searchParams]);
+
+  // Fetch full team details (with members) when selection changes
+  useEffect(() => {
+    for (const teamId of selectedTeamIds) {
+      if (!teamDetails[teamId]) {
+        teamService.getTeam(teamId).then((team) => {
+          setTeamDetails((prev) => ({ ...prev, [teamId]: team }));
+        }).catch(() => {});
+      }
+    }
+  }, [selectedTeamIds]);
 
   async function handleGenerate() {
     if (!selectedTrack || !currentLevel || !targetLevel) return;
@@ -115,11 +165,30 @@ export default function GenerateCareerPathPage() {
     try {
       setSaving(true);
       setError('');
-      await careerPathService.saveGeneratedPath(preview);
+      await careerPathService.saveGeneratedPath(
+        preview,
+        isTeamMode && selectedTeamIds.length > 0 ? selectedTeamIds[0] : undefined,
+        isTeamMode && selectedMemberIds.length > 0 ? selectedMemberIds : undefined,
+      );
       navigate('/career-paths');
     } catch (err: any) {
       setError(err.response?.data?.message || 'Failed to save path.');
       setSaving(false);
+    }
+  }
+
+  function toggleMember(userId: string) {
+    setSelectedMemberIds((prev) =>
+      prev.includes(userId) ? prev.filter((id) => id !== userId) : [...prev, userId],
+    );
+  }
+
+  function toggleAllMembers() {
+    if (allSelectedTeamMembers.length === 0) return;
+    if (selectedMemberIds.length === allSelectedTeamMembers.length) {
+      setSelectedMemberIds([]);
+    } else {
+      setSelectedMemberIds(allSelectedTeamMembers.map((m) => m.userId));
     }
   }
 
@@ -435,11 +504,72 @@ export default function GenerateCareerPathPage() {
                 </div>
               </div>
 
+              {/* Team toggle */}
+              {teams.length > 0 && (
+                <Card className={`${isTeamMode ? 'border-violet-300 bg-violet-50/30' : ''}`}>
+                  <CardContent className="py-4 space-y-3">
+                    <label className="flex items-center gap-3 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={isTeamMode}
+                        onChange={(e) => {
+                          setIsTeamMode(e.target.checked);
+                          if (!e.target.checked) {
+                            setSelectedTeamIds([]);
+                            setSelectedMemberIds([]);
+                          }
+                        }}
+                        className="w-4 h-4 rounded border-gray-300"
+                      />
+                      <div className="flex items-center gap-2">
+                        <Users className="w-4 h-4 text-violet-500" />
+                        <span className="font-medium text-sm">Generate for my team</span>
+                      </div>
+                    </label>
+
+                    {isTeamMode && (
+                      <div className="space-y-2 pl-7">
+                        <p className="text-xs text-muted-foreground mb-1">Select teams to assign this path to:</p>
+                        {teams.map((team) => {
+                          const isChecked = selectedTeamIds.includes(team.id);
+                          return (
+                            <label
+                              key={team.id}
+                              className={`flex items-center gap-3 px-3 py-2 rounded-lg cursor-pointer transition-colors ${
+                                isChecked ? 'bg-violet-50 border border-violet-200' : 'hover:bg-muted/50 border border-transparent'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={isChecked}
+                                onChange={() => {
+                                  setSelectedTeamIds((prev) =>
+                                    isChecked ? prev.filter((id) => id !== team.id) : [...prev, team.id],
+                                  );
+                                  setSelectedMemberIds([]);
+                                }}
+                                className="w-4 h-4 rounded border-gray-300"
+                              />
+                              <div className="flex-1">
+                                <span className="text-sm font-medium">{team.name}</span>
+                                <span className="text-xs text-muted-foreground ml-2">
+                                  ({team._count.members} members)
+                                </span>
+                              </div>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
+
               <Button
                 size="lg"
                 onClick={handleGenerate}
-                disabled={generating}
-                className="w-full h-14 text-base"
+                disabled={generating || (isTeamMode && selectedTeamIds.length === 0)}
+                className="w-full h-14 text-base mt-6"
               >
                 {generating ? (
                   <>
@@ -557,6 +687,81 @@ export default function GenerateCareerPathPage() {
                 ))}
               </div>
 
+              {/* Team member assignment */}
+              {isTeamMode && allSelectedTeamMembers.length > 0 && (
+                <Card className="mt-8 border-violet-200">
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-base flex items-center gap-2">
+                        <Users className="w-4 h-4 text-violet-500" />
+                        Assign to team members
+                      </CardTitle>
+                      <Button variant="ghost" size="sm" onClick={toggleAllMembers} className="text-xs">
+                        {selectedMemberIds.length === allSelectedTeamMembers.length ? 'Deselect all' : 'Select all'}
+                      </Button>
+                    </div>
+                    <CardDescription>
+                      Choose which members from {selectedTeams.map((t) => t.name).join(', ')} should be assigned this path
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    {/* All members shortcut */}
+                    <label
+                      className={`flex items-center gap-3 px-3 py-3 rounded-lg cursor-pointer transition-colors mb-2 border ${
+                        selectedMemberIds.length === allSelectedTeamMembers.length
+                          ? 'bg-violet-100 border-violet-300'
+                          : 'bg-muted/30 border-transparent hover:bg-muted/50'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedMemberIds.length === allSelectedTeamMembers.length}
+                        onChange={toggleAllMembers}
+                        className="w-4 h-4 rounded border-gray-300"
+                      />
+                      <div className="flex-1">
+                        <span className="text-sm font-semibold">All members</span>
+                        <span className="text-xs text-muted-foreground ml-2">
+                          ({allSelectedTeamMembers.length} members)
+                        </span>
+                      </div>
+                    </label>
+
+                    <div className="space-y-1">
+                      {allSelectedTeamMembers.map((member) => (
+                        <label
+                          key={member.userId}
+                          className={`flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-colors ${
+                            selectedMemberIds.includes(member.userId)
+                              ? 'bg-violet-50 border border-violet-200'
+                              : 'hover:bg-muted/50'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={selectedMemberIds.includes(member.userId)}
+                            onChange={() => toggleMember(member.userId)}
+                            className="w-4 h-4 rounded border-gray-300"
+                          />
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-medium truncate">{member.user?.name || 'Unknown'}</p>
+                            <p className="text-xs text-muted-foreground truncate">{member.user?.email}</p>
+                          </div>
+                          <Badge variant="outline" className="text-[10px] capitalize">
+                            {member.role.toLowerCase()}
+                          </Badge>
+                        </label>
+                      ))}
+                    </div>
+                    {selectedMemberIds.length > 0 && (
+                      <p className="text-xs text-muted-foreground mt-3">
+                        {selectedMemberIds.length} member{selectedMemberIds.length > 1 ? 's' : ''} will be assigned this path
+                      </p>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
+
               {/* Actions */}
               <div className="sticky bottom-0 bg-background/95 backdrop-blur border-t mt-8 -mx-4 px-4 py-4">
                 <div className="max-w-3xl mx-auto flex items-center justify-between">
@@ -566,13 +771,15 @@ export default function GenerateCareerPathPage() {
                   </Button>
                   <div className="flex items-center gap-3">
                     {error && <p className="text-sm text-destructive">{error}</p>}
-                    <Button size="lg" onClick={handleSave} disabled={saving}>
+                    <Button size="lg" onClick={handleSave} disabled={saving || (isTeamMode && selectedMemberIds.length === 0)}>
                       {saving ? (
                         <Loader2 className="w-4 h-4 animate-spin mr-2" />
                       ) : (
                         <Save className="w-4 h-4 mr-2" />
                       )}
-                      Save & Start Learning
+                      {isTeamMode
+                        ? `Save & Assign to ${selectedMemberIds.length} Member${selectedMemberIds.length !== 1 ? 's' : ''}`
+                        : 'Save & Start Learning'}
                     </Button>
                   </div>
                 </div>

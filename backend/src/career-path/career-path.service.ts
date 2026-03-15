@@ -493,6 +493,8 @@ export class CareerPathService {
       currentLevel: CareerLevel;
       targetLevel: CareerLevel;
       goal: string | null;
+      teamId?: string;
+      assignUserIds?: string[];
       phases: {
         name: string;
         topics: {
@@ -506,6 +508,12 @@ export class CareerPathService {
       }[];
     },
   ) {
+    const isTeamPath = !!pathData.teamId;
+
+    // Validate team access if team path
+    if (isTeamPath) {
+      await this.assertTeamAdminOrOwner(pathData.teamId!, userId);
+    }
     // Generate unique slug
     let slug = pathData.pathName
       .toLowerCase()
@@ -560,6 +568,30 @@ export class CareerPathService {
       }
     }
 
+    // Build assignment records
+    const assignmentCreates: { userId: string; progress: object }[] = [];
+
+    if (isTeamPath && pathData.assignUserIds?.length) {
+      // Validate that assigned users are team members
+      const members = await this.prisma.teamMember.findMany({
+        where: { teamId: pathData.teamId!, userId: { in: pathData.assignUserIds } },
+        select: { userId: true },
+      });
+      const validUserIds = members.map((m) => m.userId);
+      for (const uid of validUserIds) {
+        assignmentCreates.push({
+          userId: uid,
+          progress: { completedTopics: [], currentTopicSlug: topicInputs[0]?.topicSlug },
+        });
+      }
+    } else {
+      // Personal path — auto-assign the creator
+      assignmentCreates.push({
+        userId,
+        progress: { completedTopics: [], currentTopicSlug: topicInputs[0]?.topicSlug },
+      });
+    }
+
     // Create the CareerPath
     const careerPath = await this.prisma.careerPath.create({
       data: {
@@ -567,7 +599,8 @@ export class CareerPathService {
         slug,
         description: pathData.description,
         createdById: userId,
-        isPersonal: true,
+        isPersonal: !isTeamPath,
+        teamId: pathData.teamId || null,
         isAIGenerated: true,
         track: pathData.track,
         currentLevel: pathData.currentLevel,
@@ -577,10 +610,7 @@ export class CareerPathService {
           create: topicInputs,
         },
         assignments: {
-          create: {
-            userId,
-            progress: { completedTopics: [], currentTopicSlug: topicInputs[0]?.topicSlug },
-          },
+          create: assignmentCreates,
         },
       },
       include: {

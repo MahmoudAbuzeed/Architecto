@@ -5,32 +5,24 @@ import { motion, useInView } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/store/auth.store';
 import {
-  MessageSquare,
   ArrowRight,
   GraduationCap,
   ScanSearch,
   Swords,
   PenTool,
-  Users,
-  GitBranch,
-  Shield,
-  Code2,
-  Route,
-  Brain,
-  Activity,
-  MessagesSquare,
-  FileText,
   Sparkles,
   CheckCircle2,
   Globe,
-  Flame,
   Trophy,
   Terminal,
   Target,
   Calendar,
-  Pencil,
   Mail,
   Check,
+  Route,
+  Brain,
+  Users,
+  Code2,
 } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
 import { newsletterService } from '@/services/newsletter.service';
@@ -39,14 +31,11 @@ import {
   fadeUp,
   fadeIn,
   scaleIn,
-  slideFromLeft,
-  slideFromRight,
   staggerContainer,
-  staggerSlow,
 } from '@/lib/motion';
 
 /* ------------------------------------------------------------------ */
-/*  Animated counter hook                                              */
+/*  Animated counter                                                    */
 /* ------------------------------------------------------------------ */
 function AnimatedCounter({ target, suffix = '' }: { target: number; suffix?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -77,32 +66,118 @@ function AnimatedCounter({ target, suffix = '' }: { target: number; suffix?: str
 }
 
 /* ------------------------------------------------------------------ */
-/*  Landing Page                                                       */
+/*  Data                                                                */
+/* ------------------------------------------------------------------ */
+const modes = [
+  {
+    icon: PenTool,
+    label: 'Design',
+    description: 'Describe a system, get full architecture with diagrams, DB schemas, API contracts, and IaC export.',
+    color: 'text-blue-500 bg-blue-50 border-blue-200',
+    href: '/dashboard',
+  },
+  {
+    icon: GraduationCap,
+    label: 'Learn',
+    description: '121 categories across 10 branches. AI tutor, coding challenges, gamified XP, and daily challenges.',
+    color: 'text-green-500 bg-green-50 border-green-200',
+    href: '/learn',
+  },
+  {
+    icon: Swords,
+    label: 'Interview',
+    description: '30 role tracks with multi-phase mock interviews. Behavioral, system design, coding — scored by AI.',
+    color: 'text-orange-500 bg-orange-50 border-orange-200',
+    href: '/interview',
+  },
+  {
+    icon: ScanSearch,
+    label: 'Analyze',
+    description: 'Scan any repo and get architecture scorecards, risk identification, and improvement recommendations.',
+    color: 'text-purple-500 bg-purple-50 border-purple-200',
+    href: '/analyze',
+  },
+];
+
+const highlights = [
+  {
+    icon: Target,
+    title: 'Mock Interview Tracks',
+    tag: 'New',
+    description: '30 role tracks (Frontend, Backend, DevOps, PM, Scrum Master, and more) with multi-phase interviews tailored to your level — Junior through Lead.',
+    features: ['AI-powered multi-phase interviews', '6 seniority levels', 'Non-repeating questions', 'Per-phase scoring & feedback'],
+    color: 'from-orange-500 to-amber-500',
+  },
+  {
+    icon: Route,
+    title: 'AI Career Paths',
+    tag: 'New',
+    description: 'Tell AI your current level and target role. It generates a personalized learning path using existing curriculum + AI-generated topics to fill gaps.',
+    features: ['Personalized to your level', 'Phased learning roadmap', 'Mix of curriculum + AI topics', 'Progress tracking'],
+    color: 'from-violet-500 to-purple-500',
+  },
+  {
+    icon: Brain,
+    title: 'AI System Design',
+    description: 'Describe any system in plain English. AI generates architecture diagrams, database designs, API contracts, scaling notes, and infrastructure code.',
+    features: ['Mermaid & React Flow diagrams', 'Export to Terraform, K8s, Docker', 'Design scoring & versioning', 'Public design gallery'],
+    color: 'from-blue-500 to-cyan-500',
+  },
+];
+
+const pricingPlans = [
+  {
+    name: 'Pro',
+    price: 15,
+    originalPrice: 29,
+    offer: true,
+    popular: false,
+    description: 'For serious engineers and interview prep',
+    highlights: ['1.4M credits/month', 'Unlimited designs & analyses', '5 mock interviews/month', 'Full learning curriculum'],
+    cta: 'Start Free Trial',
+  },
+  {
+    name: 'Pro+',
+    price: 25,
+    originalPrice: 49,
+    offer: true,
+    popular: true,
+    description: 'Maximum individual power',
+    highlights: ['2.4M credits/month', 'Unlimited mock interviews', 'AI career path generation', 'Priority AI (Opus)'],
+    cta: 'Get Pro+',
+  },
+  {
+    name: 'Team',
+    price: 110,
+    originalPrice: 149,
+    offer: true,
+    popular: false,
+    description: 'Collaborate with your engineering team',
+    highlights: ['5 seats included (~$22/seat)', 'Shared design workspace', 'Team career paths & assignment', 'CI/CD integration'],
+    cta: 'Start Team Trial',
+  },
+];
+
+const stats = [
+  { value: 121, suffix: '', label: 'Learning Categories' },
+  { value: 30, suffix: '+', label: 'Interview Tracks' },
+  { value: 20, suffix: '+', label: 'Languages Supported' },
+  { value: 10, suffix: '', label: 'Learning Branches' },
+];
+
+/* ------------------------------------------------------------------ */
+/*  Landing Page                                                        */
 /* ------------------------------------------------------------------ */
 export function LandingPage() {
   const { isAuthenticated } = useAuthStore();
   const ctaLink = isAuthenticated ? '/dashboard' : '/register';
 
-  const learnBranches = [
-    { name: 'Fundamentals', count: 11 },
-    { name: 'Web Development', count: 11 },
-    { name: 'Architecture', count: 11 },
-    { name: 'Infrastructure', count: 11 },
-    { name: 'Data & AI', count: 11 },
-    { name: 'Quality & Testing', count: 12 },
-    { name: 'Mobile Development', count: 11 },
-    { name: 'Agile & Process', count: 11 },
-    { name: 'Product Management', count: 11 },
-    { name: 'UX & Design', count: 11 },
-  ];
-  const maxTopics = Math.max(...learnBranches.map((b) => b.count));
-
   return (
     <div className="flex flex-col overflow-x-clip">
       <SEO path="/" />
+
       {/* =================== HERO =================== */}
       <section className="relative overflow-hidden pt-6 pb-14 sm:pt-10 sm:pb-20 md:pt-12 md:pb-24">
-        {/* animated gradient blobs */}
         <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
           <div
             className="absolute -top-32 -left-32 h-[420px] w-[420px] bg-primary/20 opacity-40"
@@ -124,31 +199,28 @@ export function LandingPage() {
           initial="hidden"
           animate="visible"
         >
-          {/* Brain logo */}
           <motion.div variants={scaleIn} className="mb-6 flex justify-center">
             <LottieDogLogo size={96} />
           </motion.div>
 
-          {/* Badge */}
           <motion.div variants={fadeUp} className="mb-4 flex justify-center gap-2 flex-wrap">
-            <span className="inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs sm:text-sm font-medium bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800">
+            <span className="inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs sm:text-sm font-medium bg-amber-50 border-amber-200">
               <Sparkles className="h-3.5 w-3.5 text-amber-500" />
               AI Chief Architect for real-world systems
             </span>
-            <span className="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800">
+            <span className="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium bg-blue-50 border-blue-200">
               <Globe className="h-3.5 w-3.5 text-blue-500" />
               20+ Languages
             </span>
           </motion.div>
 
-          {/* Headline */}
           <motion.h1
             variants={fadeUp}
             className="text-4xl font-extrabold tracking-tight sm:text-5xl md:text-6xl lg:text-7xl"
           >
-            Design. Learn. Analyze.{' '}
+            Design. Learn. Interview.{' '}
             <span className="bg-gradient-to-r from-primary via-violet-500 to-amber-500 bg-clip-text text-transparent">
-              Interview.
+              Ship.
             </span>
           </motion.h1>
 
@@ -156,12 +228,10 @@ export function LandingPage() {
             variants={fadeUp}
             className="mx-auto mt-5 max-w-2xl text-lg sm:text-xl text-muted-foreground"
           >
-            Like <span className="font-semibold text-foreground">perfecto</span>, but for your
-            architecture. One AI-powered workspace to design production-ready systems, learn at
-            your pace, scan your codebase, and ace system design interviews.
+            One AI-powered workspace to design production-ready systems, master any tech track,
+            mock real interviews, and generate personalized career paths.
           </motion.p>
 
-          {/* CTA buttons */}
           <motion.div variants={fadeUp} className="mt-8 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
             <Button
               size="lg"
@@ -178,19 +248,20 @@ export function LandingPage() {
               variant="outline"
               asChild
               className="text-base transition-all duration-200 hover:scale-105"
-              onClick={() => document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' })}
             >
-              <a href="#how-it-works">See How It Works</a>
+              <Link to="/features">
+                Explore Features
+              </Link>
             </Button>
           </motion.div>
 
-          {/* Mini mode pills */}
           <motion.div variants={fadeUp} className="mt-8 flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm text-muted-foreground">
             {[
               { icon: PenTool, label: 'Design' },
               { icon: GraduationCap, label: 'Learn' },
-              { icon: ScanSearch, label: 'Analyze' },
               { icon: Swords, label: 'Interview' },
+              { icon: ScanSearch, label: 'Analyze' },
+              { icon: Route, label: 'Career Paths' },
               { icon: Trophy, label: 'Leaderboards' },
               { icon: Calendar, label: 'Daily Challenges' },
               { icon: Terminal, label: 'CLI' },
@@ -204,436 +275,60 @@ export function LandingPage() {
         </motion.div>
       </section>
 
-      {/* =================== MODE SWITCHER =================== */}
-      <section className="py-14 sm:py-20 border-t bg-background/60">
-        <div className="container mx-auto max-w-7xl px-4">
+      {/* =================== 4 MODES =================== */}
+      <section className="py-14 sm:py-20 border-t bg-muted/30">
+        <div className="container mx-auto max-w-6xl px-4">
           <motion.div
             className="mb-10 text-center"
             variants={fadeUp}
             initial="hidden"
             whileInView="visible"
-            viewport={{ once: true, margin: '-60px' }}
+            viewport={{ once: true }}
           >
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
-              Four modes. One architecture workspace.
-            </h2>
-            <p className="mt-3 text-lg text-muted-foreground max-w-2xl mx-auto">
-              Design production systems, master 121 topics, scan your repos, and practice 32 interview
-              questions — all in 20+ languages with gamified progress tracking.
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">Four powerful modes, one platform</h2>
+            <p className="mt-3 text-lg text-muted-foreground">
+              Everything an engineer needs to design, learn, prepare, and grow
             </p>
           </motion.div>
 
           <motion.div
-            className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4"
+            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
             variants={staggerContainer}
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, margin: '-40px' }}
           >
-            {modeCards.map((mode) => (
-              <motion.div key={mode.title} variants={fadeUp} className="h-full">
-                <Link
-                  to={isAuthenticated ? mode.href : '/register'}
-                  className="group flex h-full flex-col gap-3 rounded-2xl border bg-card p-6 shadow-sm transition-all duration-300 hover:-translate-y-2 hover:shadow-xl"
-                >
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 transition-transform duration-300 group-hover:scale-110">
-                    <mode.icon className="h-6 w-6 text-primary" />
-                  </div>
-                  <h3 className="text-lg font-bold">{mode.title}</h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed">{mode.description}</p>
-                  <span className="mt-auto inline-flex items-center text-sm font-medium text-primary opacity-0 transition-opacity group-hover:opacity-100">
-                    Try it <ArrowRight className="ml-1 h-3.5 w-3.5" />
-                  </span>
-                </Link>
-              </motion.div>
-            ))}
+            {modes.map((mode) => {
+              const colorParts = mode.color.split(' ');
+              return (
+                <motion.div key={mode.label} variants={fadeUp}>
+                  <Link
+                    to={isAuthenticated ? mode.href : '/register'}
+                    className="group block rounded-2xl border bg-card p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
+                  >
+                    <div className={`inline-flex items-center justify-center w-12 h-12 rounded-xl ${colorParts[1]} ${colorParts[2]} border mb-4`}>
+                      <mode.icon className={`w-6 h-6 ${colorParts[0]}`} />
+                    </div>
+                    <h3 className="text-lg font-bold mb-2">{mode.label}</h3>
+                    <p className="text-sm text-muted-foreground leading-relaxed">
+                      {mode.description}
+                    </p>
+                    <span className="inline-flex items-center gap-1 mt-4 text-sm font-medium text-primary group-hover:gap-2 transition-all">
+                      Try it <ArrowRight className="w-3.5 h-3.5" />
+                    </span>
+                  </Link>
+                </motion.div>
+              );
+            })}
           </motion.div>
         </div>
       </section>
 
-      {/* =================== HOW IT WORKS =================== */}
-      <section id="how-it-works" className="py-14 sm:py-20 bg-muted/40">
-        <div className="container mx-auto max-w-5xl px-4">
+      {/* =================== HIGHLIGHTS (3 features) =================== */}
+      <section className="py-14 sm:py-20">
+        <div className="container mx-auto max-w-6xl px-4">
           <motion.div
             className="mb-12 text-center"
-            variants={fadeUp}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-          >
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">How It Works</h2>
-            <p className="mt-3 text-lg text-muted-foreground">
-              Three steps. From idea to production-ready architecture.
-            </p>
-          </motion.div>
-
-          <motion.div
-            className="relative grid gap-8 md:grid-cols-3"
-            variants={staggerSlow}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: '-40px' }}
-          >
-            {/* connecting line (desktop only) */}
-            <div className="pointer-events-none absolute top-10 left-[16.67%] right-[16.67%] hidden h-0.5 bg-gradient-to-r from-primary/30 via-primary/50 to-primary/30 md:block" />
-
-            {howItWorksSteps.map((step, i) => (
-              <motion.div key={step.title} variants={fadeUp} className="relative text-center">
-                <div className="relative z-10 mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground text-xl font-bold shadow-lg shadow-primary/25">
-                  {i + 1}
-                </div>
-                <div className="flex h-full flex-col rounded-xl border bg-card p-6 shadow-sm">
-                  <step.icon className="mx-auto mb-3 h-8 w-8 text-primary/70" />
-                  <h3 className="text-lg font-semibold mb-2">{step.title}</h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed">{step.description}</p>
-                </div>
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* =================== DESIGN MODE SHOWCASE =================== */}
-      <section className="py-14 sm:py-20">
-        <div className="container mx-auto max-w-7xl px-4">
-          <div className="grid items-center gap-10 lg:grid-cols-2">
-            {/* Visual mockup */}
-            <motion.div
-              variants={slideFromLeft}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, margin: '-60px' }}
-              className="relative rounded-2xl border bg-card p-6 shadow-lg"
-              style={{ animation: 'float 6s ease-in-out infinite' }}
-            >
-              <div className="mb-4 flex items-center gap-2">
-                <div className="h-3 w-3 rounded-full bg-red-400" />
-                <div className="h-3 w-3 rounded-full bg-amber-400" />
-                <div className="h-3 w-3 rounded-full bg-green-400" />
-              </div>
-              <div className="space-y-3">
-                <div className="flex items-start gap-3">
-                  <div className="mt-1 h-7 w-7 rounded-full bg-primary/20 flex items-center justify-center">
-                    <Brain className="h-4 w-4 text-primary" />
-                  </div>
-                  <div className="flex-1 rounded-lg bg-muted/60 p-3 text-sm text-muted-foreground">
-                    Tell me about the system you&apos;re building. What&apos;s the core use case?
-                  </div>
-                </div>
-                <div className="flex items-start gap-3 justify-end">
-                  <div className="rounded-lg bg-primary/10 p-3 text-sm">
-                    I&apos;m building a real-time collaboration platform with 10K concurrent users...
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <div className="mt-1 h-7 w-7 rounded-full bg-primary/20 flex items-center justify-center">
-                    <Brain className="h-4 w-4 text-primary" />
-                  </div>
-                  <div className="rounded-lg bg-muted/60 p-3 text-sm text-muted-foreground">
-                    <div className="mb-2">Great! Here&apos;s your architecture blueprint:</div>
-                    <div className="grid grid-cols-3 gap-1.5">
-                      {['API Gateway', 'WebSocket', 'Redis', 'PostgreSQL', 'CDN', 'Queue'].map((n) => (
-                        <div key={n} className="rounded bg-primary/10 px-2 py-1 text-[10px] font-medium text-center">
-                          {n}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-
-            {/* Feature list */}
-            <motion.div
-              variants={staggerContainer}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, margin: '-60px' }}
-            >
-              <motion.div variants={fadeUp}>
-                <span className="text-sm font-semibold uppercase tracking-wider text-primary">Design Mode</span>
-                <h2 className="mt-2 text-3xl sm:text-4xl font-bold tracking-tight">
-                  From idea to production-ready design in minutes
-                </h2>
-                <p className="mt-3 text-muted-foreground text-lg">
-                  Describe your system and let the AI Chief Architect interview you, then generate
-                  a complete architecture with diagrams, tech stack, and infrastructure code.
-                </p>
-              </motion.div>
-              <motion.ul className="mt-6 space-y-3" variants={staggerContainer} initial="hidden" whileInView="visible" viewport={{ once: true }}>
-                {designFeatures.map((f) => (
-                  <motion.li key={f} variants={fadeUp} className="flex items-start gap-3">
-                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-green-500" />
-                    <span className="text-sm sm:text-base">{f}</span>
-                  </motion.li>
-                ))}
-              </motion.ul>
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      {/* =================== LEARN MODE SHOWCASE =================== */}
-      <section className="py-14 sm:py-20 bg-muted/40">
-        <div className="container mx-auto max-w-7xl px-4">
-          <div className="grid items-center gap-10 lg:grid-cols-2">
-            {/* Feature list (left on desktop) */}
-            <motion.div
-              variants={staggerContainer}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, margin: '-60px' }}
-              className="order-2 lg:order-1"
-            >
-              <motion.div variants={fadeUp}>
-                <span className="text-sm font-semibold uppercase tracking-wider text-primary">Learn Mode</span>
-                <h2 className="mt-2 text-3xl sm:text-4xl font-bold tracking-tight">
-                  121 categories. Your pace. Your language.
-                </h2>
-                <p className="mt-3 text-muted-foreground text-lg">
-                  Ten learning branches from fundamentals to AI/ML, gamified with XP, streaks,
-                  daily challenges, achievements, and career paths — all in 20+ languages.
-                </p>
-              </motion.div>
-              <motion.ul className="mt-6 space-y-3" variants={staggerContainer} initial="hidden" whileInView="visible" viewport={{ once: true }}>
-                {learnFeatures.map((f) => (
-                  <motion.li key={f} variants={fadeUp} className="flex items-start gap-3">
-                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-green-500" />
-                    <span className="text-sm sm:text-base">{f}</span>
-                  </motion.li>
-                ))}
-              </motion.ul>
-            </motion.div>
-
-            {/* Visual (right) */}
-            <motion.div
-              variants={slideFromRight}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, margin: '-60px' }}
-              className="order-1 lg:order-2 rounded-2xl border bg-card p-6 shadow-lg"
-            >
-              <div className="mb-4 flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm font-semibold text-primary">
-                  <GraduationCap className="h-5 w-5" />
-                  Learning Dashboard
-                </div>
-                <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[10px] font-bold text-primary">121 Categories</span>
-              </div>
-              <div className="space-y-3">
-                {learnBranches.map((branch) => (
-                  <div key={branch.name} className="space-y-1">
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="font-medium">{branch.name}</span>
-                      <span className="text-[11px] text-muted-foreground">{branch.count} topics</span>
-                    </div>
-                    <div className="h-2 rounded-full bg-muted overflow-hidden">
-                      <motion.div
-                        className="h-full rounded-full bg-gradient-to-r from-primary to-violet-500"
-                        initial={{ width: 0 }}
-                        whileInView={{ width: `${Math.round((branch.count / maxTopics) * 100)}%` }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 1.2, delay: 0.3, ease: 'easeOut' }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-4 grid grid-cols-2 gap-1.5">
-                {[
-                  { icon: Route, label: 'Career Paths' },
-                  { icon: Brain, label: 'AI Tutor' },
-                  { icon: Calendar, label: 'Daily Challenges' },
-                  { icon: Flame, label: 'XP & Streaks' },
-                  { icon: Trophy, label: 'Leaderboards' },
-                  { icon: Globe, label: 'Multi-language' },
-                ].map((tag) => (
-                  <div key={tag.label} className="flex items-center gap-1.5 rounded-lg bg-primary/5 px-2.5 py-1.5 text-[11px] font-medium">
-                    <tag.icon className="h-3 w-3 text-primary" />
-                    {tag.label}
-                  </div>
-                ))}
-              </div>
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      {/* =================== ANALYZE + INTERVIEW (COMBINED) =================== */}
-      <section className="py-14 sm:py-20">
-        <div className="container mx-auto max-w-7xl px-4">
-          <motion.div
-            className="mb-10 text-center"
-            variants={fadeUp}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-          >
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
-              Scan your codebase. Ace 32 interview questions.
-            </h2>
-            <p className="mt-3 text-lg text-muted-foreground max-w-2xl mx-auto">
-              Two powerful modes that complete your architecture journey — from real repo analysis to mock interviews with whiteboard.
-            </p>
-          </motion.div>
-
-          <div className="grid gap-6 md:grid-cols-2">
-            {/* Analyze card */}
-            <motion.div
-              variants={slideFromLeft}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, margin: '-40px' }}
-              className="rounded-2xl border bg-card p-6 sm:p-8 shadow-sm"
-            >
-              <div className="mb-4 flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/10">
-                  <ScanSearch className="h-6 w-6 text-emerald-500" />
-                </div>
-                <h3 className="text-xl font-bold">Analyze Mode</h3>
-              </div>
-              <p className="mb-5 text-muted-foreground">
-                Point Architecto at your repo and get architecture scorecards, risks, and
-                actionable recommendations for your real codebase.
-              </p>
-              <ul className="space-y-2.5">
-                {analyzeFeatures.map((f) => (
-                  <li key={f} className="flex items-start gap-2 text-sm">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
-                    {f}
-                  </li>
-                ))}
-              </ul>
-            </motion.div>
-
-            {/* Interview card */}
-            <motion.div
-              variants={slideFromRight}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, margin: '-40px' }}
-              className="rounded-2xl border bg-card p-6 sm:p-8 shadow-sm"
-            >
-              <div className="mb-4 flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-500/10">
-                  <Swords className="h-6 w-6 text-orange-500" />
-                </div>
-                <h3 className="text-xl font-bold">Interview Mode</h3>
-              </div>
-              <p className="mb-5 text-muted-foreground">
-                Practice realistic system design interviews with an AI interviewer. Get scored on
-                5 dimensions and climb the leaderboard.
-              </p>
-              <ul className="space-y-2.5">
-                {interviewFeatures.map((f) => (
-                  <li key={f} className="flex items-start gap-2 text-sm">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-orange-500" />
-                    {f}
-                  </li>
-                ))}
-              </ul>
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      {/* =================== PLATFORM FEATURES (Language, Gamification, CLI) =================== */}
-      <section className="py-14 sm:py-20 bg-muted/40">
-        <div className="container mx-auto max-w-7xl px-4">
-          <motion.div
-            className="mb-10 text-center"
-            variants={fadeUp}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-          >
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
-              More than a tool. A complete platform.
-            </h2>
-            <p className="mt-3 text-lg text-muted-foreground max-w-2xl mx-auto">
-              Multi-language support, gamification, CLI integration, and enterprise-ready features.
-            </p>
-          </motion.div>
-
-          <motion.div
-            className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
-            variants={staggerContainer}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: '-40px' }}
-          >
-            {platformFeatures.map((f) => (
-              <motion.div
-                key={f.title}
-                variants={fadeUp}
-                className="rounded-2xl border bg-card p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
-              >
-                <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl" style={{ backgroundColor: `${f.color}15` }}>
-                  <f.icon className="h-6 w-6" style={{ color: f.color }} />
-                </div>
-                <h3 className="text-lg font-bold mb-2">{f.title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{f.description}</p>
-                {f.tags && (
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {f.tags.map((tag) => (
-                      <span key={tag} className="rounded-full bg-muted px-2.5 py-0.5 text-[10px] font-medium">{tag}</span>
-                    ))}
-                  </div>
-                )}
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* =================== TEAM & COLLABORATION =================== */}
-      <section className="py-14 sm:py-20 bg-muted/40">
-        <div className="container mx-auto max-w-7xl px-4">
-          <motion.div
-            className="mb-10 text-center"
-            variants={fadeUp}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-          >
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
-              Your team will actually enjoy architecture reviews
-            </h2>
-            <p className="mt-3 text-lg text-muted-foreground max-w-2xl mx-auto">
-              Shared workspaces, threaded comments, career path assignments, and AI-powered ADRs
-              that make collaboration effortless.
-            </p>
-          </motion.div>
-
-          <motion.div
-            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-            variants={staggerContainer}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: '-40px' }}
-          >
-            {teamFeatures.map((f) => (
-              <motion.div
-                key={f.title}
-                variants={scaleIn}
-                className="rounded-xl border bg-card p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
-              >
-                <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-                  <f.icon className="h-5 w-5 text-primary" />
-                </div>
-                <h4 className="font-semibold mb-1">{f.title}</h4>
-                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">{f.description}</p>
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* =================== ANIMATED NUMBERS =================== */}
-      <section className="py-14 sm:py-20">
-        <div className="container mx-auto max-w-5xl px-4">
-          <motion.div
-            className="mb-10 text-center"
             variants={fadeUp}
             initial="hidden"
             whileInView="visible"
@@ -642,32 +337,168 @@ export function LandingPage() {
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
               Built for engineers who think at scale
             </h2>
+            <p className="mt-3 text-lg text-muted-foreground">
+              AI-powered features that actually help you grow
+            </p>
+          </motion.div>
+
+          <div className="space-y-16">
+            {highlights.map((item, idx) => {
+              const Icon = item.icon;
+              const isReversed = idx % 2 === 1;
+              return (
+                <motion.div
+                  key={item.title}
+                  className={`flex flex-col gap-8 items-center ${isReversed ? 'md:flex-row-reverse' : 'md:flex-row'}`}
+                  variants={fadeUp}
+                  initial="hidden"
+                  whileInView="visible"
+                  viewport={{ once: true, margin: '-60px' }}
+                >
+                  {/* Visual */}
+                  <div className="flex-1 w-full">
+                    <div className={`relative rounded-2xl bg-gradient-to-br ${item.color} p-[2px]`}>
+                      <div className="rounded-2xl bg-card p-8 sm:p-10">
+                        <div className="flex items-center gap-3 mb-6">
+                          <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${item.color} flex items-center justify-center`}>
+                            <Icon className="w-6 h-6 text-white" />
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <h3 className="text-xl font-bold">{item.title}</h3>
+                              {item.tag && (
+                                <span className="px-2 py-0.5 rounded-full bg-green-100 text-green-700 text-xs font-semibold">
+                                  {item.tag}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                        <ul className="space-y-3">
+                          {item.features.map((f) => (
+                            <li key={f} className="flex items-center gap-2.5 text-sm">
+                              <CheckCircle2 className="w-4 h-4 text-primary flex-shrink-0" />
+                              {f}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Text */}
+                  <div className="flex-1 w-full">
+                    <p className="text-lg text-muted-foreground leading-relaxed">
+                      {item.description}
+                    </p>
+                    <Button asChild variant="outline" className="mt-6">
+                      <Link to={isAuthenticated ? '/dashboard' : '/register'}>
+                        Get Started <ArrowRight className="w-4 h-4 ml-1" />
+                      </Link>
+                    </Button>
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* =================== HOW IT WORKS =================== */}
+      <section id="how-it-works" className="py-14 sm:py-20 bg-muted/30 border-t">
+        <div className="container mx-auto max-w-4xl px-4">
+          <motion.div
+            className="mb-12 text-center"
+            variants={fadeUp}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+          >
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">How it works</h2>
+            <p className="mt-3 text-lg text-muted-foreground">Three steps to production-ready architecture</p>
           </motion.div>
 
           <motion.div
-            className="grid grid-cols-2 gap-6 md:grid-cols-4"
+            className="grid gap-8 md:grid-cols-3"
             variants={staggerContainer}
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, margin: '-40px' }}
           >
-            {stats.map((s) => (
-              <motion.div
-                key={s.label}
-                variants={scaleIn}
-                className="rounded-2xl border bg-card p-6 text-center shadow-sm"
-              >
-                <div className="text-3xl sm:text-4xl font-extrabold text-primary">
-                  <AnimatedCounter target={s.value} suffix={s.suffix} />
+            {[
+              { step: '1', title: 'Describe your system', description: 'Tell AI what you want to build in plain English. "Design a ride-sharing app like Uber."' },
+              { step: '2', title: 'AI does the heavy lifting', description: 'Get architecture diagrams, database schemas, API contracts, scaling strategies, and tradeoff analysis.' },
+              { step: '3', title: 'Review, iterate & export', description: 'Refine with follow-up questions. Export to Terraform, Kubernetes, Docker Compose, or share publicly.' },
+            ].map((item) => (
+              <motion.div key={item.step} variants={fadeUp} className="text-center">
+                <div className="mx-auto mb-4 w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center">
+                  <span className="text-2xl font-bold text-primary">{item.step}</span>
                 </div>
-                <p className="mt-2 text-sm text-muted-foreground">{s.label}</p>
+                <h3 className="font-bold text-lg mb-2">{item.title}</h3>
+                <p className="text-sm text-muted-foreground">{item.description}</p>
               </motion.div>
             ))}
           </motion.div>
         </div>
       </section>
 
-      {/* =================== PRICING TEASER =================== */}
+      {/* =================== STATS BAR =================== */}
+      <section className="py-10 border-t border-b">
+        <div className="container mx-auto max-w-5xl px-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+            {stats.map((stat) => (
+              <div key={stat.label}>
+                <p className="text-3xl sm:text-4xl font-extrabold text-primary">
+                  <AnimatedCounter target={stat.value} suffix={stat.suffix} />
+                </p>
+                <p className="text-sm text-muted-foreground mt-1">{stat.label}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* =================== MORE FEATURES LINK =================== */}
+      <section className="py-14 sm:py-16">
+        <div className="container mx-auto max-w-4xl px-4">
+          <motion.div
+            className="text-center"
+            variants={fadeUp}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+          >
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight mb-3">
+              And so much more
+            </h2>
+            <p className="text-muted-foreground mb-6">
+              Team collaboration, daily challenges, gamification, CLI tool, whiteboard, code editor, leaderboards, 20+ languages...
+            </p>
+            <div className="flex flex-wrap justify-center gap-2 mb-8">
+              {[
+                { icon: Users, label: 'Team Workspaces' },
+                { icon: Calendar, label: 'Daily Challenges' },
+                { icon: Trophy, label: 'Gamification & XP' },
+                { icon: Terminal, label: 'CLI Tool' },
+                { icon: Code2, label: 'Code Editor' },
+                { icon: Globe, label: '20+ Languages' },
+              ].map(({ icon: Icon, label }) => (
+                <span key={label} className="flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm">
+                  <Icon className="h-3.5 w-3.5 text-primary" />
+                  {label}
+                </span>
+              ))}
+            </div>
+            <Button asChild variant="outline" size="lg">
+              <Link to="/features">
+                See All Features <ArrowRight className="w-4 h-4 ml-1" />
+              </Link>
+            </Button>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* =================== PRICING =================== */}
       <section className="py-14 sm:py-20 bg-muted/40">
         <div className="container mx-auto max-w-6xl px-4">
           <motion.div
@@ -677,12 +508,8 @@ export function LandingPage() {
             whileInView="visible"
             viewport={{ once: true }}
           >
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
-              Simple, transparent pricing
-            </h2>
-            <p className="mt-3 text-lg text-muted-foreground">
-              Start free. Upgrade when you&apos;re ready to go pro.
-            </p>
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">Simple, transparent pricing</h2>
+            <p className="mt-3 text-lg text-muted-foreground">Start free. Upgrade when you're ready to go pro.</p>
           </motion.div>
 
           <motion.div
@@ -727,14 +554,8 @@ export function LandingPage() {
                     </li>
                   ))}
                 </ul>
-                <Button
-                  asChild
-                  className="mt-6 w-full"
-                  variant={plan.popular ? 'default' : 'outline'}
-                >
-                  <Link to={isAuthenticated ? '/pricing' : '/register'}>
-                    {plan.cta}
-                  </Link>
+                <Button asChild className="mt-6 w-full" variant={plan.popular ? 'default' : 'outline'}>
+                  <Link to={isAuthenticated ? '/pricing' : '/register'}>{plan.cta}</Link>
                 </Button>
               </motion.div>
             ))}
@@ -748,72 +569,40 @@ export function LandingPage() {
             className="mt-8 text-center text-muted-foreground"
           >
             Enterprise? Need SSO, dedicated support, or custom prompts?{' '}
-            <Link to="/contact" className="text-primary font-medium hover:underline">
-              Contact Sales
-            </Link>
+            <Link to="/contact" className="text-primary font-medium hover:underline">Contact Sales</Link>
           </motion.p>
         </div>
       </section>
 
       {/* =================== FINAL CTA =================== */}
       <section className="relative overflow-hidden py-20 sm:py-28 bg-gradient-to-br from-primary via-violet-600 to-indigo-700 text-white">
-        <div className="pointer-events-none absolute inset-0 -z-0 overflow-hidden">
-          <div
-            className="absolute -top-20 -right-20 h-[300px] w-[300px] bg-white/10 rounded-full"
-            style={{ animation: 'blob 8s ease-in-out infinite' }}
-          />
-          <div
-            className="absolute -bottom-16 -left-16 h-[250px] w-[250px] bg-white/5 rounded-full"
-            style={{ animation: 'blob 10s ease-in-out infinite 3s' }}
-          />
+        <div className="pointer-events-none absolute inset-0 -z-0">
+          <div className="absolute -top-20 -right-20 h-80 w-80 rounded-full bg-white/10" style={{ animation: 'blob 8s ease-in-out infinite' }} />
+          <div className="absolute -bottom-16 -left-16 h-60 w-60 rounded-full bg-white/10" style={{ animation: 'blob 10s ease-in-out infinite 3s' }} />
         </div>
-
-        <motion.div
-          className="container relative z-10 mx-auto max-w-3xl px-4 text-center"
-          variants={staggerContainer}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true }}
-        >
-          <motion.div variants={scaleIn} className="mb-6 flex justify-center">
-            <LottieDogLogo size={72} />
-          </motion.div>
-          <motion.h2
-            variants={fadeUp}
-            className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight"
-          >
-            Stop over-engineering alone.
-            <br />
-            Start <span className="underline decoration-amber-400 decoration-4 underline-offset-4">Architecting</span>.
-          </motion.h2>
-          <motion.p variants={fadeUp} className="mt-5 text-lg opacity-90 max-w-xl mx-auto">
-            Join engineers who design better systems, learn faster, and ship with confidence.
-          </motion.p>
-          <motion.div variants={fadeUp}>
-            <Button
-              size="lg"
-              variant="secondary"
-              asChild
-              className="mt-8 text-base font-semibold transition-all duration-200 hover:scale-110 hover:shadow-2xl"
-            >
+        <div className="container relative z-10 mx-auto max-w-3xl px-4 text-center">
+          <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }}>
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight">
+              Stop over-engineering alone.
+              <br />
+              Start Architecting.
+            </h2>
+            <p className="mx-auto mt-4 max-w-xl text-lg text-white/80">
+              Join engineers who design better systems, ace interviews, and grow faster with AI.
+            </p>
+            <Button size="lg" variant="secondary" asChild className="mt-8 text-base hover:scale-105 transition-transform">
               <Link to={ctaLink}>
-                Get Started Free
-                <ArrowRight className="ml-2 h-4 w-4" />
+                Get Started Free <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
             </Button>
           </motion.div>
-        </motion.div>
+        </div>
       </section>
 
       {/* =================== NEWSLETTER =================== */}
       <section className="py-12 sm:py-16">
         <div className="container mx-auto max-w-2xl px-4 text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5 }}
-          >
+          <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }}>
             <Mail className="h-8 w-8 mx-auto mb-4 text-primary" />
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight mb-2">Stay in the Loop</h2>
             <p className="text-muted-foreground mb-6">
@@ -832,11 +621,10 @@ export function LandingPage() {
               <OjitectoLogo size={24} />
               <span className="font-semibold">Architecto</span>
             </div>
-            <div className="flex flex-col items-start gap-1 text-xs sm:text-sm text-muted-foreground sm:items-end">
-              <span>Built for engineers who think at scale.</span>
-              <a href="mailto:contact@archeticto.com" className="text-primary hover:underline">
-                contact@archeticto.com
-              </a>
+            <div className="flex items-center gap-4 text-sm text-muted-foreground">
+              <Link to="/features" className="hover:text-primary">Features</Link>
+              <Link to="/pricing" className="hover:text-primary">Pricing</Link>
+              <Link to="/contact" className="hover:text-primary">Contact</Link>
             </div>
           </div>
           <div className="flex flex-col items-center justify-between gap-2 border-t pt-4 text-[11px] text-muted-foreground sm:flex-row sm:text-xs">
@@ -855,7 +643,6 @@ export function LandingPage() {
 /* ------------------------------------------------------------------ */
 /*  Newsletter Form                                                    */
 /* ------------------------------------------------------------------ */
-
 function NewsletterForm() {
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
@@ -875,7 +662,7 @@ function NewsletterForm() {
 
   if (status === 'success') {
     return (
-      <div className="flex items-center justify-center gap-2 rounded-lg border bg-green-50 dark:bg-green-950/30 p-4 text-green-700 dark:text-green-300">
+      <div className="flex items-center justify-center gap-2 rounded-lg border bg-green-50 p-4 text-green-700">
         <Check className="h-5 w-5" />
         <span className="font-medium">You're subscribed! Check your inbox.</span>
       </div>
@@ -901,214 +688,3 @@ function NewsletterForm() {
     </form>
   );
 }
-
-/* ------------------------------------------------------------------ */
-/*  Data                                                               */
-/* ------------------------------------------------------------------ */
-
-const modeCards = [
-  {
-    icon: PenTool,
-    title: 'Design',
-    href: '/dashboard',
-    description:
-      'AI-guided architecture discovery, Mermaid diagrams, ADRs, infrastructure code export, design versioning, and a public gallery — all in your language.',
-  },
-  {
-    icon: GraduationCap,
-    title: 'Learn',
-    href: '/learn',
-    description:
-      '121 categories across 10 branches — from fundamentals to AI/ML. Daily challenges, XP, streaks, achievements, coding challenges, and career paths.',
-  },
-  {
-    icon: ScanSearch,
-    title: 'Analyze',
-    href: '/analyze',
-    description:
-      'Scan your repo via CLI, get architecture scorecards across weighted dimensions, CI/CD integration, and health trends over time.',
-  },
-  {
-    icon: Swords,
-    title: 'Interview',
-    href: '/interview',
-    description:
-      '32 system design questions across 13 categories. AI interviewer, whiteboard, code editor, 5-dimension scoring, and global leaderboard.',
-  },
-];
-
-const howItWorksSteps = [
-  {
-    icon: MessageSquare,
-    title: 'Describe your system',
-    description:
-      'Start a new design, choose Learn, Analyze, or Interview mode, or import your existing repo.',
-  },
-  {
-    icon: Brain,
-    title: 'AI does the heavy lifting',
-    description:
-      'The AI Chief Architect interviews you, explores tradeoffs, scores your architecture, and generates everything.',
-  },
-  {
-    icon: Code2,
-    title: 'Review, iterate & export',
-    description:
-      'Get diagrams, ADRs, and tech stack recommendations. Export Docker Compose, Terraform, and CI/CD pipelines.',
-  },
-];
-
-const designFeatures = [
-  'AI-guided discovery questionnaire with adaptive follow-ups',
-  'Curated architecture templates to jumpstart your design',
-  'Architecture Quality Score across 6 weighted dimensions',
-  'AI-powered Architecture Decision Records (ADRs)',
-  'Design versioning with full change history',
-  'Export to Docker Compose, Terraform, Kubernetes & CI/CD',
-  'Public gallery to share designs with the community',
-  'Multi-language support — design in 20+ languages including Arabic dialects',
-];
-
-const learnFeatures = [
-  '121 categories across 10 branches — Fundamentals, Web, Mobile, Architecture, Data & AI, Infrastructure, Testing, Agile, Product, UX',
-  'Gamified XP system with streaks, achievements, and badges',
-  'Daily challenges per category to build consistent habits',
-  'Personalized career paths — self-serve or team-assigned',
-  'AI tutor personas adapted to each subject and your level',
-  'Coding challenges with built-in editor and test case validation',
-  'Learn & Interview leaderboards to track your progress',
-  'Multi-language learning — study in 20+ languages including Arabic dialects',
-];
-
-const analyzeFeatures = [
-  'CLI-based repo scanning via architecto-cli',
-  'Architecture Score with weighted dimensions',
-  'CI/CD integration for continuous monitoring',
-  'Health trends dashboard across multiple runs',
-  'Repository management with repo-specific history',
-  'Actionable recommendations and risk identification',
-];
-
-const interviewFeatures = [
-  '32 questions across 13 categories (Web, Social, Real-time, Infra, E-commerce, etc.)',
-  '5-dimension structured scoring with detailed feedback',
-  'Global leaderboard with filtering by difficulty and category',
-  'Built-in code editor and Excalidraw whiteboard',
-  'Easy, Medium, and Hard difficulty levels',
-  'Multi-language interviews — practice in your native language',
-];
-
-const platformFeatures: { icon: typeof Globe; title: string; description: string; color: string; tags?: string[] }[] = [
-  {
-    icon: Globe,
-    title: 'Multi-Language Support',
-    description: 'Learn, design, and interview in 20+ languages. Full Arabic dialect support with Egyptian, Saudi, Lebanese, and more.',
-    color: '#3b82f6',
-    tags: ['English', 'Arabic', 'Spanish', 'French', 'Hindi', 'German', 'Chinese', 'Japanese', '13 Arabic Dialects'],
-  },
-  {
-    icon: Flame,
-    title: 'Gamification & XP',
-    description: 'Earn XP for every lesson, challenge, and quiz. Maintain streaks, unlock achievements, and compete on leaderboards.',
-    color: '#f97316',
-    tags: ['XP System', 'Streaks', 'Achievements', 'Badges', 'Leaderboards'],
-  },
-  {
-    icon: Calendar,
-    title: 'Daily Challenges',
-    description: 'Fresh challenges every day per category. Build consistent habits and earn bonus XP for completing daily goals.',
-    color: '#8b5cf6',
-    tags: ['Per-Category', 'Bonus XP', 'Habit Building'],
-  },
-  {
-    icon: Terminal,
-    title: 'CLI Tool',
-    description: 'Scan your codebase from the terminal with architecto-cli. Integrate into CI/CD pipelines for continuous architecture monitoring.',
-    color: '#10b981',
-    tags: ['npm install', 'CI/CD Integration', 'Repo Scanning'],
-  },
-  {
-    icon: Pencil,
-    title: 'Whiteboard & Code Editor',
-    description: 'Built-in Excalidraw whiteboard for diagramming and Monaco code editor for coding challenges with test case validation.',
-    color: '#ec4899',
-    tags: ['Excalidraw', 'Monaco Editor', 'Test Cases'],
-  },
-  {
-    icon: Target,
-    title: 'Career Paths',
-    description: 'Structured learning journeys across categories. Self-serve or team-assigned paths that guide your growth from junior to senior.',
-    color: '#06b6d4',
-    tags: ['Cross-Category', 'Team Assignment', 'Progress Tracking'],
-  },
-];
-
-const teamFeatures = [
-  { icon: Users, title: 'Shared Workspace', description: 'Share designs with your team and collaborate in real time.' },
-  { icon: MessagesSquare, title: 'Comment Threads', description: 'Leave threaded comments on specific designs for focused feedback.' },
-  { icon: FileText, title: 'ADRs with AI', description: 'Create architecture decisions with AI-guided exploration and save structured ADRs.' },
-  { icon: Route, title: 'Career Path Assignment', description: 'Create cross-category learning paths and assign them to specific team members.' },
-  { icon: PenTool, title: 'Team Design Sessions', description: 'Start design sessions and share results with the entire team.' },
-  { icon: Activity, title: 'Activity Feed', description: 'See everything happening across your team in one live feed.' },
-  { icon: Shield, title: 'Role Management', description: 'Manage admins, members, and invitations with granular controls.' },
-  { icon: GitBranch, title: 'Design Reviews', description: 'Submit designs for review and get structured feedback from teammates.' },
-];
-
-const stats = [
-  { value: 121, suffix: '', label: 'Learning Categories' },
-  { value: 10, suffix: '', label: 'Learning Branches' },
-  { value: 32, suffix: '', label: 'Interview Questions' },
-  { value: 20, suffix: '+', label: 'Languages Supported' },
-];
-
-const pricingPlans = [
-  {
-    name: 'Pro',
-    price: 15,
-    originalPrice: 29,
-    offer: true,
-    popular: false,
-    description: 'For individual engineers who want unlimited design power.',
-    cta: 'Get Started',
-    highlights: [
-      'Unlimited design sessions',
-      'Full Learn, Interview & Analyze access',
-      '121 learning categories & daily challenges',
-      'Multi-language support (20+ languages)',
-      'XP, streaks & achievements',
-    ],
-  },
-  {
-    name: 'Pro+',
-    price: 25,
-    originalPrice: 49,
-    offer: true,
-    popular: true,
-    description: 'Everything in Pro, plus advanced AI features.',
-    cta: 'Start Pro+',
-    highlights: [
-      'Everything in Pro',
-      'Personal topic generation',
-      'Personal career paths',
-      'Architecture intelligence & ADRs',
-      'Priority support',
-    ],
-  },
-  {
-    name: 'Team',
-    price: 110,
-    originalPrice: 149,
-    offer: true,
-    popular: false,
-    description: 'For engineering teams that ship better systems together.',
-    cta: 'Start Team Trial',
-    highlights: [
-      'Everything in Pro+',
-      '5 team seats included',
-      'Shared design workspace & reviews',
-      'Comment threads & ADRs',
-      'Career path assignment',
-      'Unlimited CI/CD repos',
-    ],
-  },
-];

@@ -52,6 +52,7 @@ import { AdminBulkOpsPage } from '@/pages/admin/AdminBulkOpsPage';
 import { AdminFeatureFlagsPage } from '@/pages/admin/AdminFeatureFlagsPage';
 import { CareerPathsPage } from '@/pages/CareerPathsPage';
 import GenerateCareerPathPage from '@/pages/GenerateCareerPathPage';
+import FeaturesPage from '@/pages/FeaturesPage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import { ReferralPage } from '@/pages/ReferralPage';
 import { SecuritySettingsPage } from '@/pages/SecuritySettingsPage';
@@ -85,6 +86,7 @@ function App() {
           <Route path="/templates" element={<FlaggedRoute flag="templates"><TemplatesPage /></FlaggedRoute>} />
           <Route path="/gallery" element={<FlaggedRoute flag="gallery"><GalleryPage /></FlaggedRoute>} />
           <Route path="/gallery/:slug" element={<FlaggedRoute flag="gallery"><GalleryDesignPage /></FlaggedRoute>} />
+          <Route path="/features" element={<FeaturesPage />} />
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/terms" element={<TermsPage />} />

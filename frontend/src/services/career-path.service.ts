@@ -77,8 +77,16 @@ export const careerPathService = {
     return data;
   },
 
-  async saveGeneratedPath(pathData: GeneratedPathPreview): Promise<{ id: string; name: string; slug: string }> {
-    const { data } = await api.post('/career-paths/generate/save', pathData);
+  async saveGeneratedPath(
+    pathData: GeneratedPathPreview,
+    teamId?: string,
+    assignUserIds?: string[],
+  ): Promise<{ id: string; name: string; slug: string }> {
+    const { data } = await api.post('/career-paths/generate/save', {
+      ...pathData,
+      teamId,
+      assignUserIds,
+    });
     return data;
   },
 };

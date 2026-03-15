@@ -1629,7 +1629,10 @@ export function TeamDetailPage() {
         return (
           <div className="space-y-4">
             {isOwnerOrAdmin && (
-              <div className="flex justify-end">
+              <div className="flex justify-end gap-2">
+                <Button size="sm" variant="outline" onClick={() => navigate(`/learn/paths/generate?teamId=${team.id}`)}>
+                  <Sparkles className="h-4 w-4 mr-2" />AI Generate
+                </Button>
                 <Button size="sm" onClick={openCpCreate}>
                   <Plus className="h-4 w-4 mr-2" />New Career Path
                 </Button>
@@ -1651,9 +1654,14 @@ export function TeamDetailPage() {
                       : 'No career paths have been created for this team yet.'}
                   </p>
                   {isOwnerOrAdmin && (
-                    <Button size="sm" onClick={openCpCreate}>
-                      <Plus className="h-4 w-4 mr-2" />Create Path
-                    </Button>
+                    <div className="flex gap-2 justify-center">
+                      <Button size="sm" variant="outline" onClick={() => navigate(`/learn/paths/generate?teamId=${team.id}`)}>
+                        <Sparkles className="h-4 w-4 mr-2" />AI Generate
+                      </Button>
+                      <Button size="sm" onClick={openCpCreate}>
+                        <Plus className="h-4 w-4 mr-2" />Create Path
+                      </Button>
+                    </div>
                   )}
                 </CardContent>
               </Card>
