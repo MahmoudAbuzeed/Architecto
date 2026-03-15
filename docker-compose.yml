@@ -28,7 +28,7 @@ services:
     env_file:
       - ./backend/.env
     environment:
-      DATABASE_URL: postgresql://architect:architect_secret@postgres:5432/ai_architect?schema=public
+      DATABASE_URL: postgresql://architect:architect_secret@postgres:5432/ai_architect?schema=public&connection_limit=20&pool_timeout=10
       JWT_SECRET: ${JWT_SECRET:-change-me-to-a-real-secret-in-production}
       JWT_EXPIRATION: ${JWT_EXPIRATION:-15m}
       JWT_REFRESH_EXPIRATION: ${JWT_REFRESH_EXPIRATION:-7d}

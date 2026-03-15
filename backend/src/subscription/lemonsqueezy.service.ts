@@ -152,8 +152,8 @@ export class LemonSqueezyService {
    */
   verifyWebhookSignature(rawBody: Buffer | string, signature: string): boolean {
     if (!this.webhookSecret) {
-      this.logger.warn('LEMONSQUEEZY_WEBHOOK_SECRET is not set — skipping signature verification');
-      return true;
+      this.logger.error('LEMONSQUEEZY_WEBHOOK_SECRET is not set — rejecting webhook for security');
+      return false;
     }
     const digest = crypto
       .createHmac('sha256', this.webhookSecret)
