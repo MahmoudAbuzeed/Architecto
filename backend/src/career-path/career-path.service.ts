@@ -4,9 +4,17 @@ import {
   NotFoundException,
   ForbiddenException,
   ConflictException,
+  BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
+import { AiService } from '../ai/ai.service';
+import { CareerLevel, LearnCategory } from '@prisma/client';
+import {
+  buildPathGenerationPrompt,
+  isValidLevelProgression,
+  getCareerLevelLabel,
+} from './career-path-prompts';
 
 export interface CareerPathTopicInput {
   topicSlug: string;
@@ -66,6 +74,7 @@ export class CareerPathService {
   constructor(
     private prisma: PrismaService,
     private planLimitService: PlanLimitService,
+    private aiService: AiService,
   ) {}
 
   // ─── Create ──────────────────────────────────────────────────────────
@@ -412,6 +421,183 @@ export class CareerPathService {
       assignments: path.assignments?.map((a) => this.mapAssignment(a)),
       createdAt: path.createdAt,
       updatedAt: path.updatedAt,
+    };
+  }
+
+  // ─── AI Path Generation ────────────────────────────────────────────
+
+  async generatePath(
+    userId: string,
+    track: LearnCategory,
+    currentLevel: CareerLevel,
+    targetLevel: CareerLevel,
+    goal?: string,
+  ) {
+    if (!isValidLevelProgression(currentLevel, targetLevel)) {
+      throw new BadRequestException('Target level must be higher than current level.');
+    }
+
+    await this.planLimitService.checkFeatureAccess(userId, 'careerPaths');
+
+    // Fetch existing topics for this category
+    const existingTopics = await this.prisma.learnTopic.findMany({
+      where: { category: track, isActive: true },
+      select: { slug: true, title: true, level: true },
+      orderBy: [{ level: 'asc' }, { order: 'asc' }],
+    });
+
+    const prompt = buildPathGenerationPrompt(
+      track,
+      currentLevel,
+      targetLevel,
+      existingTopics.map((t) => ({ slug: t.slug, title: t.title, level: t.level })),
+      goal,
+    );
+
+    const { text } = await this.aiService.chatWithCustomPrompt(prompt, [
+      {
+        role: 'user',
+        content: `Generate a learning path for ${track}: ${getCareerLevelLabel(currentLevel)} → ${getCareerLevelLabel(targetLevel)}${goal ? `. Goal: ${goal}` : ''}`,
+      },
+    ]);
+
+    const jsonMatch = text.match(/```json\s*([\s\S]*?)\s*```/);
+    if (!jsonMatch) {
+      throw new BadRequestException('Failed to generate path. Please try again.');
+    }
+
+    const pathData = JSON.parse(jsonMatch[1]);
+    if (!pathData.phases || !Array.isArray(pathData.phases)) {
+      throw new BadRequestException('Invalid path generated. Please try again.');
+    }
+
+    return {
+      pathName: pathData.pathName || `${getCareerLevelLabel(currentLevel)} to ${getCareerLevelLabel(targetLevel)} ${track}`,
+      description: pathData.description || '',
+      estimatedWeeks: pathData.estimatedWeeks || 12,
+      track,
+      currentLevel,
+      targetLevel,
+      goal: goal || null,
+      phases: pathData.phases,
+    };
+  }
+
+  async saveGeneratedPath(
+    userId: string,
+    pathData: {
+      pathName: string;
+      description: string;
+      estimatedWeeks: number;
+      track: LearnCategory;
+      currentLevel: CareerLevel;
+      targetLevel: CareerLevel;
+      goal: string | null;
+      phases: {
+        name: string;
+        topics: {
+          slug: string;
+          title: string;
+          isExisting: boolean;
+          description?: string;
+          estimatedMinutes?: number;
+          learningObjectives?: string[];
+        }[];
+      }[];
+    },
+  ) {
+    // Generate unique slug
+    let slug = pathData.pathName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/-+/g, '-')
+      .substring(0, 60);
+    const existing = await this.prisma.careerPath.findUnique({ where: { slug } });
+    if (existing) slug = `${slug}-${Date.now().toString(36)}`;
+
+    // Create GeneratedTopic records for new topics
+    let topicOrder = 0;
+    const topicInputs: {
+      topicSlug: string;
+      topicTitle: string;
+      topicCategory: string;
+      phase: string;
+      order: number;
+      isGenerated: boolean;
+    }[] = [];
+
+    for (const phase of pathData.phases) {
+      for (const topic of phase.topics) {
+        if (!topic.isExisting) {
+          // Create GeneratedTopic for AI topics
+          let genSlug = topic.slug.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').substring(0, 60);
+          const existingGen = await this.prisma.generatedTopic.findUnique({ where: { slug: genSlug } });
+          if (existingGen) genSlug = `${genSlug}-${Date.now().toString(36)}`;
+
+          await this.prisma.generatedTopic.create({
+            data: {
+              slug: genSlug,
+              title: topic.title,
+              description: topic.description || `AI-generated topic for ${pathData.track} career path`,
+              category: pathData.track,
+              level: 'INTERMEDIATE',
+              estimatedMinutes: topic.estimatedMinutes || 30,
+              learningObjectives: topic.learningObjectives || [],
+              createdById: userId,
+            },
+          });
+          topic.slug = genSlug;
+        }
+
+        topicInputs.push({
+          topicSlug: topic.slug,
+          topicTitle: topic.title,
+          topicCategory: pathData.track,
+          phase: phase.name,
+          order: topicOrder++,
+          isGenerated: !topic.isExisting,
+        });
+      }
+    }
+
+    // Create the CareerPath
+    const careerPath = await this.prisma.careerPath.create({
+      data: {
+        name: pathData.pathName,
+        slug,
+        description: pathData.description,
+        createdById: userId,
+        isPersonal: true,
+        isAIGenerated: true,
+        track: pathData.track,
+        currentLevel: pathData.currentLevel,
+        targetLevel: pathData.targetLevel,
+        goal: pathData.goal,
+        topics: {
+          create: topicInputs,
+        },
+        assignments: {
+          create: {
+            userId,
+            progress: { completedTopics: [], currentTopicSlug: topicInputs[0]?.topicSlug },
+          },
+        },
+      },
+      include: {
+        topics: { orderBy: { order: 'asc' } },
+      },
+    });
+
+    this.logger.log(
+      `User ${userId} saved AI-generated career path "${careerPath.name}" with ${topicInputs.length} topics`,
+    );
+
+    return {
+      id: careerPath.id,
+      name: careerPath.name,
+      slug: careerPath.slug,
+      description: careerPath.description,
+      topicCount: topicInputs.length,
     };
   }
 

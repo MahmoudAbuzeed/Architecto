@@ -395,10 +395,16 @@ export function CareerPathsPage() {
             Structured learning journeys across multiple topics and categories
           </p>
         </div>
-        <Button onClick={openCreateDialog} className="w-full sm:w-auto">
-          <Plus className="h-4 w-4 mr-2" />
-          New Path
-        </Button>
+        <div className="flex gap-2 w-full sm:w-auto">
+          <Button variant="outline" onClick={() => navigate('/learn/paths/generate')} className="flex-1 sm:flex-none">
+            <Sparkles className="h-4 w-4 mr-2" />
+            AI Generate
+          </Button>
+          <Button onClick={openCreateDialog} className="flex-1 sm:flex-none">
+            <Plus className="h-4 w-4 mr-2" />
+            New Path
+          </Button>
+        </div>
       </div>
 
       {paths.length === 0 ? (

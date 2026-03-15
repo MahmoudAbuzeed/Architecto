@@ -1,5 +1,5 @@
 import api from './api';
-import type { CareerPath, CareerPathTopic, CareerPathAssignment } from '@/types';
+import type { CareerPath, CareerPathTopic, CareerPathAssignment, CareerLevel, LearnCategory, GeneratedPathPreview } from '@/types';
 
 export interface CreateCareerPathInput {
   name: string;
@@ -60,5 +60,25 @@ export const careerPathService = {
 
   async deleteCareerPath(id: string): Promise<void> {
     await api.delete(`/career-paths/${id}`);
+  },
+
+  async generatePath(
+    track: LearnCategory,
+    currentLevel: CareerLevel,
+    targetLevel: CareerLevel,
+    goal?: string,
+  ): Promise<GeneratedPathPreview> {
+    const { data } = await api.post('/career-paths/generate', {
+      track,
+      currentLevel,
+      targetLevel,
+      goal,
+    });
+    return data;
+  },
+
+  async saveGeneratedPath(pathData: GeneratedPathPreview): Promise<{ id: string; name: string; slug: string }> {
+    const { data } = await api.post('/career-paths/generate/save', pathData);
+    return data;
   },
 };

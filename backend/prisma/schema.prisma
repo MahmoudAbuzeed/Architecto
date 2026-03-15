@@ -738,20 +738,33 @@ model DailyChallengeAttempt {
 
 // ─── Career Paths ────────────────────────────────────────────────────
 
+enum CareerLevel {
+  JUNIOR
+  MID_LEVEL
+  SENIOR
+  STAFF
+  LEAD
+}
+
 model CareerPath {
-  id          String                 @id @default(uuid())
-  name        String
-  slug        String                 @unique
-  description String?
-  createdById String
-  createdBy   User                   @relation("CareerPathCreator", fields: [createdById], references: [id], onDelete: Cascade)
-  teamId      String?
-  team        Team?                  @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  isPersonal  Boolean                @default(false)
-  topics      CareerPathTopic[]
-  assignments CareerPathAssignment[]
-  createdAt   DateTime               @default(now())
-  updatedAt   DateTime               @updatedAt
+  id            String                 @id @default(uuid())
+  name          String
+  slug          String                 @unique
+  description   String?
+  createdById   String
+  createdBy     User                   @relation("CareerPathCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  teamId        String?
+  team          Team?                  @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  isPersonal    Boolean                @default(false)
+  isAIGenerated Boolean                @default(false)
+  track         LearnCategory?
+  currentLevel  CareerLevel?
+  targetLevel   CareerLevel?
+  goal          String?
+  topics        CareerPathTopic[]
+  assignments   CareerPathAssignment[]
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
 
   @@index([teamId])
   @@index([createdById])
@@ -764,6 +777,7 @@ model CareerPathTopic {
   topicSlug     String
   topicTitle    String
   topicCategory String
+  phase         String?
   order         Int        @default(0)
   isGenerated   Boolean    @default(false)
   createdAt     DateTime   @default(now())

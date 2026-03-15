@@ -51,6 +51,7 @@ import { AdminAuditLogsPage } from '@/pages/admin/AdminAuditLogsPage';
 import { AdminBulkOpsPage } from '@/pages/admin/AdminBulkOpsPage';
 import { AdminFeatureFlagsPage } from '@/pages/admin/AdminFeatureFlagsPage';
 import { CareerPathsPage } from '@/pages/CareerPathsPage';
+import GenerateCareerPathPage from '@/pages/GenerateCareerPathPage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import { ReferralPage } from '@/pages/ReferralPage';
 import { SecuritySettingsPage } from '@/pages/SecuritySettingsPage';
@@ -259,6 +260,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <FlaggedRoute flag="career_paths"><CareerPathsPage /></FlaggedRoute>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/learn/paths/generate"
+            element={
+              <ProtectedRoute>
+                <FlaggedRoute flag="career_paths"><GenerateCareerPathPage /></FlaggedRoute>
               </ProtectedRoute>
             }
           />

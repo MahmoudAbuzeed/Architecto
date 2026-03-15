@@ -990,6 +990,32 @@ export interface CareerPathAssignment {
   updatedAt: string;
 }
 
+export type CareerLevel = 'JUNIOR' | 'MID_LEVEL' | 'SENIOR' | 'STAFF' | 'LEAD';
+
+export interface GeneratedPathPhase {
+  name: string;
+  description?: string;
+  topics: {
+    slug: string;
+    title: string;
+    isExisting: boolean;
+    description?: string;
+    estimatedMinutes?: number;
+    learningObjectives?: string[];
+  }[];
+}
+
+export interface GeneratedPathPreview {
+  pathName: string;
+  description: string;
+  estimatedWeeks: number;
+  track: LearnCategory;
+  currentLevel: CareerLevel;
+  targetLevel: CareerLevel;
+  goal: string | null;
+  phases: GeneratedPathPhase[];
+}
+
 export interface CareerPath {
   id: string;
   name: string;

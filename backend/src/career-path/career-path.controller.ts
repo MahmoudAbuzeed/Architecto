@@ -12,6 +12,7 @@ import {
 import { CareerPathService, CareerPathTopicInput } from './career-path.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { CareerLevel, LearnCategory } from '@prisma/client';
 
 @Controller('career-paths')
 @UseGuards(JwtAuthGuard)
@@ -35,6 +36,34 @@ export class CareerPathController {
   @Get()
   getMyCareerPaths(@CurrentUser('id') userId: string) {
     return this.careerPathService.getMyCareerPaths(userId);
+  }
+
+  @Post('generate')
+  generatePath(
+    @CurrentUser('id') userId: string,
+    @Body()
+    body: {
+      track: LearnCategory;
+      currentLevel: CareerLevel;
+      targetLevel: CareerLevel;
+      goal?: string;
+    },
+  ) {
+    return this.careerPathService.generatePath(
+      userId,
+      body.track,
+      body.currentLevel,
+      body.targetLevel,
+      body.goal,
+    );
+  }
+
+  @Post('generate/save')
+  saveGeneratedPath(
+    @CurrentUser('id') userId: string,
+    @Body() pathData: any,
+  ) {
+    return this.careerPathService.saveGeneratedPath(userId, pathData);
   }
 
   @Get('team/:teamId')
