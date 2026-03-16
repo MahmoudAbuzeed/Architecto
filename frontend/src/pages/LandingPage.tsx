@@ -23,6 +23,11 @@ import {
   Brain,
   Users,
   Code2,
+  MessageSquare,
+  Layers,
+  Database,
+  FileCode2,
+  Play,
 } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
 import { newsletterService } from '@/services/newsletter.service';
@@ -182,13 +187,13 @@ export function LandingPage() {
   return (
     <div className="flex flex-col overflow-x-clip">
       <SEO
-        title="Learn System Design, Mock Interviews & AI Architecture Generator"
-        description="Master system design with 121 AI-powered learning categories, mock interviews for 30+ engineering roles, and instant architecture diagram generation. Free to start."
+        title="Architecto — Describe Any System, Get Production-Ready Architecture"
+        description="AI-powered system design tool. Describe what you want to build and get architecture diagrams, database schemas, API contracts, and scaling strategies in seconds. Plus 121 learning categories and mock interviews."
         path="/"
       />
 
       {/* =================== HERO =================== */}
-      <section className="relative overflow-hidden pt-6 pb-14 sm:pt-10 sm:pb-20 md:pt-12 md:pb-24">
+      <section className="relative overflow-hidden pt-6 pb-14 sm:pt-10 sm:pb-20 md:pt-14 md:pb-28">
         <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
           <div
             className="absolute -top-32 -left-32 h-[420px] w-[420px] bg-primary/20 opacity-40"
@@ -214,14 +219,10 @@ export function LandingPage() {
             <LottieDogLogo size={96} />
           </motion.div>
 
-          <motion.div variants={fadeUp} className="mb-4 flex justify-center gap-2 flex-wrap">
+          <motion.div variants={fadeUp} className="mb-5 flex justify-center">
             <span className="inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs sm:text-sm font-medium bg-amber-50 border-amber-200">
               <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-              AI Chief Architect for real-world systems
-            </span>
-            <span className="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium bg-blue-50 border-blue-200">
-              <Globe className="h-3.5 w-3.5 text-blue-500" />
-              20+ Languages
+              AI-Powered System Design for Engineers
             </span>
           </motion.div>
 
@@ -229,9 +230,10 @@ export function LandingPage() {
             variants={fadeUp}
             className="text-4xl font-extrabold tracking-tight sm:text-5xl md:text-6xl lg:text-7xl"
           >
-            Design. Learn. Interview.{' '}
+            Describe any system.
+            <br />
             <span className="bg-gradient-to-r from-primary via-violet-500 to-amber-500 bg-clip-text text-transparent">
-              Ship.
+              Get production-ready architecture.
             </span>
           </motion.h1>
 
@@ -239,8 +241,8 @@ export function LandingPage() {
             variants={fadeUp}
             className="mx-auto mt-5 max-w-2xl text-lg sm:text-xl text-muted-foreground"
           >
-            One AI-powered workspace to design production-ready systems, master any tech track,
-            mock real interviews, and generate personalized career paths.
+            Tell Architecto what you want to build in plain English. AI generates architecture
+            diagrams, database schemas, API contracts, and scaling strategies — in seconds.
           </motion.p>
 
           <motion.div variants={fadeUp} className="mt-8 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
@@ -250,7 +252,7 @@ export function LandingPage() {
               className="text-base transition-all duration-200 hover:scale-105 hover:shadow-xl"
             >
               <Link to={ctaLink}>
-                Start for Free
+                Start Designing — Free
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
             </Button>
@@ -261,29 +263,72 @@ export function LandingPage() {
               className="text-base transition-all duration-200 hover:scale-105"
             >
               <Link to="/features">
-                Explore Features
+                See How It Works
               </Link>
             </Button>
           </motion.div>
 
-          <motion.div variants={fadeUp} className="mt-8 flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm text-muted-foreground">
-            {[
-              { icon: PenTool, label: 'Design' },
-              { icon: GraduationCap, label: 'Learn' },
-              { icon: Swords, label: 'Interview' },
-              { icon: ScanSearch, label: 'Analyze' },
-              { icon: Route, label: 'Career Paths' },
-              { icon: Trophy, label: 'Leaderboards' },
-              { icon: Calendar, label: 'Daily Challenges' },
-              { icon: Terminal, label: 'CLI' },
-            ].map(({ icon: Icon, label }) => (
-              <span key={label} className="flex items-center gap-1.5 rounded-full border bg-background/60 px-3 py-1">
-                <Icon className="h-3.5 w-3.5 text-primary" />
-                {label}
-              </span>
-            ))}
-          </motion.div>
+          <motion.p variants={fadeUp} className="mt-4 text-xs text-muted-foreground">
+            No credit card required. Free tier includes 5 designs.
+          </motion.p>
         </motion.div>
+      </section>
+
+      {/* =================== DEMO PREVIEW =================== */}
+      <section className="py-10 sm:py-14 border-t bg-muted/20">
+        <div className="container mx-auto max-w-5xl px-4">
+          <motion.div
+            variants={fadeUp}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+          >
+            <div className="rounded-2xl border bg-card shadow-lg overflow-hidden">
+              <div className="grid md:grid-cols-2 divide-y md:divide-y-0 md:divide-x">
+                {/* Input side */}
+                <div className="p-6 sm:p-8">
+                  <div className="flex items-center gap-2 mb-4">
+                    <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                      <MessageSquare className="w-4 h-4 text-primary" />
+                    </div>
+                    <span className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">You describe</span>
+                  </div>
+                  <div className="rounded-xl bg-muted/50 border p-4 sm:p-5">
+                    <p className="text-sm sm:text-base leading-relaxed italic text-foreground/80">
+                      "Design a ride-sharing app like Uber. It needs real-time driver matching, surge pricing, payment processing, and trip tracking for 10M daily active users."
+                    </p>
+                  </div>
+                </div>
+
+                {/* Output side */}
+                <div className="p-6 sm:p-8">
+                  <div className="flex items-center gap-2 mb-4">
+                    <div className="w-8 h-8 rounded-lg bg-green-500/10 flex items-center justify-center">
+                      <Layers className="w-4 h-4 text-green-600" />
+                    </div>
+                    <span className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">AI generates</span>
+                  </div>
+                  <div className="space-y-2.5">
+                    {[
+                      { icon: Layers, label: 'Architecture diagram', detail: 'Microservices with event-driven design' },
+                      { icon: Database, label: 'Database schema', detail: 'PostgreSQL + Redis + time-series DB' },
+                      { icon: FileCode2, label: 'API contracts', detail: 'REST & WebSocket endpoints' },
+                      { icon: Globe, label: 'Scaling strategy', detail: 'Auto-scaling, CDN, geo-partitioning' },
+                    ].map(({ icon: Icon, label, detail }) => (
+                      <div key={label} className="flex items-start gap-3 rounded-lg bg-muted/50 border p-3">
+                        <Icon className="w-4 h-4 text-green-600 mt-0.5 shrink-0" />
+                        <div>
+                          <p className="text-sm font-medium">{label}</p>
+                          <p className="text-xs text-muted-foreground">{detail}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        </div>
       </section>
 
       {/* =================== 4 MODES =================== */}
@@ -296,9 +341,9 @@ export function LandingPage() {
             whileInView="visible"
             viewport={{ once: true }}
           >
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">Four powerful modes, one platform</h2>
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">Not just diagrams — a complete engineering platform</h2>
             <p className="mt-3 text-lg text-muted-foreground">
-              Everything an engineer needs to design, learn, prepare, and grow
+              Design systems, learn any technology, prep for interviews, and analyze existing codebases
             </p>
           </motion.div>
 
@@ -346,10 +391,10 @@ export function LandingPage() {
             viewport={{ once: true }}
           >
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
-              Built for engineers who think at scale
+              Beyond diagrams — learn, practice, and grow
             </h2>
             <p className="mt-3 text-lg text-muted-foreground">
-              AI-powered features that actually help you grow
+              Master system design through hands-on learning, mock interviews, and AI-guided career paths
             </p>
           </motion.div>
 
@@ -425,28 +470,31 @@ export function LandingPage() {
             whileInView="visible"
             viewport={{ once: true }}
           >
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">How it works</h2>
-            <p className="mt-3 text-lg text-muted-foreground">Three steps to production-ready architecture</p>
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">From idea to architecture in 3 steps</h2>
+            <p className="mt-3 text-lg text-muted-foreground">No whiteboard needed. No hours of planning. Just describe and go.</p>
           </motion.div>
 
           <motion.div
-            className="grid gap-8 md:grid-cols-3"
+            className="grid gap-6 md:grid-cols-3"
             variants={staggerContainer}
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, margin: '-40px' }}
           >
             {[
-              { step: '1', title: 'Describe your system', description: 'Tell AI what you want to build in plain English. "Design a ride-sharing app like Uber."' },
-              { step: '2', title: 'AI does the heavy lifting', description: 'Get architecture diagrams, database schemas, API contracts, scaling strategies, and tradeoff analysis.' },
-              { step: '3', title: 'Review, iterate & export', description: 'Refine with follow-up questions. Export to Terraform, Kubernetes, Docker Compose, or share publicly.' },
+              { step: '1', icon: MessageSquare, title: 'Describe your system', description: '"Build me a real-time chat app with E2E encryption, media sharing, and read receipts for 5M users."' },
+              { step: '2', icon: Sparkles, title: 'AI architects it', description: 'Get Mermaid diagrams, PostgreSQL schemas, REST/WebSocket APIs, caching layers, and deployment configs.' },
+              { step: '3', icon: Play, title: 'Iterate & export', description: 'Ask follow-ups to refine. Export to Terraform, Kubernetes, or Docker Compose. Share publicly or with your team.' },
             ].map((item) => (
-              <motion.div key={item.step} variants={fadeUp} className="text-center">
-                <div className="mx-auto mb-4 w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center">
-                  <span className="text-2xl font-bold text-primary">{item.step}</span>
+              <motion.div key={item.step} variants={fadeUp} className="relative text-center rounded-2xl border bg-card p-6 sm:p-8">
+                <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-7 h-7 rounded-full bg-primary flex items-center justify-center">
+                  <span className="text-xs font-bold text-primary-foreground">{item.step}</span>
+                </div>
+                <div className="mx-auto mb-4 mt-2 w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
+                  <item.icon className="w-6 h-6 text-primary" />
                 </div>
                 <h3 className="font-bold text-lg mb-2">{item.title}</h3>
-                <p className="text-sm text-muted-foreground">{item.description}</p>
+                <p className="text-sm text-muted-foreground leading-relaxed">{item.description}</p>
               </motion.div>
             ))}
           </motion.div>
@@ -480,10 +528,10 @@ export function LandingPage() {
             viewport={{ once: true }}
           >
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight mb-3">
-              And so much more
+              Everything else you'd expect
             </h2>
             <p className="text-muted-foreground mb-6">
-              Team collaboration, daily challenges, gamification, CLI tool, whiteboard, code editor, leaderboards, 20+ languages...
+              Collaborate with your team, compete on leaderboards, tackle daily challenges, or use the CLI from your terminal.
             </p>
             <div className="flex flex-wrap justify-center gap-2 mb-8">
               {[
@@ -594,12 +642,13 @@ export function LandingPage() {
         <div className="container relative z-10 mx-auto max-w-3xl px-4 text-center">
           <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }}>
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight">
-              Stop over-engineering alone.
+              Your next system design
               <br />
-              Start Architecting.
+              is one prompt away.
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-lg text-white/80">
-              Join engineers who design better systems, ace interviews, and grow faster with AI.
+              Describe what you want to build. Get architecture diagrams, DB schemas, API contracts,
+              and scaling strategies — all generated by AI in seconds.
             </p>
             <Button size="lg" variant="secondary" asChild className="mt-8 text-base hover:scale-105 transition-transform">
               <Link to={ctaLink}>
