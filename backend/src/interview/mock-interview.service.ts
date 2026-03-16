@@ -27,7 +27,7 @@ import {
   type MockPhaseConfig,
 } from './mock-tracks.config.js';
 import { buildMockPhasePrompt } from './mock-interview-prompts.js';
-import { buildLanguageInstruction } from '../chat/chat.service.js';
+import { buildLanguageInstruction, SUPPORTED_LANGUAGE_CODES } from '../chat/chat.service.js';
 
 export interface CustomRoleValidation {
   valid: boolean;
@@ -228,7 +228,7 @@ If invalid, respond with:
           weight: p.weight,
         }))
       : track!.phases;
-    const lang = language || 'en';
+    const lang = language && SUPPORTED_LANGUAGE_CODES.includes(language) ? language : 'en';
 
     // Count previous attempts for this user+role+level
     const where: any = { userId, role, level };

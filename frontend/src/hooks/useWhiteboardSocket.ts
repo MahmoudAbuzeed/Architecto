@@ -62,10 +62,14 @@ export function useWhiteboardSocket({
     const token = localStorage.getItem('accessToken');
     if (!token || !whiteboardId) return;
 
-    const wsUrl = import.meta.env.VITE_WS_URL;
-    const socket = io(wsUrl ? `${wsUrl}/whiteboard` : '/whiteboard', {
+    const wsUrl = import.meta.env.VITE_WS_URL || import.meta.env.VITE_API_URL?.replace('/api', '') || '';
+    const socket = io(`${wsUrl}/whiteboard`, {
       auth: { token },
-      transports: wsUrl ? ['websocket', 'polling'] : ['polling'],
+      transports: ['websocket', 'polling'],
+      reconnection: true,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 5000,
+      reconnectionAttempts: 10,
     });
 
     socketRef.current = socket;
@@ -76,6 +80,10 @@ export function useWhiteboardSocket({
     });
 
     socket.on('disconnect', () => setConnected(false));
+
+    socket.io.on('reconnect', () => {
+      socket.emit('join-whiteboard', { whiteboardId });
+    });
 
     socket.on('whiteboard-state', (data: { data: unknown; permission: string; createdBy: string }) => {
       setPermission(data.permission);

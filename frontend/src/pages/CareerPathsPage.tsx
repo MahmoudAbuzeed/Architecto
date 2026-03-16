@@ -48,6 +48,7 @@ import {
 } from 'lucide-react';
 import { CATEGORY_BADGE_COLORS } from '@/lib/learn-categories';
 import { useCategoriesStore } from '@/store/categories.store';
+import { SUPPORTED_LANGUAGES, ARABIC_DIALECTS, isArabic as isArabicLang } from '@/lib/languages';
 
 function getProgressStats(path: CareerPath) {
   const myAssignment = path.assignments?.[0];
@@ -225,6 +226,12 @@ export function CareerPathsPage() {
   const [allTopics, setAllTopics] = useState<LearningTopic[]>([]);
   const [topicsLoading, setTopicsLoading] = useState(false);
 
+  // Per-topic language selection
+  const defaultLang = localStorage.getItem('preferred-learn-language') || 'en';
+  const defaultDialect = localStorage.getItem('preferred-learn-dialect') || 'ar';
+  const [topicLanguages, setTopicLanguages] = useState<Record<string, string>>({});
+  const [topicDialects, setTopicDialects] = useState<Record<string, string>>({});
+
   // Create
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
@@ -358,14 +365,15 @@ export function CareerPathsPage() {
     finally { setIsDeleting(false); }
   };
 
-  const handleStartTopic = useCallback(async (topicSlug: string, isGenerated: boolean, pathTopicId: string) => {
+  const handleStartTopic = useCallback(async (topicSlug: string, isGenerated: boolean, pathTopicId: string, lang: string, dia: string) => {
+    const effectiveLang = isArabicLang(lang) ? dia : lang;
     try {
       setIsStarting(pathTopicId);
       if (isGenerated) {
-        const result = await learnService.startGeneratedTopic(topicSlug);
+        const result = await learnService.startGeneratedTopic(topicSlug, effectiveLang);
         navigate(`/session/${result.sessionId}`);
       } else {
-        const result = await learnService.startTopic(topicSlug);
+        const result = await learnService.startTopic(topicSlug, undefined, effectiveLang);
         navigate(`/session/${result.sessionId}`);
       }
     } catch { /* ignore */ }
@@ -565,21 +573,52 @@ export function CareerPathsPage() {
                                 </span>
                               </div>
 
-                              {/* Action button */}
-                              <Button
-                                size="sm"
-                                variant={isDone ? 'outline' : 'default'}
-                                className={`shrink-0 ${isDone ? '' : isCurrent ? 'bg-primary' : ''}`}
-                                disabled={isStarting === topicId}
-                                onClick={() => handleStartTopic(topic.topicSlug, topic.isGenerated, topicId)}
-                              >
-                                {isStarting === topicId
-                                  ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                  : isDone
-                                    ? <><RotateCcw className="h-3.5 w-3.5 mr-1" />Review</>
-                                    : <><Play className="h-3.5 w-3.5 mr-1" />{isCurrent ? 'Continue' : 'Start'}</>
-                                }
-                              </Button>
+                              {/* Language selector + Action button */}
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <select
+                                  value={topicLanguages[topicId] ?? defaultLang}
+                                  onChange={(e) => {
+                                    setTopicLanguages((prev) => ({ ...prev, [topicId]: e.target.value }));
+                                    if (!isArabicLang(e.target.value)) {
+                                      setTopicDialects((prev) => ({ ...prev, [topicId]: 'ar' }));
+                                    }
+                                  }}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="h-8 w-20 sm:w-24 text-xs border rounded-md px-1.5 bg-background"
+                                >
+                                  {SUPPORTED_LANGUAGES.map((lang) => (
+                                    <option key={lang.code} value={lang.code}>{lang.nativeName}</option>
+                                  ))}
+                                </select>
+                                {isArabicLang(topicLanguages[topicId] ?? defaultLang) && (
+                                  <select
+                                    value={topicDialects[topicId] ?? defaultDialect}
+                                    onChange={(e) => {
+                                      setTopicDialects((prev) => ({ ...prev, [topicId]: e.target.value }));
+                                    }}
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="h-8 w-20 sm:w-24 text-xs border rounded-md px-1.5 bg-background"
+                                  >
+                                    {ARABIC_DIALECTS.map((d) => (
+                                      <option key={d.code} value={d.code}>{d.nativeName}</option>
+                                    ))}
+                                  </select>
+                                )}
+                                <Button
+                                  size="sm"
+                                  variant={isDone ? 'outline' : 'default'}
+                                  className={`shrink-0 ${isDone ? '' : isCurrent ? 'bg-primary' : ''}`}
+                                  disabled={isStarting === topicId}
+                                  onClick={() => handleStartTopic(topic.topicSlug, topic.isGenerated, topicId, topicLanguages[topicId] ?? defaultLang, topicDialects[topicId] ?? defaultDialect)}
+                                >
+                                  {isStarting === topicId
+                                    ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                    : isDone
+                                      ? <><RotateCcw className="h-3.5 w-3.5 mr-1" />Review</>
+                                      : <><Play className="h-3.5 w-3.5 mr-1" />{isCurrent ? 'Continue' : 'Start'}</>
+                                  }
+                                </Button>
+                              </div>
                             </div>
                           );
                         })}

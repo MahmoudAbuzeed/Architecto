@@ -29,7 +29,7 @@ import {
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import type { MockTrackInfo, MockInterviewLevel, MockInterviewStats, MockInterview, CustomRoleValidation } from '@/types';
-import { SUPPORTED_LANGUAGES, ARABIC_DIALECTS } from '@/lib/languages';
+import { SUPPORTED_LANGUAGES, ARABIC_DIALECTS, isArabic as isArabicLang } from '@/lib/languages';
 
 const CATEGORY_CONFIG: Record<string, { label: string; icon: React.ElementType; color: string }> = {
   engineering: { label: 'Engineering', icon: Code2, color: 'text-blue-600' },
@@ -71,7 +71,8 @@ export default function MockInterviewPage() {
   const [customError, setCustomError] = useState('');
 
   // Language
-  const [language, setLanguage] = useState(() => localStorage.getItem('preferredLanguage') || 'en');
+  const [language, setLanguage] = useState(() => localStorage.getItem('preferred-learn-language') || 'en');
+  const [dialect, setDialect] = useState(() => localStorage.getItem('preferred-learn-dialect') || 'ar');
 
   useEffect(() => {
     loadData();
@@ -136,10 +137,11 @@ export default function MockInterviewPage() {
       setError('');
 
       const isCustom = selectedRole.role === 'CUSTOM';
+      const effectiveLang = isArabicLang(language) ? dialect : language;
       const result = await mockInterviewService.startMockInterview(
         selectedRole.role,
         selectedLevel,
-        language,
+        effectiveLang,
         isCustom ? selectedRole.label : undefined,
         isCustom && customValidation?.track
           ? {
@@ -429,25 +431,40 @@ export default function MockInterviewPage() {
                         <Globe className="w-3.5 h-3.5 inline mr-1" />
                         Language
                       </label>
-                      <select
-                        value={language}
-                        onChange={(e) => {
-                          setLanguage(e.target.value);
-                          localStorage.setItem('preferredLanguage', e.target.value);
-                        }}
-                        className="w-full border border-input bg-background rounded-md px-3 py-2 text-sm"
-                      >
-                        {Object.entries(SUPPORTED_LANGUAGES).map(([code, lang]) => (
-                          <option key={code} value={code}>
-                            {lang.nativeName} ({lang.name})
-                          </option>
-                        ))}
-                        {Object.entries(ARABIC_DIALECTS).map(([code, lang]) => (
-                          <option key={code} value={code}>
-                            {lang.nativeName} ({lang.name})
-                          </option>
-                        ))}
-                      </select>
+                      <div className="flex gap-2">
+                        <select
+                          value={language}
+                          onChange={(e) => {
+                            setLanguage(e.target.value);
+                            localStorage.setItem('preferred-learn-language', e.target.value);
+                            if (!isArabicLang(e.target.value)) {
+                              setDialect('ar');
+                              localStorage.setItem('preferred-learn-dialect', 'ar');
+                            }
+                          }}
+                          className="flex-1 border border-input bg-background rounded-md px-3 py-2 text-sm"
+                        >
+                          {SUPPORTED_LANGUAGES.map((lang) => (
+                            <option key={lang.code} value={lang.code}>
+                              {lang.nativeName} ({lang.name})
+                            </option>
+                          ))}
+                        </select>
+                        {isArabicLang(language) && (
+                          <select
+                            value={dialect}
+                            onChange={(e) => {
+                              setDialect(e.target.value);
+                              localStorage.setItem('preferred-learn-dialect', e.target.value);
+                            }}
+                            className="flex-1 border border-input bg-background rounded-md px-3 py-2 text-sm"
+                          >
+                            {ARABIC_DIALECTS.map((d) => (
+                              <option key={d.code} value={d.code}>{d.nativeName}</option>
+                            ))}
+                          </select>
+                        )}
+                      </div>
                     </div>
 
                     {/* Phase Preview */}

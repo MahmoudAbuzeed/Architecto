@@ -258,7 +258,7 @@ function DiscoveryLoadingPlaceholder() {
           </div>
           <div>
             <p className="text-sm font-semibold text-foreground">
-              Preparing Design Questions
+              Thinking
               <span className="inline-flex ml-1">
                 <span className="animate-bounce" style={{ animationDelay: '0ms', animationDuration: '1.4s' }}>.</span>
                 <span className="animate-bounce" style={{ animationDelay: '200ms', animationDuration: '1.4s' }}>.</span>

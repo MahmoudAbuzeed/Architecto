@@ -47,7 +47,7 @@ export class WhiteboardGateway implements OnGatewayConnection, OnGatewayDisconne
 
   /** In-memory permission cache to avoid DB hits on every scene/cursor event */
   private permissionCache = new Map<string, { permission: string; expiresAt: number }>();
-  private static PERMISSION_CACHE_TTL = 60_000; // 60s
+  private static PERMISSION_CACHE_TTL = 10_000; // 10s
 
   private getCachedPermission(whiteboardId: string, userId: string): string | null {
     const key = `${whiteboardId}:${userId}`;

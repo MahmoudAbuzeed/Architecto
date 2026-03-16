@@ -95,7 +95,7 @@ function getRoleTopics(params: PhasePromptParams): string {
   if (params.role === 'CUSTOM' && params.customDescription) {
     return params.customDescription;
   }
-  return getRoleTopics(params) || params.customDescription || params.roleLabel;
+  return ROLE_TOPICS[params.role] || params.customDescription || params.roleLabel;
 }
 
 function buildAvoidTopicsInstruction(usedTopics: string[]): string {
