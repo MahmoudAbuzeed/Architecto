@@ -489,11 +489,11 @@ export const ChatMessage = memo(function ChatMessage({
   // onReaction, // hidden for now — re-enable when needed
   userAvatarUrl,
   attachments,
-  speechLang = 'en-US',
+  speechLang,
 }: ChatMessageProps) {
   const isUser = role === 'USER';
-  const showTts = isInterviewMode && !isUser && !isStreaming;
-  const { isSpeaking, isSupported: ttsSupported, speak, stop: stopSpeaking } = useTextToSpeech({ lang: speechLang });
+  const showTts = isInterviewMode && !isUser && !isStreaming && !!speechLang;
+  const { isSpeaking, isSupported: ttsSupported, speak, stop: stopSpeaking } = useTextToSpeech({ lang: speechLang || 'en-US' });
 
   const tutorName = useMemo(() => {
     if (!isLearnMode) return isInterviewMode ? 'AI Interviewer' : 'Chief Technology Architect';
