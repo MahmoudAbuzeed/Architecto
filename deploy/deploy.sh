@@ -131,7 +131,8 @@ if [ "$DEPLOY_BACKEND" = true ]; then
       { "name": "AWS_S3_BUCKET", "value": "${AWS_S3_BUCKET}" },
       { "name": "GOOGLE_CLIENT_ID", "value": "${GOOGLE_CLIENT_ID}" },
       { "name": "GOOGLE_CLIENT_SECRET", "value": "${GOOGLE_CLIENT_SECRET}" },
-      { "name": "GOOGLE_CALLBACK_URL", "value": "${GOOGLE_CALLBACK_URL}" }
+      { "name": "GOOGLE_CALLBACK_URL", "value": "${GOOGLE_CALLBACK_URL}" },
+      { "name": "GOOGLE_TTS_API_KEY", "value": "${GOOGLE_TTS_API_KEY}" }
     ],
     "logConfiguration": {
       "logDriver": "awslogs",

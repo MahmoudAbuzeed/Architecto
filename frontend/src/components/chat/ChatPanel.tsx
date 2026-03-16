@@ -6,10 +6,11 @@ import { chatService } from '@/services/chat.service';
 import { ChatMessage } from './ChatMessage';
 import { ChatInput } from './ChatInput';
 import { TopicSummaryCard } from '@/components/learn/TopicSummaryCard';
-import { Loader2, Cpu, Coins, GraduationCap, BookOpen, Globe, MessageSquare } from 'lucide-react';
+import { Loader2, Cpu, Coins, GraduationCap, BookOpen, Globe, MessageSquare, Volume2, VolumeX } from 'lucide-react';
 import { getLanguageByCode, SUPPORTED_LANGUAGES, ARABIC_DIALECTS, isArabic, toSpeechLocale } from '@/lib/languages';
 import { cn } from '@/lib/utils';
 import { useSmoothedText } from '@/hooks/useSmoothedText';
+import { useTextToSpeech } from '@/hooks/useTextToSpeech';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
 
 interface ChatPanelProps {
@@ -170,6 +171,33 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
   const isInterviewMode = currentSession?.mode === 'INTERVIEW';
   const voiceInputEnabled = useFeatureFlagStore((s) => s.isEnabled('voice_input'));
   const voiceListenEnabled = useFeatureFlagStore((s) => s.isEnabled('voice_listen'));
+  const [autoRead, setAutoRead] = useState(() => localStorage.getItem('auto-read') === 'true');
+  const userGender = useAuthStore((s) => s.user?.gender);
+  const { speak: autoSpeak, stop: stopAutoSpeak, isSpeaking: isAutoSpeaking } = useTextToSpeech({
+    lang: toSpeechLocale(sessionLang),
+    gender: (userGender || 'male') as 'male' | 'female',
+  });
+  const prevIsStreamingRef = useRef(false);
+
+  const toggleAutoRead = useCallback(() => {
+    setAutoRead((prev) => {
+      const next = !prev;
+      localStorage.setItem('auto-read', String(next));
+      if (!next) stopAutoSpeak();
+      return next;
+    });
+  }, [stopAutoSpeak]);
+
+  // Auto-read: when streaming ends, speak the last assistant message
+  useEffect(() => {
+    if (prevIsStreamingRef.current && !isStreaming && autoRead && voiceListenEnabled) {
+      const lastMsg = messages[messages.length - 1];
+      if (lastMsg && lastMsg.role === 'ASSISTANT' && lastMsg.content) {
+        autoSpeak(lastMsg.content);
+      }
+    }
+    prevIsStreamingRef.current = isStreaming;
+  }, [isStreaming, autoRead, voiceListenEnabled, messages, autoSpeak]);
 
   const visibleMessages = useMemo(() => messages.filter((msg) => {
     if (msg.role === 'SYSTEM') return false;
@@ -449,6 +477,25 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
           <span className="ml-auto text-[10px] text-muted-foreground/60 shrink-0">
             Balance: <span className="font-medium">{credits >= 1_000_000 ? `${(credits / 1_000_000).toFixed(2)}M` : credits >= 1_000 ? `${(credits / 1_000).toFixed(1)}K` : credits.toLocaleString()}</span>
           </span>
+        </div>
+      )}
+
+      {voiceListenEnabled && (
+        <div className="shrink-0 flex items-center justify-end px-3 py-1 border-t bg-muted/20">
+          <button
+            onClick={toggleAutoRead}
+            className={cn(
+              'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-medium transition-all',
+              autoRead
+                ? 'bg-primary/10 text-primary border border-primary/30'
+                : 'bg-muted text-muted-foreground hover:text-foreground',
+              isAutoSpeaking && 'animate-pulse',
+            )}
+            title={autoRead ? 'Auto-read is on — click to disable' : 'Enable auto-read for AI responses'}
+          >
+            {autoRead ? <Volume2 className="h-3 w-3" /> : <VolumeX className="h-3 w-3" />}
+            {autoRead ? (isAutoSpeaking ? 'Speaking...' : 'Auto-read on') : 'Auto-read off'}
+          </button>
         </div>
       )}
 
