@@ -171,33 +171,110 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
   const isInterviewMode = currentSession?.mode === 'INTERVIEW';
   const voiceInputEnabled = useFeatureFlagStore((s) => s.isEnabled('voice_input'));
   const voiceListenEnabled = useFeatureFlagStore((s) => s.isEnabled('voice_listen'));
-  const [autoRead, setAutoRead] = useState(() => localStorage.getItem('auto-read') === 'true');
+  const [voiceMode, setVoiceMode] = useState(() => localStorage.getItem('voice-mode') !== 'false');
+  const [triggerMic, setTriggerMic] = useState(false);
   const userGender = useAuthStore((s) => s.user?.gender);
+
+  // Detect AI persona gender from first assistant message (e.g. "اسمي سارة" → female)
+  const FEMALE_NAMES = ['sara', 'sarah', 'سارة', 'luna', 'nova', 'mira', 'ميرا', 'نورا', 'noura', 'layla', 'ليلى', 'hana', 'هنا', 'nadia', 'نادية', 'amira', 'أميرة', 'dina', 'دينا', 'rania', 'رانيا', 'yasmin', 'ياسمين', 'fatima', 'فاطمة', 'mariam', 'مريم', 'lina', 'لينا'];
+  const detectedGender = useMemo(() => {
+    const firstAssistant = messages.find((m) => m.role === 'ASSISTANT');
+    if (!firstAssistant) return null;
+    const firstLine = firstAssistant.content.slice(0, 200).toLowerCase();
+    for (const name of FEMALE_NAMES) {
+      if (firstLine.includes(name)) return 'female' as const;
+    }
+    return 'male' as const;
+  }, [messages]);
+
+  const ttsGender = detectedGender || (userGender as 'male' | 'female') || 'male';
+
+  // When TTS queue is empty (finished speaking), trigger mic for next turn
+  const handleTTSQueueEmpty = useCallback(() => {
+    if (voiceMode && voiceListenEnabled && voiceInputEnabled) {
+      // Small delay to avoid mic picking up the last TTS audio
+      setTimeout(() => setTriggerMic(true), 500);
+    }
+  }, [voiceMode, voiceListenEnabled, voiceInputEnabled]);
+
   const { speak: autoSpeak, stop: stopAutoSpeak, isSpeaking: isAutoSpeaking } = useTextToSpeech({
     lang: toSpeechLocale(sessionLang),
-    gender: (userGender || 'male') as 'male' | 'female',
+    gender: ttsGender,
+    onQueueEmpty: handleTTSQueueEmpty,
   });
-  const prevIsStreamingRef = useRef(false);
 
-  const toggleAutoRead = useCallback(() => {
-    setAutoRead((prev) => {
+  // Reset triggerMic once ChatInput picks it up
+  const handleListeningChange = useCallback((listening: boolean) => {
+    if (listening) setTriggerMic(false);
+  }, []);
+
+  const toggleVoiceMode = useCallback(() => {
+    setVoiceMode((prev) => {
       const next = !prev;
-      localStorage.setItem('auto-read', String(next));
-      if (!next) stopAutoSpeak();
+      localStorage.setItem('voice-mode', String(next));
+      if (!next) {
+        stopAutoSpeak();
+        setTriggerMic(false);
+      }
       return next;
     });
   }, [stopAutoSpeak]);
 
-  // Auto-read: when streaming ends, speak the last assistant message
+  // ── Streaming voice: speak sentences as they arrive ──────────────
+  const spokenLengthRef = useRef(0);
+
   useEffect(() => {
-    if (prevIsStreamingRef.current && !isStreaming && autoRead && voiceListenEnabled) {
+    if (isStreaming) {
+      spokenLengthRef.current = 0;
+    }
+  }, [isStreaming]);
+
+  useEffect(() => {
+    if (!voiceMode || !voiceListenEnabled || !isStreaming || !streamingContent) return;
+
+    const alreadySpoken = spokenLengthRef.current;
+    const newText = streamingContent.slice(alreadySpoken);
+    if (!newText) return;
+
+    // Split at sentence boundaries as soon as we have a complete sentence.
+    // Send to TTS immediately — the queue handles sequential playback.
+    const sentenceEnd = newText.search(/[.!?؟]\s/);
+    const paraBreak = newText.search(/\n\n/);
+
+    // Pick the earliest split point
+    let splitIdx = -1;
+    if (sentenceEnd !== -1 && paraBreak !== -1) {
+      splitIdx = Math.min(sentenceEnd, paraBreak) + 2;
+    } else if (sentenceEnd !== -1) {
+      splitIdx = sentenceEnd + 2;
+    } else if (paraBreak !== -1) {
+      splitIdx = paraBreak + 2;
+    }
+
+    if (splitIdx === -1) return;
+
+    const chunk = newText.slice(0, splitIdx).trim();
+    if (chunk.length < 10) return;
+
+    spokenLengthRef.current = alreadySpoken + splitIdx;
+    autoSpeak(chunk);
+  }, [streamingContent, isStreaming, voiceMode, voiceListenEnabled, autoSpeak]);
+
+  // When streaming ends, speak remaining text
+  const prevIsStreamingRef = useRef(false);
+  useEffect(() => {
+    if (prevIsStreamingRef.current && !isStreaming && voiceMode && voiceListenEnabled) {
       const lastMsg = messages[messages.length - 1];
       if (lastMsg && lastMsg.role === 'ASSISTANT' && lastMsg.content) {
-        autoSpeak(lastMsg.content);
+        const remaining = lastMsg.content.slice(spokenLengthRef.current).trim();
+        if (remaining.length > 5) {
+          autoSpeak(remaining);
+        }
       }
+      spokenLengthRef.current = 0;
     }
     prevIsStreamingRef.current = isStreaming;
-  }, [isStreaming, autoRead, voiceListenEnabled, messages, autoSpeak]);
+  }, [isStreaming, voiceMode, voiceListenEnabled, messages, autoSpeak]);
 
   const visibleMessages = useMemo(() => messages.filter((msg) => {
     if (msg.role === 'SYSTEM') return false;
@@ -298,13 +375,31 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
 
   return (
     <div className="flex flex-col h-full min-h-0 min-w-0">
-      {/* Session language badge */}
-      {sessionLang !== 'en' && (
-        <div className="shrink-0 flex items-center px-3 py-1.5 border-b bg-muted/20">
-          <div className="flex items-center gap-1.5" title="Language is locked for this session. Start a new session to change.">
-            <Globe className="h-3.5 w-3.5 text-muted-foreground" />
-            <span className="text-[10px] font-semibold text-muted-foreground">{langInfo.nativeName}</span>
-          </div>
+      {/* Session language badge + auto-read toggle */}
+      {(sessionLang !== 'en' || voiceListenEnabled) && (
+        <div className="shrink-0 flex items-center justify-between px-3 py-1.5 border-b bg-muted/20">
+          {sessionLang !== 'en' ? (
+            <div className="flex items-center gap-1.5" title="Language is locked for this session. Start a new session to change.">
+              <Globe className="h-3.5 w-3.5 text-muted-foreground" />
+              <span className="text-[10px] font-semibold text-muted-foreground">{langInfo.nativeName}</span>
+            </div>
+          ) : <div />}
+          {voiceListenEnabled && (
+            <button
+              onClick={toggleVoiceMode}
+              className={cn(
+                'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-medium transition-all',
+                voiceMode
+                  ? 'bg-primary/10 text-primary border border-primary/30'
+                  : 'bg-muted text-muted-foreground hover:text-foreground',
+                isAutoSpeaking && 'animate-pulse',
+              )}
+              title={voiceMode ? 'Voice mode on — click to disable' : 'Enable voice conversation mode'}
+            >
+              {voiceMode ? <Volume2 className="h-3 w-3" /> : <VolumeX className="h-3 w-3" />}
+              {voiceMode ? (isAutoSpeaking ? 'Speaking...' : 'Voice mode') : 'Voice mode'}
+            </button>
+          )}
         </div>
       )}
 
@@ -421,7 +516,6 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
                 onReaction={msg.role === 'ASSISTANT' ? handleReaction : undefined}
                 userAvatarUrl={userAvatarUrl}
                 attachments={msg.attachments}
-                speechLang={voiceListenEnabled ? toSpeechLocale(sessionLang) : undefined}
               />
             ))}
             {isStreaming && smoothedStreaming && (
@@ -480,24 +574,6 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
         </div>
       )}
 
-      {voiceListenEnabled && (
-        <div className="shrink-0 flex items-center justify-end px-3 py-1 border-t bg-muted/20">
-          <button
-            onClick={toggleAutoRead}
-            className={cn(
-              'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-medium transition-all',
-              autoRead
-                ? 'bg-primary/10 text-primary border border-primary/30'
-                : 'bg-muted text-muted-foreground hover:text-foreground',
-              isAutoSpeaking && 'animate-pulse',
-            )}
-            title={autoRead ? 'Auto-read is on — click to disable' : 'Enable auto-read for AI responses'}
-          >
-            {autoRead ? <Volume2 className="h-3 w-3" /> : <VolumeX className="h-3 w-3" />}
-            {autoRead ? (isAutoSpeaking ? 'Speaking...' : 'Auto-read on') : 'Auto-read off'}
-          </button>
-        </div>
-      )}
 
       <div className="shrink-0">
         {isLearnMode && isTopicComplete ? (
@@ -516,6 +592,9 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
             showAttachButton={canAttach}
             showMicButton={voiceInputEnabled}
             speechLang={toSpeechLocale(sessionLang)}
+            voiceMode={voiceMode && voiceListenEnabled && voiceInputEnabled}
+            triggerMic={triggerMic}
+            onListeningChange={handleListeningChange}
             placeholder={isNewDesignChat
               ? "Describe the system you want to design..."
               : isInterviewMode

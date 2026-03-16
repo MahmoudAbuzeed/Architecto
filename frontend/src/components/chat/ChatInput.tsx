@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Send, Square, Paperclip, X, Mic, MicOff } from 'lucide-react';
@@ -21,6 +21,12 @@ interface ChatInputProps {
   showAttachButton?: boolean;
   showMicButton?: boolean;
   speechLang?: string;
+  /** Voice conversation mode: auto-send after silence, parent can trigger mic start */
+  voiceMode?: boolean;
+  /** Called when mic starts/stops — parent uses this to know listening state */
+  onListeningChange?: (listening: boolean) => void;
+  /** When true, auto-start the mic (set by parent after TTS finishes) */
+  triggerMic?: boolean;
 }
 
 export function ChatInput({
@@ -33,16 +39,25 @@ export function ChatInput({
   showAttachButton = false,
   showMicButton = false,
   speechLang = 'en-US',
+  voiceMode = false,
+  onListeningChange,
+  triggerMic = false,
 }: ChatInputProps) {
   const [message, setMessage] = useState('');
   const [pendingAttachments, setPendingAttachments] = useState<UploadedFile[]>([]);
   const [uploading, setUploading] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const autoSendTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const { isListening, transcript, interimTranscript, isSupported, toggle, stop: stopListening } = useSpeechToText({
+  const { isListening, transcript, interimTranscript, isSupported, start: startListening, stop: stopListening, toggle } = useSpeechToText({
     lang: speechLang,
   });
+
+  // Notify parent of listening state changes
+  useEffect(() => {
+    onListeningChange?.(isListening);
+  }, [isListening, onListeningChange]);
 
   // Append finalized transcript to the message
   useEffect(() => {
@@ -54,6 +69,39 @@ export function ChatInput({
     }
   }, [transcript]);
 
+  // Voice mode: auto-send after 2s of silence once we have text
+  useEffect(() => {
+    if (!voiceMode || !isListening) return;
+
+    // Clear previous timer
+    if (autoSendTimerRef.current) {
+      clearTimeout(autoSendTimerRef.current);
+      autoSendTimerRef.current = null;
+    }
+
+    // When we get a final transcript, start a silence timer
+    if (transcript) {
+      autoSendTimerRef.current = setTimeout(() => {
+        // Build the full message from current state
+        setMessage((current) => {
+          const fullMsg = current.trim();
+          if (fullMsg) {
+            stopListening();
+            onSend(fullMsg);
+            return '';
+          }
+          return current;
+        });
+      }, 1800); // 1.8 seconds of silence
+    }
+
+    return () => {
+      if (autoSendTimerRef.current) {
+        clearTimeout(autoSendTimerRef.current);
+      }
+    };
+  }, [voiceMode, isListening, transcript, stopListening, onSend]);
+
   // Stop listening when streaming starts
   useEffect(() => {
     if (isStreaming && isListening) {
@@ -61,20 +109,28 @@ export function ChatInput({
     }
   }, [isStreaming, isListening, stopListening]);
 
+  // Parent triggers mic start (after TTS finishes speaking)
   useEffect(() => {
-    if (!isStreaming && textareaRef.current) {
+    if (triggerMic && voiceMode && !isListening && !isStreaming && !disabled) {
+      startListening();
+    }
+  }, [triggerMic, voiceMode, isListening, isStreaming, disabled, startListening]);
+
+  useEffect(() => {
+    if (!isStreaming && !voiceMode && textareaRef.current) {
       textareaRef.current.focus();
     }
-  }, [isStreaming]);
+  }, [isStreaming, voiceMode]);
 
-  const handleSubmit = () => {
+  const handleSubmit = useCallback(() => {
     if ((message.trim() || pendingAttachments.length > 0) && !isStreaming && !disabled) {
+      if (isListening) stopListening();
       const urls = pendingAttachments.map((a) => a.url);
       onSend(message.trim(), urls.length > 0 ? urls : undefined);
       setMessage('');
       setPendingAttachments([]);
     }
-  };
+  }, [message, pendingAttachments, isStreaming, disabled, isListening, stopListening, onSend]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -163,7 +219,7 @@ export function ChatInput({
             value={isListening && interimTranscript ? message + (message && !message.endsWith(' ') ? ' ' : '') + interimTranscript : message}
             onChange={(e) => { if (!isListening) setMessage(e.target.value); }}
             onKeyDown={handleKeyDown}
-            placeholder={isListening ? 'Listening...' : uploading ? 'Uploading...' : placeholder}
+            placeholder={voiceMode && isListening ? 'Speak now...' : isListening ? 'Listening...' : uploading ? 'Uploading...' : placeholder}
             disabled={isStreaming || disabled || uploading}
             className={`min-h-[44px] max-h-[200px] resize-none ${isListening ? 'border-red-400 ring-1 ring-red-400/30' : ''}`}
             rows={1}
@@ -208,7 +264,9 @@ export function ChatInput({
         )}
       </div>
       <p className="text-xs text-muted-foreground text-center mt-2">
-        Press Enter to send, Shift+Enter for new line
+        {voiceMode && isListening
+          ? 'Speak your answer — auto-sends after you pause'
+          : 'Press Enter to send, Shift+Enter for new line'}
       </p>
     </div>
   );

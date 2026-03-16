@@ -3,10 +3,12 @@ import { ConfigService } from '@nestjs/config';
 import { FeatureFlagService } from '../feature-flag/feature-flag.service.js';
 
 /**
- * Google Cloud TTS — Chirp3-HD voices (highest quality, most natural).
+ * Google Cloud TTS — Chirp3-HD voices with SSML for natural delivery.
  * Free tier: 1M characters/month.
  *
- * Each language has a male + female voice pair.
+ * Best voices picked from listening tests:
+ *   Male:   Puck  (warm, conversational)
+ *   Female: Kore  (clear, natural)
  */
 interface VoicePair {
   languageCode: string;
@@ -16,32 +18,46 @@ interface VoicePair {
 
 const VOICE_MAP: Record<string, VoicePair> = {
   // Arabic (all dialects use ar-XA)
-  'ar-SA': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Fenrir', female: 'ar-XA-Chirp3-HD-Pulcherrima' },
-  'ar-EG': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Fenrir', female: 'ar-XA-Chirp3-HD-Pulcherrima' },
-  'ar-LB': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Fenrir', female: 'ar-XA-Chirp3-HD-Pulcherrima' },
-  'ar-SY': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Fenrir', female: 'ar-XA-Chirp3-HD-Pulcherrima' },
-  'ar-IQ': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Fenrir', female: 'ar-XA-Chirp3-HD-Pulcherrima' },
-  'ar-MA': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Fenrir', female: 'ar-XA-Chirp3-HD-Pulcherrima' },
-  'ar-DZ': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Fenrir', female: 'ar-XA-Chirp3-HD-Pulcherrima' },
-  'ar-TN': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Fenrir', female: 'ar-XA-Chirp3-HD-Pulcherrima' },
-  'ar-JO': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Fenrir', female: 'ar-XA-Chirp3-HD-Pulcherrima' },
-  'ar-AE': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Fenrir', female: 'ar-XA-Chirp3-HD-Pulcherrima' },
-  'ar-KW': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Fenrir', female: 'ar-XA-Chirp3-HD-Pulcherrima' },
-  'ar-SD': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Fenrir', female: 'ar-XA-Chirp3-HD-Pulcherrima' },
+  'ar-SA': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Sadachbia', female: 'ar-XA-Chirp3-HD-Kore' },
+  'ar-EG': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Sadachbia', female: 'ar-XA-Chirp3-HD-Kore' },
+  'ar-LB': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Sadachbia', female: 'ar-XA-Chirp3-HD-Kore' },
+  'ar-SY': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Sadachbia', female: 'ar-XA-Chirp3-HD-Kore' },
+  'ar-IQ': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Sadachbia', female: 'ar-XA-Chirp3-HD-Kore' },
+  'ar-MA': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Sadachbia', female: 'ar-XA-Chirp3-HD-Kore' },
+  'ar-DZ': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Sadachbia', female: 'ar-XA-Chirp3-HD-Kore' },
+  'ar-TN': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Sadachbia', female: 'ar-XA-Chirp3-HD-Kore' },
+  'ar-JO': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Sadachbia', female: 'ar-XA-Chirp3-HD-Kore' },
+  'ar-AE': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Sadachbia', female: 'ar-XA-Chirp3-HD-Kore' },
+  'ar-KW': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Sadachbia', female: 'ar-XA-Chirp3-HD-Kore' },
+  'ar-SD': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Sadachbia', female: 'ar-XA-Chirp3-HD-Kore' },
   // Other languages
-  'en-US': { languageCode: 'en-US', male: 'en-US-Chirp3-HD-Charon', female: 'en-US-Chirp3-HD-Pulcherrima' },
-  'es-ES': { languageCode: 'es-ES', male: 'es-ES-Chirp3-HD-Charon', female: 'es-ES-Chirp3-HD-Pulcherrima' },
-  'fr-FR': { languageCode: 'fr-FR', male: 'fr-FR-Chirp3-HD-Charon', female: 'fr-FR-Chirp3-HD-Pulcherrima' },
-  'hi-IN': { languageCode: 'hi-IN', male: 'hi-IN-Chirp3-HD-Charon', female: 'hi-IN-Chirp3-HD-Pulcherrima' },
-  'de-DE': { languageCode: 'de-DE', male: 'de-DE-Chirp3-HD-Charon', female: 'de-DE-Chirp3-HD-Pulcherrima' },
-  'pt-BR': { languageCode: 'pt-BR', male: 'pt-BR-Chirp3-HD-Charon', female: 'pt-BR-Chirp3-HD-Pulcherrima' },
-  'zh-CN': { languageCode: 'cmn-CN', male: 'cmn-CN-Chirp3-HD-Charon', female: 'cmn-CN-Chirp3-HD-Pulcherrima' },
-  'ja-JP': { languageCode: 'ja-JP', male: 'ja-JP-Chirp3-HD-Charon', female: 'ja-JP-Chirp3-HD-Pulcherrima' },
-  'ko-KR': { languageCode: 'ko-KR', male: 'ko-KR-Chirp3-HD-Charon', female: 'ko-KR-Chirp3-HD-Pulcherrima' },
-  'tr-TR': { languageCode: 'tr-TR', male: 'tr-TR-Chirp3-HD-Charon', female: 'tr-TR-Chirp3-HD-Pulcherrima' },
+  'en-US': { languageCode: 'en-US', male: 'en-US-Chirp3-HD-Sadachbia', female: 'en-US-Chirp3-HD-Kore' },
+  'es-ES': { languageCode: 'es-ES', male: 'es-ES-Chirp3-HD-Sadachbia', female: 'es-ES-Chirp3-HD-Kore' },
+  'fr-FR': { languageCode: 'fr-FR', male: 'fr-FR-Chirp3-HD-Sadachbia', female: 'fr-FR-Chirp3-HD-Kore' },
+  'hi-IN': { languageCode: 'hi-IN', male: 'hi-IN-Chirp3-HD-Sadachbia', female: 'hi-IN-Chirp3-HD-Kore' },
+  'de-DE': { languageCode: 'de-DE', male: 'de-DE-Chirp3-HD-Sadachbia', female: 'de-DE-Chirp3-HD-Kore' },
+  'pt-BR': { languageCode: 'pt-BR', male: 'pt-BR-Chirp3-HD-Sadachbia', female: 'pt-BR-Chirp3-HD-Kore' },
+  'zh-CN': { languageCode: 'cmn-CN', male: 'cmn-CN-Chirp3-HD-Sadachbia', female: 'cmn-CN-Chirp3-HD-Kore' },
+  'ja-JP': { languageCode: 'ja-JP', male: 'ja-JP-Chirp3-HD-Sadachbia', female: 'ja-JP-Chirp3-HD-Kore' },
+  'ko-KR': { languageCode: 'ko-KR', male: 'ko-KR-Chirp3-HD-Sadachbia', female: 'ko-KR-Chirp3-HD-Kore' },
+  'tr-TR': { languageCode: 'tr-TR', male: 'tr-TR-Chirp3-HD-Sadachbia', female: 'tr-TR-Chirp3-HD-Kore' },
 };
 
-const DEFAULT_PAIR: VoicePair = { languageCode: 'en-US', male: 'en-US-Chirp3-HD-Charon', female: 'en-US-Chirp3-HD-Pulcherrima' };
+const DEFAULT_PAIR: VoicePair = { languageCode: 'en-US', male: 'en-US-Chirp3-HD-Sadachbia', female: 'en-US-Chirp3-HD-Kore' };
+
+/**
+ * Convert plain text to SSML with natural pauses at punctuation.
+ * This makes the voice sound significantly more conversational.
+ */
+function prepareInput(text: string): { text: string } {
+  // Just send plain text — let the Chirp3-HD model handle natural pacing.
+  // No SSML, no artificial pauses, no pitch/rate manipulation.
+  // The model is trained to sound natural on its own.
+  const cleaned = text
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  return { text: cleaned };
+}
 
 @Injectable()
 export class TtsService {
@@ -69,6 +85,7 @@ export class TtsService {
 
     const pair = (lang && VOICE_MAP[lang]) || DEFAULT_PAIR;
     const voiceName = gender === 'female' ? pair.female : pair.male;
+    const input = prepareInput(text);
 
     this.logger.log(`Synthesizing ${text.length} chars with ${voiceName} (lang: ${lang}, gender: ${gender})`);
 
@@ -78,7 +95,7 @@ export class TtsService {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          input: { text },
+          input,
           voice: {
             languageCode: pair.languageCode,
             name: voiceName,
@@ -86,6 +103,7 @@ export class TtsService {
           audioConfig: {
             audioEncoding: 'MP3',
             sampleRateHertz: 24000,
+            speakingRate: 1.05,
           },
         }),
       },

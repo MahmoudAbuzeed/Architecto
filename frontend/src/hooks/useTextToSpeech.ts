@@ -6,6 +6,7 @@ interface UseTextToSpeechOptions {
   gender?: 'male' | 'female';
   rate?: number;
   pitch?: number;
+  onQueueEmpty?: () => void;
 }
 
 interface UseTextToSpeechReturn {
@@ -15,43 +16,45 @@ interface UseTextToSpeechReturn {
   stop: () => void;
 }
 
-/** Strip markdown/code/stickers so TTS reads clean natural text. */
+/** Strip markdown/code/stickers/emojis so TTS reads clean natural text. */
 function stripForTTS(text: string): string {
   return text
-    // Remove code blocks
+    // Code blocks
     .replace(/```[\s\S]*?```/g, '')
-    // Remove inline code
     .replace(/`([^`]+)`/g, '$1')
-    // Remove sticker markers [sticker:xxx]
+    // Sticker markers
     .replace(/\[sticker:\w+\]/g, '')
-    // Remove standalone emojis (keep emojis inside words/sentences)
-    .replace(/^\p{Emoji_Presentation}+\s*/gmu, '')
-    .replace(/\s+\p{Emoji_Presentation}+\s*$/gmu, '')
-    // Remove markdown images
+    // Remove ALL emojis (they sound terrible when spoken)
+    .replace(/[\u{1F600}-\u{1F64F}]/gu, '')  // emoticons
+    .replace(/[\u{1F300}-\u{1F5FF}]/gu, '')  // symbols & pictographs
+    .replace(/[\u{1F680}-\u{1F6FF}]/gu, '')  // transport & map
+    .replace(/[\u{1F1E0}-\u{1F1FF}]/gu, '')  // flags
+    .replace(/[\u{2600}-\u{26FF}]/gu, '')    // misc symbols
+    .replace(/[\u{2700}-\u{27BF}]/gu, '')    // dingbats
+    .replace(/[\u{FE00}-\u{FE0F}]/gu, '')    // variation selectors
+    .replace(/[\u{1F900}-\u{1F9FF}]/gu, '')  // supplemental symbols
+    .replace(/[\u{1FA00}-\u{1FA6F}]/gu, '')  // chess symbols
+    .replace(/[\u{1FA70}-\u{1FAFF}]/gu, '')  // symbols extended
+    .replace(/[\u{200D}]/gu, '')              // zero width joiner
+    // Markdown
     .replace(/!\[.*?\]\(.*?\)/g, '')
-    // Remove markdown links, keep text
     .replace(/\[([^\]]+)\]\(.*?\)/g, '$1')
-    // Remove bold/italic markers
     .replace(/\*{1,3}(.*?)\*{1,3}/g, '$1')
     .replace(/_{1,3}(.*?)_{1,3}/g, '$1')
-    // Remove heading markers
     .replace(/^#{1,6}\s+/gm, '')
-    // Remove horizontal rules
     .replace(/^[-*_]{3,}\s*$/gm, '')
-    // Remove HTML tags
     .replace(/<[^>]+>/g, '')
-    // Remove bullet markers
     .replace(/^[\s]*[-*+]\s+/gm, '')
-    // Remove numbered list markers
     .replace(/^[\s]*\d+\.\s+/gm, '')
-    // Collapse whitespace
+    // Clean up whitespace
     .replace(/\n{3,}/g, '\n\n')
+    .replace(/\s{2,}/g, ' ')
     .trim();
 }
 
-// ── Backend TTS (Edge Neural Voices) ────────────────────────────────────────
+// ── Backend TTS (Google Cloud Chirp3-HD) ────────────────────────────────────
 
-async function speakWithBackend(
+async function fetchAudioFromBackend(
   text: string,
   lang: string,
   gender?: 'male' | 'female',
@@ -62,11 +65,8 @@ async function speakWithBackend(
   const blob = new Blob([response.data], { type: 'audio/mpeg' });
   const url = URL.createObjectURL(blob);
   const audio = new Audio(url);
-
-  // Clean up object URL when done
   audio.addEventListener('ended', () => URL.revokeObjectURL(url), { once: true });
   audio.addEventListener('error', () => URL.revokeObjectURL(url), { once: true });
-
   return audio;
 }
 
@@ -80,17 +80,14 @@ function scoreVoice(voice: SpeechSynthesisVoice, targetLang: string): number {
   const name = voice.name.toLowerCase();
   const langPrefix = targetLang.split('-')[0];
   let score = 0;
-
   if (voice.lang === targetLang) score += 10;
   else if (voice.lang.split('-')[0] === langPrefix) score += 5;
   else return 0;
-
   for (const kw of PREMIUM_VOICE_KEYWORDS) {
     if (name.includes(kw)) { score += 20; break; }
   }
   if (voice.name.startsWith('Google')) score += 15;
   if (!voice.localService) score += 10;
-
   return score;
 }
 
@@ -104,50 +101,112 @@ function findBestVoice(voices: SpeechSynthesisVoice[], lang: string): SpeechSynt
   return best;
 }
 
-function speakWithBrowser(
-  text: string,
-  lang: string,
-  rate: number,
-  pitch: number,
-  onStart: () => void,
-  onEnd: () => void,
-): SpeechSynthesisUtterance {
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = lang;
-  utterance.rate = rate;
-  utterance.pitch = pitch;
-
-  const voices = window.speechSynthesis.getVoices();
-  const bestVoice = findBestVoice(voices, lang);
-  if (bestVoice) utterance.voice = bestVoice;
-
-  utterance.onstart = onStart;
-  utterance.onend = onEnd;
-  utterance.onerror = onEnd;
-
-  window.speechSynthesis.speak(utterance);
-  return utterance;
-}
-
-// ── Hook ────────────────────────────────────────────────────────────────────
+// ── Hook with audio queue for streaming support ─────────────────────────────
 
 export function useTextToSpeech(options: UseTextToSpeechOptions = {}): UseTextToSpeechReturn {
-  const { lang = 'en-US', gender, rate = 0.95, pitch = 1 } = options;
+  const { lang = 'en-US', gender, rate = 0.95, pitch = 1, onQueueEmpty } = options;
+  const onQueueEmptyRef = useRef(onQueueEmpty);
+  onQueueEmptyRef.current = onQueueEmpty;
+  // Use refs so playNext always uses the latest values without re-creating the callback
+  const langRef = useRef(lang);
+  langRef.current = lang;
+  const genderRef = useRef(gender);
+  genderRef.current = gender;
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const queueRef = useRef<string[]>([]);
+  const playingRef = useRef(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const stoppedRef = useRef(false);
 
-  const isSupported = typeof window !== 'undefined' &&
-    ('speechSynthesis' in window || true); // Always supported — we have backend fallback
+  const isSupported = typeof window !== 'undefined';
 
-  // Ensure browser voices are loaded
   useEffect(() => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.getVoices(); // Trigger loading
+      window.speechSynthesis.getVoices();
     }
   }, []);
 
+  const playNext = useCallback(async () => {
+    if (playingRef.current || stoppedRef.current) return;
+
+    const text = queueRef.current.shift();
+    if (!text) {
+      setIsSpeaking(false);
+      onQueueEmptyRef.current?.();
+      return;
+    }
+
+    playingRef.current = true;
+    setIsSpeaking(true);
+
+    const truncated = text.length > 4500 ? text.slice(0, 4500) + '...' : text;
+
+    try {
+      const audio = await fetchAudioFromBackend(truncated, langRef.current, genderRef.current);
+      if (stoppedRef.current) {
+        URL.revokeObjectURL(audio.src);
+        playingRef.current = false;
+        return;
+      }
+      audioRef.current = audio;
+
+      await new Promise<void>((resolve, reject) => {
+        audio.addEventListener('ended', () => resolve(), { once: true });
+        audio.addEventListener('error', () => reject(new Error('Audio playback error')), { once: true });
+        audio.play().catch(reject);
+      });
+
+      audioRef.current = null;
+      playingRef.current = false;
+
+      if (!stoppedRef.current) {
+        playNext();
+      }
+    } catch {
+      // Fallback to browser TTS
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window && !stoppedRef.current) {
+        await new Promise<void>((resolve) => {
+          const utterance = new SpeechSynthesisUtterance(truncated);
+          utterance.lang = langRef.current;
+          utterance.rate = rate;
+          utterance.pitch = pitch;
+          const voices = window.speechSynthesis.getVoices();
+          const best = findBestVoice(voices, langRef.current);
+          if (best) utterance.voice = best;
+          utterance.onend = () => resolve();
+          utterance.onerror = () => resolve();
+          window.speechSynthesis.speak(utterance);
+        });
+      }
+
+      audioRef.current = null;
+      playingRef.current = false;
+
+      if (!stoppedRef.current) {
+        playNext();
+      }
+    }
+  }, [rate, pitch]);
+
+  const speak = useCallback((text: string) => {
+    const cleanText = stripForTTS(text);
+    if (!cleanText || cleanText.length < 3) return;
+
+    stoppedRef.current = false;
+    queueRef.current.push(cleanText);
+    setIsSpeaking(true);
+
+    // Start processing queue if not already playing
+    if (!playingRef.current) {
+      playNext();
+    }
+  }, [playNext]);
+
   const stop = useCallback(() => {
+    stoppedRef.current = true;
+    queueRef.current = [];
+    playingRef.current = false;
+
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current = null;
@@ -155,61 +214,14 @@ export function useTextToSpeech(options: UseTextToSpeechOptions = {}): UseTextTo
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
-    utteranceRef.current = null;
     setIsSpeaking(false);
   }, []);
-
-  const speak = useCallback(async (text: string) => {
-    // Stop any ongoing speech
-    stop();
-
-    const cleanText = stripForTTS(text);
-    if (!cleanText) return;
-
-    // Truncate to backend limit (5000 chars)
-    const truncated = cleanText.length > 4500
-      ? cleanText.slice(0, 4500) + '...'
-      : cleanText;
-
-    setIsSpeaking(true);
-
-    try {
-      // Try backend (Edge Neural TTS) first
-      const audio = await speakWithBackend(truncated, lang, gender);
-      audioRef.current = audio;
-
-      audio.addEventListener('ended', () => {
-        setIsSpeaking(false);
-        audioRef.current = null;
-      }, { once: true });
-
-      audio.addEventListener('error', () => {
-        setIsSpeaking(false);
-        audioRef.current = null;
-      }, { once: true });
-
-      await audio.play();
-    } catch (err) {
-      // Fallback to browser TTS
-      console.warn('[TTS] Backend failed, falling back to browser TTS:', err);
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        utteranceRef.current = speakWithBrowser(
-          truncated,
-          lang,
-          rate,
-          pitch,
-          () => setIsSpeaking(true),
-          () => { setIsSpeaking(false); utteranceRef.current = null; },
-        );
-      } else {
-        setIsSpeaking(false);
-      }
-    }
-  }, [lang, gender, rate, pitch, stop]);
 
   // Cleanup on unmount
   useEffect(() => {
     return () => {
+      stoppedRef.current = true;
+      queueRef.current = [];
       if (audioRef.current) {
         audioRef.current.pause();
         audioRef.current = null;

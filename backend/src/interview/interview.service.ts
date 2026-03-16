@@ -422,35 +422,49 @@ export class InterviewService {
   // ─── Whiteboard persistence ─────────────────────────────────────
 
   async saveWhiteboard(sessionId: string, userId: string, data: Record<string, unknown> = {}) {
-    const result = await this.prisma.interviewResult.findUnique({
-      where: { sessionId },
+    // Check session ownership
+    const session = await this.prisma.designSession.findUnique({
+      where: { id: sessionId },
       select: { userId: true },
     });
-
-    if (!result || result.userId !== userId) {
-      throw new NotFoundException('Interview session not found');
+    if (!session || session.userId !== userId) {
+      throw new NotFoundException('Session not found');
     }
 
-    const payload = data && typeof data === 'object' && !Array.isArray(data) ? data : {};
-    await this.prisma.interviewResult.update({
+    const result = await this.prisma.interviewResult.findUnique({
       where: { sessionId },
-      data: { whiteboardData: payload as unknown as Prisma.InputJsonValue },
+      select: { id: true },
     });
+
+    // Only save if InterviewResult exists (created when interview is scored)
+    if (result) {
+      const payload = data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+      await this.prisma.interviewResult.update({
+        where: { sessionId },
+        data: { whiteboardData: payload as unknown as Prisma.InputJsonValue },
+      });
+    }
 
     return { ok: true };
   }
 
   async loadWhiteboard(sessionId: string, userId: string) {
-    const result = await this.prisma.interviewResult.findUnique({
-      where: { sessionId },
-      select: { userId: true, whiteboardData: true },
+    // Check session ownership
+    const session = await this.prisma.designSession.findUnique({
+      where: { id: sessionId },
+      select: { userId: true },
     });
-
-    if (!result || result.userId !== userId) {
-      throw new NotFoundException('Interview session not found');
+    if (!session || session.userId !== userId) {
+      throw new NotFoundException('Session not found');
     }
 
-    return { whiteboardData: result.whiteboardData ?? null };
+    const result = await this.prisma.interviewResult.findUnique({
+      where: { sessionId },
+      select: { whiteboardData: true },
+    });
+
+    // Return empty if no result yet (interview in progress)
+    return { whiteboardData: result?.whiteboardData ?? null };
   }
 
   async getInterviewSystemPrompt(sessionId: string): Promise<string | null> {

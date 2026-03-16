@@ -4,14 +4,12 @@ import remarkGfm from 'remark-gfm';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Cpu, User, GraduationCap, CheckCircle2, ChevronDown, Swords, Volume2, VolumeX } from 'lucide-react';
+import { Cpu, User, GraduationCap, CheckCircle2, ChevronDown, Swords } from 'lucide-react';
 import { MermaidDiagram } from '@/components/diagrams/MermaidDiagram';
 import { DiscoveryQuestionnaire, parseDiscoveryBlock } from './DiscoveryQuestionnaire';
 import { InteractiveBlock, isExerciseLanguage } from './InteractiveBlock';
 import { ReadOnlyCodeBlock } from './ReadOnlyCodeBlock';
 import { VisualizationBlock } from '@/components/visualizations/VisualizationBlock';
-import { useTextToSpeech } from '@/hooks/useTextToSpeech';
-import { useAuthStore } from '@/store/auth.store';
 import type { MessageRole } from '@/types';
 
 // ─── CATEGORY TUTOR NAME MAP ─────────────────────────────────────────────────
@@ -473,8 +471,6 @@ interface ChatMessageProps {
   userAvatarUrl?: string | null;
   /** Attachments on this message */
   attachments?: Attachment[];
-  /** BCP-47 locale for text-to-speech (e.g. "en-US", "ar-EG") */
-  speechLang?: string;
 }
 
 export const ChatMessage = memo(function ChatMessage({
@@ -490,7 +486,6 @@ export const ChatMessage = memo(function ChatMessage({
   // onReaction, // hidden for now — re-enable when needed
   userAvatarUrl,
   attachments,
-  speechLang,
 }: ChatMessageProps) {
   const isUser = role === 'USER';
 
@@ -498,12 +493,6 @@ export const ChatMessage = memo(function ChatMessage({
     if (!isLearnMode) return isInterviewMode ? 'AI Interviewer' : 'Chief Technology Architect';
     return CATEGORY_TUTOR_NAMES[topicCategory ?? ''] ?? 'Archie';
   }, [isLearnMode, isInterviewMode, topicCategory]);
-
-  const userGender = useAuthStore((s) => s.user?.gender);
-  const voiceGender = userGender || 'male';
-
-  const showTts = !isUser && !isStreaming && !!speechLang;
-  const { isSpeaking, isSupported: ttsSupported, speak, stop: stopSpeaking } = useTextToSpeech({ lang: speechLang || 'en-US', gender: voiceGender });
 
   const displayContent = useMemo(() => {
     if (isUser) return content;
@@ -653,24 +642,6 @@ export const ChatMessage = memo(function ChatMessage({
             <span className="text-[9px] text-muted-foreground/60 hidden sm:inline">
               · {topicCategory.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
             </span>
-          )}
-          {showTts && ttsSupported && (
-            <button
-              onClick={() => isSpeaking ? stopSpeaking() : speak(displayContent)}
-              className={cn(
-                'ml-auto flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium transition-all',
-                isSpeaking
-                  ? 'bg-red-500/10 text-red-500 hover:bg-red-500/20'
-                  : 'bg-muted hover:bg-muted-foreground/10 text-muted-foreground hover:text-foreground',
-              )}
-              title={isSpeaking ? 'Stop speaking' : 'Listen to response'}
-            >
-              {isSpeaking ? (
-                <><VolumeX className="h-3 w-3" /> Stop</>
-              ) : (
-                <><Volume2 className="h-3 w-3" /> Listen</>
-              )}
-            </button>
           )}
         </div>
 
