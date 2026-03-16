@@ -11,6 +11,7 @@ import { InteractiveBlock, isExerciseLanguage } from './InteractiveBlock';
 import { ReadOnlyCodeBlock } from './ReadOnlyCodeBlock';
 import { VisualizationBlock } from '@/components/visualizations/VisualizationBlock';
 import { useTextToSpeech } from '@/hooks/useTextToSpeech';
+import { useAuthStore } from '@/store/auth.store';
 import type { MessageRole } from '@/types';
 
 // ─── CATEGORY TUTOR NAME MAP ─────────────────────────────────────────────────
@@ -492,13 +493,17 @@ export const ChatMessage = memo(function ChatMessage({
   speechLang,
 }: ChatMessageProps) {
   const isUser = role === 'USER';
-  const showTts = isInterviewMode && !isUser && !isStreaming && !!speechLang;
-  const { isSpeaking, isSupported: ttsSupported, speak, stop: stopSpeaking } = useTextToSpeech({ lang: speechLang || 'en-US' });
 
   const tutorName = useMemo(() => {
     if (!isLearnMode) return isInterviewMode ? 'AI Interviewer' : 'Chief Technology Architect';
     return CATEGORY_TUTOR_NAMES[topicCategory ?? ''] ?? 'Archie';
   }, [isLearnMode, isInterviewMode, topicCategory]);
+
+  const userGender = useAuthStore((s) => s.user?.gender);
+  const voiceGender = userGender || 'male';
+
+  const showTts = !isUser && !isStreaming && !!speechLang;
+  const { isSpeaking, isSupported: ttsSupported, speak, stop: stopSpeaking } = useTextToSpeech({ lang: speechLang || 'en-US', gender: voiceGender });
 
   const displayContent = useMemo(() => {
     if (isUser) return content;
@@ -592,7 +597,7 @@ export const ChatMessage = memo(function ChatMessage({
   );
 
   const renderMarkdown = (text: string, showCursor?: boolean) => (
-    <div className={cn(
+    <div dir="auto" className={cn(
       "prose prose-sm dark:prose-invert max-w-none break-words min-w-0 overflow-x-auto prose-p:my-1.5 prose-headings:my-2 prose-ul:my-1.5 prose-ol:my-1.5 prose-li:my-0.5 prose-pre:my-2 prose-blockquote:my-2 prose-hr:my-3 prose-pre:overflow-x-auto prose-pre:max-w-full",
       showCursor && "streaming-cursor",
     )}>
@@ -669,7 +674,7 @@ export const ChatMessage = memo(function ChatMessage({
           )}
         </div>
 
-        <div className="text-xs sm:text-sm text-foreground/90 leading-relaxed min-w-0 overflow-x-hidden">
+        <div dir="auto" className="text-xs sm:text-sm text-foreground/90 leading-relaxed min-w-0 overflow-x-hidden">
           {isUser ? (() => {
             const selPairs = parseSelections(displayContent);
             if (selPairs) return <SelectionsSummaryCard pairs={selPairs} />;

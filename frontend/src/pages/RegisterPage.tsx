@@ -42,6 +42,7 @@ export function RegisterPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [gender, setGender] = useState<'male' | 'female'>('male');
   const [referrerName, setReferrerName] = useState<string | null>(null);
   const { register, isLoading, error, clearError } = useAuthStore();
   const navigate = useNavigate();
@@ -70,7 +71,7 @@ export function RegisterPage() {
     e.preventDefault();
     if (!canSubmit) return;
     try {
-      await register(name, email, password, refCode || undefined);
+      await register(name, email, password, refCode || undefined, gender);
       navigate('/dashboard');
     } catch {
       // error is already set in store
@@ -144,6 +145,37 @@ export function RegisterPage() {
                 required
                 minLength={2}
               />
+            </div>
+
+            {/* Gender */}
+            <div className="space-y-2">
+              <Label>Gender</Label>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setGender('male')}
+                  className={cn(
+                    'flex-1 py-2 px-3 rounded-lg border text-sm font-medium transition-all',
+                    gender === 'male'
+                      ? 'border-primary bg-primary/10 text-primary'
+                      : 'border-border bg-background text-muted-foreground hover:border-primary/40',
+                  )}
+                >
+                  ♂ Male
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setGender('female')}
+                  className={cn(
+                    'flex-1 py-2 px-3 rounded-lg border text-sm font-medium transition-all',
+                    gender === 'female'
+                      ? 'border-pink-500 bg-pink-500/10 text-pink-500'
+                      : 'border-border bg-background text-muted-foreground hover:border-pink-500/40',
+                  )}
+                >
+                  ♀ Female
+                </button>
+              </div>
             </div>
 
             {/* Email */}

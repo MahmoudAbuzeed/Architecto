@@ -48,7 +48,9 @@ export class PlanLimitService {
     });
 
     if (subscription?.status === SubscriptionStatus.ACTIVE) {
-      return getPlanBySlug(subscription.planSlug) ?? FREE_PLAN;
+      const plan = getPlanBySlug(subscription.planSlug);
+      if (plan) return plan;
+      // planSlug not in PLANS (e.g. 'enterprise') — fall through to enterprise check
     }
 
     // Check if user belongs to a team with an active enterprise account
@@ -58,6 +60,7 @@ export class PlanLimitService {
       return getPlanBySlug('team') ?? FREE_PLAN;
     }
 
+    // If subscription was active but slug unrecognized and not enterprise, still treat as free
     return FREE_PLAN;
   }
 

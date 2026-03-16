@@ -32,6 +32,7 @@ import { WebhookModule } from './webhook/webhook.module';
 import { NewsletterModule } from './newsletter/newsletter.module';
 import { WhiteboardModule } from './whiteboard/whiteboard.module';
 import { FeatureFlagModule } from './feature-flag/feature-flag.module';
+import { TtsModule } from './tts/tts.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
@@ -85,6 +86,7 @@ import { AppService } from './app.service';
     NewsletterModule,
     WhiteboardModule,
     FeatureFlagModule,
+    TtsModule,
   ],
   controllers: [AppController],
   providers: [

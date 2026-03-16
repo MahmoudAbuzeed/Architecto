@@ -68,6 +68,7 @@ export class AuthController {
     return this.authService.updateProfile(userId, {
       name: dto.name,
       avatarUrl: dto.avatarUrl,
+      gender: dto.gender,
     });
   }
 

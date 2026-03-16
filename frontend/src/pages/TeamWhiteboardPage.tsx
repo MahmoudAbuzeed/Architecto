@@ -19,7 +19,7 @@ export function TeamWhiteboardPage() {
   const [title, setTitle] = useState('Loading...');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [initialData, setInitialData] = useState<{ elements?: unknown[]; appState?: unknown } | null>(null);
+  const [initialData, setInitialData] = useState<{ elements?: unknown[]; appState?: unknown; files?: Record<string, unknown> } | null>(null);
   const [activeUsers, setActiveUsers] = useState<ActiveUser[]>([]);
   const [createdBy, setCreatedBy] = useState<string>('');
   const [accessDialogOpen, setAccessDialogOpen] = useState(false);
@@ -32,13 +32,20 @@ export function TeamWhiteboardPage() {
 
   const isAdmin = currentUser?.id === createdBy;
 
-  const handleSceneUpdate = useCallback((data: { elements: unknown; appState?: unknown; userId: string }) => {
+  const handleSceneUpdate = useCallback((data: { elements: unknown; appState?: unknown; files?: Record<string, unknown>; userId: string }) => {
     if (!excalidrawAPIRef.current) return;
     remoteUpdateCounter.current++;
     isRemoteUpdate.current = true;
     excalidrawAPIRef.current.updateScene({
       elements: data.elements as any,
     });
+    // Restore any new image files from remote user
+    if (data.files) {
+      const filesArray = Object.values(data.files) as any[];
+      if (filesArray.length > 0) {
+        excalidrawAPIRef.current.addFiles(filesArray);
+      }
+    }
     // Use a counter to safely reset — only clear when no new remote updates arrived
     const counterAtSet = remoteUpdateCounter.current;
     setTimeout(() => {
@@ -71,9 +78,16 @@ export function TeamWhiteboardPage() {
   }, [syncCollaborators]);
 
   const handleInitialState = useCallback((data: { data: unknown; permission: string; createdBy: string }) => {
-    const wbData = data.data as { elements?: unknown[]; appState?: unknown } | null;
+    const wbData = data.data as { elements?: unknown[]; appState?: unknown; files?: Record<string, unknown> } | null;
     if (wbData) {
       setInitialData(wbData);
+      // Restore binary files into Excalidraw after API mounts
+      if (wbData.files && excalidrawAPIRef.current) {
+        const filesArray = Object.values(wbData.files) as any[];
+        if (filesArray.length > 0) {
+          excalidrawAPIRef.current.addFiles(filesArray);
+        }
+      }
     }
     setCreatedBy(data.createdBy);
     setLoading(false);
@@ -148,7 +162,8 @@ export function TeamWhiteboardPage() {
       setTitle(wb.title);
       setCreatedBy(wb.createdBy);
       if (wb.data) {
-        setInitialData(wb.data);
+        const wbData = wb.data as { elements?: unknown[]; appState?: unknown; files?: Record<string, unknown> };
+        setInitialData(wbData);
       }
       setLoading(false);
     }).catch(() => setLoading(false));
@@ -158,9 +173,10 @@ export function TeamWhiteboardPage() {
     if (!excalidrawAPIRef.current || isRemoteUpdate.current) return;
 
     const elements = excalidrawAPIRef.current.getSceneElements();
+    const files = excalidrawAPIRef.current.getFiles();
 
-    // Broadcast to other users
-    emitSceneUpdate(elements);
+    // Broadcast to other users (include files so images propagate)
+    emitSceneUpdate(elements, files);
 
     // Auto-save with debounce
     if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
@@ -169,10 +185,11 @@ export function TeamWhiteboardPage() {
       if (!api) return;
       const els = api.getSceneElements();
       const appState = api.getAppState();
+      const files = api.getFiles();
       emitSave(els, {
         viewBackgroundColor: appState.viewBackgroundColor,
         gridSize: appState.gridSize,
-      });
+      }, files);
     }, 2000);
   }, [emitSceneUpdate, emitSave]);
 
@@ -182,12 +199,14 @@ export function TeamWhiteboardPage() {
     try {
       const elements = excalidrawAPIRef.current.getSceneElements();
       const appState = excalidrawAPIRef.current.getAppState();
+      const files = excalidrawAPIRef.current.getFiles();
       await whiteboardService.saveData(whiteboardId, {
         elements,
         appState: {
           viewBackgroundColor: appState.viewBackgroundColor,
           gridSize: appState.gridSize,
         },
+        files,
       });
     } finally {
       setSaving(false);
@@ -249,7 +268,16 @@ export function TeamWhiteboardPage() {
       {/* Excalidraw Canvas */}
       <div className="flex-1">
         <Excalidraw
-          excalidrawAPI={(api) => { excalidrawAPIRef.current = api; }}
+          excalidrawAPI={(api) => {
+            excalidrawAPIRef.current = api;
+            // Restore binary files (images) once API is ready
+            if (initialData?.files) {
+              const filesArray = Object.values(initialData.files) as any[];
+              if (filesArray.length > 0) {
+                api.addFiles(filesArray);
+              }
+            }
+          }}
           initialData={initialData ? {
             elements: (initialData.elements || []) as any,
             appState: initialData.appState as any,

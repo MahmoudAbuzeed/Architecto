@@ -16,9 +16,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Loader2, Camera, User, Mail, Award, ChevronRight, CheckCircle2, AlertCircle, ShieldCheck, ArrowLeft, ScrollText, Download, ExternalLink, Trash2 } from 'lucide-react';
+import { Loader2, Camera, User, Mail, Award, ChevronRight, CheckCircle2, AlertCircle, ShieldCheck, ArrowLeft, ScrollText, Download, ExternalLink, Trash2, Volume2 } from 'lucide-react';
 import { AvatarCropModal } from '@/components/profile/AvatarCropModal';
 import { useCategoriesStore } from '@/store/categories.store';
+import { cn } from '@/lib/utils';
 
 interface CertificateRecord {
   id: string;
@@ -83,6 +84,8 @@ export function ProfilePage() {
   const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
   const [certificates, setCertificates] = useState<CertificateRecord[]>([]);
   const [loadingCerts, setLoadingCerts] = useState(true);
+  const [gender, setGender] = useState<string>('');
+  const [savingGender, setSavingGender] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState('');
   const [deleting, setDeleting] = useState(false);
@@ -107,6 +110,7 @@ export function ProfilePage() {
     if (user) {
       setName(user.name);
       setAvatarPreview(user.avatarUrl ?? null);
+      setGender(user.gender ?? '');
     }
   }, [user]);
 
@@ -315,6 +319,61 @@ export function ProfilePage() {
             </label>
             <Input value={user.email} readOnly className="max-w-xs bg-muted" />
             <p className="text-xs text-muted-foreground">Email cannot be changed here.</p>
+          </div>
+
+          {/* Voice Gender */}
+          <div className="space-y-2">
+            <label className="text-sm font-medium flex items-center gap-2">
+              <Volume2 className="h-4 w-4" />
+              Voice Gender
+            </label>
+            <p className="text-xs text-muted-foreground">
+              Choose how the AI voice sounds when using the Listen feature.
+            </p>
+            <div className="flex gap-2 max-w-xs">
+              <button
+                type="button"
+                onClick={async () => {
+                  setGender('male');
+                  setSavingGender(true);
+                  try {
+                    await updateProfile({ gender: 'male' });
+                    showMessage('success', 'Voice set to male');
+                  } catch { showMessage('error', 'Failed to update'); }
+                  finally { setSavingGender(false); }
+                }}
+                disabled={savingGender}
+                className={cn(
+                  'flex-1 py-2 px-3 rounded-lg border text-sm font-medium transition-all',
+                  gender === 'male'
+                    ? 'border-primary bg-primary/10 text-primary'
+                    : 'border-border bg-background text-muted-foreground hover:border-primary/40',
+                )}
+              >
+                {savingGender && gender === 'male' ? <Loader2 className="h-4 w-4 animate-spin mx-auto" /> : '♂ Male'}
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  setGender('female');
+                  setSavingGender(true);
+                  try {
+                    await updateProfile({ gender: 'female' });
+                    showMessage('success', 'Voice set to female');
+                  } catch { showMessage('error', 'Failed to update'); }
+                  finally { setSavingGender(false); }
+                }}
+                disabled={savingGender}
+                className={cn(
+                  'flex-1 py-2 px-3 rounded-lg border text-sm font-medium transition-all',
+                  gender === 'female'
+                    ? 'border-pink-500 bg-pink-500/10 text-pink-500'
+                    : 'border-border bg-background text-muted-foreground hover:border-pink-500/40',
+                )}
+              >
+                {savingGender && gender === 'female' ? <Loader2 className="h-4 w-4 animate-spin mx-auto" /> : '♀ Female'}
+              </button>
+            </div>
           </div>
         </CardContent>
       </Card>

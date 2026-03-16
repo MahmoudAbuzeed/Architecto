@@ -92,6 +92,7 @@ export class AuthService {
         name: dto.name,
         email: dto.email,
         password: hashedPassword,
+        gender: dto.gender,
         emailVerificationToken: verificationToken,
         emailVerificationExpiry: verificationExpiry,
       },
@@ -104,6 +105,7 @@ export class AuthService {
         totalCreditsUsed: true,
         isEmailVerified: true,
         isAdmin: true,
+        gender: true,
       },
     });
 
@@ -157,6 +159,7 @@ export class AuthService {
         totalCreditsUsed: true,
         isEmailVerified: true,
         isAdmin: true,
+      gender: true,
       },
     });
 
@@ -379,6 +382,7 @@ export class AuthService {
         totalCreditsUsed: true,
         isEmailVerified: true,
         isAdmin: true,
+      gender: true,
       },
     });
 
@@ -403,6 +407,7 @@ export class AuthService {
         totalCreditsUsed: true,
         isEmailVerified: true,
         isAdmin: true,
+        gender: true,
         createdAt: true,
         subscription: {
           select: { planSlug: true, status: true },
@@ -420,10 +425,11 @@ export class AuthService {
 
   async updateProfile(
     userId: string,
-    data: { name?: string; avatarUrl?: string | null },
+    data: { name?: string; avatarUrl?: string | null; gender?: string },
   ) {
-    const updateData: { name?: string; avatarUrl?: string | null } = {};
+    const updateData: { name?: string; avatarUrl?: string | null; gender?: string } = {};
     if (data.name !== undefined) updateData.name = data.name.trim();
+    if (data.gender !== undefined) updateData.gender = data.gender;
     if (data.avatarUrl !== undefined) {
       // Delete the old avatar from S3 when it is being replaced or removed
       const existing = await this.prisma.user.findUnique({
@@ -448,6 +454,7 @@ export class AuthService {
         totalCreditsUsed: true,
         isEmailVerified: true,
         isAdmin: true,
+        gender: true,
         createdAt: true,
       },
     });
@@ -470,6 +477,7 @@ export class AuthService {
         totalCreditsUsed: true,
         isEmailVerified: true,
         isAdmin: true,
+      gender: true,
       },
     });
 
@@ -493,6 +501,7 @@ export class AuthService {
           totalCreditsUsed: true,
           isEmailVerified: true,
           isAdmin: true,
+          gender: true,
         },
       });
 
@@ -589,6 +598,7 @@ export class AuthService {
         totalCreditsUsed: true,
         isEmailVerified: true,
         isAdmin: true,
+        gender: true,
         twoFactorSecret: true,
         twoFactorEnabled: true,
       },

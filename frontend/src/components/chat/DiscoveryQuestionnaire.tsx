@@ -184,7 +184,7 @@ export function DiscoveryQuestionnaire({ data, readOnly, onSendOverride }: Disco
   const isArchitectContext = data.phase === 'architect-context';
 
   return (
-    <div className="my-4">
+    <div dir="auto" className="my-4">
       {/* Phase title */}
       {data.title && (
         <div className="mb-3">

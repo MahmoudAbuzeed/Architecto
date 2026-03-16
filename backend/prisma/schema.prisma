@@ -61,6 +61,7 @@ model User {
   certificates            Certificate[]
   learnFeedbacks          LearnFeedback[]
   mockInterviews          MockInterview[]
+  gender                  String?             // "male" | "female"
   referralCode            String?             @unique
   referredById            String?
   referredBy              User?               @relation("UserReferrals", fields: [referredById], references: [id], onDelete: SetNull)

@@ -169,7 +169,7 @@ export class WhiteboardGateway implements OnGatewayConnection, OnGatewayDisconne
   @SubscribeMessage('scene-update')
   async handleSceneUpdate(
     @ConnectedSocket() client: AuthenticatedSocket,
-    @MessageBody() data: { whiteboardId: string; elements: unknown; appState?: unknown },
+    @MessageBody() data: { whiteboardId: string; elements: unknown; files?: unknown; appState?: unknown },
   ) {
     if (!client.userId) return;
 
@@ -189,6 +189,7 @@ export class WhiteboardGateway implements OnGatewayConnection, OnGatewayDisconne
     const room = `wb:${data.whiteboardId}`;
     client.to(room).emit('scene-update', {
       elements: data.elements,
+      files: data.files,
       appState: data.appState,
       userId: client.userId,
     });
@@ -197,7 +198,7 @@ export class WhiteboardGateway implements OnGatewayConnection, OnGatewayDisconne
   @SubscribeMessage('save-whiteboard')
   async handleSave(
     @ConnectedSocket() client: AuthenticatedSocket,
-    @MessageBody() data: { whiteboardId: string; elements: unknown; appState?: unknown },
+    @MessageBody() data: { whiteboardId: string; elements: unknown; appState?: unknown; files?: unknown },
   ) {
     if (!client.userId) return;
 
@@ -205,7 +206,7 @@ export class WhiteboardGateway implements OnGatewayConnection, OnGatewayDisconne
       await this.whiteboardService.saveWhiteboardData(
         data.whiteboardId,
         client.userId,
-        { elements: data.elements, appState: data.appState },
+        { elements: data.elements, appState: data.appState, files: data.files },
       );
       client.emit('save-confirmed', { whiteboardId: data.whiteboardId });
     } catch {

@@ -11,13 +11,13 @@ interface AuthState {
   twoFactorUserId: string | null;
   login: (email: string, password: string) => Promise<void>;
   loginWithTwoFactor: (token: string) => Promise<void>;
-  register: (name: string, email: string, password: string, referralCode?: string) => Promise<void>;
+  register: (name: string, email: string, password: string, referralCode?: string, gender?: string) => Promise<void>;
   logout: () => void;
   loadUser: () => Promise<void>;
   clearError: () => void;
   clearTwoFactor: () => void;
   updateCredits: (credits: number) => void;
-  updateProfile: (payload: { name?: string; avatarUrl?: string | null }) => Promise<void>;
+  updateProfile: (payload: { name?: string; avatarUrl?: string | null; gender?: string }) => Promise<void>;
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -72,10 +72,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  register: async (name, email, password, referralCode?) => {
+  register: async (name, email, password, referralCode?, gender?) => {
     set({ isLoading: true, error: null });
     try {
-      const data = await authService.register(name, email, password, referralCode);
+      const data = await authService.register(name, email, password, referralCode, gender);
       localStorage.setItem('accessToken', data.accessToken);
       localStorage.setItem('refreshToken', data.refreshToken);
       set({ user: data.user, isAuthenticated: true, isLoading: false });

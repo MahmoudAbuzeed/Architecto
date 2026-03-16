@@ -110,18 +110,19 @@ export function useWhiteboardSocket({
 
   // Throttled scene update: at most once per 50ms (~20 fps — smooth enough, avoids flood)
   const throttledSceneEmit = useRef(
-    throttle(((wbId: string, elements: unknown, appState?: unknown) => {
+    throttle(((wbId: string, elements: unknown, files?: unknown, appState?: unknown) => {
       socketRef.current?.emit('scene-update', {
         whiteboardId: wbId,
         elements,
+        files,
         appState,
       });
     }) as (...args: unknown[]) => void, 50),
   ).current;
 
   const emitSceneUpdate = useCallback(
-    (elements: unknown, appState?: unknown) => {
-      throttledSceneEmit(whiteboardId, elements, appState);
+    (elements: unknown, files?: unknown, appState?: unknown) => {
+      throttledSceneEmit(whiteboardId, elements, files, appState);
     },
     [whiteboardId, throttledSceneEmit],
   );
@@ -141,11 +142,12 @@ export function useWhiteboardSocket({
   );
 
   const emitSave = useCallback(
-    (elements: unknown, appState?: unknown) => {
+    (elements: unknown, appState?: unknown, files?: unknown) => {
       socketRef.current?.emit('save-whiteboard', {
         whiteboardId,
         elements,
         appState,
+        files,
       });
     },
     [whiteboardId],

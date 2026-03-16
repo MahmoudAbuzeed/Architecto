@@ -393,7 +393,7 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
                 onReaction={msg.role === 'ASSISTANT' ? handleReaction : undefined}
                 userAvatarUrl={userAvatarUrl}
                 attachments={msg.attachments}
-                speechLang={isInterviewMode && voiceListenEnabled ? toSpeechLocale(sessionLang) : undefined}
+                speechLang={voiceListenEnabled ? toSpeechLocale(sessionLang) : undefined}
               />
             ))}
             {isStreaming && smoothedStreaming && (
@@ -467,12 +467,12 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
             isStreaming={isStreaming}
             onUpload={canAttach ? handleUploadAttachment : undefined}
             showAttachButton={canAttach}
-            showMicButton={isInterviewMode && voiceInputEnabled}
+            showMicButton={voiceInputEnabled}
             speechLang={toSpeechLocale(sessionLang)}
             placeholder={isNewDesignChat
               ? "Describe the system you want to design..."
               : isInterviewMode
-                ? "Answer the interviewer's question or use the mic..."
+                ? "Answer the interviewer's question..."
                 : isLearnMode
                   ? "Type your answer or ask a question..."
                   : isAnalyzeMode

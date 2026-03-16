@@ -1,4 +1,4 @@
-import { IsOptional, IsString, MaxLength, IsUrl } from 'class-validator';
+import { IsOptional, IsString, IsIn, MaxLength } from 'class-validator';
 
 export class UpdateProfileDto {
   @IsOptional()
@@ -10,4 +10,8 @@ export class UpdateProfileDto {
   @IsString()
   @MaxLength(2048) // S3 / CloudFront URL
   avatarUrl?: string | null;
+
+  @IsOptional()
+  @IsIn(['male', 'female'])
+  gender?: string;
 }
