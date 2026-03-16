@@ -6,6 +6,47 @@ import { useAuthStore } from './auth.store';
 import { fireTopicComplete } from '../lib/confetti';
 import type { TopicCompletionData } from '../components/learn/TopicSummaryCard';
 
+// ─── RAF-based chunk batcher ─────────────────────────────────────────────────
+// Accumulates stream chunks and flushes to Zustand at ~60fps max,
+// preventing hundreds of micro-renders per response.
+function createChunkBatcher(flush: (accumulated: string) => void) {
+  let buffer = '';
+  let rafId: number | null = null;
+
+  return {
+    push(chunk: string) {
+      buffer += chunk;
+      if (rafId === null) {
+        rafId = requestAnimationFrame(() => {
+          rafId = null;
+          const toFlush = buffer;
+          buffer = '';
+          flush(toFlush);
+        });
+      }
+    },
+    /** Immediately flush any remaining buffered content (call on stream end). */
+    flushSync() {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      if (buffer) {
+        const toFlush = buffer;
+        buffer = '';
+        flush(toFlush);
+      }
+    },
+    cancel() {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      buffer = '';
+    },
+  };
+}
+
 // Inject adaptive difficulty context based on exercise performance
 function buildAdaptiveContext(perf: { correct: number; total: number }): string {
   if (perf.total < 2) return '';
@@ -155,17 +196,22 @@ export const useChatStore = create<ChatState>((set, get) => ({
     }));
 
     const sessionId = currentSession.id;
+    const batcher = createChunkBatcher((accumulated) => {
+      if (get().currentSession?.id !== sessionId) return;
+      set((state) => ({
+        streamingContent: state.streamingContent + accumulated,
+      }));
+    });
     const controller = chatService.streamMessage(
       sessionId,
       effectiveContent,
       (chunk) => {
         if (get().currentSession?.id !== sessionId) return;
-        set((state) => ({
-          streamingContent: state.streamingContent + chunk,
-        }));
+        batcher.push(chunk);
       },
       (doneData) => {
-        if (get().currentSession?.id !== sessionId) return;
+        if (get().currentSession?.id !== sessionId) { batcher.cancel(); return; }
+        batcher.flushSync();
         const { streamingContent, messages } = get();
         const assistantMessage: Message = {
           id: `temp-${Date.now()}`,
@@ -215,6 +261,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       },
       (error) => {
         console.error('Stream error:', error);
+        batcher.cancel();
         if (get().currentSession?.id !== sessionId) return;
         set({ isStreaming: false, abortController: null });
 
@@ -236,16 +283,21 @@ export const useChatStore = create<ChatState>((set, get) => ({
     const sessionId = currentSession.id;
     set({ streamingContent: '', isStreaming: true, lastUsage: null });
 
+    const batcher = createChunkBatcher((accumulated) => {
+      if (get().currentSession?.id !== sessionId) return;
+      set((state) => ({
+        streamingContent: state.streamingContent + accumulated,
+      }));
+    });
     const controller = chatService.streamInitialResponse(
       sessionId,
       (chunk) => {
         if (get().currentSession?.id !== sessionId) return;
-        set((state) => ({
-          streamingContent: state.streamingContent + chunk,
-        }));
+        batcher.push(chunk);
       },
       (doneData) => {
-        if (get().currentSession?.id !== sessionId) return;
+        if (get().currentSession?.id !== sessionId) { batcher.cancel(); return; }
+        batcher.flushSync();
         const { streamingContent, messages } = get();
         const assistantMessage: Message = {
           id: `temp-${Date.now()}`,
@@ -272,6 +324,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       },
       (error) => {
         console.error('Stream error:', error);
+        batcher.cancel();
         if (get().currentSession?.id !== sessionId) return;
         set({ isStreaming: false, abortController: null });
 

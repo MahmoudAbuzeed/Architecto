@@ -98,6 +98,11 @@ export class WhiteboardService {
     return { message: 'Whiteboard deleted' };
   }
 
+  /**
+   * Exclusive edit: only one user can have EDIT at a time.
+   * When granting EDIT to someone, the current editor is demoted to VIEW.
+   * Returns both the new editor and the demoted user (if any).
+   */
   async setAccess(
     whiteboardId: string,
     userId: string,
@@ -118,13 +123,32 @@ export class WhiteboardService {
     // Verify target is a team member
     await this.assertTeamMember(whiteboard.teamId, targetUserId);
 
-    return this.prisma.whiteboardAccess.upsert({
+    let demotedUserId: string | null = null;
+
+    if (permission === WhiteboardPermission.EDIT) {
+      // Find the current editor and demote them to VIEW
+      const currentEditor = await this.prisma.whiteboardAccess.findFirst({
+        where: { whiteboardId, permission: WhiteboardPermission.EDIT },
+      });
+
+      if (currentEditor && currentEditor.userId !== targetUserId) {
+        await this.prisma.whiteboardAccess.update({
+          where: { id: currentEditor.id },
+          data: { permission: WhiteboardPermission.VIEW },
+        });
+        demotedUserId = currentEditor.userId;
+      }
+    }
+
+    const access = await this.prisma.whiteboardAccess.upsert({
       where: {
         whiteboardId_userId: { whiteboardId, userId: targetUserId },
       },
       create: { whiteboardId, userId: targetUserId, permission },
       update: { permission },
     });
+
+    return { access, demotedUserId };
   }
 
   async revokeAccess(whiteboardId: string, userId: string, targetUserId: string) {
@@ -142,6 +166,14 @@ export class WhiteboardService {
       where: { whiteboardId, userId: targetUserId },
     });
     return { message: 'Access revoked' };
+  }
+
+  /** Returns the userId who currently holds EDIT permission, or null */
+  async getCurrentEditor(whiteboardId: string): Promise<string | null> {
+    const editor = await this.prisma.whiteboardAccess.findFirst({
+      where: { whiteboardId, permission: WhiteboardPermission.EDIT },
+    });
+    return editor?.userId ?? null;
   }
 
   async checkPermission(

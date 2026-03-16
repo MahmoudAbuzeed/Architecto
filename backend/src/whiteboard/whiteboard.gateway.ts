@@ -251,18 +251,37 @@ export class WhiteboardGateway implements OnGatewayConnection, OnGatewayDisconne
     }
 
     const room = `wb:${data.whiteboardId}`;
+    const roomUsers = this.rooms.get(room);
+
+    // If granting EDIT, find and demote the current editor
+    if (data.permission === 'EDIT') {
+      // Find who currently has EDIT in the room
+      if (roomUsers) {
+        for (const [userId, user] of roomUsers) {
+          if (user.permission === 'EDIT' && userId !== data.targetUserId) {
+            user.permission = 'VIEW';
+            this.clearCachedPermission(data.whiteboardId, userId);
+            // Notify the demoted user
+            this.server.to(room).emit('permission-changed', {
+              targetUserId: userId,
+              permission: 'VIEW',
+              changedBy: client.userId,
+            });
+          }
+        }
+      }
+    }
 
     // Invalidate permission cache for the target user
     this.clearCachedPermission(data.whiteboardId, data.targetUserId);
 
     // Update rooms map if target user is currently in room
-    const roomUsers = this.rooms.get(room);
     if (roomUsers?.has(data.targetUserId)) {
       const user = roomUsers.get(data.targetUserId)!;
       user.permission = data.permission;
     }
 
-    // Broadcast to everyone in the room
+    // Broadcast the new permission to everyone in the room
     this.server.to(room).emit('permission-changed', {
       targetUserId: data.targetUserId,
       permission: data.permission,

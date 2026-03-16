@@ -549,6 +549,8 @@ async function seedFeatureFlags() {
     { key: 'whiteboard', label: 'Team Whiteboard', category: 'features', enabled: true },
     { key: 'daily_challenges', label: 'Daily Challenges', category: 'features', enabled: true },
     { key: 'certificates', label: 'Certificate Generation', category: 'features', enabled: true },
+    { key: 'voice_input', label: 'Voice Input (Speech-to-Text)', category: 'features', enabled: true },
+    { key: 'voice_listen', label: 'Voice Listen (Text-to-Speech)', category: 'features', enabled: true },
   ];
 
   for (const flag of flags) {

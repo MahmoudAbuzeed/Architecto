@@ -57,3 +57,38 @@ export function getAllLanguageCodes(): string[] {
   const dialectCodes = ARABIC_DIALECTS.filter((d) => d.code !== 'ar').map((d) => d.code);
   return [...baseCodes, ...dialectCodes];
 }
+
+/**
+ * Map app language codes to Web Speech API BCP-47 locale codes.
+ * The Speech API needs full locale codes (e.g. "ar-EG" not "ar-eg") for
+ * best recognition accuracy, especially for dialects.
+ */
+const SPEECH_LOCALE_MAP: Record<string, string> = {
+  en: 'en-US',
+  ar: 'ar-SA',
+  'ar-eg': 'ar-EG',
+  'ar-sa': 'ar-SA',
+  'ar-lb': 'ar-LB',
+  'ar-sy': 'ar-SY',
+  'ar-iq': 'ar-IQ',
+  'ar-ma': 'ar-MA',
+  'ar-dz': 'ar-DZ',
+  'ar-tn': 'ar-TN',
+  'ar-jo': 'ar-JO',
+  'ar-ae': 'ar-AE',
+  'ar-kw': 'ar-KW',
+  'ar-sd': 'ar-SD',
+  es: 'es-ES',
+  fr: 'fr-FR',
+  hi: 'hi-IN',
+  de: 'de-DE',
+  pt: 'pt-BR',
+  zh: 'zh-CN',
+  ja: 'ja-JP',
+  ko: 'ko-KR',
+  tr: 'tr-TR',
+};
+
+export function toSpeechLocale(code: string): string {
+  return SPEECH_LOCALE_MAP[code] ?? code;
+}

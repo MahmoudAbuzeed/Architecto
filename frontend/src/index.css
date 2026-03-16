@@ -174,3 +174,25 @@
   75% { transform: translateX(-2px); }
   90% { transform: translateX(2px); }
 }
+
+/* ─── Streaming cursor ─────────────────────────────────────────────────────── */
+@keyframes cursor-blink {
+  0%, 100% { opacity: 0.8; }
+  50% { opacity: 0; }
+}
+
+/* Target the deepest last-child to place cursor inline with the last text */
+.streaming-cursor > :last-child::after,
+.streaming-cursor > :last-child > :last-child::after {
+  content: '▌';
+  display: inline;
+  margin-left: 1px;
+  animation: cursor-blink 0.8s steps(2, jump-none) infinite;
+  color: var(--primary);
+  font-weight: 400;
+}
+
+/* Prevent double cursors — only the deepest match should show */
+.streaming-cursor > :last-child:has(> :last-child::after)::after {
+  content: none;
+}

@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Send, Square, Paperclip, X } from 'lucide-react';
+import { Send, Square, Paperclip, X, Mic, MicOff } from 'lucide-react';
+import { useSpeechToText } from '@/hooks/useSpeechToText';
 
 interface UploadedFile {
   url: string;
@@ -18,6 +19,8 @@ interface ChatInputProps {
   placeholder?: string;
   onUpload?: (file: File) => Promise<UploadedFile>;
   showAttachButton?: boolean;
+  showMicButton?: boolean;
+  speechLang?: string;
 }
 
 export function ChatInput({
@@ -28,12 +31,35 @@ export function ChatInput({
   placeholder = 'Type your message...',
   onUpload,
   showAttachButton = false,
+  showMicButton = false,
+  speechLang = 'en-US',
 }: ChatInputProps) {
   const [message, setMessage] = useState('');
   const [pendingAttachments, setPendingAttachments] = useState<UploadedFile[]>([]);
   const [uploading, setUploading] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const { isListening, transcript, interimTranscript, isSupported, toggle, stop: stopListening } = useSpeechToText({
+    lang: speechLang,
+  });
+
+  // Append finalized transcript to the message
+  useEffect(() => {
+    if (transcript) {
+      setMessage((prev) => {
+        const separator = prev && !prev.endsWith(' ') ? ' ' : '';
+        return prev + separator + transcript;
+      });
+    }
+  }, [transcript]);
+
+  // Stop listening when streaming starts
+  useEffect(() => {
+    if (isStreaming && isListening) {
+      stopListening();
+    }
+  }, [isStreaming, isListening, stopListening]);
 
   useEffect(() => {
     if (!isStreaming && textareaRef.current) {
@@ -130,17 +156,37 @@ export function ChatInput({
             </Button>
           </>
         )}
-        <Textarea
-          ref={textareaRef}
-          dir="auto"
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder={uploading ? 'Uploading...' : placeholder}
-          disabled={isStreaming || disabled || uploading}
-          className="min-h-[44px] max-h-[200px] resize-none"
-          rows={1}
-        />
+        <div className="relative flex-1">
+          <Textarea
+            ref={textareaRef}
+            dir="auto"
+            value={isListening && interimTranscript ? message + (message && !message.endsWith(' ') ? ' ' : '') + interimTranscript : message}
+            onChange={(e) => { if (!isListening) setMessage(e.target.value); }}
+            onKeyDown={handleKeyDown}
+            placeholder={isListening ? 'Listening...' : uploading ? 'Uploading...' : placeholder}
+            disabled={isStreaming || disabled || uploading}
+            className={`min-h-[44px] max-h-[200px] resize-none ${isListening ? 'border-red-400 ring-1 ring-red-400/30' : ''}`}
+            rows={1}
+          />
+          {isListening && (
+            <span className="absolute top-1 right-2 flex h-2.5 w-2.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500" />
+            </span>
+          )}
+        </div>
+        {showMicButton && isSupported && !isStreaming && (
+          <Button
+            variant={isListening ? 'destructive' : 'ghost'}
+            size="icon"
+            onClick={toggle}
+            disabled={disabled || uploading}
+            className="shrink-0"
+            title={isListening ? 'Stop recording' : 'Start voice input'}
+          >
+            {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+          </Button>
+        )}
         {isStreaming ? (
           <Button
             variant="destructive"

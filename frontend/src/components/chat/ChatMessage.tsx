@@ -4,12 +4,13 @@ import remarkGfm from 'remark-gfm';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Cpu, User, GraduationCap, CheckCircle2, ChevronDown, Swords } from 'lucide-react';
+import { Cpu, User, GraduationCap, CheckCircle2, ChevronDown, Swords, Volume2, VolumeX } from 'lucide-react';
 import { MermaidDiagram } from '@/components/diagrams/MermaidDiagram';
 import { DiscoveryQuestionnaire, parseDiscoveryBlock } from './DiscoveryQuestionnaire';
 import { InteractiveBlock, isExerciseLanguage } from './InteractiveBlock';
 import { ReadOnlyCodeBlock } from './ReadOnlyCodeBlock';
 import { VisualizationBlock } from '@/components/visualizations/VisualizationBlock';
+import { useTextToSpeech } from '@/hooks/useTextToSpeech';
 import type { MessageRole } from '@/types';
 
 // ─── CATEGORY TUTOR NAME MAP ─────────────────────────────────────────────────
@@ -471,6 +472,8 @@ interface ChatMessageProps {
   userAvatarUrl?: string | null;
   /** Attachments on this message */
   attachments?: Attachment[];
+  /** BCP-47 locale for text-to-speech (e.g. "en-US", "ar-EG") */
+  speechLang?: string;
 }
 
 export const ChatMessage = memo(function ChatMessage({
@@ -486,8 +489,11 @@ export const ChatMessage = memo(function ChatMessage({
   // onReaction, // hidden for now — re-enable when needed
   userAvatarUrl,
   attachments,
+  speechLang = 'en-US',
 }: ChatMessageProps) {
   const isUser = role === 'USER';
+  const showTts = isInterviewMode && !isUser && !isStreaming;
+  const { isSpeaking, isSupported: ttsSupported, speak, stop: stopSpeaking } = useTextToSpeech({ lang: speechLang });
 
   const tutorName = useMemo(() => {
     if (!isLearnMode) return isInterviewMode ? 'AI Interviewer' : 'Chief Technology Architect';
@@ -538,17 +544,17 @@ export const ChatMessage = memo(function ChatMessage({
   const hasDiscovery = contentParts?.some((p) => p.type === 'discovery') ?? false;
 
   // Parse sticker markers from text content for assistant messages
-  const renderTextWithStickers = (text: string) => {
+  const renderTextWithStickers = (text: string, showCursor?: boolean) => {
     const parts = parseStickerMarkers(text);
     if (parts.length === 1 && parts[0].type === 'text') {
-      return renderMarkdown(text);
+      return renderMarkdown(text, showCursor);
     }
     return (
       <span>
         {parts.map((p, i) =>
           p.type === 'sticker'
             ? <StickerBurst key={i} emoji={p.content} />
-            : <span key={i}>{renderMarkdown(p.content)}</span>,
+            : <span key={i}>{renderMarkdown(p.content, showCursor && i === parts.length - 1)}</span>,
         )}
       </span>
     );
@@ -585,8 +591,11 @@ export const ChatMessage = memo(function ChatMessage({
     [isStreaming, isDesignMode],
   );
 
-  const renderMarkdown = (text: string) => (
-    <div className="prose prose-sm dark:prose-invert max-w-none break-words min-w-0 overflow-x-auto prose-p:my-1.5 prose-headings:my-2 prose-ul:my-1.5 prose-ol:my-1.5 prose-li:my-0.5 prose-pre:my-2 prose-blockquote:my-2 prose-hr:my-3 prose-pre:overflow-x-auto prose-pre:max-w-full">
+  const renderMarkdown = (text: string, showCursor?: boolean) => (
+    <div className={cn(
+      "prose prose-sm dark:prose-invert max-w-none break-words min-w-0 overflow-x-auto prose-p:my-1.5 prose-headings:my-2 prose-ul:my-1.5 prose-ol:my-1.5 prose-li:my-0.5 prose-pre:my-2 prose-blockquote:my-2 prose-hr:my-3 prose-pre:overflow-x-auto prose-pre:max-w-full",
+      showCursor && "streaming-cursor",
+    )}>
       <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
         {text}
       </ReactMarkdown>
@@ -640,6 +649,24 @@ export const ChatMessage = memo(function ChatMessage({
               · {topicCategory.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
             </span>
           )}
+          {showTts && ttsSupported && (
+            <button
+              onClick={() => isSpeaking ? stopSpeaking() : speak(displayContent)}
+              className={cn(
+                'ml-auto flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium transition-all',
+                isSpeaking
+                  ? 'bg-red-500/10 text-red-500 hover:bg-red-500/20'
+                  : 'bg-muted hover:bg-muted-foreground/10 text-muted-foreground hover:text-foreground',
+              )}
+              title={isSpeaking ? 'Stop speaking' : 'Listen to response'}
+            >
+              {isSpeaking ? (
+                <><VolumeX className="h-3 w-3" /> Stop</>
+              ) : (
+                <><Volume2 className="h-3 w-3" /> Listen</>
+              )}
+            </button>
+          )}
         </div>
 
         <div className="text-xs sm:text-sm text-foreground/90 leading-relaxed min-w-0 overflow-x-hidden">
@@ -688,7 +715,7 @@ export const ChatMessage = memo(function ChatMessage({
               })}
             </>
           ) : (
-            renderTextWithStickers(isStreaming ? streamingDisplayContent : displayContent)
+            renderTextWithStickers(isStreaming ? streamingDisplayContent : displayContent, isStreaming)
           )}
 
           {isStreaming && streamingDesignState && (

@@ -7,8 +7,10 @@ import { ChatMessage } from './ChatMessage';
 import { ChatInput } from './ChatInput';
 import { TopicSummaryCard } from '@/components/learn/TopicSummaryCard';
 import { Loader2, Cpu, Coins, GraduationCap, BookOpen, Globe, MessageSquare } from 'lucide-react';
-import { getLanguageByCode, SUPPORTED_LANGUAGES, ARABIC_DIALECTS, isArabic } from '@/lib/languages';
+import { getLanguageByCode, SUPPORTED_LANGUAGES, ARABIC_DIALECTS, isArabic, toSpeechLocale } from '@/lib/languages';
 import { cn } from '@/lib/utils';
+import { useSmoothedText } from '@/hooks/useSmoothedText';
+import { useFeatureFlagStore } from '@/store/feature-flags.store';
 
 interface ChatPanelProps {
   onSendOverride?: (content: string) => void;
@@ -158,6 +160,7 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
   const isRtl = langInfo.dir === 'rtl';
   const credits = useAuthStore((s) => Math.max(0, s.user?.credits ?? 0));
   const userAvatarUrl = useAuthStore((s) => s.user?.avatarUrl ?? null);
+  const smoothedStreaming = useSmoothedText(streamingContent, isStreaming);
   const handleSend = onSendOverride ?? sendMessage;
   const scrollRef = useRef<HTMLDivElement>(null);
   const userScrolledUp = useRef(false);
@@ -165,6 +168,8 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
   const isAnalyzeMode = currentSession?.mode === 'ANALYZE';
   const isDesignMode = currentSession?.mode === 'DESIGN';
   const isInterviewMode = currentSession?.mode === 'INTERVIEW';
+  const voiceInputEnabled = useFeatureFlagStore((s) => s.isEnabled('voice_input'));
+  const voiceListenEnabled = useFeatureFlagStore((s) => s.isEnabled('voice_listen'));
 
   const visibleMessages = useMemo(() => messages.filter((msg) => {
     if (msg.role === 'SYSTEM') return false;
@@ -229,11 +234,20 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
     userScrolledUp.current = !nearBottom;
   }, []);
 
+  // Debounce scroll-to-bottom with RAF to avoid layout thrashing on every chunk
+  const scrollRafRef = useRef<number | null>(null);
   useEffect(() => {
-    if (scrollRef.current && !userScrolledUp.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
-  }, [messages, streamingContent, topicCompletionData]);
+    if (scrollRafRef.current !== null) cancelAnimationFrame(scrollRafRef.current);
+    scrollRafRef.current = requestAnimationFrame(() => {
+      scrollRafRef.current = null;
+      if (scrollRef.current && !userScrolledUp.current) {
+        scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+      }
+    });
+    return () => {
+      if (scrollRafRef.current !== null) cancelAnimationFrame(scrollRafRef.current);
+    };
+  }, [messages, smoothedStreaming, topicCompletionData]);
 
   // Handle reaction: send a follow-up message automatically
   const handleReaction = useCallback((type: 'gotit' | 'mindblown' | 'confused') => {
@@ -379,12 +393,13 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
                 onReaction={msg.role === 'ASSISTANT' ? handleReaction : undefined}
                 userAvatarUrl={userAvatarUrl}
                 attachments={msg.attachments}
+                speechLang={isInterviewMode && voiceListenEnabled ? toSpeechLocale(sessionLang) : undefined}
               />
             ))}
-            {isStreaming && streamingContent && (
+            {isStreaming && smoothedStreaming && (
               <ChatMessage
                 role="ASSISTANT"
-                content={streamingContent}
+                content={smoothedStreaming}
                 isStreaming
                 isLearnMode={isLearnMode}
                 isDesignMode={isDesignMode}
@@ -393,7 +408,7 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
                 userAvatarUrl={userAvatarUrl}
               />
             )}
-            {isStreaming && !streamingContent && (
+            {isStreaming && !smoothedStreaming && (
               <StreamingPlaceholder isLearnMode={isLearnMode} />
             )}
 
@@ -452,10 +467,12 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
             isStreaming={isStreaming}
             onUpload={canAttach ? handleUploadAttachment : undefined}
             showAttachButton={canAttach}
+            showMicButton={isInterviewMode && voiceInputEnabled}
+            speechLang={toSpeechLocale(sessionLang)}
             placeholder={isNewDesignChat
               ? "Describe the system you want to design..."
               : isInterviewMode
-                ? "Answer the interviewer's question..."
+                ? "Answer the interviewer's question or use the mic..."
                 : isLearnMode
                   ? "Type your answer or ask a question..."
                   : isAnalyzeMode

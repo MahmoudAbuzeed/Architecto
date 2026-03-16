@@ -52,7 +52,7 @@ export const whiteboardService = {
     whiteboardId: string,
     userId: string,
     permission: 'VIEW' | 'COMMENT' | 'EDIT',
-  ): Promise<WhiteboardAccessEntry> {
+  ): Promise<{ access: WhiteboardAccessEntry; demotedUserId: string | null }> {
     const { data } = await api.post(`/whiteboards/${whiteboardId}/access`, {
       userId,
       permission,
