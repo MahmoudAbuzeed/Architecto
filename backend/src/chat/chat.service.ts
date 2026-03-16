@@ -280,11 +280,14 @@ export class ChatService {
     // Check credits before proceeding
     await this.creditsService.checkBalance(userId);
 
-    // Design/Analyze require a non-empty message; Learn/Interview allow empty (we inject "Begin")
+    // Design/Analyze require a non-empty message OR existing messages (template case);
+    // Learn/Interview allow empty (we inject "Begin")
     const hasContent = typeof userMessage === 'string' && userMessage.trim().length > 0;
+    const hasExistingMessages = session.messages.length > 0;
     if (
       (session.mode === SessionMode.DESIGN || session.mode === SessionMode.ANALYZE) &&
-      !hasContent
+      !hasContent &&
+      !hasExistingMessages
     ) {
       throw new BadRequestException('Message content is required.');
     }

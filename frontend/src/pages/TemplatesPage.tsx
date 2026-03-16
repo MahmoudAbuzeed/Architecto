@@ -33,6 +33,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { templateService, type GeneratedTemplatePreview } from '@/services/template.service';
 import { useChatStore } from '@/store/chat.store';
 import type { Template } from '@/types';
+import { SUPPORTED_LANGUAGES, ARABIC_DIALECTS, isArabic } from '@/lib/languages';
 
 const CATEGORIES = [
   'All',
@@ -101,6 +102,10 @@ export default function TemplatesPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null);
   const [sessionTitle, setSessionTitle] = useState('');
+  const defaultLang = localStorage.getItem('preferred-learn-language') || 'en';
+  const defaultDialect = localStorage.getItem('preferred-learn-dialect') || 'ar';
+  const [sessionLanguage, setSessionLanguage] = useState(defaultLang);
+  const [sessionDialect, setSessionDialect] = useState(defaultDialect);
 
   // AI Generate state
   const [genDialogOpen, setGenDialogOpen] = useState(false);
@@ -131,6 +136,8 @@ export default function TemplatesPage() {
   function handleUseTemplate(template: Template) {
     setSelectedTemplate(template);
     setSessionTitle(template.name);
+    setSessionLanguage(defaultLang);
+    setSessionDialect(defaultDialect);
     setDialogOpen(true);
   }
 
@@ -140,11 +147,18 @@ export default function TemplatesPage() {
     setUsingTemplateId(selectedTemplate.id);
     try {
       await templateService.useTemplate(selectedTemplate.id);
+      const lang = isArabic(sessionLanguage) ? sessionDialect : sessionLanguage;
       const sessionId = await createSession(
         sessionTitle || selectedTemplate.name,
         `I'm using the "${selectedTemplate.name}" template. Let's customize it for my needs.`,
         selectedTemplate.description,
+        undefined,
+        lang,
       );
+      localStorage.setItem('preferred-learn-language', sessionLanguage);
+      if (isArabic(sessionLanguage)) {
+        localStorage.setItem('preferred-learn-dialect', sessionDialect);
+      }
       setDialogOpen(false);
       navigate(`/session/${sessionId}`);
     } catch (error) {
@@ -356,22 +370,64 @@ export default function TemplatesPage() {
               template. You can customize the title below.
             </DialogDescription>
           </DialogHeader>
-          <div className="py-2">
-            <label
-              htmlFor="session-title"
-              className="mb-2 block text-sm font-medium"
-            >
-              Session Title
-            </label>
-            <Input
-              id="session-title"
-              value={sessionTitle}
-              onChange={(e) => setSessionTitle(e.target.value)}
-              placeholder="Enter a title for your session"
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') handleConfirmUse();
-              }}
-            />
+          <div className="space-y-4 py-2">
+            <div>
+              <label
+                htmlFor="session-title"
+                className="mb-2 block text-sm font-medium"
+              >
+                Session Title
+              </label>
+              <Input
+                id="session-title"
+                value={sessionTitle}
+                onChange={(e) => setSessionTitle(e.target.value)}
+                placeholder="Enter a title for your session"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleConfirmUse();
+                }}
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="session-language"
+                className="mb-2 block text-sm font-medium"
+              >
+                Language
+              </label>
+              <div className="flex items-center gap-2">
+                <select
+                  id="session-language"
+                  value={sessionLanguage}
+                  onChange={(e) => {
+                    setSessionLanguage(e.target.value);
+                    if (!isArabic(e.target.value)) {
+                      setSessionDialect('ar');
+                    }
+                  }}
+                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
+                >
+                  {SUPPORTED_LANGUAGES.map((lang) => (
+                    <option key={lang.code} value={lang.code}>
+                      {lang.nativeName} — {lang.name}
+                    </option>
+                  ))}
+                </select>
+                {isArabic(sessionLanguage) && (
+                  <select
+                    value={sessionDialect}
+                    onChange={(e) => setSessionDialect(e.target.value)}
+                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
+                  >
+                    {ARABIC_DIALECTS.map((d) => (
+                      <option key={d.code} value={d.code}>
+                        {d.nativeName} — {d.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>
