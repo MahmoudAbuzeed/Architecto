@@ -53,6 +53,10 @@ const InterviewWhiteboard = lazy(() =>
 );
 
 const CODING_CATEGORIES = ['PROBLEM_SOLVING', 'DATA_STRUCTURES', 'DESIGN_PATTERNS'];
+/** Interview types that need only chat — no whiteboard or code editor */
+const CHAT_ONLY_CATEGORIES = ['BEHAVIORAL', 'LEADERSHIP', 'TECHNICAL_DEEP_DIVE', 'CASE_STUDY'];
+/** Interview types that need the whiteboard */
+const WHITEBOARD_CATEGORIES = ['SYSTEM_DESIGN', 'ARCHITECTURE_REVIEW'];
 
 function useIsMobile(breakpoint = 640) {
   const [isMobile, setIsMobile] = useState(false);
@@ -156,6 +160,7 @@ export function SessionPage() {
   });
   const [adrSaving, setAdrSaving] = useState(false);
   const [adrSaved, setAdrSaved] = useState(false);
+  const [interviewCategory, setInterviewCategory] = useState<string | null>(null);
   const [codingQuestionInfo, setCodingQuestionInfo] = useState<{
     /** null = discussion question in coding category (free editor, no test cases) */
     questionId: string | null;
@@ -221,6 +226,10 @@ export function SessionPage() {
   const isAnalyzeMode = currentSession?.mode === 'ANALYZE';
   const isInterviewMode = currentSession?.mode === 'INTERVIEW';
   const isCodingInterview = isInterviewMode && codingQuestionInfo !== null;
+  // Determine interview panel type from mock phase (primary) or question category (fallback)
+  const effectiveCategory = currentSession?.mockPhase?.phaseType || interviewCategory;
+  const isChatOnlyInterview = isInterviewMode && effectiveCategory !== null && CHAT_ONLY_CATEGORIES.includes(effectiveCategory);
+  const isWhiteboardInterview = isInterviewMode && effectiveCategory !== null && WHITEBOARD_CATEGORIES.includes(effectiveCategory);
   const isCodingLearn = isLearnMode && topicInfo !== null && CODING_CATEGORIES.includes(topicInfo.category);
 
   // Primitive-valued derived state for stable effect dependencies
@@ -287,25 +296,29 @@ export function SessionPage() {
     }).catch(() => {});
   }, [sessionId, sessionMode, sessionTopicSlug, topicInfo]);
 
-  // Detect if this is a coding-category interview and load question info.
+  // Detect interview category and load question info.
   useEffect(() => {
-    if (!sessionId || sessionMode !== 'INTERVIEW' || codingQuestionInfo !== null) return;
+    if (!sessionId || sessionMode !== 'INTERVIEW' || interviewCategory !== null) return;
 
     const cacheKey = `interview-question-${sessionId}`;
+
+    const processQuestion = (q: { interviewCategory: string; isCodingQuestion?: boolean; slug?: string; starterCode?: unknown; functionSignature?: string | null; constraints?: string | null; examples?: unknown }) => {
+      setInterviewCategory(q.interviewCategory);
+      if (CODING_CATEGORIES.includes(q.interviewCategory)) {
+        setCodingQuestionInfo({
+          questionId: q.isCodingQuestion ? (q.slug ?? null) : null,
+          starterCode: q.starterCode as Record<string, string> | undefined,
+          functionSignature: q.functionSignature,
+          constraints: q.constraints,
+          examples: q.examples as { input: string; output: string; explanation?: string }[] | undefined,
+        });
+      }
+    };
 
     const cached = sessionStorage.getItem(cacheKey);
     if (cached) {
       try {
-        const q = JSON.parse(cached);
-        if (CODING_CATEGORIES.includes(q.interviewCategory)) {
-          setCodingQuestionInfo({
-            questionId: q.isCodingQuestion ? q.slug : null,
-            starterCode: q.starterCode,
-            functionSignature: q.functionSignature,
-            constraints: q.constraints,
-            examples: q.examples,
-          });
-        }
+        processQuestion(JSON.parse(cached));
         return;
       } catch {
         sessionStorage.removeItem(cacheKey);
@@ -313,14 +326,8 @@ export function SessionPage() {
     }
 
     interviewService.getSessionQuestion(sessionId).then((q) => {
-      if (q && CODING_CATEGORIES.includes(q.interviewCategory)) {
-        setCodingQuestionInfo({
-          questionId: q.isCodingQuestion ? q.slug : null,
-          starterCode: q.starterCode as Record<string, string> | undefined,
-          functionSignature: q.functionSignature,
-          constraints: q.constraints,
-          examples: q.examples as { input: string; output: string; explanation?: string }[] | undefined,
-        });
+      if (q) {
+        processQuestion(q);
         sessionStorage.setItem(cacheKey, JSON.stringify(q));
       }
     }).catch(() => {});
@@ -541,8 +548,26 @@ export function SessionPage() {
           <div className="w-full flex flex-col min-h-0">
             <ChatPanel />
           </div>
+        ) : isInterviewMode && isChatOnlyInterview ? (
+          /* Chat-only interviews (behavioral, leadership, etc.): Full-width chat, or results when done */
+          interviewResult?.completedAt ? (
+            <div className="w-full flex flex-col min-h-0">
+              <div className="flex items-center gap-2 px-3 py-1.5 border-b bg-emerald-500/5 shrink-0">
+                <Trophy className="h-3.5 w-3.5 text-yellow-500" />
+                <span className="text-xs font-medium text-foreground">Interview Results</span>
+                <Badge variant="outline" className="text-[10px] ml-auto bg-emerald-500/10 text-emerald-600 border-emerald-500/20">Completed</Badge>
+              </div>
+              <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
+                <InterviewResultPanel result={interviewResult} />
+              </div>
+            </div>
+          ) : (
+            <div className="w-full flex flex-col min-h-0">
+              <ChatPanel onSendOverride={handleInterviewSend} />
+            </div>
+          )
         ) : isInterviewMode ? (
-          /* Interview Mode: Resizable chat + whiteboard/results */
+          /* Interview Mode with panel: Resizable chat + whiteboard/code/results */
           <>
             {/* Mobile panel toggle */}
             {isMobile && (
@@ -622,7 +647,7 @@ export function SessionPage() {
                     />
                   </div>
                 </>
-              ) : (
+              ) : isWhiteboardInterview ? (
                 <>
                   <div className="flex items-center gap-2 px-3 py-1.5 border-b bg-muted/30 shrink-0">
                     <PenTool className="h-3.5 w-3.5 text-muted-foreground" />
@@ -645,6 +670,11 @@ export function SessionPage() {
                     </Suspense>
                   </div>
                 </>
+              ) : (
+                /* Fallback: full chat if category not yet loaded */
+                <div className="flex-1 flex items-center justify-center">
+                  <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                </div>
               )}
             </div>
           </>

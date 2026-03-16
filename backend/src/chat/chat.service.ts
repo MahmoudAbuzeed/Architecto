@@ -191,6 +191,7 @@ export class ChatService {
           include: { attachments: true },
         },
         design: true,
+        mockPhase: { select: { phaseType: true } },
       },
     });
 

@@ -168,6 +168,7 @@ export interface DesignSession {
   userId: string;
   messages: Message[];
   design?: Design | null;
+  mockPhase?: { phaseType: string } | null;
   createdAt: string;
   updatedAt: string;
   _count?: { messages: number };
