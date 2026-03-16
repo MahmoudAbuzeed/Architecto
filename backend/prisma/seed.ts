@@ -569,7 +569,7 @@ async function seedFeatureFlags() {
   console.log(`Seeded ${flags.length} feature flags`);
 }
 
-main()
-  .then(() => seedFeatureFlags())
+seedFeatureFlags()
+  .then(() => main())
   .catch(console.error)
   .finally(() => prisma.$disconnect());
