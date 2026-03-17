@@ -1,261 +1,155 @@
-import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useChatStore } from '@/store/chat.store';
-import { galleryService } from '@/services/gallery.service';
-import { Button } from '@/components/ui/button';
+import { useAuthStore } from '@/store/auth.store';
+import { useFeatureFlagStore } from '@/store/feature-flags.store';
+import { motion } from 'framer-motion';
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { ErrorDialog } from '@/components/ui/error-dialog';
-import { ShareWithTeamDialog } from '@/components/team/ShareWithTeamDialog';
-import {
-  Plus,
-  MessageSquare,
-  CheckCircle,
-  Clock,
-  Loader2,
-  Trash2,
-  Share2,
+  PenTool,
+  GraduationCap,
+  Swords,
+  Search,
   Users,
+  Route,
+  ArrowRight,
+  Sparkles,
 } from 'lucide-react';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from '@/components/ui/dialog';
+
+interface ModuleCard {
+  key: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  icon: React.ReactNode;
+  gradient: string;
+  iconBg: string;
+  href: string;
+  flag?: string;
+}
+
+const MODULES: ModuleCard[] = [
+  {
+    key: 'design',
+    title: 'Design',
+    subtitle: 'Architecture Studio',
+    description: 'Design systems from scratch, get AI-powered architecture diagrams, database designs, API contracts, and scaling strategies.',
+    icon: <PenTool className="h-6 w-6" />,
+    gradient: 'from-violet-500/10 via-blue-500/5 to-transparent',
+    iconBg: 'bg-violet-500/10 text-violet-500',
+    href: '/design',
+  },
+  {
+    key: 'learn',
+    title: 'Learn',
+    subtitle: 'Learning Platform',
+    description: 'Master system design with 70+ interactive topics, quizzes, coding challenges, and gamified progress tracking.',
+    icon: <GraduationCap className="h-6 w-6" />,
+    gradient: 'from-emerald-500/10 via-teal-500/5 to-transparent',
+    iconBg: 'bg-emerald-500/10 text-emerald-500',
+    href: '/learn',
+    flag: 'learn',
+  },
+  {
+    key: 'interview',
+    title: 'Interview',
+    subtitle: 'Mock Interviews',
+    description: 'Practice system design interviews with an AI interviewer. Get real-time feedback, scoring, and voice conversations.',
+    icon: <Swords className="h-6 w-6" />,
+    gradient: 'from-orange-500/10 via-amber-500/5 to-transparent',
+    iconBg: 'bg-orange-500/10 text-orange-500',
+    href: '/interview',
+    flag: 'interview',
+  },
+  {
+    key: 'analyze',
+    title: 'Analyze',
+    subtitle: 'Architecture Review',
+    description: 'Upload your existing architecture and get an AI-powered review with scores, improvements, and actionable suggestions.',
+    icon: <Search className="h-6 w-6" />,
+    gradient: 'from-cyan-500/10 via-sky-500/5 to-transparent',
+    iconBg: 'bg-cyan-500/10 text-cyan-500',
+    href: '/analyze',
+    flag: 'analyze',
+  },
+  {
+    key: 'paths',
+    title: 'Career Paths',
+    subtitle: 'Growth Roadmaps',
+    description: 'AI-generated personalized learning paths to guide your career from junior to senior and beyond.',
+    icon: <Route className="h-6 w-6" />,
+    gradient: 'from-pink-500/10 via-rose-500/5 to-transparent',
+    iconBg: 'bg-pink-500/10 text-pink-500',
+    href: '/career-paths',
+    flag: 'career_paths',
+  },
+  {
+    key: 'teams',
+    title: 'Teams',
+    subtitle: 'Collaboration',
+    description: 'Collaborate on designs with your team. Share sessions, whiteboard together, and comment on architectures.',
+    icon: <Users className="h-6 w-6" />,
+    gradient: 'from-blue-500/10 via-indigo-500/5 to-transparent',
+    iconBg: 'bg-blue-500/10 text-blue-500',
+    href: '/teams',
+    flag: 'teams',
+  },
+];
 
 export function DashboardPage() {
-  const { sessions, isLoading, loadSessions, createSession, deleteSession } =
-    useChatStore();
   const navigate = useNavigate();
-  const [isCreating, setIsCreating] = useState(false);
-  const [error, setError] = useState<{ title?: string; message: string } | null>(null);
-  const [successDialog, setSuccessDialog] = useState<{ title: string; message: string } | null>(null);
-  const [shareTarget, setShareTarget] = useState<{ id: string; title: string } | null>(null);
+  const user = useAuthStore((s) => s.user);
+  const isEnabled = useFeatureFlagStore((s) => s.isEnabled);
 
-  useEffect(() => {
-    loadSessions();
-  }, [loadSessions]);
-
-  const handleNewDesign = async () => {
-    if (isCreating) return;
-    setIsCreating(true);
-    try {
-      const sessionId = await createSession('New Chat');
-      navigate(`/session/${sessionId}`);
-    } catch (error) {
-      console.error('Failed to create session:', error);
-    } finally {
-      setIsCreating(false);
-    }
-  };
-
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'INTERVIEWING':
-        return (
-          <Badge variant="secondary" className="gap-1">
-            <Clock className="h-3 w-3" />
-            In Progress
-          </Badge>
-        );
-      case 'GENERATING':
-        return (
-          <Badge className="gap-1 bg-yellow-500/10 text-yellow-600 border-yellow-500/20">
-            <Loader2 className="h-3 w-3 animate-spin" />
-            Generating
-          </Badge>
-        );
-      case 'COMPLETED':
-        return (
-          <Badge className="gap-1 bg-green-500/10 text-green-600 border-green-500/20">
-            <CheckCircle className="h-3 w-3" />
-            Completed
-          </Badge>
-        );
-      default:
-        return <Badge variant="outline">{status}</Badge>;
-    }
-  };
+  const visibleModules = MODULES.filter((m) => !m.flag || isEnabled(m.flag));
+  const firstName = user?.name?.split(' ')[0] || 'there';
 
   return (
-    <div className="container mx-auto max-w-7xl px-4 py-8">
-      <ErrorDialog
-        open={!!error}
-        onOpenChange={() => setError(null)}
-        title={error?.title}
-        message={error?.message || ''}
-      />
-
-      <Dialog open={!!successDialog} onOpenChange={() => setSuccessDialog(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <div className="flex items-center gap-3 mb-2">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-500/10">
-                <CheckCircle className="h-5 w-5 text-green-600" />
-              </div>
-              <DialogTitle>{successDialog?.title}</DialogTitle>
-            </div>
-            <DialogDescription className="pt-2">
-              {successDialog?.message}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button onClick={() => setSuccessDialog(null)}>OK</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold">Your Designs</h1>
-          <p className="text-muted-foreground mt-1 text-sm sm:text-base">
-            Create and manage your system architecture designs
-          </p>
+    <div className="container mx-auto max-w-6xl px-4 py-8 sm:py-12">
+      {/* Header */}
+      <div className="mb-10">
+        <div className="flex items-center gap-2 mb-2">
+          <Sparkles className="h-5 w-5 text-primary" />
+          <span className="text-sm font-medium text-primary">Architecto Platform</span>
         </div>
-        <Button size="lg" onClick={handleNewDesign} disabled={isCreating} className="w-full sm:w-auto">
-          {isCreating ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Creating...
-            </>
-          ) : (
-            <>
-              <Plus className="mr-2 h-4 w-4" />
-              New Design
-            </>
-          )}
-        </Button>
+        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">
+          Welcome back, {firstName}
+        </h1>
+        <p className="text-muted-foreground mt-2 text-base sm:text-lg max-w-2xl">
+          Choose a module to get started. Each tool is designed to help you master a different aspect of software architecture.
+        </p>
       </div>
 
-      {isLoading ? (
-        <div className="flex items-center justify-center py-20">
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-        </div>
-      ) : sessions.filter((s) => s.mode === 'DESIGN').length === 0 ? (
-        <Card className="text-center py-16">
-          <CardContent>
-            <MessageSquare className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-            <h3 className="text-xl font-semibold mb-2">No sessions yet</h3>
-            <p className="text-muted-foreground mb-6 max-w-md mx-auto">
-              Start your first session — design a system from scratch, solve a
-              specific problem, compare technologies, or get an architecture review.
-            </p>
-            <Button onClick={handleNewDesign} disabled={isCreating}>
-              <Plus className="mr-2 h-4 w-4" />
-              Create Your First Design
-            </Button>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {sessions.filter((s) => s.mode === 'DESIGN').map((session) => (
-            <Card
-              key={session.id}
-              className="cursor-pointer hover:shadow-md transition-shadow group"
-              onClick={() => navigate(`/session/${session.id}`)}
+      {/* Module Grid */}
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+        {visibleModules.map((mod, i) => (
+          <motion.div
+            key={mod.key}
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, delay: i * 0.06 }}
+          >
+            <button
+              onClick={() => navigate(mod.href)}
+              className={`w-full text-left rounded-2xl border bg-gradient-to-br ${mod.gradient} bg-card p-5 sm:p-6 hover:shadow-lg hover:border-primary/30 transition-all duration-200 group`}
             >
-              <CardHeader className="pb-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex-1 min-w-0">
-                    <CardTitle className="text-lg line-clamp-2 break-words">
-                      {session.title}
-                    </CardTitle>
-                    {session.description && (
-                      <CardDescription className="mt-1 line-clamp-2 break-words">
-                        {session.description}
-                      </CardDescription>
-                    )}
-                  </div>
-                  <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
-                    {session.status === 'COMPLETED' && (
-                      <>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          title="Share with Team"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setShareTarget({ id: session.id, title: session.title });
-                          }}
-                        >
-                          <Users className="h-4 w-4 text-blue-500" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          title="Publish to Gallery"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            galleryService.publish({
-                              sessionId: session.id,
-                              title: session.title,
-                              description: session.description || session.title,
-                              category: 'General',
-                            }).then(() => {
-                              setSuccessDialog({
-                                title: 'Published!',
-                                message: 'Your design has been published to the gallery successfully.',
-                              });
-                            }).catch(() => {
-                              setError({
-                                title: 'Publish Failed',
-                                message: 'Failed to publish design. It may already be published or there was an error.',
-                              });
-                            });
-                          }}
-                        >
-                          <Share2 className="h-4 w-4 text-primary" />
-                        </Button>
-                      </>
-                    )}
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        deleteSession(session.id);
-                      }}
-                    >
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
-                  </div>
+              {/* Icon + Title */}
+              <div className="flex items-start justify-between mb-4">
+                <div className={`h-12 w-12 rounded-xl ${mod.iconBg} flex items-center justify-center`}>
+                  {mod.icon}
                 </div>
-              </CardHeader>
-              <CardContent>
-                <div className="flex items-center justify-between">
-                  {getStatusBadge(session.status)}
-                  <span className="text-xs text-muted-foreground">
-                    {new Date(session.updatedAt).toLocaleDateString()}
-                  </span>
-                </div>
-                {session._count && (
-                  <p className="text-xs text-muted-foreground mt-2">
-                    {session._count.messages} messages
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
-      {/* Share with Team Dialog */}
-      {shareTarget && (
-        <ShareWithTeamDialog
-          open={!!shareTarget}
-          onOpenChange={(open) => { if (!open) setShareTarget(null); }}
-          sessionId={shareTarget.id}
-          sessionTitle={shareTarget.title}
-        />
-      )}
+                <ArrowRight className="h-4 w-4 text-muted-foreground/40 group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
+              </div>
+
+              {/* Text */}
+              <h2 className="text-lg font-semibold mb-0.5">{mod.title}</h2>
+              <p className="text-xs font-medium text-muted-foreground/70 uppercase tracking-wider mb-2">
+                {mod.subtitle}
+              </p>
+              <p className="text-sm text-muted-foreground leading-relaxed line-clamp-2">
+                {mod.description}
+              </p>
+            </button>
+          </motion.div>
+        ))}
+      </div>
     </div>
   );
 }

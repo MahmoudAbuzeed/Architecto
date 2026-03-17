@@ -1,8 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
-import { useTeamSettings } from '@/hooks/useTeamSettings';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -12,7 +11,11 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { LogOut, User, LayoutDashboard, BookTemplate, Globe2, Coins, CreditCard, GraduationCap, ScanSearch, Swords, Users, Trophy, Menu, X, Activity, Shield, Route, PenTool, ChevronDown, Gift } from 'lucide-react';
+import {
+  LogOut, User, LayoutDashboard, BookTemplate, Globe2, Coins, CreditCard,
+  GraduationCap, ScanSearch, Swords, Users, Trophy, Menu, X, Shield,
+  Route, PenTool, Gift, BarChart3, Zap, Target, FileText,
+} from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
 
 function formatCredits(credits: number): string {
@@ -22,13 +25,73 @@ function formatCredits(credits: number): string {
   return c.toLocaleString();
 }
 
+// ─── Module detection from URL ──────────────────────────────────────────────
+
+type ModuleType = 'design' | 'learn' | 'interview' | 'analyze' | 'teams' | 'other';
+
+interface NavItem {
+  label: string;
+  to: string;
+  icon: React.ReactNode;
+  flag?: string;
+}
+
+function detectModule(pathname: string): ModuleType {
+  if (pathname.startsWith('/design') || pathname.startsWith('/session/') || pathname.startsWith('/templates') || pathname.startsWith('/gallery')) return 'design';
+  if (pathname.startsWith('/learn') || pathname.startsWith('/career-paths')) return 'learn';
+  if (pathname.startsWith('/interview')) return 'interview';
+  if (pathname.startsWith('/analyze')) return 'analyze';
+  if (pathname.startsWith('/teams')) return 'teams';
+  return 'other';
+}
+
+const MODULE_LABELS: Record<ModuleType, string> = {
+  design: 'Design',
+  learn: 'Learn',
+  interview: 'Interview',
+  analyze: 'Analyze',
+  teams: 'Teams',
+  other: '',
+};
+
+const MODULE_NAV: Record<ModuleType, NavItem[]> = {
+  design: [
+    { label: 'My Designs', to: '/design', icon: <PenTool className="h-4 w-4" /> },
+    { label: 'Templates', to: '/templates', icon: <BookTemplate className="h-4 w-4" />, flag: 'templates' },
+    { label: 'Gallery', to: '/gallery', icon: <Globe2 className="h-4 w-4" />, flag: 'gallery' },
+  ],
+  learn: [
+    { label: 'Topics', to: '/learn', icon: <GraduationCap className="h-4 w-4" /> },
+    { label: 'Daily Challenges', to: '/learn/daily', icon: <Zap className="h-4 w-4" />, flag: 'daily_challenges' },
+    { label: 'Progress', to: '/learn/progress', icon: <BarChart3 className="h-4 w-4" /> },
+    { label: 'Career Paths', to: '/career-paths', icon: <Route className="h-4 w-4" />, flag: 'career_paths' },
+    { label: 'Leaderboard', to: '/leaderboard', icon: <Trophy className="h-4 w-4" />, flag: 'leaderboard' },
+  ],
+  interview: [
+    { label: 'Practice', to: '/interview', icon: <Swords className="h-4 w-4" /> },
+    { label: 'Mock Interview', to: '/interview/mock', icon: <Target className="h-4 w-4" /> },
+  ],
+  analyze: [
+    { label: 'New Analysis', to: '/analyze', icon: <ScanSearch className="h-4 w-4" /> },
+  ],
+  teams: [
+    { label: 'My Teams', to: '/teams', icon: <Users className="h-4 w-4" /> },
+  ],
+  other: [],
+};
+
+// ─── Component ──────────────────────────────────────────────────────────────
+
 export function Navbar() {
   const { user, isAuthenticated, logout } = useAuthStore();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { settings: teamSettings } = useTeamSettings();
-  const hideInterview = teamSettings?.hideInterview === true;
   const isFeatureEnabled = useFeatureFlagStore((s) => s.isEnabled);
+
+  const currentModule = detectModule(pathname);
+  const moduleLabel = MODULE_LABELS[currentModule];
+  const moduleNav = MODULE_NAV[currentModule].filter((item) => !item.flag || isFeatureEnabled(item.flag));
 
   const handleLogout = () => {
     logout();
@@ -52,16 +115,11 @@ export function Navbar() {
   useEffect(() => {
     const handleScroll = () => {
       const currentY = window.scrollY;
-      if (currentY < 10) {
-        setVisible(true);
-      } else if (currentY > lastScrollY.current) {
-        setVisible(false); // scrolling down
-      } else {
-        setVisible(true); // scrolling up
-      }
+      if (currentY < 10) setVisible(true);
+      else if (currentY > lastScrollY.current) setVisible(false);
+      else setVisible(true);
       lastScrollY.current = currentY;
     };
-
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
@@ -69,115 +127,44 @@ export function Navbar() {
   return (
     <header className={`sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 transition-transform duration-300 ${visible ? 'translate-y-0' : '-translate-y-full'}`}>
       <div className="container flex h-14 sm:h-16 items-center justify-between px-4 mx-auto max-w-7xl">
-        <Link to="/" className="flex items-center gap-2 font-bold text-lg sm:text-xl shrink-0">
-          <OjitectoLogo size={40} className="shrink-0" />
-          <span className="hidden sm:inline">Architecto</span>
-        </Link>
+        {/* Left: Logo → Hub + Module label */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <Link to={isAuthenticated ? '/dashboard' : '/'} className="flex items-center gap-2 font-bold text-lg sm:text-xl">
+            <OjitectoLogo size={36} className="shrink-0" />
+            <span className="hidden sm:inline">Architecto</span>
+          </Link>
+          {isAuthenticated && (
+            <>
+              <span className="text-muted-foreground/40 text-lg hidden sm:inline">/</span>
+              {moduleLabel ? (
+                <span className="text-sm font-semibold text-muted-foreground hidden sm:inline">{moduleLabel}</span>
+              ) : (
+                <span className="text-sm font-semibold text-muted-foreground hidden sm:inline">Home</span>
+              )}
+            </>
+          )}
+        </div>
 
-        {/* Desktop Navigation — modes + dropdown (Template Gallery, CI/CD, Analyze) + rest */}
+        {/* Desktop: Module-specific nav */}
         <nav className="hidden md:flex items-center gap-1">
           {isAuthenticated ? (
             <>
-              {/* Main modes: Design, Learn, Interview */}
-              <Button variant="ghost" size="sm" asChild>
-                <NavLink to="/dashboard" className={({ isActive }) => `gap-1.5 ${isActive ? 'text-primary font-medium' : ''}`}>
-                  <PenTool className="h-4 w-4" />
-                  <span className="hidden lg:inline">Design</span>
-                </NavLink>
-              </Button>
-              {isFeatureEnabled('learn') && (
-                <Button variant="ghost" size="sm" asChild>
-                  <NavLink to="/learn" className={({ isActive }) => `gap-1.5 ${isActive ? 'text-primary font-medium' : ''}`}>
-                    <GraduationCap className="h-4 w-4" />
-                    <span className="hidden lg:inline">Learn</span>
+              {moduleNav.map((item) => (
+                <Button key={item.to} variant="ghost" size="sm" asChild>
+                  <NavLink
+                    to={item.to}
+                    end={item.to === '/design' || item.to === '/learn' || item.to === '/interview' || item.to === '/analyze' || item.to === '/teams'}
+                    className={({ isActive }) => `gap-1.5 ${isActive ? 'text-primary font-medium' : ''}`}
+                  >
+                    {item.icon}
+                    <span className="hidden lg:inline">{item.label}</span>
                   </NavLink>
                 </Button>
-              )}
-              {isFeatureEnabled('career_paths') && (
-                <Button variant="ghost" size="sm" asChild>
-                  <NavLink to="/career-paths" className={({ isActive }) => `gap-1.5 ${isActive ? 'text-primary font-medium' : ''}`}>
-                    <Route className="h-4 w-4" />
-                    <span className="hidden lg:inline">Paths</span>
-                  </NavLink>
-                </Button>
-              )}
-              {isFeatureEnabled('interview') && !hideInterview && (
-                <Button variant="ghost" size="sm" asChild>
-                  <NavLink to="/interview" className={({ isActive }) => `gap-1.5 ${isActive ? 'text-primary font-medium' : ''}`}>
-                    <Swords className="h-4 w-4" />
-                    <span className="hidden lg:inline">Interview</span>
-                  </NavLink>
-                </Button>
-              )}
-              {/* Dropdown: Template, Gallery, CI/CD, Analyze */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="sm" className="gap-1.5">
-                    <ChevronDown className="h-4 w-4" />
-                    <span className="hidden lg:inline">More</span>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="w-52">
-                  {isFeatureEnabled('templates') && (
-                    <DropdownMenuItem asChild>
-                      <Link to="/templates" className="flex items-center gap-2 cursor-pointer">
-                        <BookTemplate className="h-4 w-4" />
-                        Template
-                      </Link>
-                    </DropdownMenuItem>
-                  )}
-                  {isFeatureEnabled('gallery') && (
-                    <DropdownMenuItem asChild>
-                      <Link to="/gallery" className="flex items-center gap-2 cursor-pointer">
-                        <Globe2 className="h-4 w-4" />
-                        Gallery
-                      </Link>
-                    </DropdownMenuItem>
-                  )}
-                  {isFeatureEnabled('cicd') && (
-                    <DropdownMenuItem asChild>
-                      <Link to="/cicd" className="flex items-center gap-2 cursor-pointer">
-                        <Activity className="h-4 w-4" />
-                        CI/CD
-                      </Link>
-                    </DropdownMenuItem>
-                  )}
-                  {isFeatureEnabled('analyze') && (
-                    <DropdownMenuItem asChild>
-                      <Link to="/analyze" className="flex items-center gap-2 cursor-pointer">
-                        <ScanSearch className="h-4 w-4" />
-                        Analyze
-                      </Link>
-                    </DropdownMenuItem>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
-              <div className="w-px h-6 bg-border mx-0.5" />
-              {isFeatureEnabled('leaderboard') && (
-                <Button variant="ghost" size="sm" asChild>
-                  <Link to="/leaderboard" className="gap-1.5">
-                    <Trophy className="h-4 w-4" />
-                    <span className="hidden lg:inline">Leaderboard</span>
-                  </Link>
-                </Button>
-              )}
-              {isFeatureEnabled('teams') && (
-                <Button variant="ghost" size="sm" asChild>
-                  <Link to="/teams" className="gap-1.5">
-                    <Users className="h-4 w-4" />
-                    <span className="hidden lg:inline">Teams</span>
-                  </Link>
-                </Button>
-              )}
-              <div className="w-px h-6 bg-border mx-0.5" />
-              <Button variant="ghost" size="sm" asChild>
-                <Link to="/pricing" className="gap-1.5">
-                  <CreditCard className="h-4 w-4" />
-                  <span className="hidden lg:inline">Pricing</span>
-                </Link>
-              </Button>
+              ))}
 
-              {/* Credits Badge */}
+              <div className="w-px h-6 bg-border mx-1" />
+
+              {/* Credits */}
               <Link
                 to="/pricing"
                 className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors ${
@@ -195,10 +182,7 @@ export function Navbar() {
               {/* User Menu */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    className="relative h-9 w-9 rounded-full"
-                  >
+                  <Button variant="ghost" className="relative h-9 w-9 rounded-full">
                     <Avatar className="h-9 w-9">
                       <AvatarImage src={user?.avatarUrl ?? undefined} alt={user?.name} />
                       <AvatarFallback className="bg-primary text-primary-foreground">
@@ -211,19 +195,17 @@ export function Navbar() {
                   <div className="flex items-center gap-2 p-2">
                     <div className="flex flex-col space-y-1 min-w-0">
                       <p className="text-sm font-medium truncate">{user?.name}</p>
-                      <p className="text-xs text-muted-foreground truncate">
-                        {user?.email}
-                      </p>
+                      <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
                     </div>
                   </div>
                   <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => navigate('/dashboard')}>
+                    <LayoutDashboard className="mr-2 h-4 w-4" />
+                    Home
+                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => navigate('/profile')}>
                     <User className="mr-2 h-4 w-4" />
                     Profile
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => navigate('/dashboard')}>
-                    <LayoutDashboard className="mr-2 h-4 w-4" />
-                    Dashboard
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => navigate('/pricing')}>
                     <Coins className="mr-2 h-4 w-4" />
@@ -310,6 +292,7 @@ export function Navbar() {
                 {/* User info */}
                 <div className="flex items-center gap-3 py-3 border-b mb-2">
                   <Avatar className="h-10 w-10">
+                    <AvatarImage src={user?.avatarUrl ?? undefined} alt={user?.name} />
                     <AvatarFallback className="bg-primary text-primary-foreground">
                       {user?.name?.charAt(0).toUpperCase() || 'U'}
                     </AvatarFallback>
@@ -320,72 +303,28 @@ export function Navbar() {
                   </div>
                 </div>
 
-                {/* Modes: Design, Learn, Paths, Interview */}
-                <p className="text-[10px] uppercase font-semibold text-muted-foreground px-2 pt-2">Modes</p>
-                <button onClick={() => mobileNavigate('/dashboard')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
-                  <PenTool className="h-4 w-4 text-muted-foreground" />
-                  Design
-                </button>
-                {isFeatureEnabled('learn') && (
-                  <button onClick={() => mobileNavigate('/learn')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
-                    <GraduationCap className="h-4 w-4 text-muted-foreground" />
-                    Learn
-                  </button>
-                )}
-                {isFeatureEnabled('career_paths') && (
-                  <button onClick={() => mobileNavigate('/career-paths')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
-                    <Route className="h-4 w-4 text-muted-foreground" />
-                    Paths
-                  </button>
-                )}
-                {isFeatureEnabled('interview') && !hideInterview && (
-                  <button onClick={() => mobileNavigate('/interview')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
-                    <Swords className="h-4 w-4 text-muted-foreground" />
-                    Interview
-                  </button>
-                )}
-
-                <p className="text-[10px] uppercase font-semibold text-muted-foreground px-2 pt-3">More</p>
-                {isFeatureEnabled('templates') && (
-                  <button onClick={() => mobileNavigate('/templates')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
-                    <BookTemplate className="h-4 w-4 text-muted-foreground" />
-                    Template
-                  </button>
-                )}
-                {isFeatureEnabled('gallery') && (
-                  <button onClick={() => mobileNavigate('/gallery')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
-                    <Globe2 className="h-4 w-4 text-muted-foreground" />
-                    Gallery
-                  </button>
-                )}
-                {isFeatureEnabled('cicd') && (
-                  <button onClick={() => mobileNavigate('/cicd')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
-                    <Activity className="h-4 w-4 text-muted-foreground" />
-                    CI/CD
-                  </button>
-                )}
-                {isFeatureEnabled('analyze') && (
-                  <button onClick={() => mobileNavigate('/analyze')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
-                    <ScanSearch className="h-4 w-4 text-muted-foreground" />
-                    Analyze
-                  </button>
-                )}
-
-                <p className="text-[10px] uppercase font-semibold text-muted-foreground px-2 pt-3">Discover</p>
-                {isFeatureEnabled('leaderboard') && (
-                  <button onClick={() => mobileNavigate('/leaderboard')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
-                    <Trophy className="h-4 w-4 text-muted-foreground" />
-                    Leaderboard
-                  </button>
-                )}
-                {isFeatureEnabled('teams') && (
-                  <button onClick={() => mobileNavigate('/teams')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
-                    <Users className="h-4 w-4 text-muted-foreground" />
-                    Teams
-                  </button>
+                {/* Module links */}
+                {moduleNav.length > 0 && (
+                  <>
+                    <p className="text-[10px] uppercase font-semibold text-muted-foreground px-2 pt-2">{moduleLabel}</p>
+                    {moduleNav.map((item) => (
+                      <button key={item.to} onClick={() => mobileNavigate(item.to)} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
+                        <span className="text-muted-foreground">{item.icon}</span>
+                        {item.label}
+                      </button>
+                    ))}
+                  </>
                 )}
 
                 <div className="border-t my-2" />
+                <button onClick={() => mobileNavigate('/dashboard')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
+                  <LayoutDashboard className="h-4 w-4 text-muted-foreground" />
+                  Home
+                </button>
+                <button onClick={() => mobileNavigate('/profile')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
+                  <User className="h-4 w-4 text-muted-foreground" />
+                  Profile
+                </button>
                 <button onClick={() => mobileNavigate('/pricing')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
                   <CreditCard className="h-4 w-4 text-muted-foreground" />
                   Pricing & Credits
@@ -403,16 +342,8 @@ export function Navbar() {
               </>
             ) : (
               <>
-                <button onClick={() => mobileNavigate('/templates')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
-                  <BookTemplate className="h-4 w-4 text-muted-foreground" />
-                  Templates
-                </button>
-                <button onClick={() => mobileNavigate('/gallery')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
-                  <Globe2 className="h-4 w-4 text-muted-foreground" />
-                  Gallery
-                </button>
                 <button onClick={() => mobileNavigate('/blog')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
-                  <BookTemplate className="h-4 w-4 text-muted-foreground" />
+                  <FileText className="h-4 w-4 text-muted-foreground" />
                   Blog
                 </button>
                 <button onClick={() => mobileNavigate('/pricing')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">

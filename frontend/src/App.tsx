@@ -9,6 +9,7 @@ import { LandingPage } from '@/pages/LandingPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { RegisterPage } from '@/pages/RegisterPage';
 import { DashboardPage } from '@/pages/DashboardPage';
+import { DesignDashboardPage } from '@/pages/DesignDashboardPage';
 import { SessionPage } from '@/pages/SessionPage';
 import TemplatesPage from '@/pages/TemplatesPage';
 import { GalleryPage } from '@/pages/GalleryPage';
@@ -106,6 +107,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <DashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/design"
+            element={
+              <ProtectedRoute>
+                <DesignDashboardPage />
               </ProtectedRoute>
             }
           />
