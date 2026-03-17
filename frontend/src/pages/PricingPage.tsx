@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
 import { creditsService } from '@/services/credits.service';
 import { Button } from '@/components/ui/button';
@@ -480,10 +481,10 @@ export function PricingPage() {
               Let's build a plan that fits your organization.
             </p>
             <Button size="lg" className="gap-2" asChild>
-              <a href="mailto:mahmoudabuzeed@archeticto.com?subject=Enterprise%20Plan%20Inquiry">
+              <Link to="/contact">
                 <Mail className="h-4 w-4" />
                 Contact Sales
-              </a>
+              </Link>
             </Button>
           </CardContent>
         </Card>
