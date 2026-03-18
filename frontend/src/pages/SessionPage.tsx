@@ -118,6 +118,10 @@ export function SessionPage() {
   // ADR context passed from TeamPage via navigate state
   const adrCtx = (location.state as { adrContext?: AdrNavState } | null)?.adrContext ?? null;
 
+  // Career path context — passed from LearnPathPage
+  const fromPathId = (location.state as { fromPathId?: string } | null)?.fromPathId ?? null;
+  const fromPathName = (location.state as { fromPathName?: string } | null)?.fromPathName ?? null;
+
   // Prevent /session/undefined or missing id
   useEffect(() => {
     if (!id || id === 'undefined') {
@@ -415,13 +419,15 @@ export function SessionPage() {
     );
   }
 
-  const backPath = isLearnMode
-    ? '/learn'
-    : isAnalyzeMode
-      ? '/analyze'
-      : isInterviewMode
-        ? '/interview'
-        : '/dashboard';
+  const backPath = fromPathId
+    ? `/career-paths/${fromPathId}/learn`
+    : isLearnMode
+      ? '/learn'
+      : isAnalyzeMode
+        ? '/analyze'
+        : isInterviewMode
+          ? '/interview'
+          : '/dashboard';
 
   if (!currentSession) {
     return (
@@ -447,6 +453,11 @@ export function SessionPage() {
             {isLearnMode && <GraduationCap className="h-4 w-4 text-primary shrink-0" />}
             <h1 className="font-semibold truncate">{currentSession.title}</h1>
           </div>
+          {fromPathName && (
+            <p className="text-[10px] text-primary/70 truncate">
+              Path: {fromPathName}
+            </p>
+          )}
           {currentSession.description && (
             <p className="text-xs text-muted-foreground truncate">
               {currentSession.description}

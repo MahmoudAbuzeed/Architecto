@@ -137,7 +137,12 @@ export function Navbar() {
             <>
               <span className="text-muted-foreground/40 text-lg hidden sm:inline">/</span>
               {moduleLabel ? (
-                <span className="text-sm font-semibold text-muted-foreground hidden sm:inline">{moduleLabel}</span>
+                <>
+                  <Link to="/dashboard" className="text-muted-foreground/50 hover:text-primary transition-colors hidden sm:inline" title="Back to Home">
+                    <LayoutDashboard className="h-3.5 w-3.5" />
+                  </Link>
+                  <span className="text-sm font-semibold text-muted-foreground hidden sm:inline">{moduleLabel}</span>
+                </>
               ) : (
                 <span className="text-sm font-semibold text-muted-foreground hidden sm:inline">Home</span>
               )}

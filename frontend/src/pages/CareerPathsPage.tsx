@@ -1,21 +1,10 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { careerPathService } from '@/services/career-path.service';
-import { learnService } from '@/services/learn.service';
-import type { CareerPath, CareerPathTopic, LearningTopic } from '@/types';
+import type { CareerPath } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -39,16 +28,12 @@ import {
   GraduationCap,
   Sparkles,
   Pencil,
-  X,
   CheckCircle2,
   Trophy,
   Flame,
-  RotateCcw,
   ArrowLeft,
 } from 'lucide-react';
-import { CATEGORY_BADGE_COLORS } from '@/lib/learn-categories';
 import { useCategoriesStore } from '@/store/categories.store';
-import { SUPPORTED_LANGUAGES, ARABIC_DIALECTS, isArabic as isArabicLang } from '@/lib/languages';
 
 function getProgressStats(path: CareerPath) {
   const myAssignment = path.assignments?.[0];
@@ -58,128 +43,6 @@ function getProgressStats(path: CareerPath) {
   const completed = path.topics.filter((t) => completedTopics.has(t.topicSlug)).length;
   const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
   return { completedTopics, currentTopicSlug, total, completed, pct };
-}
-
-// Load topics sequentially to avoid 429 rate limit (3 req/s)
-async function loadAllTopicsSequential(): Promise<LearningTopic[]> {
-  const categories = ['SYSTEM_DESIGN', 'PROBLEM_SOLVING', 'DATA_STRUCTURES', 'DESIGN_PATTERNS'];
-  const all: LearningTopic[] = [];
-  for (const cat of categories) {
-    try {
-      const topics = await learnService.getTopics(cat);
-      all.push(...topics);
-      await new Promise((r) => setTimeout(r, 350));
-    } catch { /* skip */ }
-  }
-  return all;
-}
-
-// ── Topic Picker ────────────────────────────────────────────────────────
-interface TopicPickerProps {
-  allTopics: LearningTopic[];
-  selected: CareerPathTopic[];
-  onToggle: (topic: LearningTopic) => void;
-  onRemove: (slug: string) => void;
-}
-
-function TopicPicker({ allTopics, selected, onToggle, onRemove }: TopicPickerProps) {
-  const { labels: categoryLabels, fetchCategories } = useCategoriesStore();
-  useEffect(() => { fetchCategories(); }, [fetchCategories]);
-
-  const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('ALL');
-
-  const filtered = allTopics.filter((t) => {
-    const q = search.toLowerCase();
-    const matchCat = category === 'ALL' || t.category === category;
-    return matchCat && (!q || t.title.toLowerCase().includes(q));
-  });
-
-  const selectedSet = new Set(selected.map((s) => s.topicSlug));
-
-  return (
-    <div className="space-y-2 min-w-0">
-      {/* Search + Category dropdown in one row */}
-      <div className="flex gap-2 min-w-0">
-        <Input
-          placeholder="Search…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="flex-1 min-w-0 h-8 text-sm"
-        />
-        <select
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-          className="shrink-0 w-28 sm:w-36 text-xs border rounded-md px-2 py-1 h-8 bg-background"
-        >
-          {Object.entries(categoryLabels).map(([val, label]) => (
-            <option key={val} value={val}>{label}</option>
-          ))}
-        </select>
-      </div>
-
-      {/* Topic list */}
-      <div className="border rounded-lg max-h-52 overflow-y-auto overflow-x-hidden divide-y min-w-0">
-        {filtered.length === 0 ? (
-          <p className="text-sm text-muted-foreground text-center py-6">No topics found</p>
-        ) : (
-          filtered.map((t) => {
-            const isSelected = selectedSet.has(t.slug);
-            return (
-              <button
-                key={t.slug}
-                type="button"
-                onClick={() => onToggle(t)}
-                className={`w-full min-w-0 flex items-center gap-3 px-3 py-2.5 text-left hover:bg-muted/50 transition-colors text-sm ${
-                  isSelected ? 'bg-primary/5' : ''
-                }`}
-              >
-                <div
-                  className={`h-4 w-4 rounded border flex items-center justify-center shrink-0 transition-colors ${
-                    isSelected ? 'bg-primary border-primary' : 'border-muted-foreground'
-                  }`}
-                >
-                  {isSelected && <CheckCircle2 className="h-3 w-3 text-primary-foreground" />}
-                </div>
-                <div className="flex-1 min-w-0 overflow-hidden">
-                  <span className="font-medium truncate block">{t.title}</span>
-                  <span className={`text-xs px-1.5 py-0.5 rounded inline-block truncate max-w-full ${CATEGORY_BADGE_COLORS[t.category] ?? ''}`}>
-                    {categoryLabels[t.category] ?? t.category}
-                  </span>
-                </div>
-                <Badge variant="outline" className="text-xs py-0 shrink-0">{t.level}</Badge>
-              </button>
-            );
-          })
-        )}
-      </div>
-
-      {/* Selected order list */}
-      {selected.length > 0 && (
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-muted-foreground mb-1.5">{selected.length} selected (in order):</p>
-          <div className="space-y-1 max-h-36 overflow-y-auto overflow-x-hidden min-w-0">
-            {selected.map((t, i) => (
-              <div key={t.topicSlug} className="flex items-center gap-2 min-w-0 text-xs p-2 rounded border bg-muted/30">
-                <span className="font-mono text-muted-foreground w-4 shrink-0 text-center">{i + 1}</span>
-                <span className="flex-1 min-w-0 truncate">{t.topicTitle}</span>
-                <span className={`text-xs px-1.5 py-0.5 rounded shrink-0 ${CATEGORY_BADGE_COLORS[t.topicCategory] ?? ''}`}>
-                  {categoryLabels[t.topicCategory]?.split(' ')[0] ?? t.topicCategory}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => onRemove(t.topicSlug)}
-                  className="text-muted-foreground hover:text-destructive transition-colors shrink-0 p-0.5"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  );
 }
 
 // ── Progress Summary Card ───────────────────────────────────────────────
@@ -213,39 +76,13 @@ function ProgressSummary({ completed, total, pct }: { completed: number; total: 
 
 // ── Main Page ───────────────────────────────────────────────────────────
 export function CareerPathsPage() {
-  const { labels: categoryLabels, fetchCategories } = useCategoriesStore();
+  const { fetchCategories } = useCategoriesStore();
   useEffect(() => { fetchCategories(); }, [fetchCategories]);
 
   const navigate = useNavigate();
   const [paths, setPaths] = useState<CareerPath[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [isStarting, setIsStarting] = useState<string | null>(null);
-
-  // Topics for picker
-  const [allTopics, setAllTopics] = useState<LearningTopic[]>([]);
-  const [topicsLoading, setTopicsLoading] = useState(false);
-
-  // Per-topic language selection
-  const defaultLang = localStorage.getItem('preferred-learn-language') || 'en';
-  const defaultDialect = localStorage.getItem('preferred-learn-dialect') || 'ar';
-  const [topicLanguages, setTopicLanguages] = useState<Record<string, string>>({});
-  const [topicDialects, setTopicDialects] = useState<Record<string, string>>({});
-
-  // Create
-  const [showCreateDialog, setShowCreateDialog] = useState(false);
-  const [isCreating, setIsCreating] = useState(false);
-  const [createName, setCreateName] = useState('');
-  const [createDescription, setCreateDescription] = useState('');
-  const [selectedTopics, setSelectedTopics] = useState<CareerPathTopic[]>([]);
-
-  // Edit
-  const [editingPath, setEditingPath] = useState<CareerPath | null>(null);
-  const [editName, setEditName] = useState('');
-  const [editDescription, setEditDescription] = useState('');
-  const [editTopics, setEditTopics] = useState<CareerPathTopic[]>([]);
-  const [isSavingEdit, setIsSavingEdit] = useState(false);
-
   // Delete
   const [deleteTarget, setDeleteTarget] = useState<CareerPath | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -263,95 +100,8 @@ export function CareerPathsPage() {
     finally { setIsLoading(false); }
   };
 
-  const ensureTopicsLoaded = async () => {
-    if (allTopics.length > 0 || topicsLoading) return;
-    setTopicsLoading(true);
-    try {
-      const topics = await loadAllTopicsSequential();
-      setAllTopics(topics);
-    } finally {
-      setTopicsLoading(false);
-    }
-  };
-
-  const openCreateDialog = async () => {
-    setShowCreateDialog(true);
-    await ensureTopicsLoaded();
-  };
-
-  const openEditDialog = async (path: CareerPath) => {
-    setEditingPath(path);
-    setEditName(path.name);
-    setEditDescription(path.description ?? '');
-    setEditTopics([...path.topics]);
-    await ensureTopicsLoaded();
-  };
-
-  const toggleTopicInList = (
-    topic: LearningTopic,
-    list: CareerPathTopic[],
-    setter: React.Dispatch<React.SetStateAction<CareerPathTopic[]>>
-  ) => {
-    const exists = list.find((t) => t.topicSlug === topic.slug);
-    if (exists) {
-      setter((prev) => prev.filter((t) => t.topicSlug !== topic.slug));
-    } else {
-      setter((prev) => [
-        ...prev,
-        {
-          id: '',
-          careerPathId: '',
-          topicSlug: topic.slug,
-          topicTitle: topic.title,
-          topicCategory: topic.category,
-          order: prev.length,
-          isGenerated: false,
-          createdAt: '',
-        },
-      ]);
-    }
-  };
-
-  const handleCreate = async () => {
-    if (!createName.trim()) return;
-    try {
-      setIsCreating(true);
-      const path = await careerPathService.createCareerPath({
-        name: createName.trim(),
-        description: createDescription.trim() || undefined,
-        topics: selectedTopics.map((t, i) => ({ ...t, order: i })),
-      });
-      setPaths((prev) => [path, ...prev]);
-      setShowCreateDialog(false);
-      setCreateName('');
-      setCreateDescription('');
-      setSelectedTopics([]);
-    } catch { /* ignore */ }
-    finally { setIsCreating(false); }
-  };
-
-  const handleSaveEdit = async () => {
-    if (!editingPath || !editName.trim()) return;
-    try {
-      setIsSavingEdit(true);
-      await careerPathService.updateCareerPath(editingPath.id, {
-        name: editName.trim(),
-        description: editDescription.trim() || undefined,
-      });
-      await careerPathService.updateTopics(
-        editingPath.id,
-        editTopics.map((t, i) => ({ ...t, order: i }))
-      );
-      setPaths((prev) =>
-        prev.map((p) =>
-          p.id === editingPath.id
-            ? { ...p, name: editName.trim(), description: editDescription.trim() || null, topics: editTopics }
-            : p
-        )
-      );
-      setEditingPath(null);
-    } catch { /* ignore */ }
-    finally { setIsSavingEdit(false); }
+  const openCreateDialog = () => {
+    navigate('/career-paths/new');
   };
 
   const handleConfirmDelete = async () => {
@@ -365,20 +115,7 @@ export function CareerPathsPage() {
     finally { setIsDeleting(false); }
   };
 
-  const handleStartTopic = useCallback(async (topicSlug: string, isGenerated: boolean, pathTopicId: string, lang: string, dia: string) => {
-    const effectiveLang = isArabicLang(lang) ? dia : lang;
-    try {
-      setIsStarting(pathTopicId);
-      if (isGenerated) {
-        const result = await learnService.startGeneratedTopic(topicSlug, effectiveLang);
-        navigate(`/session/${result.sessionId}`);
-      } else {
-        const result = await learnService.startTopic(topicSlug, undefined, effectiveLang);
-        navigate(`/session/${result.sessionId}`);
-      }
-    } catch { /* ignore */ }
-    finally { setIsStarting(null); }
-  }, [navigate]);
+
 
   if (isLoading) {
     return (
@@ -476,7 +213,11 @@ export function CareerPathsPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
-                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => openEditDialog(path)}>
+                      <Button size="sm" variant="default" className="h-8 gap-1.5 text-xs" onClick={() => navigate(`/career-paths/${path.id}/learn`)}>
+                        <BookOpen className="h-3.5 w-3.5" />
+                        <span className="hidden sm:inline">{pct > 0 && pct < 100 ? 'Continue' : 'Start'}</span>
+                      </Button>
+                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => navigate(`/career-paths/${path.id}/edit`)}>
                         <Pencil className="h-3.5 w-3.5" />
                       </Button>
                       <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => setDeleteTarget(path)}>
@@ -507,7 +248,7 @@ export function CareerPathsPage() {
                   )}
                 </div>
 
-                {/* ── Expanded Topic List ── */}
+                {/* ── Expanded Topic List (read-only preview) ── */}
                 {isExpanded && (
                   <div className="border-t">
                     {total === 0 ? (
@@ -515,113 +256,56 @@ export function CareerPathsPage() {
                         No topics yet.{' '}
                         <button
                           className="text-primary hover:underline underline-offset-2"
-                          onClick={() => openEditDialog(path)}
+                          onClick={() => navigate(`/career-paths/${path.id}/edit`)}
                         >
                           Edit path
                         </button>{' '}
                         to add topics.
                       </div>
                     ) : (
-                      <div className="px-5 py-4 space-y-2">
-                        {path.topics.map((topic, idx) => {
-                          const isDone = completedTopics.has(topic.topicSlug);
-                          const isCurrent = topic.topicSlug === currentTopicSlug;
-                          const topicId = topic.id || topic.topicSlug;
+                      <div className="px-5 py-4">
+                        <div className="space-y-1.5 mb-4">
+                          {path.topics.slice().sort((a, b) => a.order - b.order).map((topic, idx) => {
+                            const isDone = completedTopics.has(topic.topicSlug);
+                            const isCurrent = topic.topicSlug === currentTopicSlug;
 
-                          return (
-                            <div
-                              key={topicId}
-                              className={`flex items-center gap-3 p-3 rounded-lg border transition-colors ${
-                                isDone
-                                  ? 'bg-green-500/5 border-green-500/20'
-                                  : isCurrent
-                                    ? 'bg-primary/5 border-primary/30'
-                                    : 'bg-muted/30 border-transparent hover:bg-muted/50'
-                              }`}
-                            >
-                              {/* Status icon */}
-                              <div className="shrink-0">
-                                {isDone ? (
-                                  <CheckCircle2 className="h-5 w-5 text-green-500" />
-                                ) : isCurrent ? (
-                                  <Flame className="h-5 w-5 text-primary animate-pulse" />
-                                ) : (
-                                  <div className="h-5 w-5 rounded-full border-2 border-muted-foreground/30 flex items-center justify-center">
-                                    <span className="text-[9px] font-mono text-muted-foreground">{idx + 1}</span>
-                                  </div>
-                                )}
-                              </div>
-
-                              {/* Topic info */}
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-1.5 flex-wrap">
-                                  {topic.isGenerated && <Sparkles className="h-3 w-3 text-violet-500 shrink-0" />}
-                                  <p className="font-medium text-sm truncate">{topic.topicTitle}</p>
-                                  {isDone && (
-                                    <Badge variant="outline" className="text-xs py-0 text-green-600 border-green-500/30 shrink-0">
-                                      Done
-                                    </Badge>
-                                  )}
-                                  {isCurrent && !isDone && (
-                                    <Badge variant="outline" className="text-xs py-0 text-primary border-primary/30 shrink-0">
-                                      In Progress
-                                    </Badge>
+                            return (
+                              <div
+                                key={topic.id || topic.topicSlug}
+                                className={`flex items-center gap-3 px-3 py-2 rounded-lg ${
+                                  isDone
+                                    ? 'bg-green-500/5'
+                                    : isCurrent
+                                      ? 'bg-primary/5'
+                                      : 'bg-muted/20'
+                                }`}
+                              >
+                                <div className="shrink-0">
+                                  {isDone ? (
+                                    <CheckCircle2 className="h-4 w-4 text-green-500" />
+                                  ) : isCurrent ? (
+                                    <Flame className="h-4 w-4 text-primary" />
+                                  ) : (
+                                    <span className="text-[10px] font-mono text-muted-foreground/50 w-4 text-center">{idx + 1}</span>
                                   )}
                                 </div>
-                                <span className={`text-xs px-1.5 py-0.5 rounded ${CATEGORY_BADGE_COLORS[topic.topicCategory] ?? 'bg-muted text-muted-foreground'}`}>
-                                  {categoryLabels[topic.topicCategory] ?? topic.topicCategory}
-                                </span>
+                                <div className="flex-1 min-w-0 flex items-center gap-1.5">
+                                  {topic.isGenerated && <Sparkles className="h-3 w-3 text-violet-500 shrink-0" />}
+                                  <span className="text-sm truncate">{topic.topicTitle}</span>
+                                </div>
+                                {isDone && <span className="text-[10px] text-green-600 shrink-0">Done</span>}
+                                {isCurrent && !isDone && <span className="text-[10px] text-primary shrink-0">Next</span>}
                               </div>
-
-                              {/* Language selector + Action button */}
-                              <div className="flex items-center gap-1.5 shrink-0">
-                                <select
-                                  value={topicLanguages[topicId] ?? defaultLang}
-                                  onChange={(e) => {
-                                    setTopicLanguages((prev) => ({ ...prev, [topicId]: e.target.value }));
-                                    if (!isArabicLang(e.target.value)) {
-                                      setTopicDialects((prev) => ({ ...prev, [topicId]: 'ar' }));
-                                    }
-                                  }}
-                                  onClick={(e) => e.stopPropagation()}
-                                  className="h-8 w-20 sm:w-24 text-xs border rounded-md px-1.5 bg-background"
-                                >
-                                  {SUPPORTED_LANGUAGES.map((lang) => (
-                                    <option key={lang.code} value={lang.code}>{lang.nativeName}</option>
-                                  ))}
-                                </select>
-                                {isArabicLang(topicLanguages[topicId] ?? defaultLang) && (
-                                  <select
-                                    value={topicDialects[topicId] ?? defaultDialect}
-                                    onChange={(e) => {
-                                      setTopicDialects((prev) => ({ ...prev, [topicId]: e.target.value }));
-                                    }}
-                                    onClick={(e) => e.stopPropagation()}
-                                    className="h-8 w-20 sm:w-24 text-xs border rounded-md px-1.5 bg-background"
-                                  >
-                                    {ARABIC_DIALECTS.map((d) => (
-                                      <option key={d.code} value={d.code}>{d.nativeName}</option>
-                                    ))}
-                                  </select>
-                                )}
-                                <Button
-                                  size="sm"
-                                  variant={isDone ? 'outline' : 'default'}
-                                  className={`shrink-0 ${isDone ? '' : isCurrent ? 'bg-primary' : ''}`}
-                                  disabled={isStarting === topicId}
-                                  onClick={() => handleStartTopic(topic.topicSlug, topic.isGenerated, topicId, topicLanguages[topicId] ?? defaultLang, topicDialects[topicId] ?? defaultDialect)}
-                                >
-                                  {isStarting === topicId
-                                    ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                    : isDone
-                                      ? <><RotateCcw className="h-3.5 w-3.5 mr-1" />Review</>
-                                      : <><Play className="h-3.5 w-3.5 mr-1" />{isCurrent ? 'Continue' : 'Start'}</>
-                                  }
-                                </Button>
-                              </div>
-                            </div>
-                          );
-                        })}
+                            );
+                          })}
+                        </div>
+                        <Button
+                          className="w-full"
+                          onClick={() => navigate(`/career-paths/${path.id}/learn`)}
+                        >
+                          <Play className="h-4 w-4 mr-2" />
+                          {pct > 0 && pct < 100 ? 'Continue Learning' : pct === 100 ? 'Review Path' : 'Start Learning'}
+                        </Button>
                       </div>
                     )}
                   </div>
@@ -631,133 +315,6 @@ export function CareerPathsPage() {
           })}
         </div>
       )}
-
-      {/* ── Create Dialog ─────────────────────────────────────────────── */}
-      <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
-        <DialogContent className="sm:max-w-xl w-[calc(100vw-2rem)] max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Create Career Path</DialogTitle>
-            <DialogDescription>
-              Build a curated learning journey across topics and categories.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-4 py-2">
-            <div>
-              <label className="text-sm font-medium mb-1.5 block">Path Name *</label>
-              <Input
-                placeholder="e.g. Backend Engineer Fundamentals"
-                value={createName}
-                onChange={(e) => setCreateName(e.target.value)}
-                autoFocus
-              />
-            </div>
-            <div>
-              <label className="text-sm font-medium mb-1.5 block">Description</label>
-              <Textarea
-                placeholder="What will learners achieve with this path?"
-                value={createDescription}
-                onChange={(e) => setCreateDescription(e.target.value)}
-                rows={2}
-              />
-            </div>
-            <div>
-              <label className="text-sm font-medium mb-1.5 block">
-                Topics
-                {topicsLoading && (
-                  <span className="ml-2 text-xs text-muted-foreground font-normal">
-                    <Loader2 className="h-3 w-3 inline animate-spin mr-1" />Loading topics…
-                  </span>
-                )}
-              </label>
-              {topicsLoading ? (
-                <div className="border rounded-lg py-8 flex items-center justify-center gap-2 text-sm text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Loading topics from all categories…
-                </div>
-              ) : (
-                <TopicPicker
-                  allTopics={allTopics}
-                  selected={selectedTopics}
-                  onToggle={(t) => toggleTopicInList(t, selectedTopics, setSelectedTopics)}
-                  onRemove={(slug) => setSelectedTopics((prev) => prev.filter((t) => t.topicSlug !== slug))}
-                />
-              )}
-            </div>
-          </div>
-
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowCreateDialog(false)}>Cancel</Button>
-            <Button onClick={handleCreate} disabled={isCreating || !createName.trim()}>
-              {isCreating ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Plus className="h-4 w-4 mr-2" />}
-              Create Path
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* ── Edit Dialog ────────────────────────────────────────────────── */}
-      <Dialog open={!!editingPath} onOpenChange={(open: boolean) => { if (!open) setEditingPath(null); }}>
-        <DialogContent className="sm:max-w-xl w-[calc(100vw-2rem)] max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Edit Career Path</DialogTitle>
-            <DialogDescription>
-              Update the path name, description, and topic list.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-4 py-2 min-w-0">
-            <div>
-              <label className="text-sm font-medium mb-1.5 block">Path Name *</label>
-              <Input
-                value={editName}
-                onChange={(e) => setEditName(e.target.value)}
-                placeholder="e.g. Backend Engineer Fundamentals"
-              />
-            </div>
-            <div>
-              <label className="text-sm font-medium mb-1.5 block">Description</label>
-              <Textarea
-                value={editDescription}
-                onChange={(e) => setEditDescription(e.target.value)}
-                placeholder="What will learners achieve with this path?"
-                rows={2}
-              />
-            </div>
-            <div>
-              <label className="text-sm font-medium mb-1.5 block">
-                Topics
-                {topicsLoading && (
-                  <span className="ml-2 text-xs text-muted-foreground font-normal">
-                    <Loader2 className="h-3 w-3 inline animate-spin mr-1" />Loading…
-                  </span>
-                )}
-              </label>
-              {topicsLoading ? (
-                <div className="border rounded-lg py-8 flex items-center justify-center gap-2 text-sm text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Loading topics…
-                </div>
-              ) : (
-                <TopicPicker
-                  allTopics={allTopics}
-                  selected={editTopics}
-                  onToggle={(t) => toggleTopicInList(t, editTopics, setEditTopics)}
-                  onRemove={(slug) => setEditTopics((prev) => prev.filter((t) => t.topicSlug !== slug))}
-                />
-              )}
-            </div>
-          </div>
-
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditingPath(null)}>Cancel</Button>
-            <Button onClick={handleSaveEdit} disabled={isSavingEdit || !editName.trim()}>
-              {isSavingEdit ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Pencil className="h-4 w-4 mr-2" />}
-              Save Changes
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       {/* ── Delete Confirmation ────────────────────────────────────────── */}
       <AlertDialog open={!!deleteTarget} onOpenChange={(open: boolean) => { if (!open) setDeleteTarget(null); }}>

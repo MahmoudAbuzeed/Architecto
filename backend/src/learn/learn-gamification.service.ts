@@ -630,18 +630,59 @@ export class LearnGamificationService {
       });
       const existingByCategory = new Map(existingRecords.map((r) => [r.category, r]));
 
-      const results: CategoryDailyChallenge[] = [];
+      // Batch-fetch all solved states upfront instead of N separate queries
+      const recordIds = existingRecords.map((r) => r.id);
+      const codingChallengeIds = existingRecords
+        .filter((r) => r.challengeType === 'CODING' && r.challengeId)
+        .map((r) => r.challengeId!);
 
-      for (const category of userCategories) {
-        const record = existingByCategory.get(category)
-          ?? await this.createDailyChallengeForCategory(category, today);
-        if (!record) continue;
+      const [codingSubmissions, quizAttempts] = await Promise.all([
+        codingChallengeIds.length > 0
+          ? this.prisma.learnChallengeSubmission.findMany({
+              where: {
+                userId,
+                challengeId: { in: codingChallengeIds },
+                isSubmission: true,
+                status: 'ACCEPTED',
+                createdAt: { gte: new Date(today) },
+              },
+              select: { challengeId: true },
+            })
+          : Promise.resolve([]),
+        recordIds.length > 0
+          ? this.prisma.dailyChallengeAttempt.findMany({
+              where: { userId, dailyChallengeId: { in: recordIds } },
+              select: { dailyChallengeId: true },
+            })
+          : Promise.resolve([]),
+      ]);
 
-        const solved = await this.checkDailySolvedToday(userId, record, today);
-        results.push(this.formatCategoryDailyChallenge(record, solved));
-      }
+      const solvedCodingIds = new Set(codingSubmissions.map((s) => s.challengeId));
+      const solvedQuizIds = new Set(quizAttempts.map((a) => a.dailyChallengeId));
 
-      return { challenges: results, date: today };
+      const isSolved = (record: { id: string; challengeType: string; challengeId: string | null }) => {
+        if (record.challengeType === 'CODING' && record.challengeId) {
+          return solvedCodingIds.has(record.challengeId);
+        }
+        return solvedQuizIds.has(record.id);
+      };
+
+      // Create missing challenges in parallel, then format results
+      const results = await Promise.all(
+        userCategories.map(async (category) => {
+          const record = existingByCategory.get(category)
+            ?? await this.createDailyChallengeForCategory(category, today);
+          if (!record) return null;
+
+          // For newly created records, check solved individually (rare path)
+          const solved = existingByCategory.has(category)
+            ? isSolved(record)
+            : await this.checkDailySolvedToday(userId, record, today);
+          return this.formatCategoryDailyChallenge(record, solved);
+        }),
+      );
+
+      return { challenges: results.filter(Boolean) as CategoryDailyChallenge[], date: today };
     } catch (err) {
       this.logger.warn(`getDailyChallenges failed: ${err}`);
       return { challenges: [], date: today };
@@ -739,6 +780,11 @@ export class LearnGamificationService {
     await this.checkAchievements(userId);
 
     return { score, total, xpAwarded, results };
+  }
+
+  /** Public entry point for the cron job to pre-generate daily challenges. */
+  async createDailyChallengeForCategoryCron(category: LearnCategory, date: string) {
+    return this.createDailyChallengeForCategory(category, date);
   }
 
   private async createDailyChallengeForCategory(category: LearnCategory, date: string) {

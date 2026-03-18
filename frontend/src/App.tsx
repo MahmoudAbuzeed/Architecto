@@ -52,6 +52,8 @@ import { AdminAuditLogsPage } from '@/pages/admin/AdminAuditLogsPage';
 import { AdminBulkOpsPage } from '@/pages/admin/AdminBulkOpsPage';
 import { AdminFeatureFlagsPage } from '@/pages/admin/AdminFeatureFlagsPage';
 import { CareerPathsPage } from '@/pages/CareerPathsPage';
+import { LearnPathPage } from '@/pages/LearnPathPage';
+import { CareerPathFormPage } from '@/pages/CareerPathFormPage';
 import GenerateCareerPathPage from '@/pages/GenerateCareerPathPage';
 import FeaturesPage from '@/pages/FeaturesPage';
 import { ProfilePage } from '@/pages/ProfilePage';
@@ -275,6 +277,30 @@ function App() {
             element={
               <ProtectedRoute>
                 <FlaggedRoute flag="career_paths"><CareerPathsPage /></FlaggedRoute>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/career-paths/new"
+            element={
+              <ProtectedRoute>
+                <FlaggedRoute flag="career_paths"><CareerPathFormPage /></FlaggedRoute>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/career-paths/:id/edit"
+            element={
+              <ProtectedRoute>
+                <FlaggedRoute flag="career_paths"><CareerPathFormPage /></FlaggedRoute>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/career-paths/:id/learn"
+            element={
+              <ProtectedRoute>
+                <FlaggedRoute flag="career_paths"><LearnPathPage /></FlaggedRoute>
               </ProtectedRoute>
             }
           />
