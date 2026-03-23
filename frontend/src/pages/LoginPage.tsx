@@ -30,6 +30,8 @@ export function LoginPage() {
 
   const [banMessage, setBanMessage] = useState('');
 
+  const requiresVerification = useAuthStore((s) => s.requiresVerification);
+
   useEffect(() => {
     clearError();
     const msg = sessionStorage.getItem('banMessage');
@@ -46,11 +48,19 @@ export function LoginPage() {
     }
   }, [requiresTwoFactor]);
 
+  // Reactively navigate to OTP page when verification is needed
+  useEffect(() => {
+    if (requiresVerification) {
+      navigate('/verify-otp', { replace: true });
+    }
+  }, [requiresVerification, navigate]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
       await login(email, password);
-      if (!useAuthStore.getState().requiresTwoFactor) {
+      const state = useAuthStore.getState();
+      if (!state.requiresVerification && !state.requiresTwoFactor) {
         navigate(returnTo);
       }
     } catch {

@@ -51,6 +51,9 @@ export function RegisterPage() {
 
   useEffect(() => {
     clearError();
+    // Clear any stale tokens when landing on the register page
+    localStorage.removeItem('accessToken');
+    localStorage.removeItem('refreshToken');
     if (refCode) {
       authService.validateReferralCode(refCode)
         .then((res) => setReferrerName(res.referrerName))
@@ -67,12 +70,20 @@ export function RegisterPage() {
   const passwordsMatch = confirmPassword.length === 0 || password === confirmPassword;
   const canSubmit = name.trim().length >= 2 && email && score >= 3 && password === confirmPassword && confirmPassword.length > 0;
 
+  const requiresVerification = useAuthStore((s) => s.requiresVerification);
+
+  // Reactively navigate to OTP page when verification is needed
+  useEffect(() => {
+    if (requiresVerification) {
+      navigate('/verify-otp', { replace: true });
+    }
+  }, [requiresVerification, navigate]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canSubmit) return;
     try {
       await register(name, email, password, refCode || undefined, gender);
-      navigate('/dashboard');
     } catch {
       // error is already set in store
     }

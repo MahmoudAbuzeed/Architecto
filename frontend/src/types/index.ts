@@ -94,6 +94,9 @@ export interface AuthResponse {
   refreshToken: string;
   requiresTwoFactor?: boolean;
   userId?: string;
+  requiresVerification?: boolean;
+  email?: string;
+  message?: string;
 }
 
 // ─── Two-Factor Auth ────────────────────────────────────────────────

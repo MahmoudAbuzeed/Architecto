@@ -83,8 +83,22 @@ export class AuthController {
     return this.authService.deleteAccount(userId);
   }
 
-  // ─── Email Verification ────────────────────────────────────────
+  // ─── Email Verification (OTP) ─────────────────────────────────
 
+  @Post('verify-otp')
+  verifyOtp(@Body('email') email: string, @Body('otp') otp: string) {
+    if (!email) throw new BadRequestException('Email is required');
+    if (!otp) throw new BadRequestException('OTP is required');
+    return this.authService.verifyOtp(email, otp);
+  }
+
+  @Post('resend-otp')
+  resendOtp(@Body('email') email: string) {
+    if (!email) throw new BadRequestException('Email is required');
+    return this.authService.resendOtp(email);
+  }
+
+  // Legacy link-based verification (for old emails)
   @Post('verify-email')
   verifyEmail(@Body('token') token: string) {
     if (!token) throw new BadRequestException('Token is required');

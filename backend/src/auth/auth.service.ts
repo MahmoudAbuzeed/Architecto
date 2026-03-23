@@ -84,8 +84,9 @@ export class AuthService {
 
     const hashedPassword = await bcrypt.hash(dto.password, 12);
 
-    const verificationToken = crypto.randomBytes(32).toString('hex');
-    const verificationExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24h
+    // Generate 6-digit OTP for email verification
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const verificationExpiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
     const user = await this.prisma.user.create({
       data: {
@@ -93,7 +94,7 @@ export class AuthService {
         email: dto.email,
         password: hashedPassword,
         gender: dto.gender,
-        emailVerificationToken: verificationToken,
+        emailVerificationToken: otp,
         emailVerificationExpiry: verificationExpiry,
       },
       select: {
@@ -163,18 +164,100 @@ export class AuthService {
       },
     });
 
-    // Generate tokens BEFORE sending emails (in case email fails)
-    const tokens = await this.generateTokens(freshUser.id, freshUser.email);
-
-    // Send verification email only (non-blocking, fire-and-forget)
-    // Welcome email will be sent after email verification
-    this.mailService.sendVerificationEmail(freshUser.email, freshUser.name, verificationToken).catch(() => {});
+    // Send OTP email (non-blocking, fire-and-forget)
+    this.mailService.sendOtpEmail(freshUser.email, freshUser.name, otp).catch(() => {});
 
     this.auditService.log({ userId: freshUser.id, action: 'user.register', resource: 'user', resourceId: freshUser.id }).catch(() => {});
 
-    return { user: freshUser, ...tokens };
+    return { message: 'Registration successful. Please verify your email with the OTP sent.', email: freshUser.email, requiresVerification: true };
   }
 
+  async verifyOtp(email: string, otp: string) {
+    const user = await this.prisma.user.findFirst({
+      where: {
+        email,
+        emailVerificationToken: otp,
+        emailVerificationExpiry: { gte: new Date() },
+      },
+    });
+
+    if (!user) {
+      throw new BadRequestException('Invalid or expired OTP');
+    }
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        isEmailVerified: true,
+        emailVerificationToken: null,
+        emailVerificationExpiry: null,
+      },
+    });
+
+    // Send welcome email after successful email verification (non-blocking, fire-and-forget)
+    this.mailService.sendWelcomeEmail(user.email, user.name).catch(() => {});
+    // Notify admin about new user registration
+    this.mailService.sendNewUserNotificationEmail({ name: user.name, email: user.email, method: 'email' }).catch(() => {});
+
+    // Now issue tokens since the user is verified
+    const tokens = await this.generateTokens(user.id, user.email);
+
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { userId: user.id },
+      select: { planSlug: true, status: true },
+    });
+
+    this.auditService.log({ userId: user.id, action: 'user.email_verified', resource: 'user', resourceId: user.id }).catch(() => {});
+
+    return {
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        avatarUrl: (user as { avatarUrl?: string }).avatarUrl ?? null,
+        credits: user.credits,
+        totalCreditsUsed: user.totalCreditsUsed,
+        isEmailVerified: true,
+        isAdmin: user.isAdmin,
+        gender: (user as { gender?: string }).gender ?? null,
+        subscription: subscription ? { planSlug: subscription.planSlug, status: subscription.status } : null,
+      },
+      ...tokens,
+    };
+  }
+
+  async resendOtp(email: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { email },
+      select: { id: true, email: true, name: true, isEmailVerified: true },
+    });
+
+    if (!user) {
+      // Don't reveal if email exists
+      return { message: 'If an account exists, a new OTP has been sent.' };
+    }
+
+    if (user.isEmailVerified) {
+      return { message: 'Email is already verified' };
+    }
+
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const expiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        emailVerificationToken: otp,
+        emailVerificationExpiry: expiry,
+      },
+    });
+
+    this.mailService.sendOtpEmail(user.email, user.name, otp).catch(() => {});
+
+    return { message: 'If an account exists, a new OTP has been sent.' };
+  }
+
+  // Keep legacy verify-email for old verification links
   async verifyEmail(token: string) {
     const user = await this.prisma.user.findFirst({
       where: {
@@ -196,9 +279,7 @@ export class AuthService {
       },
     });
 
-    // Send welcome email after successful email verification (non-blocking, fire-and-forget)
     this.mailService.sendWelcomeEmail(user.email, user.name).catch(() => {});
-    // Notify admin about new user registration
     this.mailService.sendNewUserNotificationEmail({ name: user.name, email: user.email, method: 'email' }).catch(() => {});
 
     return { message: 'Email verified successfully' };
@@ -207,7 +288,7 @@ export class AuthService {
   async resendVerification(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { email: true, name: true, isEmailVerified: true },
+      select: { id: true, email: true, name: true, isEmailVerified: true },
     });
 
     if (!user) throw new UnauthorizedException();
@@ -215,20 +296,20 @@ export class AuthService {
       return { message: 'Email is already verified' };
     }
 
-    const token = crypto.randomBytes(32).toString('hex');
-    const expiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const expiry = new Date(Date.now() + 10 * 60 * 1000);
 
     await this.prisma.user.update({
-      where: { id: userId },
+      where: { id: user.id },
       data: {
-        emailVerificationToken: token,
+        emailVerificationToken: otp,
         emailVerificationExpiry: expiry,
       },
     });
 
-    this.mailService.sendVerificationEmail(user.email, user.name, token).catch(() => {});
+    this.mailService.sendOtpEmail(user.email, user.name, otp).catch(() => {});
 
-    return { message: 'Verification email sent' };
+    return { message: 'Verification OTP sent' };
   }
 
   async forgotPassword(email: string) {
@@ -339,6 +420,18 @@ export class AuthService {
         where: { id: user.id },
         data: { failedLoginAttempts: 0, lockedUntil: null },
       });
+    }
+
+    // Email verification check — block unverified users and resend OTP
+    if (!user.isEmailVerified) {
+      const otp = Math.floor(100000 + Math.random() * 900000).toString();
+      const expiry = new Date(Date.now() + 10 * 60 * 1000);
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: { emailVerificationToken: otp, emailVerificationExpiry: expiry },
+      });
+      this.mailService.sendOtpEmail(user.email, user.name, otp).catch(() => {});
+      return { requiresVerification: true, email: user.email, message: 'Email not verified. A new OTP has been sent.' };
     }
 
     // 2FA check

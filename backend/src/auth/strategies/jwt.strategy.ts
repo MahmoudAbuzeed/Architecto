@@ -29,11 +29,15 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   async validate(payload: JwtPayload) {
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
-      select: { id: true, email: true, name: true, isAdmin: true, isBanned: true, banReason: true },
+      select: { id: true, email: true, name: true, isAdmin: true, isBanned: true, banReason: true, isEmailVerified: true },
     });
 
     if (!user) {
       throw new UnauthorizedException();
+    }
+
+    if (!user.isEmailVerified) {
+      throw new UnauthorizedException('Email not verified');
     }
 
     if (user.isBanned) {

@@ -47,6 +47,16 @@ export const authService = {
     return data;
   },
 
+  async verifyOtp(email: string, otp: string): Promise<AuthResponse> {
+    const { data } = await api.post<AuthResponse>('/auth/verify-otp', { email, otp });
+    return data;
+  },
+
+  async resendOtp(email: string): Promise<{ message: string }> {
+    const { data } = await api.post<{ message: string }>('/auth/resend-otp', { email });
+    return data;
+  },
+
   async verifyEmail(token: string): Promise<{ message: string }> {
     const { data } = await api.post<{ message: string }>('/auth/verify-email', { token });
     return data;

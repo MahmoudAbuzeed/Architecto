@@ -33,6 +33,7 @@ import { TeamWhiteboardPage } from '@/pages/TeamWhiteboardPage';
 import { TeamJoinPage } from '@/pages/TeamJoinPage';
 import { CICDPage } from '@/pages/CICDPage';
 import { VerifyEmailPage } from '@/pages/VerifyEmailPage';
+import { VerifyOtpPage } from '@/pages/VerifyOtpPage';
 import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage';
 import { ResetPasswordPage } from '@/pages/ResetPasswordPage';
 import { CliAuthPage } from '@/pages/CliAuthPage';
@@ -100,6 +101,7 @@ function App() {
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/verify-otp" element={<VerifyOtpPage />} />
           <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route path="/cli-auth" element={<CliAuthPage />} />
           <Route path="/auth/callback" element={<AuthCallbackPage />} />
