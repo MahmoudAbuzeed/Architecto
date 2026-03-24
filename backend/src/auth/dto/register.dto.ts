@@ -1,4 +1,5 @@
-import { IsEmail, IsIn, IsOptional, IsString, MinLength, Matches } from 'class-validator';
+import { IsEmail, IsEnum, IsIn, IsOptional, IsString, MinLength, Matches } from 'class-validator';
+import { AccountType } from '@prisma/client';
 
 export class RegisterDto {
   @IsString()
@@ -19,6 +20,14 @@ export class RegisterDto {
   @IsOptional()
   @IsIn(['male', 'female'])
   gender?: string;
+
+  @IsOptional()
+  @IsEnum(AccountType)
+  accountType?: AccountType;
+
+  @IsOptional()
+  @IsString()
+  companyName?: string;
 
   @IsOptional()
   @IsString()

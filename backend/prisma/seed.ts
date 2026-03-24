@@ -551,6 +551,10 @@ async function seedFeatureFlags() {
     { key: 'certificates', label: 'Certificate Generation', category: 'features', enabled: true },
     { key: 'voice_input', label: 'Voice Input (Speech-to-Text)', category: 'features', enabled: true },
     { key: 'voice_listen', label: 'Voice Listen (Text-to-Speech)', category: 'features', enabled: true },
+    { key: 'enterprise_dashboard', label: 'Enterprise Dashboard', category: 'enterprise', enabled: true },
+    { key: 'company_prep', label: 'Company-Specific Interview Prep', category: 'features', enabled: true },
+    { key: 'candidate_screening', label: 'AI Candidate Screening', category: 'enterprise', enabled: true },
+    { key: 'kpi_dashboard', label: 'Team KPI Dashboard', category: 'enterprise', enabled: true },
   ];
 
   for (const flag of flags) {

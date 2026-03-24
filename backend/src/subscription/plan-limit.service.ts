@@ -11,9 +11,11 @@ type BooleanLimit =
   | 'adrLog'
   | 'priorityAi'
   | 'generateTopics'
-  | 'careerPaths';
+  | 'careerPaths'
+  | 'companyPrep'
+  | 'candidateScreening';
 
-type NumericLimit = 'designs' | 'analyses' | 'interviewsPerMonth' | 'mockInterviewsPerMonth';
+type NumericLimit = 'designs' | 'interviewsPerMonth' | 'mockInterviewsPerMonth';
 
 const FREE_PLAN = PLANS.find((p) => p.slug === 'free')!;
 
@@ -26,11 +28,12 @@ const FEATURE_LABELS: Record<BooleanLimit, string> = {
   priorityAi: 'Priority AI',
   generateTopics: 'AI topic generation',
   careerPaths: 'Career path creation',
+  companyPrep: 'Company-specific interview prep',
+  candidateScreening: 'AI candidate screening',
 };
 
 const LIMIT_LABELS: Record<NumericLimit, string> = {
   designs: 'design sessions',
-  analyses: 'architecture analyses',
   interviewsPerMonth: 'interview sessions',
   mockInterviewsPerMonth: 'mock interview sessions',
 };
@@ -183,15 +186,6 @@ export class PlanLimitService {
           where: {
             userId,
             mode: SessionMode.DESIGN,
-            createdAt: { gte: startOfMonth },
-          },
-        });
-
-      case 'analyses':
-        return this.prisma.designSession.count({
-          where: {
-            userId,
-            mode: SessionMode.ANALYZE,
             createdAt: { gte: startOfMonth },
           },
         });

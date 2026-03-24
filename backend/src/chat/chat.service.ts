@@ -19,7 +19,6 @@ import {
   checkPromptInjection,
   PROMPT_GUARD_REFUSAL,
 } from '../common/guards/prompt-guard';
-import { buildAnalysisChatPrompt } from '../analyze/analyze-prompt';
 
 const SUPPORTED_LANGUAGES: Record<string, { name: string; nativeName: string; dir: 'ltr' | 'rtl' }> = {
   en: { name: 'English', nativeName: 'English', dir: 'ltr' },
@@ -148,11 +147,9 @@ export class ChatService {
         mode:
           dto.mode === 'LEARN'
             ? SessionMode.LEARN
-            : dto.mode === 'ANALYZE'
-              ? SessionMode.ANALYZE
-              : dto.mode === 'INTERVIEW'
-                ? SessionMode.INTERVIEW
-                : SessionMode.DESIGN,
+            : dto.mode === 'INTERVIEW'
+              ? SessionMode.INTERVIEW
+              : SessionMode.DESIGN,
         language: dto.language || 'en',
       },
     });
@@ -286,7 +283,7 @@ export class ChatService {
     const hasContent = typeof userMessage === 'string' && userMessage.trim().length > 0;
     const hasExistingMessages = session.messages.length > 0;
     if (
-      (session.mode === SessionMode.DESIGN || session.mode === SessionMode.ANALYZE) &&
+      session.mode === SessionMode.DESIGN &&
       !hasContent &&
       !hasExistingMessages
     ) {
@@ -452,14 +449,6 @@ export class ChatService {
         stream = this.aiService.streamWithCustomPrompt(withLang(learnPrompt), chatMessages);
       } else {
         this.logger.warn(`No learn system prompt found for session ${sessionId}, falling back to default`);
-        stream = this.aiService.streamChat(chatMessages);
-      }
-    } else if (session.mode === SessionMode.ANALYZE) {
-      // ANALYZE mode: Load the project report as context for follow-up chat
-      const analyzePrompt = await this.getAnalyzeChatPrompt(sessionId);
-      if (analyzePrompt) {
-        stream = this.aiService.streamWithCustomPrompt(withLang(analyzePrompt), chatMessages);
-      } else {
         stream = this.aiService.streamChat(chatMessages);
       }
     } else {
@@ -739,23 +728,6 @@ export class ChatService {
     }
   }
 
-  /**
-   * Build a system prompt for ANALYZE mode follow-up chat.
-   * Loads the project report from the AnalysisReport so the AI has full context.
-   */
-  private async getAnalyzeChatPrompt(sessionId: string): Promise<string | null> {
-    try {
-      const report = await this.prisma.analysisReport.findUnique({
-        where: { sessionId },
-        select: { projectReport: true },
-      });
-      if (!report?.projectReport) return null;
-      return buildAnalysisChatPrompt(report.projectReport as object);
-    } catch (error) {
-      this.logger.warn(`Failed to load analyze context for session ${sessionId}`, error);
-      return null;
-    }
-  }
 
   /**
    * Auto-rename a session from "New Chat" to a meaningful title

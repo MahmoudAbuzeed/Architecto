@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { mockInterviewService } from '@/services/mock-interview.service';
 import { useTeamSettings } from '@/hooks/useTeamSettings';
+import { useAuthStore } from '@/store/auth.store';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -41,6 +42,8 @@ const CATEGORY_CONFIG: Record<string, { label: string; icon: React.ElementType; 
 export default function MockInterviewPage() {
   const navigate = useNavigate();
   const { settings: teamSettings } = useTeamSettings();
+  const user = useAuthStore((s) => s.user);
+  const isEnterprise = user?.accountType === 'ENTERPRISE';
 
   const [tracks, setTracks] = useState<MockTrackInfo[]>([]);
   const [pastInterviews, setPastInterviews] = useState<MockInterview[]>([]);
@@ -246,7 +249,7 @@ export default function MockInterviewPage() {
 
         {/* Category Tabs */}
         <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
-          {Object.entries(CATEGORY_CONFIG).map(([key, config]) => {
+          {Object.entries(CATEGORY_CONFIG).filter(([key]) => isEnterprise || key === 'engineering').map(([key, config]) => {
             const Icon = config.icon;
             return (
               <Button

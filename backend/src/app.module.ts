@@ -15,24 +15,23 @@ import { ExportModule } from './export/export.module';
 import { CreditsModule } from './credits/credits.module';
 import { SubscriptionModule } from './subscription/subscription.module';
 import { LearnModule } from './learn/learn.module';
-import { AnalyzeModule } from './analyze/analyze.module';
+
 import { InterviewModule } from './interview/interview.module';
 import { TeamModule } from './team/team.module';
-import { IntelligenceModule } from './intelligence/intelligence.module';
-import { RepositoryModule } from './repository/repository.module';
 import { MailModule } from './mail/mail.module';
 import { AdminModule } from './admin/admin.module';
 import { CodeExecutionModule } from './code-execution/code-execution.module';
 import { ContactModule } from './contact/contact.module';
 import { CareerPathModule } from './career-path/career-path.module';
+import { CompanyPrepModule } from './company-prep/company-prep.module';
+import { ScreeningModule } from './screening/screening.module';
+import { TtsModule } from './tts/tts.module';
 import { UploadModule } from './upload/upload.module';
 import { AuditModule } from './audit/audit.module';
 import { ApiKeyModule } from './api-key/api-key.module';
 import { WebhookModule } from './webhook/webhook.module';
-import { NewsletterModule } from './newsletter/newsletter.module';
 import { WhiteboardModule } from './whiteboard/whiteboard.module';
 import { FeatureFlagModule } from './feature-flag/feature-flag.module';
-import { TtsModule } from './tts/tts.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
@@ -70,20 +69,18 @@ import { AppService } from './app.service';
     CreditsModule,
     SubscriptionModule,
     LearnModule,
-    AnalyzeModule,
     InterviewModule,
     TeamModule,
-    IntelligenceModule,
-    RepositoryModule,
     AdminModule,
     CodeExecutionModule,
     ContactModule,
     CareerPathModule,
+    CompanyPrepModule,
+    ScreeningModule,
     UploadModule,
     AuditModule,
     ApiKeyModule,
     WebhookModule,
-    NewsletterModule,
     WhiteboardModule,
     FeatureFlagModule,
     TtsModule,

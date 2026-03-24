@@ -13,9 +13,10 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Loader2, Check, X, Eye, EyeOff, Gift } from 'lucide-react';
+import { Loader2, Check, X, Eye, EyeOff, Gift, User, Building2 } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
 import { cn } from '@/lib/utils';
+import type { AccountType } from '@/types';
 
 const GOOGLE_AUTH_URL = '/api/auth/google';
 
@@ -36,6 +37,9 @@ function strengthLabel(score: number) {
 }
 
 export function RegisterPage() {
+  const [step, setStep] = useState<'account-type' | 'details'>('account-type');
+  const [accountType, setAccountType] = useState<AccountType>('SOLO');
+  const [companyName, setCompanyName] = useState('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -68,7 +72,7 @@ export function RegisterPage() {
   const score = checks.filter((c) => c.pass).length;
   const strength = strengthLabel(score);
   const passwordsMatch = confirmPassword.length === 0 || password === confirmPassword;
-  const canSubmit = name.trim().length >= 2 && email && score >= 3 && password === confirmPassword && confirmPassword.length > 0;
+  const canSubmit = name.trim().length >= 2 && email && score >= 3 && password === confirmPassword && confirmPassword.length > 0 && (accountType === 'SOLO' || companyName.trim().length >= 2);
 
   const requiresVerification = useAuthStore((s) => s.requiresVerification);
 
@@ -83,11 +87,67 @@ export function RegisterPage() {
     e.preventDefault();
     if (!canSubmit) return;
     try {
-      await register(name, email, password, refCode || undefined, gender);
+      await register(name, email, password, refCode || undefined, gender, accountType, accountType === 'ENTERPRISE' ? companyName : undefined);
     } catch {
       // error is already set in store
     }
   };
+
+  if (step === 'account-type') {
+    return (
+      <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-8">
+        <Card className="w-full max-w-lg">
+          <CardHeader className="text-center">
+            <div className="flex justify-center mb-3">
+              <OjitectoLogo size={64} />
+            </div>
+            <CardTitle className="text-2xl">How will you use Architecto?</CardTitle>
+            <CardDescription>Choose your track to get started</CardDescription>
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <button
+              type="button"
+              onClick={() => { setAccountType('SOLO'); setStep('details'); }}
+              className="group relative flex flex-col items-center gap-3 rounded-xl border-2 border-border p-6 text-center transition-all hover:border-primary hover:bg-primary/5"
+            >
+              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-950 text-blue-600">
+                <User className="h-7 w-7" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-lg">Solo</h3>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Design systems, learn system design, and prep for interviews
+                </p>
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={() => { setAccountType('ENTERPRISE'); setStep('details'); }}
+              className="group relative flex flex-col items-center gap-3 rounded-xl border-2 border-border p-6 text-center transition-all hover:border-purple-500 hover:bg-purple-500/5"
+            >
+              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-purple-100 dark:bg-purple-950 text-purple-600">
+                <Building2 className="h-7 w-7" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-lg">Enterprise</h3>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Career paths, AI candidate screening, and team collaboration
+                </p>
+              </div>
+            </button>
+          </CardContent>
+          <CardFooter className="justify-center">
+            <p className="text-sm text-muted-foreground">
+              Already have an account?{' '}
+              <Link to="/login" className="text-primary hover:underline font-medium">
+                Sign in
+              </Link>
+            </p>
+          </CardFooter>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-8">
@@ -96,9 +156,12 @@ export function RegisterPage() {
           <div className="flex justify-center mb-3">
             <OjitectoLogo size={64} />
           </div>
-          <CardTitle className="text-2xl">Create Your Account</CardTitle>
+          <CardTitle className="text-2xl">Create Your {accountType === 'ENTERPRISE' ? 'Enterprise' : ''} Account</CardTitle>
           <CardDescription>
-            Join Architecto — like perfecto, but for your system design
+            <button type="button" onClick={() => setStep('account-type')} className="text-primary hover:underline text-xs">
+              Change track
+            </button>
+            {' '}&middot; {accountType === 'ENTERPRISE' ? 'Set up your company workspace' : 'Join Architecto — like perfecto, but for your system design'}
           </CardDescription>
         </CardHeader>
 
@@ -188,6 +251,22 @@ export function RegisterPage() {
                 </button>
               </div>
             </div>
+
+            {/* Company Name (Enterprise only) */}
+            {accountType === 'ENTERPRISE' && (
+              <div className="space-y-2">
+                <Label htmlFor="companyName">Company Name</Label>
+                <Input
+                  id="companyName"
+                  type="text"
+                  placeholder="Your company name"
+                  value={companyName}
+                  onChange={(e) => { setCompanyName(e.target.value); clearError(); }}
+                  required
+                  minLength={2}
+                />
+              </div>
+            )}
 
             {/* Email */}
             <div className="space-y-2">

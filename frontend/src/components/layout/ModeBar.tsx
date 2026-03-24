@@ -1,13 +1,12 @@
 import { NavLink } from 'react-router-dom';
 import { useTeamSettings } from '@/hooks/useTeamSettings';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
-import { PenTool, GraduationCap, ScanSearch, Swords } from 'lucide-react';
+import { PenTool, GraduationCap, Swords } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const modes = [
   { to: '/dashboard', label: 'Design', icon: PenTool, flag: null as string | null },
   { to: '/learn', label: 'Learn', icon: GraduationCap, flag: 'learn' },
-  { to: '/analyze', label: 'Analyze', icon: ScanSearch, flag: 'analyze' },
   { to: '/interview', label: 'Interview', icon: Swords, flag: 'interview' },
 ];
 

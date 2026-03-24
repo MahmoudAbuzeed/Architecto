@@ -4,6 +4,7 @@ import { Layout } from '@/components/layout/Layout';
 import { FeedbackWidget } from '@/components/FeedbackWidget';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AdminRoute } from '@/components/auth/AdminRoute';
+import { EnterpriseRoute } from '@/components/auth/EnterpriseRoute';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { LandingPage } from '@/pages/LandingPage';
 import { LoginPage } from '@/pages/LoginPage';
@@ -20,8 +21,6 @@ import { LearnPage } from '@/pages/LearnPage';
 import DailyChallengePage from '@/pages/DailyChallengePage';
 import { CategoryDailyChallengePage } from '@/pages/CategoryDailyChallengePage';
 import { LearnGamificationPage } from '@/pages/learn/LearnGamificationPage';
-import { AnalyzePage } from '@/pages/AnalyzePage';
-import { AnalysisResultPage } from '@/pages/AnalysisResultPage';
 import { InterviewPage } from '@/pages/InterviewPage';
 import { InterviewResultPage } from '@/pages/InterviewResultPage';
 import MockInterviewPage from '@/pages/MockInterviewPage';
@@ -31,7 +30,6 @@ import { LeaderboardPage } from '@/pages/LeaderboardPage';
 import { TeamsListPage, TeamDetailPage } from '@/pages/TeamPage';
 import { TeamWhiteboardPage } from '@/pages/TeamWhiteboardPage';
 import { TeamJoinPage } from '@/pages/TeamJoinPage';
-import { CICDPage } from '@/pages/CICDPage';
 import { VerifyEmailPage } from '@/pages/VerifyEmailPage';
 import { VerifyOtpPage } from '@/pages/VerifyOtpPage';
 import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage';
@@ -53,6 +51,10 @@ import { AdminAuditLogsPage } from '@/pages/admin/AdminAuditLogsPage';
 import { AdminBulkOpsPage } from '@/pages/admin/AdminBulkOpsPage';
 import { AdminFeatureFlagsPage } from '@/pages/admin/AdminFeatureFlagsPage';
 import { CareerPathsPage } from '@/pages/CareerPathsPage';
+import { CompanyPrepPage } from '@/pages/CompanyPrepPage';
+import { CompanyPrepDetailPage } from '@/pages/CompanyPrepDetailPage';
+import { ScreeningPipelinePage } from '@/pages/enterprise/ScreeningPipelinePage';
+import { KpiDashboardPage } from '@/pages/enterprise/KpiDashboardPage';
 import { LearnPathPage } from '@/pages/LearnPathPage';
 import { CareerPathFormPage } from '@/pages/CareerPathFormPage';
 import GenerateCareerPathPage from '@/pages/GenerateCareerPathPage';
@@ -179,22 +181,6 @@ function App() {
             }
           />
           <Route
-            path="/analyze"
-            element={
-              <ProtectedRoute>
-                <FlaggedRoute flag="analyze"><AnalyzePage /></FlaggedRoute>
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/analyze/:id"
-            element={
-              <ProtectedRoute>
-                <FlaggedRoute flag="analyze"><AnalysisResultPage /></FlaggedRoute>
-              </ProtectedRoute>
-            }
-          />
-          <Route
             path="/interview"
             element={
               <ProtectedRoute>
@@ -315,18 +301,52 @@ function App() {
             }
           />
           <Route
-            path="/cicd"
-            element={
-              <ProtectedRoute>
-                <FlaggedRoute flag="cicd"><CICDPage /></FlaggedRoute>
-              </ProtectedRoute>
-            }
-          />
-          <Route
             path="/session/:id"
             element={
               <ProtectedRoute>
                 <SessionPage />
+              </ProtectedRoute>
+            }
+          />
+          {/* Company-Specific Interview Prep */}
+          <Route
+            path="/company-prep"
+            element={
+              <ProtectedRoute>
+                <FlaggedRoute flag="company_prep"><CompanyPrepPage /></FlaggedRoute>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/company-prep/:id"
+            element={
+              <ProtectedRoute>
+                <FlaggedRoute flag="company_prep"><CompanyPrepDetailPage /></FlaggedRoute>
+              </ProtectedRoute>
+            }
+          />
+          {/* Enterprise Routes */}
+          <Route
+            path="/enterprise/screening"
+            element={
+              <ProtectedRoute>
+                <EnterpriseRoute>
+                  <FlaggedRoute flag="candidate_screening">
+                    <ScreeningPipelinePage />
+                  </FlaggedRoute>
+                </EnterpriseRoute>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/enterprise/kpi"
+            element={
+              <ProtectedRoute>
+                <EnterpriseRoute>
+                  <FlaggedRoute flag="kpi_dashboard">
+                    <KpiDashboardPage />
+                  </FlaggedRoute>
+                </EnterpriseRoute>
               </ProtectedRoute>
             }
           />

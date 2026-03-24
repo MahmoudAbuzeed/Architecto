@@ -13,7 +13,7 @@ import {
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import {
   LogOut, User, LayoutDashboard, BookTemplate, Globe2, Coins, CreditCard,
-  GraduationCap, ScanSearch, Swords, Users, Trophy, Menu, X, Shield,
+  GraduationCap, Swords, Users, Trophy, Menu, X, Shield,
   Route, PenTool, Gift, BarChart3, Zap, Target, FileText,
 } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
@@ -27,7 +27,7 @@ function formatCredits(credits: number): string {
 
 // ─── Module detection from URL ──────────────────────────────────────────────
 
-type ModuleType = 'design' | 'learn' | 'interview' | 'analyze' | 'teams' | 'other';
+type ModuleType = 'design' | 'learn' | 'interview' | 'teams' | 'other';
 
 interface NavItem {
   label: string;
@@ -40,7 +40,6 @@ function detectModule(pathname: string): ModuleType {
   if (pathname.startsWith('/design') || pathname.startsWith('/session/') || pathname.startsWith('/templates') || pathname.startsWith('/gallery')) return 'design';
   if (pathname.startsWith('/learn') || pathname.startsWith('/career-paths')) return 'learn';
   if (pathname.startsWith('/interview')) return 'interview';
-  if (pathname.startsWith('/analyze')) return 'analyze';
   if (pathname.startsWith('/teams')) return 'teams';
   return 'other';
 }
@@ -49,7 +48,6 @@ const MODULE_LABELS: Record<ModuleType, string> = {
   design: 'Design',
   learn: 'Learn',
   interview: 'Interview',
-  analyze: 'Analyze',
   teams: 'Teams',
   other: '',
 };
@@ -70,9 +68,6 @@ const MODULE_NAV: Record<ModuleType, NavItem[]> = {
   interview: [
     { label: 'Practice', to: '/interview', icon: <Swords className="h-4 w-4" /> },
     { label: 'Mock Interview', to: '/interview/mock', icon: <Target className="h-4 w-4" /> },
-  ],
-  analyze: [
-    { label: 'New Analysis', to: '/analyze', icon: <ScanSearch className="h-4 w-4" /> },
   ],
   teams: [
     { label: 'My Teams', to: '/teams', icon: <Users className="h-4 w-4" /> },
@@ -158,7 +153,7 @@ export function Navbar() {
                 <Button key={item.to} variant="ghost" size="sm" asChild>
                   <NavLink
                     to={item.to}
-                    end={item.to === '/design' || item.to === '/learn' || item.to === '/interview' || item.to === '/analyze' || item.to === '/teams'}
+                    end={item.to === '/design' || item.to === '/learn' || item.to === '/interview' || item.to === '/teams'}
                     className={({ isActive }) => `gap-1.5 ${isActive ? 'text-primary font-medium' : ''}`}
                   >
                     {item.icon}

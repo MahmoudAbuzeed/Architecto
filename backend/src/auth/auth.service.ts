@@ -15,7 +15,7 @@ import { MailService } from '../mail/mail.service';
 import { UploadService } from '../upload/upload.service';
 import { AuditService } from '../audit/audit.service';
 import { SubscriptionService } from '../subscription/subscription.service';
-import { CreditTransactionType } from '@prisma/client';
+import { CreditTransactionType, AccountType } from '@prisma/client';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 
@@ -88,12 +88,16 @@ export class AuthService {
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     const verificationExpiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
+    const accountType = dto.accountType ?? AccountType.SOLO;
+
     const user = await this.prisma.user.create({
       data: {
         name: dto.name,
         email: dto.email,
         password: hashedPassword,
         gender: dto.gender,
+        accountType,
+        companyName: dto.companyName,
         emailVerificationToken: otp,
         emailVerificationExpiry: verificationExpiry,
       },
@@ -107,6 +111,8 @@ export class AuthService {
         isEmailVerified: true,
         isAdmin: true,
         gender: true,
+        accountType: true,
+        companyName: true,
       },
     });
 
@@ -160,9 +166,41 @@ export class AuthService {
         totalCreditsUsed: true,
         isEmailVerified: true,
         isAdmin: true,
-      gender: true,
+        gender: true,
+        accountType: true,
+        companyName: true,
       },
     });
+
+    // Auto-create Team + EnterpriseAccount for enterprise signups
+    if (accountType === AccountType.ENTERPRISE && dto.companyName) {
+      const slug = dto.companyName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      const existingSlug = await this.prisma.team.findUnique({ where: { slug } });
+      const finalSlug = existingSlug ? `${slug}-${Date.now()}` : slug;
+
+      const team = await this.prisma.team.create({
+        data: {
+          name: dto.companyName,
+          slug: finalSlug,
+          ownerId: freshUser.id,
+          members: { create: { userId: freshUser.id, role: 'OWNER' } },
+        },
+      });
+
+      await this.prisma.enterpriseAccount.create({
+        data: {
+          name: dto.companyName,
+          slug: finalSlug,
+          contactName: dto.name,
+          contactEmail: dto.email,
+          teamId: team.id,
+          maxSeats: 5,
+          creditsPerSeat: 1470000,
+          totalCredits: 7360000,
+          contractStartDate: new Date(),
+        },
+      });
+    }
 
     // Send OTP email (non-blocking, fire-and-forget)
     this.mailService.sendOtpEmail(freshUser.email, freshUser.name, otp).catch(() => {});
@@ -220,6 +258,8 @@ export class AuthService {
         isEmailVerified: true,
         isAdmin: user.isAdmin,
         gender: (user as { gender?: string }).gender ?? null,
+        accountType: (user as { accountType?: AccountType }).accountType ?? AccountType.SOLO,
+        companyName: (user as { companyName?: string }).companyName ?? null,
         subscription: subscription ? { planSlug: subscription.planSlug, status: subscription.status } : null,
       },
       ...tokens,
@@ -458,6 +498,8 @@ export class AuthService {
         totalCreditsUsed: user.totalCreditsUsed,
         isEmailVerified: user.isEmailVerified,
         isAdmin: user.isAdmin,
+        accountType: (user as { accountType?: AccountType }).accountType ?? AccountType.SOLO,
+        companyName: (user as { companyName?: string }).companyName ?? null,
         subscription: subscription ? { planSlug: subscription.planSlug, status: subscription.status } : null,
       },
       ...tokens,
@@ -475,7 +517,9 @@ export class AuthService {
         totalCreditsUsed: true,
         isEmailVerified: true,
         isAdmin: true,
-      gender: true,
+        gender: true,
+        accountType: true,
+        companyName: true,
       },
     });
 
@@ -501,6 +545,8 @@ export class AuthService {
         isEmailVerified: true,
         isAdmin: true,
         gender: true,
+        accountType: true,
+        companyName: true,
         createdAt: true,
         subscription: {
           select: { planSlug: true, status: true },

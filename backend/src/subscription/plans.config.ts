@@ -10,7 +10,6 @@ export interface PlanConfig {
   features: string[];
   limits: {
     designs: number;       // -1 = unlimited
-    analyses: number;      // -1 = unlimited
     interviewsPerMonth: number; // -1 = unlimited
     mockInterviewsPerMonth: number; // -1 = unlimited
     learnTopics: boolean;  // full curriculum access
@@ -22,6 +21,8 @@ export interface PlanConfig {
     priorityAi: boolean;
     generateTopics: boolean;  // AI topic generation
     careerPaths: boolean;     // career path creation
+    companyPrep: boolean;     // company-specific interview prep
+    candidateScreening: boolean; // AI candidate screening (enterprise)
   };
   // Lemon Squeezy variant IDs — set via environment variables
   lsMonthlyVariantIdEnvKey?: string;
@@ -47,13 +48,12 @@ export const PLANS: PlanConfig[] = [
     features: [
       '50K credits',
       '3 design sessions',
-      '1 architecture analysis',
       'Basic learning (assessment only)',
       'Community gallery access',
     ],
     limits: {
       designs: 3,
-      analyses: 1,
+
       interviewsPerMonth: 0,
       mockInterviewsPerMonth: 0,
       learnTopics: false,
@@ -65,6 +65,8 @@ export const PLANS: PlanConfig[] = [
       priorityAi: false,
       generateTopics: false,
       careerPaths: false,
+      companyPrep: false,
+      candidateScreening: false,
     },
   },
   {
@@ -80,7 +82,6 @@ export const PLANS: PlanConfig[] = [
     features: [
       '1.4M credits/month',
       'Unlimited design sessions',
-      'Unlimited architecture analyses',
       'Full learning curriculum',
       'Interview prep (5 mocks/month)',
       'All IaC export formats',
@@ -89,7 +90,7 @@ export const PLANS: PlanConfig[] = [
     ],
     limits: {
       designs: -1,
-      analyses: -1,
+
       interviewsPerMonth: 5,
       mockInterviewsPerMonth: 2,
       learnTopics: true,
@@ -101,6 +102,8 @@ export const PLANS: PlanConfig[] = [
       priorityAi: false,
       generateTopics: false,
       careerPaths: false,
+      companyPrep: true,
+      candidateScreening: false,
     },
   },
   {
@@ -124,7 +127,7 @@ export const PLANS: PlanConfig[] = [
     ],
     limits: {
       designs: -1,
-      analyses: -1,
+
       interviewsPerMonth: -1,
       mockInterviewsPerMonth: -1,
       learnTopics: true,
@@ -136,6 +139,8 @@ export const PLANS: PlanConfig[] = [
       priorityAi: true,
       generateTopics: true,
       careerPaths: true,
+      companyPrep: true,
+      candidateScreening: false,
     },
   },
   {
@@ -162,7 +167,7 @@ export const PLANS: PlanConfig[] = [
     ],
     limits: {
       designs: -1,
-      analyses: -1,
+
       interviewsPerMonth: -1,
       mockInterviewsPerMonth: -1,
       learnTopics: true,
@@ -174,6 +179,8 @@ export const PLANS: PlanConfig[] = [
       priorityAi: true,
       generateTopics: true,
       careerPaths: true,
+      companyPrep: true,
+      candidateScreening: true,
     },
   },
 ];

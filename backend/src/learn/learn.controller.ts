@@ -27,6 +27,8 @@ import {
   GenerateTopicDto,
   SubmitLearnFeedbackDto,
 } from './dto/learn.dto';
+import { SYSTEM_DESIGN_CATEGORIES } from '../common/constants/system-design-categories';
+import { AccountType } from '@prisma/client';
 
 @Controller('learn')
 @UseGuards(JwtAuthGuard)
@@ -41,8 +43,23 @@ export class LearnController {
 
   @Get('categories')
   @Throttle({ default: { limit: 10, ttl: 60000 } })
-  getCategories(@CurrentUser('id') userId: string) {
-    return this.learnService.getCategories(userId);
+  async getCategories(@CurrentUser('id') userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { accountType: true },
+    });
+    const result = await this.learnService.getCategories(userId);
+    if (user?.accountType === AccountType.ENTERPRISE) return result;
+    // Solo users only see system-design-related categories
+    const filteredBranches = result.branches
+      .map((branch) => ({
+        ...branch,
+        categories: branch.categories.filter((c) =>
+          c != null && SYSTEM_DESIGN_CATEGORIES.includes(c.slug as (typeof SYSTEM_DESIGN_CATEGORIES)[number]),
+        ),
+      }))
+      .filter((branch) => branch.categories.length > 0);
+    return { ...result, branches: filteredBranches };
   }
 
   @Get('profile')
