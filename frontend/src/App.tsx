@@ -21,6 +21,7 @@ import { LearnPage } from '@/pages/LearnPage';
 import DailyChallengePage from '@/pages/DailyChallengePage';
 import { CategoryDailyChallengePage } from '@/pages/CategoryDailyChallengePage';
 import { LearnGamificationPage } from '@/pages/learn/LearnGamificationPage';
+import { TrackLearnPage } from '@/pages/TrackLearnPage';
 import { InterviewPage } from '@/pages/InterviewPage';
 import { InterviewResultPage } from '@/pages/InterviewResultPage';
 import MockInterviewPage from '@/pages/MockInterviewPage';
@@ -36,6 +37,7 @@ import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage';
 import { ResetPasswordPage } from '@/pages/ResetPasswordPage';
 import { CliAuthPage } from '@/pages/CliAuthPage';
 import { AuthCallbackPage } from '@/pages/AuthCallbackPage';
+import { OnboardingTrackPage } from '@/pages/OnboardingTrackPage';
 import { SubscriptionCallbackPage } from '@/pages/SubscriptionCallbackPage';
 import { AdminDashboardPage } from '@/pages/admin/AdminDashboardPage';
 import { AdminUsersPage } from '@/pages/admin/AdminUsersPage';
@@ -107,6 +109,14 @@ function App() {
           <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route path="/cli-auth" element={<CliAuthPage />} />
           <Route path="/auth/callback" element={<AuthCallbackPage />} />
+          <Route
+            path="/onboarding/track"
+            element={
+              <ProtectedRoute>
+                <OnboardingTrackPage />
+              </ProtectedRoute>
+            }
+          />
           <Route path="/subscription/callback" element={<SubscriptionCallbackPage />} />
           <Route
             path="/dashboard"
@@ -153,6 +163,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <FlaggedRoute flag="learn"><LearnPage /></FlaggedRoute>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/learn/track/:trackSlug"
+            element={
+              <ProtectedRoute>
+                <FlaggedRoute flag="learn"><TrackLearnPage /></FlaggedRoute>
               </ProtectedRoute>
             }
           />

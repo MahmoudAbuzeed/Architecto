@@ -7,7 +7,6 @@ import { useAuthStore } from '@/store/auth.store';
 import {
   ArrowRight,
   GraduationCap,
-  ScanSearch,
   Swords,
   PenTool,
   Sparkles,
@@ -26,6 +25,15 @@ import {
   Database,
   FileCode2,
   Play,
+  Smartphone,
+  Cloud,
+  FlaskConical,
+  RefreshCw,
+  LayoutDashboard,
+  Palette,
+  BookOpen,
+  BarChart3,
+  Component,
 } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
 import { LottieDogLogo } from '@/components/animations/LottieDogLogo';
@@ -81,7 +89,7 @@ const modes = [
   {
     icon: GraduationCap,
     label: 'Learn',
-    description: '121 categories across 10 branches. AI tutor, coding challenges, gamified XP, and daily challenges.',
+    description: '10 tracks: System Design, Mobile, Web, Product, Scrum, DevOps, and more. AI tutors, challenges, and XP.',
     color: 'text-green-500 bg-green-50 border-green-200',
     href: '/learn',
   },
@@ -93,26 +101,26 @@ const modes = [
     href: '/interview',
   },
   {
-    icon: ScanSearch,
-    label: 'Analyze',
-    description: 'Scan any repo and get architecture scorecards, risk identification, and improvement recommendations.',
+    icon: Users,
+    label: 'Teams',
+    description: 'Shared workspaces, design reviews, architecture decision records, and collaborative whiteboards.',
     color: 'text-purple-500 bg-purple-50 border-purple-200',
-    href: '/analyze',
+    href: '/teams',
   },
 ];
 
 const highlights = [
   {
     icon: GraduationCap,
-    title: 'Gamified Learning Engine',
-    description: '121 categories across 10 branches — from fundamentals to advanced distributed systems. AI tutor adapts to your level with interactive lessons, quizzes, and coding challenges.',
-    features: ['121 categories & 10 branches', 'AI-powered adaptive tutoring', 'Coding challenges with test cases', 'XP, streaks & achievements'],
+    title: '10 Learning Tracks',
+    tag: 'New',
+    description: 'Pick your track — System Design, Mobile Dev, Product Management, Scrum, Web Dev, DevOps, Data & AI, and more. Each track has dedicated categories, AI tutors, and hands-on challenges.',
+    features: ['10 tracks, 121 categories', 'AI tutor adapts to your level', 'Coding challenges & quizzes', 'XP, streaks & achievements'],
     color: 'from-green-500 to-emerald-500',
   },
   {
     icon: Target,
     title: 'Mock Interview Tracks',
-    tag: 'New',
     description: '30 role tracks (Frontend, Backend, DevOps, PM, Scrum Master, and more) with multi-phase interviews tailored to your level — Junior through Lead.',
     features: ['AI-powered multi-phase interviews', '6 seniority levels', 'Non-repeating questions', 'Per-phase scoring & feedback'],
     color: 'from-orange-500 to-amber-500',
@@ -120,7 +128,6 @@ const highlights = [
   {
     icon: Route,
     title: 'AI Career Paths',
-    tag: 'New',
     description: 'Tell AI your current level and target role. It generates a personalized learning path using existing curriculum + AI-generated topics to fill gaps.',
     features: ['Personalized to your level', 'Phased learning roadmap', 'Mix of curriculum + AI topics', 'Progress tracking'],
     color: 'from-violet-500 to-purple-500',
@@ -142,7 +149,7 @@ const pricingPlans = [
     offer: true,
     popular: false,
     description: 'For serious engineers and interview prep',
-    highlights: ['1.4M credits/month', 'Unlimited designs & analyses', '5 mock interviews/month', 'Full learning curriculum'],
+    highlights: ['3 learning tracks', '1.4M credits/month', '5 mock interviews/month', 'Full curriculum access'],
     cta: 'Start Free Trial',
   },
   {
@@ -152,7 +159,7 @@ const pricingPlans = [
     offer: true,
     popular: true,
     description: 'Maximum individual power',
-    highlights: ['2.4M credits/month', 'Unlimited mock interviews', 'AI career path generation', 'Priority AI (Opus for design)'],
+    highlights: ['All 10 learning tracks', '2.4M credits/month', 'Unlimited mock interviews', 'Priority AI (Opus for design)'],
     cta: 'Get Pro+',
   },
   {
@@ -162,16 +169,16 @@ const pricingPlans = [
     offer: true,
     popular: false,
     description: 'Collaborate with your engineering team',
-    highlights: ['5 seats included (~$14/seat)', 'Shared design workspace', 'Team career paths & assignment', 'CI/CD integration'],
+    highlights: ['All tracks + 5 seats', 'Shared design workspace', 'Team career paths & assignment', 'CI/CD integration'],
     cta: 'Start Team Trial',
   },
 ];
 
 const stats = [
-  { value: 121, suffix: '', label: 'Learning Categories' },
-  { value: 30, suffix: '+', label: 'Interview Tracks' },
-  { value: 20, suffix: '+', label: 'Languages Supported' },
-  { value: 10, suffix: '', label: 'Learning Branches' },
+  { value: 10, suffix: '', label: 'Learning Tracks' },
+  { value: 121, suffix: '', label: 'Categories' },
+  { value: 30, suffix: '+', label: 'Interview Roles' },
+  { value: 20, suffix: '+', label: 'Languages' },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -184,8 +191,8 @@ export function LandingPage() {
   return (
     <div className="flex flex-col overflow-x-clip">
       <SEO
-        title="Architecto — Describe Any System, Get Production-Ready Architecture"
-        description="AI-powered system design tool. Describe what you want to build and get architecture diagrams, database schemas, API contracts, and scaling strategies in seconds. Plus 121 learning categories and mock interviews."
+        title="Architecto — Master Any Tech Track with AI"
+        description="AI-powered learning platform with 10 tracks: System Design, Mobile, Web, Product Management, Scrum, DevOps, and more. AI tutors, coding challenges, mock interviews, and career paths."
         path="/"
       />
 
@@ -219,7 +226,7 @@ export function LandingPage() {
           <motion.div variants={fadeUp} className="mb-5 flex justify-center">
             <span className="inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs sm:text-sm font-medium bg-amber-50 border-amber-200">
               <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-              AI-Powered System Design for Engineers
+              AI-Powered Learning Platform for Tech Professionals
             </span>
           </motion.div>
 
@@ -227,10 +234,10 @@ export function LandingPage() {
             variants={fadeUp}
             className="text-4xl font-extrabold tracking-tight sm:text-5xl md:text-6xl lg:text-7xl"
           >
-            Describe any system.
+            Master any tech track.
             <br />
             <span className="bg-gradient-to-r from-primary via-violet-500 to-amber-500 bg-clip-text text-transparent">
-              Get production-ready architecture.
+              Design. Learn. Interview.
             </span>
           </motion.h1>
 
@@ -238,8 +245,8 @@ export function LandingPage() {
             variants={fadeUp}
             className="mx-auto mt-5 max-w-2xl text-lg sm:text-xl text-muted-foreground"
           >
-            Tell Architecto what you want to build in plain English. AI generates architecture
-            diagrams, database schemas, API contracts, and scaling strategies — in seconds.
+            From system design to mobile dev, product management to DevOps — pick your track
+            and learn with AI tutors, hands-on challenges, and mock interviews.
           </motion.p>
 
           <motion.div variants={fadeUp} className="mt-8 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
@@ -249,7 +256,7 @@ export function LandingPage() {
               className="text-base transition-all duration-200 hover:scale-105 hover:shadow-xl"
             >
               <Link to={ctaLink}>
-                Start Designing — Free
+                Start Learning — Free
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
             </Button>
@@ -338,9 +345,9 @@ export function LandingPage() {
             whileInView="visible"
             viewport={{ once: true }}
           >
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">Not just diagrams — a complete engineering platform</h2>
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">Not just learning — a complete engineering platform</h2>
             <p className="mt-3 text-lg text-muted-foreground">
-              Design systems, learn any technology, prep for interviews, and analyze existing codebases
+              Design systems, learn any technology, prep for interviews, and collaborate with your team
             </p>
           </motion.div>
 
@@ -377,6 +384,72 @@ export function LandingPage() {
         </div>
       </section>
 
+      {/* =================== LEARNING TRACKS SHOWCASE =================== */}
+      <section className="py-14 sm:py-20 border-t">
+        <div className="container mx-auto max-w-6xl px-4">
+          <motion.div
+            className="mb-10 text-center"
+            variants={fadeUp}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+          >
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
+              Pick your track. Start learning today.
+            </h2>
+            <p className="mt-3 text-lg text-muted-foreground">
+              Whether you're a developer, product manager, or scrum master — there's a track for you
+            </p>
+          </motion.div>
+
+          <motion.div
+            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"
+            variants={staggerContainer}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, margin: '-40px' }}
+          >
+            {[
+              { icon: Component, label: 'System Design', desc: 'Distributed systems & architecture', color: 'border-blue-200 bg-blue-50', iconColor: 'text-blue-500' },
+              { icon: Globe, label: 'Web Dev', desc: 'React, TypeScript & fullstack', color: 'border-pink-200 bg-pink-50', iconColor: 'text-pink-500' },
+              { icon: Smartphone, label: 'Mobile Dev', desc: 'iOS, Android & cross-platform', color: 'border-purple-200 bg-purple-50', iconColor: 'text-purple-500' },
+              { icon: BarChart3, label: 'Data & AI', desc: 'ML, NLP & data engineering', color: 'border-amber-200 bg-amber-50', iconColor: 'text-amber-500' },
+              { icon: Cloud, label: 'DevOps', desc: 'K8s, Docker & CI/CD', color: 'border-indigo-200 bg-indigo-50', iconColor: 'text-indigo-500' },
+              { icon: FlaskConical, label: 'QA & Testing', desc: 'TDD, automation & performance', color: 'border-violet-200 bg-violet-50', iconColor: 'text-violet-500' },
+              { icon: RefreshCw, label: 'Agile & Scrum', desc: 'Scrum mastery & coaching', color: 'border-emerald-200 bg-emerald-50', iconColor: 'text-emerald-500' },
+              { icon: LayoutDashboard, label: 'Product Mgmt', desc: 'Strategy, analytics & growth', color: 'border-violet-200 bg-violet-50', iconColor: 'text-violet-500' },
+              { icon: Palette, label: 'UX & Design', desc: 'Research, UI & design systems', color: 'border-fuchsia-200 bg-fuchsia-50', iconColor: 'text-fuchsia-500' },
+              { icon: BookOpen, label: 'Fundamentals', desc: 'Algorithms, DS & clean code', color: 'border-orange-200 bg-orange-50', iconColor: 'text-orange-500' },
+            ].map((track) => (
+              <motion.div key={track.label} variants={fadeUp}>
+                <Link
+                  to={isAuthenticated ? '/learn' : '/register'}
+                  className={`block rounded-2xl border ${track.color} p-5 text-center transition-all duration-300 hover:-translate-y-1 hover:shadow-lg`}
+                >
+                  <div className={`mx-auto w-10 h-10 rounded-xl flex items-center justify-center mb-3 ${track.color}`}>
+                    <track.icon className={`w-5 h-5 ${track.iconColor}`} />
+                  </div>
+                  <h3 className="text-sm font-bold mb-1">{track.label}</h3>
+                  <p className="text-[11px] text-muted-foreground leading-snug">{track.desc}</p>
+                </Link>
+              </motion.div>
+            ))}
+          </motion.div>
+
+          <motion.div
+            className="mt-8 text-center"
+            variants={fadeUp}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+          >
+            <p className="text-sm text-muted-foreground">
+              Free tier includes 1 track + CS Fundamentals. Upgrade for more.
+            </p>
+          </motion.div>
+        </div>
+      </section>
+
       {/* =================== HIGHLIGHTS (3 features) =================== */}
       <section className="py-14 sm:py-20">
         <div className="container mx-auto max-w-6xl px-4">
@@ -388,10 +461,10 @@ export function LandingPage() {
             viewport={{ once: true }}
           >
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
-              Beyond diagrams — learn, practice, and grow
+              One platform — every tech skill
             </h2>
             <p className="mt-3 text-lg text-muted-foreground">
-              Master system design through hands-on learning, mock interviews, and AI-guided career paths
+              Pick your track and master it through AI tutoring, mock interviews, and career paths
             </p>
           </motion.div>
 
@@ -639,13 +712,13 @@ export function LandingPage() {
         <div className="container relative z-10 mx-auto max-w-3xl px-4 text-center">
           <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }}>
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight">
-              Your next system design
+              Your next career level
               <br />
-              is one prompt away.
+              starts here.
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-lg text-white/80">
-              Describe what you want to build. Get architecture diagrams, DB schemas, API contracts,
-              and scaling strategies — all generated by AI in seconds.
+              Pick your track, learn from AI tutors, practice with mock interviews,
+              and level up — whether you're a developer, PM, or scrum master.
             </p>
             <Button size="lg" variant="secondary" asChild className="mt-8 text-base hover:scale-105 transition-transform">
               <Link to={ctaLink}>

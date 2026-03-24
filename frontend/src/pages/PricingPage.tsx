@@ -161,7 +161,7 @@ export function PricingPage() {
     <div className="container mx-auto max-w-7xl px-4 py-8 sm:py-12">
       <SEO
         title="Pricing"
-        description="Choose the right plan for your system design needs. Free tier available. Upgrade for unlimited AI architecture generation, learning tracks, and team features."
+        description="Choose the right plan. Free tier includes 1 learning track. Upgrade for more tracks, unlimited AI generation, mock interviews, and team features."
         path="/pricing"
       />
       {isAuthenticated && (

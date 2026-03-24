@@ -1,5 +1,17 @@
 export type AccountType = 'SOLO' | 'ENTERPRISE';
 
+export type LearningTrack =
+  | 'SYSTEM_DESIGN'
+  | 'WEB_DEVELOPMENT'
+  | 'MOBILE_DEVELOPMENT'
+  | 'DATA_AI'
+  | 'INFRASTRUCTURE'
+  | 'QUALITY_TESTING'
+  | 'AGILE_PROCESS'
+  | 'PRODUCT_MANAGEMENT'
+  | 'UX_DESIGN'
+  | 'FUNDAMENTALS';
+
 export interface User {
   id: string;
   email: string;
@@ -11,6 +23,8 @@ export interface User {
   isAdmin?: boolean;
   gender?: 'male' | 'female' | null;
   accountType?: AccountType;
+  primaryTrack?: LearningTrack;
+  additionalTracks?: LearningTrack[];
   companyName?: string | null;
   createdAt?: string;
   /** Present when profile is loaded from /auth/me or login; used for plan-gated features (e.g. generateTopics). */
@@ -27,6 +41,7 @@ export interface PlanLimits {
   analyses: number;
   interviewsPerMonth: number;
   learnTopics: boolean;
+  learnTracks: number;
   iacExport: boolean;
   teamSeats: number;
   cicdIntegration: boolean;
@@ -1044,6 +1059,7 @@ export interface PlanLimits {
   analyses: number;
   interviewsPerMonth: number;
   learnTopics: boolean;
+  learnTracks: number;
   iacExport: boolean;
   teamSeats: number;
   cicdIntegration: boolean;

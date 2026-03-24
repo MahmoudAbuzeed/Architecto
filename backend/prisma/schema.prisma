@@ -27,6 +27,8 @@ model User {
   twoFactorEnabled        Boolean             @default(false)
   role                    UserRole            @default(USER)
   accountType             AccountType         @default(SOLO)
+  primaryTrack            LearningTrack       @default(SYSTEM_DESIGN)
+  additionalTracks        LearningTrack[]     @default([])
   companyName             String?
   isBanned                Boolean             @default(false)
   banReason               String?
@@ -1194,6 +1196,19 @@ enum UserRole {
 enum AccountType {
   SOLO
   ENTERPRISE
+}
+
+enum LearningTrack {
+  SYSTEM_DESIGN
+  WEB_DEVELOPMENT
+  MOBILE_DEVELOPMENT
+  DATA_AI
+  INFRASTRUCTURE
+  QUALITY_TESTING
+  AGILE_PROCESS
+  PRODUCT_MANAGEMENT
+  UX_DESIGN
+  FUNDAMENTALS
 }
 
 enum Industry {

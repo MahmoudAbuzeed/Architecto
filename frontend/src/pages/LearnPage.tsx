@@ -429,13 +429,7 @@ export function LearnPage() {
   }
 
   if (!selectedCategory) {
-    return (
-      <div className="h-[calc(100vh-3.5rem)] sm:h-[calc(100vh-4rem)] flex flex-col">
-        <div className="flex-1 min-h-0 flex flex-col">
-          <CategorySelector categories={categories} onSelect={handleSelectCategory} />
-        </div>
-      </div>
-    );
+    return <CategorySelector categories={categories} onSelect={handleSelectCategory} />;
   }
 
   const assessmentDone = progress?.profile.assessmentCompleted;

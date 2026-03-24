@@ -2,7 +2,7 @@ import api from './api';
 import type { AuthResponse, User, TwoFactorSetup, ApiKey, ApiKeyCreated, WebhookEndpoint, WebhookDelivery } from '../types';
 
 export const authService = {
-  async register(name: string, email: string, password: string, referralCode?: string, gender?: string, accountType?: string, companyName?: string): Promise<AuthResponse> {
+  async register(name: string, email: string, password: string, referralCode?: string, gender?: string, accountType?: string, companyName?: string, primaryTrack?: string): Promise<AuthResponse> {
     const { data } = await api.post<AuthResponse>('/auth/register', {
       name,
       email,
@@ -11,6 +11,7 @@ export const authService = {
       ...(gender && { gender }),
       ...(accountType && { accountType }),
       ...(companyName && { companyName }),
+      ...(primaryTrack && { primaryTrack }),
     });
     return data;
   },
@@ -44,7 +45,7 @@ export const authService = {
     return data;
   },
 
-  async updateProfile(payload: { name?: string; avatarUrl?: string | null; gender?: string }): Promise<User> {
+  async updateProfile(payload: { name?: string; avatarUrl?: string | null; gender?: string; primaryTrack?: string; additionalTracks?: string[] }): Promise<User> {
     const { data } = await api.patch<User>('/auth/profile', payload);
     return data;
   },

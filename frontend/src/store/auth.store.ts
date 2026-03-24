@@ -13,7 +13,7 @@ interface AuthState {
   verificationEmail: string | null;
   login: (email: string, password: string) => Promise<void>;
   loginWithTwoFactor: (token: string) => Promise<void>;
-  register: (name: string, email: string, password: string, referralCode?: string, gender?: string, accountType?: string, companyName?: string) => Promise<void>;
+  register: (name: string, email: string, password: string, referralCode?: string, gender?: string, accountType?: string, companyName?: string, primaryTrack?: string) => Promise<void>;
   verifyOtp: (otp: string) => Promise<void>;
   resendOtp: () => Promise<void>;
   logout: () => void;
@@ -22,7 +22,7 @@ interface AuthState {
   clearTwoFactor: () => void;
   clearVerification: () => void;
   updateCredits: (credits: number) => void;
-  updateProfile: (payload: { name?: string; avatarUrl?: string | null; gender?: string }) => Promise<void>;
+  updateProfile: (payload: { name?: string; avatarUrl?: string | null; gender?: string; primaryTrack?: string; additionalTracks?: string[] }) => Promise<void>;
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -85,10 +85,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  register: async (name, email, password, referralCode?, gender?, accountType?, companyName?) => {
+  register: async (name, email, password, referralCode?, gender?, accountType?, companyName?, primaryTrack?) => {
     set({ isLoading: true, error: null, requiresVerification: false, verificationEmail: null });
     try {
-      const data = await authService.register(name, email, password, referralCode, gender, accountType, companyName);
+      const data = await authService.register(name, email, password, referralCode, gender, accountType, companyName, primaryTrack);
       // OTP verification flow — backend returns requiresVerification without tokens
       if (data.requiresVerification) {
         // Clear any stale tokens so ProtectedRoute won't let them through

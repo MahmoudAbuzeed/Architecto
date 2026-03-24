@@ -8,6 +8,8 @@ interface CategoriesState {
   isLoaded: boolean;
   isLoading: boolean;
   fetchCategories: () => Promise<void>;
+  /** Force re-fetch (e.g. after subscription upgrade or track change) */
+  invalidate: () => void;
 }
 
 export const useCategoriesStore = create<CategoriesState>((set, get) => ({
@@ -30,6 +32,9 @@ export const useCategoriesStore = create<CategoriesState>((set, get) => ({
     } catch {
       set({ isLoading: false });
     }
+  },
+  invalidate: () => {
+    set({ isLoaded: false, branches: [], labels: {} });
   },
 }));
 

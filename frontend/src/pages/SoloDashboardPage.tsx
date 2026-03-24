@@ -9,6 +9,8 @@ import {
   ArrowRight,
   Sparkles,
 } from 'lucide-react';
+import { getTrackInfo } from '@/lib/learning-tracks';
+import type { LearningTrack } from '@/types';
 
 interface ModuleCard {
   key: string;
@@ -22,47 +24,53 @@ interface ModuleCard {
   flag?: string;
 }
 
-const SOLO_MODULES: ModuleCard[] = [
-  {
-    key: 'design',
-    title: 'System Design',
-    subtitle: 'Architecture Studio',
-    description: 'Design systems from scratch, get AI-powered architecture diagrams, database designs, API contracts, and scaling strategies.',
-    icon: <PenTool className="h-6 w-6" />,
-    gradient: 'from-violet-500/10 via-blue-500/5 to-transparent',
-    iconBg: 'bg-violet-500/10 text-violet-500',
-    href: '/design',
-  },
-  {
-    key: 'learn',
-    title: 'Learn System Design',
-    subtitle: 'Interactive Learning',
-    description: 'Master system design with interactive topics covering distributed systems, databases, caching, APIs, and more.',
-    icon: <GraduationCap className="h-6 w-6" />,
-    gradient: 'from-emerald-500/10 via-teal-500/5 to-transparent',
-    iconBg: 'bg-emerald-500/10 text-emerald-500',
-    href: '/learn',
-    flag: 'learn',
-  },
-  {
-    key: 'interview',
-    title: 'Interview Prep',
-    subtitle: 'AI Mock Interviews',
-    description: 'Practice system design interviews with AI. Get scored, receive feedback, and prepare for specific companies.',
-    icon: <Swords className="h-6 w-6" />,
-    gradient: 'from-orange-500/10 via-amber-500/5 to-transparent',
-    iconBg: 'bg-orange-500/10 text-orange-500',
-    href: '/interview',
-    flag: 'interview',
-  },
-];
+function buildModules(track: LearningTrack): ModuleCard[] {
+  const info = getTrackInfo(track);
+  return [
+    {
+      key: 'design',
+      title: 'System Design',
+      subtitle: 'Architecture Studio',
+      description: 'Design systems from scratch, get AI-powered architecture diagrams, database designs, API contracts, and scaling strategies.',
+      icon: <PenTool className="h-6 w-6" />,
+      gradient: 'from-violet-500/10 via-blue-500/5 to-transparent',
+      iconBg: 'bg-violet-500/10 text-violet-500',
+      href: '/design',
+    },
+    {
+      key: 'learn',
+      title: `Learn ${info.label}`,
+      subtitle: 'Interactive Learning',
+      description: info.description,
+      icon: <GraduationCap className="h-6 w-6" />,
+      gradient: 'from-emerald-500/10 via-teal-500/5 to-transparent',
+      iconBg: 'bg-emerald-500/10 text-emerald-500',
+      href: '/learn',
+      flag: 'learn',
+    },
+    {
+      key: 'interview',
+      title: 'Interview Prep',
+      subtitle: 'AI Mock Interviews',
+      description: 'Practice technical interviews with AI. Get scored, receive feedback, and prepare for specific companies.',
+      icon: <Swords className="h-6 w-6" />,
+      gradient: 'from-orange-500/10 via-amber-500/5 to-transparent',
+      iconBg: 'bg-orange-500/10 text-orange-500',
+      href: '/interview',
+      flag: 'interview',
+    },
+  ];
+}
 
 export function SoloDashboardPage() {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const isEnabled = useFeatureFlagStore((s) => s.isEnabled);
 
-  const visibleModules = SOLO_MODULES.filter((m) => !m.flag || isEnabled(m.flag));
+  const track = user?.primaryTrack ?? 'SYSTEM_DESIGN';
+  const trackInfo = getTrackInfo(track);
+  const modules = buildModules(track);
+  const visibleModules = modules.filter((m) => !m.flag || isEnabled(m.flag));
   const firstName = user?.name?.split(' ')[0] || 'there';
 
   return (
@@ -70,13 +78,13 @@ export function SoloDashboardPage() {
       <div className="mb-10">
         <div className="flex items-center gap-2 mb-2">
           <Sparkles className="h-5 w-5 text-primary" />
-          <span className="text-sm font-medium text-primary">System Design Platform</span>
+          <span className="text-sm font-medium text-primary">{trackInfo.label} Track</span>
         </div>
         <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">
           Welcome back, {firstName}
         </h1>
         <p className="text-muted-foreground mt-2 text-base sm:text-lg max-w-2xl">
-          Design, learn, and practice system design — all powered by AI.
+          Design, learn, and practice — all powered by AI.
         </p>
       </div>
 

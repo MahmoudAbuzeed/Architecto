@@ -1,5 +1,5 @@
 import { IsEmail, IsEnum, IsIn, IsOptional, IsString, MinLength, Matches } from 'class-validator';
-import { AccountType } from '@prisma/client';
+import { AccountType, LearningTrack } from '@prisma/client';
 
 export class RegisterDto {
   @IsString()
@@ -24,6 +24,10 @@ export class RegisterDto {
   @IsOptional()
   @IsEnum(AccountType)
   accountType?: AccountType;
+
+  @IsOptional()
+  @IsEnum(LearningTrack)
+  primaryTrack?: LearningTrack;
 
   @IsOptional()
   @IsString()

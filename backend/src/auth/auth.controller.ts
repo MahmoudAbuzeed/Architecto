@@ -200,6 +200,7 @@ export class AuthController {
     const params = new URLSearchParams({
       accessToken: result.accessToken,
       refreshToken: result.refreshToken,
+      ...(result.isNewUser && { newUser: '1' }),
     });
     res.redirect(`${frontendUrl}/auth/callback?${params.toString()}`);
   }

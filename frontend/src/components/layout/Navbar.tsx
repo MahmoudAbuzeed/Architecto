@@ -17,6 +17,7 @@ import {
   Route, PenTool, Gift, BarChart3, Zap, Target, FileText,
 } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
+import { getTrackInfo } from '@/lib/learning-tracks';
 
 function formatCredits(credits: number): string {
   const c = Math.max(0, credits);
@@ -85,7 +86,9 @@ export function Navbar() {
   const isFeatureEnabled = useFeatureFlagStore((s) => s.isEnabled);
 
   const currentModule = detectModule(pathname);
-  const moduleLabel = MODULE_LABELS[currentModule];
+  const userTrack = user?.primaryTrack ?? 'SYSTEM_DESIGN';
+  const trackInfo = getTrackInfo(userTrack);
+  const moduleLabel = currentModule === 'learn' ? `Learn · ${trackInfo.label}` : MODULE_LABELS[currentModule];
   const moduleNav = MODULE_NAV[currentModule].filter((item) => !item.flag || isFeatureEnabled(item.flag));
 
   const handleLogout = () => {

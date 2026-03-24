@@ -2,8 +2,8 @@ import api from './api';
 import type { CategoriesResponse, LearnerProgress, LearningTopic, GeneratedTopic, TopicSearchResult, LearnChallenge, QuizWithQuestions, QuizSubmitResult, AchievementWithStatus, LearnLeaderboardEntry, TopicMastery, LearnAnalytics, AllCategoryDailyChallenges, CategoryDailyChallenge } from '@/types';
 
 export const learnService = {
-  async getCategories(): Promise<CategoriesResponse> {
-    const { data } = await api.get('/learn/categories');
+  async getCategories(track?: string): Promise<CategoriesResponse> {
+    const { data } = await api.get('/learn/categories', { params: track ? { track } : {} });
     return data;
   },
 

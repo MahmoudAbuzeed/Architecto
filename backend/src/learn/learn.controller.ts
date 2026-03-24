@@ -27,8 +27,8 @@ import {
   GenerateTopicDto,
   SubmitLearnFeedbackDto,
 } from './dto/learn.dto';
-import { SYSTEM_DESIGN_CATEGORIES } from '../common/constants/system-design-categories';
-import { AccountType } from '@prisma/client';
+import { TRACK_TO_BRANCHES, UNIVERSAL_BRANCHES } from '../common/constants/learning-tracks';
+import { AccountType, LearningTrack } from '@prisma/client';
 
 @Controller('learn')
 @UseGuards(JwtAuthGuard)
@@ -43,21 +43,51 @@ export class LearnController {
 
   @Get('categories')
   @Throttle({ default: { limit: 10, ttl: 60000 } })
-  async getCategories(@CurrentUser('id') userId: string) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { accountType: true },
-    });
+  async getCategories(
+    @CurrentUser('id') userId: string,
+    @Query('track') trackOverride?: string,
+  ) {
+    const [user, userPlan] = await Promise.all([
+      this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { accountType: true, primaryTrack: true, additionalTracks: true },
+      }),
+      this.planLimitService.getUserPlan(userId),
+    ]);
     const result = await this.learnService.getCategories(userId);
-    if (user?.accountType === AccountType.ENTERPRISE) return result;
-    // Solo users only see system-design-related categories
+
+    // Enterprise users or plans with unlimited tracks see everything
+    if (user?.accountType === AccountType.ENTERPRISE || userPlan.limits.learnTracks === -1) {
+      return result;
+    }
+
+    // If a specific track is requested (e.g. /learn/track/mobile-dev), show just that branch
+    if (trackOverride && Object.values(LearningTrack).includes(trackOverride as LearningTrack)) {
+      const overrideBranches = new Set([
+        ...(TRACK_TO_BRANCHES[trackOverride as LearningTrack] ?? []),
+        ...UNIVERSAL_BRANCHES,
+      ]);
+      const filtered = result.branches
+        .filter((branch) => overrideBranches.has(branch.slug))
+        .filter((branch) => branch.categories.length > 0);
+      return { ...result, branches: filtered };
+    }
+
+    // Build the set of allowed branches from primary track + additional tracks + universal
+    const userTracks: LearningTrack[] = [
+      user?.primaryTrack ?? LearningTrack.SYSTEM_DESIGN,
+      ...(user?.additionalTracks ?? []),
+    ];
+
+    const allowedBranches = new Set<string>(UNIVERSAL_BRANCHES);
+    for (const track of userTracks) {
+      for (const branch of TRACK_TO_BRANCHES[track] ?? []) {
+        allowedBranches.add(branch);
+      }
+    }
+
     const filteredBranches = result.branches
-      .map((branch) => ({
-        ...branch,
-        categories: branch.categories.filter((c) =>
-          c != null && SYSTEM_DESIGN_CATEGORIES.includes(c.slug as (typeof SYSTEM_DESIGN_CATEGORIES)[number]),
-        ),
-      }))
+      .filter((branch) => allowedBranches.has(branch.slug))
       .filter((branch) => branch.categories.length > 0);
     return { ...result, branches: filteredBranches };
   }

@@ -12,6 +12,7 @@ export function AuthCallbackPage() {
   useEffect(() => {
     const accessToken = params.get('accessToken');
     const refreshToken = params.get('refreshToken');
+    const isNewUser = params.get('newUser') === '1';
 
     if (accessToken && refreshToken) {
       localStorage.setItem('accessToken', accessToken);
@@ -30,7 +31,12 @@ export function AuthCallbackPage() {
           }
         }
         await loadUser();
-        navigate(returnTo, { replace: true });
+        // New Google users need to pick their learning track
+        if (isNewUser) {
+          navigate('/onboarding/track', { replace: true });
+        } else {
+          navigate(returnTo, { replace: true });
+        }
       };
       finalize();
     } else {

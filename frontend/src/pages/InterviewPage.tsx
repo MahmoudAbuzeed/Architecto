@@ -206,52 +206,48 @@ export function InterviewPage() {
       );
     }
     return (
-      <div className="h-[calc(100vh-3.5rem)] sm:h-[calc(100vh-4rem)] flex flex-col relative">
-        {/* Top-left back */}
-        <div className="absolute top-2 left-2 sm:top-4 sm:left-4 z-10">
+      <div className="relative">
+        <div className="container mx-auto max-w-5xl px-4 pt-4 flex items-center justify-between">
           <Button variant="ghost" size="sm" className="gap-1.5" onClick={() => navigate('/dashboard')}>
-            <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">Dashboard</span>
+            <ArrowLeft className="h-4 w-4" /> Dashboard
           </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="default"
+              size="sm"
+              className="gap-1.5 bg-blue-600 hover:bg-blue-700"
+              onClick={() => navigate('/interview/mock')}
+            >
+              <Target className="h-4 w-4" />
+              <span className="hidden sm:inline">Mock Interview</span>
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+              onClick={() => navigate('/leaderboard')}
+            >
+              <Trophy className="h-4 w-4 text-yellow-500" />
+              <span className="hidden sm:inline">Leaderboard</span>
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="gap-1.5 text-muted-foreground"
+              onClick={() => setSearchParams({ category: 'ALL' })}
+            >
+              <LayoutGrid className="h-4 w-4" />
+              <span className="hidden sm:inline">Browse All</span>
+            </Button>
+          </div>
         </div>
-        {/* Top-right actions */}
-        <div className="absolute top-2 right-2 sm:top-4 sm:right-4 z-10 flex items-center gap-1 sm:gap-2">
-          <Button
-            variant="default"
-            size="sm"
-            className="gap-1.5 bg-blue-600 hover:bg-blue-700"
-            onClick={() => navigate('/interview/mock')}
-          >
-            <Target className="h-4 w-4" />
-            <span className="hidden sm:inline">Mock Interview</span>
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-1.5"
-            onClick={() => navigate('/leaderboard')}
-          >
-            <Trophy className="h-4 w-4 text-yellow-500" />
-            <span className="hidden sm:inline">Leaderboard</span>
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="gap-1.5 text-muted-foreground"
-            onClick={() => setSearchParams({ category: 'ALL' })}
-          >
-            <LayoutGrid className="h-4 w-4" />
-            <span className="hidden sm:inline">Browse All</span>
-          </Button>
-        </div>
-        <div className="flex-1 min-h-0 flex flex-col">
-          <OrbitalCategorySelector
-            branches={branches}
-            categories={branches.flatMap(b => b.categories)}
-            hubLabel="Interview Prep"
-            HubIcon={Swords}
-            onSelect={(slug) => setSearchParams({ category: slug })}
-          />
-        </div>
+        <OrbitalCategorySelector
+          branches={branches}
+          categories={branches.flatMap(b => b.categories)}
+          hubLabel="Interview Prep"
+          HubIcon={Swords}
+          onSelect={(slug) => setSearchParams({ category: slug })}
+        />
       </div>
     );
   }

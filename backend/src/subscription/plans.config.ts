@@ -13,6 +13,7 @@ export interface PlanConfig {
     interviewsPerMonth: number; // -1 = unlimited
     mockInterviewsPerMonth: number; // -1 = unlimited
     learnTopics: boolean;  // full curriculum access
+    learnTracks: number;   // number of learning tracks accessible: 1 = primary only, -1 = all
     iacExport: boolean;
     teamSeats: number;     // 0 = no team features
     cicdIntegration: boolean;
@@ -48,7 +49,7 @@ export const PLANS: PlanConfig[] = [
     features: [
       '50K credits',
       '3 design sessions',
-      'Basic learning (assessment only)',
+      'Your primary learning track + fundamentals',
       'Community gallery access',
     ],
     limits: {
@@ -57,6 +58,7 @@ export const PLANS: PlanConfig[] = [
       interviewsPerMonth: 0,
       mockInterviewsPerMonth: 0,
       learnTopics: false,
+      learnTracks: 1,
       iacExport: false,
       teamSeats: 0,
       cicdIntegration: false,
@@ -82,7 +84,7 @@ export const PLANS: PlanConfig[] = [
     features: [
       '1.4M credits/month',
       'Unlimited design sessions',
-      'Full learning curriculum',
+      '3 learning tracks + full curriculum',
       'Interview prep (5 mocks/month)',
       'All IaC export formats',
       'Design scoring & versioning',
@@ -94,6 +96,7 @@ export const PLANS: PlanConfig[] = [
       interviewsPerMonth: 5,
       mockInterviewsPerMonth: 2,
       learnTopics: true,
+      learnTracks: 3,
       iacExport: true,
       teamSeats: 0,
       cicdIntegration: false,
@@ -119,6 +122,7 @@ export const PLANS: PlanConfig[] = [
     features: [
       '2.4M credits/month',
       'Everything in Pro',
+      'All learning tracks unlocked',
       'Unlimited interview prep',
       'Priority AI (Opus for design generation)',
       'CI/CD integration (1 repo)',
@@ -131,6 +135,7 @@ export const PLANS: PlanConfig[] = [
       interviewsPerMonth: -1,
       mockInterviewsPerMonth: -1,
       learnTopics: true,
+      learnTracks: -1,
       iacExport: true,
       teamSeats: 0,
       cicdIntegration: true,
@@ -157,6 +162,7 @@ export const PLANS: PlanConfig[] = [
     features: [
       '~1.47M credits per seat/month',
       'Everything in Pro+',
+      'All learning tracks unlocked',
       '5 team seats included',
       'Shared design workspace',
       'Comment threads on designs',
@@ -171,6 +177,7 @@ export const PLANS: PlanConfig[] = [
       interviewsPerMonth: -1,
       mockInterviewsPerMonth: -1,
       learnTopics: true,
+      learnTracks: -1,
       iacExport: true,
       teamSeats: 5,
       cicdIntegration: true,
