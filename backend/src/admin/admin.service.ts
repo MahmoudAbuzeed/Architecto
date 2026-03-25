@@ -259,13 +259,13 @@ export class AdminService {
     if (!user) throw new NotFoundException('User not found');
 
     const planCredits: Record<string, number> = {
-      free: 50_000,
+      free: 100_000,
       pro: 1_430_000,
       'pro-plus': 2_420_000,
       team: 7_360_000,
     };
 
-    const credits = planCredits[slug] ?? 50_000;
+    const credits = planCredits[slug] ?? 100_000;
     const now = new Date();
     const periodEnd = new Date(now);
     periodEnd.setMonth(periodEnd.getMonth() + 1);

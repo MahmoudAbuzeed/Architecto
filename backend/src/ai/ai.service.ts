@@ -151,27 +151,68 @@ export class AiService {
    * Simple text generation — takes a single prompt, returns the AI text.
    * Uses claude-haiku for cost-effective content generation tasks.
    */
-  async generateText(prompt: string, options?: { maxTokens?: number }): Promise<{ text: string; usage: TokenUsage }> {
-    const model = 'claude-haiku-4-20250514';
+  /**
+   * Generate text with a PDF document attached. Uses Claude's native document understanding.
+   */
+  async generateTextWithDocument(
+    prompt: string,
+    document: { base64: string; mediaType: string },
+    options?: { maxTokens?: number },
+  ): Promise<{ text: string; usage: TokenUsage }> {
+    const model = 'claude-haiku-4-5-20251001';
     const creditMultiplier = 0.5;
-    const response = await this.client.messages.create({
-      model,
-      max_tokens: options?.maxTokens ?? 1200,
-      messages: [{ role: 'user', content: prompt }],
-    });
-    const textBlock = response.content.find((b) => b.type === 'text');
-    const inputTokens = response.usage?.input_tokens ?? 0;
-    const outputTokens = response.usage?.output_tokens ?? 0;
-    const totalTokens = inputTokens + outputTokens;
-    const usage: TokenUsage = {
-      inputTokens,
-      outputTokens,
-      totalTokens,
-      model,
-      creditMultiplier,
-      creditsUsed: Math.ceil(totalTokens * creditMultiplier),
-    };
-    return { text: textBlock ? textBlock.text : '', usage };
+    try {
+      const response = await this.client.messages.create({
+        model,
+        max_tokens: options?.maxTokens ?? 1500,
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'document', source: { type: 'base64', media_type: document.mediaType as 'application/pdf', data: document.base64 } },
+            { type: 'text', text: prompt },
+          ],
+        }],
+      });
+      const textBlock = response.content.find((b) => b.type === 'text');
+      const inputTokens = response.usage?.input_tokens ?? 0;
+      const outputTokens = response.usage?.output_tokens ?? 0;
+      const totalTokens = inputTokens + outputTokens;
+      return {
+        text: textBlock ? textBlock.text : '',
+        usage: { inputTokens, outputTokens, totalTokens, model, creditMultiplier, creditsUsed: Math.ceil(totalTokens * creditMultiplier) },
+      };
+    } catch (error) {
+      this.logger.error(`Error calling Claude with document (${model})`, error);
+      throw error;
+    }
+  }
+
+  async generateText(prompt: string, options?: { maxTokens?: number }): Promise<{ text: string; usage: TokenUsage }> {
+    const model = 'claude-haiku-4-5-20251001';
+    const creditMultiplier = 0.5;
+    try {
+      const response = await this.client.messages.create({
+        model,
+        max_tokens: options?.maxTokens ?? 1200,
+        messages: [{ role: 'user', content: prompt }],
+      });
+      const textBlock = response.content.find((b) => b.type === 'text');
+      const inputTokens = response.usage?.input_tokens ?? 0;
+      const outputTokens = response.usage?.output_tokens ?? 0;
+      const totalTokens = inputTokens + outputTokens;
+      const usage: TokenUsage = {
+        inputTokens,
+        outputTokens,
+        totalTokens,
+        model,
+        creditMultiplier,
+        creditsUsed: Math.ceil(totalTokens * creditMultiplier),
+      };
+      return { text: textBlock ? textBlock.text : '', usage };
+    } catch (error) {
+      this.logger.error(`Error calling Claude (${model})`, error);
+      throw error;
+    }
   }
 
   private async chatWithModel(

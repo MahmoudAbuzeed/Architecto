@@ -448,6 +448,67 @@ export class TeamService {
     });
   }
 
+  async createDecisionFromSession(teamId: string, userId: string, sessionId: string) {
+    await this.assertMember(teamId, userId);
+    await this.planLimitService.checkFeatureAccess(userId, 'adrLog');
+
+    // Fetch session messages
+    const session = await this.prisma.designSession.findUnique({
+      where: { id: sessionId },
+      select: { title: true, messages: { orderBy: { createdAt: 'asc' }, select: { role: true, content: true } } },
+    });
+    if (!session) throw new NotFoundException('Session not found');
+
+    // Build conversation summary for AI extraction (limit to last ~6000 chars)
+    const convo = session.messages
+      .map((m) => `${m.role === 'USER' ? 'User' : 'AI'}: ${m.content}`)
+      .join('\n\n');
+    const truncated = convo.length > 6000 ? convo.slice(-6000) : convo;
+
+    const prompt = `You are an expert at extracting Architecture Decision Records from conversations.
+
+Given this conversation about "${session.title}", extract a structured ADR.
+
+Conversation:
+${truncated}
+
+Return ONLY valid JSON:
+\`\`\`json
+{
+  "title": "concise decision title",
+  "context": "why this decision was needed (2-3 sentences)",
+  "decision": "what was decided and why (2-4 sentences)",
+  "alternatives": ["alternative 1 that was considered", "alternative 2", "alternative 3"],
+  "consequences": ["consequence 1", "consequence 2", "consequence 3"]
+}
+\`\`\``;
+
+    const { text } = await this.aiService.generateText(prompt, { maxTokens: 1500 });
+
+    let adr: { title?: string; context?: string; decision?: string; alternatives?: string[]; consequences?: string[] } = {};
+    try {
+      const jsonMatch = text.match(/```json\n?([\s\S]*?)\n?```/) || text.match(/\{[\s\S]*\}/);
+      const jsonStr = jsonMatch ? (jsonMatch[1] ?? jsonMatch[0]) : text;
+      adr = JSON.parse(jsonStr);
+    } catch {
+      throw new BadRequestException('Failed to extract ADR from conversation');
+    }
+
+    return this.prisma.architectureDecision.create({
+      data: {
+        teamId,
+        authorId: userId,
+        title: adr.title || session.title,
+        context: adr.context || '',
+        decision: adr.decision || '',
+        alternatives: adr.alternatives || [],
+        consequences: adr.consequences || [],
+        sessionId,
+        status: DecisionStatus.PROPOSED,
+      },
+    });
+  }
+
   async getDecisions(teamId: string, userId: string) {
     await this.assertMember(teamId, userId);
 

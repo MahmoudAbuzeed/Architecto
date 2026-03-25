@@ -1,18 +1,22 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiService } from '../ai/ai.service';
 import { MailService } from '../mail/mail.service';
+import { UploadService } from '../upload/upload.service';
 import { CreateBlueprintDto, AddCandidateDto } from './dto/screening.dto';
-import { buildBlueprintPrompt, buildScoringPrompt } from './screening-prompts';
+import { buildBlueprintPrompt, buildScoringPrompt, buildCvAnalysisPrompt } from './screening-prompts';
 import { Industry, ScreeningStatus } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class ScreeningService {
+  private readonly logger = new Logger(ScreeningService.name);
+
   constructor(
     private prisma: PrismaService,
     private aiService: AiService,
     private mailService: MailService,
+    private uploadService: UploadService,
     private configService: ConfigService,
   ) {}
 
@@ -76,7 +80,7 @@ export class ScreeningService {
     });
     if (!blueprint) throw new NotFoundException('Blueprint not found');
 
-    return this.prisma.candidateScreening.create({
+    const candidate = await this.prisma.candidateScreening.create({
       data: {
         teamId,
         blueprintId: dto.blueprintId,
@@ -86,6 +90,63 @@ export class ScreeningService {
         expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
       },
     });
+
+    // Auto-trigger CV analysis in the background if CV was provided
+    if (dto.cvUrl) {
+      this.analyzeCv(candidate.id, blueprint.industry, blueprint.role).catch(() => {});
+    }
+
+    return candidate;
+  }
+
+  async analyzeCv(candidateId: string, industry: string, role: string) {
+    const candidate = await this.prisma.candidateScreening.findUnique({
+      where: { id: candidateId },
+    });
+    if (!candidate?.cvUrl) return;
+
+    // Fetch the CV file from S3 as base64 for Claude's native document reading
+    let document: { base64: string; mediaType: string };
+    try {
+      document = await this.uploadService.getFileAsBase64(candidate.cvUrl);
+    } catch (err) {
+      this.logger.warn(`Failed to fetch CV for candidate ${candidateId}: ${err}`);
+      return;
+    }
+
+    const prompt = `Analyze this CV/resume for a ${role} position at a ${industry} company.
+
+Return JSON:
+{
+  "fitScore": 0-100,
+  "strengths": ["..."],
+  "concerns": ["..."],
+  "skillsMatch": { "matched": ["..."], "missing": ["..."] },
+  "experienceRelevance": "high|medium|low",
+  "summary": "2-3 sentence assessment"
+}
+
+Return ONLY valid JSON.`;
+
+    const { text } = await this.aiService.generateTextWithDocument(prompt, document, { maxTokens: 1500 });
+
+    let analysis: { fitScore?: number; strengths?: string[]; concerns?: string[]; summary?: string } = {};
+    try {
+      const jsonMatch = text.match(/\{[\s\S]*\}/);
+      analysis = jsonMatch ? JSON.parse(jsonMatch[0]) : {};
+    } catch {
+      analysis = { fitScore: 0, summary: 'Could not analyze CV' };
+    }
+
+    await this.prisma.candidateScreening.update({
+      where: { id: candidateId },
+      data: {
+        cvAnalysis: analysis as object,
+        cvFitScore: analysis.fitScore ?? null,
+      },
+    });
+
+    this.logger.log(`CV analyzed for candidate ${candidateId}: fitScore=${analysis.fitScore}`);
   }
 
   async listCandidates(userId: string, teamId: string, status?: string) {

@@ -125,7 +125,7 @@ export class AuthService {
       user.id,
       0,
       CreditTransactionType.INITIAL_GRANT,
-      'Welcome bonus: 50,000 free credits',
+      'Welcome bonus: 100,000 free credits',
     );
 
     // Generate referral code and handle referral bonus
@@ -139,21 +139,21 @@ export class AuthService {
       });
       if (referrer) {
         updateData.referredById = referrer.id;
-        // Grant 50k bonus credits to both referrer and new user
+        // Grant 100k bonus credits to both referrer and new user
         await this.creditsService.addCredits(
           referrer.id,
-          50000,
+          100000,
           CreditTransactionType.REFERRAL_BONUS,
           `Referral bonus: ${dto.name} signed up with your code`,
         );
         await this.creditsService.addCredits(
           user.id,
-          50000,
+          100000,
           CreditTransactionType.REFERRAL_BONUS,
           'Referral bonus: signed up with a referral code',
         );
         await this.prisma.referralReward.create({
-          data: { referrerId: referrer.id, referredId: user.id, referrerAmount: 50000, referredAmount: 50000 },
+          data: { referrerId: referrer.id, referredId: user.id, referrerAmount: 100000, referredAmount: 100000 },
         });
         this.mailService.sendReferralSuccessEmail(referrer.email, referrer.name, dto.name).catch(() => {});
       }
@@ -682,7 +682,7 @@ export class AuthService {
         user.id,
         0,
         CreditTransactionType.INITIAL_GRANT,
-        'Welcome bonus: 50,000 free credits',
+        'Welcome bonus: 100,000 free credits',
       );
 
       this.mailService.sendWelcomeEmail(user.email, user.name).catch(() => {});
@@ -913,22 +913,22 @@ export class AuthService {
     });
     if (existing) throw new BadRequestException('Referral bonus already claimed');
 
-    // Grant 50k bonus credits to both
+    // Grant 100k bonus credits to both
     await this.creditsService.addCredits(
       referrer.id,
-      50000,
+      100000,
       CreditTransactionType.REFERRAL_BONUS,
       `Referral bonus: ${user.name} signed up with your code`,
     );
     await this.creditsService.addCredits(
       userId,
-      50000,
+      100000,
       CreditTransactionType.REFERRAL_BONUS,
       'Referral bonus: signed up with a referral code',
     );
 
     await this.prisma.referralReward.create({
-      data: { referrerId: referrer.id, referredId: userId, referrerAmount: 50000, referredAmount: 50000 },
+      data: { referrerId: referrer.id, referredId: userId, referrerAmount: 100000, referredAmount: 100000 },
     });
 
     await this.prisma.user.update({
@@ -938,7 +938,7 @@ export class AuthService {
 
     this.mailService.sendReferralSuccessEmail(referrer.email, referrer.name, user.name).catch(() => {});
 
-    return { success: true, creditsAwarded: 50000 };
+    return { success: true, creditsAwarded: 100000 };
   }
 
   async validateReferralCode(code: string) {

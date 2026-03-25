@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
 import { Button } from '@/components/ui/button';
@@ -12,9 +12,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import {
-  LogOut, User, LayoutDashboard, BookTemplate, Globe2, Coins, CreditCard,
-  GraduationCap, Swords, Users, Trophy, Menu, X, Shield,
-  Route, PenTool, Gift, BarChart3, Zap, Target, FileText,
+  LogOut, User, LayoutDashboard, Coins, CreditCard,
+  Menu, X, Shield, Gift, FileText, Users,
 } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
 import { getTrackInfo } from '@/lib/learning-tracks';
@@ -26,22 +25,18 @@ function formatCredits(credits: number): string {
   return c.toLocaleString();
 }
 
-// ─── Module detection from URL ──────────────────────────────────────────────
+// ─── Module detection from URL (for breadcrumb label) ────────────────────────
 
-type ModuleType = 'design' | 'learn' | 'interview' | 'teams' | 'other';
-
-interface NavItem {
-  label: string;
-  to: string;
-  icon: React.ReactNode;
-  flag?: string;
-}
+type ModuleType = 'design' | 'learn' | 'interview' | 'teams' | 'careers' | 'screening' | 'kpi' | 'other';
 
 function detectModule(pathname: string): ModuleType {
   if (pathname.startsWith('/design') || pathname.startsWith('/session/') || pathname.startsWith('/templates') || pathname.startsWith('/gallery')) return 'design';
-  if (pathname.startsWith('/learn') || pathname.startsWith('/career-paths')) return 'learn';
-  if (pathname.startsWith('/interview')) return 'interview';
+  if (pathname.startsWith('/learn') || pathname === '/leaderboard') return 'learn';
+  if (pathname.startsWith('/interview') || pathname.startsWith('/company-prep')) return 'interview';
   if (pathname.startsWith('/teams')) return 'teams';
+  if (pathname.startsWith('/career-paths')) return 'careers';
+  if (pathname.startsWith('/enterprise/screening')) return 'screening';
+  if (pathname.startsWith('/enterprise/kpi')) return 'kpi';
   return 'other';
 }
 
@@ -50,30 +45,10 @@ const MODULE_LABELS: Record<ModuleType, string> = {
   learn: 'Learn',
   interview: 'Interview',
   teams: 'Teams',
+  careers: 'Career Paths',
+  screening: 'AI Screening',
+  kpi: 'KPI Dashboard',
   other: '',
-};
-
-const MODULE_NAV: Record<ModuleType, NavItem[]> = {
-  design: [
-    { label: 'My Designs', to: '/design', icon: <PenTool className="h-4 w-4" /> },
-    { label: 'Templates', to: '/templates', icon: <BookTemplate className="h-4 w-4" />, flag: 'templates' },
-    { label: 'Gallery', to: '/gallery', icon: <Globe2 className="h-4 w-4" />, flag: 'gallery' },
-  ],
-  learn: [
-    { label: 'Topics', to: '/learn', icon: <GraduationCap className="h-4 w-4" /> },
-    { label: 'Daily Challenges', to: '/learn/daily', icon: <Zap className="h-4 w-4" />, flag: 'daily_challenges' },
-    { label: 'Progress', to: '/learn/progress', icon: <BarChart3 className="h-4 w-4" /> },
-    { label: 'Career Paths', to: '/career-paths', icon: <Route className="h-4 w-4" />, flag: 'career_paths' },
-    { label: 'Leaderboard', to: '/leaderboard', icon: <Trophy className="h-4 w-4" />, flag: 'leaderboard' },
-  ],
-  interview: [
-    { label: 'Practice', to: '/interview', icon: <Swords className="h-4 w-4" /> },
-    { label: 'Mock Interview', to: '/interview/mock', icon: <Target className="h-4 w-4" /> },
-  ],
-  teams: [
-    { label: 'My Teams', to: '/teams', icon: <Users className="h-4 w-4" /> },
-  ],
-  other: [],
 };
 
 // ─── Component ──────────────────────────────────────────────────────────────
@@ -85,11 +60,11 @@ export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const isFeatureEnabled = useFeatureFlagStore((s) => s.isEnabled);
 
+  const isEnterprise = user?.accountType === 'ENTERPRISE';
   const currentModule = detectModule(pathname);
   const userTrack = user?.primaryTrack ?? 'SYSTEM_DESIGN';
   const trackInfo = getTrackInfo(userTrack);
   const moduleLabel = currentModule === 'learn' ? `Learn · ${trackInfo.label}` : MODULE_LABELS[currentModule];
-  const moduleNav = MODULE_NAV[currentModule].filter((item) => !item.flag || isFeatureEnabled(item.flag));
 
   const handleLogout = () => {
     logout();
@@ -125,7 +100,7 @@ export function Navbar() {
   return (
     <header className={`sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 transition-transform duration-300 ${visible ? 'translate-y-0' : '-translate-y-full'}`}>
       <div className="container flex h-14 sm:h-16 items-center justify-between px-4 mx-auto max-w-7xl">
-        {/* Left: Logo → Hub + Module label */}
+        {/* Left: Logo + Module breadcrumb */}
         <div className="flex items-center gap-1.5 shrink-0">
           <Link to={isAuthenticated ? '/dashboard' : '/'} className="flex items-center gap-2 font-bold text-lg sm:text-xl">
             <OjitectoLogo size={36} className="shrink-0" />
@@ -148,25 +123,10 @@ export function Navbar() {
           )}
         </div>
 
-        {/* Desktop: Module-specific nav */}
+        {/* Desktop: Credits + User Menu */}
         <nav className="hidden md:flex items-center gap-1">
           {isAuthenticated ? (
             <>
-              {moduleNav.map((item) => (
-                <Button key={item.to} variant="ghost" size="sm" asChild>
-                  <NavLink
-                    to={item.to}
-                    end={item.to === '/design' || item.to === '/learn' || item.to === '/interview' || item.to === '/teams'}
-                    className={({ isActive }) => `gap-1.5 ${isActive ? 'text-primary font-medium' : ''}`}
-                  >
-                    {item.icon}
-                    <span className="hidden lg:inline">{item.label}</span>
-                  </NavLink>
-                </Button>
-              ))}
-
-              <div className="w-px h-6 bg-border mx-1" />
-
               {/* Credits */}
               <Link
                 to="/pricing"
@@ -218,6 +178,12 @@ export function Navbar() {
                     <DropdownMenuItem onClick={() => navigate('/referrals')}>
                       <Gift className="mr-2 h-4 w-4" />
                       Referral Program
+                    </DropdownMenuItem>
+                  )}
+                  {isEnterprise && isFeatureEnabled('teams') && (
+                    <DropdownMenuItem onClick={() => navigate('/teams')}>
+                      <Users className="mr-2 h-4 w-4" />
+                      My Teams
                     </DropdownMenuItem>
                   )}
                   {user?.isAdmin && (
@@ -306,20 +272,6 @@ export function Navbar() {
                   </div>
                 </div>
 
-                {/* Module links */}
-                {moduleNav.length > 0 && (
-                  <>
-                    <p className="text-[10px] uppercase font-semibold text-muted-foreground px-2 pt-2">{moduleLabel}</p>
-                    {moduleNav.map((item) => (
-                      <button key={item.to} onClick={() => mobileNavigate(item.to)} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
-                        <span className="text-muted-foreground">{item.icon}</span>
-                        {item.label}
-                      </button>
-                    ))}
-                  </>
-                )}
-
-                <div className="border-t my-2" />
                 <button onClick={() => mobileNavigate('/dashboard')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
                   <LayoutDashboard className="h-4 w-4 text-muted-foreground" />
                   Home
@@ -332,12 +284,19 @@ export function Navbar() {
                   <CreditCard className="h-4 w-4 text-muted-foreground" />
                   Pricing & Credits
                 </button>
+                {isFeatureEnabled('referrals') && (
+                  <button onClick={() => mobileNavigate('/referrals')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
+                    <Gift className="h-4 w-4 text-muted-foreground" />
+                    Referral Program
+                  </button>
+                )}
                 {user?.isAdmin && (
                   <button onClick={() => mobileNavigate('/admin')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
                     <Shield className="h-4 w-4 text-muted-foreground" />
                     Admin Panel
                   </button>
                 )}
+                <div className="border-t my-2" />
                 <button onClick={handleLogout} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm text-destructive">
                   <LogOut className="h-4 w-4" />
                   Log out

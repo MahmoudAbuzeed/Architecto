@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
+import { useTeamSettings } from '@/hooks/useTeamSettings';
 import { motion } from 'framer-motion';
 import {
   PenTool,
@@ -109,8 +110,13 @@ export function EnterpriseDashboardPage() {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const isEnabled = useFeatureFlagStore((s) => s.isEnabled);
+  const { settings: teamSettings } = useTeamSettings();
 
-  const visibleModules = ENTERPRISE_MODULES.filter((m) => !m.flag || isEnabled(m.flag));
+  const visibleModules = ENTERPRISE_MODULES.filter((m) => {
+    if (m.flag && !isEnabled(m.flag)) return false;
+    if (m.key === 'interview' && teamSettings?.hideInterview) return false;
+    return true;
+  });
   const companyName = user?.companyName || 'Your Company';
   const firstName = user?.name?.split(' ')[0] || 'there';
 

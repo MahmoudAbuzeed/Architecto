@@ -5,20 +5,20 @@ import { Badge } from '@/components/ui/badge';
 import { Loader2, Users, BookOpen, Zap, Target, TrendingUp, Award } from 'lucide-react';
 
 interface TeamAnalytics {
-  totalMembers: number;
+  memberCount: number;
   totalSessions: number;
-  sessionsByMode: { mode: string; _count: number }[];
+  sessionsByMode: { mode: string; count: number }[];
   totalXp: number;
   totalTopicsCompleted: number;
   activeLearners: number;
   memberStats: {
     userId: string;
     name: string;
-    email: string;
-    xp: number;
+    role: string;
+    totalXp: number;
     topicsCompleted: number;
     currentStreak: number;
-    categories: string[];
+    categoriesActive: number;
   }[];
 }
 
@@ -61,11 +61,11 @@ export function KpiDashboardPage() {
   }
 
   const statCards = [
-    { label: 'Team Members', value: analytics.totalMembers, icon: Users, color: 'text-blue-500' },
-    { label: 'Total Sessions', value: analytics.totalSessions, icon: BookOpen, color: 'text-emerald-500' },
-    { label: 'Total XP', value: analytics.totalXp.toLocaleString(), icon: Zap, color: 'text-amber-500' },
-    { label: 'Topics Completed', value: analytics.totalTopicsCompleted, icon: Target, color: 'text-purple-500' },
-    { label: 'Active Learners (7d)', value: analytics.activeLearners, icon: TrendingUp, color: 'text-green-500' },
+    { label: 'Team Members', value: analytics.memberCount ?? 0, icon: Users, color: 'text-blue-500' },
+    { label: 'Total Sessions', value: analytics.totalSessions ?? 0, icon: BookOpen, color: 'text-emerald-500' },
+    { label: 'Total XP', value: (analytics.totalXp ?? 0).toLocaleString(), icon: Zap, color: 'text-amber-500' },
+    { label: 'Topics Completed', value: analytics.totalTopicsCompleted ?? 0, icon: Target, color: 'text-purple-500' },
+    { label: 'Active Learners (7d)', value: analytics.activeLearners ?? 0, icon: TrendingUp, color: 'text-green-500' },
   ];
 
   return (
@@ -101,7 +101,7 @@ export function KpiDashboardPage() {
             <div className="flex gap-4 flex-wrap">
               {analytics.sessionsByMode.map((s) => (
                 <div key={s.mode} className="flex items-center gap-2 p-3 rounded-lg bg-muted/50">
-                  <span className="font-semibold text-lg">{s._count}</span>
+                  <span className="font-semibold text-lg">{s.count}</span>
                   <Badge variant="outline">{s.mode}</Badge>
                 </div>
               ))}
@@ -119,16 +119,16 @@ export function KpiDashboardPage() {
           {analytics.memberStats && analytics.memberStats.length > 0 ? (
             <div className="space-y-3">
               {analytics.memberStats
-                .sort((a, b) => b.xp - a.xp)
+                .sort((a, b) => b.totalXp - a.totalXp)
                 .map((member) => (
                   <div key={member.userId} className="flex items-center justify-between p-3 rounded-lg bg-muted/30">
                     <div className="flex-1 min-w-0">
                       <h4 className="font-medium truncate">{member.name}</h4>
-                      <p className="text-xs text-muted-foreground">{member.email}</p>
+                      <p className="text-xs text-muted-foreground capitalize">{member.role.toLowerCase()}</p>
                     </div>
                     <div className="flex items-center gap-4 text-sm">
                       <div className="text-center">
-                        <p className="font-bold text-amber-500">{member.xp.toLocaleString()}</p>
+                        <p className="font-bold text-amber-500">{(member.totalXp ?? 0).toLocaleString()}</p>
                         <p className="text-xs text-muted-foreground">XP</p>
                       </div>
                       <div className="text-center">

@@ -91,6 +91,35 @@ export class UploadController {
     return { url };
   }
 
+  /**
+   * POST /api/upload/cv
+   * Body: raw binary (Content-Type: application/pdf | application/msword | application/vnd.openxmlformats-officedocument.wordprocessingml.document)
+   * Returns: { url: string }
+   */
+  @UseGuards(JwtAuthGuard)
+  @Post('cv')
+  async uploadCv(@Req() req: Request): Promise<{ url: string }> {
+    const mimeType = req.headers['content-type']?.split(';')[0]?.trim();
+    if (!mimeType) {
+      throw new BadRequestException('Content-Type header required');
+    }
+
+    const chunks: Buffer[] = [];
+    await new Promise<void>((resolve, reject) => {
+      req.on('data', (chunk: Buffer) => chunks.push(chunk));
+      req.on('end', resolve);
+      req.on('error', reject);
+    });
+
+    const buffer = Buffer.concat(chunks);
+    if (buffer.length === 0) {
+      throw new BadRequestException('Empty body');
+    }
+
+    const url = await this.uploadService.uploadDocument(buffer, mimeType, 'cvs');
+    return { url };
+  }
+
   @UseGuards(JwtAuthGuard)
   @Post('team-import')
   async uploadTeamImport(@Req() req: Request): Promise<{ url: string }> {

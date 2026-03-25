@@ -1,4 +1,4 @@
-import { IsOptional, IsString, IsIn, MaxLength } from 'class-validator';
+import { IsOptional, IsString, IsIn, MaxLength, IsArray } from 'class-validator';
 
 export class UpdateProfileDto {
   @IsOptional()
@@ -14,4 +14,13 @@ export class UpdateProfileDto {
   @IsOptional()
   @IsIn(['male', 'female'])
   gender?: string;
+
+  @IsOptional()
+  @IsString()
+  primaryTrack?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  additionalTracks?: string[];
 }

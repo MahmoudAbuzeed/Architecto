@@ -69,6 +69,8 @@ export class AuthController {
       name: dto.name,
       avatarUrl: dto.avatarUrl,
       gender: dto.gender,
+      primaryTrack: dto.primaryTrack,
+      additionalTracks: dto.additionalTracks,
     });
   }
 

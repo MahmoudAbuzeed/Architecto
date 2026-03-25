@@ -1,0 +1,8 @@
+dist
+.env
+*.md
+.git
+.gitignore
+*.log
+coverage
+*.tsbuildinfo

@@ -51,7 +51,7 @@ export function ReferralPage() {
       <div className="mb-8">
         <h1 className="text-3xl font-bold tracking-tight">Referral Program</h1>
         <p className="text-muted-foreground mt-1">
-          Invite friends and earn 50,000 credits for each signup
+          Invite friends and earn 100,000 credits for each signup
         </p>
       </div>
 
@@ -123,11 +123,11 @@ export function ReferralPage() {
             </li>
             <li className="flex gap-3">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-purple-100 dark:bg-purple-950 text-xs font-bold text-purple-600">2</span>
-              <span>They sign up using your link and get 50,000 bonus credits</span>
+              <span>They sign up using your link and get 100,000 bonus credits</span>
             </li>
             <li className="flex gap-3">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-purple-100 dark:bg-purple-950 text-xs font-bold text-purple-600">3</span>
-              <span>You also receive 50,000 bonus credits — everyone wins!</span>
+              <span>You also receive 100,000 bonus credits — everyone wins!</span>
             </li>
           </ol>
         </CardContent>

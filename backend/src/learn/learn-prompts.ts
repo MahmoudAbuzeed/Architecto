@@ -3934,15 +3934,19 @@ export function buildTeachingPrompt(topic: TopicConfig, learnerLevel: string, ca
 // TOPIC GENERATION PROMPT — AI generates topic metadata from a user query
 // ═══════════════════════════════════════════════════════════════════════
 
-export function buildTopicGenerationPrompt(userQuery: string, requiredCategory?: string): string {
+export function buildTopicGenerationPrompt(userQuery: string, requiredCategory?: string, trackContext?: string): string {
   const categoryConstraint = requiredCategory
     ? `\n\n**IMPORTANT CONSTRAINT:** The user is currently learning in the "${requiredCategory}" track. The topic you generate MUST be directly relevant to the "${requiredCategory}" category. If the user's request is NOT related to "${requiredCategory}", respond with:\n\`\`\`json\n{"rejected": true, "reason": "This topic is not related to the ${requiredCategory} track. Please request a topic relevant to ${requiredCategory}, or switch to a different learning track."}\n\`\`\`\nDo NOT generate a topic in a different category — either it fits "${requiredCategory}" or you reject it.\n`
+    : '';
+
+  const trackHint = !requiredCategory && trackContext
+    ? `\n\n**TRACK CONTEXT:** The user's primary learning track is "${trackContext}". When the requested topic could apply to multiple domains (e.g. "async/await" could be web or mobile), tailor the content and pick the category that best fits their "${trackContext}" track. For example, if the user is on "Mobile Development" and asks about "async/await", generate it in the context of mobile development (Swift concurrency, Kotlin coroutines, etc.) and pick a mobile-related category like MOBILE, IOS, ANDROID, or FLUTTER — NOT a web category.\n`
     : '';
 
   return `You are an expert curriculum designer for software engineering education. A user has requested to learn about a topic that isn't in the standard curriculum.
 
 Your task: analyze the user's topic request and generate a structured learning topic definition.
-${categoryConstraint}
+${categoryConstraint}${trackHint}
 User's requested topic: "${userQuery}"
 
 Analyze the request and produce a JSON response with the following structure:

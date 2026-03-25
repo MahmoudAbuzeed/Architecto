@@ -243,6 +243,15 @@ export class TeamController {
     return this.teamService.createDecision(id, userId, dto);
   }
 
+  @Post(':id/decisions/from-session')
+  createDecisionFromSession(
+    @CurrentUser('id') userId: string,
+    @Param('id') id: string,
+    @Body() body: { sessionId: string },
+  ) {
+    return this.teamService.createDecisionFromSession(id, userId, body.sessionId);
+  }
+
   @Get(':id/decisions')
   getDecisions(
     @CurrentUser('id') userId: string,

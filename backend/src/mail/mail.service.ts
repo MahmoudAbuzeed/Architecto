@@ -271,7 +271,7 @@ ${this.preheader(preheaderText)}
     await this.send({
       to,
       subject: '\u{1F680} Houston, we have a developer! Welcome to Architecto',
-      html: this.baseLayout(theme, `${name} just joined Architecto! 50,000 free credits are ready to go.`, `
+      html: this.baseLayout(theme, `${name} just joined Architecto! 100,000 free credits are ready to go.`, `
         <h2 style="margin:0 0 8px;font-size:22px;color:#18181b;font-weight:800" class="text-main">Houston, we have ${name}! \u{1F468}\u{200D}\u{1F680}</h2>
         <p style="margin:0 0 24px;color:#52525b;line-height:1.7;font-size:15px" class="text-sub">
           You've just joined the most fun way to master system design. We built this for engineers like you who love building things right.
@@ -283,7 +283,7 @@ ${this.preheader(preheaderText)}
         </div>
 
         <div style="background:linear-gradient(135deg,#ecfdf5,#d1fae5);border-radius:12px;padding:16px;text-align:center;margin:0 0 20px">
-          <p style="margin:0;font-size:36px;font-weight:800;color:#059669;letter-spacing:-1px">50,000</p>
+          <p style="margin:0;font-size:36px;font-weight:800;color:#059669;letter-spacing:-1px">100,000</p>
           <p style="margin:4px 0 0;font-size:13px;color:#065f46;font-weight:600">free credits to get you started \u{26A1}</p>
         </div>
 
@@ -293,7 +293,7 @@ ${this.preheader(preheaderText)}
           Pro tip: Try "Design a ride-sharing platform" to see the magic \u{2728}
         </p>
       `),
-      text: `Welcome to Architecto, ${name}! You have 50,000 free credits. Start designing: ${this.frontendUrl}/dashboard`,
+      text: `Welcome to Architecto, ${name}! You have 100,000 free credits. Start designing: ${this.frontendUrl}/dashboard`,
     });
   }
 
@@ -762,7 +762,7 @@ ${this.preheader(preheaderText)}
 
   async sendLowCreditsEmail(to: string, name: string, remainingCredits: number): Promise<void> {
     const formatted = remainingCredits >= 1_000 ? `${(remainingCredits / 1_000).toFixed(0)}K` : String(remainingCredits);
-    const fuelPercent = Math.max(5, Math.min(100, (remainingCredits / 50_000) * 100));
+    const fuelPercent = Math.max(5, Math.min(100, (remainingCredits / 100_000) * 100));
     const isVeryLow = remainingCredits < 2_000;
     const theme: EmailTheme = {
       gradient: isVeryLow
@@ -1391,7 +1391,7 @@ ${this.preheader(preheaderText)}
 
     await this.send({
       to,
-      subject: `\u{1F381} You earned 50,000 credits! ${newUserName} joined with your referral`,
+      subject: `\u{1F381} You earned 100,000 credits! ${newUserName} joined with your referral`,
       html: this.baseLayout(theme, `${newUserName} signed up using your referral link. You both earned bonus credits!`, `
         <h2 style="margin:0 0 8px;font-size:20px;color:#18181b;font-weight:700;text-align:center" class="text-main">Hey ${referrerName}! \u{1F389}</h2>
         <p style="margin:0 0 20px;color:#52525b;line-height:1.7;font-size:15px;text-align:center" class="text-sub">
@@ -1399,7 +1399,7 @@ ${this.preheader(preheaderText)}
         </p>
 
         <div style="background:#f5f3ff;border-radius:10px;padding:20px;text-align:center;margin:0 0 20px">
-          <p style="margin:0;font-size:32px;font-weight:800;color:#7c3aed">+50,000</p>
+          <p style="margin:0;font-size:32px;font-weight:800;color:#7c3aed">+100,000</p>
           <p style="margin:6px 0 0;font-size:13px;color:#5b21b6;font-weight:500">bonus credits added to your account</p>
         </div>
 
@@ -1409,7 +1409,7 @@ ${this.preheader(preheaderText)}
 
         ${this.btn(`${this.frontendUrl}/referrals`, '\u{1F517} View Referrals', '#7c3aed', '#6d28d9')}
       `),
-      text: `${newUserName} signed up with your referral! You earned 50,000 bonus credits.`,
+      text: `${newUserName} signed up with your referral! You earned 100,000 bonus credits.`,
     });
   }
 

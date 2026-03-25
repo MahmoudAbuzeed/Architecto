@@ -742,7 +742,20 @@ The platform has interactive exercise widgets (MCQ, fill-in-the-blank, drag-to-o
     await this.creditsService.checkBalance(userId);
 
     const resolvedCategory = category ? toLearnCategory(category) : undefined;
-    const prompt = buildTopicGenerationPrompt(topicRequest, resolvedCategory);
+
+    // Fetch user's primary track to contextualize the generated topic
+    let trackContext: string | undefined;
+    if (!resolvedCategory) {
+      const user = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { primaryTrack: true },
+      });
+      if (user?.primaryTrack) {
+        trackContext = user.primaryTrack.replace(/_/g, ' ');
+      }
+    }
+
+    const prompt = buildTopicGenerationPrompt(topicRequest, resolvedCategory, trackContext);
     const { text, usage } = await this.aiService.chatWithCustomPrompt(prompt, [
       { role: 'user', content: `Generate a learning topic for: ${topicRequest}` },
     ]);

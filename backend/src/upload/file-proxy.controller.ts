@@ -23,7 +23,7 @@ export class FileProxyController {
     @Param('filename') filename: string,
     @Res() res: Response,
   ): Promise<void> {
-    const allowedFolders = ['certificates', 'avatars', 'uploads'];
+    const allowedFolders = ['certificates', 'avatars', 'uploads', 'cvs', 'team-imports'];
     if (!allowedFolders.includes(folder)) {
       throw new NotFoundException('File not found');
     }

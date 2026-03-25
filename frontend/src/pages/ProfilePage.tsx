@@ -16,7 +16,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Loader2, Camera, User, Mail, Award, ChevronRight, CheckCircle2, AlertCircle, ShieldCheck, ArrowLeft, ScrollText, Download, ExternalLink, Trash2, Volume2 } from 'lucide-react';
+import { Loader2, Camera, User, Mail, Award, ChevronRight, CheckCircle2, AlertCircle, ShieldCheck, ArrowLeft, ScrollText, Download, ExternalLink, Trash2, Volume2, Lock } from 'lucide-react';
+import { AxiosError } from 'axios';
 import { AvatarCropModal } from '@/components/profile/AvatarCropModal';
 import { useCategoriesStore } from '@/store/categories.store';
 import { cn } from '@/lib/utils';
@@ -395,84 +396,134 @@ export function ProfilePage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
-            {LEARNING_TRACKS.map((track) => {
-              const isPrimary = user.primaryTrack === track.value;
-              const isAdditional = (user.additionalTracks ?? []).includes(track.value);
+          {(() => {
+            const planSlug = user.subscription?.planSlug;
+            const isEnterprise = user.accountType === 'ENTERPRISE';
+            const isTeamOrHigher = isEnterprise || planSlug === 'team' || planSlug === 'pro-plus';
+            const isPro = planSlug === 'pro';
+            const isFree = !isTeamOrHigher && !isPro && (!planSlug || planSlug === 'free');
+            // Pro = 3 tracks (primary + 2 additional), Pro+/Team/Enterprise = unlimited
+            const maxAdditional = isFree ? 0 : isPro ? 2 : Infinity;
+            const currentAdditionalCount = (user.additionalTracks ?? []).length;
 
-              return (
-                <button
-                  key={track.value}
-                  type="button"
-                  disabled={savingTrack}
-                  onClick={async () => {
-                    if (isPrimary) return; // can't deselect primary here
-                    setSavingTrack(true);
-                    try {
-                      if (isAdditional) {
-                        // Remove from additional tracks
-                        const next = (user.additionalTracks ?? []).filter((t: string) => t !== track.value);
-                        await updateProfile({ additionalTracks: next });
-                        showMessage('success', `Removed ${track.label}`);
-                        invalidateCategories();
-                      } else {
-                        // Add to additional tracks
-                        const next = [...(user.additionalTracks ?? []), track.value];
-                        await updateProfile({ additionalTracks: next });
-                        showMessage('success', `Added ${track.label}`);
-                        invalidateCategories();
-                      }
-                    } catch { showMessage('error', 'Failed to update tracks. You may need to upgrade your plan.'); }
-                    finally { setSavingTrack(false); }
-                  }}
-                  className={cn(
-                    'relative flex flex-col items-center gap-1.5 rounded-lg border p-3 text-center transition-all text-xs',
-                    isPrimary
-                      ? 'border-primary bg-primary/10 text-primary font-semibold ring-1 ring-primary/30'
-                      : isAdditional
-                        ? 'border-emerald-500 bg-emerald-500/5 text-emerald-700 font-medium'
-                        : 'border-border hover:border-primary/30 text-muted-foreground',
-                    savingTrack && 'opacity-50 cursor-not-allowed',
-                  )}
-                >
-                  <span className="font-medium leading-tight">{track.label}</span>
-                  {isPrimary && (
-                    <span className="text-[9px] uppercase tracking-wider text-primary/70">Primary</span>
-                  )}
-                  {isAdditional && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />}
-                </button>
-              );
-            })}
-          </div>
-          <p className="text-xs text-muted-foreground">
-            To change your primary track, click below:
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            {LEARNING_TRACKS.filter((t) => t.value !== user.primaryTrack).map((track) => (
-              <button
-                key={track.value}
-                type="button"
-                disabled={savingTrack}
-                onClick={async () => {
-                  setSavingTrack(true);
-                  try {
-                    // Move current primary to additional if not already there, remove new primary from additional
-                    const currentAdditional = user.additionalTracks ?? [];
-                    const next = currentAdditional
-                      .filter((t: string) => t !== track.value)
-                      .concat(user.primaryTrack && user.primaryTrack !== track.value ? [user.primaryTrack] : []);
-                    await updateProfile({ primaryTrack: track.value, additionalTracks: next });
-                    showMessage('success', `Primary track set to ${track.label}`);
-                    invalidateCategories();
-                  } catch { showMessage('error', 'Failed to update'); }
-                  finally { setSavingTrack(false); }
-                }}
-                className="px-2.5 py-1 rounded-md border text-[11px] font-medium hover:border-primary/40 hover:bg-primary/5 transition-colors disabled:opacity-50"
-              >
-                Set {track.label} as primary
-              </button>
-            ))}
-          </div>
+            return (
+              <>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+                  {LEARNING_TRACKS.map((track) => {
+                    const isPrimary = user.primaryTrack === track.value;
+                    const isAdditional = (user.additionalTracks ?? []).includes(track.value);
+                    const isLocked = !isPrimary && !isAdditional && currentAdditionalCount >= maxAdditional;
+
+                    return (
+                      <button
+                        key={track.value}
+                        type="button"
+                        disabled={savingTrack}
+                        onClick={async () => {
+                          if (isPrimary) return;
+                          if (isLocked) {
+                            showMessage('error', isFree
+                              ? 'Free plan includes 1 track only. Upgrade to Pro for 3 tracks, or Pro+ for all.'
+                              : `Your plan allows ${maxAdditional + 1} tracks. Upgrade to add more.`);
+                            return;
+                          }
+                          setSavingTrack(true);
+                          try {
+                            if (isAdditional) {
+                              const next = (user.additionalTracks ?? []).filter((t: string) => t !== track.value);
+                              await updateProfile({ additionalTracks: next });
+                              showMessage('success', `Removed ${track.label}`);
+                              invalidateCategories();
+                            } else {
+                              const next = [...(user.additionalTracks ?? []), track.value];
+                              await updateProfile({ additionalTracks: next });
+                              showMessage('success', `Added ${track.label}`);
+                              invalidateCategories();
+                            }
+                          } catch (err) {
+                            const msg = err instanceof AxiosError
+                              ? err.response?.data?.message ?? 'Failed to update tracks'
+                              : 'Failed to update tracks';
+                            const text = Array.isArray(msg) ? msg[0] : msg;
+                            showMessage('error', text);
+                          } finally { setSavingTrack(false); }
+                        }}
+                        className={cn(
+                          'relative flex flex-col items-center gap-1.5 rounded-lg border p-3 text-center transition-all text-xs',
+                          isPrimary
+                            ? 'border-primary bg-primary/10 text-primary font-semibold ring-1 ring-primary/30'
+                            : isAdditional
+                              ? 'border-emerald-500 bg-emerald-500/5 text-emerald-700 font-medium'
+                              : isLocked
+                                ? 'border-border bg-muted/50 text-muted-foreground/60 cursor-not-allowed'
+                                : 'border-border hover:border-primary/30 text-muted-foreground',
+                          savingTrack && 'opacity-50 cursor-not-allowed',
+                        )}
+                      >
+                        <span className="font-medium leading-tight">{track.label}</span>
+                        {isPrimary && (
+                          <span className="text-[9px] uppercase tracking-wider text-primary/70">Primary</span>
+                        )}
+                        {isAdditional && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />}
+                        {isLocked && <Lock className="h-3 w-3 text-muted-foreground/50" />}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {isFree && (
+                  <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400">
+                    <Lock className="h-3.5 w-3.5 shrink-0" />
+                    <p className="text-xs">
+                      Free plan includes your primary track only.{' '}
+                      <button onClick={() => navigate('/pricing')} className="underline font-medium hover:text-amber-800 dark:hover:text-amber-300">
+                        Upgrade to Pro
+                      </button>{' '}
+                      for 3 tracks, or Pro+ for all.
+                    </p>
+                  </div>
+                )}
+
+                <p className="text-xs text-muted-foreground">
+                  To change your primary track, click below:
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {LEARNING_TRACKS.filter((t) => t.value !== user.primaryTrack).map((track) => (
+                    <button
+                      key={track.value}
+                      type="button"
+                      disabled={savingTrack}
+                      onClick={async () => {
+                        setSavingTrack(true);
+                        try {
+                          const currentAdditional = user.additionalTracks ?? [];
+                          const next = currentAdditional
+                            .filter((t: string) => t !== track.value)
+                            .concat(user.primaryTrack && user.primaryTrack !== track.value ? [user.primaryTrack] : []);
+                          // If moving primary to additional would exceed the limit, just swap without keeping old primary
+                          const effectiveNext = next.length > maxAdditional
+                            ? currentAdditional.filter((t: string) => t !== track.value)
+                            : next;
+                          await updateProfile({ primaryTrack: track.value, additionalTracks: effectiveNext });
+                          showMessage('success', `Primary track set to ${track.label}`);
+                          invalidateCategories();
+                        } catch (err) {
+                          const msg = err instanceof AxiosError
+                            ? err.response?.data?.message ?? 'Failed to update'
+                            : 'Failed to update';
+                          const text = Array.isArray(msg) ? msg[0] : msg;
+                          showMessage('error', text);
+                        } finally { setSavingTrack(false); }
+                      }}
+                      className="px-2.5 py-1 rounded-md border text-[11px] font-medium hover:border-primary/40 hover:bg-primary/5 transition-colors disabled:opacity-50"
+                    >
+                      Set {track.label} as primary
+                    </button>
+                  ))}
+                </div>
+              </>
+            );
+          })()}
         </CardContent>
       </Card>
 

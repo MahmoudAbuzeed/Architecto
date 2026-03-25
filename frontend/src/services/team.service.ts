@@ -102,6 +102,11 @@ export const teamService = {
     return result;
   },
 
+  async createDecisionFromSession(teamId: string, sessionId: string): Promise<ArchitectureDecision> {
+    const { data } = await api.post(`/teams/${teamId}/decisions/from-session`, { sessionId });
+    return data;
+  },
+
   async getDecisions(teamId: string): Promise<ArchitectureDecision[]> {
     const { data } = await api.get(`/teams/${teamId}/decisions`);
     return data;

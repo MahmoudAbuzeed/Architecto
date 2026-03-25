@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Loader2, Plus, Send, BarChart3, UserCheck, Clock, X } from 'lucide-react';
+import { Loader2, Plus, Send, BarChart3, UserCheck, Clock, X, Briefcase, Target, Users, FileCheck2 } from 'lucide-react';
 
 const STATUS_CONFIG: Record<string, { label: string; color: string }> = {
   PENDING: { label: 'Pending', color: 'bg-gray-100 text-gray-700' },
@@ -41,6 +41,8 @@ export function ScreeningPipelinePage() {
   const [candName, setCandName] = useState('');
   const [candEmail, setCandEmail] = useState('');
   const [candBlueprint, setCandBlueprint] = useState('');
+  const [candCvFile, setCandCvFile] = useState<File | null>(null);
+  const [uploadingCv, setUploadingCv] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -87,12 +89,28 @@ export function ScreeningPipelinePage() {
     if (!teamId || !candName || !candEmail || !candBlueprint) return;
     setSubmitting(true);
     try {
-      const cand = await screeningService.addCandidate(teamId, { candidateName: candName, candidateEmail: candEmail, blueprintId: candBlueprint });
+      let cvUrl: string | undefined;
+      if (candCvFile) {
+        setUploadingCv(true);
+        const token = localStorage.getItem('accessToken') ?? '';
+        const res = await fetch('/api/upload/cv', {
+          method: 'POST',
+          headers: { 'Content-Type': candCvFile.type, Authorization: `Bearer ${token}` },
+          body: candCvFile,
+        });
+        if (res.ok) {
+          const data = await res.json() as { url: string };
+          cvUrl = data.url;
+        }
+        setUploadingCv(false);
+      }
+      const cand = await screeningService.addCandidate(teamId, { candidateName: candName, candidateEmail: candEmail, blueprintId: candBlueprint, cvUrl });
       setCandidates((prev) => [cand, ...prev]);
       setShowCandidateForm(false);
-      setCandName(''); setCandEmail(''); setCandBlueprint('');
+      setCandName(''); setCandEmail(''); setCandBlueprint(''); setCandCvFile(null);
     } finally {
       setSubmitting(false);
+      setUploadingCv(false);
     }
   }
 
@@ -192,16 +210,35 @@ export function ScreeningPipelinePage() {
                 <Label>Email</Label>
                 <Input type="email" value={candEmail} onChange={(e) => setCandEmail(e.target.value)} placeholder="candidate@example.com" required />
               </div>
-              <div className="space-y-2 sm:col-span-2">
+              <div className="space-y-2">
                 <Label>Blueprint</Label>
                 <select value={candBlueprint} onChange={(e) => setCandBlueprint(e.target.value)} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" required>
                   <option value="">Select blueprint...</option>
                   {blueprints.map((bp) => <option key={bp.id} value={bp.id}>{bp.title} — {bp.role}</option>)}
                 </select>
               </div>
+              <div className="space-y-2">
+                <Label>CV / Resume (optional)</Label>
+                <div className="relative">
+                  <Input
+                    type="file"
+                    accept=".pdf,.doc,.docx"
+                    onChange={(e) => setCandCvFile(e.target.files?.[0] ?? null)}
+                    className="text-sm file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-medium file:bg-primary/10 file:text-primary hover:file:bg-primary/20"
+                  />
+                  {candCvFile && (
+                    <p className="text-xs text-emerald-600 mt-1 flex items-center gap-1">
+                      <FileCheck2 className="h-3 w-3" /> {candCvFile.name}
+                    </p>
+                  )}
+                </div>
+              </div>
               <div className="sm:col-span-2 flex gap-2">
-                <Button type="submit" disabled={submitting}>{submitting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}Add Candidate</Button>
-                <Button type="button" variant="ghost" onClick={() => setShowCandidateForm(false)}><X className="h-4 w-4" /></Button>
+                <Button type="submit" disabled={submitting || uploadingCv}>
+                  {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                  {uploadingCv ? 'Uploading CV...' : 'Add Candidate'}
+                </Button>
+                <Button type="button" variant="ghost" onClick={() => { setShowCandidateForm(false); setCandCvFile(null); }}><X className="h-4 w-4" /></Button>
               </div>
             </form>
           </CardContent>
@@ -212,17 +249,56 @@ export function ScreeningPipelinePage() {
       {blueprints.length > 0 && (
         <div className="mb-8">
           <h2 className="text-lg font-semibold mb-3">Blueprints</h2>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {blueprints.map((bp) => (
-              <Card key={bp.id} className="p-4">
-                <h3 className="font-medium">{bp.title}</h3>
-                <p className="text-sm text-muted-foreground">{bp.role} &middot; {bp.industry} &middot; {bp.level}</p>
-                <div className="flex gap-1 mt-2 flex-wrap">
-                  {bp.focusAreas.slice(0, 3).map((a) => <Badge key={a} variant="outline" className="text-xs">{a}</Badge>)}
-                </div>
-                <p className="text-xs text-muted-foreground mt-2">{bp._count?.screenings ?? 0} candidates</p>
-              </Card>
-            ))}
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {blueprints.map((bp) => {
+              const candCount = bp._count?.screenings ?? 0;
+              const industry = INDUSTRIES.find((i) => i.value === bp.industry)?.label ?? bp.industry;
+              return (
+                <Card key={bp.id} className="overflow-hidden hover:shadow-md transition-shadow">
+                  <div className="h-1.5 bg-gradient-to-r from-cyan-500 via-blue-500 to-indigo-500" />
+                  <div className="p-5">
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="h-10 w-10 rounded-lg bg-blue-500/10 flex items-center justify-center shrink-0">
+                        <Briefcase className="h-5 w-5 text-blue-500" />
+                      </div>
+                      <Badge variant="outline" className="text-xs capitalize">{bp.level}</Badge>
+                    </div>
+                    <h3 className="font-semibold text-base mb-1">{bp.title}</h3>
+                    <p className="text-sm text-muted-foreground mb-3">{bp.role} &middot; {industry}</p>
+
+                    {bp.focusAreas.length > 0 && (
+                      <div className="flex gap-1.5 flex-wrap mb-4">
+                        {bp.focusAreas.slice(0, 3).map((a) => (
+                          <span key={a} className="inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded-md bg-muted text-muted-foreground">
+                            <Target className="h-3 w-3" />
+                            {a}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between pt-3 border-t">
+                      <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                        <Users className="h-3.5 w-3.5" />
+                        <span>{candCount} candidate{candCount !== 1 ? 's' : ''}</span>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-xs h-7"
+                        onClick={() => {
+                          setCandBlueprint(bp.id);
+                          setShowCandidateForm(true);
+                          setShowBlueprintForm(false);
+                        }}
+                      >
+                        <Plus className="h-3 w-3 mr-1" /> Add Candidate
+                      </Button>
+                    </div>
+                  </div>
+                </Card>
+              );
+            })}
           </div>
         </div>
       )}
@@ -240,37 +316,62 @@ export function ScreeningPipelinePage() {
         <div className="space-y-3">
           {candidates.map((cand) => {
             const statusCfg = STATUS_CONFIG[cand.status] || STATUS_CONFIG.PENDING;
+            const fitScore = cand.cvFitScore;
+            const fitColor = fitScore != null
+              ? fitScore >= 70 ? 'text-emerald-600' : fitScore >= 40 ? 'text-amber-600' : 'text-red-500'
+              : '';
             return (
-              <Card key={cand.id} className="p-4">
-                <div className="flex items-center justify-between">
+              <Card key={cand.id} className="p-4 hover:shadow-sm transition-shadow">
+                <div className="flex items-start justify-between gap-4">
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-medium">{cand.candidateName}</h3>
-                      <span className={`text-xs px-2 py-0.5 rounded-full ${statusCfg.color}`}>{statusCfg.label}</span>
+                    <div className="flex items-center gap-2 mb-1">
+                      <h3 className="font-semibold">{cand.candidateName}</h3>
+                      <span className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${statusCfg.color}`}>{statusCfg.label}</span>
                     </div>
                     <p className="text-sm text-muted-foreground">{cand.candidateEmail}</p>
-                    {cand.blueprint && <p className="text-xs text-muted-foreground">{cand.blueprint.role} &middot; {cand.blueprint.industry}</p>}
-                    {cand.overallScore != null && (
-                      <div className="flex items-center gap-2 mt-1">
-                        <BarChart3 className="h-3 w-3 text-primary" />
-                        <span className="text-sm font-medium">{cand.overallScore}/100</span>
-                        {cand.recommendation && <Badge variant="outline" className="text-xs">{cand.recommendation}</Badge>}
-                      </div>
+                    {cand.blueprint && (
+                      <p className="text-xs text-muted-foreground mt-0.5">{cand.blueprint.role} &middot; {cand.blueprint.industry}</p>
                     )}
+
+                    <div className="flex items-center gap-3 mt-2 flex-wrap">
+                      {cand.cvUrl && (
+                        <span className="inline-flex items-center gap-1 text-xs text-emerald-600">
+                          <FileCheck2 className="h-3 w-3" /> CV uploaded
+                        </span>
+                      )}
+                      {fitScore != null && (
+                        <span className={`inline-flex items-center gap-1 text-xs font-medium ${fitColor}`}>
+                          <Target className="h-3 w-3" /> CV Fit: {fitScore}/100
+                        </span>
+                      )}
+                      {cand.overallScore != null && (
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-primary">
+                          <BarChart3 className="h-3 w-3" /> Score: {cand.overallScore}/100
+                        </span>
+                      )}
+                      {cand.recommendation && (
+                        <Badge variant={cand.recommendation.includes('YES') ? 'default' : cand.recommendation.includes('NO') ? 'destructive' : 'outline'} className="text-[10px] h-5">
+                          {cand.recommendation.replace(/_/g, ' ')}
+                        </Badge>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex gap-2">
+
+                  <div className="flex gap-2 shrink-0">
                     {cand.status === 'PENDING' && (
                       <Button size="sm" variant="outline" onClick={() => handleInvite(cand.id)}>
-                        <Send className="h-3 w-3 mr-1" /> Invite
+                        <Send className="h-3 w-3 mr-1.5" /> Invite
                       </Button>
                     )}
                     {cand.status === 'COMPLETED' && (
                       <Button size="sm" onClick={() => handleScore(cand.id)}>
-                        <BarChart3 className="h-3 w-3 mr-1" /> Score
+                        <BarChart3 className="h-3 w-3 mr-1.5" /> Score
                       </Button>
                     )}
                     {cand.status === 'INVITED' && (
-                      <span className="flex items-center text-xs text-muted-foreground"><Clock className="h-3 w-3 mr-1" /> Awaiting</span>
+                      <span className="flex items-center text-xs text-muted-foreground gap-1">
+                        <Clock className="h-3 w-3" /> Awaiting response
+                      </span>
                     )}
                   </div>
                 </div>

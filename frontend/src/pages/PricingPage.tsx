@@ -508,7 +508,7 @@ export function PricingPage() {
             </thead>
             <tbody>
               {[
-                ['Monthly Credits', '50K', '1.4M', '2.4M', '1.47M/seat'],
+                ['Monthly Credits', '100K', '1.4M', '2.4M', '1.47M/seat'],
                 ['Design Sessions', '3', 'Unlimited', 'Unlimited', 'Unlimited'],
                 ['Architecture Analysis', '1', 'Unlimited', 'Unlimited', 'Unlimited'],
                 ['Learning Curriculum', 'Assessment only', 'Full access', 'Full access', 'Full access'],
@@ -546,7 +546,7 @@ export function PricingPage() {
               <h3 className={`font-semibold text-sm mb-3 ${planIdx === 1 ? 'text-primary' : ''}`}>{planName}</h3>
               <div className="space-y-2">
                 {[
-                  ['Monthly Credits', '50K', '1.4M', '2.4M', '1.47M/seat'],
+                  ['Monthly Credits', '100K', '1.4M', '2.4M', '1.47M/seat'],
                   ['Design Sessions', '3', 'Unlimited', 'Unlimited', 'Unlimited'],
                   ['Architecture Analysis', '1', 'Unlimited', 'Unlimited', 'Unlimited'],
                   ['Learning Curriculum', 'Assessment only', 'Full access', 'Full access', 'Full access'],

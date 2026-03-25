@@ -17,11 +17,7 @@ import type { Flashcard } from '@/components/learn/FlashcardDeck';
 import type { LearnChallenge, QuizWithQuestions } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { LearningTopic, InterviewResult } from '@/types';
 import type { WhiteboardHandle } from '@/components/interview/InterviewWhiteboard';
 import { ShareWithTeamDialog } from '@/components/team/ShareWithTeamDialog';
@@ -39,8 +35,6 @@ import {
   Trophy,
   Share2,
   FileText,
-  ChevronDown,
-  ChevronUp,
   Download,
 } from 'lucide-react';
 
@@ -152,16 +146,7 @@ export function SessionPage() {
   const [showShareDialog, setShowShareDialog] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
 
-  // ADR save panel state
-  const [showAdrPanel, setShowAdrPanel] = useState(!!adrCtx);
-  const [adrPanelExpanded, setAdrPanelExpanded] = useState(false);
-  const [adrForm, setAdrForm] = useState({
-    title: adrCtx?.title ?? '',
-    context: adrCtx?.context ?? '',
-    decision: '',
-    alternatives: '',
-    consequences: '',
-  });
+  // ADR auto-save state
   const [adrSaving, setAdrSaving] = useState(false);
   const [adrSaved, setAdrSaved] = useState(false);
   const [interviewCategory, setInterviewCategory] = useState<string | null>(null);
@@ -209,19 +194,11 @@ export function SessionPage() {
   );
 
   const handleSaveAdr = async () => {
-    if (!adrCtx?.teamId || !adrForm.title.trim()) return;
+    if (!adrCtx?.teamId || !id) return;
     try {
       setAdrSaving(true);
-      await teamService.createDecision(adrCtx.teamId, {
-        title: adrForm.title.trim(),
-        context: adrForm.context.trim(),
-        decision: adrForm.decision.trim(),
-        alternatives: adrForm.alternatives.split('\n').filter(Boolean),
-        consequences: adrForm.consequences.split('\n').filter(Boolean),
-        sessionId: id,
-      });
+      await teamService.createDecisionFromSession(adrCtx.teamId, id);
       setAdrSaved(true);
-      setShowAdrPanel(false);
     } catch { /* ignore */ }
     finally { setAdrSaving(false); }
   };
@@ -469,10 +446,11 @@ export function SessionPage() {
           <Button
             size="sm"
             className="gap-1.5 bg-amber-500 hover:bg-amber-600 text-white border-0"
-            onClick={() => setShowAdrPanel(true)}
+            disabled={adrSaving}
+            onClick={handleSaveAdr}
           >
-            <FileText className="h-3.5 w-3.5" />
-            Save as ADR
+            {adrSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileText className="h-3.5 w-3.5" />}
+            {adrSaving ? 'Extracting ADR...' : 'Save as ADR'}
           </Button>
         )}
         {adrCtx && adrSaved && (
@@ -985,107 +963,7 @@ export function SessionPage() {
         />
       )}
 
-      {/* Save as ADR Dialog */}
-      {adrCtx && (
-        <Dialog open={showAdrPanel} onOpenChange={setShowAdrPanel}>
-          <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <FileText className="h-5 w-5 text-amber-500" />
-                Save as Architecture Decision Record
-              </DialogTitle>
-              <DialogDescription>
-                Review and complete the ADR. It will be saved to <strong>{adrCtx.teamName ?? 'your team'}</strong> and linked to this session.
-              </DialogDescription>
-            </DialogHeader>
-
-            <div className="space-y-4 py-2">
-              <div className="space-y-2">
-                <Label>Title *</Label>
-                <Input
-                  value={adrForm.title}
-                  onChange={(e) => setAdrForm((p) => ({ ...p, title: e.target.value }))}
-                  placeholder="e.g., Use PostgreSQL for primary database"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label>Context</Label>
-                <Textarea
-                  value={adrForm.context}
-                  onChange={(e) => setAdrForm((p) => ({ ...p, context: e.target.value }))}
-                  placeholder="Why is this decision being made?"
-                  rows={3}
-                />
-              </div>
-
-              {/* Collapsible "fill from AI" hint */}
-              <div className="rounded-lg border bg-amber-500/5 border-amber-500/20 p-3">
-                <button
-                  type="button"
-                  onClick={() => setAdrPanelExpanded((v) => !v)}
-                  className="flex items-center justify-between w-full text-sm font-medium text-amber-700 dark:text-amber-400"
-                >
-                  <span>Fill from AI conversation</span>
-                  {adrPanelExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                </button>
-                {adrPanelExpanded && (
-                  <p className="text-xs text-muted-foreground mt-2">
-                    Copy the key parts from the AI conversation above — the decision, alternatives, and consequences — and paste them into the fields below.
-                  </p>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <Label>Decision</Label>
-                <Textarea
-                  value={adrForm.decision}
-                  onChange={(e) => setAdrForm((p) => ({ ...p, decision: e.target.value }))}
-                  placeholder="What was decided? (paste the AI's recommendation)"
-                  rows={3}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label>Alternatives <span className="text-muted-foreground font-normal text-xs">(one per line)</span></Label>
-                <Textarea
-                  value={adrForm.alternatives}
-                  onChange={(e) => setAdrForm((p) => ({ ...p, alternatives: e.target.value }))}
-                  placeholder="Options that were considered"
-                  rows={3}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label>Consequences <span className="text-muted-foreground font-normal text-xs">(one per line)</span></Label>
-                <Textarea
-                  value={adrForm.consequences}
-                  onChange={(e) => setAdrForm((p) => ({ ...p, consequences: e.target.value }))}
-                  placeholder="Implications, trade-offs, risks"
-                  rows={3}
-                />
-              </div>
-
-              <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                <FileText className="h-3.5 w-3.5 shrink-0" />
-                This session will be automatically linked to the ADR.
-              </p>
-            </div>
-
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setShowAdrPanel(false)}>Cancel</Button>
-              <Button
-                className="bg-amber-500 hover:bg-amber-600 text-white border-0"
-                disabled={adrSaving || !adrForm.title.trim()}
-                onClick={handleSaveAdr}
-              >
-                {adrSaving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <FileText className="h-4 w-4 mr-2" />}
-                Save ADR to Team
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      )}
+      {/* ADR dialog removed — auto-extraction happens on button click */}
     </div>
   );
 }

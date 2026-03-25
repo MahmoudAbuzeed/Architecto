@@ -9,7 +9,9 @@ import {
 import { randomUUID } from 'crypto';
 
 const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+const ALLOWED_DOC_TYPES = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
 const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+const MAX_DOC_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 
 @Injectable()
 export class UploadService {
@@ -71,6 +73,75 @@ export class UploadService {
     }
     // Use backend proxy to avoid S3 public access requirements
     return `/api/upload/file/${key}`;
+  }
+
+  /**
+   * Upload a document (PDF, DOC, DOCX) to S3.
+   */
+  async uploadDocument(
+    buffer: Buffer,
+    mimeType: string,
+    folder = 'cvs',
+  ): Promise<string> {
+    if (!ALLOWED_DOC_TYPES.includes(mimeType)) {
+      throw new BadRequestException(`File type ${mimeType} is not allowed. Accepted: PDF, DOC, DOCX`);
+    }
+    if (buffer.length > MAX_DOC_SIZE_BYTES) {
+      throw new BadRequestException('File too large (max 10 MB)');
+    }
+    if (!this.bucket) {
+      throw new BadRequestException('S3 bucket not configured');
+    }
+
+    const extMap: Record<string, string> = {
+      'application/pdf': 'pdf',
+      'application/msword': 'doc',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+    };
+    const ext = extMap[mimeType] ?? 'pdf';
+    const key = `${folder}/${randomUUID()}.${ext}`;
+
+    await this.s3.send(
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        Body: buffer,
+        ContentType: mimeType,
+        ContentDisposition: `attachment; filename="${key.split('/').pop()}"`,
+        CacheControl: 'max-age=31536000',
+      }),
+    );
+
+    const cdnUrl = this.config.get<string>('AWS_CLOUDFRONT_URL');
+    if (cdnUrl) {
+      return `${cdnUrl.replace(/\/$/, '')}/${key}`;
+    }
+    return `/api/upload/file/${key}`;
+  }
+
+  /**
+   * Fetch a file from S3 and return as base64 + media type for Claude API document support.
+   */
+  async getFileAsBase64(fileUrl: string): Promise<{ base64: string; mediaType: string }> {
+    const key = this.extractKeyFromUrl(fileUrl);
+    if (!key) throw new BadRequestException('Invalid file URL');
+
+    const { buffer, contentType } = await this.getFile(key);
+    return {
+      base64: buffer.toString('base64'),
+      mediaType: contentType || 'application/pdf',
+    };
+  }
+
+  /**
+   * Extract S3 key from a URL (CloudFront, S3 direct, or proxy URL).
+   */
+  extractKeyFromUrl(url: string): string | null {
+    // Proxy URL: /api/upload/file/cvs/uuid.pdf
+    if (url.startsWith('/api/upload/file/')) {
+      return url.replace('/api/upload/file/', '');
+    }
+    return this.extractKey(url);
   }
 
   /**

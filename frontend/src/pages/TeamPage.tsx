@@ -527,8 +527,10 @@ export function TeamDetailPage() {
       setDecisions((prev) => [d, ...prev]);
       setShowNewDecision(false);
       setNewDecision({ title: '', context: '', decision: '', alternatives: '', consequences: '', linkedSessionId: '' });
-    } catch {
-      setError({ title: 'Creation Failed', message: 'Failed to create ADR.' });
+    } catch (err) {
+      const raw = (err as { response?: { data?: { message?: string | string[] } } })?.response?.data?.message;
+      const msg = Array.isArray(raw) ? raw.join(', ') : raw || 'Failed to create ADR.';
+      setError({ title: 'Validation Error', message: msg });
     }
   };
 
@@ -1497,6 +1499,32 @@ export function TeamDetailPage() {
                                 <li key={i}>{c}</li>
                               ))}
                             </ul>
+                          </div>
+                        )}
+                        {d.sessionId && currentUser?.id === d.authorId && (
+                          <div className="pt-2">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="gap-1.5"
+                              onClick={() => navigate(`/session/${d.sessionId}`)}
+                            >
+                              <Sparkles className="h-3.5 w-3.5" />
+                              Continue in AI
+                            </Button>
+                          </div>
+                        )}
+                        {d.sessionId && currentUser?.id !== d.authorId && (
+                          <div className="pt-2">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="gap-1.5 text-xs"
+                              onClick={() => navigate(`/session/${d.sessionId}`)}
+                            >
+                              <ExternalLink className="h-3 w-3" />
+                              View linked session
+                            </Button>
                           </div>
                         )}
                       </div>

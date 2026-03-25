@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { mockInterviewService } from '@/services/mock-interview.service';
 import { useTeamSettings } from '@/hooks/useTeamSettings';
 import { useAuthStore } from '@/store/auth.store';
+import { useFeatureFlagStore } from '@/store/feature-flags.store';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -27,6 +28,7 @@ import {
   CheckCircle2,
   ChevronRight,
   Globe,
+  Building2,
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import type { MockTrackInfo, MockInterviewLevel, MockInterviewStats, MockInterview, CustomRoleValidation } from '@/types';
@@ -44,6 +46,7 @@ export default function MockInterviewPage() {
   const { settings: teamSettings } = useTeamSettings();
   const user = useAuthStore((s) => s.user);
   const isEnterprise = user?.accountType === 'ENTERPRISE';
+  const isFeatureEnabled = useFeatureFlagStore((s) => s.isEnabled);
 
   const [tracks, setTracks] = useState<MockTrackInfo[]>([]);
   const [pastInterviews, setPastInterviews] = useState<MockInterview[]>([]);
@@ -245,6 +248,29 @@ export default function MockInterviewPage() {
               </CardContent>
             </Card>
           </div>
+        )}
+
+        {/* Company-Specific Prep */}
+        {isFeatureEnabled('company_prep') && (
+          <Card
+            className="mb-6 cursor-pointer border-dashed border-orange-500/30 bg-gradient-to-r from-orange-500/5 via-amber-500/5 to-transparent hover:border-orange-500/50 hover:shadow-md transition-all"
+            onClick={() => navigate('/company-prep')}
+          >
+            <CardContent className="py-4 flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <div className="h-11 w-11 rounded-xl bg-orange-500/10 flex items-center justify-center">
+                  <Building2 className="h-5 w-5 text-orange-500" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-sm">Company-Specific Interview Prep</h3>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Target a specific company — get tailored questions, culture fit tips, and interview strategies
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="h-5 w-5 text-muted-foreground shrink-0" />
+            </CardContent>
+          </Card>
         )}
 
         {/* Category Tabs */}
