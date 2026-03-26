@@ -25,8 +25,8 @@ export class MockInterviewController {
 
   @Post('custom-role/validate')
   @Throttle({ short: { ttl: 60000, limit: 3 } })
-  validateCustomRole(@Body('title') title: string) {
-    return this.mockInterviewService.validateCustomRole(title);
+  validateCustomRole(@CurrentUser('id') userId: string, @Body('title') title: string) {
+    return this.mockInterviewService.validateCustomRole(userId, title);
   }
 
   @Post('start')

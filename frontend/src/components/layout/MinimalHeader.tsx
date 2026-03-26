@@ -10,8 +10,9 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { LogOut, User, Coins, Shield, Gift } from 'lucide-react';
+import { LogOut, User, Coins, Shield, Gift, Sun, Moon, Monitor } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
+import { useThemeStore } from '@/store/theme.store';
 
 function formatCredits(credits: number): string {
   const c = Math.max(0, credits);
@@ -24,6 +25,12 @@ export function MinimalHeader() {
   const { user, logout } = useAuthStore();
   const navigate = useNavigate();
   const isFeatureEnabled = useFeatureFlagStore((s) => s.isEnabled);
+  const { theme, setTheme } = useThemeStore();
+  const ThemeIcon = theme === 'dark' ? Moon : theme === 'light' ? Sun : Monitor;
+  const nextTheme = () => {
+    const order: Array<'light' | 'dark' | 'system'> = ['light', 'dark', 'system'];
+    setTheme(order[(order.indexOf(theme) + 1) % order.length]);
+  };
 
   const credits = Math.max(0, user?.credits ?? 0);
   const isLowCredits = credits > 0 && credits < 10_000;
@@ -97,6 +104,11 @@ export function MinimalHeader() {
                   </DropdownMenuItem>
                 </>
               )}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={nextTheme}>
+                <ThemeIcon className="mr-2 h-4 w-4" />
+                {theme === 'light' ? 'Light' : theme === 'dark' ? 'Dark' : 'System'} Theme
+              </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleLogout}>
                 <LogOut className="mr-2 h-4 w-4" />

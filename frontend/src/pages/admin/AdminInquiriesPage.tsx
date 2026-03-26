@@ -231,7 +231,7 @@ export function AdminInquiriesPage() {
                             inquiry.type === 'feature_request' ? 'bg-purple-500/10 text-purple-600 border-purple-500/20'
                             : inquiry.type === 'bug_report' ? 'bg-red-500/10 text-red-600 border-red-500/20'
                             : inquiry.type === 'feedback' ? 'bg-blue-500/10 text-blue-600 border-blue-500/20'
-                            : 'bg-gray-500/10 text-gray-600 border-gray-500/20'
+                            : 'bg-gray-500/10 text-gray-600 dark:text-gray-400 border-gray-500/20'
                           }`}>
                             {inquiry.type === 'feature_request' ? '💡 Feature'
                               : inquiry.type === 'bug_report' ? '🐛 Bug'

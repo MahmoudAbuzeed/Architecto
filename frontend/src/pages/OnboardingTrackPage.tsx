@@ -23,15 +23,15 @@ const TRACK_ICONS: Record<string, React.ReactNode> = {
 };
 
 const trackColorMap: Record<string, { border: string; bg: string; text: string }> = {
-  blue: { border: 'border-blue-500', bg: 'bg-blue-100 dark:bg-blue-950', text: 'text-blue-600' },
-  pink: { border: 'border-pink-500', bg: 'bg-pink-100 dark:bg-pink-950', text: 'text-pink-600' },
-  purple: { border: 'border-purple-500', bg: 'bg-purple-100 dark:bg-purple-950', text: 'text-purple-600' },
-  amber: { border: 'border-amber-500', bg: 'bg-amber-100 dark:bg-amber-950', text: 'text-amber-600' },
-  indigo: { border: 'border-indigo-500', bg: 'bg-indigo-100 dark:bg-indigo-950', text: 'text-indigo-600' },
-  violet: { border: 'border-violet-500', bg: 'bg-violet-100 dark:bg-violet-950', text: 'text-violet-600' },
-  emerald: { border: 'border-emerald-500', bg: 'bg-emerald-100 dark:bg-emerald-950', text: 'text-emerald-600' },
-  fuchsia: { border: 'border-fuchsia-500', bg: 'bg-fuchsia-100 dark:bg-fuchsia-950', text: 'text-fuchsia-600' },
-  orange: { border: 'border-orange-500', bg: 'bg-orange-100 dark:bg-orange-950', text: 'text-orange-600' },
+  blue: { border: 'border-blue-500', bg: 'bg-blue-500/15', text: 'text-blue-600 dark:text-blue-400' },
+  pink: { border: 'border-pink-500', bg: 'bg-pink-500/15', text: 'text-pink-600 dark:text-pink-400' },
+  purple: { border: 'border-purple-500', bg: 'bg-purple-500/15', text: 'text-purple-600 dark:text-purple-400' },
+  amber: { border: 'border-amber-500', bg: 'bg-amber-500/15', text: 'text-amber-600 dark:text-amber-400' },
+  indigo: { border: 'border-indigo-500', bg: 'bg-indigo-500/15', text: 'text-indigo-600 dark:text-indigo-400' },
+  violet: { border: 'border-violet-500', bg: 'bg-violet-500/15', text: 'text-violet-600 dark:text-violet-400' },
+  emerald: { border: 'border-emerald-500', bg: 'bg-emerald-500/15', text: 'text-emerald-600 dark:text-emerald-400' },
+  fuchsia: { border: 'border-fuchsia-500', bg: 'bg-fuchsia-500/15', text: 'text-fuchsia-600 dark:text-fuchsia-400' },
+  orange: { border: 'border-orange-500', bg: 'bg-orange-500/15', text: 'text-orange-600 dark:text-orange-400' },
 };
 
 export function OnboardingTrackPage() {

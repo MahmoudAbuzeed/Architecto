@@ -6,12 +6,12 @@ import { CalendarDays, Clock, ArrowRight } from 'lucide-react';
 import { blogPosts } from '@/lib/blog-posts';
 
 const categoryColors: Record<string, string> = {
-  'Interview Prep': 'bg-orange-100 text-orange-700 border-orange-200',
-  'Architecture': 'bg-blue-100 text-blue-700 border-blue-200',
-  'Databases': 'bg-green-100 text-green-700 border-green-200',
-  'Distributed Systems': 'bg-purple-100 text-purple-700 border-purple-200',
-  'Infrastructure': 'bg-cyan-100 text-cyan-700 border-cyan-200',
-  'System Design': 'bg-indigo-100 text-indigo-700 border-indigo-200',
+  'Interview Prep': 'bg-orange-500/10 text-orange-700 dark:text-orange-300 border-orange-500/20',
+  'Architecture': 'bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/20',
+  'Databases': 'bg-green-500/10 text-green-700 dark:text-green-300 border-green-500/20',
+  'Distributed Systems': 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/20',
+  'Infrastructure': 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border-cyan-500/20',
+  'System Design': 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/20',
 };
 
 export default function BlogPage() {

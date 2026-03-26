@@ -255,9 +255,10 @@ export class LearnController {
 
   @Get('topics/:slug/flashcards')
   getFlashcards(
+    @CurrentUser('id') userId: string,
     @Param('slug') slug: string,
   ) {
-    return this.learnService.getFlashcardsForTopic(slug);
+    return this.learnService.getFlashcardsForTopic(userId, slug);
   }
 
   @Post('certificates')

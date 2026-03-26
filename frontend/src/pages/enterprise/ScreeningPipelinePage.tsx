@@ -8,12 +8,12 @@ import { Label } from '@/components/ui/label';
 import { Loader2, Plus, Send, BarChart3, UserCheck, Clock, X, Briefcase, Target, Users, FileCheck2 } from 'lucide-react';
 
 const STATUS_CONFIG: Record<string, { label: string; color: string }> = {
-  PENDING: { label: 'Pending', color: 'bg-gray-100 text-gray-700' },
-  INVITED: { label: 'Invited', color: 'bg-blue-100 text-blue-700' },
-  IN_PROGRESS: { label: 'In Progress', color: 'bg-yellow-100 text-yellow-700' },
-  COMPLETED: { label: 'Completed', color: 'bg-emerald-100 text-emerald-700' },
-  SCORED: { label: 'Scored', color: 'bg-purple-100 text-purple-700' },
-  REVIEWED: { label: 'Reviewed', color: 'bg-green-100 text-green-700' },
+  PENDING: { label: 'Pending', color: 'bg-gray-500/10 text-gray-700 dark:text-gray-300' },
+  INVITED: { label: 'Invited', color: 'bg-blue-500/10 text-blue-700 dark:text-blue-300' },
+  IN_PROGRESS: { label: 'In Progress', color: 'bg-yellow-500/10 text-yellow-700 dark:text-yellow-300' },
+  COMPLETED: { label: 'Completed', color: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' },
+  SCORED: { label: 'Scored', color: 'bg-purple-500/10 text-purple-700 dark:text-purple-300' },
+  REVIEWED: { label: 'Reviewed', color: 'bg-green-500/10 text-green-700 dark:text-green-300' },
 };
 
 const INDUSTRIES = [

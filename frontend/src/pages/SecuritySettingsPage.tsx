@@ -120,7 +120,7 @@ function TwoFactorSection() {
             <p className="text-sm text-muted-foreground">
               Scan this QR code with your authenticator app (Google Authenticator, Authy, etc.), then enter the verification code below.
             </p>
-            <div className="flex justify-center p-4 bg-white rounded-lg">
+            <div className="flex justify-center p-4 bg-card rounded-lg border">
               {qrDataUrl ? (
                 <img src={qrDataUrl} alt="QR Code" className="w-48 h-48" />
               ) : (

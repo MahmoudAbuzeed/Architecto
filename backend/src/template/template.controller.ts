@@ -34,8 +34,8 @@ export class TemplateController {
 
   @Post('generate')
   @UseGuards(JwtAuthGuard)
-  generateTemplate(@Body('description') description: string) {
-    return this.templateService.generateTemplate(description);
+  generateTemplate(@CurrentUser('id') userId: string, @Body('description') description: string) {
+    return this.templateService.generateTemplate(userId, description);
   }
 
   @Post('generate/save')

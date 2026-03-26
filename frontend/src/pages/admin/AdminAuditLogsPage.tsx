@@ -44,15 +44,15 @@ const ACTION_OPTIONS = [
 
 function getActionBadgeVariant(action: string): { className: string } {
   if (action.includes('failed') || action.includes('locked')) {
-    return { className: 'bg-red-100 text-red-800 border-red-200' };
+    return { className: 'bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/20' };
   }
   if (action.includes('login') || action.includes('register')) {
-    return { className: 'bg-green-100 text-green-800 border-green-200' };
+    return { className: 'bg-green-500/10 text-green-700 dark:text-green-300 border-green-500/20' };
   }
   if (action.startsWith('admin.')) {
-    return { className: 'bg-blue-100 text-blue-800 border-blue-200' };
+    return { className: 'bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/20' };
   }
-  return { className: 'bg-gray-100 text-gray-800 border-gray-200' };
+  return { className: 'bg-muted text-muted-foreground border-border' };
 }
 
 export function AdminAuditLogsPage() {

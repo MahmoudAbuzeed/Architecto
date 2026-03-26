@@ -158,16 +158,16 @@ export function AdminBulkOpsPage() {
                 <div className="space-y-2 bg-muted/50 rounded-md p-3">
                   <p className="text-sm font-medium">Results:</p>
                   <div className="flex flex-wrap gap-2">
-                    <Badge variant="outline" className="bg-green-100 text-green-800 border-green-200">
+                    <Badge variant="outline" className="bg-green-500/10 text-green-700 dark:text-green-300 border-green-500/20">
                       <CheckCircle2 className="h-3 w-3 mr-1" />
                       {inviteResult.invited} invited
                     </Badge>
-                    <Badge variant="outline" className="bg-yellow-100 text-yellow-800 border-yellow-200">
+                    <Badge variant="outline" className="bg-yellow-500/10 text-yellow-700 dark:text-yellow-300 border-yellow-500/20">
                       <AlertCircle className="h-3 w-3 mr-1" />
                       {inviteResult.skipped} skipped
                     </Badge>
                     {inviteResult.errors > 0 && (
-                      <Badge variant="outline" className="bg-red-100 text-red-800 border-red-200">
+                      <Badge variant="outline" className="bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/20">
                         <XCircle className="h-3 w-3 mr-1" />
                         {inviteResult.errors} errors
                       </Badge>
@@ -236,7 +236,7 @@ export function AdminBulkOpsPage() {
               {creditsResult && (
                 <div className="space-y-2 bg-muted/50 rounded-md p-3">
                   <p className="text-sm font-medium">Results:</p>
-                  <Badge variant="outline" className="bg-green-100 text-green-800 border-green-200">
+                  <Badge variant="outline" className="bg-green-500/10 text-green-700 dark:text-green-300 border-green-500/20">
                     <CheckCircle2 className="h-3 w-3 mr-1" />
                     {creditsResult.updated} users updated
                   </Badge>

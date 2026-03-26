@@ -97,7 +97,7 @@ const roleColors: Record<string, string> = {
   OWNER: 'bg-amber-500/10 text-amber-600',
   ADMIN: 'bg-blue-500/10 text-blue-600',
   MEMBER: 'bg-green-500/10 text-green-600',
-  VIEWER: 'bg-gray-500/10 text-gray-600',
+  VIEWER: 'bg-gray-500/10 text-gray-600 dark:text-gray-400',
 };
 
 const statusIcons: Record<string, typeof CheckCircle> = {
@@ -108,10 +108,10 @@ const statusIcons: Record<string, typeof CheckCircle> = {
 };
 
 const statusColors: Record<string, string> = {
-  PROPOSED: 'bg-yellow-500/10 text-yellow-600',
-  ACCEPTED: 'bg-green-500/10 text-green-600',
-  DEPRECATED: 'bg-red-500/10 text-red-600',
-  SUPERSEDED: 'bg-gray-500/10 text-gray-600',
+  PROPOSED: 'bg-yellow-500/10 text-yellow-600 dark:text-yellow-400',
+  ACCEPTED: 'bg-green-500/10 text-green-600 dark:text-green-400',
+  DEPRECATED: 'bg-red-500/10 text-red-600 dark:text-red-400',
+  SUPERSEDED: 'bg-gray-500/10 text-gray-600 dark:text-gray-400',
 };
 
 function TeamTopicPickerList({

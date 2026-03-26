@@ -5,9 +5,10 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { AiModule } from '../ai/ai.module';
 import { MailModule } from '../mail/mail.module';
 import { UploadModule } from '../upload/upload.module';
+import { CreditsModule } from '../credits/credits.module';
 
 @Module({
-  imports: [PrismaModule, AiModule, MailModule, UploadModule],
+  imports: [PrismaModule, AiModule, MailModule, UploadModule, CreditsModule],
   controllers: [ScreeningController],
   providers: [ScreeningService],
 })

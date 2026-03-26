@@ -984,7 +984,7 @@ The platform has interactive exercise widgets (MCQ, fill-in-the-blank, drag-to-o
 
   // ─── Flashcard Generation ───────────────────────────────────────────────────
 
-  async getFlashcardsForTopic(slug: string): Promise<{ id: string; front: string; back: string; difficulty: string }[]> {
+  async getFlashcardsForTopic(userId: string, slug: string): Promise<{ id: string; front: string; back: string; difficulty: string }[]> {
     // Find topic in DB or config
     const topic = await this.getTopicBySlug(slug);
     if (!topic) return [];
@@ -1016,7 +1016,13 @@ Rules:
 - Return ONLY the JSON block, nothing else`;
 
     try {
-      const { text: response } = await this.aiService.generateText(prompt, { maxTokens: 1200 });
+      const { text: response, usage } = await this.aiService.generateText(prompt, { maxTokens: 1200 });
+
+      if (usage) {
+        await this.creditsService.deductCredits(userId, usage.creditsUsed, {
+          feature: 'flashcard_generation', sessionId: slug, inputTokens: usage.inputTokens, outputTokens: usage.outputTokens, model: usage.model, creditMultiplier: usage.creditMultiplier,
+        });
+      }
       const match = response.match(/```json\s*(\[[\s\S]*?\])\s*```/);
       if (!match) return this.buildStaticFlashcards(topic);
       const cards = JSON.parse(match[1]) as { front: string; back: string; difficulty: string }[];

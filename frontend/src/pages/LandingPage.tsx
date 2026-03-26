@@ -83,28 +83,28 @@ const modes = [
     icon: PenTool,
     label: 'Design',
     description: 'Describe a system, get full architecture with diagrams, DB schemas, API contracts, and IaC export.',
-    color: 'text-blue-500 bg-blue-50 border-blue-200',
+    color: 'text-blue-500 bg-blue-500/10 border-blue-500/20',
     href: '/dashboard',
   },
   {
     icon: GraduationCap,
     label: 'Learn',
     description: '10 tracks: System Design, Mobile, Web, Product, Scrum, DevOps, and more. AI tutors, challenges, and XP.',
-    color: 'text-green-500 bg-green-50 border-green-200',
+    color: 'text-green-500 bg-green-500/10 border-green-500/20',
     href: '/learn',
   },
   {
     icon: Swords,
     label: 'Interview',
     description: '30 role tracks with multi-phase mock interviews. Behavioral, system design, coding — scored by AI.',
-    color: 'text-orange-500 bg-orange-50 border-orange-200',
+    color: 'text-orange-500 bg-orange-500/10 border-orange-500/20',
     href: '/interview',
   },
   {
     icon: Users,
     label: 'Teams',
     description: 'Shared workspaces, design reviews, architecture decision records, and collaborative whiteboards.',
-    color: 'text-purple-500 bg-purple-50 border-purple-200',
+    color: 'text-purple-500 bg-purple-500/10 border-purple-500/20',
     href: '/teams',
   },
 ];
@@ -224,7 +224,7 @@ export function LandingPage() {
           </motion.div>
 
           <motion.div variants={fadeUp} className="mb-5 flex justify-center">
-            <span className="inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs sm:text-sm font-medium bg-amber-50 border-amber-200">
+            <span className="inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs sm:text-sm font-medium bg-amber-500/10 border-amber-500/20">
               <Sparkles className="h-3.5 w-3.5 text-amber-500" />
               AI-Powered Learning Platform for Tech Professionals
             </span>
@@ -410,16 +410,16 @@ export function LandingPage() {
             viewport={{ once: true, margin: '-40px' }}
           >
             {[
-              { icon: Component, label: 'System Design', desc: 'Distributed systems & architecture', color: 'border-blue-200 bg-blue-50', iconColor: 'text-blue-500' },
-              { icon: Globe, label: 'Web Dev', desc: 'React, TypeScript & fullstack', color: 'border-pink-200 bg-pink-50', iconColor: 'text-pink-500' },
-              { icon: Smartphone, label: 'Mobile Dev', desc: 'iOS, Android & cross-platform', color: 'border-purple-200 bg-purple-50', iconColor: 'text-purple-500' },
-              { icon: BarChart3, label: 'Data & AI', desc: 'ML, NLP & data engineering', color: 'border-amber-200 bg-amber-50', iconColor: 'text-amber-500' },
-              { icon: Cloud, label: 'DevOps', desc: 'K8s, Docker & CI/CD', color: 'border-indigo-200 bg-indigo-50', iconColor: 'text-indigo-500' },
-              { icon: FlaskConical, label: 'QA & Testing', desc: 'TDD, automation & performance', color: 'border-violet-200 bg-violet-50', iconColor: 'text-violet-500' },
-              { icon: RefreshCw, label: 'Agile & Scrum', desc: 'Scrum mastery & coaching', color: 'border-emerald-200 bg-emerald-50', iconColor: 'text-emerald-500' },
-              { icon: LayoutDashboard, label: 'Product Mgmt', desc: 'Strategy, analytics & growth', color: 'border-violet-200 bg-violet-50', iconColor: 'text-violet-500' },
-              { icon: Palette, label: 'UX & Design', desc: 'Research, UI & design systems', color: 'border-fuchsia-200 bg-fuchsia-50', iconColor: 'text-fuchsia-500' },
-              { icon: BookOpen, label: 'Fundamentals', desc: 'Algorithms, DS & clean code', color: 'border-orange-200 bg-orange-50', iconColor: 'text-orange-500' },
+              { icon: Component, label: 'System Design', desc: 'Distributed systems & architecture', color: 'border-blue-500/20 bg-blue-500/5', iconColor: 'text-blue-500' },
+              { icon: Globe, label: 'Web Dev', desc: 'React, TypeScript & fullstack', color: 'border-pink-500/20 bg-pink-500/5', iconColor: 'text-pink-500' },
+              { icon: Smartphone, label: 'Mobile Dev', desc: 'iOS, Android & cross-platform', color: 'border-purple-500/20 bg-purple-500/5', iconColor: 'text-purple-500' },
+              { icon: BarChart3, label: 'Data & AI', desc: 'ML, NLP & data engineering', color: 'border-amber-500/20 bg-amber-500/5', iconColor: 'text-amber-500' },
+              { icon: Cloud, label: 'DevOps', desc: 'K8s, Docker & CI/CD', color: 'border-indigo-500/20 bg-indigo-500/5', iconColor: 'text-indigo-500' },
+              { icon: FlaskConical, label: 'QA & Testing', desc: 'TDD, automation & performance', color: 'border-violet-500/20 bg-violet-500/5', iconColor: 'text-violet-500' },
+              { icon: RefreshCw, label: 'Agile & Scrum', desc: 'Scrum mastery & coaching', color: 'border-emerald-500/20 bg-emerald-500/5', iconColor: 'text-emerald-500' },
+              { icon: LayoutDashboard, label: 'Product Mgmt', desc: 'Strategy, analytics & growth', color: 'border-violet-500/20 bg-violet-500/5', iconColor: 'text-violet-500' },
+              { icon: Palette, label: 'UX & Design', desc: 'Research, UI & design systems', color: 'border-fuchsia-500/20 bg-fuchsia-500/5', iconColor: 'text-fuchsia-500' },
+              { icon: BookOpen, label: 'Fundamentals', desc: 'Algorithms, DS & clean code', color: 'border-orange-500/20 bg-orange-500/5', iconColor: 'text-orange-500' },
             ].map((track) => (
               <motion.div key={track.label} variants={fadeUp}>
                 <Link

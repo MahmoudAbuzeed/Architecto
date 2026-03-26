@@ -14,9 +14,11 @@ import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import {
   LogOut, User, LayoutDashboard, Coins, CreditCard,
   Menu, X, Shield, Gift, FileText, Users,
+  Sun, Moon, Monitor,
 } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
 import { getTrackInfo } from '@/lib/learning-tracks';
+import { useThemeStore } from '@/store/theme.store';
 
 function formatCredits(credits: number): string {
   const c = Math.max(0, credits);
@@ -59,6 +61,15 @@ export function Navbar() {
   const { pathname } = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const isFeatureEnabled = useFeatureFlagStore((s) => s.isEnabled);
+  const { theme, setTheme } = useThemeStore();
+
+  const themeIcon = theme === 'dark' ? Moon : theme === 'light' ? Sun : Monitor;
+  const ThemeIcon = themeIcon;
+  const nextTheme = () => {
+    const order: Array<'light' | 'dark' | 'system'> = ['light', 'dark', 'system'];
+    const next = order[(order.indexOf(theme) + 1) % order.length];
+    setTheme(next);
+  };
 
   const isEnterprise = user?.accountType === 'ENTERPRISE';
   const currentModule = detectModule(pathname);
@@ -127,6 +138,11 @@ export function Navbar() {
         <nav className="hidden md:flex items-center gap-1">
           {isAuthenticated ? (
             <>
+              {/* Theme Toggle */}
+              <Button variant="ghost" size="icon" className="h-9 w-9 text-muted-foreground hover:text-foreground" onClick={nextTheme} title={`Theme: ${theme}`}>
+                <ThemeIcon className="h-4 w-4" />
+              </Button>
+
               {/* Credits */}
               <Link
                 to="/pricing"
@@ -196,6 +212,11 @@ export function Navbar() {
                     </>
                   )}
                   <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={nextTheme}>
+                    <ThemeIcon className="mr-2 h-4 w-4" />
+                    {theme === 'light' ? 'Light' : theme === 'dark' ? 'Dark' : 'System'} Theme
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleLogout}>
                     <LogOut className="mr-2 h-4 w-4" />
                     Log out
@@ -213,6 +234,9 @@ export function Navbar() {
                   <CreditCard className="h-4 w-4 mr-1.5" />
                   Pricing
                 </Link>
+              </Button>
+              <Button variant="ghost" size="icon" className="h-9 w-9" onClick={nextTheme} title={`Theme: ${theme}`}>
+                <ThemeIcon className="h-4 w-4" />
               </Button>
               <Button variant="ghost" size="sm" asChild>
                 <Link to="/login">Log in</Link>
@@ -296,6 +320,10 @@ export function Navbar() {
                     Admin Panel
                   </button>
                 )}
+                <button onClick={nextTheme} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
+                  <ThemeIcon className="h-4 w-4 text-muted-foreground" />
+                  {theme === 'light' ? 'Light' : theme === 'dark' ? 'Dark' : 'System'} Theme
+                </button>
                 <div className="border-t my-2" />
                 <button onClick={handleLogout} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm text-destructive">
                   <LogOut className="h-4 w-4" />
@@ -311,6 +339,10 @@ export function Navbar() {
                 <button onClick={() => mobileNavigate('/pricing')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
                   <CreditCard className="h-4 w-4 text-muted-foreground" />
                   Pricing
+                </button>
+                <button onClick={nextTheme} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
+                  <ThemeIcon className="h-4 w-4 text-muted-foreground" />
+                  {theme === 'light' ? 'Light' : theme === 'dark' ? 'Dark' : 'System'} Theme
                 </button>
                 <div className="border-t my-2" />
                 <button onClick={() => mobileNavigate('/login')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">

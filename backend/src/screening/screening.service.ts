@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, ForbiddenException, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiService } from '../ai/ai.service';
+import { CreditsService } from '../credits/credits.service';
 import { MailService } from '../mail/mail.service';
 import { UploadService } from '../upload/upload.service';
 import { CreateBlueprintDto, AddCandidateDto } from './dto/screening.dto';
@@ -15,6 +16,7 @@ export class ScreeningService {
   constructor(
     private prisma: PrismaService,
     private aiService: AiService,
+    private creditsService: CreditsService,
     private mailService: MailService,
     private uploadService: UploadService,
     private configService: ConfigService,
@@ -26,7 +28,13 @@ export class ScreeningService {
     await this.ensureTeamMember(userId, teamId);
 
     const prompt = buildBlueprintPrompt(dto.industry, dto.role, dto.level);
-    const { text } = await this.aiService.generateText(prompt, { maxTokens: 2000 });
+    const { text, usage } = await this.aiService.generateText(prompt, { maxTokens: 2000 });
+
+    if (usage) {
+      await this.creditsService.deductCredits(userId, usage.creditsUsed, {
+        feature: 'screening_blueprint', inputTokens: usage.inputTokens, outputTokens: usage.outputTokens, model: usage.model, creditMultiplier: usage.creditMultiplier,
+      });
+    }
 
     let aiResult: { phases?: unknown; scoringCriteria?: unknown; redFlags?: unknown; focusAreas?: string[] } = {};
     try {
@@ -93,13 +101,13 @@ export class ScreeningService {
 
     // Auto-trigger CV analysis in the background if CV was provided
     if (dto.cvUrl) {
-      this.analyzeCv(candidate.id, blueprint.industry, blueprint.role).catch(() => {});
+      this.analyzeCv(candidate.id, blueprint.industry, blueprint.role, userId).catch(() => {});
     }
 
     return candidate;
   }
 
-  async analyzeCv(candidateId: string, industry: string, role: string) {
+  async analyzeCv(candidateId: string, industry: string, role: string, userId?: string) {
     const candidate = await this.prisma.candidateScreening.findUnique({
       where: { id: candidateId },
     });
@@ -128,7 +136,13 @@ Return JSON:
 
 Return ONLY valid JSON.`;
 
-    const { text } = await this.aiService.generateTextWithDocument(prompt, document, { maxTokens: 1500 });
+    const { text, usage } = await this.aiService.generateTextWithDocument(prompt, document, { maxTokens: 1500 });
+
+    if (usage && userId) {
+      await this.creditsService.deductCredits(userId, usage.creditsUsed, {
+        feature: 'screening_cv_analysis', sessionId: candidateId, inputTokens: usage.inputTokens, outputTokens: usage.outputTokens, model: usage.model, creditMultiplier: usage.creditMultiplier,
+      });
+    }
 
     let analysis: { fitScore?: number; strengths?: string[]; concerns?: string[]; summary?: string } = {};
     try {
@@ -203,7 +217,13 @@ Return ONLY valid JSON.`;
       },
     );
 
-    const { text } = await this.aiService.generateText(prompt, { maxTokens: 2000 });
+    const { text, usage } = await this.aiService.generateText(prompt, { maxTokens: 2000 });
+
+    if (usage) {
+      await this.creditsService.deductCredits(userId, usage.creditsUsed, {
+        feature: 'screening_score', sessionId: candidateId, inputTokens: usage.inputTokens, outputTokens: usage.outputTokens, model: usage.model, creditMultiplier: usage.creditMultiplier,
+      });
+    }
 
     let report: { overallScore?: number; recommendation?: string } = {};
     try {

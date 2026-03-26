@@ -8,6 +8,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PlanLimitService } from '../subscription/plan-limit.service.js';
 import { AiService } from '../ai/ai.service.js';
+import { CreditsService } from '../credits/credits.service.js';
 import {
   MockInterviewRole,
   MockInterviewLevel,
@@ -49,6 +50,7 @@ export class MockInterviewService {
     private readonly prisma: PrismaService,
     private readonly planLimitService: PlanLimitService,
     private readonly aiService: AiService,
+    private readonly creditsService: CreditsService,
   ) {}
 
   // ─── Get Available Tracks ──────────────────────────────────────
@@ -73,7 +75,7 @@ export class MockInterviewService {
 
   // ─── Validate Custom Role ─────────────────────────────────────
 
-  async validateCustomRole(title: string): Promise<CustomRoleValidation> {
+  async validateCustomRole(userId: string, title: string): Promise<CustomRoleValidation> {
     const trimmed = title.trim();
     if (!trimmed || trimmed.length < 3 || trimmed.length > 100) {
       return { valid: false, reason: 'Role title must be between 3 and 100 characters.' };
@@ -117,10 +119,16 @@ If invalid, respond with:
 \`\`\``;
 
     try {
-      const { text } = await this.aiService.chatWithCustomPrompt(
+      const { text, usage } = await this.aiService.chatWithCustomPrompt(
         systemPrompt,
         [{ role: 'user', content: `Role title: "${trimmed}"` }],
       );
+
+      if (usage) {
+        await this.creditsService.deductCredits(userId, usage.creditsUsed, {
+          feature: 'mock_role_validation', inputTokens: usage.inputTokens, outputTokens: usage.outputTokens, model: usage.model, creditMultiplier: usage.creditMultiplier,
+        });
+      }
 
       const jsonMatch = text.match(/```json\s*([\s\S]*?)\s*```/);
       if (!jsonMatch) {

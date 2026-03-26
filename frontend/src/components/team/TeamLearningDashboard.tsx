@@ -31,7 +31,7 @@ const roleColors: Record<string, string> = {
   OWNER: 'bg-amber-500/10 text-amber-600',
   ADMIN: 'bg-blue-500/10 text-blue-600',
   MEMBER: 'bg-green-500/10 text-green-600',
-  VIEWER: 'bg-gray-500/10 text-gray-600',
+  VIEWER: 'bg-gray-500/10 text-gray-600 dark:text-gray-400',
 };
 
 const levelColors: Record<string, string> = {

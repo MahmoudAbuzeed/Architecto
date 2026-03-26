@@ -9,6 +9,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
 import { AiService } from '../ai/ai.service';
+import { CreditsService } from '../credits/credits.service';
 import { CareerLevel, LearnCategory } from '@prisma/client';
 import {
   buildPathGenerationPrompt,
@@ -75,6 +76,7 @@ export class CareerPathService {
     private prisma: PrismaService,
     private planLimitService: PlanLimitService,
     private aiService: AiService,
+    private creditsService: CreditsService,
   ) {}
 
   // ─── Create ──────────────────────────────────────────────────────────
@@ -454,12 +456,18 @@ export class CareerPathService {
       goal,
     );
 
-    const { text } = await this.aiService.chatWithCustomPrompt(prompt, [
+    const { text, usage } = await this.aiService.chatWithCustomPrompt(prompt, [
       {
         role: 'user',
         content: `Generate a learning path for ${track}: ${getCareerLevelLabel(currentLevel)} → ${getCareerLevelLabel(targetLevel)}${goal ? `. Goal: ${goal}` : ''}`,
       },
     ]);
+
+    if (usage) {
+      await this.creditsService.deductCredits(userId, usage.creditsUsed, {
+        feature: 'career_path_generation', inputTokens: usage.inputTokens, outputTokens: usage.outputTokens, model: usage.model, creditMultiplier: usage.creditMultiplier,
+      });
+    }
 
     const jsonMatch = text.match(/```json\s*([\s\S]*?)\s*```/);
     if (!jsonMatch) {

@@ -483,7 +483,13 @@ Return ONLY valid JSON:
 }
 \`\`\``;
 
-    const { text } = await this.aiService.generateText(prompt, { maxTokens: 1500 });
+    const { text, usage } = await this.aiService.generateText(prompt, { maxTokens: 1500 });
+
+    if (usage) {
+      await this.creditsService.deductCredits(userId, usage.creditsUsed, {
+        feature: 'adr_extraction', sessionId, inputTokens: usage.inputTokens, outputTokens: usage.outputTokens, model: usage.model, creditMultiplier: usage.creditMultiplier,
+      });
+    }
 
     let adr: { title?: string; context?: string; decision?: string; alternatives?: string[]; consequences?: string[] } = {};
     try {

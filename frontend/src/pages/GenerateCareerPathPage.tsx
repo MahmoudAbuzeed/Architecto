@@ -243,7 +243,7 @@ export default function GenerateCareerPathPage() {
                     i === step
                       ? 'bg-primary text-primary-foreground'
                       : i < step
-                        ? 'bg-green-100 text-green-700'
+                        ? 'bg-green-500/15 text-green-700 dark:text-green-300'
                         : 'bg-muted text-muted-foreground'
                   }`}
                 >

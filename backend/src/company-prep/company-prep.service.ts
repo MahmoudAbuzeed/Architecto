@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiService } from '../ai/ai.service';
+import { CreditsService } from '../credits/credits.service';
 import { CreateCompanyPrepDto } from './dto/create-company-prep.dto';
 import { buildCompanyPrepPrompt } from './company-prep-prompts';
 import { Industry } from '@prisma/client';
@@ -10,6 +11,7 @@ export class CompanyPrepService {
   constructor(
     private prisma: PrismaService,
     private aiService: AiService,
+    private creditsService: CreditsService,
   ) {}
 
   async create(userId: string, dto: CreateCompanyPrepDto) {
@@ -49,13 +51,28 @@ export class CompanyPrepService {
       profile.companyUrl ?? undefined,
     );
 
-    const { text: response } = await this.aiService.generateText(prompt, { maxTokens: 2000 });
+    const { text: response, usage } = await this.aiService.generateText(prompt, { maxTokens: 4096 });
+
+    if (usage) {
+      await this.creditsService.deductCredits(userId, usage.creditsUsed, {
+        feature: 'company_prep',
+        sessionId: id,
+        inputTokens: usage.inputTokens,
+        outputTokens: usage.outputTokens,
+        model: usage.model,
+        creditMultiplier: usage.creditMultiplier,
+      });
+    }
 
     let prepPlan: object;
     try {
-      // Extract JSON from the response (handle potential markdown wrapping)
-      const jsonMatch = response.match(/\{[\s\S]*\}/);
-      prepPlan = jsonMatch ? JSON.parse(jsonMatch[0]) : {};
+      // Strip markdown code fences if present
+      const cleaned = response.replace(/^```(?:json)?\s*/m, '').replace(/\s*```\s*$/m, '');
+      // Extract the outermost JSON object
+      const start = cleaned.indexOf('{');
+      const lastBrace = cleaned.lastIndexOf('}');
+      if (start === -1 || lastBrace === -1) throw new Error('No JSON found');
+      prepPlan = JSON.parse(cleaned.slice(start, lastBrace + 1));
     } catch {
       prepPlan = { raw: response };
     }

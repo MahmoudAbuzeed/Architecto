@@ -211,9 +211,9 @@ export default function MockInterviewSessionPage() {
                   <div
                     className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${
                       isCompleted
-                        ? 'bg-green-100'
+                        ? 'bg-green-500/15 dark:bg-green-500/20'
                         : isNext || isInProgress
-                          ? 'bg-blue-100'
+                          ? 'bg-blue-500/15 dark:bg-blue-500/20'
                           : 'bg-muted'
                     }`}
                   >
@@ -279,7 +279,7 @@ export default function MockInterviewSessionPage() {
                       </Button>
                     )}
                     {isCompleted && (
-                      <Badge className="bg-green-100 text-green-700 border-0">
+                      <Badge className="bg-green-500/10 text-green-700 dark:text-green-300 border-0">
                         Done
                       </Badge>
                     )}

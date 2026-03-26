@@ -18,9 +18,9 @@ import {
 } from '@/components/ui/alert-dialog';
 
 const LEVEL_COLORS: Record<string, string> = {
-  BEGINNER: 'bg-green-100 text-green-800',
-  INTERMEDIATE: 'bg-amber-100 text-amber-800',
-  ADVANCED: 'bg-red-100 text-red-800',
+  BEGINNER: 'bg-green-500/10 text-green-700 dark:text-green-300',
+  INTERMEDIATE: 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
+  ADVANCED: 'bg-red-500/10 text-red-700 dark:text-red-300',
 };
 
 export function AdminContentPage() {
@@ -691,7 +691,7 @@ export function AdminContentPage() {
                                 ) : c.isFree ? (
                                   <Badge className="bg-green-100 text-green-800"><Unlock className="h-3 w-3 mr-1" />Free</Badge>
                                 ) : (
-                                  <Badge className="bg-amber-100 text-amber-800"><Lock className="h-3 w-3 mr-1" />Premium</Badge>
+                                  <Badge className="bg-amber-500/10 text-amber-700 dark:text-amber-300"><Lock className="h-3 w-3 mr-1" />Premium</Badge>
                                 )}
                               </Button>
                             </td>

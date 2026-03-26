@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiService } from '../ai/ai.service';
+import { CreditsService } from '../credits/credits.service';
 import { CreateTemplateDto } from './dto/create-template.dto';
 import { buildTemplateGenerationPrompt } from './template-prompts';
 
@@ -11,6 +12,7 @@ export class TemplateService {
   constructor(
     private prisma: PrismaService,
     private aiService: AiService,
+    private creditsService: CreditsService,
   ) {}
 
   async findAll(category?: string, tag?: string) {
@@ -96,16 +98,22 @@ export class TemplateService {
     });
   }
 
-  async generateTemplate(description: string) {
+  async generateTemplate(userId: string, description: string) {
     if (!description?.trim() || description.trim().length < 5) {
       throw new BadRequestException('Please provide a more detailed system description.');
     }
 
     const prompt = buildTemplateGenerationPrompt(description.trim());
 
-    const { text } = await this.aiService.chatWithCustomPrompt(prompt, [
+    const { text, usage } = await this.aiService.chatWithCustomPrompt(prompt, [
       { role: 'user', content: `Generate an architecture template for: ${description.trim()}` },
     ]);
+
+    if (usage) {
+      await this.creditsService.deductCredits(userId, usage.creditsUsed, {
+        feature: 'template_generation', inputTokens: usage.inputTokens, outputTokens: usage.outputTokens, model: usage.model, creditMultiplier: usage.creditMultiplier,
+      });
+    }
 
     const jsonMatch = text.match(/```json\s*([\s\S]*?)\s*```/);
     if (!jsonMatch) {
