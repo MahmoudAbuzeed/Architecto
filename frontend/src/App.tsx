@@ -36,6 +36,7 @@ import { VerifyEmailPage } from '@/pages/VerifyEmailPage';
 import { VerifyOtpPage } from '@/pages/VerifyOtpPage';
 import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage';
 import { ResetPasswordPage } from '@/pages/ResetPasswordPage';
+import { CandidateInterviewPage } from '@/pages/CandidateInterviewPage';
 import { CliAuthPage } from '@/pages/CliAuthPage';
 import { AuthCallbackPage } from '@/pages/AuthCallbackPage';
 import { OnboardingTrackPage } from '@/pages/OnboardingTrackPage';
@@ -110,6 +111,7 @@ function App() {
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/verify-otp" element={<VerifyOtpPage />} />
           <Route path="/verify-email" element={<VerifyEmailPage />} />
+          <Route path="/screening/interview/:token" element={<CandidateInterviewPage />} />
           <Route path="/cli-auth" element={<CliAuthPage />} />
           <Route path="/auth/callback" element={<AuthCallbackPage />} />
           <Route

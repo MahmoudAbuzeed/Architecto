@@ -1,4 +1,8 @@
+import axios from 'axios';
 import api from './api';
+
+// Plain axios instance for public candidate-facing endpoints (no auth interceptors)
+const publicApi = axios.create({ baseURL: '/api', headers: { 'Content-Type': 'application/json' } });
 
 export interface InterviewBlueprint {
   id: string;
@@ -83,19 +87,19 @@ export const screeningService = {
     return data;
   },
 
-  // Public (candidate-facing)
+  // Public (candidate-facing) — uses publicApi to avoid auth interceptor redirects
   async getInterview(token: string) {
-    const { data } = await api.get(`/screening/interview/${token}`);
+    const { data } = await publicApi.get(`/screening/interview/${token}`);
     return data;
   },
 
   async startInterview(token: string) {
-    const { data } = await api.post(`/screening/interview/${token}/start`);
+    const { data } = await publicApi.post(`/screening/interview/${token}/start`);
     return data;
   },
 
   async completeInterview(token: string, interviewData: object) {
-    const { data } = await api.post(`/screening/interview/${token}/complete`, { interviewData });
+    const { data } = await publicApi.post(`/screening/interview/${token}/complete`, { interviewData });
     return data;
   },
 };
