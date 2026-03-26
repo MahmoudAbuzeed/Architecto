@@ -10,35 +10,53 @@ export function AuthCallbackPage() {
   const loadUser = useAuthStore((s) => s.loadUser);
 
   useEffect(() => {
-    const accessToken = params.get('accessToken');
-    const refreshToken = params.get('refreshToken');
+    const code = params.get('code');
     const isNewUser = params.get('newUser') === '1';
 
-    if (accessToken && refreshToken) {
+    // Legacy support: direct token params (remove after migration)
+    const legacyAccessToken = params.get('accessToken');
+    const legacyRefreshToken = params.get('refreshToken');
+
+    const finalize = async (accessToken: string, refreshToken: string) => {
       localStorage.setItem('accessToken', accessToken);
       localStorage.setItem('refreshToken', refreshToken);
+
+      // Clear tokens from URL immediately to prevent leaking via history/referrer
+      window.history.replaceState({}, '', '/auth/callback');
+
       const returnTo = localStorage.getItem('authReturnTo') || '/dashboard';
       localStorage.removeItem('authReturnTo');
       const pendingRef = localStorage.getItem('pendingReferralCode');
       localStorage.removeItem('pendingReferralCode');
 
-      const finalize = async () => {
-        if (pendingRef) {
-          try {
-            await api.post('/auth/referral/apply', { referralCode: pendingRef });
-          } catch {
-            // Referral may already be applied or invalid — non-fatal
-          }
+      if (pendingRef) {
+        try {
+          await api.post('/auth/referral/apply', { referralCode: pendingRef });
+        } catch {
+          // Referral may already be applied or invalid — non-fatal
         }
-        await loadUser();
-        // New Google users need to pick their learning track
-        if (isNewUser) {
-          navigate('/onboarding/track', { replace: true });
-        } else {
-          navigate(returnTo, { replace: true });
-        }
-      };
-      finalize();
+      }
+      await loadUser();
+      if (isNewUser) {
+        navigate('/onboarding/track', { replace: true });
+      } else {
+        navigate(returnTo, { replace: true });
+      }
+    };
+
+    if (code) {
+      // Exchange the short-lived code for tokens (secure: code is one-time use)
+      api
+        .post('/auth/oauth/exchange', { code })
+        .then(({ data }) => {
+          finalize(data.accessToken, data.refreshToken);
+        })
+        .catch(() => {
+          navigate('/login', { replace: true });
+        });
+    } else if (legacyAccessToken && legacyRefreshToken) {
+      // Legacy fallback — remove after all clients update
+      finalize(legacyAccessToken, legacyRefreshToken);
     } else {
       navigate('/login', { replace: true });
     }

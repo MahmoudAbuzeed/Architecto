@@ -5,6 +5,7 @@ import { FeedbackWidget } from '@/components/FeedbackWidget';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AdminRoute } from '@/components/auth/AdminRoute';
 import { EnterpriseRoute } from '@/components/auth/EnterpriseRoute';
+import { SubscriptionRoute } from '@/components/auth/SubscriptionRoute';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { LandingPage } from '@/pages/LandingPage';
 import { LoginPage } from '@/pages/LoginPage';
@@ -72,8 +73,10 @@ import { useAuthStore } from '@/store/auth.store';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
 
 function FlaggedRoute({ flag, children }: { flag: string; children: React.ReactNode }) {
-  const isEnabled = useFeatureFlagStore((s) => s.isEnabled);
-  if (!isEnabled(flag)) return <Navigate to="/dashboard" replace />;
+  const { flags, loaded } = useFeatureFlagStore();
+  // Wait for flags to load before making access decisions
+  if (!loaded) return null;
+  if (flags[flag] === false) return <Navigate to="/dashboard" replace />;
   return <>{children}</>;
 }
 
@@ -250,7 +253,9 @@ function App() {
             path="/teams"
             element={
               <ProtectedRoute>
-                <FlaggedRoute flag="teams"><TeamsListPage /></FlaggedRoute>
+                <SubscriptionRoute minPlan="team">
+                  <FlaggedRoute flag="teams"><TeamsListPage /></FlaggedRoute>
+                </SubscriptionRoute>
               </ProtectedRoute>
             }
           />
@@ -258,7 +263,9 @@ function App() {
             path="/teams/:id"
             element={
               <ProtectedRoute>
-                <FlaggedRoute flag="teams"><TeamDetailPage /></FlaggedRoute>
+                <SubscriptionRoute minPlan="team">
+                  <FlaggedRoute flag="teams"><TeamDetailPage /></FlaggedRoute>
+                </SubscriptionRoute>
               </ProtectedRoute>
             }
           />
@@ -266,7 +273,9 @@ function App() {
             path="/teams/:teamId/whiteboard/:whiteboardId"
             element={
               <ProtectedRoute>
-                <FlaggedRoute flag="whiteboard"><TeamWhiteboardPage /></FlaggedRoute>
+                <SubscriptionRoute minPlan="team">
+                  <FlaggedRoute flag="whiteboard"><TeamWhiteboardPage /></FlaggedRoute>
+                </SubscriptionRoute>
               </ProtectedRoute>
             }
           />
@@ -274,7 +283,9 @@ function App() {
             path="/teams/join/:inviteCode"
             element={
               <ProtectedRoute>
-                <FlaggedRoute flag="teams"><TeamJoinPage /></FlaggedRoute>
+                <SubscriptionRoute minPlan="team">
+                  <FlaggedRoute flag="teams"><TeamJoinPage /></FlaggedRoute>
+                </SubscriptionRoute>
               </ProtectedRoute>
             }
           />
@@ -282,7 +293,9 @@ function App() {
             path="/career-paths"
             element={
               <ProtectedRoute>
-                <FlaggedRoute flag="career_paths"><CareerPathsPage /></FlaggedRoute>
+                <SubscriptionRoute minPlan="pro-plus">
+                  <FlaggedRoute flag="career_paths"><CareerPathsPage /></FlaggedRoute>
+                </SubscriptionRoute>
               </ProtectedRoute>
             }
           />
@@ -290,7 +303,9 @@ function App() {
             path="/career-paths/new"
             element={
               <ProtectedRoute>
-                <FlaggedRoute flag="career_paths"><CareerPathFormPage /></FlaggedRoute>
+                <SubscriptionRoute minPlan="pro-plus">
+                  <FlaggedRoute flag="career_paths"><CareerPathFormPage /></FlaggedRoute>
+                </SubscriptionRoute>
               </ProtectedRoute>
             }
           />
@@ -298,7 +313,9 @@ function App() {
             path="/career-paths/:id/edit"
             element={
               <ProtectedRoute>
-                <FlaggedRoute flag="career_paths"><CareerPathFormPage /></FlaggedRoute>
+                <SubscriptionRoute minPlan="pro-plus">
+                  <FlaggedRoute flag="career_paths"><CareerPathFormPage /></FlaggedRoute>
+                </SubscriptionRoute>
               </ProtectedRoute>
             }
           />
@@ -306,7 +323,9 @@ function App() {
             path="/career-paths/:id/learn"
             element={
               <ProtectedRoute>
-                <FlaggedRoute flag="career_paths"><LearnPathPage /></FlaggedRoute>
+                <SubscriptionRoute minPlan="pro-plus">
+                  <FlaggedRoute flag="career_paths"><LearnPathPage /></FlaggedRoute>
+                </SubscriptionRoute>
               </ProtectedRoute>
             }
           />
@@ -314,7 +333,9 @@ function App() {
             path="/learn/paths/generate"
             element={
               <ProtectedRoute>
-                <FlaggedRoute flag="career_paths"><GenerateCareerPathPage /></FlaggedRoute>
+                <SubscriptionRoute minPlan="pro-plus">
+                  <FlaggedRoute flag="career_paths"><GenerateCareerPathPage /></FlaggedRoute>
+                </SubscriptionRoute>
               </ProtectedRoute>
             }
           />
@@ -326,12 +347,14 @@ function App() {
               </ProtectedRoute>
             }
           />
-          {/* Company-Specific Interview Prep */}
+          {/* Company-Specific Interview Prep (Pro+) */}
           <Route
             path="/company-prep"
             element={
               <ProtectedRoute>
-                <FlaggedRoute flag="company_prep"><CompanyPrepPage /></FlaggedRoute>
+                <SubscriptionRoute minPlan="pro">
+                  <FlaggedRoute flag="company_prep"><CompanyPrepPage /></FlaggedRoute>
+                </SubscriptionRoute>
               </ProtectedRoute>
             }
           />
@@ -339,20 +362,24 @@ function App() {
             path="/company-prep/:id"
             element={
               <ProtectedRoute>
-                <FlaggedRoute flag="company_prep"><CompanyPrepDetailPage /></FlaggedRoute>
+                <SubscriptionRoute minPlan="pro">
+                  <FlaggedRoute flag="company_prep"><CompanyPrepDetailPage /></FlaggedRoute>
+                </SubscriptionRoute>
               </ProtectedRoute>
             }
           />
-          {/* Enterprise Routes */}
+          {/* Enterprise Routes (require Team plan or Enterprise account) */}
           <Route
             path="/enterprise/screening"
             element={
               <ProtectedRoute>
-                <EnterpriseRoute>
-                  <FlaggedRoute flag="candidate_screening">
-                    <ScreeningPipelinePage />
-                  </FlaggedRoute>
-                </EnterpriseRoute>
+                <SubscriptionRoute minPlan="team">
+                  <EnterpriseRoute>
+                    <FlaggedRoute flag="candidate_screening">
+                      <ScreeningPipelinePage />
+                    </FlaggedRoute>
+                  </EnterpriseRoute>
+                </SubscriptionRoute>
               </ProtectedRoute>
             }
           />
@@ -360,11 +387,13 @@ function App() {
             path="/enterprise/kpi"
             element={
               <ProtectedRoute>
-                <EnterpriseRoute>
-                  <FlaggedRoute flag="kpi_dashboard">
-                    <KpiDashboardPage />
-                  </FlaggedRoute>
-                </EnterpriseRoute>
+                <SubscriptionRoute minPlan="team">
+                  <EnterpriseRoute>
+                    <FlaggedRoute flag="kpi_dashboard">
+                      <KpiDashboardPage />
+                    </FlaggedRoute>
+                  </EnterpriseRoute>
+                </SubscriptionRoute>
               </ProtectedRoute>
             }
           />

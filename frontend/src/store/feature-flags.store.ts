@@ -36,9 +36,7 @@ export const useFeatureFlagStore = create<FeatureFlagState>((set, get) => ({
 
   isEnabled: (key: string) => {
     const { flags, loaded } = get();
-    // If flags haven't loaded yet, default to true to avoid flicker
-    if (!loaded) return true;
-    // If the flag exists in the DB, use its value; otherwise default to false
+    if (!loaded) return false; // Block access until flags are loaded
     return flags[key] ?? false;
   },
 }));

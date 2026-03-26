@@ -398,7 +398,7 @@ export function ProfilePage() {
         <CardContent className="space-y-4">
           {(() => {
             const planSlug = user.subscription?.planSlug;
-            const isEnterprise = user.accountType === 'ENTERPRISE';
+            const isEnterprise = user.accountType === 'ENTERPRISE' || planSlug === 'enterprise';
             const isTeamOrHigher = isEnterprise || planSlug === 'team' || planSlug === 'pro-plus';
             const isPro = planSlug === 'pro';
             const isFree = !isTeamOrHigher && !isPro && (!planSlug || planSlug === 'free');

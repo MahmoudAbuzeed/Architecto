@@ -4,6 +4,7 @@ import { mockInterviewService } from '@/services/mock-interview.service';
 import { useTeamSettings } from '@/hooks/useTeamSettings';
 import { useAuthStore } from '@/store/auth.store';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
+import { isEnterpriseUser } from '@/components/auth/EnterpriseRoute';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -45,7 +46,7 @@ export default function MockInterviewPage() {
   const navigate = useNavigate();
   const { settings: teamSettings } = useTeamSettings();
   const user = useAuthStore((s) => s.user);
-  const isEnterprise = user?.accountType === 'ENTERPRISE';
+  const isEnterprise = isEnterpriseUser(user);
   const isFeatureEnabled = useFeatureFlagStore((s) => s.isEnabled);
 
   const [tracks, setTracks] = useState<MockTrackInfo[]>([]);

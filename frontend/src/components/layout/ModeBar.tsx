@@ -2,6 +2,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
 import { useTeamSettings } from '@/hooks/useTeamSettings';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
+import { isEnterpriseUser } from '@/components/auth/EnterpriseRoute';
 import { PenTool, GraduationCap, Swords, Users, Route, ClipboardCheck, BarChart3 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -34,7 +35,7 @@ export function ModeBar() {
   const isFeatureEnabled = useFeatureFlagStore((s) => s.isEnabled);
   const { pathname } = useLocation();
 
-  const isEnterprise = user?.accountType === 'ENTERPRISE';
+  const isEnterprise = isEnterpriseUser(user);
 
   const visibleModes = ALL_MODES.filter((m) => {
     if (m.enterprise && !isEnterprise) return false;

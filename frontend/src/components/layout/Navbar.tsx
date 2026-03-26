@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
+import { isEnterpriseUser } from '@/components/auth/EnterpriseRoute';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -71,7 +72,7 @@ export function Navbar() {
     setTheme(next);
   };
 
-  const isEnterprise = user?.accountType === 'ENTERPRISE';
+  const isEnterprise = isEnterpriseUser(user);
   const currentModule = detectModule(pathname);
   const userTrack = user?.primaryTrack ?? 'SYSTEM_DESIGN';
   const trackInfo = getTrackInfo(userTrack);

@@ -199,12 +199,26 @@ export class AuthController {
     const profile = req.user as { email: string; name: string; googleId: string };
     const result = await this.authService.googleLogin(profile);
     const frontendUrl = this.configService.get<string>('FRONTEND_URL', 'http://localhost:5173');
+    // Use a short-lived, one-time code instead of putting tokens in the URL
+    const code = this.authService.storeOAuthCode(
+      result.accessToken,
+      result.refreshToken,
+      result.user,
+      result.isNewUser,
+    );
     const params = new URLSearchParams({
-      accessToken: result.accessToken,
-      refreshToken: result.refreshToken,
+      code,
       ...(result.isNewUser && { newUser: '1' }),
     });
     res.redirect(`${frontendUrl}/auth/callback?${params.toString()}`);
+  }
+
+  @Post('oauth/exchange')
+  exchangeOAuthCode(@Body('code') code: string) {
+    if (!code) throw new BadRequestException('Code is required');
+    const result = this.authService.exchangeOAuthCode(code);
+    if (!result) throw new BadRequestException('Invalid or expired code');
+    return result;
   }
 
   // ─── CLI Device Auth Flow ────────────────────────────────────────

@@ -989,6 +989,36 @@ export class AuthService {
     };
   }
 
+  // ─── OAuth Code Exchange ─────────────────────────────────────────
+  // Short-lived codes that can be exchanged for tokens exactly once.
+  // This prevents leaking JWT tokens in the OAuth callback URL.
+
+  private oauthCodes = new Map<string, { accessToken: string; refreshToken: string; user: object; isNewUser: boolean; expiresAt: number }>();
+
+  storeOAuthCode(accessToken: string, refreshToken: string, user: object, isNewUser: boolean): string {
+    const code = crypto.randomBytes(32).toString('hex');
+    this.oauthCodes.set(code, {
+      accessToken,
+      refreshToken,
+      user,
+      isNewUser,
+      expiresAt: Date.now() + 60_000, // 60 seconds
+    });
+    // Clean up expired codes
+    for (const [key, val] of this.oauthCodes) {
+      if (val.expiresAt < Date.now()) this.oauthCodes.delete(key);
+    }
+    return code;
+  }
+
+  exchangeOAuthCode(code: string): { accessToken: string; refreshToken: string; user: object; isNewUser: boolean } | null {
+    const entry = this.oauthCodes.get(code);
+    if (!entry) return null;
+    this.oauthCodes.delete(code); // one-time use
+    if (entry.expiresAt < Date.now()) return null;
+    return { accessToken: entry.accessToken, refreshToken: entry.refreshToken, user: entry.user, isNewUser: entry.isNewUser };
+  }
+
   private async generateTokens(userId: string, email: string) {
     const payload = { sub: userId, email };
 

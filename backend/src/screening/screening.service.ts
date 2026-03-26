@@ -2,6 +2,7 @@ import { Injectable, NotFoundException, ForbiddenException, Logger } from '@nest
 import { PrismaService } from '../prisma/prisma.service';
 import { AiService } from '../ai/ai.service';
 import { CreditsService } from '../credits/credits.service';
+import { PlanLimitService } from '../subscription/plan-limit.service';
 import { MailService } from '../mail/mail.service';
 import { UploadService } from '../upload/upload.service';
 import { CreateBlueprintDto, AddCandidateDto } from './dto/screening.dto';
@@ -17,6 +18,7 @@ export class ScreeningService {
     private prisma: PrismaService,
     private aiService: AiService,
     private creditsService: CreditsService,
+    private planLimitService: PlanLimitService,
     private mailService: MailService,
     private uploadService: UploadService,
     private configService: ConfigService,
@@ -25,6 +27,7 @@ export class ScreeningService {
   // ─── Blueprints ───────────────────────────────────────────────
 
   async createBlueprint(userId: string, teamId: string, dto: CreateBlueprintDto) {
+    await this.planLimitService.checkFeatureAccess(userId, 'candidateScreening');
     await this.ensureTeamMember(userId, teamId);
 
     const prompt = buildBlueprintPrompt(dto.industry, dto.role, dto.level);
@@ -82,6 +85,7 @@ export class ScreeningService {
   // ─── Candidates ───────────────────────────────────────────────
 
   async addCandidate(userId: string, teamId: string, dto: AddCandidateDto) {
+    await this.planLimitService.checkFeatureAccess(userId, 'candidateScreening');
     await this.ensureTeamMember(userId, teamId);
     const blueprint = await this.prisma.interviewBlueprint.findFirst({
       where: { id: dto.blueprintId, teamId },
@@ -205,6 +209,7 @@ Return ONLY valid JSON.`;
   }
 
   async scoreCandidate(userId: string, teamId: string, candidateId: string) {
+    await this.planLimitService.checkFeatureAccess(userId, 'candidateScreening');
     const candidate = await this.getCandidate(userId, teamId, candidateId);
     if (!candidate.interviewData) throw new NotFoundException('No interview data to score');
 
