@@ -98,6 +98,8 @@ model Team {
   enterprise           EnterpriseAccount?
   interviewBlueprints  InterviewBlueprint[]
   candidateScreenings  CandidateScreening[]
+  companyStandards     CompanyStandards?
+  screeningBatches     ScreeningBatch[]
   whiteboards          TeamWhiteboard[]
   imports     TeamImport[]
   createdAt   DateTime     @default(now())
@@ -1230,11 +1232,64 @@ enum Industry {
 
 enum ScreeningStatus {
   PENDING
+  CV_SCREENING
+  CV_REJECTED
   INVITED
   IN_PROGRESS
   COMPLETED
   SCORED
+  PASSED
+  REJECTED
+  HUMAN_REVIEW
   REVIEWED
+  HIRED
+}
+
+model CompanyStandards {
+  id                  String   @id @default(uuid())
+  teamId              String   @unique
+  team                Team     @relation(fields: [teamId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  companyName         String?
+  companyDescription  String?
+  cultureValues       String[] @default([])
+  techStack           String[] @default([])
+  mustHaveSkills      String[] @default([])
+  niceToHaveSkills    String[] @default([])
+  experienceRange     String?
+  educationPreference String?
+  workStyle           String?
+  customCriteria      Json?
+  aiGenerated         Boolean  @default(false)
+  questionnaireData   Json?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+enum BatchStatus {
+  DRAFT
+  CV_REVIEW
+  INTERVIEWING
+  EVALUATING
+  COMPLETED
+}
+
+model ScreeningBatch {
+  id              String      @id @default(uuid())
+  teamId          String
+  team            Team        @relation(fields: [teamId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  blueprintId     String
+  blueprint       InterviewBlueprint @relation(fields: [blueprintId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  title           String
+  status          BatchStatus @default(DRAFT)
+  deadline        DateTime?
+  evaluatedAt     DateTime?
+  createdBy       String
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  candidates      CandidateScreening[]
+
+  @@index([teamId, status])
+  @@index([blueprintId])
 }
 
 model InterviewBlueprint {
@@ -1252,10 +1307,27 @@ model InterviewBlueprint {
   isActive        Boolean  @default(true)
   createdBy       String
   screenings      CandidateScreening[]
+  batches         ScreeningBatch[]
+  pipelineConfig  PipelineConfig?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
   @@index([teamId, isActive])
+}
+
+model PipelineConfig {
+  id                        String   @id @default(uuid())
+  blueprintId               String   @unique
+  blueprint                 InterviewBlueprint @relation(fields: [blueprintId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  cvScoreThreshold          Float    @default(60)
+  interviewScoreThreshold   Float    @default(70)
+  autoInvite                Boolean  @default(false)
+  autoScore                 Boolean  @default(false)
+  autoRejectBelowCv         Boolean  @default(false)
+  autoRejectBelowInterview  Boolean  @default(false)
+  reminderEnabled           Boolean  @default(false)
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
 }
 
 model CandidateScreening {
@@ -1264,6 +1336,8 @@ model CandidateScreening {
   blueprint       InterviewBlueprint @relation(fields: [blueprintId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   teamId          String
   team            Team            @relation(fields: [teamId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  batchId         String?
+  batch           ScreeningBatch? @relation(fields: [batchId], references: [id], onDelete: SetNull, onUpdate: Cascade)
   candidateName   String
   candidateEmail  String
   cvUrl           String?
@@ -1286,6 +1360,7 @@ model CandidateScreening {
 
   @@index([teamId, status])
   @@index([blueprintId])
+  @@index([batchId])
 }
 
 // ─── Company Prep (Solo Interview Prep) ─────────────────────────────

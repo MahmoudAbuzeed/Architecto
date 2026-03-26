@@ -58,7 +58,8 @@ export function CandidateInterviewPage() {
       .getInterview(token)
       .then((data) => {
         setInterview(data);
-        if (data.status === 'COMPLETED' || data.status === 'SCORED' || data.status === 'REVIEWED') {
+        const doneStatuses = ['COMPLETED', 'SCORED', 'PASSED', 'REJECTED', 'HUMAN_REVIEW', 'REVIEWED', 'HIRED'];
+        if (doneStatuses.includes(data.status)) {
           setPageState('already-done');
         } else {
           setPageState('welcome');

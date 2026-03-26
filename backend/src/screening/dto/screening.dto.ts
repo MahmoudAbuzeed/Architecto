@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsIn, MinLength, IsEmail } from 'class-validator';
+import { IsString, IsOptional, IsIn, MinLength, IsEmail, IsNumber, IsBoolean, IsArray, IsDateString } from 'class-validator';
 
 export class CreateBlueprintDto {
   @IsString()
@@ -34,4 +34,130 @@ export class AddCandidateDto {
   @IsOptional()
   @IsString()
   cvUrl?: string;
+}
+
+export class UpdatePipelineConfigDto {
+  @IsOptional()
+  @IsNumber()
+  cvScoreThreshold?: number;
+
+  @IsOptional()
+  @IsNumber()
+  interviewScoreThreshold?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  autoInvite?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  autoScore?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  autoRejectBelowCv?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  autoRejectBelowInterview?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  reminderEnabled?: boolean;
+}
+
+export class ManualActionDto {
+  @IsOptional()
+  @IsString()
+  notes?: string;
+}
+
+export class UpdateCompanyStandardsDto {
+  @IsOptional()
+  @IsString()
+  companyName?: string;
+
+  @IsOptional()
+  @IsString()
+  companyDescription?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  cultureValues?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  techStack?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  mustHaveSkills?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  niceToHaveSkills?: string[];
+
+  @IsOptional()
+  @IsString()
+  experienceRange?: string;
+
+  @IsOptional()
+  @IsString()
+  educationPreference?: string;
+
+  @IsOptional()
+  @IsString()
+  workStyle?: string;
+}
+
+export class GenerateStandardsDto {
+  @IsString()
+  companyName: string;
+
+  @IsString()
+  industry: string;
+
+  @IsOptional()
+  @IsString()
+  companySize?: string;
+
+  @IsOptional()
+  @IsString()
+  companyDescription?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  keyValues?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  primaryTech?: string[];
+}
+
+export class CreateBatchDto {
+  @IsString()
+  @MinLength(2)
+  title: string;
+
+  @IsString()
+  blueprintId: string;
+
+  @IsOptional()
+  @IsDateString()
+  deadline?: string;
+}
+
+export class AddBatchCandidatesDto {
+  @IsArray()
+  candidates: Array<{
+    candidateName: string;
+    candidateEmail: string;
+    cvUrl?: string;
+  }>;
 }

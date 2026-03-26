@@ -1454,4 +1454,131 @@ ${this.preheader(preheaderText)}
       text: `Welcome to the Architecto newsletter! Unsubscribe: ${this.frontendUrl}/api/newsletter/unsubscribe/${unsubscribeToken}`,
     });
   }
+
+  // ─── 20. Screening Invite (Candidate) ────────────────────────────
+
+  async sendScreeningInviteEmail(to: string, candidateName: string, role: string, interviewLink: string): Promise<void> {
+    const theme: EmailTheme = {
+      gradient: 'linear-gradient(135deg,#0891b2 0%,#06b6d4 50%,#22d3ee 100%)',
+      emoji: '\u{1F4CB}',
+      title: 'Interview Invitation',
+      btnColor: '#0891b2',
+      btnHover: '#0e7490',
+      accentColor: '#0891b2',
+    };
+
+    await this.send({
+      to,
+      subject: `\u{1F4CB} ${candidateName}, you're invited to interview for ${role}`,
+      html: this.baseLayout(theme, `${candidateName}, you've been invited to complete a technical interview for the ${role} position.`, `
+        <h2 style="margin:0 0 8px;font-size:20px;color:#18181b;font-weight:700;text-align:center" class="text-main">You're Invited!</h2>
+        <p style="margin:0 0 20px;color:#52525b;line-height:1.7;font-size:15px;text-align:center" class="text-sub">
+          Hi ${candidateName}, our team has reviewed your profile and would like to invite you to the next step in the interview process.
+        </p>
+
+        <div style="background:linear-gradient(135deg,#ecfeff,#cffafe);border:2px solid #a5f3fc;border-radius:14px;padding:20px;text-align:center;margin:0 0 20px">
+          <p style="margin:0 0 4px;font-size:13px;color:#155e75;text-transform:uppercase;letter-spacing:1px;font-weight:600">Position</p>
+          <p style="margin:0;font-size:22px;font-weight:800;color:#0e7490">${role}</p>
+        </div>
+
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin:0 0 20px">
+          <p style="margin:0 0 8px;font-size:13px;color:#475569;font-weight:600">\u{2139}\u{FE0F} What to expect:</p>
+          <table role="presentation" style="border-collapse:collapse;width:100%">
+            <tr><td style="padding:3px 0;font-size:14px;color:#334155">\u{2705} Multiple interview phases with targeted questions</td></tr>
+            <tr><td style="padding:3px 0;font-size:14px;color:#334155">\u{2705} Navigate freely between questions</td></tr>
+            <tr><td style="padding:3px 0;font-size:14px;color:#334155">\u{2705} Take your time \u{2014} answer thoroughly</td></tr>
+            <tr><td style="padding:3px 0;font-size:14px;color:#334155">\u{23F0} Link expires in 7 days</td></tr>
+          </table>
+        </div>
+
+        ${this.btn(interviewLink, '\u{1F680} Start Interview', '#0891b2', '#0e7490')}
+
+        <p style="margin:16px 0 0;font-size:13px;color:#a1a1aa;text-align:center" class="text-sub">
+          If you have any questions, please reply to this email.
+        </p>
+      `),
+      text: `Hi ${candidateName}, you're invited to interview for ${role}. Start here: ${interviewLink}`,
+    });
+  }
+
+  // ─── 21. Screening Passed (Candidate Advanced) ───────────────────
+
+  async sendScreeningPassedEmail(to: string, candidateName: string, role: string): Promise<void> {
+    const theme: EmailTheme = {
+      gradient: 'linear-gradient(135deg,#059669 0%,#10b981 50%,#34d399 100%)',
+      emoji: '\u{1F389}',
+      title: 'Congratulations!',
+      btnColor: '#059669',
+      btnHover: '#047857',
+      accentColor: '#059669',
+    };
+
+    await this.send({
+      to,
+      subject: `\u{1F389} Great news, ${candidateName}! You've advanced to the next round`,
+      html: this.baseLayout(theme, `${candidateName}, congratulations! You've passed the initial screening for the ${role} position.`, `
+        <h2 style="margin:0 0 8px;font-size:20px;color:#18181b;font-weight:700;text-align:center" class="text-main">Congratulations! \u{1F38A}</h2>
+        <p style="margin:0 0 20px;color:#52525b;line-height:1.7;font-size:15px;text-align:center" class="text-sub">
+          Hi ${candidateName}, we're impressed with your interview responses and are pleased to invite you to the next stage of our hiring process.
+        </p>
+
+        <div style="background:linear-gradient(135deg,#ecfdf5,#d1fae5);border:2px solid #6ee7b7;border-radius:14px;padding:20px;text-align:center;margin:0 0 20px">
+          <p style="margin:0 0 4px;font-size:13px;color:#065f46;text-transform:uppercase;letter-spacing:1px;font-weight:600">\u{2705} Advanced</p>
+          <p style="margin:0;font-size:22px;font-weight:800;color:#047857">${role}</p>
+        </div>
+
+        <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:14px;margin:0 0 20px">
+          <p style="margin:0 0 8px;font-size:13px;color:#166534;font-weight:600">\u{1F4AC} What happens next:</p>
+          <table role="presentation" style="border-collapse:collapse;width:100%">
+            <tr><td style="padding:3px 0;font-size:14px;color:#14532d">\u{1F4C5} A member of our team will reach out to schedule the next round</td></tr>
+            <tr><td style="padding:3px 0;font-size:14px;color:#14532d">\u{1F91D} You'll meet with the hiring team for a deeper conversation</td></tr>
+            <tr><td style="padding:3px 0;font-size:14px;color:#14532d">\u{2728} Keep an eye on your inbox for scheduling details</td></tr>
+          </table>
+        </div>
+
+        <p style="margin:0;font-size:14px;color:#52525b;text-align:center;line-height:1.7" class="text-sub">
+          Thank you for your time and effort. We look forward to speaking with you!
+        </p>
+      `),
+      text: `Hi ${candidateName}, congratulations! You've advanced to the next round for the ${role} position. Our team will reach out soon to schedule the next step.`,
+    });
+  }
+
+  // ─── 22. Screening Rejected (Candidate) ──────────────────────────
+
+  async sendScreeningRejectedEmail(to: string, candidateName: string, role: string): Promise<void> {
+    const theme: EmailTheme = {
+      gradient: 'linear-gradient(135deg,#64748b 0%,#94a3b8 50%,#cbd5e1 100%)',
+      emoji: '\u{1F4E8}',
+      title: 'Application Update',
+      btnColor: '#64748b',
+      btnHover: '#475569',
+      accentColor: '#64748b',
+    };
+
+    await this.send({
+      to,
+      subject: `Update on your application for ${role}`,
+      html: this.baseLayout(theme, `${candidateName}, an update on your application for the ${role} position.`, `
+        <h2 style="margin:0 0 8px;font-size:20px;color:#18181b;font-weight:700;text-align:center" class="text-main">Application Update</h2>
+        <p style="margin:0 0 20px;color:#52525b;line-height:1.7;font-size:15px;text-align:center" class="text-sub">
+          Hi ${candidateName}, thank you for taking the time to apply for the <strong>${role}</strong> position and for the effort you put into the process.
+        </p>
+
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:20px;text-align:center;margin:0 0 20px">
+          <p style="margin:0 0 12px;color:#475569;font-size:14px;line-height:1.7">
+            After careful consideration, we've decided to move forward with other candidates whose experience more closely aligns with our current needs.
+          </p>
+          <p style="margin:0;color:#64748b;font-size:14px;line-height:1.7">
+            This doesn't reflect on your skills or potential \u{2014} hiring decisions involve many factors, and we encourage you to keep pursuing opportunities that match your strengths.
+          </p>
+        </div>
+
+        <p style="margin:0;font-size:14px;color:#52525b;text-align:center;line-height:1.7" class="text-sub">
+          We wish you the very best in your career. Don't hesitate to apply again in the future \u{2014} our needs are always evolving!
+        </p>
+      `),
+      text: `Hi ${candidateName}, thank you for applying for the ${role} position. After careful review, we've decided to move forward with other candidates. We wish you the best and encourage you to apply again in the future.`,
+    });
+  }
 }

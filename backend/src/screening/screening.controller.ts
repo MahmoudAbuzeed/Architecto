@@ -10,7 +10,7 @@ import {
 import { ScreeningService } from './screening.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
-import { CreateBlueprintDto, AddCandidateDto } from './dto/screening.dto';
+import { CreateBlueprintDto, AddCandidateDto, UpdatePipelineConfigDto, ManualActionDto, UpdateCompanyStandardsDto, GenerateStandardsDto, CreateBatchDto, AddBatchCandidatesDto } from './dto/screening.dto';
 
 @Controller('screening')
 export class ScreeningController {
@@ -97,6 +97,144 @@ export class ScreeningController {
     @Param('id') id: string,
   ) {
     return this.screeningService.scoreCandidate(userId, teamId, id);
+  }
+
+  @Post('candidates/:id/promote')
+  @UseGuards(JwtAuthGuard)
+  promoteCandidate(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+    @Param('id') id: string,
+    @Body() dto: ManualActionDto,
+  ) {
+    return this.screeningService.promoteCandidate(userId, teamId, id, dto.notes);
+  }
+
+  @Post('candidates/:id/reject')
+  @UseGuards(JwtAuthGuard)
+  rejectCandidate(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+    @Param('id') id: string,
+    @Body() dto: ManualActionDto,
+  ) {
+    return this.screeningService.rejectCandidate(userId, teamId, id, dto.notes);
+  }
+
+  // ─── Pipeline Config ──────────────────────────────────────────
+
+  @Post('blueprints/:id/config')
+  @UseGuards(JwtAuthGuard)
+  createOrUpdateConfig(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+    @Param('id') blueprintId: string,
+    @Body() dto: UpdatePipelineConfigDto,
+  ) {
+    return this.screeningService.createOrUpdatePipelineConfig(userId, teamId, blueprintId, dto);
+  }
+
+  @Get('blueprints/:id/config')
+  @UseGuards(JwtAuthGuard)
+  getConfig(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+    @Param('id') blueprintId: string,
+  ) {
+    return this.screeningService.getPipelineConfig(userId, teamId, blueprintId);
+  }
+
+  // ─── Company Standards ───────────────────────────────────────
+
+  @Get('standards')
+  @UseGuards(JwtAuthGuard)
+  getStandards(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+  ) {
+    return this.screeningService.getCompanyStandards(userId, teamId);
+  }
+
+  @Post('standards')
+  @UseGuards(JwtAuthGuard)
+  updateStandards(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+    @Body() dto: UpdateCompanyStandardsDto,
+  ) {
+    return this.screeningService.updateCompanyStandards(userId, teamId, dto);
+  }
+
+  @Post('standards/generate')
+  @UseGuards(JwtAuthGuard)
+  generateStandards(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+    @Body() dto: GenerateStandardsDto,
+  ) {
+    return this.screeningService.generateCompanyStandards(userId, teamId, dto);
+  }
+
+  // ─── Screening Batches ──────────────────────────────────────
+
+  @Post('batches')
+  @UseGuards(JwtAuthGuard)
+  createBatch(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+    @Body() dto: CreateBatchDto,
+  ) {
+    return this.screeningService.createBatch(userId, teamId, dto);
+  }
+
+  @Get('batches')
+  @UseGuards(JwtAuthGuard)
+  listBatches(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+  ) {
+    return this.screeningService.listBatches(userId, teamId);
+  }
+
+  @Get('batches/:id')
+  @UseGuards(JwtAuthGuard)
+  getBatch(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+    @Param('id') id: string,
+  ) {
+    return this.screeningService.getBatch(userId, teamId, id);
+  }
+
+  @Post('batches/:id/candidates')
+  @UseGuards(JwtAuthGuard)
+  addBatchCandidates(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+    @Param('id') id: string,
+    @Body() dto: AddBatchCandidatesDto,
+  ) {
+    return this.screeningService.addBatchCandidates(userId, teamId, id, dto);
+  }
+
+  @Post('batches/:id/start')
+  @UseGuards(JwtAuthGuard)
+  startBatch(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+    @Param('id') id: string,
+  ) {
+    return this.screeningService.startBatch(userId, teamId, id);
+  }
+
+  @Post('batches/:id/evaluate')
+  @UseGuards(JwtAuthGuard)
+  evaluateBatch(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+    @Param('id') id: string,
+  ) {
+    return this.screeningService.evaluateBatch(userId, teamId, id);
   }
 
   // ─── Public (Candidate-facing, token-based) ─────────────────
