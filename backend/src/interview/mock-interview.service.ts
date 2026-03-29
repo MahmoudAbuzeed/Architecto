@@ -6,7 +6,6 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { PlanLimitService } from '../subscription/plan-limit.service.js';
 import { AiService } from '../ai/ai.service.js';
 import { CreditsService } from '../credits/credits.service.js';
 import {
@@ -48,7 +47,6 @@ export class MockInterviewService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly planLimitService: PlanLimitService,
     private readonly aiService: AiService,
     private readonly creditsService: CreditsService,
   ) {}
@@ -119,6 +117,7 @@ If invalid, respond with:
 \`\`\``;
 
     try {
+      await this.creditsService.checkBalance(userId);
       const { text, usage } = await this.aiService.chatWithCustomPrompt(
         systemPrompt,
         [{ role: 'user', content: `Role title: "${trimmed}"` }],
@@ -219,12 +218,6 @@ If invalid, respond with:
         );
       }
     }
-
-    // Check usage limit
-    await this.planLimitService.checkUsageLimit(
-      userId,
-      'mockInterviewsPerMonth',
-    );
 
     const isCustom = role === MockInterviewRole.CUSTOM;
     const track = isCustom ? null : getTrackConfig(role)!;

@@ -103,6 +103,8 @@ export class TemplateService {
       throw new BadRequestException('Please provide a more detailed system description.');
     }
 
+    await this.creditsService.checkBalance(userId);
+
     const prompt = buildTemplateGenerationPrompt(description.trim());
 
     const { text, usage } = await this.aiService.chatWithCustomPrompt(prompt, [

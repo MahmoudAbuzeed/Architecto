@@ -13,7 +13,7 @@ model User {
   password                String
   name                    String
   avatarUrl               String?
-  credits                 Int                 @default(100000)
+  credits                 Int                 @default(50000)
   totalCreditsUsed        Int                 @default(0)
   isAdmin                 Boolean             @default(false)
   isEmailVerified         Boolean             @default(false)
@@ -33,7 +33,6 @@ model User {
   isBanned                Boolean             @default(false)
   banReason               String?
   bannedAt                DateTime?
-  trialEndsAt             DateTime?
   sessions                DesignSession[]
   apiKeys                 ApiKey[]
   auditLogs               AuditLog[]

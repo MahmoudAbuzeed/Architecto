@@ -483,6 +483,8 @@ Return ONLY valid JSON:
 }
 \`\`\``;
 
+    await this.creditsService.checkBalance(userId);
+
     const { text, usage } = await this.aiService.generateText(prompt, { maxTokens: 1500 });
 
     if (usage) {

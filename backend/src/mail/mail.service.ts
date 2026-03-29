@@ -1232,29 +1232,6 @@ ${this.preheader(preheaderText)}
     });
   }
 
-  // ─── Trial Started ──────────────────────────────────────────
-
-  async sendTrialStartedEmail(to: string, name: string, trialEndsAt: Date): Promise<void> {
-    const endDate = trialEndsAt.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
-    const theme: EmailTheme = { gradient: 'linear-gradient(135deg,#6366f1 0%,#818cf8 50%,#a5b4fc 100%)', emoji: '\u{1F680}', title: 'Trial Started!', btnColor: '#6366f1', btnHover: '#4f46e5', accentColor: '#6366f1' };
-    await this.send({
-      to,
-      subject: '\u{1F680} Your 14-day trial has started!',
-      html: this.baseLayout(theme, `${name}, your Architecto trial is now active!`, `
-        <h2 style="margin:0 0 8px;font-size:22px;color:#18181b;font-weight:800;text-align:center" class="text-main">Trial Activated! \u{1F389}</h2>
-        <p style="margin:0 0 24px;color:#52525b;line-height:1.7;font-size:15px;text-align:center" class="text-sub">
-          ${name}, you have full access to all features for 14 days!
-        </p>
-        <div style="background:linear-gradient(135deg,#eef2ff,#e0e7ff);border-radius:16px;padding:24px;text-align:center;margin:0 0 20px">
-          <p style="margin:0;font-size:13px;color:#4338ca;font-weight:600">Trial ends on</p>
-          <p style="margin:4px 0 0;font-size:24px;font-weight:800;color:#4338ca">${endDate}</p>
-        </div>
-        ${this.btn(`${this.frontendUrl}/dashboard`, '\u{1F3AF} Start Exploring', '#6366f1', '#4f46e5')}
-      `),
-      text: `Hi ${name}, your 14-day trial has started! Trial ends: ${endDate}. Start: ${this.frontendUrl}/dashboard`,
-    });
-  }
-
   // ─── Account Deleted ──────────────────────────────────────────
 
   async sendAccountDeletedEmail(to: string, name: string): Promise<void> {

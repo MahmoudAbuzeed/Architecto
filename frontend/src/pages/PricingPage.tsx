@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import type { Plan, TopUp, Subscription } from '@/types';
-import { authService } from '@/services/auth.service';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,7 +16,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Check, X, Coins, Zap, Crown, Users, Loader2, Sparkles, Tag, Receipt, Rocket, ArrowLeft, Building2, Mail } from 'lucide-react';
+import { Check, X, Coins, Zap, Crown, Users, Loader2, Sparkles, Tag, Receipt, ArrowLeft, Building2, Mail } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { SEO } from '@/components/SEO';
 
@@ -60,7 +59,6 @@ export function PricingPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
   const [billingPeriod, setBillingPeriod] = useState<'monthly' | 'annual'>('monthly');
-  const [trialLoading, setTrialLoading] = useState(false);
   const [invoiceLoading, setInvoiceLoading] = useState(false);
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
@@ -217,38 +215,6 @@ export function PricingPage() {
           </Badge>
         </button>
       </div>
-
-      {/* Trial CTA — shown for free users without subscription */}
-      {isAuthenticated && !subscription?.status && (
-        <div className="mb-8 rounded-lg border border-primary/30 bg-primary/5 p-4 text-center">
-          <div className="flex items-center justify-center gap-2 mb-2">
-            <Rocket className="h-5 w-5 text-primary" />
-            <p className="text-sm font-medium">
-              Try Pro features free for 14 days — no credit card required
-            </p>
-          </div>
-          <Button
-            size="sm"
-            className="gap-1.5"
-            disabled={trialLoading}
-            onClick={async () => {
-              setTrialLoading(true);
-              try {
-                await authService.startTrial();
-                const { subscription: sub } = await creditsService.getSubscription();
-                setSubscription(sub);
-              } catch (err) {
-                console.error('Trial start failed:', err);
-              } finally {
-                setTrialLoading(false);
-              }
-            }}
-          >
-            {trialLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            Start Free Trial
-          </Button>
-        </div>
-      )}
 
       {/* Active Subscription Banner */}
       {subscription?.status === 'ACTIVE' && (

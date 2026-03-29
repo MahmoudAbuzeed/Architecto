@@ -1,6 +1,5 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { PlanLimitService } from '../subscription/plan-limit.service';
 import { MailService } from '../mail/mail.service';
 import { SessionMode, LearnCategory, Prisma } from '@prisma/client';
 import { buildInterviewPrompt } from './interview-prompts';
@@ -54,7 +53,6 @@ export class InterviewService {
 
   constructor(
     private prisma: PrismaService,
-    private planLimitService: PlanLimitService,
     private mailService: MailService,
   ) {}
 
@@ -163,8 +161,6 @@ export class InterviewService {
     questionSlug: string,
     language?: string,
   ): Promise<{ sessionId: string; question: InterviewQuestion }> {
-    await this.planLimitService.checkUsageLimit(userId, 'interviewsPerMonth');
-
     const dbQuestion = await this.prisma.interviewQuestion.findUnique({
       where: { slug: questionSlug, isActive: true },
     });

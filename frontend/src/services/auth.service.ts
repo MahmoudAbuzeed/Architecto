@@ -139,9 +139,4 @@ export const authService = {
     return data;
   },
 
-  // ─── Trial ────────────────────────────────────────────────────
-  async startTrial(): Promise<{ message: string; trialEndsAt: string }> {
-    const { data } = await api.post<{ message: string; trialEndsAt: string }>('/auth/trial/start');
-    return data;
-  },
 };

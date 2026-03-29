@@ -2,7 +2,6 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiService } from '../ai/ai.service';
 import { CreditsService } from '../credits/credits.service';
-import { PlanLimitService } from '../subscription/plan-limit.service';
 import { CreateCompanyPrepDto } from './dto/create-company-prep.dto';
 import { buildCompanyPrepPrompt } from './company-prep-prompts';
 import { Industry } from '@prisma/client';
@@ -13,11 +12,9 @@ export class CompanyPrepService {
     private prisma: PrismaService,
     private aiService: AiService,
     private creditsService: CreditsService,
-    private planLimitService: PlanLimitService,
   ) {}
 
   async create(userId: string, dto: CreateCompanyPrepDto) {
-    await this.planLimitService.checkFeatureAccess(userId, 'companyPrep');
     return this.prisma.companyPrepProfile.create({
       data: {
         userId,
@@ -45,7 +42,7 @@ export class CompanyPrepService {
   }
 
   async generatePlan(id: string, userId: string) {
-    await this.planLimitService.checkFeatureAccess(userId, 'companyPrep');
+    await this.creditsService.checkBalance(userId);
     const profile = await this.get(id, userId);
 
     const prompt = buildCompanyPrepPrompt(

@@ -15,7 +15,6 @@ import { MailService } from '../mail/mail.service';
 import { UploadService } from '../upload/upload.service';
 import { AuditService } from '../audit/audit.service';
 import { SubscriptionService } from '../subscription/subscription.service';
-import { PlanLimitService } from '../subscription/plan-limit.service';
 import { CreditTransactionType, AccountType } from '@prisma/client';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
@@ -72,7 +71,6 @@ export class AuthService {
     private uploadService: UploadService,
     private auditService: AuditService,
     private subscriptionService: SubscriptionService,
-    private planLimitService: PlanLimitService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -578,17 +576,6 @@ export class AuthService {
     if (data.gender !== undefined) updateData.gender = data.gender;
     if (data.primaryTrack !== undefined) updateData.primaryTrack = data.primaryTrack;
     if (data.additionalTracks !== undefined) {
-      // Enforce plan limit on number of additional tracks
-      const plan = await this.planLimitService.getUserPlan(userId);
-      const maxTracks = plan.limits.learnTracks; // 1 = primary only, 3 = primary + 2 additional, -1 = unlimited
-      if (maxTracks !== -1) {
-        const maxAdditional = Math.max(0, maxTracks - 1); // subtract 1 for primary
-        if (data.additionalTracks.length > maxAdditional) {
-          throw new ForbiddenException(
-            `Your plan allows ${maxTracks} track${maxTracks === 1 ? '' : 's'}. Upgrade to add more.`,
-          );
-        }
-      }
       updateData.additionalTracks = data.additionalTracks;
     }
     if (data.avatarUrl !== undefined) {
@@ -809,35 +796,6 @@ export class AuthService {
       },
       ...tokens,
     };
-  }
-
-  // ─── Trial Period ─────────────────────────────────────────────────
-
-  async startTrial(userId: string) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { id: true, trialEndsAt: true },
-    });
-
-    if (!user) throw new UnauthorizedException();
-    if (user.trialEndsAt) {
-      throw new BadRequestException('Trial has already been started');
-    }
-
-    const trialEndsAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000); // 14 days
-
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: { trialEndsAt },
-    });
-
-    // Notify user that trial has started
-    const trialUser = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true, name: true } });
-    if (trialUser) {
-      this.mailService.sendTrialStartedEmail(trialUser.email, trialUser.name, trialEndsAt).catch(() => {});
-    }
-
-    return { message: 'Trial started successfully', trialEndsAt };
   }
 
   // ─── Delete Account ──────────────────────────────────────────────

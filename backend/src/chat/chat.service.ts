@@ -8,7 +8,6 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { AiService, ChatMessage, TokenUsage, StreamEvent } from '../ai/ai.service';
 import { CreditsService } from '../credits/credits.service';
-import { PlanLimitService } from '../subscription/plan-limit.service';
 import { LearnService } from '../learn/learn.service';
 import { InterviewService } from '../interview/interview.service';
 import { MockInterviewService } from '../interview/mock-interview.service';
@@ -113,7 +112,6 @@ export class ChatService {
     private prisma: PrismaService,
     private aiService: AiService,
     private creditsService: CreditsService,
-    private planLimitService: PlanLimitService,
     private learnService: LearnService,
     private interviewService: InterviewService,
     private mockInterviewService: MockInterviewService,
@@ -121,11 +119,6 @@ export class ChatService {
   ) {}
 
   async createSession(userId: string, dto: CreateSessionDto) {
-    // Enforce plan limits for design sessions
-    if (!dto.mode || dto.mode === 'DESIGN') {
-      await this.planLimitService.checkUsageLimit(userId, 'designs');
-    }
-
     // Guard: check the initial message for prompt injection (if provided)
     if (dto.initialMessage) {
       const guardResult = checkPromptInjection(dto.initialMessage);

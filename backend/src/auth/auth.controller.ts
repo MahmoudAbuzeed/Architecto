@@ -177,14 +177,6 @@ export class AuthController {
     return this.authService.validateReferralCode(code);
   }
 
-  // ─── Trial Period ─────────────────────────────────────────────────
-
-  @UseGuards(JwtAuthGuard)
-  @Post('trial/start')
-  startTrial(@CurrentUser('id') userId: string) {
-    return this.authService.startTrial(userId);
-  }
-
   // ─── Google OAuth ────────────────────────────────────────────────
 
   @Get('google')

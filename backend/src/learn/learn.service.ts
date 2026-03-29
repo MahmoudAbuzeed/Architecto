@@ -1016,6 +1016,7 @@ Rules:
 - Return ONLY the JSON block, nothing else`;
 
     try {
+      await this.creditsService.checkBalance(userId);
       const { text: response, usage } = await this.aiService.generateText(prompt, { maxTokens: 1200 });
 
       if (usage) {

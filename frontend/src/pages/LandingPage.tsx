@@ -149,8 +149,8 @@ const pricingPlans = [
     offer: true,
     popular: false,
     description: 'For serious engineers and interview prep',
-    highlights: ['3 learning tracks', '1.4M credits/month', '5 mock interviews/month', 'Full curriculum access'],
-    cta: 'Start Free Trial',
+    highlights: ['1.4M credits/month', 'All features unlocked', 'All learning tracks', 'Priority email support'],
+    cta: 'Get Pro',
   },
   {
     name: 'Pro+',
@@ -159,7 +159,7 @@ const pricingPlans = [
     offer: true,
     popular: true,
     description: 'Maximum individual power',
-    highlights: ['All 10 learning tracks', '2.4M credits/month', 'Unlimited mock interviews', 'Priority AI (Opus for design)'],
+    highlights: ['2.4M credits/month', 'Priority AI (Opus for design)', 'CI/CD integration', 'Priority support'],
     cta: 'Get Pro+',
   },
   {
@@ -169,8 +169,8 @@ const pricingPlans = [
     offer: true,
     popular: false,
     description: 'Collaborate with your engineering team',
-    highlights: ['All tracks + 5 seats', 'Shared design workspace', 'Team career paths & assignment', 'CI/CD integration'],
-    cta: 'Start Team Trial',
+    highlights: ['~1.47M credits/seat/month', '5 team seats included', 'Shared workspace + ADR', 'AI candidate screening'],
+    cta: 'Get Team',
   },
 ];
 

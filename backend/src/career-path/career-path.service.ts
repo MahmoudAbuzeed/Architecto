@@ -7,7 +7,6 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { PlanLimitService } from '../subscription/plan-limit.service';
 import { AiService } from '../ai/ai.service';
 import { CreditsService } from '../credits/credits.service';
 import { CareerLevel, LearnCategory } from '@prisma/client';
@@ -74,7 +73,6 @@ export class CareerPathService {
 
   constructor(
     private prisma: PrismaService,
-    private planLimitService: PlanLimitService,
     private aiService: AiService,
     private creditsService: CreditsService,
   ) {}
@@ -90,8 +88,6 @@ export class CareerPathService {
       topics?: CareerPathTopicInput[];
     },
   ): Promise<CareerPathResult> {
-    await this.planLimitService.checkFeatureAccess(userId, 'careerPaths');
-
     if (data.teamId) {
       await this.assertTeamAdminOrOwner(data.teamId, userId);
     }
@@ -439,14 +435,14 @@ export class CareerPathService {
       throw new BadRequestException('Target level must be higher than current level.');
     }
 
-    await this.planLimitService.checkFeatureAccess(userId, 'careerPaths');
-
     // Fetch existing topics for this category
     const existingTopics = await this.prisma.learnTopic.findMany({
       where: { category: track, isActive: true },
       select: { slug: true, title: true, level: true },
       orderBy: [{ level: 'asc' }, { order: 'asc' }],
     });
+
+    await this.creditsService.checkBalance(userId);
 
     const prompt = buildPathGenerationPrompt(
       track,

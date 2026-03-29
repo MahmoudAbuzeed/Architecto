@@ -1,5 +1,6 @@
 import { Injectable, Logger, BadRequestException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { CreditsService } from '../credits/credits.service';
 import { SubmissionStatus, Prisma } from '@prisma/client';
 
 interface PistonRunResult {
@@ -36,7 +37,12 @@ export class CodeExecutionService {
   private readonly logger = new Logger(CodeExecutionService.name);
   private readonly pistonUrl: string;
 
-  constructor(private prisma: PrismaService) {
+  private static readonly CODE_EXECUTION_COST = 50; // credits per execution
+
+  constructor(
+    private prisma: PrismaService,
+    private creditsService: CreditsService,
+  ) {
     this.pistonUrl = process.env.PISTON_API_URL || 'https://emkc.org/api/v2/piston';
   }
 
@@ -71,6 +77,8 @@ export class CodeExecutionService {
     const langConfig = LANGUAGE_MAP[language];
     if (!langConfig) throw new BadRequestException(`Unsupported language: ${language}`);
 
+    await this.creditsService.checkBalance(userId);
+
     const question = await this.resolveQuestion(questionId);
     if (!question || !question.isCodingQuestion) {
       throw new NotFoundException('Coding question not found');
@@ -87,6 +95,10 @@ export class CodeExecutionService {
 
     const results = await this.executeAgainstTestCases(code, language, testCases);
     const passed = results.filter((r) => r.passed).length;
+
+    await this.creditsService.deductCredits(userId, CodeExecutionService.CODE_EXECUTION_COST, {
+      feature: 'code_run', sessionId: sessionId || undefined, inputTokens: 0, outputTokens: 0, model: 'piston', creditMultiplier: 1,
+    });
 
     const submission = await this.prisma.codeSubmission.create({
       data: {
@@ -128,6 +140,8 @@ export class CodeExecutionService {
     const langConfig = LANGUAGE_MAP[language];
     if (!langConfig) throw new BadRequestException(`Unsupported language: ${language}`);
 
+    await this.creditsService.checkBalance(userId);
+
     const question = await this.resolveQuestion(questionId);
     if (!question || !question.isCodingQuestion) {
       throw new NotFoundException('Coding question not found');
@@ -145,6 +159,10 @@ export class CodeExecutionService {
     const results = await this.executeAgainstTestCases(code, language, allTestCases);
     const passed = results.filter((r) => r.passed).length;
     const status = this.determineStatus(results, passed, allTestCases.length);
+
+    await this.creditsService.deductCredits(userId, CodeExecutionService.CODE_EXECUTION_COST, {
+      feature: 'code_submit', sessionId: sessionId || undefined, inputTokens: 0, outputTokens: 0, model: 'piston', creditMultiplier: 1,
+    });
 
     const submission = await this.prisma.codeSubmission.create({
       data: {

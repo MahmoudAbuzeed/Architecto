@@ -6,7 +6,6 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiService, ChatMessage } from '../ai/ai.service';
-import { PlanLimitService } from '../subscription/plan-limit.service';
 import { CreditsService } from '../credits/credits.service';
 import {
   DOCKER_COMPOSE_PROMPT,
@@ -47,7 +46,6 @@ export class ExportService {
   constructor(
     private prisma: PrismaService,
     private aiService: AiService,
-    private planLimitService: PlanLimitService,
     private creditsService: CreditsService,
   ) {}
 
@@ -130,8 +128,6 @@ export class ExportService {
     userId: string,
     format: string,
   ) {
-    await this.planLimitService.checkFeatureAccess(userId, 'iacExport');
-
     // Validate format
     if (!VALID_FORMATS.includes(format as ExportFormat)) {
       throw new BadRequestException(

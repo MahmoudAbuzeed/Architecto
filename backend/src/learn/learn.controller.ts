@@ -221,7 +221,6 @@ export class LearnController {
     @CurrentUser('id') userId: string,
     @Body() body: GenerateTopicDto,
   ) {
-    await this.planLimitService.checkFeatureAccess(userId, 'generateTopics');
     return this.learnService.generatePersonalTopic(userId, body.topicRequest, body.category);
   }
 
@@ -241,7 +240,6 @@ export class LearnController {
     @Param('slug') slug: string,
     @Body() body: StartTopicBodyDto,
   ) {
-    await this.planLimitService.checkFeatureAccess(userId, 'generateTopics');
     return this.learnService.startGeneratedTopic(userId, slug, body.language);
   }
 

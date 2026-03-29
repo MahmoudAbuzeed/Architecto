@@ -266,28 +266,6 @@ export function AdminUserDetailPage() {
                 <p className="font-medium text-green-600">Not locked</p>
               )}
             </div>
-            <div>
-              <p className="text-muted-foreground">Trial Status</p>
-              {user.trialEndsAt ? (
-                <div>
-                  <p className="font-medium">
-                    {new Date(user.trialEndsAt).toLocaleDateString()}
-                  </p>
-                  <Badge
-                    variant={new Date(user.trialEndsAt) > new Date() ? 'default' : 'secondary'}
-                    className={
-                      new Date(user.trialEndsAt) > new Date()
-                        ? 'bg-green-600 hover:bg-green-700 text-white'
-                        : 'bg-gray-500 hover:bg-gray-600 text-white'
-                    }
-                  >
-                    {new Date(user.trialEndsAt) > new Date() ? 'Active' : 'Expired'}
-                  </Badge>
-                </div>
-              ) : (
-                <p className="font-medium text-muted-foreground">No trial</p>
-              )}
-            </div>
           </div>
         </CardContent>
       </Card>

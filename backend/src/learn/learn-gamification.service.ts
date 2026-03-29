@@ -671,7 +671,7 @@ export class LearnGamificationService {
       const results = await Promise.all(
         userCategories.map(async (category) => {
           const record = existingByCategory.get(category)
-            ?? await this.createDailyChallengeForCategory(category, today);
+            ?? await this.createDailyChallengeForCategory(category, today, userId);
           if (!record) return null;
 
           // For newly created records, check solved individually (rare path)
@@ -701,7 +701,7 @@ export class LearnGamificationService {
       });
 
       if (!record) {
-        record = await this.createDailyChallengeForCategory(cat, today);
+        record = await this.createDailyChallengeForCategory(cat, today, userId);
       }
       if (!record) return null;
 
@@ -787,7 +787,7 @@ export class LearnGamificationService {
     return this.createDailyChallengeForCategory(category, date);
   }
 
-  private async createDailyChallengeForCategory(category: LearnCategory, date: string) {
+  private async createDailyChallengeForCategory(category: LearnCategory, date: string, userId?: string) {
     try {
       const dayOfYear = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000);
 
@@ -820,7 +820,7 @@ export class LearnGamificationService {
       }
 
       // Non-engineering category OR no coding challenges: generate quiz/scenario via AI
-      const generated = await this.generateDailyQuizContent(category, date);
+      const generated = await this.generateDailyQuizContent(category, date, userId);
       if (!generated) return null;
 
       const challengeType = isEngineeringCategory(category) ? 'QUIZ' : 'SCENARIO';
@@ -839,7 +839,7 @@ export class LearnGamificationService {
     }
   }
 
-  private async generateDailyQuizContent(category: LearnCategory, date: string): Promise<object | null> {
+  private async generateDailyQuizContent(category: LearnCategory, date: string, userId?: string): Promise<object | null> {
     try {
       const categoryLabel = category.replace(/_/g, ' ').toLowerCase();
       const challengeFormat = isEngineeringCategory(category) ? 'technical quiz' : 'scenario-based';
@@ -873,7 +873,14 @@ Rules:
 - Difficulty should vary: "${['easy', 'medium', 'hard'][Math.abs(date.charCodeAt(date.length - 1)) % 3]}"
 - Make questions progressively harder`;
 
-      const { text } = await this.aiService.generateText(prompt, { maxTokens: 2000 });
+      const { text, usage } = await this.aiService.generateText(prompt, { maxTokens: 2000 });
+
+      if (usage && userId) {
+        await this.creditsService.deductCredits(userId, usage.creditsUsed, {
+          feature: 'daily_quiz_generation', inputTokens: usage.inputTokens, outputTokens: usage.outputTokens, model: usage.model, creditMultiplier: usage.creditMultiplier,
+        });
+      }
+
       return JSON.parse(text);
     } catch (err) {
       this.logger.warn(`generateDailyQuizContent failed for ${category}: ${err}`);
