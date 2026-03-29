@@ -41,10 +41,18 @@ interface InterviewData {
   industry: string;
   title: string;
   phases: Phase[];
+  screeningMode: 'QUIZ' | 'CHAT' | 'QUIZ_THEN_CHAT';
+  currentStep?: string | null;
+  chatTranscript?: Array<{ role: string; content: string }> | null;
   status: string;
 }
 
-type PageState = 'loading' | 'welcome' | 'interview' | 'completed' | 'already-done' | 'error';
+interface ChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+type PageState = 'loading' | 'welcome' | 'interview' | 'chat' | 'completed' | 'already-done' | 'error';
 
 // ─── Anti-Cheat Tracker ───────────────────────────────────────
 
@@ -147,6 +155,12 @@ export function CandidateInterviewPage() {
   const [submitting, setSubmitting] = useState(false);
   const questionStartTime = useRef(Date.now());
 
+  // Chat mode state
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [chatInput, setChatInput] = useState('');
+  const [chatStreaming, setChatStreaming] = useState(false);
+  const chatEndRef = useRef<HTMLDivElement>(null);
+
   // Anti-cheat
   const { flags: integrityFlags, warnings, recordQuestionTime } = useIntegrityMonitor();
 
@@ -182,11 +196,23 @@ export function CandidateInterviewPage() {
   const answerKey = (phaseIdx: number, questionIdx: number) => `${phaseIdx}-${questionIdx}`;
 
   const handleStart = async () => {
-    if (!token) return;
+    if (!token || !interview) return;
     try {
       await screeningService.startInterview(token);
     } catch { /* proceed anyway */ }
-    setPageState('interview');
+
+    const mode = interview.screeningMode;
+    if (mode === 'CHAT') {
+      // Restore existing transcript if any
+      if (interview.chatTranscript?.length) {
+        setChatMessages(interview.chatTranscript as ChatMessage[]);
+      }
+      setPageState('chat');
+    } else if (mode === 'QUIZ_THEN_CHAT') {
+      setPageState('interview'); // Start with quiz
+    } else {
+      setPageState('interview');
+    }
     questionStartTime.current = Date.now();
   };
 
@@ -257,14 +283,73 @@ export function CandidateInterviewPage() {
           questionTimestamps: integrityFlags.current.timestamps,
         },
       };
-      await screeningService.completeInterview(token, interviewData);
-      setPageState('completed');
+      const result = await screeningService.completeInterview(token, interviewData);
+      if (result?.nextStep === 'chat') {
+        // Quiz passed in QUIZ_THEN_CHAT mode — advance to live chat
+        setPageState('chat');
+      } else {
+        setPageState('completed');
+      }
     } catch {
       setError('Failed to submit interview. Please try again.');
     } finally {
       setSubmitting(false);
     }
   };
+
+  // ─── Chat Handlers ─────────────────────────────────────────
+  const handleSendChat = async () => {
+    if (!token || !chatInput.trim() || chatStreaming) return;
+    const userMsg = chatInput.trim();
+    setChatInput('');
+    setChatMessages((prev) => [...prev, { role: 'user', content: userMsg }]);
+    setChatStreaming(true);
+
+    // Add placeholder for assistant response
+    setChatMessages((prev) => [...prev, { role: 'assistant', content: '' }]);
+
+    try {
+      await screeningService.streamChatMessage(token, userMsg, (chunk) => {
+        setChatMessages((prev) => {
+          const updated = [...prev];
+          const last = updated[updated.length - 1];
+          if (last?.role === 'assistant') {
+            updated[updated.length - 1] = { ...last, content: last.content + chunk };
+          }
+          return updated;
+        });
+      });
+    } catch {
+      setChatMessages((prev) => {
+        const updated = [...prev];
+        const last = updated[updated.length - 1];
+        if (last?.role === 'assistant' && !last.content) {
+          updated[updated.length - 1] = { ...last, content: 'Sorry, there was an error. Please try again.' };
+        }
+        return updated;
+      });
+    } finally {
+      setChatStreaming(false);
+    }
+  };
+
+  const handleEndChat = async () => {
+    if (!token) return;
+    setSubmitting(true);
+    try {
+      await screeningService.completeChatInterview(token);
+      setPageState('completed');
+    } catch {
+      setError('Failed to submit. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // Auto-scroll chat
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [chatMessages]);
 
   // ─── Loading ────────────────────────────────────────────────
   if (pageState === 'loading') {
@@ -415,6 +500,95 @@ export function CandidateInterviewPage() {
               Start Interview <ChevronRight className="h-4 w-4 ml-1" />
             </Button>
           </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  // ─── Live Chat Interview ────────────────────────────────────
+  if (pageState === 'chat') {
+    return (
+      <div className="container mx-auto max-w-3xl px-4 py-8">
+        {/* Integrity warning banner */}
+        {warnings > 0 && (
+          <div className="mb-4 bg-amber-500/10 border border-amber-500/30 rounded-lg px-4 py-3 flex items-center gap-2 text-sm text-amber-700 dark:text-amber-400">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <span>Suspicious activity detected ({warnings}). This will be flagged in your interview report.</span>
+          </div>
+        )}
+
+        <Card className="overflow-hidden">
+          {/* Header */}
+          <div className="border-b px-6 py-4 flex items-center justify-between bg-gradient-to-r from-primary/5 to-primary/10">
+            <div>
+              <h2 className="font-semibold">Live Interview — {interview?.role}</h2>
+              <p className="text-xs text-muted-foreground">{interview?.industry} &middot; {interview?.candidateName}</p>
+            </div>
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={handleEndChat}
+              disabled={submitting || chatMessages.length < 4}
+            >
+              {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
+              End Interview
+            </Button>
+          </div>
+
+          {/* Chat messages */}
+          <div className="h-[500px] overflow-y-auto px-6 py-4 space-y-4">
+            {chatMessages.length === 0 && !chatStreaming && (
+              <div className="text-center text-muted-foreground py-12">
+                <p className="text-sm">Send a message to start the interview.</p>
+                <p className="text-xs mt-1">Try: "Hello, I'm ready to begin."</p>
+              </div>
+            )}
+            {chatMessages.map((msg, i) => (
+              <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                <div className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm whitespace-pre-wrap ${
+                  msg.role === 'user'
+                    ? 'bg-primary text-primary-foreground rounded-br-md'
+                    : 'bg-muted rounded-bl-md'
+                }`}>
+                  {msg.content || (chatStreaming && i === chatMessages.length - 1 ? (
+                    <span className="inline-flex items-center gap-1 text-muted-foreground">
+                      <Loader2 className="h-3 w-3 animate-spin" /> Thinking...
+                    </span>
+                  ) : '')}
+                </div>
+              </div>
+            ))}
+            <div ref={chatEndRef} />
+          </div>
+
+          {/* Input area */}
+          <div className="border-t px-4 py-3">
+            <form
+              onSubmit={(e) => { e.preventDefault(); handleSendChat(); }}
+              className="flex gap-2"
+            >
+              <Textarea
+                value={chatInput}
+                onChange={(e) => setChatInput(e.target.value)}
+                placeholder="Type your response..."
+                className="min-h-[44px] max-h-[120px] resize-none"
+                rows={1}
+                disabled={chatStreaming}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSendChat();
+                  }
+                }}
+              />
+              <Button type="submit" size="sm" className="shrink-0 self-end h-[44px] px-4" disabled={chatStreaming || !chatInput.trim()}>
+                <Send className="h-4 w-4" />
+              </Button>
+            </form>
+            <p className="text-[11px] text-muted-foreground mt-1.5">
+              Press Enter to send, Shift+Enter for new line. Send at least 2 messages before ending.
+            </p>
+          </div>
         </Card>
       </div>
     );

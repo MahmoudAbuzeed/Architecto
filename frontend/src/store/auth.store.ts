@@ -162,20 +162,21 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ isAuthenticated: false });
       return;
     }
+    set({ isLoading: true });
     try {
       const user = await authService.getProfile();
       if (user && user.isEmailVerified === false) {
         // Unverified user — clear tokens and don't let them in
         localStorage.removeItem('accessToken');
         localStorage.removeItem('refreshToken');
-        set({ user: null, isAuthenticated: false });
+        set({ user: null, isAuthenticated: false, isLoading: false });
         return;
       }
-      set({ user, isAuthenticated: true });
+      set({ user, isAuthenticated: true, isLoading: false });
     } catch {
       localStorage.removeItem('accessToken');
       localStorage.removeItem('refreshToken');
-      set({ user: null, isAuthenticated: false });
+      set({ user: null, isAuthenticated: false, isLoading: false });
     }
   },
 

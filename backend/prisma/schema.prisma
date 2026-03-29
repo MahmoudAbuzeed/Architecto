@@ -1236,6 +1236,8 @@ enum ScreeningStatus {
   CV_REJECTED
   INVITED
   IN_PROGRESS
+  QUIZ_COMPLETED
+  CHAT_IN_PROGRESS
   COMPLETED
   SCORED
   PASSED
@@ -1292,25 +1294,33 @@ model ScreeningBatch {
   @@index([blueprintId])
 }
 
+enum ScreeningMode {
+  QUIZ
+  CHAT
+  QUIZ_THEN_CHAT
+}
+
 model InterviewBlueprint {
-  id              String   @id @default(uuid())
+  id              String         @id @default(uuid())
   teamId          String
-  team            Team     @relation(fields: [teamId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  team            Team           @relation(fields: [teamId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   title           String
   industry        Industry
   role            String
   level           String
-  focusAreas      String[] @default([])
+  screeningMode   ScreeningMode  @default(QUIZ)
+  focusAreas      String[]       @default([])
   phases          Json
+  chatSystemPrompt String?
   scoringCriteria Json?
   redFlags        Json?
-  isActive        Boolean  @default(true)
+  isActive        Boolean        @default(true)
   createdBy       String
   screenings      CandidateScreening[]
   batches         ScreeningBatch[]
   pipelineConfig  PipelineConfig?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
 
   @@index([teamId, isActive])
 }
@@ -1320,6 +1330,7 @@ model PipelineConfig {
   blueprintId               String   @unique
   blueprint                 InterviewBlueprint @relation(fields: [blueprintId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   cvScoreThreshold          Float    @default(60)
+  quizScoreThreshold        Float    @default(60)
   interviewScoreThreshold   Float    @default(70)
   autoInvite                Boolean  @default(false)
   autoScore                 Boolean  @default(false)
@@ -1345,6 +1356,9 @@ model CandidateScreening {
   cvFitScore      Float?
   interviewToken  String          @unique @default(uuid())
   interviewData   Json?
+  chatTranscript  Json?
+  quizScore       Float?
+  currentStep     String?
   status          ScreeningStatus @default(PENDING)
   overallScore    Float?
   report          Json?

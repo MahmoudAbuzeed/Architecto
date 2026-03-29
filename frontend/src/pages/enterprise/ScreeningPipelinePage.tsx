@@ -12,9 +12,9 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import {
   Loader2, Plus, Send, BarChart3, UserCheck, Clock, X, Briefcase, Target,
-  Users, FileCheck2, ChevronRight, ArrowUpRight, Settings2, Zap,
+  Users, FileCheck2, ChevronRight, ChevronDown, ArrowUpRight, Settings2, Zap,
   CheckCircle, Ban, Building2, Play, ClipboardCheck, Upload, Calendar,
-  Sparkles, Package,
+  Sparkles, Package, AlertTriangle, ThumbsUp, ThumbsDown, ShieldAlert,
 } from 'lucide-react';
 
 const STATUS_CONFIG: Record<string, { label: string; color: string }> = {
@@ -23,6 +23,8 @@ const STATUS_CONFIG: Record<string, { label: string; color: string }> = {
   CV_REJECTED: { label: 'CV Rejected', color: 'bg-red-500/10 text-red-700 dark:text-red-300' },
   INVITED: { label: 'Invited', color: 'bg-blue-500/10 text-blue-700 dark:text-blue-300' },
   IN_PROGRESS: { label: 'In Progress', color: 'bg-yellow-500/10 text-yellow-700 dark:text-yellow-300' },
+  QUIZ_COMPLETED: { label: 'Quiz Done', color: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300' },
+  CHAT_IN_PROGRESS: { label: 'In Chat', color: 'bg-violet-500/10 text-violet-700 dark:text-violet-300' },
   COMPLETED: { label: 'Completed', color: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' },
   SCORED: { label: 'Scored', color: 'bg-purple-500/10 text-purple-700 dark:text-purple-300' },
   PASSED: { label: 'Passed', color: 'bg-green-500/10 text-green-700 dark:text-green-300' },
@@ -76,12 +78,14 @@ export function ScreeningPipelinePage() {
   const [bpIndustry, setBpIndustry] = useState('');
   const [bpRole, setBpRole] = useState('');
   const [bpLevel, setBpLevel] = useState('senior');
+  const [bpMode, setBpMode] = useState<'QUIZ' | 'CHAT' | 'QUIZ_THEN_CHAT'>('QUIZ');
   const [candName, setCandName] = useState('');
   const [candEmail, setCandEmail] = useState('');
   const [candBlueprint, setCandBlueprint] = useState('');
   const [candCvFile, setCandCvFile] = useState<File | null>(null);
   const [uploadingCv, setUploadingCv] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [expandedCandId, setExpandedCandId] = useState<string | null>(null);
 
   // Batch form
   const [batchTitle, setBatchTitle] = useState('');
@@ -138,10 +142,10 @@ export function ScreeningPipelinePage() {
     if (!teamId || !bpTitle || !bpIndustry || !bpRole) return;
     setSubmitting(true);
     try {
-      const bp = await screeningService.createBlueprint(teamId, { title: bpTitle, industry: bpIndustry, role: bpRole, level: bpLevel });
+      const bp = await screeningService.createBlueprint(teamId, { title: bpTitle, industry: bpIndustry, role: bpRole, level: bpLevel, screeningMode: bpMode });
       setBlueprints((prev) => [bp, ...prev]);
       setShowBlueprintForm(false);
-      setBpTitle(''); setBpIndustry(''); setBpRole('');
+      setBpTitle(''); setBpIndustry(''); setBpRole(''); setBpMode('QUIZ');
     } finally { setSubmitting(false); }
   }
 
@@ -346,6 +350,25 @@ export function ScreeningPipelinePage() {
                   <option value="junior">Junior</option><option value="mid">Mid-Level</option><option value="senior">Senior</option><option value="staff">Staff</option><option value="lead">Lead</option>
                 </select>
               </div>
+              <div className="space-y-2 sm:col-span-2"><Label>Screening Mode</Label>
+                <div className="grid grid-cols-3 gap-2">
+                  {([
+                    { value: 'QUIZ' as const, label: 'Quiz Only', desc: 'MCQ + short-answer questions' },
+                    { value: 'CHAT' as const, label: 'Live AI Chat', desc: 'Real-time conversation with AI interviewer' },
+                    { value: 'QUIZ_THEN_CHAT' as const, label: 'Quiz → Chat', desc: 'Quiz first, then chat for those who pass' },
+                  ] as const).map((m) => (
+                    <button
+                      key={m.value}
+                      type="button"
+                      onClick={() => setBpMode(m.value)}
+                      className={`rounded-lg border p-3 text-left transition-all ${bpMode === m.value ? 'border-primary bg-primary/5 ring-1 ring-primary/30' : 'border-input hover:border-primary/40'}`}
+                    >
+                      <p className="text-sm font-medium">{m.label}</p>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">{m.desc}</p>
+                    </button>
+                  ))}
+                </div>
+              </div>
               <div className="sm:col-span-2 flex gap-2">
                 <Button type="submit" disabled={submitting}>{submitting && <Loader2 className="h-4 w-4 animate-spin mr-2" />}Create Blueprint (AI generates)</Button>
                 <Button type="button" variant="ghost" onClick={() => setShowBlueprintForm(false)}><X className="h-4 w-4" /></Button>
@@ -463,6 +486,7 @@ export function ScreeningPipelinePage() {
                           <div className="h-10 w-10 rounded-lg bg-blue-500/10 flex items-center justify-center shrink-0"><Briefcase className="h-5 w-5 text-blue-500" /></div>
                           <div className="flex items-center gap-1.5">
                             <Badge variant="outline" className="text-xs capitalize">{bp.level}</Badge>
+                            <Badge variant="secondary" className="text-[10px]">{bp.screeningMode === 'QUIZ_THEN_CHAT' ? 'Quiz → Chat' : bp.screeningMode === 'CHAT' ? 'Live Chat' : 'Quiz'}</Badge>
                             <button onClick={() => openConfig(bp.id)} className={`p-1.5 rounded-md transition-colors ${isConfigOpen ? 'bg-primary/10 text-primary' : 'hover:bg-muted text-muted-foreground'}`}><Settings2 className="h-4 w-4" /></button>
                           </div>
                         </div>
@@ -527,32 +551,148 @@ export function ScreeningPipelinePage() {
                 const statusCfg = STATUS_CONFIG[cand.status] || STATUS_CONFIG.PENDING;
                 const fitScore = cand.cvFitScore;
                 const fitColor = fitScore != null ? fitScore >= 70 ? 'text-emerald-600' : fitScore >= 40 ? 'text-amber-600' : 'text-red-500' : '';
+                const isExpanded = expandedCandId === cand.id;
+                const cvData = cand.cvAnalysis as { fitScore?: number; strengths?: string[]; concerns?: string[]; skillsMatch?: string; experienceRelevance?: string; cultureFit?: string; summary?: string } | null;
+                const reportData = cand.report as { overallScore?: number; dimensionScores?: Record<string, { score: number; feedback: string }>; strengths?: string[]; concerns?: string[]; summary?: string; suggestedFollowUp?: string[]; integrityScore?: number; integrityVerdict?: string; integrityNotes?: string } | null;
                 return (
-                  <Card key={cand.id} className="p-4 hover:shadow-sm transition-shadow">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-1">
-                          <h3 className="font-semibold">{cand.candidateName}</h3>
-                          <span className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${statusCfg.color}`}>{statusCfg.label}</span>
+                  <Card key={cand.id} className="hover:shadow-sm transition-shadow">
+                    <div
+                      className="p-4 cursor-pointer"
+                      onClick={() => setExpandedCandId(isExpanded ? null : cand.id)}
+                    >
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-1">
+                            {isExpanded ? <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" /> : <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />}
+                            <h3 className="font-semibold">{cand.candidateName}</h3>
+                            <span className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${statusCfg.color}`}>{statusCfg.label}</span>
+                          </div>
+                          <p className="text-sm text-muted-foreground ml-6">{cand.candidateEmail}</p>
+                          {cand.blueprint && <p className="text-xs text-muted-foreground mt-0.5 ml-6">{cand.blueprint.role} &middot; {cand.blueprint.industry}</p>}
+                          <div className="flex items-center gap-3 mt-2 flex-wrap ml-6">
+                            {cand.cvUrl && <span className="inline-flex items-center gap-1 text-xs text-emerald-600"><FileCheck2 className="h-3 w-3" /> CV</span>}
+                            {fitScore != null && <span className={`inline-flex items-center gap-1 text-xs font-medium ${fitColor}`}><Target className="h-3 w-3" /> CV: {fitScore}/100</span>}
+                            {cand.overallScore != null && <span className="inline-flex items-center gap-1 text-xs font-medium text-primary"><BarChart3 className="h-3 w-3" /> Score: {cand.overallScore}/100</span>}
+                            {cand.recommendation && <Badge variant={cand.recommendation.includes('YES') ? 'default' : cand.recommendation.includes('NO') ? 'destructive' : 'outline'} className="text-[10px] h-5">{cand.recommendation.replace(/_/g, ' ')}</Badge>}
+                          </div>
                         </div>
-                        <p className="text-sm text-muted-foreground">{cand.candidateEmail}</p>
-                        {cand.blueprint && <p className="text-xs text-muted-foreground mt-0.5">{cand.blueprint.role} &middot; {cand.blueprint.industry}</p>}
-                        <div className="flex items-center gap-3 mt-2 flex-wrap">
-                          {cand.cvUrl && <span className="inline-flex items-center gap-1 text-xs text-emerald-600"><FileCheck2 className="h-3 w-3" /> CV</span>}
-                          {fitScore != null && <span className={`inline-flex items-center gap-1 text-xs font-medium ${fitColor}`}><Target className="h-3 w-3" /> CV: {fitScore}/100</span>}
-                          {cand.overallScore != null && <span className="inline-flex items-center gap-1 text-xs font-medium text-primary"><BarChart3 className="h-3 w-3" /> Score: {cand.overallScore}/100</span>}
-                          {cand.recommendation && <Badge variant={cand.recommendation.includes('YES') ? 'default' : cand.recommendation.includes('NO') ? 'destructive' : 'outline'} className="text-[10px] h-5">{cand.recommendation.replace(/_/g, ' ')}</Badge>}
+                        <div className="flex gap-1.5 shrink-0 flex-wrap justify-end" onClick={(e) => e.stopPropagation()}>
+                          {cand.status === 'PENDING' && <Button size="sm" variant="outline" onClick={() => handleInvite(cand.id)}><Send className="h-3 w-3 mr-1" /> Invite</Button>}
+                          {cand.status === 'COMPLETED' && <Button size="sm" onClick={() => handleScore(cand.id)}><BarChart3 className="h-3 w-3 mr-1" /> Score</Button>}
+                          {cand.status === 'INVITED' && <span className="flex items-center text-xs text-muted-foreground gap-1"><Clock className="h-3 w-3" /> Awaiting</span>}
+                          {cand.status === 'HIRED' && <span className="flex items-center text-xs text-emerald-600 gap-1"><CheckCircle className="h-3 w-3" /> Hired</span>}
+                          {PROMOTABLE.has(cand.status) && cand.status !== 'PENDING' && <Button size="sm" variant="outline" className="text-xs h-7" onClick={() => handlePromote(cand.id)}><ArrowUpRight className="h-3 w-3 mr-1" /> Promote</Button>}
+                          {REJECTABLE.has(cand.status) && <Button size="sm" variant="ghost" className="text-xs h-7 text-destructive hover:text-destructive" onClick={() => handleReject(cand.id)}><Ban className="h-3 w-3 mr-1" /> Reject</Button>}
                         </div>
-                      </div>
-                      <div className="flex gap-1.5 shrink-0 flex-wrap justify-end">
-                        {cand.status === 'PENDING' && <Button size="sm" variant="outline" onClick={() => handleInvite(cand.id)}><Send className="h-3 w-3 mr-1" /> Invite</Button>}
-                        {cand.status === 'COMPLETED' && <Button size="sm" onClick={() => handleScore(cand.id)}><BarChart3 className="h-3 w-3 mr-1" /> Score</Button>}
-                        {cand.status === 'INVITED' && <span className="flex items-center text-xs text-muted-foreground gap-1"><Clock className="h-3 w-3" /> Awaiting</span>}
-                        {cand.status === 'HIRED' && <span className="flex items-center text-xs text-emerald-600 gap-1"><CheckCircle className="h-3 w-3" /> Hired</span>}
-                        {PROMOTABLE.has(cand.status) && cand.status !== 'PENDING' && <Button size="sm" variant="outline" className="text-xs h-7" onClick={() => handlePromote(cand.id)}><ArrowUpRight className="h-3 w-3 mr-1" /> Promote</Button>}
-                        {REJECTABLE.has(cand.status) && <Button size="sm" variant="ghost" className="text-xs h-7 text-destructive hover:text-destructive" onClick={() => handleReject(cand.id)}><Ban className="h-3 w-3 mr-1" /> Reject</Button>}
                       </div>
                     </div>
+
+                    {/* ─── Expanded Detail Panel ─── */}
+                    {isExpanded && (
+                      <div className="border-t px-4 pb-4 pt-3 space-y-4 bg-muted/30">
+                        {/* CV Analysis Section */}
+                        {cvData && (
+                          <div>
+                            <h4 className="text-sm font-semibold mb-2 flex items-center gap-1.5"><FileCheck2 className="h-4 w-4 text-cyan-600" /> CV Analysis</h4>
+                            {cvData.summary && <p className="text-sm text-muted-foreground mb-3">{cvData.summary}</p>}
+                            <div className="grid sm:grid-cols-2 gap-3">
+                              {cvData.strengths && cvData.strengths.length > 0 && (
+                                <div className="rounded-lg bg-emerald-500/5 border border-emerald-500/20 p-3">
+                                  <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 mb-1.5 flex items-center gap-1"><ThumbsUp className="h-3 w-3" /> Strengths</p>
+                                  <ul className="space-y-1">
+                                    {cvData.strengths.map((s, i) => <li key={i} className="text-xs text-emerald-800 dark:text-emerald-300">&bull; {s}</li>)}
+                                  </ul>
+                                </div>
+                              )}
+                              {cvData.concerns && cvData.concerns.length > 0 && (
+                                <div className="rounded-lg bg-red-500/5 border border-red-500/20 p-3">
+                                  <p className="text-xs font-semibold text-red-700 dark:text-red-400 mb-1.5 flex items-center gap-1"><ThumbsDown className="h-3 w-3" /> Concerns</p>
+                                  <ul className="space-y-1">
+                                    {cvData.concerns.map((c, i) => <li key={i} className="text-xs text-red-800 dark:text-red-300">&bull; {c}</li>)}
+                                  </ul>
+                                </div>
+                              )}
+                            </div>
+                            <div className="flex flex-wrap gap-3 mt-3 text-xs text-muted-foreground">
+                              {cvData.skillsMatch && <span><strong>Skills Match:</strong> {cvData.skillsMatch}</span>}
+                              {cvData.experienceRelevance && <span><strong>Experience:</strong> {cvData.experienceRelevance}</span>}
+                              {cvData.cultureFit && <span><strong>Culture Fit:</strong> {cvData.cultureFit}</span>}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Interview Report Section */}
+                        {reportData && (
+                          <div>
+                            <h4 className="text-sm font-semibold mb-2 flex items-center gap-1.5"><BarChart3 className="h-4 w-4 text-purple-600" /> Interview Report</h4>
+                            {reportData.summary && <p className="text-sm text-muted-foreground mb-3">{reportData.summary}</p>}
+
+                            {/* Dimension Scores */}
+                            {reportData.dimensionScores && Object.keys(reportData.dimensionScores).length > 0 && (
+                              <div className="space-y-2 mb-3">
+                                {Object.entries(reportData.dimensionScores).map(([dim, data]) => (
+                                  <div key={dim}>
+                                    <div className="flex items-center justify-between mb-0.5">
+                                      <span className="text-xs font-medium capitalize">{dim.replace(/([A-Z])/g, ' $1').trim()}</span>
+                                      <span className="text-xs font-bold">{data.score}/10</span>
+                                    </div>
+                                    <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
+                                      <div className={`h-full rounded-full ${data.score >= 7 ? 'bg-emerald-500' : data.score >= 5 ? 'bg-amber-500' : 'bg-red-500'}`} style={{ width: `${data.score * 10}%` }} />
+                                    </div>
+                                    {data.feedback && <p className="text-[11px] text-muted-foreground mt-0.5">{data.feedback}</p>}
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+
+                            <div className="grid sm:grid-cols-2 gap-3">
+                              {reportData.strengths && reportData.strengths.length > 0 && (
+                                <div className="rounded-lg bg-emerald-500/5 border border-emerald-500/20 p-3">
+                                  <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 mb-1.5 flex items-center gap-1"><ThumbsUp className="h-3 w-3" /> Strengths</p>
+                                  <ul className="space-y-1">
+                                    {reportData.strengths.map((s, i) => <li key={i} className="text-xs text-emerald-800 dark:text-emerald-300">&bull; {s}</li>)}
+                                  </ul>
+                                </div>
+                              )}
+                              {reportData.concerns && reportData.concerns.length > 0 && (
+                                <div className="rounded-lg bg-red-500/5 border border-red-500/20 p-3">
+                                  <p className="text-xs font-semibold text-red-700 dark:text-red-400 mb-1.5 flex items-center gap-1"><ThumbsDown className="h-3 w-3" /> Concerns</p>
+                                  <ul className="space-y-1">
+                                    {reportData.concerns.map((c, i) => <li key={i} className="text-xs text-red-800 dark:text-red-300">&bull; {c}</li>)}
+                                  </ul>
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Integrity Verdict */}
+                            {reportData.integrityVerdict && reportData.integrityVerdict !== 'CLEAN' && (
+                              <div className="mt-3 rounded-lg bg-amber-500/5 border border-amber-500/20 p-3">
+                                <p className="text-xs font-semibold text-amber-700 dark:text-amber-400 mb-1 flex items-center gap-1"><ShieldAlert className="h-3 w-3" /> Integrity: {reportData.integrityVerdict} ({reportData.integrityScore}/100)</p>
+                                {reportData.integrityNotes && <p className="text-xs text-amber-800 dark:text-amber-300">{reportData.integrityNotes}</p>}
+                              </div>
+                            )}
+                            {reportData.integrityVerdict === 'CLEAN' && (
+                              <p className="mt-2 text-xs text-emerald-600 flex items-center gap-1"><CheckCircle className="h-3 w-3" /> Integrity: Clean ({reportData.integrityScore}/100)</p>
+                            )}
+
+                            {/* Suggested Follow-Up */}
+                            {reportData.suggestedFollowUp && reportData.suggestedFollowUp.length > 0 && (
+                              <div className="mt-3">
+                                <p className="text-xs font-semibold mb-1 flex items-center gap-1"><AlertTriangle className="h-3 w-3 text-blue-500" /> Suggested Follow-Up Topics</p>
+                                <div className="flex flex-wrap gap-1.5">
+                                  {reportData.suggestedFollowUp.map((t, i) => <Badge key={i} variant="secondary" className="text-[10px]">{t}</Badge>)}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {/* No data message */}
+                        {!cvData && !reportData && (
+                          <p className="text-sm text-muted-foreground">No analysis data available yet.</p>
+                        )}
+                      </div>
+                    )}
                   </Card>
                 );
               })}

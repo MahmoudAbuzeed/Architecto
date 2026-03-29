@@ -8,6 +8,7 @@ export interface PipelineConfig {
   id: string;
   blueprintId: string;
   cvScoreThreshold: number;
+  quizScoreThreshold: number;
   interviewScoreThreshold: number;
   autoInvite: boolean;
   autoScore: boolean;
@@ -52,8 +53,10 @@ export interface InterviewBlueprint {
   industry: string;
   role: string;
   level: string;
+  screeningMode: 'QUIZ' | 'CHAT' | 'QUIZ_THEN_CHAT';
   focusAreas: string[];
   phases: unknown;
+  chatSystemPrompt?: string | null;
   scoringCriteria: unknown;
   redFlags: unknown;
   isActive: boolean;
@@ -87,7 +90,7 @@ export interface CandidateScreening {
 
 export const screeningService = {
   // Blueprints
-  async createBlueprint(teamId: string, data: { title: string; industry: string; role: string; level: string }): Promise<InterviewBlueprint> {
+  async createBlueprint(teamId: string, data: { title: string; industry: string; role: string; level: string; screeningMode?: string }): Promise<InterviewBlueprint> {
     const { data: result } = await api.post<InterviewBlueprint>(`/screening/blueprints?teamId=${teamId}`, data);
     return result;
   },
@@ -211,6 +214,46 @@ export const screeningService = {
 
   async completeInterview(token: string, interviewData: object) {
     const { data } = await publicApi.post(`/screening/interview/${token}/complete`, { interviewData });
+    return data;
+  },
+
+  // Live Chat Screening (SSE streaming)
+  async streamChatMessage(token: string, message: string, onChunk: (text: string) => void): Promise<void> {
+    const apiUrl = import.meta.env.VITE_API_URL || '/api';
+    const response = await fetch(`${apiUrl}/screening/interview/${token}/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message }),
+    });
+
+    if (!response.ok || !response.body) throw new Error('Chat stream failed');
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        try {
+          const event = JSON.parse(line.slice(6));
+          if (event.type === 'chunk' && event.text) {
+            onChunk(event.text);
+          }
+        } catch { /* ignore parse errors */ }
+      }
+    }
+  },
+
+  async completeChatInterview(token: string) {
+    const { data } = await publicApi.post(`/screening/interview/${token}/chat/complete`);
     return data;
   },
 };

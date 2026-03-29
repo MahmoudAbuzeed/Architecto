@@ -5,8 +5,11 @@ import {
   Param,
   Body,
   Query,
+  Res,
   UseGuards,
 } from '@nestjs/common';
+import type { Response } from 'express';
+import { SkipThrottle } from '@nestjs/throttler';
 import { ScreeningService } from './screening.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -255,5 +258,41 @@ export class ScreeningController {
     @Body() body: { interviewData: object },
   ) {
     return this.screeningService.completeInterview(token, body.interviewData);
+  }
+
+  // ─── Live Chat Screening (Public, token-based, SSE) ────────
+
+  @SkipThrottle()
+  @Post('interview/:token/chat')
+  async streamChatMessage(
+    @Param('token') token: string,
+    @Body() body: { message: string },
+    @Res() res: Response,
+  ) {
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+
+    try {
+      const stream = this.screeningService.streamChatMessage(token, body.message);
+      for await (const event of stream) {
+        if (event.type === 'chunk') {
+          res.write(`data: ${JSON.stringify({ type: 'chunk', text: event.text })}\n\n`);
+        } else if (event.type === 'usage') {
+          res.write(`data: ${JSON.stringify({ type: 'done' })}\n\n`);
+        }
+      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Streaming failed';
+      res.write(`data: ${JSON.stringify({ type: 'error', message })}\n\n`);
+    }
+
+    res.end();
+  }
+
+  @Post('interview/:token/chat/complete')
+  completeChatInterview(@Param('token') token: string) {
+    return this.screeningService.completeChatInterview(token);
   }
 }

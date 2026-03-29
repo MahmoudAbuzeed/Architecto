@@ -64,14 +64,6 @@ export function Navbar() {
   const isFeatureEnabled = useFeatureFlagStore((s) => s.isEnabled);
   const { theme, setTheme } = useThemeStore();
 
-  const themeIcon = theme === 'dark' ? Moon : theme === 'light' ? Sun : Monitor;
-  const ThemeIcon = themeIcon;
-  const nextTheme = () => {
-    const order: Array<'light' | 'dark' | 'system'> = ['light', 'dark', 'system'];
-    const next = order[(order.indexOf(theme) + 1) % order.length];
-    setTheme(next);
-  };
-
   const isEnterprise = isEnterpriseUser(user);
   const currentModule = detectModule(pathname);
   const userTrack = user?.primaryTrack ?? 'SYSTEM_DESIGN';
@@ -139,11 +131,6 @@ export function Navbar() {
         <nav className="hidden md:flex items-center gap-1">
           {isAuthenticated ? (
             <>
-              {/* Theme Toggle */}
-              <Button variant="ghost" size="icon" className="h-9 w-9 text-muted-foreground hover:text-foreground" onClick={nextTheme} title={`Theme: ${theme}`}>
-                <ThemeIcon className="h-4 w-4" />
-              </Button>
-
               {/* Credits */}
               <Link
                 to="/pricing"
@@ -213,15 +200,36 @@ export function Navbar() {
                     </>
                   )}
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={nextTheme}>
-                    <ThemeIcon className="mr-2 h-4 w-4" />
-                    {theme === 'light' ? 'Light' : theme === 'dark' ? 'Dark' : 'System'} Theme
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleLogout}>
                     <LogOut className="mr-2 h-4 w-4" />
                     Log out
                   </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <div className="flex items-center justify-center gap-0 py-2">
+                    <button
+                      onClick={() => setTheme('light')}
+                      className={`px-3 py-1.5 transition-colors ${theme === 'light' ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                      title="Light"
+                    >
+                      <Sun className="h-4 w-4" />
+                    </button>
+                    <div className="h-4 w-px bg-border" />
+                    <button
+                      onClick={() => setTheme('dark')}
+                      className={`px-3 py-1.5 transition-colors ${theme === 'dark' ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                      title="Dark"
+                    >
+                      <Moon className="h-4 w-4" />
+                    </button>
+                    <div className="h-4 w-px bg-border" />
+                    <button
+                      onClick={() => setTheme('system')}
+                      className={`px-3 py-1.5 transition-colors ${theme === 'system' ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                      title="System"
+                    >
+                      <Monitor className="h-4 w-4" />
+                    </button>
+                  </div>
                 </DropdownMenuContent>
               </DropdownMenu>
             </>
@@ -235,9 +243,6 @@ export function Navbar() {
                   <CreditCard className="h-4 w-4 mr-1.5" />
                   Pricing
                 </Link>
-              </Button>
-              <Button variant="ghost" size="icon" className="h-9 w-9" onClick={nextTheme} title={`Theme: ${theme}`}>
-                <ThemeIcon className="h-4 w-4" />
               </Button>
               <Button variant="ghost" size="sm" asChild>
                 <Link to="/login">Log in</Link>
@@ -321,15 +326,37 @@ export function Navbar() {
                     Admin Panel
                   </button>
                 )}
-                <button onClick={nextTheme} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
-                  <ThemeIcon className="h-4 w-4 text-muted-foreground" />
-                  {theme === 'light' ? 'Light' : theme === 'dark' ? 'Dark' : 'System'} Theme
-                </button>
                 <div className="border-t my-2" />
                 <button onClick={handleLogout} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm text-destructive">
                   <LogOut className="h-4 w-4" />
                   Log out
                 </button>
+                <div className="border-t my-2" />
+                <div className="flex items-center justify-center gap-0 py-2">
+                  <button
+                    onClick={() => setTheme('light')}
+                    className={`px-3 py-1.5 transition-colors ${theme === 'light' ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                    title="Light"
+                  >
+                    <Sun className="h-4 w-4" />
+                  </button>
+                  <div className="h-4 w-px bg-border" />
+                  <button
+                    onClick={() => setTheme('dark')}
+                    className={`px-3 py-1.5 transition-colors ${theme === 'dark' ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                    title="Dark"
+                  >
+                    <Moon className="h-4 w-4" />
+                  </button>
+                  <div className="h-4 w-px bg-border" />
+                  <button
+                    onClick={() => setTheme('system')}
+                    className={`px-3 py-1.5 transition-colors ${theme === 'system' ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                    title="System"
+                  >
+                    <Monitor className="h-4 w-4" />
+                  </button>
+                </div>
               </>
             ) : (
               <>
@@ -341,10 +368,6 @@ export function Navbar() {
                   <CreditCard className="h-4 w-4 text-muted-foreground" />
                   Pricing
                 </button>
-                <button onClick={nextTheme} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
-                  <ThemeIcon className="h-4 w-4 text-muted-foreground" />
-                  {theme === 'light' ? 'Light' : theme === 'dark' ? 'Dark' : 'System'} Theme
-                </button>
                 <div className="border-t my-2" />
                 <button onClick={() => mobileNavigate('/login')} className="flex items-center gap-3 w-full px-2 py-2.5 rounded-lg hover:bg-muted text-sm">
                   <User className="h-4 w-4 text-muted-foreground" />
@@ -353,6 +376,32 @@ export function Navbar() {
                 <Button className="w-full mt-2" onClick={() => mobileNavigate('/register')}>
                   Get Started
                 </Button>
+                <div className="border-t my-2" />
+                <div className="flex items-center justify-center gap-0 py-2">
+                  <button
+                    onClick={() => setTheme('light')}
+                    className={`px-3 py-1.5 transition-colors ${theme === 'light' ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                    title="Light"
+                  >
+                    <Sun className="h-4 w-4" />
+                  </button>
+                  <div className="h-4 w-px bg-border" />
+                  <button
+                    onClick={() => setTheme('dark')}
+                    className={`px-3 py-1.5 transition-colors ${theme === 'dark' ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                    title="Dark"
+                  >
+                    <Moon className="h-4 w-4" />
+                  </button>
+                  <div className="h-4 w-px bg-border" />
+                  <button
+                    onClick={() => setTheme('system')}
+                    className={`px-3 py-1.5 transition-colors ${theme === 'system' ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                    title="System"
+                  >
+                    <Monitor className="h-4 w-4" />
+                  </button>
+                </div>
               </>
             )}
           </div>

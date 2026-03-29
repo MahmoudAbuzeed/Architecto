@@ -6,8 +6,8 @@ import { PlanLimitService } from '../subscription/plan-limit.service';
 import { MailService } from '../mail/mail.service';
 import { UploadService } from '../upload/upload.service';
 import { CreateBlueprintDto, AddCandidateDto, UpdatePipelineConfigDto, UpdateCompanyStandardsDto, GenerateStandardsDto, CreateBatchDto, AddBatchCandidatesDto } from './dto/screening.dto';
-import { buildBlueprintPrompt, buildScoringPrompt, buildCvAnalysisPrompt, buildCompanyStandardsPrompt, buildCvAnalysisWithStandardsPrompt } from './screening-prompts';
-import { Industry, ScreeningStatus, BatchStatus } from '@prisma/client';
+import { buildBlueprintPrompt, buildScoringPrompt, buildCvAnalysisPrompt, buildCompanyStandardsPrompt, buildCvAnalysisWithStandardsPrompt, buildChatScreeningSystemPrompt, buildChatScoringPrompt } from './screening-prompts';
+import { Industry, ScreeningStatus, ScreeningMode, BatchStatus } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
 
 @Injectable()
@@ -47,6 +47,19 @@ export class ScreeningService {
       aiResult = { phases: [], scoringCriteria: {}, redFlags: [], focusAreas: [] };
     }
 
+    const mode = (dto.screeningMode as ScreeningMode) || ScreeningMode.QUIZ;
+    const focusAreas = aiResult.focusAreas ?? [];
+    const scoringCriteria = aiResult.scoringCriteria ?? {};
+    const redFlags = (aiResult.redFlags ?? []) as string[];
+
+    // Generate chat system prompt for CHAT or QUIZ_THEN_CHAT modes
+    let chatSystemPrompt: string | null = null;
+    if (mode === ScreeningMode.CHAT || mode === ScreeningMode.QUIZ_THEN_CHAT) {
+      chatSystemPrompt = buildChatScreeningSystemPrompt(
+        dto.industry, dto.role, dto.level, focusAreas, scoringCriteria, redFlags,
+      );
+    }
+
     return this.prisma.interviewBlueprint.create({
       data: {
         teamId,
@@ -54,10 +67,12 @@ export class ScreeningService {
         industry: dto.industry as Industry,
         role: dto.role,
         level: dto.level,
+        screeningMode: mode,
         phases: aiResult.phases ?? [],
-        scoringCriteria: aiResult.scoringCriteria ?? {},
-        redFlags: aiResult.redFlags ?? [],
-        focusAreas: aiResult.focusAreas ?? [],
+        chatSystemPrompt,
+        scoringCriteria,
+        redFlags,
+        focusAreas,
         createdBy: userId,
       },
     });
@@ -256,7 +271,7 @@ Return ONLY valid JSON.`;
   async getInterviewByToken(token: string) {
     const screening = await this.prisma.candidateScreening.findUnique({
       where: { interviewToken: token },
-      include: { blueprint: { select: { title: true, role: true, industry: true, phases: true } } },
+      include: { blueprint: { select: { title: true, role: true, industry: true, level: true, phases: true, screeningMode: true, chatSystemPrompt: true, scoringCriteria: true, redFlags: true } } },
     });
     if (!screening) throw new NotFoundException('Interview not found');
     if (screening.expiresAt && screening.expiresAt < new Date()) {
@@ -268,6 +283,9 @@ Return ONLY valid JSON.`;
       industry: screening.blueprint.industry,
       title: screening.blueprint.title,
       phases: screening.blueprint.phases,
+      screeningMode: screening.blueprint.screeningMode,
+      currentStep: screening.currentStep,
+      chatTranscript: screening.chatTranscript,
       status: screening.status,
     };
   }
@@ -290,10 +308,50 @@ Return ONLY valid JSON.`;
     });
     if (!screening) throw new NotFoundException('Interview not found');
 
+    const isQuizThenChat = screening.blueprint.screeningMode === ScreeningMode.QUIZ_THEN_CHAT;
+
+    if (isQuizThenChat) {
+      // Quiz step completed — score the quiz portion, then decide if candidate advances to chat
+      const quizScore = this.calculateQuizScore(interviewData);
+      const threshold = screening.blueprint.pipelineConfig?.quizScoreThreshold ?? 60;
+
+      if (quizScore >= threshold) {
+        // Passed quiz — advance to chat step
+        const updated = await this.prisma.candidateScreening.update({
+          where: { id: screening.id },
+          data: {
+            status: ScreeningStatus.QUIZ_COMPLETED,
+            interviewData,
+            quizScore,
+            currentStep: 'chat',
+          },
+        });
+        return { ...updated, nextStep: 'chat' as const, quizScore };
+      } else {
+        // Failed quiz — auto-reject
+        const updated = await this.prisma.candidateScreening.update({
+          where: { id: screening.id },
+          data: {
+            status: ScreeningStatus.REJECTED,
+            interviewData,
+            quizScore,
+            overallScore: quizScore,
+            recommendation: 'NO',
+            completedAt: new Date(),
+          },
+        });
+        await this.mailService.sendScreeningRejectedEmail(
+          screening.candidateEmail, screening.candidateName, screening.blueprint.role,
+        ).catch(() => {});
+        return { ...updated, nextStep: 'rejected' as const, quizScore };
+      }
+    }
+
+    // Standard quiz-only completion
     const updated = await this.prisma.candidateScreening.update({
       where: { id: screening.id },
       data: {
-        status: 'COMPLETED',
+        status: ScreeningStatus.COMPLETED,
         interviewData,
         completedAt: new Date(),
       },
@@ -307,6 +365,167 @@ Return ONLY valid JSON.`;
     }
 
     return updated;
+  }
+
+  /**
+   * Calculate a quick quiz score based on MCQ correct answers.
+   * Returns 0-100 score.
+   */
+  private calculateQuizScore(interviewData: object): number {
+    try {
+      const data = interviewData as { responses?: Array<{ questions?: Array<{ type?: string; correct?: boolean }> }> };
+      if (!data.responses) return 0;
+
+      let totalMcq = 0;
+      let correctMcq = 0;
+      for (const phase of data.responses) {
+        for (const q of phase.questions ?? []) {
+          if (q.type === 'mcq') {
+            totalMcq++;
+            if (q.correct) correctMcq++;
+          }
+        }
+      }
+
+      return totalMcq > 0 ? Math.round((correctMcq / totalMcq) * 100) : 50;
+    } catch {
+      return 50;
+    }
+  }
+
+  // ─── Live Chat Screening ─────────────────────────────────────
+
+  async getChatScreening(token: string) {
+    const screening = await this.prisma.candidateScreening.findUnique({
+      where: { interviewToken: token },
+      include: { blueprint: { select: { chatSystemPrompt: true, screeningMode: true, role: true, industry: true, level: true, scoringCriteria: true, redFlags: true, focusAreas: true } } },
+    });
+    if (!screening) throw new NotFoundException('Interview not found');
+    if (screening.expiresAt && screening.expiresAt < new Date()) {
+      throw new ForbiddenException('Interview link has expired');
+    }
+    if (!screening.blueprint.chatSystemPrompt) {
+      throw new ForbiddenException('This screening does not support live chat mode');
+    }
+    return screening;
+  }
+
+  async *streamChatMessage(token: string, message: string): AsyncGenerator<{ type: string; text?: string; usage?: object }> {
+    const screening = await this.getChatScreening(token);
+
+    // Build conversation history from stored transcript
+    const transcript = (screening.chatTranscript as Array<{ role: string; content: string }>) || [];
+    const messages = [
+      ...transcript.map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content })),
+      { role: 'user' as const, content: message },
+    ];
+
+    // Stream AI response
+    let fullResponse = '';
+    const stream = this.aiService.streamWithCustomPrompt(screening.blueprint.chatSystemPrompt!, messages);
+
+    for await (const event of stream) {
+      if (event.type === 'chunk') {
+        fullResponse += event.text;
+        yield { type: 'chunk', text: event.text };
+      } else if (event.type === 'usage') {
+        // Deduct credits from the blueprint creator (team pays, not candidate)
+        const bp = await this.prisma.interviewBlueprint.findUnique({
+          where: { id: screening.blueprintId },
+          select: { createdBy: true },
+        });
+        if (bp && event.usage) {
+          const usage = event.usage as { creditsUsed: number; inputTokens: number; outputTokens: number; model: string; creditMultiplier: number };
+          await this.creditsService.deductCredits(bp.createdBy, usage.creditsUsed, {
+            feature: 'screening_chat', inputTokens: usage.inputTokens, outputTokens: usage.outputTokens, model: usage.model, creditMultiplier: usage.creditMultiplier,
+          });
+        }
+        yield { type: 'usage', usage: event.usage };
+      }
+    }
+
+    // Persist the updated transcript
+    const updatedTranscript = [
+      ...transcript,
+      { role: 'user', content: message },
+      { role: 'assistant', content: fullResponse },
+    ];
+
+    await this.prisma.candidateScreening.update({
+      where: { id: screening.id },
+      data: {
+        chatTranscript: updatedTranscript,
+        status: screening.status === ScreeningStatus.INVITED ? ScreeningStatus.CHAT_IN_PROGRESS : screening.status,
+        startedAt: screening.startedAt ?? new Date(),
+      },
+    });
+  }
+
+  async completeChatInterview(token: string) {
+    const screening = await this.prisma.candidateScreening.findUnique({
+      where: { interviewToken: token },
+      include: { blueprint: { include: { pipelineConfig: true } } },
+    });
+    if (!screening) throw new NotFoundException('Interview not found');
+
+    const updated = await this.prisma.candidateScreening.update({
+      where: { id: screening.id },
+      data: { status: ScreeningStatus.COMPLETED, completedAt: new Date() },
+    });
+
+    // Auto-score the chat transcript
+    if (screening.blueprint.pipelineConfig?.autoScore && screening.chatTranscript) {
+      this.autoScoreChatCandidate(screening.id, screening.blueprint).catch((err) => {
+        this.logger.warn(`Auto-score chat failed for candidate ${screening.id}: ${err}`);
+      });
+    }
+
+    return updated;
+  }
+
+  private async autoScoreChatCandidate(candidateId: string, blueprint: { id: string; industry: string; role: string; level: string; scoringCriteria: unknown; redFlags: unknown; createdBy: string }) {
+    const candidate = await this.prisma.candidateScreening.findUnique({ where: { id: candidateId } });
+    if (!candidate?.chatTranscript) return;
+
+    const transcript = candidate.chatTranscript as Array<{ role: string; content: string }>;
+    const prompt = buildChatScoringPrompt(transcript, {
+      industry: blueprint.industry,
+      role: blueprint.role,
+      level: blueprint.level,
+      scoringCriteria: blueprint.scoringCriteria as object,
+      redFlags: blueprint.redFlags,
+    });
+
+    await this.creditsService.checkBalance(blueprint.createdBy);
+    const { text, usage } = await this.aiService.generateText(prompt, { maxTokens: 2000 });
+
+    if (usage) {
+      await this.creditsService.deductCredits(blueprint.createdBy, usage.creditsUsed, {
+        feature: 'screening_chat_score', inputTokens: usage.inputTokens, outputTokens: usage.outputTokens, model: usage.model, creditMultiplier: usage.creditMultiplier,
+      });
+    }
+
+    let result: { overallScore?: number; recommendation?: string; [key: string]: unknown } = {};
+    try {
+      const jsonMatch = text.match(/\{[\s\S]*\}/);
+      result = jsonMatch ? JSON.parse(jsonMatch[0]) : {};
+    } catch {
+      this.logger.warn(`Failed to parse chat scoring result for candidate ${candidateId}`);
+      return;
+    }
+
+    await this.prisma.candidateScreening.update({
+      where: { id: candidateId },
+      data: {
+        status: ScreeningStatus.SCORED,
+        overallScore: result.overallScore ?? null,
+        report: result as object,
+        recommendation: result.recommendation ?? null,
+      },
+    });
+
+    // Run post-interview automation
+    await this.runPostInterviewAutomation(candidateId);
   }
 
   // ─── Pipeline Config ─────────────────────────────────────────

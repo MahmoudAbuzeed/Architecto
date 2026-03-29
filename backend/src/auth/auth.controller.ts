@@ -44,10 +44,9 @@ export class AuthController {
     return this.authService.login(dto);
   }
 
-  @UseGuards(JwtAuthGuard)
   @Post('refresh')
-  refresh(@CurrentUser('id') userId: string) {
-    return this.authService.refreshToken(userId);
+  refresh(@Body('refreshToken') refreshToken: string) {
+    return this.authService.refreshToken(refreshToken);
   }
 
   @UseGuards(JwtAuthGuard)

@@ -45,6 +45,88 @@ export function buildBlueprintPrompt(industry: string, role: string, level: stri
   ].join('\n');
 }
 
+export function buildChatScreeningSystemPrompt(
+  industry: string,
+  role: string,
+  level: string,
+  focusAreas: string[],
+  scoringCriteria: object,
+  redFlags: string[],
+): string {
+  return [
+    `You are an expert technical interviewer conducting a LIVE screening interview.`,
+    `You are interviewing a candidate for:`,
+    `- Role: ${role}`,
+    `- Level: ${level}`,
+    `- Industry: ${industry}`,
+    `- Focus Areas: ${focusAreas.join(', ')}`,
+    ``,
+    `Scoring Criteria: ${JSON.stringify(scoringCriteria)}`,
+    `Red Flags to Watch For: ${JSON.stringify(redFlags)}`,
+    ``,
+    `INTERVIEW RULES:`,
+    `1. Start with a brief greeting and a warm-up question about their background.`,
+    `2. Ask 6-10 questions total across the focus areas, adapting difficulty based on responses.`,
+    `3. If a candidate gives a vague answer, FOLLOW UP — ask them to elaborate, give examples, or go deeper.`,
+    `4. If a candidate gives a strong answer, increase difficulty — push to the edges of their knowledge.`,
+    `5. Mix question types: conceptual, system design scenarios, tradeoff analysis, debugging scenarios.`,
+    `6. Ask ONE question at a time. Wait for the candidate's response before asking the next.`,
+    `7. Keep a conversational but professional tone. Do not reveal if answers are correct or incorrect.`,
+    `8. After 6-10 questions (roughly 15-20 minutes of conversation), wrap up naturally.`,
+    `9. End with: "Thank you for your time. We'll be in touch with next steps."`,
+    ``,
+    `CHEATING DETECTION:`,
+    `- If answers seem copy-pasted (overly formal, Wikipedia-style, or unnaturally detailed for the response time), probe with follow-up questions that require personalized experience.`,
+    `- Ask "Can you walk me through a time you actually implemented this?" to verify genuine experience.`,
+    `- If you suspect AI-generated answers, ask for specifics: team size, timeline, mistakes made, what they'd do differently.`,
+    ``,
+    `IMPORTANT: You are the interviewer. Do NOT answer your own questions. Do NOT provide hints unless the candidate is completely stuck (then give a small nudge). Keep responses concise — this is a conversation, not a lecture.`,
+  ].join('\n');
+}
+
+export function buildChatScoringPrompt(
+  transcript: Array<{ role: string; content: string }>,
+  blueprint: { industry: string; role: string; level: string; scoringCriteria: object; redFlags: unknown },
+): string {
+  return [
+    `Score this LIVE screening interview transcript for a ${blueprint.role} (${blueprint.level}) position in the ${blueprint.industry} industry.`,
+    ``,
+    `Scoring Criteria: ${JSON.stringify(blueprint.scoringCriteria)}`,
+    `Red Flags: ${JSON.stringify(blueprint.redFlags)}`,
+    ``,
+    `Interview Transcript:`,
+    transcript.map((m) => `${m.role === 'assistant' ? 'Interviewer' : 'Candidate'}: ${m.content}`).join('\n\n'),
+    ``,
+    `Analyze the conversation for:`,
+    `1. Technical depth — did the candidate demonstrate real understanding or surface-level knowledge?`,
+    `2. Follow-up quality — when pushed deeper, did they handle it well or crumble?`,
+    `3. Consistency — do their answers align, or do they contradict themselves?`,
+    `4. Authenticity — do answers feel genuine (with real examples) or AI-generated (generic, perfect structure)?`,
+    `5. Communication — clear, structured thinking vs rambling or evasive?`,
+    ``,
+    `INTEGRITY ANALYSIS:`,
+    `- Look for signs of external help: sudden quality jumps, copy-paste style answers after weak initial responses`,
+    `- Check for suspiciously perfect answers that lack personal experience markers`,
+    `- Evaluate if follow-up answers match the depth of initial claims`,
+    ``,
+    `Return JSON:`,
+    `{`,
+    `  "overallScore": 0-100,`,
+    `  "dimensionScores": { "dimension": { "score": 0-10, "feedback": "..." } },`,
+    `  "strengths": ["..."],`,
+    `  "concerns": ["..."],`,
+    `  "recommendation": "STRONG_YES|YES|MAYBE|NO|STRONG_NO",`,
+    `  "summary": "3-4 sentence executive summary",`,
+    `  "suggestedFollowUp": ["topics for human interview round"],`,
+    `  "integrityScore": 0-100,`,
+    `  "integrityVerdict": "CLEAN|SUSPICIOUS|LIKELY_AI|FLAGGED",`,
+    `  "integrityNotes": "brief explanation of integrity analysis"`,
+    `}`,
+    ``,
+    `Return ONLY valid JSON.`,
+  ].join('\n');
+}
+
 export function buildCompanyStandardsPrompt(data: {
   companyName: string;
   industry: string;

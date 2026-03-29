@@ -18,6 +18,10 @@ export class CreateBlueprintDto {
   @IsString()
   @IsIn(['junior', 'mid', 'senior', 'staff', 'lead'])
   level: string;
+
+  @IsOptional()
+  @IsIn(['QUIZ', 'CHAT', 'QUIZ_THEN_CHAT'])
+  screeningMode?: string;
 }
 
 export class AddCandidateDto {
@@ -40,6 +44,10 @@ export class UpdatePipelineConfigDto {
   @IsOptional()
   @IsNumber()
   cvScoreThreshold?: number;
+
+  @IsOptional()
+  @IsNumber()
+  quizScoreThreshold?: number;
 
   @IsOptional()
   @IsNumber()
