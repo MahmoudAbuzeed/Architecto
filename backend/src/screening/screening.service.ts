@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException, ForbiddenException, Logger } from '@nestjs/common';
+import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiService } from '../ai/ai.service';
 import { CreditsService } from '../credits/credits.service';
@@ -221,23 +222,45 @@ Return ONLY valid JSON.`;
 
     return this.prisma.candidateScreening.update({
       where: { id: candidateId },
-      data: { status: 'INVITED', invitedAt: new Date() },
+      data: { status: ScreeningStatus.INVITED, invitedAt: new Date() },
     });
   }
 
   async scoreCandidate(userId: string, teamId: string, candidateId: string) {
     await this.planLimitService.checkFeatureAccess(userId, 'candidateScreening');
     const candidate = await this.getCandidate(userId, teamId, candidateId);
-    if (!candidate.interviewData) throw new NotFoundException('No interview data to score');
 
-    const prompt = buildScoringPrompt(
-      candidate.interviewData as object,
-      {
-        industry: candidate.blueprint.industry,
-        role: candidate.blueprint.role,
-        scoringCriteria: candidate.blueprint.scoringCriteria as object ?? {},
-      },
-    );
+    const hasQuizData = !!candidate.interviewData;
+    const hasChatData = !!(candidate.chatTranscript && Array.isArray(candidate.chatTranscript) && (candidate.chatTranscript as unknown[]).length > 0);
+
+    if (!hasQuizData && !hasChatData) {
+      throw new NotFoundException('No interview data to score');
+    }
+
+    let prompt: string;
+    if (hasChatData && !hasQuizData) {
+      // Chat-only interview
+      prompt = buildChatScoringPrompt(
+        candidate.chatTranscript as Array<{ role: string; content: string }>,
+        {
+          industry: candidate.blueprint.industry,
+          role: candidate.blueprint.role,
+          level: candidate.blueprint.level,
+          scoringCriteria: candidate.blueprint.scoringCriteria as object ?? {},
+          redFlags: candidate.blueprint.redFlags,
+        },
+      );
+    } else {
+      // Quiz or quiz+chat interview
+      prompt = buildScoringPrompt(
+        candidate.interviewData as object,
+        {
+          industry: candidate.blueprint.industry,
+          role: candidate.blueprint.role,
+          scoringCriteria: candidate.blueprint.scoringCriteria as object ?? {},
+        },
+      );
+    }
 
     const { text, usage } = await this.aiService.generateText(prompt, { maxTokens: 2000 });
 
@@ -258,7 +281,7 @@ Return ONLY valid JSON.`;
     return this.prisma.candidateScreening.update({
       where: { id: candidateId },
       data: {
-        status: 'SCORED',
+        status: ScreeningStatus.SCORED,
         overallScore: (report.overallScore as number) ?? 0,
         report,
         recommendation: report.recommendation ?? 'MAYBE',
@@ -277,6 +300,10 @@ Return ONLY valid JSON.`;
     if (screening.expiresAt && screening.expiresAt < new Date()) {
       throw new ForbiddenException('Interview link has expired');
     }
+    const totalDurationMinutes = Array.isArray(screening.blueprint.phases)
+      ? (screening.blueprint.phases as Array<{ durationMinutes?: number }>).reduce((sum, p) => sum + (p.durationMinutes || 10), 0)
+      : 30;
+
     return {
       candidateName: screening.candidateName,
       role: screening.blueprint.role,
@@ -287,6 +314,8 @@ Return ONLY valid JSON.`;
       currentStep: screening.currentStep,
       chatTranscript: screening.chatTranscript,
       status: screening.status,
+      startedAt: screening.startedAt?.toISOString() ?? null,
+      totalDurationMinutes,
     };
   }
 
@@ -295,9 +324,24 @@ Return ONLY valid JSON.`;
       where: { interviewToken: token },
     });
     if (!screening) throw new NotFoundException('Interview not found');
+
+    const terminalStatuses: ScreeningStatus[] = [ScreeningStatus.COMPLETED, ScreeningStatus.SCORED, ScreeningStatus.PASSED, ScreeningStatus.REJECTED, ScreeningStatus.HUMAN_REVIEW, ScreeningStatus.REVIEWED, ScreeningStatus.HIRED];
+    if (terminalStatuses.includes(screening.status)) {
+      throw new ForbiddenException('This interview has already been completed');
+    }
+
+    // If already in progress, return the existing record without resetting startedAt
+    if (([ScreeningStatus.IN_PROGRESS, ScreeningStatus.CHAT_IN_PROGRESS] as ScreeningStatus[]).includes(screening.status)) {
+      return screening;
+    }
+
+    if (screening.status !== ScreeningStatus.INVITED) {
+      throw new ForbiddenException('Interview cannot be started in its current state');
+    }
+
     return this.prisma.candidateScreening.update({
       where: { id: screening.id },
-      data: { status: 'IN_PROGRESS', startedAt: new Date() },
+      data: { status: ScreeningStatus.IN_PROGRESS, startedAt: new Date() },
     });
   }
 
@@ -307,6 +351,11 @@ Return ONLY valid JSON.`;
       include: { blueprint: { include: { pipelineConfig: true } } },
     });
     if (!screening) throw new NotFoundException('Interview not found');
+
+    const terminalStatuses: ScreeningStatus[] = [ScreeningStatus.COMPLETED, ScreeningStatus.SCORED, ScreeningStatus.PASSED, ScreeningStatus.REJECTED, ScreeningStatus.HUMAN_REVIEW, ScreeningStatus.REVIEWED, ScreeningStatus.HIRED];
+    if (terminalStatuses.includes(screening.status)) {
+      throw new ForbiddenException('This interview has already been completed and cannot be submitted again');
+    }
 
     const isQuizThenChat = screening.blueprint.screeningMode === ScreeningMode.QUIZ_THEN_CHAT;
 
@@ -363,6 +412,14 @@ Return ONLY valid JSON.`;
         this.logger.warn(`Auto-score failed for candidate ${screening.id}: ${err}`);
       });
     }
+
+    // Notify team
+    this.notifyTeamOfCompletion({
+      teamId: screening.teamId,
+      candidateName: screening.candidateName,
+      candidateEmail: screening.candidateEmail,
+      blueprint: screening.blueprint,
+    });
 
     return updated;
   }
@@ -479,6 +536,14 @@ Return ONLY valid JSON.`;
         this.logger.warn(`Auto-score chat failed for candidate ${screening.id}: ${err}`);
       });
     }
+
+    // Notify team
+    this.notifyTeamOfCompletion({
+      teamId: screening.teamId,
+      candidateName: screening.candidateName,
+      candidateEmail: screening.candidateEmail,
+      blueprint: screening.blueprint,
+    });
 
     return updated;
   }
@@ -705,10 +770,10 @@ Return ONLY valid JSON.`;
     }
 
     // Move batch to CV_REVIEW if it was DRAFT
-    if (batch.status === 'DRAFT') {
+    if (batch.status === BatchStatus.DRAFT) {
       await this.prisma.screeningBatch.update({
         where: { id: batchId },
-        data: { status: 'CV_REVIEW' },
+        data: { status: BatchStatus.CV_REVIEW },
       });
     }
 
@@ -732,7 +797,7 @@ Return ONLY valid JSON.`;
 
     // Process all candidates with CV scores
     for (const cand of batch.candidates) {
-      if (cand.status !== 'PENDING') continue;
+      if (cand.status !== ScreeningStatus.PENDING) continue;
       const fitScore = cand.cvFitScore ?? 0;
 
       if (fitScore >= cvThreshold) {
@@ -743,7 +808,7 @@ Return ONLY valid JSON.`;
         ).catch(() => {});
         await this.prisma.candidateScreening.update({
           where: { id: cand.id },
-          data: { status: 'INVITED', invitedAt: new Date() },
+          data: { status: ScreeningStatus.INVITED, invitedAt: new Date() },
         });
       } else if (config?.autoRejectBelowCv) {
         // Reject - CV doesn't meet threshold
@@ -752,7 +817,7 @@ Return ONLY valid JSON.`;
         ).catch(() => {});
         await this.prisma.candidateScreening.update({
           where: { id: cand.id },
-          data: { status: 'CV_REJECTED' },
+          data: { status: ScreeningStatus.CV_REJECTED },
         });
       }
     }
@@ -760,7 +825,7 @@ Return ONLY valid JSON.`;
     // Move batch to INTERVIEWING
     await this.prisma.screeningBatch.update({
       where: { id: batchId },
-      data: { status: 'INTERVIEWING' },
+      data: { status: BatchStatus.INTERVIEWING },
     });
 
     return this.getBatch(userId, teamId, batchId);
@@ -783,7 +848,7 @@ Return ONLY valid JSON.`;
     const interviewThreshold = config?.interviewScoreThreshold ?? 70;
 
     // Auto-score any COMPLETED candidates that haven't been scored yet
-    const toScore = batch.candidates.filter((c) => c.status === 'COMPLETED');
+    const toScore = batch.candidates.filter((c) => c.status === ScreeningStatus.COMPLETED);
     for (const cand of toScore) {
       await this.autoScoreCandidate(cand.id, batch.blueprint);
     }
@@ -797,13 +862,13 @@ Return ONLY valid JSON.`;
 
     // Evaluate all scored candidates
     for (const cand of updatedBatch.candidates) {
-      if (cand.status !== 'SCORED') continue;
+      if (cand.status !== ScreeningStatus.SCORED) continue;
       const score = cand.overallScore ?? 0;
 
       if (score >= interviewThreshold) {
         await this.prisma.candidateScreening.update({
           where: { id: cand.id },
-          data: { status: 'PASSED' },
+          data: { status: ScreeningStatus.PASSED },
         });
         await this.mailService.sendScreeningPassedEmail(
           cand.candidateEmail, cand.candidateName, updatedBatch.blueprint.role,
@@ -811,7 +876,7 @@ Return ONLY valid JSON.`;
       } else {
         await this.prisma.candidateScreening.update({
           where: { id: cand.id },
-          data: { status: 'REJECTED' },
+          data: { status: ScreeningStatus.REJECTED },
         });
         await this.mailService.sendScreeningRejectedEmail(
           cand.candidateEmail, cand.candidateName, updatedBatch.blueprint.role,
@@ -822,7 +887,7 @@ Return ONLY valid JSON.`;
     // Mark batch as completed
     await this.prisma.screeningBatch.update({
       where: { id: batchId },
-      data: { status: 'COMPLETED', evaluatedAt: new Date() },
+      data: { status: BatchStatus.COMPLETED, evaluatedAt: new Date() },
     });
 
     return this.getBatch(userId, teamId, batchId);
@@ -896,13 +961,13 @@ Return ONLY valid JSON.`;
     });
 
     // Send appropriate email based on new status
-    if (newStatus === 'INVITED') {
+    if (newStatus === ScreeningStatus.INVITED) {
       const frontendUrl = this.configService.get('FRONTEND_URL') || 'http://localhost:5173';
       const interviewLink = `${frontendUrl}/screening/interview/${candidate.interviewToken}`;
       await this.mailService.sendScreeningInviteEmail(
         candidate.candidateEmail, candidate.candidateName, candidate.blueprint.role, interviewLink,
       ).catch(() => {});
-    } else if (newStatus === 'PASSED' || newStatus === 'HIRED') {
+    } else if (newStatus === ScreeningStatus.PASSED || newStatus === ScreeningStatus.HIRED) {
       await this.mailService.sendScreeningPassedEmail(
         candidate.candidateEmail, candidate.candidateName, candidate.blueprint.role,
       ).catch(() => {});
@@ -917,7 +982,7 @@ Return ONLY valid JSON.`;
     const updated = await this.prisma.candidateScreening.update({
       where: { id: candidateId },
       data: {
-        status: 'REJECTED',
+        status: ScreeningStatus.REJECTED,
         teamDecision: 'REJECTED',
         ...(notes && { teamNotes: notes }),
       },
@@ -946,7 +1011,7 @@ Return ONLY valid JSON.`;
     if (config.autoRejectBelowCv && fitScore < config.cvScoreThreshold) {
       await this.prisma.candidateScreening.update({
         where: { id: candidateId },
-        data: { status: 'CV_REJECTED' },
+        data: { status: ScreeningStatus.CV_REJECTED },
       });
       await this.mailService.sendScreeningRejectedEmail(
         candidate.candidateEmail, candidate.candidateName, candidate.blueprint.role,
@@ -963,7 +1028,7 @@ Return ONLY valid JSON.`;
       ).catch(() => {});
       await this.prisma.candidateScreening.update({
         where: { id: candidateId },
-        data: { status: 'INVITED', invitedAt: new Date() },
+        data: { status: ScreeningStatus.INVITED, invitedAt: new Date() },
       });
       this.logger.log(`Auto-invited candidate ${candidateId}: cvFitScore=${fitScore} >= threshold=${config.cvScoreThreshold}`);
     }
@@ -1004,7 +1069,7 @@ Return ONLY valid JSON.`;
     await this.prisma.candidateScreening.update({
       where: { id: candidateId },
       data: {
-        status: 'SCORED',
+        status: ScreeningStatus.SCORED,
         overallScore: (report.overallScore as number) ?? 0,
         report,
         recommendation: report.recommendation ?? 'MAYBE',
@@ -1030,7 +1095,7 @@ Return ONLY valid JSON.`;
     if (score >= config.interviewScoreThreshold) {
       await this.prisma.candidateScreening.update({
         where: { id: candidateId },
-        data: { status: 'PASSED' },
+        data: { status: ScreeningStatus.PASSED },
       });
       await this.mailService.sendScreeningPassedEmail(
         candidate.candidateEmail, candidate.candidateName, candidate.blueprint.role,
@@ -1039,7 +1104,7 @@ Return ONLY valid JSON.`;
     } else if (config.autoRejectBelowInterview) {
       await this.prisma.candidateScreening.update({
         where: { id: candidateId },
-        data: { status: 'REJECTED' },
+        data: { status: ScreeningStatus.REJECTED },
       });
       await this.mailService.sendScreeningRejectedEmail(
         candidate.candidateEmail, candidate.candidateName, candidate.blueprint.role,
@@ -1066,5 +1131,64 @@ Return ONLY valid JSON.`;
       where: { teamId_userId: { teamId, userId } },
     });
     if (!member) throw new ForbiddenException('Not a member of this team');
+  }
+
+  /** Notify team members that a candidate has completed their interview. */
+  private async notifyTeamOfCompletion(screening: {
+    teamId: string;
+    candidateName: string;
+    candidateEmail: string;
+    blueprint: { role: string; industry: string };
+  }) {
+    try {
+      const members = await this.prisma.teamMember.findMany({
+        where: { teamId: screening.teamId },
+        include: { user: { select: { email: true } } },
+      });
+      const emails = members.map((m) => m.user.email).filter(Boolean);
+      if (emails.length === 0) return;
+
+      const frontendUrl = this.configService.get('FRONTEND_URL', 'http://localhost:5173');
+      const dashboardUrl = `${frontendUrl}/enterprise/screening`;
+
+      await this.mailService.sendScreeningCompletedNotification(emails, {
+        candidateName: screening.candidateName,
+        candidateEmail: screening.candidateEmail,
+        role: screening.blueprint.role,
+        industry: screening.blueprint.industry,
+        dashboardUrl,
+      });
+    } catch (err) {
+      this.logger.warn(`Failed to send completion notification for ${screening.candidateName}: ${err}`);
+    }
+  }
+
+  // ─── Auto-complete stale interviews ─────────────────────────
+  @Cron(CronExpression.EVERY_10_MINUTES)
+  async handleStaleInterviews() {
+    const inProgressStatuses = [ScreeningStatus.IN_PROGRESS, ScreeningStatus.CHAT_IN_PROGRESS];
+
+    const stale = await this.prisma.candidateScreening.findMany({
+      where: {
+        status: { in: inProgressStatuses },
+        startedAt: { not: null },
+      },
+      include: { blueprint: { select: { phases: true } } },
+    });
+
+    for (const screening of stale) {
+      const phases = screening.blueprint.phases as Array<{ durationMinutes?: number }> | null;
+      const totalMinutes = phases?.reduce((sum, p) => sum + (p.durationMinutes || 10), 0) ?? 30;
+      // Grace period: total duration + 10 minutes buffer
+      const deadlineMs = screening.startedAt!.getTime() + (totalMinutes + 10) * 60_000;
+
+      if (Date.now() > deadlineMs) {
+        await this.prisma.candidateScreening.update({
+          where: { id: screening.id },
+          data: { status: ScreeningStatus.COMPLETED, completedAt: new Date() },
+        });
+        this.logger.warn(`Auto-completed stale interview ${screening.id} (started ${screening.startedAt?.toISOString()})`);
+      }
+    }
   }
 }

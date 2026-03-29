@@ -76,6 +76,7 @@ export interface CandidateScreening {
   cvAnalysis?: Record<string, unknown> | null;
   cvFitScore?: number | null;
   interviewToken: string;
+  interviewData?: Record<string, unknown> | null;
   status: string;
   overallScore?: number | null;
   report?: Record<string, unknown> | null;

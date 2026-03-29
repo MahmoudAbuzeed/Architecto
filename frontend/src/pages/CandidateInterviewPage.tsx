@@ -8,8 +8,10 @@ import { Progress } from '@/components/ui/progress';
 import { screeningService } from '@/services/screening.service';
 import {
   Loader2, ClipboardList, Clock, ChevronRight, ChevronLeft,
-  CheckCircle, AlertTriangle, Send, ShieldAlert,
+  CheckCircle, AlertTriangle, Send, ShieldAlert, Mic, MicOff, Volume2,
 } from 'lucide-react';
+import { useSpeechToText } from '@/hooks/useSpeechToText';
+import { useTextToSpeech } from '@/hooks/useTextToSpeech';
 
 // ─── Types ────────────────────────────────────────────────────
 
@@ -45,6 +47,8 @@ interface InterviewData {
   currentStep?: string | null;
   chatTranscript?: Array<{ role: string; content: string }> | null;
   status: string;
+  startedAt?: string | null;
+  totalDurationMinutes?: number;
 }
 
 interface ChatMessage {
@@ -61,6 +65,13 @@ interface IntegrityFlags {
   pasteEvents: number;
   rightClicks: number;
   timestamps: Array<{ question: string; startMs: number; endMs: number }>;
+  // AI extension detection
+  keystrokeCount: number;
+  totalCharsTyped: number;
+  burstEvents: number;        // large text appearing at once without proportional keystrokes
+  typingCadence: number[];    // chars-per-second samples every 2s
+  focusLossDurations: number[]; // how long each focus loss lasted (ms)
+  inputSnapshots: Array<{ time: number; lengthDelta: number; keystrokes: number }>; // per-interval tracking
 }
 
 function useIntegrityMonitor() {
@@ -69,19 +80,33 @@ function useIntegrityMonitor() {
     pasteEvents: 0,
     rightClicks: 0,
     timestamps: [],
+    keystrokeCount: 0,
+    totalCharsTyped: 0,
+    burstEvents: 0,
+    typingCadence: [],
+    focusLossDurations: [],
+    inputSnapshots: [],
   });
   const [warnings, setWarnings] = useState(0);
+
+  // Track typing behaviour per sampling window
+  const samplingRef = useRef({ charsSinceLastSample: 0, keystrokesSinceLastSample: 0 });
+  const focusLostAt = useRef<number | null>(null);
+  const lastTextLengths = useRef<Map<HTMLTextAreaElement, number>>(new Map());
 
   useEffect(() => {
     const handleVisibility = () => {
       if (document.hidden) {
         flags.current.tabSwitches++;
+        focusLostAt.current = Date.now();
         setWarnings((w) => w + 1);
+      } else if (focusLostAt.current) {
+        flags.current.focusLossDurations.push(Date.now() - focusLostAt.current);
+        focusLostAt.current = null;
       }
     };
 
     const handlePaste = (e: ClipboardEvent) => {
-      // Only count paste in textareas (answer fields)
       if ((e.target as HTMLElement)?.tagName === 'TEXTAREA') {
         flags.current.pasteEvents++;
         setWarnings((w) => w + 1);
@@ -93,7 +118,7 @@ function useIntegrityMonitor() {
       e.preventDefault();
     };
 
-    // Detect common dev tools shortcuts
+    // Count real keystrokes in answer fields
     const handleKeyDown = (e: KeyboardEvent) => {
       if (
         (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J' || e.key === 'C')) ||
@@ -103,19 +128,65 @@ function useIntegrityMonitor() {
         e.preventDefault();
         flags.current.tabSwitches++;
         setWarnings((w) => w + 1);
+        return;
+      }
+      // Track keystrokes on textareas (answer fields)
+      if ((e.target as HTMLElement)?.tagName === 'TEXTAREA' && e.key.length === 1) {
+        flags.current.keystrokeCount++;
+        samplingRef.current.keystrokesSinceLastSample++;
       }
     };
+
+    // Detect text injected into textareas without proportional keystrokes (AI extension behaviour)
+    const handleInput = (e: Event) => {
+      const target = e.target as HTMLTextAreaElement;
+      if (target.tagName !== 'TEXTAREA') return;
+      const prevLen = lastTextLengths.current.get(target) || 0;
+      const newLen = target.value.length;
+      const delta = newLen - prevLen;
+      lastTextLengths.current.set(target, newLen);
+
+      if (delta > 0) {
+        flags.current.totalCharsTyped += delta;
+        samplingRef.current.charsSinceLastSample += delta;
+      }
+
+      // Burst detection: large chunk appeared (>40 chars) with very few recent keystrokes
+      // AI extensions inject text programmatically, so keystrokes << chars added
+      if (delta > 40 && samplingRef.current.keystrokesSinceLastSample < delta * 0.3) {
+        flags.current.burstEvents++;
+        setWarnings((w) => w + 1);
+      }
+    };
+
+    // Sample typing cadence every 2 seconds
+    const cadenceInterval = setInterval(() => {
+      const { charsSinceLastSample, keystrokesSinceLastSample } = samplingRef.current;
+      if (charsSinceLastSample > 0 || keystrokesSinceLastSample > 0) {
+        const cps = charsSinceLastSample / 2;
+        flags.current.typingCadence.push(Math.round(cps * 100) / 100);
+        flags.current.inputSnapshots.push({
+          time: Date.now(),
+          lengthDelta: charsSinceLastSample,
+          keystrokes: keystrokesSinceLastSample,
+        });
+      }
+      samplingRef.current = { charsSinceLastSample: 0, keystrokesSinceLastSample: 0 };
+    }, 2000);
 
     document.addEventListener('visibilitychange', handleVisibility);
     document.addEventListener('paste', handlePaste);
     document.addEventListener('contextmenu', handleContextMenu);
     document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('input', handleInput);
 
     return () => {
+      clearInterval(cadenceInterval);
       document.removeEventListener('visibilitychange', handleVisibility);
       document.removeEventListener('paste', handlePaste);
       document.removeEventListener('contextmenu', handleContextMenu);
       document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('input', handleInput);
     };
   }, []);
 
@@ -124,6 +195,43 @@ function useIntegrityMonitor() {
   }, []);
 
   return { flags, warnings, recordQuestionTime };
+}
+
+// ─── Countdown Timer ─────────────────────────────────────────
+
+function useCountdownTimer(startedAt: string | null | undefined, totalMinutes: number | undefined, onTimeUp: () => void) {
+  const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
+  const onTimeUpRef = useRef(onTimeUp);
+  onTimeUpRef.current = onTimeUp;
+
+  useEffect(() => {
+    if (!startedAt || !totalMinutes) {
+      setSecondsLeft(null);
+      return;
+    }
+
+    const deadlineMs = new Date(startedAt).getTime() + totalMinutes * 60_000;
+
+    const tick = () => {
+      const remaining = Math.max(0, Math.floor((deadlineMs - Date.now()) / 1000));
+      setSecondsLeft(remaining);
+      if (remaining <= 0) {
+        onTimeUpRef.current();
+      }
+    };
+
+    tick();
+    const interval = setInterval(tick, 1000);
+    return () => clearInterval(interval);
+  }, [startedAt, totalMinutes]);
+
+  return secondsLeft;
+}
+
+function formatTime(totalSeconds: number): string {
+  const m = Math.floor(totalSeconds / 60);
+  const s = totalSeconds % 60;
+  return `${m}:${s.toString().padStart(2, '0')}`;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────
@@ -157,12 +265,51 @@ export function CandidateInterviewPage() {
 
   // Chat mode state
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
-  const [chatInput, setChatInput] = useState('');
   const [chatStreaming, setChatStreaming] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
+  // Voice-only chat — speech-to-text for candidate, TTS for interviewer
+  const stt = useSpeechToText({ lang: 'en-US', continuous: true, interimResults: true });
+  const tts = useTextToSpeech({ lang: 'en-US', gender: 'male' });
+  const lastSpokenIdx = useRef(-1);
+
+  // Auto-speak new interviewer messages
+  useEffect(() => {
+    if (pageState !== 'chat') return;
+    const lastMsg = chatMessages[chatMessages.length - 1];
+    const lastIdx = chatMessages.length - 1;
+    if (lastMsg?.role === 'assistant' && lastMsg.content && !chatStreaming && lastIdx > lastSpokenIdx.current) {
+      lastSpokenIdx.current = lastIdx;
+      tts.speak(lastMsg.content);
+    }
+  }, [chatMessages, chatStreaming, pageState, tts]);
+
   // Anti-cheat
   const { flags: integrityFlags, warnings, recordQuestionTime } = useIntegrityMonitor();
+
+  // Auto-submit ref to avoid stale closures
+  const autoSubmitTriggered = useRef(false);
+  const handleAutoSubmit = useCallback(() => {
+    if (autoSubmitTriggered.current || submitting) return;
+    autoSubmitTriggered.current = true;
+    // Trigger submit depending on current mode
+    if (pageState === 'chat') {
+      if (token) {
+        setSubmitting(true);
+        screeningService.completeChatInterview(token).then(() => setPageState('completed')).catch(() => {}).finally(() => setSubmitting(false));
+      }
+    } else if (pageState === 'interview') {
+      // Auto-submit the quiz form by programmatically calling submit
+      document.getElementById('auto-submit-btn')?.click();
+    }
+  }, [pageState, token, submitting]);
+
+  // Countdown timer
+  const secondsLeft = useCountdownTimer(
+    interview?.startedAt,
+    interview?.totalDurationMinutes,
+    handleAutoSubmit,
+  );
 
   useEffect(() => {
     if (!token) {
@@ -178,6 +325,17 @@ export function CandidateInterviewPage() {
         const doneStatuses = ['COMPLETED', 'SCORED', 'PASSED', 'REJECTED', 'HUMAN_REVIEW', 'REVIEWED', 'HIRED'];
         if (doneStatuses.includes(data.status)) {
           setPageState('already-done');
+        } else if (['IN_PROGRESS', 'CHAT_IN_PROGRESS', 'QUIZ_COMPLETED'].includes(data.status)) {
+          // Resume in-progress interview — go straight to the right mode
+          const mode = data.screeningMode;
+          if (data.status === 'CHAT_IN_PROGRESS' || data.status === 'QUIZ_COMPLETED' || mode === 'CHAT') {
+            if (data.chatTranscript?.length) {
+              setChatMessages(data.chatTranscript as ChatMessage[]);
+            }
+            setPageState('chat');
+          } else {
+            setPageState('interview');
+          }
         } else {
           setPageState('welcome');
         }
@@ -198,7 +356,13 @@ export function CandidateInterviewPage() {
   const handleStart = async () => {
     if (!token || !interview) return;
     try {
-      await screeningService.startInterview(token);
+      const result = await screeningService.startInterview(token);
+      // Set startedAt so the countdown timer begins
+      if (result?.startedAt) {
+        setInterview((prev) => prev ? { ...prev, startedAt: result.startedAt } : prev);
+      } else {
+        setInterview((prev) => prev ? { ...prev, startedAt: new Date().toISOString() } : prev);
+      }
     } catch { /* proceed anyway */ }
 
     const mode = interview.screeningMode;
@@ -281,6 +445,12 @@ export function CandidateInterviewPage() {
           pasteEvents: integrityFlags.current.pasteEvents,
           rightClicks: integrityFlags.current.rightClicks,
           questionTimestamps: integrityFlags.current.timestamps,
+          keystrokeCount: integrityFlags.current.keystrokeCount,
+          totalCharsTyped: integrityFlags.current.totalCharsTyped,
+          burstEvents: integrityFlags.current.burstEvents,
+          typingCadence: integrityFlags.current.typingCadence,
+          focusLossDurations: integrityFlags.current.focusLossDurations,
+          inputSnapshots: integrityFlags.current.inputSnapshots,
         },
       };
       const result = await screeningService.completeInterview(token, interviewData);
@@ -298,14 +468,12 @@ export function CandidateInterviewPage() {
   };
 
   // ─── Chat Handlers ─────────────────────────────────────────
-  const handleSendChat = async () => {
-    if (!token || !chatInput.trim() || chatStreaming) return;
-    const userMsg = chatInput.trim();
-    setChatInput('');
+  const handleSendChatWithMsg = async (msg: string) => {
+    if (!token || !msg.trim() || chatStreaming) return;
+    const userMsg = msg.trim();
     setChatMessages((prev) => [...prev, { role: 'user', content: userMsg }]);
     setChatStreaming(true);
 
-    // Add placeholder for assistant response
     setChatMessages((prev) => [...prev, { role: 'assistant', content: '' }]);
 
     try {
@@ -332,6 +500,13 @@ export function CandidateInterviewPage() {
       setChatStreaming(false);
     }
   };
+
+  const handleSendVoice = useCallback(() => {
+    if (!stt.transcript.trim() || chatStreaming) return;
+    const userMsg = stt.transcript.trim();
+    stt.stop();
+    handleSendChatWithMsg(userMsg);
+  }, [stt, chatStreaming]);
 
   const handleEndChat = async () => {
     if (!token) return;
@@ -470,9 +645,22 @@ export function CandidateInterviewPage() {
             <div className="bg-muted/50 rounded-lg p-4 mb-4 text-sm text-muted-foreground">
               <p className="font-medium text-foreground mb-1">Before you begin:</p>
               <ul className="list-disc list-inside space-y-1">
-                <li>Multiple-choice questions: select the best answer</li>
-                <li>Open-ended questions: type your response</li>
-                <li>You can navigate between questions freely</li>
+                {interview?.screeningMode === 'QUIZ' && <>
+                  <li>Multiple-choice questions: select the best answer</li>
+                  <li>Open-ended questions: type your response</li>
+                  <li>You can navigate between questions freely</li>
+                </>}
+                {interview?.screeningMode === 'CHAT' && <>
+                  <li>This is a <strong>voice-only</strong> live interview — you will speak your answers</li>
+                  <li>The interviewer will also speak to you (enable your speakers)</li>
+                  <li>Make sure your microphone is enabled and working</li>
+                  <li>Use Google Chrome for the best experience</li>
+                </>}
+                {interview?.screeningMode === 'QUIZ_THEN_CHAT' && <>
+                  <li>Phase 1: Quiz — select and type answers to questions</li>
+                  <li>Phase 2: Live <strong>voice-only</strong> interview (if you pass the quiz)</li>
+                  <li>Make sure your microphone and speakers are enabled</li>
+                </>}
                 <li>Once submitted, answers cannot be changed</li>
               </ul>
             </div>
@@ -486,9 +674,10 @@ export function CandidateInterviewPage() {
                 questions is strictly prohibited and will result in automatic disqualification.</strong>
               </p>
               <ul className="text-red-600/80 dark:text-red-300/70 space-y-1 list-disc list-inside">
-                <li>Tab switching, copy-pasting, and browser activity are actively monitored</li>
-                <li>Time spent per question is recorded and analyzed for anomalies</li>
-                <li>AI-generated responses are detected through pattern analysis</li>
+                <li>Tab switching, copy-pasting, and all browser activity are actively monitored</li>
+                <li>AI browser extensions and assistants are detected through keystroke and input analysis</li>
+                <li>Time spent per question and typing patterns are recorded and analyzed for anomalies</li>
+                <li>AI-generated responses are detected through behavioral and content pattern analysis</li>
                 <li>Flagged candidates will receive a failing score regardless of answer quality</li>
               </ul>
               <p className="text-red-600/70 dark:text-red-300/60 mt-2 text-xs">
@@ -524,23 +713,32 @@ export function CandidateInterviewPage() {
               <h2 className="font-semibold">Live Interview — {interview?.role}</h2>
               <p className="text-xs text-muted-foreground">{interview?.industry} &middot; {interview?.candidateName}</p>
             </div>
-            <Button
-              variant="destructive"
-              size="sm"
-              onClick={handleEndChat}
-              disabled={submitting || chatMessages.length < 4}
-            >
-              {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
-              End Interview
-            </Button>
+            <div className="flex items-center gap-3">
+              {secondsLeft != null && (
+                <span className={`flex items-center gap-1.5 text-sm font-mono font-semibold ${secondsLeft <= 60 ? 'text-red-600 animate-pulse' : secondsLeft <= 300 ? 'text-amber-600' : 'text-muted-foreground'}`}>
+                  <Clock className="h-3.5 w-3.5" />
+                  {formatTime(secondsLeft)}
+                </span>
+              )}
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={handleEndChat}
+                disabled={submitting || chatMessages.length < 4}
+              >
+                {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
+                End Interview
+              </Button>
+            </div>
           </div>
 
           {/* Chat messages */}
           <div className="h-[500px] overflow-y-auto px-6 py-4 space-y-4">
             {chatMessages.length === 0 && !chatStreaming && (
               <div className="text-center text-muted-foreground py-12">
-                <p className="text-sm">Send a message to start the interview.</p>
-                <p className="text-xs mt-1">Try: "Hello, I'm ready to begin."</p>
+                <Mic className="h-8 w-8 mx-auto mb-3 opacity-40" />
+                <p className="text-sm">Press the microphone and say "Hello, I'm ready to begin."</p>
+                <p className="text-xs mt-1">This is a voice-only interview — the interviewer will also speak to you.</p>
               </div>
             )}
             {chatMessages.map((msg, i) => (
@@ -561,33 +759,66 @@ export function CandidateInterviewPage() {
             <div ref={chatEndRef} />
           </div>
 
-          {/* Input area */}
-          <div className="border-t px-4 py-3">
-            <form
-              onSubmit={(e) => { e.preventDefault(); handleSendChat(); }}
-              className="flex gap-2"
-            >
-              <Textarea
-                value={chatInput}
-                onChange={(e) => setChatInput(e.target.value)}
-                placeholder="Type your response..."
-                className="min-h-[44px] max-h-[120px] resize-none"
-                rows={1}
-                disabled={chatStreaming}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    handleSendChat();
-                  }
-                }}
-              />
-              <Button type="submit" size="sm" className="shrink-0 self-end h-[44px] px-4" disabled={chatStreaming || !chatInput.trim()}>
-                <Send className="h-4 w-4" />
-              </Button>
-            </form>
-            <p className="text-[11px] text-muted-foreground mt-1.5">
-              Press Enter to send, Shift+Enter for new line. Send at least 2 messages before ending.
-            </p>
+          {/* Voice Input Area */}
+          <div className="border-t px-6 py-4">
+            <div className="flex flex-col items-center gap-3">
+              {/* Transcript preview */}
+              {(stt.transcript || stt.interimTranscript) && (
+                <div className="w-full rounded-lg bg-muted/50 border px-4 py-3 text-sm">
+                  <span>{stt.transcript}</span>
+                  {stt.interimTranscript && <span className="text-muted-foreground/60 italic">{stt.interimTranscript}</span>}
+                </div>
+              )}
+
+              <div className="flex items-center gap-3">
+                {/* Mic button */}
+                <Button
+                  variant={stt.isListening ? 'destructive' : 'default'}
+                  size="lg"
+                  className={`rounded-full h-14 w-14 ${stt.isListening ? 'animate-pulse' : ''}`}
+                  onClick={() => {
+                    tts.stop();
+                    stt.toggle();
+                  }}
+                  disabled={chatStreaming}
+                >
+                  {stt.isListening ? <MicOff className="h-6 w-6" /> : <Mic className="h-6 w-6" />}
+                </Button>
+
+                {/* Send voice transcript */}
+                <Button
+                  variant="outline"
+                  size="lg"
+                  className="rounded-full h-14 w-14"
+                  onClick={handleSendVoice}
+                  disabled={chatStreaming || !stt.transcript.trim()}
+                >
+                  <Send className="h-5 w-5" />
+                </Button>
+
+                {/* TTS indicator */}
+                {tts.isSpeaking && (
+                  <Button variant="ghost" size="sm" onClick={tts.stop} className="text-muted-foreground">
+                    <Volume2 className="h-4 w-4 animate-pulse mr-1" /> Speaking...
+                  </Button>
+                )}
+              </div>
+
+              <p className="text-[11px] text-muted-foreground text-center">
+                {stt.isListening
+                  ? 'Listening... Speak your answer, then press Send'
+                  : stt.isSupported
+                    ? 'Press the microphone to start speaking. Voice-only interview — typing is disabled.'
+                    : 'Speech recognition is not supported in this browser. Please use Chrome.'
+                }
+              </p>
+
+              {!stt.isSupported && (
+                <p className="text-xs text-amber-600 text-center">
+                  Your browser does not support speech recognition. Please switch to Google Chrome for the best experience.
+                </p>
+              )}
+            </div>
           </div>
         </Card>
       </div>
@@ -615,7 +846,13 @@ export function CandidateInterviewPage() {
         </div>
       )}
 
-      {/* Progress bar */}
+      {/* Timer + Progress bar */}
+      {secondsLeft != null && (
+        <div className={`mb-4 flex items-center justify-center gap-2 text-sm font-mono font-semibold rounded-lg px-4 py-2 ${secondsLeft <= 60 ? 'bg-red-500/10 text-red-600 animate-pulse' : secondsLeft <= 300 ? 'bg-amber-500/10 text-amber-600' : 'bg-muted text-muted-foreground'}`}>
+          <Clock className="h-4 w-4" />
+          <span>Time remaining: {formatTime(secondsLeft)}</span>
+        </div>
+      )}
       <div className="mb-6">
         <div className="flex justify-between text-sm text-muted-foreground mb-2">
           <span>{answeredCount} of {totalQuestions} answered</span>
@@ -704,7 +941,7 @@ export function CandidateInterviewPage() {
         </Button>
 
         {isLast ? (
-          <Button onClick={handleSubmit} disabled={submitting}>
+          <Button id="auto-submit-btn" onClick={handleSubmit} disabled={submitting}>
             {submitting ? (
               <><Loader2 className="h-4 w-4 mr-1 animate-spin" /> Submitting...</>
             ) : (

@@ -92,6 +92,7 @@ export class ScreeningController {
     return this.screeningService.inviteCandidate(userId, teamId, id);
   }
 
+  @SkipThrottle()
   @Post('candidates/:id/score')
   @UseGuards(JwtAuthGuard)
   scoreCandidate(

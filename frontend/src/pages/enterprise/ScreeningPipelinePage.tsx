@@ -15,6 +15,7 @@ import {
   Users, FileCheck2, ChevronRight, ChevronDown, ArrowUpRight, Settings2, Zap,
   CheckCircle, Ban, Building2, Play, ClipboardCheck, Upload, Calendar,
   Sparkles, Package, AlertTriangle, ThumbsUp, ThumbsDown, ShieldAlert,
+  Keyboard, MousePointer, Eye,
 } from 'lucide-react';
 
 const STATUS_CONFIG: Record<string, { label: string; color: string }> = {
@@ -86,6 +87,7 @@ export function ScreeningPipelinePage() {
   const [uploadingCv, setUploadingCv] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [expandedCandId, setExpandedCandId] = useState<string | null>(null);
+  const [scoringId, setScoringId] = useState<string | null>(null);
 
   // Batch form
   const [batchTitle, setBatchTitle] = useState('');
@@ -176,9 +178,17 @@ export function ScreeningPipelinePage() {
   }
 
   async function handleScore(id: string) {
-    if (!teamId) return;
-    const updated = await screeningService.scoreCandidate(teamId, id);
-    setCandidates((prev) => prev.map((c) => (c.id === id ? { ...c, ...updated } : c)));
+    if (!teamId || scoringId) return;
+    setScoringId(id);
+    try {
+      const updated = await screeningService.scoreCandidate(teamId, id);
+      setCandidates((prev) => prev.map((c) => (c.id === id ? { ...c, ...updated } : c)));
+    } catch (err) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Scoring failed. Please try again.';
+      alert(msg);
+    } finally {
+      setScoringId(null);
+    }
   }
 
   async function handlePromote(id: string) {
@@ -552,8 +562,9 @@ export function ScreeningPipelinePage() {
                 const fitScore = cand.cvFitScore;
                 const fitColor = fitScore != null ? fitScore >= 70 ? 'text-emerald-600' : fitScore >= 40 ? 'text-amber-600' : 'text-red-500' : '';
                 const isExpanded = expandedCandId === cand.id;
-                const cvData = cand.cvAnalysis as { fitScore?: number; strengths?: string[]; concerns?: string[]; skillsMatch?: string; experienceRelevance?: string; cultureFit?: string; summary?: string } | null;
+                const cvData = cand.cvAnalysis as { fitScore?: number; strengths?: string[]; concerns?: string[]; skillsMatch?: { matched?: string[]; missing?: string[] } | string; experienceRelevance?: string; cultureFit?: string; summary?: string } | null;
                 const reportData = cand.report as { overallScore?: number; dimensionScores?: Record<string, { score: number; feedback: string }>; strengths?: string[]; concerns?: string[]; summary?: string; suggestedFollowUp?: string[]; integrityScore?: number; integrityVerdict?: string; integrityNotes?: string } | null;
+                const integrityData = (cand.interviewData as { integrity?: { tabSwitches?: number; pasteEvents?: number; rightClicks?: number; keystrokeCount?: number; totalCharsTyped?: number; burstEvents?: number; typingCadence?: number[]; focusLossDurations?: number[] } } | null)?.integrity;
                 return (
                   <Card key={cand.id} className="hover:shadow-sm transition-shadow">
                     <div
@@ -578,7 +589,7 @@ export function ScreeningPipelinePage() {
                         </div>
                         <div className="flex gap-1.5 shrink-0 flex-wrap justify-end" onClick={(e) => e.stopPropagation()}>
                           {cand.status === 'PENDING' && <Button size="sm" variant="outline" onClick={() => handleInvite(cand.id)}><Send className="h-3 w-3 mr-1" /> Invite</Button>}
-                          {cand.status === 'COMPLETED' && <Button size="sm" onClick={() => handleScore(cand.id)}><BarChart3 className="h-3 w-3 mr-1" /> Score</Button>}
+                          {cand.status === 'COMPLETED' && <Button size="sm" onClick={() => handleScore(cand.id)} disabled={scoringId === cand.id}>{scoringId === cand.id ? <><Loader2 className="h-3 w-3 mr-1 animate-spin" /> Scoring...</> : <><BarChart3 className="h-3 w-3 mr-1" /> Score</>}</Button>}
                           {cand.status === 'INVITED' && <span className="flex items-center text-xs text-muted-foreground gap-1"><Clock className="h-3 w-3" /> Awaiting</span>}
                           {cand.status === 'HIRED' && <span className="flex items-center text-xs text-emerald-600 gap-1"><CheckCircle className="h-3 w-3" /> Hired</span>}
                           {PROMOTABLE.has(cand.status) && cand.status !== 'PENDING' && <Button size="sm" variant="outline" className="text-xs h-7" onClick={() => handlePromote(cand.id)}><ArrowUpRight className="h-3 w-3 mr-1" /> Promote</Button>}
@@ -614,7 +625,7 @@ export function ScreeningPipelinePage() {
                               )}
                             </div>
                             <div className="flex flex-wrap gap-3 mt-3 text-xs text-muted-foreground">
-                              {cvData.skillsMatch && <span><strong>Skills Match:</strong> {cvData.skillsMatch}</span>}
+                              {cvData.skillsMatch && <span><strong>Skills Match:</strong> {typeof cvData.skillsMatch === 'string' ? cvData.skillsMatch : `${(cvData.skillsMatch as { matched?: string[] }).matched?.join(', ') || 'None'} | Missing: ${(cvData.skillsMatch as { missing?: string[] }).missing?.join(', ') || 'None'}`}</span>}
                               {cvData.experienceRelevance && <span><strong>Experience:</strong> {cvData.experienceRelevance}</span>}
                               {cvData.cultureFit && <span><strong>Culture Fit:</strong> {cvData.cultureFit}</span>}
                             </div>
@@ -673,6 +684,69 @@ export function ScreeningPipelinePage() {
                             )}
                             {reportData.integrityVerdict === 'CLEAN' && (
                               <p className="mt-2 text-xs text-emerald-600 flex items-center gap-1"><CheckCircle className="h-3 w-3" /> Integrity: Clean ({reportData.integrityScore}/100)</p>
+                            )}
+
+                            {/* Raw Behavioral Evidence */}
+                            {integrityData && (
+                              <div className="mt-3 rounded-lg bg-slate-500/5 border border-slate-500/20 p-3">
+                                <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2 flex items-center gap-1"><Eye className="h-3 w-3" /> Behavioral Monitoring Data</p>
+                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                  <div className="rounded bg-background border p-2 text-center">
+                                    <p className="text-lg font-bold text-slate-800 dark:text-slate-200">{integrityData.tabSwitches ?? 0}</p>
+                                    <p className="text-[10px] text-muted-foreground">Tab Switches</p>
+                                  </div>
+                                  <div className="rounded bg-background border p-2 text-center">
+                                    <p className="text-lg font-bold text-slate-800 dark:text-slate-200">{integrityData.pasteEvents ?? 0}</p>
+                                    <p className="text-[10px] text-muted-foreground">Paste Events</p>
+                                  </div>
+                                  <div className="rounded bg-background border p-2 text-center">
+                                    <p className="text-lg font-bold text-slate-800 dark:text-slate-200">{integrityData.rightClicks ?? 0}</p>
+                                    <p className="text-[10px] text-muted-foreground flex items-center justify-center gap-0.5"><MousePointer className="h-2.5 w-2.5" /> Right Clicks</p>
+                                  </div>
+                                  <div className={`rounded bg-background border p-2 text-center ${(integrityData.burstEvents ?? 0) > 0 ? 'border-red-400 bg-red-500/5' : ''}`}>
+                                    <p className={`text-lg font-bold ${(integrityData.burstEvents ?? 0) > 0 ? 'text-red-600' : 'text-slate-800 dark:text-slate-200'}`}>{integrityData.burstEvents ?? 0}</p>
+                                    <p className="text-[10px] text-muted-foreground">AI Burst Injections</p>
+                                  </div>
+                                  <div className="rounded bg-background border p-2 text-center">
+                                    <p className="text-lg font-bold text-slate-800 dark:text-slate-200 flex items-center justify-center gap-0.5"><Keyboard className="h-3.5 w-3.5" /> {integrityData.keystrokeCount ?? 0}</p>
+                                    <p className="text-[10px] text-muted-foreground">Keystrokes</p>
+                                  </div>
+                                  <div className="rounded bg-background border p-2 text-center">
+                                    <p className="text-lg font-bold text-slate-800 dark:text-slate-200">{integrityData.totalCharsTyped ?? 0}</p>
+                                    <p className="text-[10px] text-muted-foreground">Chars Produced</p>
+                                  </div>
+                                </div>
+                                {/* Keystroke ratio indicator */}
+                                {(integrityData.keystrokeCount != null && integrityData.totalCharsTyped != null && integrityData.totalCharsTyped > 0) && (() => {
+                                  const ratio = integrityData.totalCharsTyped! / Math.max(integrityData.keystrokeCount!, 1);
+                                  const isSuspicious = ratio > 2;
+                                  return (
+                                    <div className={`mt-2 rounded px-2.5 py-1.5 text-xs flex items-center justify-between ${isSuspicious ? 'bg-red-500/10 text-red-700 dark:text-red-400' : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'}`}>
+                                      <span>Char-to-Keystroke Ratio: <strong>{ratio.toFixed(1)}x</strong></span>
+                                      <span>{isSuspicious ? 'Suspicious — text likely injected by AI tool' : 'Normal — consistent with manual typing'}</span>
+                                    </div>
+                                  );
+                                })()}
+                                {/* Typing cadence summary */}
+                                {integrityData.typingCadence && integrityData.typingCadence.length > 0 && (() => {
+                                  const cadence = integrityData.typingCadence!;
+                                  const max = Math.max(...cadence);
+                                  const avg = cadence.reduce((a, b) => a + b, 0) / cadence.length;
+                                  const spikes = cadence.filter((c) => c > 15).length;
+                                  return (
+                                    <div className={`mt-1.5 rounded px-2.5 py-1.5 text-xs flex items-center justify-between ${spikes > 0 ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400' : 'bg-slate-500/5 text-muted-foreground'}`}>
+                                      <span>Typing Speed: avg <strong>{avg.toFixed(1)}</strong> cps, peak <strong>{max.toFixed(1)}</strong> cps</span>
+                                      <span>{spikes > 0 ? `${spikes} high-speed spike${spikes !== 1 ? 's' : ''} detected` : 'No anomalies'}</span>
+                                    </div>
+                                  );
+                                })()}
+                                {/* Focus loss durations */}
+                                {integrityData.focusLossDurations && integrityData.focusLossDurations.length > 0 && (
+                                  <div className="mt-1.5 rounded px-2.5 py-1.5 text-xs bg-slate-500/5 text-muted-foreground">
+                                    Focus losses: {integrityData.focusLossDurations.map((d, i) => <span key={i} className={`inline-block mx-0.5 px-1 rounded ${d > 10000 ? 'bg-red-500/15 text-red-600' : 'bg-slate-200 dark:bg-slate-700'}`}>{(d / 1000).toFixed(1)}s</span>)}
+                                  </div>
+                                )}
+                              </div>
                             )}
 
                             {/* Suggested Follow-Up */}

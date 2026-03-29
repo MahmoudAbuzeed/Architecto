@@ -28,7 +28,7 @@ interface AuthState {
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   isAuthenticated: !!localStorage.getItem('accessToken'),
-  isLoading: false,
+  isLoading: !!localStorage.getItem('accessToken'),
   error: null,
   requiresTwoFactor: false,
   twoFactorUserId: null,
