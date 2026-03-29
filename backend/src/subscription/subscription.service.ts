@@ -307,6 +307,7 @@ export class SubscriptionService {
         creditsPerPeriod: userCredits,
         currentPeriodStart: periodStart,
         currentPeriodEnd: periodEnd,
+        lastCreditResetAt: periodStart,
         cancelledAt: null,
       },
       update: {
@@ -319,6 +320,7 @@ export class SubscriptionService {
         creditsPerPeriod: userCredits,
         currentPeriodStart: periodStart,
         currentPeriodEnd: periodEnd,
+        lastCreditResetAt: periodStart,
         cancelledAt: null,
       },
     });
@@ -425,6 +427,7 @@ export class SubscriptionService {
         status: SubscriptionStatus.ACTIVE,
         currentPeriodStart: newStart,
         currentPeriodEnd: newEnd,
+        lastCreditResetAt: newStart,
       },
     });
 

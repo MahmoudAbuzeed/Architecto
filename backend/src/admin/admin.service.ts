@@ -131,6 +131,9 @@ export class AdminService {
               planSlug: true,
               status: true,
               creditsPerPeriod: true,
+              billingCycle: true,
+              currentPeriodStart: true,
+              currentPeriodEnd: true,
             },
           },
           _count: {

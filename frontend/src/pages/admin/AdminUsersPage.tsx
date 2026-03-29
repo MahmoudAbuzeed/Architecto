@@ -26,7 +26,7 @@ interface UserRow {
   banReason: string | null;
   isEmailVerified: boolean;
   createdAt: string;
-  subscription: { planSlug: string; status: string; creditsPerPeriod: number } | null;
+  subscription: { planSlug: string; status: string; creditsPerPeriod: number; billingCycle: string; currentPeriodStart: string; currentPeriodEnd: string } | null;
   _count: { sessions: number; interviewResults: number };
 }
 
@@ -169,6 +169,8 @@ export function AdminUsersPage() {
                     <th className="text-left p-3 font-medium">Plan</th>
                     <th className="text-right p-3 font-medium">Credits</th>
                     <th className="text-right p-3 font-medium">Sessions</th>
+                    <th className="text-left p-3 font-medium">Period Start</th>
+                    <th className="text-left p-3 font-medium">Period End</th>
                     <th className="text-left p-3 font-medium">Joined</th>
                     <th className="text-right p-3 font-medium">Actions</th>
                   </tr>
@@ -199,6 +201,18 @@ export function AdminUsersPage() {
                       </td>
                       <td className="p-3 text-right font-mono">{u.credits.toLocaleString()}</td>
                       <td className="p-3 text-right">{u._count.sessions}</td>
+                      <td className="p-3 text-muted-foreground text-xs">
+                        {u.subscription?.currentPeriodStart
+                          ? new Date(u.subscription.currentPeriodStart).toLocaleDateString()
+                          : '—'}
+                      </td>
+                      <td className="p-3 text-xs">
+                        {u.subscription?.currentPeriodEnd ? (
+                          <span className={new Date(u.subscription.currentPeriodEnd) < new Date() ? 'text-destructive font-medium' : 'text-muted-foreground'}>
+                            {new Date(u.subscription.currentPeriodEnd).toLocaleDateString()}
+                          </span>
+                        ) : '—'}
+                      </td>
                       <td className="p-3 text-muted-foreground">
                         {new Date(u.createdAt).toLocaleDateString()}
                       </td>

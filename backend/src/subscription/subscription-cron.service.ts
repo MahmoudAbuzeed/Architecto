@@ -4,8 +4,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { LemonSqueezyService } from './lemonsqueezy.service';
 import { CreditsService } from '../credits/credits.service';
 import { MailService } from '../mail/mail.service';
-import { SubscriptionStatus, BillingCycle, CreditTransactionType } from '@prisma/client';
+import { SubscriptionStatus, BillingCycle } from '@prisma/client';
 import { getPlanBySlug } from './plans.config';
+
+/** Number of days a PAST_DUE subscription can remain before being expired */
+const PAST_DUE_GRACE_DAYS = 7;
 
 @Injectable()
 export class SubscriptionCronService {
@@ -19,41 +22,117 @@ export class SubscriptionCronService {
   ) {}
 
   /**
-   * Runs every hour to reconcile subscriptions whose currentPeriodEnd has passed
-   * but status is still ACTIVE or CANCELLED. This catches missed webhooks.
+   * Runs every hour to:
+   * 1. Auto-renew managed subscriptions (admin-, manual-, ent_) when period ends
+   * 2. Reconcile Lemon Squeezy subscriptions whose period has passed (missed webhooks)
+   * 3. Expire PAST_DUE subscriptions after grace period
    */
   @Cron(CronExpression.EVERY_HOUR)
-  async reconcileExpiredSubscriptions(): Promise<void> {
+  async reconcileSubscriptions(): Promise<void> {
     this.logger.log('Starting subscription reconciliation...');
 
-    const staleSubscriptions = await this.prisma.subscription.findMany({
+    await Promise.all([
+      this.renewManagedSubscriptions(),
+      this.reconcileLemonSqueezySubscriptions(),
+      this.expirePastDueSubscriptions(),
+      this.resetAnnualSubscriptionCreditsMonthly(),
+    ]);
+
+    this.logger.log('Subscription reconciliation complete.');
+  }
+
+  // ─── Managed Subscription Auto-Renewal ────────────────────────────────
+
+  /**
+   * Managed subscriptions (admin-, manual-, ent_) are not handled by Lemon Squeezy.
+   * When their currentPeriodEnd passes, auto-extend the period and reset credits.
+   */
+  private async renewManagedSubscriptions(): Promise<void> {
+    const managedSubs = await this.prisma.subscription.findMany({
       where: {
-        status: { in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.CANCELLED] },
+        status: SubscriptionStatus.ACTIVE,
         currentPeriodEnd: { lt: new Date() },
+        OR: [
+          { lemonSqueezySubscriptionId: { startsWith: 'admin-' } },
+          { lemonSqueezySubscriptionId: { startsWith: 'manual-' } },
+          { lemonSqueezySubscriptionId: { startsWith: 'ent_' } },
+        ],
       },
       include: { user: { select: { email: true, name: true } } },
     });
 
-    if (staleSubscriptions.length === 0) {
-      this.logger.log('No stale subscriptions found.');
-      return;
-    }
+    if (managedSubs.length === 0) return;
 
-    this.logger.log(`Found ${staleSubscriptions.length} stale subscription(s) to reconcile.`);
+    this.logger.log(`Found ${managedSubs.length} managed subscription(s) to auto-renew.`);
 
-    for (const sub of staleSubscriptions) {
+    for (const sub of managedSubs) {
       try {
-        await this.reconcileSubscription(sub);
+        const newStart = new Date();
+        const newEnd = this.calcNextPeriodEnd(sub.billingCycle);
+
+        await this.prisma.subscription.update({
+          where: { id: sub.id },
+          data: {
+            currentPeriodStart: newStart,
+            currentPeriodEnd: newEnd,
+            lastCreditResetAt: newStart,
+          },
+        });
+
+        await this.creditsService.resetCredits(sub.userId, sub.creditsPerPeriod);
+
+        const plan = getPlanBySlug(sub.planSlug);
+        if (sub.user && plan) {
+          this.mailService
+            .sendSubscriptionRenewedEmail(sub.user.email, sub.user.name, plan.name, sub.creditsPerPeriod)
+            .catch(() => {});
+        }
+
+        this.logger.log(
+          `Auto-renewed managed subscription ${sub.id}: user=${sub.userId} credits=${sub.creditsPerPeriod} nextEnd=${newEnd.toISOString()}`,
+        );
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Unknown error';
+        this.logger.error(`Failed to auto-renew managed subscription ${sub.id}: ${message}`);
+      }
+    }
+  }
+
+  // ─── Lemon Squeezy Reconciliation ─────────────────────────────────────
+
+  /**
+   * For real LS subscriptions whose period has passed, check the LS API
+   * to see if they renewed (missed webhook) or expired/cancelled.
+   */
+  private async reconcileLemonSqueezySubscriptions(): Promise<void> {
+    const staleSubs = await this.prisma.subscription.findMany({
+      where: {
+        status: { in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.CANCELLED] },
+        currentPeriodEnd: { lt: new Date() },
+        NOT: [
+          { lemonSqueezySubscriptionId: { startsWith: 'admin-' } },
+          { lemonSqueezySubscriptionId: { startsWith: 'manual-' } },
+          { lemonSqueezySubscriptionId: { startsWith: 'ent_' } },
+        ],
+      },
+      include: { user: { select: { email: true, name: true } } },
+    });
+
+    if (staleSubs.length === 0) return;
+
+    this.logger.log(`Found ${staleSubs.length} LS subscription(s) to reconcile.`);
+
+    for (const sub of staleSubs) {
+      try {
+        await this.reconcileLsSubscription(sub);
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Unknown error';
         this.logger.error(`Failed to reconcile subscription ${sub.id}: ${message}`);
       }
     }
-
-    this.logger.log('Subscription reconciliation complete.');
   }
 
-  private async reconcileSubscription(
+  private async reconcileLsSubscription(
     sub: {
       id: string;
       userId: string;
@@ -67,14 +146,6 @@ export class SubscriptionCronService {
     },
   ): Promise<void> {
     const lsSubId = sub.lemonSqueezySubscriptionId;
-    const isManaged = lsSubId.startsWith('admin-') || lsSubId.startsWith('manual-') || lsSubId.startsWith('ent_');
-
-    if (isManaged) {
-      this.logger.log(`Skipping managed subscription ${sub.id} (${lsSubId})`);
-      return;
-    }
-
-    // Fetch current state from Lemon Squeezy
     const lsData = await this.lemonSqueezyService.getSubscription(lsSubId);
 
     if (!lsData) {
@@ -96,6 +167,7 @@ export class SubscriptionCronService {
           status: SubscriptionStatus.ACTIVE,
           currentPeriodStart: new Date(),
           currentPeriodEnd: newPeriodEnd,
+          lastCreditResetAt: new Date(),
         },
       });
 
@@ -105,7 +177,6 @@ export class SubscriptionCronService {
         `Reconciled subscription ${sub.id}: renewed (missed webhook). Credits reset to ${sub.creditsPerPeriod}. Next renewal: ${newPeriodEnd.toISOString()}`,
       );
     } else if (lsStatus === 'expired') {
-      // Subscription expired — mark it
       await this.prisma.subscription.update({
         where: { id: sub.id },
         data: { status: SubscriptionStatus.EXPIRED },
@@ -120,7 +191,6 @@ export class SubscriptionCronService {
 
       this.logger.log(`Reconciled subscription ${sub.id}: marked EXPIRED`);
     } else if (lsStatus === 'cancelled') {
-      // Still cancelled, waiting for period end — update end date if available
       const newEnd = endsAt ? new Date(endsAt) : sub.currentPeriodEnd;
 
       if (sub.status !== SubscriptionStatus.CANCELLED) {
@@ -152,5 +222,115 @@ export class SubscriptionCronService {
     } else {
       this.logger.warn(`Reconciliation: unexpected LS status "${lsStatus}" for subscription ${sub.id}`);
     }
+  }
+
+  // ─── PAST_DUE Grace Period Expiry ─────────────────────────────────────
+
+  /**
+   * Expire PAST_DUE subscriptions that have exceeded the grace period.
+   * This ensures unpaid subscriptions don't stay in limbo forever.
+   */
+  private async expirePastDueSubscriptions(): Promise<void> {
+    const graceDeadline = new Date(Date.now() - PAST_DUE_GRACE_DAYS * 24 * 60 * 60 * 1000);
+
+    const pastDueSubs = await this.prisma.subscription.findMany({
+      where: {
+        status: SubscriptionStatus.PAST_DUE,
+        currentPeriodEnd: { lt: graceDeadline },
+      },
+      include: { user: { select: { email: true, name: true } } },
+    });
+
+    if (pastDueSubs.length === 0) return;
+
+    this.logger.log(`Found ${pastDueSubs.length} PAST_DUE subscription(s) past grace period — expiring.`);
+
+    for (const sub of pastDueSubs) {
+      try {
+        await this.prisma.subscription.update({
+          where: { id: sub.id },
+          data: { status: SubscriptionStatus.EXPIRED },
+        });
+
+        const plan = getPlanBySlug(sub.planSlug);
+        if (sub.user && plan) {
+          this.mailService
+            .sendSubscriptionCancelledEmail(sub.user.email, sub.user.name ?? sub.user.email, plan.name)
+            .catch(() => {});
+        }
+
+        this.logger.log(`Expired PAST_DUE subscription ${sub.id}: user=${sub.userId} (grace period exceeded)`);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Unknown error';
+        this.logger.error(`Failed to expire PAST_DUE subscription ${sub.id}: ${message}`);
+      }
+    }
+  }
+
+  // ─── Annual Subscription Monthly Credit Reset ──────────────────────────
+
+  /**
+   * Annual subscriptions pay once per year but credits should reset every month.
+   * This finds active annual subs where 30+ days have passed since the last
+   * credit reset and resets their credits without changing the billing period.
+   */
+  private async resetAnnualSubscriptionCreditsMonthly(): Promise<void> {
+    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+
+    const annualSubs = await this.prisma.subscription.findMany({
+      where: {
+        status: SubscriptionStatus.ACTIVE,
+        billingCycle: BillingCycle.ANNUAL,
+        // lastCreditResetAt is null (never reset) or older than 30 days
+        OR: [
+          { lastCreditResetAt: null },
+          { lastCreditResetAt: { lt: thirtyDaysAgo } },
+        ],
+        // Only if the subscription hasn't expired yet
+        currentPeriodEnd: { gt: new Date() },
+      },
+      include: { user: { select: { email: true, name: true } } },
+    });
+
+    if (annualSubs.length === 0) return;
+
+    this.logger.log(`Found ${annualSubs.length} annual subscription(s) due for monthly credit reset.`);
+
+    for (const sub of annualSubs) {
+      try {
+        await this.creditsService.resetCredits(sub.userId, sub.creditsPerPeriod);
+
+        await this.prisma.subscription.update({
+          where: { id: sub.id },
+          data: { lastCreditResetAt: new Date() },
+        });
+
+        const plan = getPlanBySlug(sub.planSlug);
+        if (sub.user && plan) {
+          this.mailService
+            .sendSubscriptionRenewedEmail(sub.user.email, sub.user.name, plan.name, sub.creditsPerPeriod)
+            .catch(() => {});
+        }
+
+        this.logger.log(
+          `Monthly credit reset for annual subscription ${sub.id}: user=${sub.userId} credits=${sub.creditsPerPeriod}`,
+        );
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Unknown error';
+        this.logger.error(`Failed monthly credit reset for annual subscription ${sub.id}: ${message}`);
+      }
+    }
+  }
+
+  // ─── Helpers ──────────────────────────────────────────────────────────
+
+  private calcNextPeriodEnd(billingCycle: BillingCycle): Date {
+    const d = new Date();
+    if (billingCycle === BillingCycle.ANNUAL) {
+      d.setFullYear(d.getFullYear() + 1);
+    } else {
+      d.setMonth(d.getMonth() + 1);
+    }
+    return d;
   }
 }
