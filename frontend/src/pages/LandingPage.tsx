@@ -89,14 +89,14 @@ const modes = [
   {
     icon: GraduationCap,
     label: 'Learn',
-    description: '10 tracks: System Design, Mobile, Web, Product, Scrum, DevOps, and more. AI tutors, challenges, and XP.',
+    description: '111 categories across System Design, Mobile, Web, Product, Scrum, DevOps, and more. AI tutors, challenges, and XP.',
     color: 'text-green-500 bg-green-500/10 border-green-500/20',
     href: '/learn',
   },
   {
     icon: Swords,
     label: 'Interview',
-    description: '30 role tracks with multi-phase mock interviews. Behavioral, system design, coding — scored by AI.',
+    description: '24 role tracks with multi-phase mock interviews. Behavioral, system design, coding — scored by AI.',
     color: 'text-orange-500 bg-orange-500/10 border-orange-500/20',
     href: '/interview',
   },
@@ -112,16 +112,16 @@ const modes = [
 const highlights = [
   {
     icon: GraduationCap,
-    title: '10 Learning Tracks',
+    title: '111 Learning Categories',
     tag: 'New',
     description: 'Pick your track — System Design, Mobile Dev, Product Management, Scrum, Web Dev, DevOps, Data & AI, and more. Each track has dedicated categories, AI tutors, and hands-on challenges.',
-    features: ['10 tracks, 121 categories', 'AI tutor adapts to your level', 'Coding challenges & quizzes', 'XP, streaks & achievements'],
+    features: ['111 categories across 10+ branches', 'AI tutor adapts to your level', 'Coding challenges & quizzes', 'XP, streaks & achievements'],
     color: 'from-green-500 to-emerald-500',
   },
   {
     icon: Target,
     title: 'Mock Interview Tracks',
-    description: '30 role tracks (Frontend, Backend, DevOps, PM, Scrum Master, and more) with multi-phase interviews tailored to your level — Junior through Lead.',
+    description: '24 role tracks (Frontend, Backend, DevOps, PM, Scrum Master, and more) with multi-phase interviews tailored to your level — Junior through Lead.',
     features: ['AI-powered multi-phase interviews', '6 seniority levels', 'Non-repeating questions', 'Per-phase scoring & feedback'],
     color: 'from-orange-500 to-amber-500',
   },
@@ -175,10 +175,10 @@ const pricingPlans = [
 ];
 
 const stats = [
-  { value: 10, suffix: '', label: 'Learning Tracks' },
-  { value: 121, suffix: '', label: 'Categories' },
-  { value: 30, suffix: '+', label: 'Interview Roles' },
-  { value: 20, suffix: '+', label: 'Languages' },
+  { value: 111, suffix: '', label: 'Categories' },
+  { value: 24, suffix: '', label: 'Interview Roles' },
+  { value: 6, suffix: '', label: 'Languages' },
+  { value: 10, suffix: '+', label: 'Learning Branches' },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -192,7 +192,7 @@ export function LandingPage() {
     <div className="flex flex-col overflow-x-clip">
       <SEO
         title="Architecto — Master Any Tech Track with AI"
-        description="AI-powered learning platform with 10 tracks: System Design, Mobile, Web, Product Management, Scrum, DevOps, and more. AI tutors, coding challenges, mock interviews, and career paths."
+        description="AI-powered learning platform with 111 categories across System Design, Mobile, Web, Product Management, Scrum, DevOps, and more. AI tutors, coding challenges, mock interviews, and career paths."
         path="/"
       />
 
@@ -245,8 +245,8 @@ export function LandingPage() {
             variants={fadeUp}
             className="mx-auto mt-5 max-w-2xl text-lg sm:text-xl text-muted-foreground"
           >
-            From system design to mobile dev, product management to DevOps — pick your track
-            and learn with AI tutors, hands-on challenges, and mock interviews.
+            111 categories from system design to mobile dev, product management to DevOps — learn
+            with AI tutors, hands-on challenges, and mock interviews.
           </motion.p>
 
           <motion.div variants={fadeUp} className="mt-8 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
@@ -273,7 +273,7 @@ export function LandingPage() {
           </motion.div>
 
           <motion.p variants={fadeUp} className="mt-4 text-xs text-muted-foreground">
-            No credit card required. Free tier includes 5 designs.
+            No credit card required. Free tier with 50,000 credits.
           </motion.p>
         </motion.div>
       </section>
@@ -444,7 +444,7 @@ export function LandingPage() {
             viewport={{ once: true }}
           >
             <p className="text-sm text-muted-foreground">
-              Free tier includes 1 track + CS Fundamentals. Upgrade for more.
+              All tracks accessible on the free tier. Upgrade for more credits and features.
             </p>
           </motion.div>
         </div>
@@ -610,7 +610,7 @@ export function LandingPage() {
                 { icon: Trophy, label: 'Gamification & XP' },
                 { icon: Terminal, label: 'CLI Tool' },
                 { icon: Code2, label: 'Code Editor' },
-                { icon: Globe, label: '20+ Languages' },
+                { icon: Globe, label: '6 Languages' },
               ].map(({ icon: Icon, label }) => (
                 <span key={label} className="flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm">
                   <Icon className="h-3.5 w-3.5 text-primary" />

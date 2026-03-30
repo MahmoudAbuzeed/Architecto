@@ -10,7 +10,7 @@ interface SEOProps {
 const BASE_URL = 'https://www.archeticto.com';
 const DEFAULT_TITLE = 'Architecto — Learn System Design, Mock Interviews & AI Architecture Generator';
 const DEFAULT_DESCRIPTION =
-  'Master system design with 121 AI-powered learning categories, mock interviews for 30+ roles, and instant architecture diagram generation. Learn distributed systems, microservices, databases, and ace your system design interview.';
+  'Master system design with 111 AI-powered learning categories, mock interviews for 24 roles, and instant architecture diagram generation. Learn distributed systems, microservices, databases, and ace your system design interview.';
 
 export function SEO({
   title,
