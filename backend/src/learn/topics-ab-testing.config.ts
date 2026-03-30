@@ -49,4 +49,113 @@ export const AB_TESTING_TOPICS: TopicConfig[] = [
       'Build an experimentation culture with a review board, shared experiment repositories, and organizational learning loops',
     ],
   },
+  {
+    slug: 'abt-metrics-selection',
+    title: 'Experiment Metrics & Measurement Strategy',
+    description:
+      'Learn how to select the right metrics for A/B tests, distinguish between primary, secondary, and guardrail metrics, and build a measurement strategy that captures both short-term impact and long-term effects of product changes.',
+    level: 'BEGINNER',
+    order: 4,
+    estimatedMinutes: 20,
+    learningObjectives: [
+      'Distinguish between primary metrics (what you optimize for), secondary metrics (additional insights), and guardrail metrics (do no harm)',
+      'Select metrics that are sensitive enough to detect meaningful changes within realistic experiment durations',
+      'Identify proxy metrics that serve as leading indicators when long-term outcome metrics take too long to observe',
+      'Define a metric hierarchy that connects experiment-level metrics to product-level and business-level KPIs',
+    ],
+  },
+  {
+    slug: 'abt-experiment-design',
+    title: 'Experiment Design & Setup',
+    description:
+      'Master the practical aspects of designing and setting up A/B experiments. Learn about control and treatment groups, randomization strategies, experiment duration planning, and the technical considerations for implementing experiments cleanly.',
+    level: 'BEGINNER',
+    order: 5,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Design control and treatment groups with proper randomization to eliminate selection bias',
+      'Calculate experiment duration based on traffic volume, baseline conversion, and desired statistical power',
+      'Implement feature flags and experiment assignment logic that ensures consistent user experience',
+      'Plan for edge cases including new users entering mid-experiment, cross-device behavior, and bot traffic filtering',
+    ],
+  },
+  {
+    slug: 'abt-results-analysis',
+    title: 'Analyzing & Interpreting Experiment Results',
+    description:
+      'Learn how to analyze A/B test results rigorously and translate statistical outputs into clear product decisions. Understand how to check for data quality issues, segment results, and communicate findings to non-technical stakeholders.',
+    level: 'BEGINNER',
+    order: 6,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Perform pre-analysis checks including sample ratio mismatch, data quality validation, and novelty effect detection',
+      'Interpret experiment results using both statistical significance and practical significance lenses',
+      'Segment experiment results by user cohort, platform, and geography to identify heterogeneous treatment effects',
+      'Communicate experiment outcomes to stakeholders with clear recommendations and honest uncertainty disclosure',
+    ],
+  },
+  {
+    slug: 'abt-bayesian-testing',
+    title: 'Bayesian A/B Testing',
+    description:
+      'Explore the Bayesian approach to A/B testing as an alternative to traditional frequentist methods. Learn how to set priors, compute posterior distributions, interpret credible intervals, and make decisions based on probability of improvement.',
+    level: 'INTERMEDIATE',
+    order: 7,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Explain the key differences between Bayesian and frequentist approaches to experiment analysis',
+      'Set appropriate prior distributions based on historical data and domain knowledge',
+      'Compute and interpret posterior distributions and credible intervals for experiment outcomes',
+      'Use probability of improvement and expected loss metrics to make ship/no-ship decisions',
+      'Apply Bayesian methods to reach faster decisions when sample sizes are limited or traffic is low',
+    ],
+  },
+  {
+    slug: 'abt-experimentation-pitfalls',
+    title: 'Common Experimentation Pitfalls & Anti-Patterns',
+    description:
+      'Identify and avoid the most common mistakes that invalidate A/B test results. Learn about peeking problems, multiple comparison errors, survivorship bias, interference effects, and other pitfalls that lead teams to make incorrect product decisions.',
+    level: 'INTERMEDIATE',
+    order: 8,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Identify the peeking problem and apply corrections (sequential testing, alpha spending) to maintain validity',
+      'Recognize and correct for multiple comparison errors when testing many variants or metrics simultaneously',
+      'Detect interference effects (network effects, shared resources) that violate the independence assumption',
+      'Avoid survivorship bias by analyzing intent-to-treat populations rather than only users who completed the experiment',
+      'Build pre-experiment checklists that catch common design flaws before launching tests',
+    ],
+  },
+  {
+    slug: 'abt-experimentation-platform',
+    title: 'Building an Experimentation Platform',
+    description:
+      'Design and build the technical infrastructure needed for reliable, scalable A/B testing. Learn about experiment assignment systems, event tracking pipelines, statistical analysis engines, and experiment management dashboards.',
+    level: 'ADVANCED',
+    order: 9,
+    estimatedMinutes: 35,
+    learningObjectives: [
+      'Design an experiment assignment system with consistent hashing, mutual exclusion layers, and holdout groups',
+      'Build event tracking pipelines that capture experiment exposure and outcome events with reliable attribution',
+      'Implement automated statistical analysis including sample ratio mismatch detection and multiple testing corrections',
+      'Create experiment management dashboards that surface results, alert on anomalies, and track experiment lifecycle',
+      'Evaluate build-vs-buy decisions for experimentation platforms (LaunchDarkly, Optimizely, Statsig, in-house)',
+    ],
+  },
+  {
+    slug: 'abt-experimentation-culture',
+    title: 'Building an Experimentation Culture',
+    description:
+      'Transform your organization from shipping features based on opinions to making data-driven decisions through experimentation. Learn how to evangelize testing, establish governance, train teams, and create a culture where every product change is an opportunity to learn.',
+    level: 'ADVANCED',
+    order: 10,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Assess your organization\'s experimentation maturity and create a roadmap for improvement',
+      'Establish an experiment review process with clear roles, quality standards, and approval workflows',
+      'Train product, engineering, and design teams on experiment design, interpretation, and decision-making',
+      'Build a shared experiment repository that captures institutional learning and prevents repeated mistakes',
+      'Measure experimentation program health using metrics like test velocity, decision rate, and cumulative impact',
+    ],
+  },
 ];

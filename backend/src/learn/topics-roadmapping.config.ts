@@ -49,4 +49,113 @@ export const ROADMAPPING_TOPICS: TopicConfig[] = [
       'Build a stakeholder communication plan with tailored roadmap views for different audiences',
     ],
   },
+  {
+    slug: 'road-roadmap-types',
+    title: 'Roadmap Types & Choosing the Right Format',
+    description:
+      'Survey the landscape of roadmap formats including timeline, Kanban, theme-based, and opportunity roadmaps. Learn the strengths and weaknesses of each format and how to choose the right one based on your audience, product maturity, and organizational culture.',
+    level: 'BEGINNER',
+    order: 4,
+    estimatedMinutes: 20,
+    learningObjectives: [
+      'Compare timeline, Kanban, theme-based, and opportunity roadmap formats and their ideal use cases',
+      'Select the appropriate roadmap format based on audience needs, product stage, and planning cadence',
+      'Identify the common pitfalls of each roadmap format and strategies to mitigate them',
+      'Create multiple roadmap views from the same underlying data to serve different stakeholder audiences',
+    ],
+  },
+  {
+    slug: 'road-discovery-driven-planning',
+    title: 'Discovery-Driven Roadmap Planning',
+    description:
+      'Integrate continuous product discovery into roadmap planning so that your roadmap reflects validated learning rather than untested assumptions. Learn how to feed discovery insights into roadmap decisions and adjust plans as new evidence emerges.',
+    level: 'BEGINNER',
+    order: 5,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Connect discovery outputs (validated opportunities, tested assumptions) to roadmap planning inputs',
+      'Build a dual-track process where discovery informs what goes on the roadmap and delivery executes it',
+      'Use confidence levels and evidence ratings to communicate roadmap item maturity to stakeholders',
+      'Adjust roadmap priorities dynamically based on new customer insights and experiment results',
+    ],
+  },
+  {
+    slug: 'road-estimation-and-sizing',
+    title: 'Roadmap Estimation & Initiative Sizing',
+    description:
+      'Learn practical approaches to estimating and sizing roadmap initiatives without falling into the trap of false precision. Understand T-shirt sizing, story point ranges, probabilistic forecasting, and how to communicate uncertainty honestly.',
+    level: 'BEGINNER',
+    order: 6,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Apply T-shirt sizing and bucket estimation to quickly size roadmap initiatives at the strategic level',
+      'Use reference-class forecasting to ground estimates in historical delivery data from similar past initiatives',
+      'Communicate estimation uncertainty using ranges and confidence intervals instead of single-point estimates',
+      'Identify the key drivers of estimation error and apply mitigation strategies like timeboxing and spike work',
+    ],
+  },
+  {
+    slug: 'road-quarterly-planning',
+    title: 'Quarterly Planning & Roadmap Refresh',
+    description:
+      'Design and facilitate effective quarterly planning processes that refresh the roadmap, reallocate resources, and realign the organization. Learn how to balance top-down strategic direction with bottom-up team input during planning cycles.',
+    level: 'INTERMEDIATE',
+    order: 7,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Structure a quarterly planning process with clear inputs, decision points, and outputs',
+      'Facilitate planning sessions that balance executive priorities with team-level insights and capacity constraints',
+      'Allocate resources across roadmap themes using investment portfolio thinking (70/20/10 or similar models)',
+      'Run retrospectives on previous quarter roadmap execution to improve planning accuracy over time',
+      'Produce planning artifacts that give teams clear direction while preserving flexibility for discovery',
+    ],
+  },
+  {
+    slug: 'road-dependencies-and-sequencing',
+    title: 'Managing Dependencies & Sequencing',
+    description:
+      'Address one of the most challenging aspects of roadmapping: managing cross-team dependencies and sequencing work across multiple product areas. Learn dependency mapping, critical path analysis, and strategies to minimize blocking dependencies.',
+    level: 'INTERMEDIATE',
+    order: 8,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Map dependencies between roadmap initiatives using dependency matrices and directed graphs',
+      'Identify the critical path across dependent initiatives and focus risk mitigation efforts accordingly',
+      'Apply dependency-breaking strategies such as API contracts, feature flags, and interface decoupling',
+      'Coordinate cross-team delivery sequencing through shared milestones and integration checkpoints',
+      'Communicate dependency risks to stakeholders with clear impact assessments and mitigation plans',
+    ],
+  },
+  {
+    slug: 'road-multi-product-roadmapping',
+    title: 'Multi-Product & Platform Roadmapping',
+    description:
+      'Scale roadmapping practices across a portfolio of products or a platform with multiple consumer teams. Learn how to coordinate roadmaps, manage shared platform investments, and maintain strategic coherence across product lines.',
+    level: 'ADVANCED',
+    order: 9,
+    estimatedMinutes: 35,
+    learningObjectives: [
+      'Design a portfolio-level roadmap that shows strategic themes and investment allocation across multiple products',
+      'Coordinate platform roadmap investments that serve multiple product teams without becoming a bottleneck',
+      'Balance product-specific roadmap autonomy with portfolio-level strategic coherence and shared capabilities',
+      'Facilitate cross-product roadmap alignment sessions that resolve resource conflicts and identify synergies',
+      'Establish portfolio governance that reviews cross-product roadmap health and adjusts investment ratios',
+    ],
+  },
+  {
+    slug: 'road-roadmap-tooling-and-ops',
+    title: 'Roadmap Tooling & Operational Excellence',
+    description:
+      'Evaluate and implement roadmap tooling that supports your planning process. Learn how to set up roadmap operations including data hygiene, status tracking, progress reporting, and automated stakeholder updates that keep the roadmap a living document.',
+    level: 'ADVANCED',
+    order: 10,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Evaluate roadmap tools (Productboard, Aha!, Jira Plans, spreadsheet-based) against your team size and process maturity',
+      'Design a roadmap data model that connects strategic themes to epics, stories, and delivery metrics',
+      'Implement status tracking and progress reporting that gives stakeholders visibility without micromanagement',
+      'Automate roadmap updates by integrating with delivery tools to reflect actual progress in real time',
+      'Establish roadmap hygiene practices including regular grooming, archiving completed items, and versioning',
+    ],
+  },
 ];

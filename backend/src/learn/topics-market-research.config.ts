@@ -49,4 +49,113 @@ export const MARKET_RESEARCH_TOPICS: TopicConfig[] = [
       'Build a market entry decision framework that weighs go-to-market cost, time-to-revenue, and strategic fit',
     ],
   },
+  {
+    slug: 'mr-customer-segmentation',
+    title: 'Customer Segmentation Fundamentals',
+    description:
+      'Learn the foundational techniques for segmenting your market into distinct customer groups. Understand demographic, behavioral, psychographic, and needs-based segmentation approaches and how to select the right method for your product and business context.',
+    level: 'BEGINNER',
+    order: 4,
+    estimatedMinutes: 20,
+    learningObjectives: [
+      'Compare demographic, behavioral, psychographic, and needs-based segmentation approaches and their trade-offs',
+      'Define actionable customer segments that are measurable, accessible, substantial, and differentiable',
+      'Use clustering techniques and data analysis to identify natural customer groupings in your user base',
+      'Create detailed segment profiles including size, needs, willingness to pay, and acquisition channels',
+    ],
+  },
+  {
+    slug: 'mr-primary-research-methods',
+    title: 'Primary Research Methods',
+    description:
+      'Master the core primary research methods for market research: surveys, interviews, focus groups, and observational studies. Learn when to use each method, how to design rigorous studies, and how to combine methods for comprehensive market understanding.',
+    level: 'BEGINNER',
+    order: 5,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Select the appropriate primary research method (survey, interview, focus group, observation) based on research objectives',
+      'Design research studies with proper sampling, question design, and bias mitigation techniques',
+      'Conduct qualitative research (interviews, focus groups) with effective moderation and rigorous note-taking',
+      'Analyze primary research data using thematic coding, statistical analysis, and triangulation across methods',
+    ],
+  },
+  {
+    slug: 'mr-secondary-research',
+    title: 'Secondary Research & Industry Analysis',
+    description:
+      'Learn how to leverage existing data sources for market research. Understand how to find, evaluate, and synthesize industry reports, government data, academic research, and public datasets to build a comprehensive market picture without primary research costs.',
+    level: 'BEGINNER',
+    order: 6,
+    estimatedMinutes: 20,
+    learningObjectives: [
+      'Identify and access key secondary data sources including industry reports, government databases, and academic research',
+      'Evaluate the credibility, recency, and relevance of secondary data sources before relying on them',
+      'Synthesize findings from multiple secondary sources into a coherent market narrative with cited evidence',
+      'Recognize the limitations of secondary research and identify gaps that require primary research to fill',
+    ],
+  },
+  {
+    slug: 'mr-market-trends-forecasting',
+    title: 'Market Trends & Demand Forecasting',
+    description:
+      'Develop the ability to identify emerging market trends and forecast demand for your product category. Learn how to read weak signals, analyze technology adoption curves, and build demand forecasts that inform product strategy and resource planning.',
+    level: 'INTERMEDIATE',
+    order: 7,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Identify weak signals of emerging trends using technology adoption curves, patent analysis, and startup activity',
+      'Apply the Gartner Hype Cycle and technology S-curves to assess the maturity of market trends',
+      'Build demand forecasts using historical data, market analogies, and scenario planning techniques',
+      'Distinguish between cyclical trends, structural shifts, and temporary fads to avoid misallocating product investment',
+      'Communicate trend analysis and demand forecasts with appropriate uncertainty ranges and key assumptions',
+    ],
+  },
+  {
+    slug: 'mr-win-loss-analysis',
+    title: 'Win/Loss Analysis',
+    description:
+      'Learn how to conduct systematic win/loss analysis to understand why customers choose your product or a competitor. Discover how to structure the analysis program, conduct post-decision interviews, and turn insights into product and go-to-market improvements.',
+    level: 'INTERMEDIATE',
+    order: 8,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Design a win/loss analysis program with consistent methodology, sampling criteria, and interview protocols',
+      'Conduct post-decision interviews with buyers who chose your product and those who chose competitors',
+      'Categorize win/loss reasons into product, pricing, sales experience, brand, and switching cost factors',
+      'Quantify win/loss patterns to identify systemic strengths and weaknesses in your competitive positioning',
+      'Translate win/loss insights into specific product, pricing, and sales enablement improvements',
+    ],
+  },
+  {
+    slug: 'mr-market-entry-strategy',
+    title: 'Market Entry Strategy & Expansion',
+    description:
+      'Evaluate new market opportunities and develop market entry strategies. Learn frameworks for assessing market readiness, choosing entry approaches (organic build, partnership, acquisition), and planning phased market expansion with measurable milestones.',
+    level: 'ADVANCED',
+    order: 9,
+    estimatedMinutes: 35,
+    learningObjectives: [
+      'Evaluate new market opportunities using a structured assessment of size, growth, competition, and strategic fit',
+      'Compare market entry approaches (organic build, partnership, acquisition, licensing) and select the best fit for your context',
+      'Design a phased market entry plan with clear milestones, resource requirements, and go/no-go decision criteria',
+      'Identify and mitigate market entry risks including regulatory barriers, cultural differences, and incumbent advantages',
+      'Measure market entry success using leading indicators and adjust the strategy based on early market feedback',
+    ],
+  },
+  {
+    slug: 'mr-research-to-strategy',
+    title: 'Translating Research into Product Strategy',
+    description:
+      'Bridge the gap between market research and actionable product strategy. Learn how to synthesize diverse research findings into strategic recommendations, present insights to decision-makers, and ensure research drives real product and business decisions.',
+    level: 'ADVANCED',
+    order: 10,
+    estimatedMinutes: 35,
+    learningObjectives: [
+      'Synthesize research findings from multiple sources into coherent strategic narratives with clear implications',
+      'Build a market insight repository that makes research findings accessible and reusable across the organization',
+      'Present market research to executive stakeholders with actionable recommendations tied to specific product decisions',
+      'Design a research-to-action pipeline that ensures insights flow into roadmap planning and strategy reviews',
+      'Measure the impact of market research on product decisions to justify ongoing research investment',
+    ],
+  },
 ];

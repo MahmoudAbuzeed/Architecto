@@ -49,4 +49,113 @@ export const USER_STORY_MAPPING_TOPICS: TopicConfig[] = [
       'Integrate story map release slicing with continuous delivery pipelines and sprint planning cycles',
     ],
   },
+  {
+    slug: 'usm-personas-and-journeys',
+    title: 'Personas & Journey Mapping for Story Maps',
+    description:
+      'Learn how to ground your story maps in well-researched user personas and journey maps. Understand how to create personas from research data, map their end-to-end journeys, and use these artifacts as the foundation for building accurate story maps.',
+    level: 'BEGINNER',
+    order: 4,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Create research-backed personas that capture user goals, behaviors, pain points, and context',
+      'Map the end-to-end user journey including touchpoints, emotions, and pain points for each persona',
+      'Translate journey map stages into story map activities and tasks for a seamless connection',
+      'Handle multiple personas by layering or splitting story maps to represent different user journeys',
+    ],
+  },
+  {
+    slug: 'usm-writing-effective-stories',
+    title: 'Writing Effective User Stories',
+    description:
+      'Master the craft of writing user stories that are clear, testable, and valuable. Learn story formats, acceptance criteria, splitting techniques, and the INVEST criteria to ensure your stories are ready for development and deliver real user value.',
+    level: 'BEGINNER',
+    order: 5,
+    estimatedMinutes: 20,
+    learningObjectives: [
+      'Write user stories in the standard format: "As a [user], I want [goal], so that [benefit]"',
+      'Apply the INVEST criteria (Independent, Negotiable, Valuable, Estimable, Small, Testable) to evaluate story quality',
+      'Write clear acceptance criteria using Given-When-Then or checklist formats',
+      'Split large stories into smaller, independently deliverable stories while preserving user value',
+    ],
+  },
+  {
+    slug: 'usm-facilitation-techniques',
+    title: 'Story Mapping Workshop Facilitation',
+    description:
+      'Develop the facilitation skills needed to run effective story mapping workshops. Learn how to prepare, set the right scope, manage group dynamics, handle disagreements, and produce a story map that the whole team owns and understands.',
+    level: 'BEGINNER',
+    order: 6,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Plan a story mapping workshop including participant selection, pre-work, materials, and time allocation',
+      'Set clear scope boundaries at the start of the session to prevent the map from growing uncontrollably',
+      'Facilitate group discussions that surface diverse perspectives while keeping the session on track',
+      'Handle common workshop challenges like dominant voices, scope creep, and analysis paralysis',
+    ],
+  },
+  {
+    slug: 'usm-story-splitting-patterns',
+    title: 'Story Splitting Patterns & Techniques',
+    description:
+      'Deep dive into advanced story splitting patterns that help teams break down complex features into thin, valuable slices. Learn workflow steps, business rule variations, data variations, and other splitting heuristics that maintain end-to-end coherence.',
+    level: 'INTERMEDIATE',
+    order: 7,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Apply the nine common story splitting patterns: workflow steps, business rules, happy/unhappy paths, data variations, and more',
+      'Identify stories on the map that are too large and select the best splitting strategy for each',
+      'Ensure each split story still delivers end-to-end user value rather than creating partial technical layers',
+      'Use story splitting to expose hidden complexity and reduce estimation uncertainty',
+      'Practice splitting stories in a collaborative team exercise and validate splits against INVEST criteria',
+    ],
+  },
+  {
+    slug: 'usm-discovery-integration',
+    title: 'Integrating Story Maps with Product Discovery',
+    description:
+      'Connect story mapping with continuous product discovery practices. Learn how to update story maps based on discovery findings, use maps to identify knowledge gaps that need research, and maintain story maps as living documents throughout the product lifecycle.',
+    level: 'INTERMEDIATE',
+    order: 8,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Use story maps to identify assumptions and knowledge gaps that should be explored through discovery',
+      'Update story maps iteratively as new customer insights emerge from interviews, tests, and analytics',
+      'Annotate story maps with confidence levels, open questions, and links to discovery evidence',
+      'Integrate story mapping sessions into the continuous discovery cadence alongside opportunity solution trees',
+      'Use the story map as a shared artifact that bridges discovery insights and delivery planning',
+    ],
+  },
+  {
+    slug: 'usm-remote-and-digital',
+    title: 'Remote & Digital Story Mapping',
+    description:
+      'Adapt story mapping practices for distributed teams using digital collaboration tools. Learn techniques for running effective remote story mapping sessions, choosing the right tools, and maintaining engagement and collaboration quality in virtual settings.',
+    level: 'ADVANCED',
+    order: 9,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Select and configure digital tools (Miro, FigJam, Mural) for effective remote story mapping sessions',
+      'Design remote workshop agendas that account for screen fatigue, time zones, and reduced nonverbal cues',
+      'Use asynchronous pre-work and follow-up activities to maximize the value of synchronous mapping time',
+      'Maintain a persistent digital story map that serves as a living reference for the entire team',
+      'Facilitate hybrid (in-person + remote) story mapping sessions with equitable participation for all attendees',
+    ],
+  },
+  {
+    slug: 'usm-scaling-story-maps',
+    title: 'Scaling Story Maps for Large Products',
+    description:
+      'Apply story mapping techniques to large, complex products with multiple teams, personas, and feature areas. Learn how to create hierarchical story maps, coordinate across teams, and manage the complexity of mapping enterprise-scale products.',
+    level: 'ADVANCED',
+    order: 10,
+    estimatedMinutes: 35,
+    learningObjectives: [
+      'Create hierarchical story maps with high-level epic maps feeding into detailed feature-level maps',
+      'Coordinate story mapping across multiple teams working on different areas of a shared product',
+      'Manage story map complexity by using zoom levels, filters, and modular sub-maps for different product areas',
+      'Connect story maps to portfolio-level roadmaps so strategic themes flow down to team-level delivery plans',
+      'Establish governance practices for maintaining story map consistency and currency across a large organization',
+    ],
+  },
 ];

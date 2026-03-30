@@ -49,4 +49,113 @@ export const PRODUCT_LED_GROWTH_TOPICS: TopicConfig[] = [
       'Measure and optimize expansion revenue through seat-based growth, usage-based upsells, and cross-sell motions',
     ],
   },
+  {
+    slug: 'plg-self-serve-funnel',
+    title: 'Self-Serve Funnel Design',
+    description:
+      'Learn how to build a frictionless self-serve acquisition and purchase funnel that lets users sign up, explore, and buy without ever talking to a salesperson. Understand how to optimize each step from landing page to checkout for maximum conversion.',
+    level: 'BEGINNER',
+    order: 4,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Map the end-to-end self-serve funnel from first visit to paid conversion and identify key drop-off points',
+      'Design signup flows that minimize friction while capturing the data needed for personalization and segmentation',
+      'Optimize the upgrade path with clear value communication, transparent pricing, and seamless checkout experiences',
+      'Implement in-product upgrade prompts triggered by usage patterns and feature discovery moments',
+    ],
+  },
+  {
+    slug: 'plg-product-qualified-leads',
+    title: 'Product-Qualified Leads (PQLs)',
+    description:
+      'Move beyond marketing-qualified leads to product-qualified leads that signal buying intent through in-product behavior. Learn how to define PQL criteria, build scoring models, and coordinate handoffs between product-led self-serve and sales-assisted motions.',
+    level: 'BEGINNER',
+    order: 5,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Define product-qualified lead criteria based on activation milestones, usage depth, and expansion signals',
+      'Build a PQL scoring model that combines behavioral signals with firmographic data for accurate lead qualification',
+      'Design the handoff process from self-serve to sales-assisted conversion without disrupting the user experience',
+      'Measure PQL-to-customer conversion rates and continuously refine qualification criteria based on outcomes',
+    ],
+  },
+  {
+    slug: 'plg-retention-and-engagement',
+    title: 'Retention & Engagement Loops',
+    description:
+      'Understand why retention is the foundation of PLG and learn how to design engagement loops that keep users coming back. Explore habit-forming product patterns, re-engagement strategies, and retention metrics that predict long-term growth.',
+    level: 'BEGINNER',
+    order: 6,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Analyze retention curves (Day 1, Day 7, Day 30) and identify whether your product has a retention problem or an acquisition problem',
+      'Design engagement loops using the Hook Model (trigger, action, variable reward, investment) to build user habits',
+      'Implement re-engagement campaigns (email, push, in-app) that bring inactive users back at the right moment',
+      'Segment users by engagement level and apply targeted interventions for at-risk, casual, and power users',
+    ],
+  },
+  {
+    slug: 'plg-usage-based-pricing',
+    title: 'Usage-Based Pricing & Expansion Revenue',
+    description:
+      'Learn how to implement usage-based pricing models that align revenue with customer value and drive natural expansion. Understand metering strategies, pricing metrics, overage handling, and how usage-based pricing creates a built-in growth engine.',
+    level: 'INTERMEDIATE',
+    order: 7,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Select a pricing metric (API calls, seats, storage, compute) that scales with the value customers receive',
+      'Design tiered usage-based pricing that is predictable for customers while capturing expansion revenue for you',
+      'Implement metering and usage tracking infrastructure that provides real-time visibility to both customers and your team',
+      'Manage overage scenarios with grace periods, auto-upgrades, or soft limits that preserve customer trust',
+      'Forecast revenue under usage-based models using consumption patterns, cohort expansion rates, and seasonal trends',
+    ],
+  },
+  {
+    slug: 'plg-plg-metrics-dashboard',
+    title: 'PLG Metrics & Growth Dashboards',
+    description:
+      'Build a comprehensive metrics framework for measuring PLG performance. Learn the key metrics across acquisition, activation, retention, revenue, and referral, and design dashboards that give your team real-time visibility into growth health.',
+    level: 'INTERMEDIATE',
+    order: 8,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Define and track pirate metrics (AARRR) tailored to your PLG motion: acquisition, activation, retention, revenue, referral',
+      'Build a PLG dashboard that surfaces leading indicators of growth and early warnings of churn',
+      'Calculate and monitor natural rate of growth (NRG) as a holistic measure of product-led acquisition efficiency',
+      'Set up cohort analysis views to track how activation, retention, and expansion evolve over time',
+      'Use growth accounting (new, resurrected, retained, churned users) to decompose net growth into its component drivers',
+    ],
+  },
+  {
+    slug: 'plg-plg-sales-hybrid',
+    title: 'PLG + Sales Hybrid Motions',
+    description:
+      'Learn how to combine product-led growth with sales-assisted motions to capture both self-serve users and enterprise customers. Understand when to layer in sales, how to avoid channel conflict, and how to build a flywheel where product and sales reinforce each other.',
+    level: 'ADVANCED',
+    order: 9,
+    estimatedMinutes: 35,
+    learningObjectives: [
+      'Design a hybrid go-to-market strategy that combines self-serve PLG with sales-assisted enterprise motions',
+      'Define clear segmentation rules for which accounts stay self-serve and which receive sales engagement',
+      'Build product-led sales workflows where sales reps use product usage data to prioritize outreach and personalize pitches',
+      'Avoid channel conflict by aligning incentives so sales and self-serve motions complement rather than compete',
+      'Measure the incremental lift of adding sales to a PLG motion using controlled rollout and attribution modeling',
+    ],
+  },
+  {
+    slug: 'plg-international-and-scaling',
+    title: 'Scaling PLG Internationally',
+    description:
+      'Expand your product-led growth motion across international markets. Learn how to localize the self-serve experience, adapt pricing for different markets, handle payment methods and compliance, and maintain PLG efficiency at global scale.',
+    level: 'ADVANCED',
+    order: 10,
+    estimatedMinutes: 35,
+    learningObjectives: [
+      'Evaluate international market readiness by analyzing organic demand signals, language coverage, and competitive dynamics',
+      'Localize the self-serve product experience including language, currency, date formats, and cultural UX patterns',
+      'Implement market-specific pricing strategies using purchasing power parity and local competitive benchmarking',
+      'Handle international payment methods, tax compliance, and data residency requirements for self-serve purchases',
+      'Measure and optimize PLG metrics by market to identify which regions need localized growth strategies vs. global defaults',
+    ],
+  },
 ];
