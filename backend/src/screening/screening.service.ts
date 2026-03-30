@@ -186,16 +186,23 @@ Return ONLY valid JSON.`;
     await this.runPostCvAutomation(candidateId);
   }
 
-  async listCandidates(userId: string, teamId: string, status?: string) {
+  async listCandidates(userId: string, teamId: string, status?: string, page = 1, limit = 20) {
     await this.ensureTeamMember(userId, teamId);
-    return this.prisma.candidateScreening.findMany({
-      where: {
-        teamId,
-        ...(status && { status: status as ScreeningStatus }),
-      },
-      include: { blueprint: { select: { title: true, role: true, industry: true } } },
-      orderBy: { createdAt: 'desc' },
-    });
+    const where = {
+      teamId,
+      ...(status && { status: status as ScreeningStatus }),
+    };
+    const [data, total] = await Promise.all([
+      this.prisma.candidateScreening.findMany({
+        where,
+        include: { blueprint: { select: { title: true, role: true, industry: true } } },
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.candidateScreening.count({ where }),
+    ]);
+    return { data, total, page, limit, totalPages: Math.ceil(total / limit) };
   }
 
   async getCandidate(userId: string, teamId: string, candidateId: string) {
@@ -389,9 +396,7 @@ Return ONLY valid JSON.`;
             completedAt: new Date(),
           },
         });
-        await this.mailService.sendScreeningRejectedEmail(
-          screening.candidateEmail, screening.candidateName, screening.blueprint.role,
-        ).catch(() => {});
+        await this.sendRejectedEmail(screening, screening.blueprint.role).catch(() => {});
         return { ...updated, nextStep: 'rejected' as const, quizScore };
       }
     }
@@ -812,9 +817,7 @@ Return ONLY valid JSON.`;
         });
       } else if (config?.autoRejectBelowCv) {
         // Reject - CV doesn't meet threshold
-        await this.mailService.sendScreeningRejectedEmail(
-          cand.candidateEmail, cand.candidateName, batch.blueprint.role,
-        ).catch(() => {});
+        await this.sendRejectedEmail(cand, batch.blueprint.role).catch(() => {});
         await this.prisma.candidateScreening.update({
           where: { id: cand.id },
           data: { status: ScreeningStatus.CV_REJECTED },
@@ -870,17 +873,13 @@ Return ONLY valid JSON.`;
           where: { id: cand.id },
           data: { status: ScreeningStatus.PASSED },
         });
-        await this.mailService.sendScreeningPassedEmail(
-          cand.candidateEmail, cand.candidateName, updatedBatch.blueprint.role,
-        ).catch(() => {});
+        await this.sendPassedEmail(cand, updatedBatch.blueprint.role).catch(() => {});
       } else {
         await this.prisma.candidateScreening.update({
           where: { id: cand.id },
           data: { status: ScreeningStatus.REJECTED },
         });
-        await this.mailService.sendScreeningRejectedEmail(
-          cand.candidateEmail, cand.candidateName, updatedBatch.blueprint.role,
-        ).catch(() => {});
+        await this.sendRejectedEmail(cand, updatedBatch.blueprint.role).catch(() => {});
       }
     }
 
@@ -968,9 +967,7 @@ Return ONLY valid JSON.`;
         candidate.candidateEmail, candidate.candidateName, candidate.blueprint.role, interviewLink,
       ).catch(() => {});
     } else if (newStatus === ScreeningStatus.PASSED || newStatus === ScreeningStatus.HIRED) {
-      await this.mailService.sendScreeningPassedEmail(
-        candidate.candidateEmail, candidate.candidateName, candidate.blueprint.role,
-      ).catch(() => {});
+      await this.sendPassedEmail(candidate, candidate.blueprint.role).catch(() => {});
     }
 
     return updated;
@@ -989,9 +986,7 @@ Return ONLY valid JSON.`;
       include: { blueprint: { select: { title: true, role: true, industry: true } } },
     });
 
-    await this.mailService.sendScreeningRejectedEmail(
-      candidate.candidateEmail, candidate.candidateName, candidate.blueprint.role,
-    ).catch(() => {});
+    await this.sendRejectedEmail(candidate, candidate.blueprint.role).catch(() => {});
 
     return updated;
   }
@@ -1013,9 +1008,7 @@ Return ONLY valid JSON.`;
         where: { id: candidateId },
         data: { status: ScreeningStatus.CV_REJECTED },
       });
-      await this.mailService.sendScreeningRejectedEmail(
-        candidate.candidateEmail, candidate.candidateName, candidate.blueprint.role,
-      ).catch(() => {});
+      await this.sendRejectedEmail(candidate, candidate.blueprint.role).catch(() => {});
       this.logger.log(`Auto-rejected candidate ${candidateId}: cvFitScore=${fitScore} < threshold=${config.cvScoreThreshold}`);
       return;
     }
@@ -1097,18 +1090,14 @@ Return ONLY valid JSON.`;
         where: { id: candidateId },
         data: { status: ScreeningStatus.PASSED },
       });
-      await this.mailService.sendScreeningPassedEmail(
-        candidate.candidateEmail, candidate.candidateName, candidate.blueprint.role,
-      ).catch(() => {});
+      await this.sendPassedEmail(candidate, candidate.blueprint.role).catch(() => {});
       this.logger.log(`Auto-passed candidate ${candidateId}: score=${score} >= threshold=${config.interviewScoreThreshold}`);
     } else if (config.autoRejectBelowInterview) {
       await this.prisma.candidateScreening.update({
         where: { id: candidateId },
         data: { status: ScreeningStatus.REJECTED },
       });
-      await this.mailService.sendScreeningRejectedEmail(
-        candidate.candidateEmail, candidate.candidateName, candidate.blueprint.role,
-      ).catch(() => {});
+      await this.sendRejectedEmail(candidate, candidate.blueprint.role).catch(() => {});
       this.logger.log(`Auto-rejected candidate ${candidateId}: score=${score} < threshold=${config.interviewScoreThreshold}`);
     }
   }
@@ -1131,6 +1120,21 @@ Return ONLY valid JSON.`;
       where: { teamId_userId: { teamId, userId } },
     });
     if (!member) throw new ForbiddenException('Not a member of this team');
+  }
+
+  private async getTeamName(teamId: string): Promise<string> {
+    const team = await this.prisma.team.findUnique({ where: { id: teamId }, select: { name: true } });
+    return team?.name || '';
+  }
+
+  private async sendPassedEmail(screening: { candidateEmail: string; candidateName: string; teamId: string }, role: string) {
+    const companyName = await this.getTeamName(screening.teamId);
+    await this.mailService.sendScreeningPassedEmail(screening.candidateEmail, screening.candidateName, role, companyName);
+  }
+
+  private async sendRejectedEmail(screening: { candidateEmail: string; candidateName: string; teamId: string }, role: string) {
+    const companyName = await this.getTeamName(screening.teamId);
+    await this.mailService.sendScreeningRejectedEmail(screening.candidateEmail, screening.candidateName, role, companyName);
   }
 
   /** Notify team members that a candidate has completed their interview. */

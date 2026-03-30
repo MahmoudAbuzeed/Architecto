@@ -65,6 +65,14 @@ export interface InterviewBlueprint {
   pipelineConfig?: PipelineConfig | null;
 }
 
+export interface PaginatedCandidates {
+  data: CandidateScreening[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
 export interface CandidateScreening {
   id: string;
   blueprintId: string;
@@ -112,10 +120,10 @@ export const screeningService = {
     return result;
   },
 
-  async listCandidates(teamId: string, status?: string): Promise<CandidateScreening[]> {
-    const params = new URLSearchParams({ teamId });
+  async listCandidates(teamId: string, status?: string, page = 1, limit = 20): Promise<PaginatedCandidates> {
+    const params = new URLSearchParams({ teamId, page: String(page), limit: String(limit) });
     if (status) params.set('status', status);
-    const { data } = await api.get<CandidateScreening[]>(`/screening/candidates?${params}`);
+    const { data } = await api.get<PaginatedCandidates>(`/screening/candidates?${params}`);
     return data;
   },
 

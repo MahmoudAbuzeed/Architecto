@@ -68,8 +68,10 @@ export class ScreeningController {
     @CurrentUser('id') userId: string,
     @Query('teamId') teamId: string,
     @Query('status') status?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
   ) {
-    return this.screeningService.listCandidates(userId, teamId, status);
+    return this.screeningService.listCandidates(userId, teamId, status, page ? Number(page) : 1, limit ? Number(limit) : 20);
   }
 
   @Get('candidates/:id')

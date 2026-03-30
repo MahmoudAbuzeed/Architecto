@@ -1480,7 +1480,8 @@ ${this.preheader(preheaderText)}
 
   // ─── 21. Screening Passed (Candidate Advanced) ───────────────────
 
-  async sendScreeningPassedEmail(to: string, candidateName: string, role: string): Promise<void> {
+  async sendScreeningPassedEmail(to: string, candidateName: string, role: string, companyName?: string): Promise<void> {
+    const company = companyName || 'our company';
     const theme: EmailTheme = {
       gradient: 'linear-gradient(135deg,#059669 0%,#10b981 50%,#34d399 100%)',
       emoji: '\u{1F389}',
@@ -1492,22 +1493,23 @@ ${this.preheader(preheaderText)}
 
     await this.send({
       to,
-      subject: `\u{1F389} Great news, ${candidateName}! You've advanced to the next round`,
-      html: this.baseLayout(theme, `${candidateName}, congratulations! You've passed the initial screening for the ${role} position.`, `
+      subject: `\u{1F389} Great news, ${candidateName}! You've advanced to the next round at ${company}`,
+      html: this.baseLayout(theme, `${candidateName}, congratulations! You've passed the initial screening for the ${role} position at ${company}.`, `
         <h2 style="margin:0 0 8px;font-size:20px;color:#18181b;font-weight:700;text-align:center" class="text-main">Congratulations! \u{1F38A}</h2>
         <p style="margin:0 0 20px;color:#52525b;line-height:1.7;font-size:15px;text-align:center" class="text-sub">
-          Hi ${candidateName}, we're impressed with your interview responses and are pleased to invite you to the next stage of our hiring process.
+          Hi ${candidateName}, the team at <strong>${company}</strong> is impressed with your interview responses and pleased to invite you to the next stage of the hiring process.
         </p>
 
         <div style="background:linear-gradient(135deg,#ecfdf5,#d1fae5);border:2px solid #6ee7b7;border-radius:14px;padding:20px;text-align:center;margin:0 0 20px">
           <p style="margin:0 0 4px;font-size:13px;color:#065f46;text-transform:uppercase;letter-spacing:1px;font-weight:600">\u{2705} Advanced</p>
           <p style="margin:0;font-size:22px;font-weight:800;color:#047857">${role}</p>
+          <p style="margin:4px 0 0;font-size:14px;color:#065f46">${company}</p>
         </div>
 
         <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:14px;margin:0 0 20px">
           <p style="margin:0 0 8px;font-size:13px;color:#166534;font-weight:600">\u{1F4AC} What happens next:</p>
           <table role="presentation" style="border-collapse:collapse;width:100%">
-            <tr><td style="padding:3px 0;font-size:14px;color:#14532d">\u{1F4C5} A member of our team will reach out to schedule the next round</td></tr>
+            <tr><td style="padding:3px 0;font-size:14px;color:#14532d">\u{1F4C5} A member of the ${company} team will reach out to schedule the next round</td></tr>
             <tr><td style="padding:3px 0;font-size:14px;color:#14532d">\u{1F91D} You'll meet with the hiring team for a deeper conversation</td></tr>
             <tr><td style="padding:3px 0;font-size:14px;color:#14532d">\u{2728} Keep an eye on your inbox for scheduling details</td></tr>
           </table>
@@ -1517,7 +1519,7 @@ ${this.preheader(preheaderText)}
           Thank you for your time and effort. We look forward to speaking with you!
         </p>
       `),
-      text: `Hi ${candidateName}, congratulations! You've advanced to the next round for the ${role} position. Our team will reach out soon to schedule the next step.`,
+      text: `Hi ${candidateName}, congratulations! You've advanced to the next round for the ${role} position at ${company}. The team will reach out soon to schedule the next step.`,
     });
   }
 
@@ -1581,7 +1583,8 @@ ${this.preheader(preheaderText)}
 
   // ─── 22. Screening Rejected (Candidate) ──────────────────────────
 
-  async sendScreeningRejectedEmail(to: string, candidateName: string, role: string): Promise<void> {
+  async sendScreeningRejectedEmail(to: string, candidateName: string, role: string, companyName?: string): Promise<void> {
+    const company = companyName || 'our company';
     const theme: EmailTheme = {
       gradient: 'linear-gradient(135deg,#64748b 0%,#94a3b8 50%,#cbd5e1 100%)',
       emoji: '\u{1F4E8}',
@@ -1593,11 +1596,11 @@ ${this.preheader(preheaderText)}
 
     await this.send({
       to,
-      subject: `Update on your application for ${role}`,
-      html: this.baseLayout(theme, `${candidateName}, an update on your application for the ${role} position.`, `
+      subject: `Update on your application at ${company} for ${role}`,
+      html: this.baseLayout(theme, `${candidateName}, an update on your application for the ${role} position at ${company}.`, `
         <h2 style="margin:0 0 8px;font-size:20px;color:#18181b;font-weight:700;text-align:center" class="text-main">Application Update</h2>
         <p style="margin:0 0 20px;color:#52525b;line-height:1.7;font-size:15px;text-align:center" class="text-sub">
-          Hi ${candidateName}, thank you for taking the time to apply for the <strong>${role}</strong> position and for the effort you put into the process.
+          Hi ${candidateName}, thank you for taking the time to apply for the <strong>${role}</strong> position at <strong>${company}</strong> and for the effort you put into the process.
         </p>
 
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:20px;text-align:center;margin:0 0 20px">
@@ -1613,7 +1616,7 @@ ${this.preheader(preheaderText)}
           We wish you the very best in your career. Don't hesitate to apply again in the future \u{2014} our needs are always evolving!
         </p>
       `),
-      text: `Hi ${candidateName}, thank you for applying for the ${role} position. After careful review, we've decided to move forward with other candidates. We wish you the best and encourage you to apply again in the future.`,
+      text: `Hi ${candidateName}, thank you for applying for the ${role} position at ${company}. After careful review, we've decided to move forward with other candidates. We wish you the best and encourage you to apply again in the future.`,
     });
   }
 }

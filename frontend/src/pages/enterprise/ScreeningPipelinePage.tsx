@@ -6,12 +6,13 @@ import {
 } from '@/services/screening.service';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import {
-  Loader2, Plus, Send, BarChart3, UserCheck, Clock, X, Briefcase, Target,
+  Loader2, Plus, Send, BarChart3, UserCheck, Clock, Briefcase, Target,
   Users, FileCheck2, ChevronRight, ChevronDown, ArrowUpRight, Settings2, Zap,
   CheckCircle, Ban, Building2, Play, ClipboardCheck, Upload, Calendar,
   Sparkles, Package, AlertTriangle, ThumbsUp, ThumbsDown, ShieldAlert,
@@ -67,6 +68,10 @@ export function ScreeningPipelinePage() {
   // Data
   const [blueprints, setBlueprints] = useState<InterviewBlueprint[]>([]);
   const [candidates, setCandidates] = useState<CandidateScreening[]>([]);
+  const [totalCandidates, setTotalCandidates] = useState(0);
+  const [candPage, setCandPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const CANDIDATES_PER_PAGE = 20;
   const [batches, setBatches] = useState<ScreeningBatch[]>([]);
   const [standards, setStandards] = useState<CompanyStandards | null>(null);
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
@@ -123,18 +128,32 @@ export function ScreeningPipelinePage() {
       if (teams.length > 0) {
         const tid = teams[0].id;
         setTeamId(tid);
-        const [bps, cands, bts, stds] = await Promise.all([
+        const [bps, candsResult, bts, stds] = await Promise.all([
           screeningService.listBlueprints(tid),
-          screeningService.listCandidates(tid),
+          screeningService.listCandidates(tid, undefined, 1, CANDIDATES_PER_PAGE),
           screeningService.listBatches(tid),
           screeningService.getStandards(tid),
         ]);
         setBlueprints(bps);
-        setCandidates(cands);
+        setCandidates(candsResult.data);
+        setTotalCandidates(candsResult.total);
+        setTotalPages(candsResult.totalPages);
+        setCandPage(1);
         setBatches(bts);
         setStandards(stds);
       }
     } catch { /* ignore */ } finally { setLoading(false); }
+  }
+
+  async function loadCandidatesPage(page: number, status?: string | null) {
+    if (!teamId) return;
+    try {
+      const result = await screeningService.listCandidates(teamId, status ?? undefined, page, CANDIDATES_PER_PAGE);
+      setCandidates(result.data);
+      setTotalCandidates(result.total);
+      setTotalPages(result.totalPages);
+      setCandPage(page);
+    } catch { /* ignore */ }
   }
 
   // ─── Handlers ───────────────────────────────────────────────
@@ -305,7 +324,12 @@ export function ScreeningPipelinePage() {
   // ─── Computed ───────────────────────────────────────────────
 
   const stageCounts = candidates.reduce<Record<string, number>>((acc, c) => { acc[c.status] = (acc[c.status] || 0) + 1; return acc; }, {});
-  const filteredCandidates = statusFilter ? candidates.filter((c) => c.status === statusFilter) : candidates;
+  const filteredCandidates = candidates; // server-side filtering via loadCandidatesPage
+
+  function handleFilterChange(newFilter: string | null) {
+    setStatusFilter(newFilter);
+    loadCandidatesPage(1, newFilter);
+  }
 
   if (loading) return <div className="flex items-center justify-center min-h-[50vh]"><Loader2 className="h-6 w-6 animate-spin" /></div>;
   if (!teamId) return <div className="container mx-auto max-w-4xl px-4 py-12 text-center"><h1 className="text-2xl font-bold">No Team Found</h1><p className="text-muted-foreground mt-2">Create a team first to use candidate screening.</p></div>;
@@ -342,99 +366,93 @@ export function ScreeningPipelinePage() {
         ))}
       </div>
 
-      {/* Blueprint Form */}
-      {showBlueprintForm && (
-        <Card className="mb-6">
-          <CardHeader><CardTitle>New Interview Blueprint</CardTitle></CardHeader>
-          <CardContent>
-            <form onSubmit={handleCreateBlueprint} className="grid sm:grid-cols-2 gap-4">
-              <div className="space-y-2"><Label>Title</Label><Input value={bpTitle} onChange={(e) => setBpTitle(e.target.value)} placeholder="e.g., Senior Backend 2024" required /></div>
-              <div className="space-y-2"><Label>Industry</Label>
-                <select value={bpIndustry} onChange={(e) => setBpIndustry(e.target.value)} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" required>
-                  <option value="">Select...</option>{INDUSTRIES.map((i) => <option key={i.value} value={i.value}>{i.label}</option>)}
-                </select>
+      {/* Blueprint Modal */}
+      <Dialog open={showBlueprintForm} onOpenChange={setShowBlueprintForm}>
+        <DialogContent className="sm:max-w-[560px]">
+          <DialogHeader><DialogTitle>New Interview Blueprint</DialogTitle></DialogHeader>
+          <form onSubmit={handleCreateBlueprint} className="grid sm:grid-cols-2 gap-4 pt-2">
+            <div className="space-y-2"><Label>Title</Label><Input value={bpTitle} onChange={(e) => setBpTitle(e.target.value)} placeholder="e.g., Senior Backend 2024" required /></div>
+            <div className="space-y-2"><Label>Industry</Label>
+              <select value={bpIndustry} onChange={(e) => setBpIndustry(e.target.value)} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" required>
+                <option value="">Select...</option>{INDUSTRIES.map((i) => <option key={i.value} value={i.value}>{i.label}</option>)}
+              </select>
+            </div>
+            <div className="space-y-2"><Label>Role</Label><Input value={bpRole} onChange={(e) => setBpRole(e.target.value)} placeholder="e.g., Senior Backend Engineer" required /></div>
+            <div className="space-y-2"><Label>Level</Label>
+              <select value={bpLevel} onChange={(e) => setBpLevel(e.target.value)} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+                <option value="junior">Junior</option><option value="mid">Mid-Level</option><option value="senior">Senior</option><option value="staff">Staff</option><option value="lead">Lead</option>
+              </select>
+            </div>
+            <div className="space-y-2 sm:col-span-2"><Label>Screening Mode</Label>
+              <div className="grid grid-cols-3 gap-2">
+                {([
+                  { value: 'QUIZ' as const, label: 'Quiz Only', desc: 'MCQ + short-answer questions' },
+                  { value: 'CHAT' as const, label: 'Live AI Chat', desc: 'Real-time voice interview with AI' },
+                  { value: 'QUIZ_THEN_CHAT' as const, label: 'Quiz → Chat', desc: 'Quiz first, then voice chat for those who pass' },
+                ] as const).map((m) => (
+                  <button
+                    key={m.value}
+                    type="button"
+                    onClick={() => setBpMode(m.value)}
+                    className={`rounded-lg border p-3 text-left transition-all ${bpMode === m.value ? 'border-primary bg-primary/5 ring-1 ring-primary/30' : 'border-input hover:border-primary/40'}`}
+                  >
+                    <p className="text-sm font-medium">{m.label}</p>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">{m.desc}</p>
+                  </button>
+                ))}
               </div>
-              <div className="space-y-2"><Label>Role</Label><Input value={bpRole} onChange={(e) => setBpRole(e.target.value)} placeholder="e.g., Senior Backend Engineer" required /></div>
-              <div className="space-y-2"><Label>Level</Label>
-                <select value={bpLevel} onChange={(e) => setBpLevel(e.target.value)} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
-                  <option value="junior">Junior</option><option value="mid">Mid-Level</option><option value="senior">Senior</option><option value="staff">Staff</option><option value="lead">Lead</option>
-                </select>
-              </div>
-              <div className="space-y-2 sm:col-span-2"><Label>Screening Mode</Label>
-                <div className="grid grid-cols-3 gap-2">
-                  {([
-                    { value: 'QUIZ' as const, label: 'Quiz Only', desc: 'MCQ + short-answer questions' },
-                    { value: 'CHAT' as const, label: 'Live AI Chat', desc: 'Real-time conversation with AI interviewer' },
-                    { value: 'QUIZ_THEN_CHAT' as const, label: 'Quiz → Chat', desc: 'Quiz first, then chat for those who pass' },
-                  ] as const).map((m) => (
-                    <button
-                      key={m.value}
-                      type="button"
-                      onClick={() => setBpMode(m.value)}
-                      className={`rounded-lg border p-3 text-left transition-all ${bpMode === m.value ? 'border-primary bg-primary/5 ring-1 ring-primary/30' : 'border-input hover:border-primary/40'}`}
-                    >
-                      <p className="text-sm font-medium">{m.label}</p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">{m.desc}</p>
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="sm:col-span-2 flex gap-2">
-                <Button type="submit" disabled={submitting}>{submitting && <Loader2 className="h-4 w-4 animate-spin mr-2" />}Create Blueprint (AI generates)</Button>
-                <Button type="button" variant="ghost" onClick={() => setShowBlueprintForm(false)}><X className="h-4 w-4" /></Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-      )}
+            </div>
+            <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => setShowBlueprintForm(false)}>Cancel</Button>
+              <Button type="submit" disabled={submitting}>{submitting && <Loader2 className="h-4 w-4 animate-spin mr-2" />}Create Blueprint</Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
 
-      {/* Batch Form */}
-      {showBatchForm && (
-        <Card className="mb-6">
-          <CardHeader><CardTitle>New Screening Batch</CardTitle></CardHeader>
-          <CardContent>
-            <form onSubmit={handleCreateBatch} className="grid sm:grid-cols-3 gap-4">
-              <div className="space-y-2"><Label>Batch Title</Label><Input value={batchTitle} onChange={(e) => setBatchTitle(e.target.value)} placeholder="e.g., Q1 Backend Hiring" required /></div>
-              <div className="space-y-2"><Label>Blueprint</Label>
-                <select value={batchBlueprintId} onChange={(e) => setBatchBlueprintId(e.target.value)} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" required>
-                  <option value="">Select blueprint...</option>{blueprints.map((bp) => <option key={bp.id} value={bp.id}>{bp.title} - {bp.role}</option>)}
-                </select>
-              </div>
-              <div className="space-y-2"><Label>Deadline (optional)</Label><Input type="datetime-local" value={batchDeadline} onChange={(e) => setBatchDeadline(e.target.value)} /></div>
-              <div className="sm:col-span-3 flex gap-2">
-                <Button type="submit" disabled={submitting}>{submitting && <Loader2 className="h-4 w-4 animate-spin mr-2" />}Create Batch</Button>
-                <Button type="button" variant="ghost" onClick={() => setShowBatchForm(false)}><X className="h-4 w-4" /></Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-      )}
+      {/* Batch Modal */}
+      <Dialog open={showBatchForm} onOpenChange={setShowBatchForm}>
+        <DialogContent className="sm:max-w-[480px]">
+          <DialogHeader><DialogTitle>New Screening Batch</DialogTitle></DialogHeader>
+          <form onSubmit={handleCreateBatch} className="space-y-4 pt-2">
+            <div className="space-y-2"><Label>Batch Title</Label><Input value={batchTitle} onChange={(e) => setBatchTitle(e.target.value)} placeholder="e.g., Q1 Backend Hiring" required /></div>
+            <div className="space-y-2"><Label>Blueprint</Label>
+              <select value={batchBlueprintId} onChange={(e) => setBatchBlueprintId(e.target.value)} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" required>
+                <option value="">Select blueprint...</option>{blueprints.map((bp) => <option key={bp.id} value={bp.id}>{bp.title} - {bp.role}</option>)}
+              </select>
+            </div>
+            <div className="space-y-2"><Label>Deadline (optional)</Label><Input type="datetime-local" value={batchDeadline} onChange={(e) => setBatchDeadline(e.target.value)} /></div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => setShowBatchForm(false)}>Cancel</Button>
+              <Button type="submit" disabled={submitting}>{submitting && <Loader2 className="h-4 w-4 animate-spin mr-2" />}Create Batch</Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
 
-      {/* Candidate Form */}
-      {showCandidateForm && (
-        <Card className="mb-6">
-          <CardHeader><CardTitle>Add Candidate</CardTitle></CardHeader>
-          <CardContent>
-            <form onSubmit={handleAddCandidate} className="grid sm:grid-cols-2 gap-4">
-              <div className="space-y-2"><Label>Name</Label><Input value={candName} onChange={(e) => setCandName(e.target.value)} placeholder="Candidate name" required /></div>
-              <div className="space-y-2"><Label>Email</Label><Input type="email" value={candEmail} onChange={(e) => setCandEmail(e.target.value)} placeholder="candidate@example.com" required /></div>
-              <div className="space-y-2"><Label>Blueprint</Label>
-                <select value={candBlueprint} onChange={(e) => setCandBlueprint(e.target.value)} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" required>
-                  <option value="">Select blueprint...</option>{blueprints.map((bp) => <option key={bp.id} value={bp.id}>{bp.title} - {bp.role}</option>)}
-                </select>
-              </div>
-              <div className="space-y-2"><Label>CV / Resume (optional)</Label>
-                <Input type="file" accept=".pdf,.doc,.docx" onChange={(e) => setCandCvFile(e.target.files?.[0] ?? null)} className="text-sm file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-medium file:bg-primary/10 file:text-primary" />
-                {candCvFile && <p className="text-xs text-emerald-600 mt-1 flex items-center gap-1"><FileCheck2 className="h-3 w-3" /> {candCvFile.name}</p>}
-              </div>
-              <div className="sm:col-span-2 flex gap-2">
-                <Button type="submit" disabled={submitting || uploadingCv}>{submitting && <Loader2 className="h-4 w-4 animate-spin mr-2" />}{uploadingCv ? 'Uploading CV...' : 'Add Candidate'}</Button>
-                <Button type="button" variant="ghost" onClick={() => { setShowCandidateForm(false); setCandCvFile(null); }}><X className="h-4 w-4" /></Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-      )}
+      {/* Candidate Modal */}
+      <Dialog open={showCandidateForm} onOpenChange={(open) => { setShowCandidateForm(open); if (!open) setCandCvFile(null); }}>
+        <DialogContent className="sm:max-w-[520px]">
+          <DialogHeader><DialogTitle>Add Candidate</DialogTitle></DialogHeader>
+          <form onSubmit={handleAddCandidate} className="grid sm:grid-cols-2 gap-4 pt-2">
+            <div className="space-y-2"><Label>Name</Label><Input value={candName} onChange={(e) => setCandName(e.target.value)} placeholder="Candidate name" required /></div>
+            <div className="space-y-2"><Label>Email</Label><Input type="email" value={candEmail} onChange={(e) => setCandEmail(e.target.value)} placeholder="candidate@example.com" required /></div>
+            <div className="space-y-2"><Label>Blueprint</Label>
+              <select value={candBlueprint} onChange={(e) => setCandBlueprint(e.target.value)} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" required>
+                <option value="">Select blueprint...</option>{blueprints.map((bp) => <option key={bp.id} value={bp.id}>{bp.title} - {bp.role}</option>)}
+              </select>
+            </div>
+            <div className="space-y-2"><Label>CV / Resume (optional)</Label>
+              <Input type="file" accept=".pdf,.doc,.docx" onChange={(e) => setCandCvFile(e.target.files?.[0] ?? null)} className="text-sm file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-medium file:bg-primary/10 file:text-primary" />
+              {candCvFile && <p className="text-xs text-emerald-600 mt-1 flex items-center gap-1"><FileCheck2 className="h-3 w-3" /> {candCvFile.name}</p>}
+            </div>
+            <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => { setShowCandidateForm(false); setCandCvFile(null); }}>Cancel</Button>
+              <Button type="submit" disabled={submitting || uploadingCv}>{submitting && <Loader2 className="h-4 w-4 animate-spin mr-2" />}{uploadingCv ? 'Uploading CV...' : 'Add Candidate'}</Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* ─── TAB: Pipeline ────────────────────────────────────── */}
       {tab === 'pipeline' && (
@@ -450,7 +468,7 @@ export function ScreeningPipelinePage() {
                     const isActive = statusFilter === stage;
                     return (
                       <div key={stage} className="flex items-center">
-                        <button onClick={() => setStatusFilter(isActive ? null : stage)}
+                        <button onClick={() => handleFilterChange(isActive ? null : stage)}
                           className={`flex flex-col items-center px-3 py-2 rounded-lg transition-colors min-w-[80px] ${isActive ? 'bg-primary/10 ring-1 ring-primary/30' : 'hover:bg-muted'}`}>
                           <span className="text-lg font-bold">{count}</span>
                           <span className="text-[10px] text-muted-foreground whitespace-nowrap">{cfg.label}</span>
@@ -461,7 +479,7 @@ export function ScreeningPipelinePage() {
                   })}
                   <div className="border-l pl-2 ml-1 flex items-center gap-1">
                     {REJECTED_STAGES.map((stage) => (
-                      <button key={stage} onClick={() => setStatusFilter(statusFilter === stage ? null : stage)}
+                      <button key={stage} onClick={() => handleFilterChange(statusFilter === stage ? null : stage)}
                         className={`flex flex-col items-center px-3 py-2 rounded-lg transition-colors min-w-[70px] ${statusFilter === stage ? 'bg-destructive/10 ring-1 ring-destructive/30' : 'hover:bg-muted'}`}>
                         <span className="text-lg font-bold text-destructive">{stageCounts[stage] || 0}</span>
                         <span className="text-[10px] text-muted-foreground whitespace-nowrap">{STATUS_CONFIG[stage].label}</span>
@@ -472,7 +490,7 @@ export function ScreeningPipelinePage() {
                 {statusFilter && (
                   <div className="mt-2 flex items-center gap-2">
                     <Badge variant="outline" className="text-xs">Filtered: {STATUS_CONFIG[statusFilter]?.label}</Badge>
-                    <button onClick={() => setStatusFilter(null)} className="text-xs text-muted-foreground hover:text-foreground">Clear</button>
+                    <button onClick={() => handleFilterChange(null)} className="text-xs text-muted-foreground hover:text-foreground">Clear</button>
                   </div>
                 )}
               </CardContent>
@@ -552,7 +570,7 @@ export function ScreeningPipelinePage() {
           )}
 
           {/* Candidates */}
-          <h2 className="text-lg font-semibold mb-3">Candidates {statusFilter && <span className="text-sm font-normal text-muted-foreground">({filteredCandidates.length})</span>}</h2>
+          <h2 className="text-lg font-semibold mb-3">Candidates <span className="text-sm font-normal text-muted-foreground">({totalCandidates})</span></h2>
           {filteredCandidates.length === 0 ? (
             <Card className="text-center py-8"><CardContent><UserCheck className="h-10 w-10 mx-auto mb-3 text-muted-foreground/50" /><p className="text-muted-foreground">{statusFilter ? 'No candidates in this stage.' : 'No candidates yet.'}</p></CardContent></Card>
           ) : (
@@ -770,6 +788,33 @@ export function ScreeningPipelinePage() {
                   </Card>
                 );
               })}
+
+              {/* Pagination */}
+              {totalPages > 1 && (
+                <div className="flex items-center justify-between mt-4">
+                  <p className="text-sm text-muted-foreground">
+                    Showing {(candPage - 1) * CANDIDATES_PER_PAGE + 1}-{Math.min(candPage * CANDIDATES_PER_PAGE, totalCandidates)} of {totalCandidates}
+                  </p>
+                  <div className="flex items-center gap-1">
+                    <Button variant="outline" size="sm" disabled={candPage <= 1} onClick={() => loadCandidatesPage(candPage - 1, statusFilter)}>
+                      Previous
+                    </Button>
+                    {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
+                      const start = Math.max(1, Math.min(candPage - 2, totalPages - 4));
+                      const p = start + i;
+                      if (p > totalPages) return null;
+                      return (
+                        <Button key={p} variant={p === candPage ? 'default' : 'outline'} size="sm" className="w-9" onClick={() => loadCandidatesPage(p, statusFilter)}>
+                          {p}
+                        </Button>
+                      );
+                    })}
+                    <Button variant="outline" size="sm" disabled={candPage >= totalPages} onClick={() => loadCandidatesPage(candPage + 1, statusFilter)}>
+                      Next
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </>
