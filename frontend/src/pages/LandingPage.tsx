@@ -273,7 +273,7 @@ export function LandingPage() {
           </motion.div>
 
           <motion.p variants={fadeUp} className="mt-4 text-xs text-muted-foreground">
-            No credit card required. Free tier with 50,000 credits.
+            No credit card required. Free tier with 100,000 credits.
           </motion.p>
         </motion.div>
       </section>
