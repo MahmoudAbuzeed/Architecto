@@ -79,6 +79,17 @@ function toLearnCategory(cat?: string): LearnCategory {
     'SCRUM_MASTER', 'PRODUCT_OWNER', 'AGILE_COACHING', 'KANBAN', 'LEAN', 'PROJECT_MANAGEMENT',
     // Product Management branch
     'UX_RESEARCH', 'PRODUCT_ANALYTICS', 'GROWTH',
+    // UX & Design branch
+    'UI_DESIGN', 'INTERACTION_DESIGN', 'UX_DESIGN', 'DESIGN_SYSTEMS',
+    // Agile & Process (expanded)
+    'SAFE', 'SPRINT_PLANNING', 'RETROSPECTIVES', 'AGILE_METRICS',
+    'RELEASE_MANAGEMENT', 'STAKEHOLDER_MANAGEMENT',
+    // Product Management (expanded)
+    'PRODUCT_STRATEGY', 'PRODUCT_DISCOVERY', 'ROADMAPPING', 'USER_STORY_MAPPING',
+    'PRIORITIZATION', 'AB_TESTING', 'PRODUCT_LED_GROWTH', 'MARKET_RESEARCH',
+    // UX & Design (expanded)
+    'USER_TESTING', 'INFORMATION_ARCHITECTURE', 'ACCESSIBILITY_DESIGN',
+    'MOTION_DESIGN', 'DESIGN_THINKING', 'CONTENT_STRATEGY',
   ];
   const upper = (cat ?? 'SYSTEM_DESIGN').toUpperCase() as LearnCategory;
   return valid.includes(upper) ? upper : LearnCategory.SYSTEM_DESIGN;
