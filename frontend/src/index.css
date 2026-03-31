@@ -115,6 +115,19 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* ─── Learn page scoped dark theme ──────────────────────────────────────────── */
+.dark .learn-page,
+.dark .interview-page {
+  --background: oklch(0.13 0.008 260);
+  --card: oklch(0.18 0.005 260);
+  --card-foreground: oklch(0.985 0 0);
+  --card-elevated: oklch(0.22 0.006 260);
+}
+.learn-page,
+.interview-page {
+  --card-elevated: oklch(0.97 0 0);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -173,6 +186,12 @@
   60% { transform: translateX(3px); }
   75% { transform: translateX(-2px); }
   90% { transform: translateX(2px); }
+}
+
+@keyframes pulse-ring {
+  0% { transform: scale(1); opacity: 0.4; }
+  50% { transform: scale(1.15); opacity: 0; }
+  100% { transform: scale(1); opacity: 0; }
 }
 
 /* ─── Streaming cursor ─────────────────────────────────────────────────────── */

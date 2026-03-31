@@ -214,6 +214,31 @@ export function getPlanBySlug(slug: string): PlanConfig | undefined {
   return PLANS.find((p) => p.slug === slug);
 }
 
+/**
+ * Look up a plan by its Lemon Squeezy variant ID.
+ * Returns the plan and billing cycle, or undefined if no match.
+ */
+export function getPlanByVariantId(
+  variantId: string,
+  getEnv: (key: string) => string | undefined,
+): { plan: PlanConfig; billing: 'monthly' | 'annual' } | undefined {
+  for (const plan of PLANS) {
+    if (plan.lsMonthlyVariantIdEnvKey) {
+      const monthlyId = getEnv(plan.lsMonthlyVariantIdEnvKey);
+      if (monthlyId && monthlyId === variantId) {
+        return { plan, billing: 'monthly' };
+      }
+    }
+    if (plan.lsAnnualVariantIdEnvKey) {
+      const annualId = getEnv(plan.lsAnnualVariantIdEnvKey);
+      if (annualId && annualId === variantId) {
+        return { plan, billing: 'annual' };
+      }
+    }
+  }
+  return undefined;
+}
+
 export function getTopUpBySlug(slug: string): TopUpConfig | undefined {
   return TOP_UPS.find((t) => t.slug === slug);
 }

@@ -1,0 +1,239 @@
+import { useState } from 'react';
+import { motion } from 'framer-motion';
+import {
+  Clock,
+  Target,
+  CheckCircle,
+  Lock,
+  ArrowRight,
+  RefreshCw,
+  Zap,
+  BookOpen,
+} from 'lucide-react';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { TierMenu } from './TierMenu';
+import { LanguagePicker } from './LanguagePicker';
+import { LevelBadge } from './LevelBadge';
+import { isArabic } from '@/lib/languages';
+import type { LearningTopic } from '@/types';
+
+const MASTERY_BADGE: Record<string, { label: string; emoji: string; className: string }> = {
+  LEARNED: { label: 'Learned', emoji: '\u{1F949}', className: 'text-sky-500 bg-sky-500/10 border-sky-500/20' },
+  REVIEWED: { label: 'Reviewed', emoji: '\u{1F948}', className: 'text-violet-500 bg-violet-500/10 border-violet-500/20' },
+  MASTERED: { label: 'Mastered', emoji: '\u{1F947}', className: 'text-amber-500 bg-amber-500/10 border-amber-500/20' },
+};
+
+interface TopicCardProps {
+  topic: LearningTopic;
+  onStart: (language?: string, forceNew?: boolean, difficultyTier?: string, isDeepDive?: boolean) => void;
+  onStartGenerated?: (slug: string, language?: string) => void;
+  isStarting: boolean;
+  mastery?: { masteryLevel: string; nextReviewAt: string | null; reviewCount: number };
+  categoryHex?: string;
+}
+
+export function TopicCard({ topic, onStart, onStartGenerated, isStarting, mastery, categoryHex }: TopicCardProps) {
+  const isLocked = topic.status === 'locked';
+  const isCompleted = topic.status === 'completed';
+  const masteryBadge = mastery ? MASTERY_BADGE[mastery.masteryLevel] : null;
+  const isDueForReview = mastery?.nextReviewAt ? new Date(mastery.nextReviewAt) <= new Date() : false;
+
+  const [selectedLang, setSelectedLang] = useState(() => localStorage.getItem('preferred-learn-language') || 'en');
+  const [selectedDialect, setSelectedDialect] = useState(() => localStorage.getItem('preferred-learn-dialect') || 'ar');
+
+  const handleLangChange = (code: string) => {
+    setSelectedLang(code);
+    localStorage.setItem('preferred-learn-language', code);
+    if (!isArabic(code)) {
+      setSelectedDialect('ar');
+      localStorage.setItem('preferred-learn-dialect', 'ar');
+    }
+  };
+
+  const handleDialectChange = (code: string) => {
+    setSelectedDialect(code);
+    localStorage.setItem('preferred-learn-dialect', code);
+  };
+
+  const effectiveLang = isArabic(selectedLang) ? selectedDialect : selectedLang;
+
+  const handleTierStart = (tier: string, forceNew = false) => {
+    if (topic.isGenerated && onStartGenerated) {
+      onStartGenerated(topic.slug, effectiveLang);
+    } else {
+      onStart(effectiveLang, forceNew, tier);
+    }
+  };
+
+  const accentColor = categoryHex || 'var(--primary)';
+
+  return (
+    <motion.div
+      className="h-full"
+      whileHover={!isLocked ? { y: -3 } : undefined}
+      whileTap={!isLocked ? { scale: 0.995 } : undefined}
+    >
+      <Card
+        className={`relative h-full flex flex-col overflow-hidden transition-all duration-300 group ${
+          isLocked
+            ? 'opacity-50 border-border'
+            : isCompleted
+              ? 'border-border hover:shadow-lg hover:shadow-emerald-500/5'
+              : 'border-border hover:shadow-lg'
+        }`}
+        style={!isLocked ? { borderLeftWidth: 3, borderLeftColor: accentColor } : undefined}
+      >
+        {/* Hover gradient overlay */}
+        {!isLocked && (
+          <div
+            className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
+            style={{
+              background: `linear-gradient(135deg, ${accentColor}08 0%, transparent 60%)`,
+            }}
+          />
+        )}
+
+        <CardHeader className="pb-2 relative">
+          <div className="flex items-start justify-between gap-2">
+            <CardTitle className="text-sm font-semibold leading-snug flex-1 group-hover:text-primary transition-colors">
+              {topic.title}
+            </CardTitle>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {masteryBadge && (
+                <Badge className={`text-[10px] border ${masteryBadge.className} px-1.5 py-0`}>
+                  {masteryBadge.emoji} {masteryBadge.label}
+                </Badge>
+              )}
+              {isLocked && <Lock className="h-3.5 w-3.5 text-muted-foreground" />}
+              {isCompleted && !masteryBadge && <CheckCircle className="h-3.5 w-3.5 text-emerald-500" />}
+            </div>
+          </div>
+
+          {isDueForReview && (
+            <motion.div
+              className="flex items-center gap-1 text-[11px] text-amber-500 font-medium mt-1"
+              initial={{ opacity: 0, x: -4 }}
+              animate={{ opacity: 1, x: 0 }}
+            >
+              <RefreshCw className="h-3 w-3" /> Due for review
+            </motion.div>
+          )}
+
+          <CardDescription className="text-xs line-clamp-1 mt-1">{topic.description}</CardDescription>
+        </CardHeader>
+
+        <CardContent className="relative mt-auto pt-0">
+          {/* In-progress indicator */}
+          {topic.inProgress && topic.progressData && (
+            <div className="mb-3 space-y-1">
+              <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                <span className="flex items-center gap-1">
+                  <Zap className="h-3 w-3 text-amber-500" />
+                  {topic.progressData.messageCount} exchanges
+                </span>
+                {topic.progressData.exercisesCompleted > 0 && (
+                  <span className="flex items-center gap-1">
+                    <Target className="h-3 w-3 text-emerald-500" />
+                    {topic.progressData.exercisesCorrect}/{topic.progressData.exercisesCompleted}
+                  </span>
+                )}
+              </div>
+              <div className="h-1 w-full rounded-full bg-muted overflow-hidden">
+                <motion.div
+                  className="h-full rounded-full"
+                  style={{ background: accentColor }}
+                  initial={{ width: 0 }}
+                  animate={{ width: `${Math.min(Math.round((topic.progressData.messageCount / 20) * 100), 90)}%` }}
+                  transition={{ duration: 0.6, ease: 'easeOut' }}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Metadata pills */}
+          <div className="flex items-center gap-2 text-[11px] text-muted-foreground mb-3">
+            <span className="flex items-center gap-1">
+              <Clock className="h-3 w-3" />
+              {topic.estimatedMinutes}m
+            </span>
+            <span className="flex items-center gap-1">
+              <Target className="h-3 w-3" />
+              {topic.learningObjectives.length} obj
+            </span>
+            <LevelBadge level={topic.level} size="sm" />
+          </div>
+
+          {/* Actions */}
+          {!isLocked && (
+            <div className="flex items-center justify-between gap-2">
+              <LanguagePicker
+                selectedLang={selectedLang}
+                selectedDialect={selectedDialect}
+                onLangChange={handleLangChange}
+                onDialectChange={handleDialectChange}
+              />
+
+              <div className="flex items-center gap-1.5">
+                {!isCompleted && (
+                  <>
+                    {topic.inProgress ? (
+                      <>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => onStart()}
+                          disabled={isStarting}
+                          className="text-xs h-7 px-2.5 group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary transition-colors"
+                        >
+                          Continue <ArrowRight className="h-3 w-3 ml-1" />
+                        </Button>
+                        <TierMenu
+                          onSelect={(tier) => handleTierStart(tier, true)}
+                          disabled={isStarting}
+                          label="Fresh"
+                          variant="ghost"
+                          className="text-xs h-7 px-2 text-muted-foreground"
+                        />
+                      </>
+                    ) : (
+                      <TierMenu
+                        onSelect={(tier) => handleTierStart(tier)}
+                        disabled={isStarting}
+                        label="Start"
+                        className="text-xs h-7 px-3 group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary transition-colors"
+                      />
+                    )}
+                  </>
+                )}
+                {isCompleted && (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => onStart(effectiveLang, true)}
+                      disabled={isStarting}
+                      className="text-xs h-7 px-2 text-muted-foreground hover:text-emerald-500"
+                    >
+                      <RefreshCw className="h-3 w-3 mr-1" /> Revisit
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => onStart(effectiveLang, true, undefined, true)}
+                      disabled={isStarting}
+                      className="text-xs h-7 px-2.5 text-violet-500 border-violet-500/30 hover:bg-violet-500/10"
+                    >
+                      <BookOpen className="h-3 w-3 mr-1" /> Deep Dive
+                    </Button>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </motion.div>
+  );
+}

@@ -14,6 +14,7 @@ import {
   TOP_UPS,
   getPlanBySlug,
   getTopUpBySlug,
+  getPlanByVariantId,
 } from './plans.config';
 import { LemonSqueezyService, LsWebhookEvent } from './lemonsqueezy.service';
 import { MailService } from '../mail/mail.service';
@@ -384,10 +385,42 @@ export class SubscriptionService {
     const renewsAt: string | null = attrs.renews_at ?? null;
     const endsAt: string | null = attrs.ends_at ?? null;
 
+    // Detect plan change via variant_id
+    const lsVariantId = String(attrs.variant_id ?? '');
+    let newPlanSlug = subscription.planSlug;
+    let newCreditsPerPeriod = subscription.creditsPerPeriod;
+    let newBillingCycle = subscription.billingCycle;
+
+    if (lsVariantId) {
+      const match = getPlanByVariantId(lsVariantId, (key) => this.configService.get<string>(key));
+      if (match && match.plan.slug !== subscription.planSlug) {
+        const newPlanCredits = match.plan.creditsPerSeat ?? match.plan.credits;
+
+        newPlanSlug = match.plan.slug;
+        newCreditsPerPeriod = newPlanCredits;
+        newBillingCycle = match.billing === 'annual' ? BillingCycle.ANNUAL : BillingCycle.MONTHLY;
+
+        // Grant full new plan credits — user paid full price for the new plan
+        await this.creditsService.addCredits(
+          subscription.userId,
+          newPlanCredits,
+          CreditTransactionType.SUBSCRIPTION_GRANT,
+          `Plan changed from ${subscription.planSlug} to ${match.plan.slug}: +${newPlanCredits.toLocaleString()} credits`,
+        );
+
+        this.logger.log(
+          `Plan changed: user=${subscription.userId} ${subscription.planSlug} → ${match.plan.slug} granted=${newPlanCredits}`,
+        );
+      }
+    }
+
     await this.prisma.subscription.update({
       where: { id: subscription.id },
       data: {
         status: newStatus,
+        planSlug: newPlanSlug,
+        creditsPerPeriod: newCreditsPerPeriod,
+        billingCycle: newBillingCycle,
         currentPeriodEnd: renewsAt
           ? new Date(renewsAt)
           : endsAt
@@ -397,7 +430,7 @@ export class SubscriptionService {
       },
     });
 
-    this.logger.log(`Subscription updated: lsId=${lsSubscriptionId} status=${newStatus}`);
+    this.logger.log(`Subscription updated: lsId=${lsSubscriptionId} status=${newStatus} plan=${newPlanSlug}`);
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
