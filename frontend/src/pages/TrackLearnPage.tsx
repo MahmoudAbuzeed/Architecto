@@ -34,7 +34,6 @@ export function TrackLearnPage() {
 
   useEffect(() => {
     if (!trackKey) return;
-    setLoading(true);
     learnService.getCategories(trackKey).then((data) => {
       setBranches(data.branches);
       setLoading(false);

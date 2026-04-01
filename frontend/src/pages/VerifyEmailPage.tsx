@@ -19,7 +19,7 @@ export function VerifyEmailPage() {
 
   useEffect(() => {
     if (!token) {
-      setStatus('error');
+      setStatus((prev) => prev === 'loading' ? 'error' : prev);
       setMessage('Invalid verification link. No token provided.');
       return;
     }

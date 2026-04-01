@@ -2,8 +2,8 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Excalidraw } from '@excalidraw/excalidraw';
 import '@excalidraw/excalidraw/index.css';
-import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
-import type { Collaborator } from '@excalidraw/excalidraw/types';
+import type { ExcalidrawImperativeAPI, BinaryFileData, Collaborator } from '@excalidraw/excalidraw/types';
+import type { ExcalidrawElement } from '@excalidraw/excalidraw/types';
 import { whiteboardService } from '@/services/whiteboard.service';
 import { useWhiteboardSocket, type ActiveUser } from '@/hooks/useWhiteboardSocket';
 import { useAuthStore } from '@/store/auth.store';
@@ -37,11 +37,11 @@ export function TeamWhiteboardPage() {
     remoteUpdateCounter.current++;
     isRemoteUpdate.current = true;
     excalidrawAPIRef.current.updateScene({
-      elements: data.elements as any,
+      elements: data.elements as readonly ExcalidrawElement[],
     });
     // Restore any new image files from remote user
     if (data.files) {
-      const filesArray = Object.values(data.files) as any[];
+      const filesArray = Object.values(data.files) as BinaryFileData[];
       if (filesArray.length > 0) {
         excalidrawAPIRef.current.addFiles(filesArray);
       }
@@ -62,7 +62,7 @@ export function TeamWhiteboardPage() {
     requestAnimationFrame(() => {
       collaboratorsSyncScheduled.current = false;
       excalidrawAPIRef.current?.updateScene({
-        collaborators: new Map(collaboratorsRef.current) as any,
+        collaborators: new Map(collaboratorsRef.current) as Map<string, Collaborator>,
       });
     });
   }, []);
@@ -83,7 +83,7 @@ export function TeamWhiteboardPage() {
       setInitialData(wbData);
       // Restore binary files into Excalidraw after API mounts
       if (wbData.files && excalidrawAPIRef.current) {
-        const filesArray = Object.values(wbData.files) as any[];
+        const filesArray = Object.values(wbData.files) as BinaryFileData[];
         if (filesArray.length > 0) {
           excalidrawAPIRef.current.addFiles(filesArray);
         }
@@ -106,8 +106,10 @@ export function TeamWhiteboardPage() {
       }
     });
     syncCollaborators();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser?.id]);
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const handleUserJoined = useCallback((user: ActiveUser) => {
     setActiveUsers((prev) => [...prev.filter((u) => u.userId !== user.userId), user]);
     if (user.userId !== currentUser?.id) {
@@ -120,12 +122,14 @@ export function TeamWhiteboardPage() {
     }
   }, [currentUser?.id]);
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const handleUserLeft = useCallback(({ userId }: { userId: string }) => {
     setActiveUsers((prev) => prev.filter((u) => u.userId !== userId));
     collaboratorsRef.current.delete(userId);
     syncCollaborators();
   }, []);
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const handlePermissionChanged = useCallback((data: { targetUserId: string; permission: string }) => {
     setActiveUsers((prev) =>
       prev.map((u) =>
@@ -272,15 +276,15 @@ export function TeamWhiteboardPage() {
             excalidrawAPIRef.current = api;
             // Restore binary files (images) once API is ready
             if (initialData?.files) {
-              const filesArray = Object.values(initialData.files) as any[];
+              const filesArray = Object.values(initialData.files) as BinaryFileData[];
               if (filesArray.length > 0) {
                 api.addFiles(filesArray);
               }
             }
           }}
           initialData={initialData ? {
-            elements: (initialData.elements || []) as any,
-            appState: initialData.appState as any,
+            elements: (initialData.elements || []) as readonly ExcalidrawElement[],
+            appState: initialData.appState as Record<string, unknown>,
           } : undefined}
           onChange={canEdit ? handleChange : undefined}
           viewModeEnabled={!canEdit}

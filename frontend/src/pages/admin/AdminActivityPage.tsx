@@ -3,15 +3,15 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { adminService } from '@/services/admin.service';
-import { Loader2, UserPlus, MessageSquare, CreditCard, GraduationCap, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Loader2, UserPlus, MessageSquare, CreditCard, GraduationCap, ChevronLeft, ChevronRight, type LucideIcon } from 'lucide-react';
 
 interface ActivityItem {
   type: string;
   timestamp: string;
-  data: any;
+  data: Record<string, unknown>;
 }
 
-const typeConfig: Record<string, { icon: any; label: string; color: string }> = {
+const typeConfig: Record<string, { icon: LucideIcon; label: string; color: string }> = {
   signup: { icon: UserPlus, label: 'New Signup', color: 'text-green-600' },
   session: { icon: MessageSquare, label: 'Session', color: 'text-blue-600' },
   subscription_created: { icon: CreditCard, label: 'Subscribed', color: 'text-purple-600' },

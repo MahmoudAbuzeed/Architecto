@@ -106,39 +106,42 @@ export function useWhiteboardSocket({
       socket.disconnect();
       socketRef.current = null;
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [whiteboardId]);
 
   // Throttled scene update: at most once per 50ms (~20 fps — smooth enough, avoids flood)
-  const throttledSceneEmit = useRef(
-    throttle(((wbId: string, elements: unknown, files?: unknown, appState?: unknown) => {
+  const throttledSceneEmitRef = useRef<((...args: unknown[]) => void) | null>(null);
+  if (!throttledSceneEmitRef.current) {
+    throttledSceneEmitRef.current = throttle(((wbId: string, elements: unknown, files?: unknown, appState?: unknown) => {
       socketRef.current?.emit('scene-update', {
         whiteboardId: wbId,
         elements,
         files,
         appState,
       });
-    }) as (...args: unknown[]) => void, 50),
-  ).current;
+    }) as (...args: unknown[]) => void, 50);
+  }
 
   const emitSceneUpdate = useCallback(
     (elements: unknown, files?: unknown, appState?: unknown) => {
-      throttledSceneEmit(whiteboardId, elements, files, appState);
+      throttledSceneEmitRef.current!(whiteboardId, elements, files, appState);
     },
-    [whiteboardId, throttledSceneEmit],
+    [whiteboardId],
   );
 
   // Throttled cursor update: at most once per 80ms (~12 fps — plenty for pointer position)
-  const throttledCursorEmit = useRef(
-    throttle(((wbId: string, cursor: { x: number; y: number }) => {
+  const throttledCursorEmitRef = useRef<((...args: unknown[]) => void) | null>(null);
+  if (!throttledCursorEmitRef.current) {
+    throttledCursorEmitRef.current = throttle(((wbId: string, cursor: { x: number; y: number }) => {
       socketRef.current?.emit('cursor-update', { whiteboardId: wbId, cursor });
-    }) as (...args: unknown[]) => void, 80),
-  ).current;
+    }) as (...args: unknown[]) => void, 80);
+  }
 
   const emitCursorUpdate = useCallback(
     (cursor: { x: number; y: number }) => {
-      throttledCursorEmit(whiteboardId, cursor);
+      throttledCursorEmitRef.current!(whiteboardId, cursor);
     },
-    [whiteboardId, throttledCursorEmit],
+    [whiteboardId],
   );
 
   const emitSave = useCallback(

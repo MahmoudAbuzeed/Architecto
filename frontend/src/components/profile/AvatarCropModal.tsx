@@ -30,6 +30,7 @@ export function AvatarCropModal({
   const [scale, setScale] = useState(1);
   const [baseScale, setBaseScale] = useState(1);
   const [isDragging, setIsDragging] = useState(false);
+  const [imgNaturalSize, setImgNaturalSize] = useState({ width: 0, height: 0 });
   const dragStart = useRef({ x: 0, y: 0, posX: 0, posY: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
@@ -38,6 +39,7 @@ export function AvatarCropModal({
   const handleImageLoad = useCallback(() => {
     const img = imgRef.current;
     if (!img) return;
+    setImgNaturalSize({ width: img.naturalWidth, height: img.naturalHeight });
     const minDim = Math.min(img.naturalWidth, img.naturalHeight);
     const fitScale = CROP_SIZE / minDim;
     setBaseScale(fitScale);
@@ -127,8 +129,11 @@ export function AvatarCropModal({
 
   useEffect(() => {
     if (!open) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setPosition({ x: 0, y: 0 });
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setScale(1);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setBaseScale(1);
     }
   }, [open]);
@@ -162,8 +167,8 @@ export function AvatarCropModal({
             className="absolute pointer-events-none max-w-none"
             onLoad={handleImageLoad}
             style={{
-              width: imgRef.current ? imgRef.current.naturalWidth * totalScale : 'auto',
-              height: imgRef.current ? imgRef.current.naturalHeight * totalScale : 'auto',
+              width: imgNaturalSize.width ? imgNaturalSize.width * totalScale : 'auto',
+              height: imgNaturalSize.height ? imgNaturalSize.height * totalScale : 'auto',
               left: CROP_SIZE / 2 + position.x,
               top: CROP_SIZE / 2 + position.y,
               transform: 'translate(-50%, -50%)',

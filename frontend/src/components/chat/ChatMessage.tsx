@@ -1,11 +1,14 @@
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState, lazy, Suspense } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Cpu, User, GraduationCap, CheckCircle2, ChevronDown, Swords } from 'lucide-react';
-import { MermaidDiagram } from '@/components/diagrams/MermaidDiagram';
+
+const MermaidDiagram = lazy(() =>
+  import('@/components/diagrams/MermaidDiagram').then((m) => ({ default: m.MermaidDiagram })),
+);
 import { DiscoveryQuestionnaire, parseDiscoveryBlock } from './DiscoveryQuestionnaire';
 import { InteractiveBlock, isExerciseLanguage } from './InteractiveBlock';
 import { ReadOnlyCodeBlock } from './ReadOnlyCodeBlock';
@@ -355,6 +358,7 @@ function CodeBlock({
   className,
   children,
   isStreaming,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   isDesignMode,
   ...props
 }: React.HTMLAttributes<HTMLElement> & { isStreaming?: boolean; isDesignMode?: boolean }) {
@@ -403,7 +407,9 @@ function CodeBlock({
     }
     return (
       <div className="my-3 not-prose">
-        <MermaidDiagram code={codeString} />
+        <Suspense fallback={<div className="h-[200px] flex items-center justify-center text-muted-foreground text-sm">Loading diagram...</div>}>
+          <MermaidDiagram code={codeString} />
+        </Suspense>
       </div>
     );
   }

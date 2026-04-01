@@ -118,6 +118,7 @@ export default function TemplatesPage() {
 
   useEffect(() => {
     loadTemplates();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeCategory]);
 
   async function loadTemplates() {
@@ -176,8 +177,9 @@ export default function TemplatesPage() {
       const result = await templateService.generateTemplate(genDescription.trim());
       setGenPreview(result);
       setGenStep(1);
-    } catch (err: any) {
-      setGenError(err.response?.data?.message || 'Failed to generate. Please try again.');
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } };
+      setGenError(axiosErr.response?.data?.message || 'Failed to generate. Please try again.');
     } finally {
       setGenerating(false);
     }
@@ -193,8 +195,9 @@ export default function TemplatesPage() {
       setGenDescription('');
       setGenPreview(null);
       loadTemplates();
-    } catch (err: any) {
-      setGenError(err.response?.data?.message || 'Failed to save template.');
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } };
+      setGenError(axiosErr.response?.data?.message || 'Failed to save template.');
     } finally {
       setSavingGen(false);
     }
@@ -534,7 +537,7 @@ export default function TemplatesPage() {
                   <div>
                     <h4 className="text-sm font-semibold mb-2">Components ({genPreview.designJson.components.length})</h4>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {(genPreview.designJson.components as any[]).map((comp: any, i: number) => (
+                      {(genPreview.designJson.components as { name: string; technology: string }[]).map((comp, i: number) => (
                         <div key={i} className="border rounded-lg px-3 py-2">
                           <p className="text-sm font-medium">{comp.name}</p>
                           <p className="text-xs text-muted-foreground">{comp.technology}</p>

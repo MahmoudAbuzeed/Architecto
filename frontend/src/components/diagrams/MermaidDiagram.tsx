@@ -205,7 +205,7 @@ function aggressiveSimplify(code: string): string {
     }
 
     // Keep node declarations: NodeId[label] or NodeId(label) or NodeId{label}
-    if (/^\w+\s*[\[({]/.test(trimmed)) {
+    if (/^\w+\s*[[({]/.test(trimmed)) {
       result.push(trimmed);
       continue;
     }
@@ -270,7 +270,15 @@ export function MermaidDiagram({ code, title }: MermaidDiagramProps) {
         if (svg) {
           setSvgContent(svg);
           if (containerRef.current) {
-            containerRef.current.innerHTML = svg;
+            // Use a safe DOM parser instead of direct innerHTML to prevent XSS
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(svg, 'image/svg+xml');
+            const svgElement = doc.documentElement;
+            // Remove any script elements from the parsed SVG
+            svgElement.querySelectorAll('script').forEach((el) => el.remove());
+            containerRef.current.replaceChildren(
+              document.importNode(svgElement, true),
+            );
           }
           console.log(
             `[MermaidDiagram] Rendered successfully with ${attempt.label} strategy`,

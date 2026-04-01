@@ -81,7 +81,7 @@ interface Props {
 
 export function OrbitalCategorySelector({
   branches,
-  categories: _categories,
+  categories: _categories, // eslint-disable-line @typescript-eslint/no-unused-vars
   onSelect,
   hubLabel = 'Learn Mode',
 }: Props) {

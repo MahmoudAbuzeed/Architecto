@@ -10,6 +10,20 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  build: {
+    sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'editor': ['@monaco-editor/react'],
+          'diagrams': ['mermaid'],
+          'whiteboard': ['@excalidraw/excalidraw'],
+          'reactflow': ['@xyflow/react'],
+        },
+      },
+    },
+    chunkSizeWarningLimit: 500,
+  },
   server: {
     port: 5173,
     proxy: {

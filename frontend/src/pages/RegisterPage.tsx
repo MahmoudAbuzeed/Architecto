@@ -78,6 +78,7 @@ export function RegisterPage() {
         .then((res) => setReferrerName(res.referrerName))
         .catch(() => setReferrerName(null));
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const checks = useMemo(

@@ -75,7 +75,8 @@ export function InterviewPage() {
   const [interviewLang, setInterviewLang] = useState(() => localStorage.getItem('preferred-learn-language') || 'en');
   const [interviewDialect, setInterviewDialect] = useState(() => localStorage.getItem('preferred-learn-dialect') || 'ar');
 
-  useEffect(() => { fetchCategories(); }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { fetchCategories(); }, [fetchCategories]);
 
   const apiCategory = selectedCategory === 'ALL' ? undefined : selectedCategory;
 
@@ -107,6 +108,7 @@ export function InterviewPage() {
   };
 
   useEffect(() => { setPage(1); }, [categoryParam, sortBy, filter]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (!showHub) loadData(); }, [categoryParam, page, sortBy, filter]);
 
   const handleStart = async (slug: string) => {

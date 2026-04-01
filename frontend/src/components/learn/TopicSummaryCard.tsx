@@ -31,6 +31,7 @@ interface TopicSummaryCardProps {
   onReview?: () => void;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function parseTopicCompletionData(content: string): TopicCompletionData | null {
   const match = content.match(/```json\s*(\{[\s\S]*?"topicComplete"\s*:\s*true[\s\S]*?\})\s*```/);
   if (!match) return null;

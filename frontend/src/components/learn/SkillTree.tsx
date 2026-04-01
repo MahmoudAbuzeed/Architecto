@@ -41,7 +41,7 @@ function TopicNode({ data }: { data: TopicNodeData }) {
     mastered: 'bg-yellow-500/10 border-yellow-500/50 text-yellow-700 dark:text-yellow-400',
   };
 
-  const StatusIcon = () => {
+  const getStatusIcon = () => {
     if (data.status === 'locked') return <Lock className="h-3 w-3 opacity-40" />;
     if (data.status === 'mastered') return <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />;
     if (data.status === 'completed') return <CheckCircle2 className="h-3 w-3 text-emerald-500" />;
@@ -61,7 +61,7 @@ function TopicNode({ data }: { data: TopicNodeData }) {
         )}
       >
         <div className="flex items-center justify-center gap-1.5 mb-0.5">
-          <StatusIcon />
+          {getStatusIcon()}
           <span className="leading-tight line-clamp-2">{data.label}</span>
         </div>
         {data.xp !== undefined && data.xp > 0 && (

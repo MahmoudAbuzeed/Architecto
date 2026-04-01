@@ -179,7 +179,7 @@ interface MetricDashboardProps {
 
 function MetricDashboard({ config }: MetricDashboardProps) {
   const { charts, controls, params } = config;
-  const allControls = [...(params || []), ...controls];
+  const allControls = useMemo(() => [...(params || []), ...controls], [params, controls]);
 
   const sim = useSimulation({ controls: allControls, totalSteps: 0 });
 

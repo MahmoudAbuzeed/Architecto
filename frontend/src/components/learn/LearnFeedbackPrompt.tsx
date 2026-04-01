@@ -20,6 +20,7 @@ interface LearnFeedbackPromptProps {
   onDismiss: () => void;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function shouldShowFeedbackPrompt(topicsCompleted: number): boolean {
   if (topicsCompleted < MIN_TOPICS) return false;
   if (sessionStorage.getItem(STORAGE_KEY_SESSION)) return false;

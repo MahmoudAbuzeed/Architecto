@@ -4,10 +4,16 @@ import { ConfigService } from '@nestjs/config';
 import { json, urlencoded } from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import helmet from 'helmet';
+import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
+import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
+import { initSentry } from './sentry';
+
+initSentry();
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  app.useLogger(app.get(Logger));
 
   // Security headers
   app.use(helmet({
@@ -38,6 +44,8 @@ async function bootstrap() {
 
   app.setGlobalPrefix('api');
 
+  app.useGlobalFilters(new AllExceptionsFilter());
+
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -53,6 +61,6 @@ async function bootstrap() {
 
   const port = configService.get('PORT', 3000);
   await app.listen(port, '0.0.0.0');
-  console.log(`Server running on http://0.0.0.0:${port}`);
+  app.get(Logger).log(`Server running on http://0.0.0.0:${port}`);
 }
 bootstrap();

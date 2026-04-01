@@ -30,6 +30,7 @@ export default function MockInterviewSessionPage() {
   const [startingPhase, setStartingPhase] = useState<number | null>(null);
   const [error, setError] = useState('');
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { loadInterview(); }, [id]);
 
   async function loadInterview() {
@@ -56,8 +57,9 @@ export default function MockInterviewSessionPage() {
       setError('');
       const { sessionId } = await mockInterviewService.startPhase(id, phaseOrder);
       navigate(`/session/${sessionId}`);
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to start phase');
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } };
+      setError(axiosErr.response?.data?.message || 'Failed to start phase');
       setStartingPhase(null);
     }
   }

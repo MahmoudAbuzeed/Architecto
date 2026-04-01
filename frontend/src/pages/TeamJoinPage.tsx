@@ -14,7 +14,7 @@ export function TeamJoinPage() {
 
   useEffect(() => {
     if (!inviteCode) {
-      setError({
+      setError((prev) => prev ?? {
         title: 'Invalid Link',
         message: 'This invite link is invalid or incomplete.',
       });
@@ -33,10 +33,11 @@ export function TeamJoinPage() {
         setTimeout(() => {
           navigate(`/teams/${teamId}`);
         }, 1500);
-      } catch (err: any) {
+      } catch (err: unknown) {
         setJoining(false);
-        const message = err.response?.data?.message || err.message || 'Unknown error';
-        const status = err.response?.status;
+        const axiosErr = err as { response?: { data?: { message?: string }; status?: number }; message?: string };
+        const message = axiosErr.response?.data?.message || axiosErr.message || 'Unknown error';
+        const status = axiosErr.response?.status;
         let title = 'Join Failed';
         let displayMessage = message;
 

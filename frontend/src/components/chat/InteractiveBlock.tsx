@@ -1272,6 +1272,7 @@ export function InteractiveBlock({ language, content, isStreaming }: Interactive
   return null;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function isExerciseLanguage(lang: string): boolean {
   return lang === 'exercise' || lang.startsWith('exercise:');
 }

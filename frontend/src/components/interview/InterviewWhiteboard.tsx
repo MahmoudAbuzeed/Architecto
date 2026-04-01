@@ -180,7 +180,9 @@ export const InterviewWhiteboard = forwardRef<
         initialData={
           initialData
             ? {
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 elements: (initialData.elements as any) ?? [],
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 appState: (initialData.appState as any) ?? {},
               }
             : undefined

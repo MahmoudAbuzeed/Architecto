@@ -36,6 +36,10 @@ RUN test -f ./dist/src/main.js || test -f ./dist/main.js || (echo "Missing main.
 COPY docker-entrypoint.sh ./
 RUN chmod +x docker-entrypoint.sh
 
+# Run as non-root user for security
+RUN groupadd -r appuser && useradd -r -g appuser -d /app appuser && chown -R appuser:appuser /app
+USER appuser
+
 EXPOSE 3000
 # Entrypoint: migrate deploy in prod, db push when PRISMA_USE_DB_PUSH=true (local Docker)
 CMD ["./docker-entrypoint.sh"]

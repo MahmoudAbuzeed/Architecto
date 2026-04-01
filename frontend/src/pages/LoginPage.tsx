@@ -40,6 +40,7 @@ export function LoginPage() {
       sessionStorage.removeItem('banMessage');
     }
     return () => clearTwoFactor();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {

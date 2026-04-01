@@ -41,7 +41,7 @@ function loadPosition(): { x: number; y: number } {
       const { x, y } = JSON.parse(stored);
       return clampPosition(x, y);
     }
-  } catch {}
+  } catch { /* empty */ }
   return { x: window.innerWidth - BTN_SIZE - 24, y: window.innerHeight - BTN_SIZE - 24 };
 }
 

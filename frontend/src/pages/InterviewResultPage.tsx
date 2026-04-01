@@ -15,7 +15,6 @@ export function InterviewResultPage() {
 
   useEffect(() => {
     if (!id) return;
-    setLoading(true);
     interviewService
       .getResult(id)
       .then((r) => setResult(r))

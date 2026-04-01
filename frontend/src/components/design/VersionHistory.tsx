@@ -23,6 +23,7 @@ import type { DesignVersion } from '@/types';
 
 interface VersionHistoryProps {
   sessionId?: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   onVersionSelect?: (designJson: any) => void;
 }
 

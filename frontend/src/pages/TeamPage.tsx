@@ -2213,8 +2213,9 @@ export function TeamDetailPage() {
                         try {
                           const result = await teamService.syncEnterpriseCredits(id);
                           setSyncResult(result);
-                        } catch (err: any) {
-                          setError({ title: 'Sync Failed', message: err.response?.data?.message || err.message || 'Failed to sync credits' });
+                        } catch (err: unknown) {
+                          const axiosErr = err as { response?: { data?: { message?: string } }; message?: string };
+                          setError({ title: 'Sync Failed', message: axiosErr.response?.data?.message || axiosErr.message || 'Failed to sync credits' });
                         } finally {
                           setSyncingCredits(false);
                         }

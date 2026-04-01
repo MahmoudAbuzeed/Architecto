@@ -144,7 +144,6 @@ export function LeaderboardPage() {
   }, [sortBy, selectedCategory]);
 
   useEffect(() => {
-    setLoading(true);
     Promise.all([
       interviewService.getLeaderboard(sortBy, 25, categoryParam, page),
       interviewService.getMyRank(categoryParam),
@@ -157,7 +156,7 @@ export function LeaderboardPage() {
       })
       .catch(console.error)
       .finally(() => setLoading(false));
-  }, [sortBy, selectedCategory, page]);
+  }, [sortBy, selectedCategory, page, categoryParam]);
 
   if (loading) {
     return (

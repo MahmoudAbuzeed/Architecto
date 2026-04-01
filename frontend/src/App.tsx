@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { FeedbackWidget } from '@/components/FeedbackWidget';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AdminRoute } from '@/components/auth/AdminRoute';
@@ -91,6 +92,7 @@ function App() {
   }, [loadUser, fetchFlags]);
 
   return (
+    <ErrorBoundary>
     <BrowserRouter>
       <Routes>
         <Route element={<Layout />}>
@@ -425,6 +427,7 @@ function App() {
       </Routes>
       <FeedbackWidget />
     </BrowserRouter>
+    </ErrorBoundary>
   );
 }
 

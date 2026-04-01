@@ -15,12 +15,15 @@ export function useSmoothedText(target: string, active: boolean, speed = 3): str
   const targetRef = useRef(target);
 
   // Always keep targetRef up to date (avoids stale closure in RAF loop)
-  targetRef.current = target;
+  useEffect(() => {
+    targetRef.current = target;
+  }, [target]);
 
   useEffect(() => {
     if (!active) {
       // Stream finished — reset immediately
       lenRef.current = 0;
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setDisplayed('');
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
       rafRef.current = null;

@@ -76,6 +76,7 @@ export function LearnPage() {
     if (cat) setSelectedCategory(cat);
     fetchCategories();
     loadCategories();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {

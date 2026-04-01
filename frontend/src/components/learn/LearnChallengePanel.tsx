@@ -50,7 +50,7 @@ export function LearnChallengePanel({ challenge, onSolved }: LearnChallengePanel
 
   useEffect(() => {
     setCode(challenge.starterCode[language] ?? challenge.starterCode.javascript ?? '');
-  }, [language, challenge.id]);
+  }, [language, challenge.id, challenge.starterCode]);
 
   const handleRun = async () => {
     setRunning(true);

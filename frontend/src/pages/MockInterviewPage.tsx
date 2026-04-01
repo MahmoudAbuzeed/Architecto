@@ -107,8 +107,9 @@ export default function MockInterviewPage() {
       } else {
         setCustomError(result.reason || 'This does not appear to be a valid professional role.');
       }
-    } catch (err: any) {
-      setCustomError(err.response?.data?.message || 'Validation failed.');
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } };
+      setCustomError(axiosErr.response?.data?.message || 'Validation failed.');
     } finally {
       setValidatingCustom(false);
     }
@@ -140,8 +141,9 @@ export default function MockInterviewPage() {
           : undefined,
       );
       navigate(`/interview/mock/${result.id}`);
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to start mock interview');
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } };
+      setError(axiosErr.response?.data?.message || 'Failed to start mock interview');
       setStarting(false);
     }
   }

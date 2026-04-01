@@ -15,7 +15,7 @@ export function useTeamSettings() {
     if (!user) {
       cachedSettings = null;
       cacheUserId = null;
-      setSettings(null);
+      if (settings !== null) setSettings(null);
       return;
     }
 
@@ -42,7 +42,8 @@ export function useTeamSettings() {
     }).finally(() => {
       setLoading(false);
     });
-  }, [user?.id]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, user]);
 
   return { settings, loading };
 }

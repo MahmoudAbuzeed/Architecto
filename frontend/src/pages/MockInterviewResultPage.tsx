@@ -153,6 +153,7 @@ export default function MockInterviewResultPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { loadInterview(); }, [id]);
 
   async function loadInterview() {

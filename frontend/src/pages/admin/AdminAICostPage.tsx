@@ -37,7 +37,15 @@ export function AdminAICostPage() {
   };
 
   useEffect(() => {
-    loadData();
+    // Initial load — loading is already true from useState init
+    adminService
+      .getAICost({
+        startDate: startDate || undefined,
+        endDate: endDate || undefined,
+      })
+      .then(setData)
+      .finally(() => setLoading(false));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (loading && !data) {

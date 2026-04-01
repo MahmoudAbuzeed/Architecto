@@ -202,10 +202,13 @@ function useIntegrityMonitor() {
 function useCountdownTimer(startedAt: string | null | undefined, totalMinutes: number | undefined, onTimeUp: () => void) {
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const onTimeUpRef = useRef(onTimeUp);
-  onTimeUpRef.current = onTimeUp;
+  useEffect(() => {
+    onTimeUpRef.current = onTimeUp;
+  }, [onTimeUp]);
 
   useEffect(() => {
     if (!startedAt || !totalMinutes) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSecondsLeft(null);
       return;
     }
@@ -506,7 +509,7 @@ export function CandidateInterviewPage() {
     const userMsg = stt.transcript.trim();
     stt.stop();
     handleSendChatWithMsg(userMsg);
-  }, [stt, chatStreaming]);
+  }, [stt, chatStreaming, handleSendChatWithMsg]);
 
   const handleEndChat = async () => {
     if (!token) return;

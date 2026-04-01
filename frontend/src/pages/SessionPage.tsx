@@ -312,7 +312,7 @@ export function SessionPage() {
         sessionStorage.setItem(cacheKey, JSON.stringify(q));
       }
     }).catch(() => {});
-  }, [sessionId, sessionMode, codingQuestionInfo]);
+  }, [sessionId, sessionMode, codingQuestionInfo, interviewCategory]);
 
   // Fetch interview result when the session is completed
   useEffect(() => {

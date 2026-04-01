@@ -113,7 +113,8 @@ export function useSimulation({
   // Update totalSteps when it changes from props
   useEffect(() => {
     if (totalSteps > 0) {
-      setState((s) => ({ ...s, totalSteps }));
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setState((s) => s.totalSteps === totalSteps ? s : { ...s, totalSteps });
     }
   }, [totalSteps]);
 

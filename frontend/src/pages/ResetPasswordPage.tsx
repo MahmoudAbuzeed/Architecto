@@ -58,8 +58,9 @@ export function ResetPasswordPage() {
     try {
       await authService.resetPassword(token, password);
       setSuccess(true);
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Reset failed. The link may have expired.');
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } };
+      setError(axiosErr.response?.data?.message || 'Reset failed. The link may have expired.');
     } finally {
       setIsLoading(false);
     }

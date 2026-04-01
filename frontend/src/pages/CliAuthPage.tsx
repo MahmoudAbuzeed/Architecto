@@ -29,23 +29,6 @@ export function CliAuthPage() {
   );
   const [errorMsg, setErrorMsg] = useState('');
 
-  // Verify the code is valid on mount
-  useEffect(() => {
-    if (!code) {
-      setStatus('error');
-      setErrorMsg('No authorization code provided.');
-      return;
-    }
-
-    if (!isAuthenticated) {
-      // Don't verify yet — user needs to log in first
-      setStatus('ready');
-      return;
-    }
-
-    verifyCode(code);
-  }, [code, isAuthenticated]);
-
   const verifyCode = async (authCode: string) => {
     try {
       const { data } = await api.get(`/auth/cli/verify/${authCode}`);
@@ -64,16 +47,36 @@ export function CliAuthPage() {
     }
   };
 
+  // Verify the code is valid on mount
+  useEffect(() => {
+    if (!code) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setStatus('error');
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setErrorMsg('No authorization code provided.');
+      return;
+    }
+
+    if (!isAuthenticated) {
+      // Don't verify yet — user needs to log in first
+      setStatus('ready');
+      return;
+    }
+
+    verifyCode(code);
+  }, [code, isAuthenticated]);
+
   const handleApprove = async () => {
     if (!code) return;
     setStatus('approving');
     try {
       await api.post('/auth/cli/approve', { code });
       setStatus('approved');
-    } catch (err: any) {
+    } catch (err: unknown) {
       setStatus('error');
+      const axiosErr = err as { response?: { data?: { message?: string } } };
       setErrorMsg(
-        err?.response?.data?.message ||
+        axiosErr?.response?.data?.message ||
           'Failed to authorize. The code may have expired.',
       );
     }

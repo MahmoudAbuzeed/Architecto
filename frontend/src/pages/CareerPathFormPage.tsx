@@ -36,7 +36,7 @@ export function CareerPathFormPage() {
   const [description, setDescription] = useState('');
   const [selectedTopics, setSelectedTopics] = useState<CareerPathTopic[]>([]);
   const [saving, setSaving] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!!id);
 
   // Topic picker state
   const [allTopics, setAllTopics] = useState<LearningTopic[]>([]);
@@ -47,7 +47,7 @@ export function CareerPathFormPage() {
 
   // Load existing path for edit
   useEffect(() => {
-    if (!isEdit || !id) { setLoading(false); return; }
+    if (!isEdit || !id) return;
     careerPathService.getCareerPathById(id).then((path) => {
       setName(path.name);
       setDescription(path.description || '');
@@ -55,16 +55,14 @@ export function CareerPathFormPage() {
     }).catch(() => navigate('/career-paths')).finally(() => setLoading(false));
   }, [id, isEdit, navigate]);
 
-  // Not editing — no need to wait
-  useEffect(() => {
-    if (!isEdit) setLoading(false);
-  }, [isEdit]);
-
   // Load topics on-demand when category changes
   useEffect(() => {
     if (category === 'ALL' || loadedCatsRef.current.has(category)) return;
+    let cancelled = false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoadingTopics(true);
     learnService.getTopics(category).then((topics) => {
+      if (cancelled) return;
       setAllTopics((prev) => {
         const slugs = new Set(prev.map((t) => t.slug));
         return [...prev, ...topics.filter((t) => !slugs.has(t.slug))];
@@ -72,7 +70,8 @@ export function CareerPathFormPage() {
       loadedCatsRef.current.add(category);
     }).catch((err) => {
       console.error(`[CareerPathForm] Failed to load topics for ${category}:`, err);
-    }).finally(() => setLoadingTopics(false));
+    }).finally(() => { if (!cancelled) setLoadingTopics(false); });
+    return () => { cancelled = true; };
   }, [category]);
 
   const filtered = allTopics.filter((t) => {

@@ -23,4 +23,5 @@ export function EnterpriseRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export { isEnterpriseUser };

@@ -1,5 +1,26 @@
 {
+  "private": true,
+  "scripts": {
+    "prepare": "husky",
+    "lint:backend": "cd backend && npm run lint",
+    "lint:frontend": "cd frontend && npm run lint",
+    "test:backend": "cd backend && npx jest --bail --forceExit --passWithNoTests"
+  },
+  "lint-staged": {
+    "backend/src/**/*.ts": [
+      "bash -c 'cd backend && npx eslint --fix --no-warn-ignored'",
+      "bash -c 'cd backend && npx jest --bail --forceExit --passWithNoTests --findRelatedTests'"
+    ],
+    "frontend/src/**/*.{ts,tsx}": [
+      "bash -c 'cd frontend && npx eslint --fix --no-warn-ignored'"
+    ]
+  },
   "devDependencies": {
-    "@types/qrcode": "^1.5.6"
+    "@types/qrcode": "^1.5.6",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.4.0"
+  },
+  "dependencies": {
+    "nestjs-pino": "^4.6.1"
   }
 }

@@ -1,0 +1,852 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { LearnService } from './learn.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { AiService } from '../ai/ai.service';
+import { CreditsService } from '../credits/credits.service';
+import { LearnGamificationService } from './learn-gamification.service';
+import { PlanLimitService } from '../subscription/plan-limit.service';
+import { MailService } from '../mail/mail.service';
+import { LearnerLevel, LearnCategory, SessionMode } from '@prisma/client';
+
+describe('LearnService', () => {
+  let service: LearnService;
+  let prisma: jest.Mocked<any>;
+  let aiService: jest.Mocked<any>;
+  let creditsService: jest.Mocked<any>;
+  let gamification: jest.Mocked<any>;
+  let planLimitService: jest.Mocked<any>;
+  let mailService: jest.Mocked<any>;
+
+  const mockUserId = 'user-123';
+  const mockCategory = 'SYSTEM_DESIGN';
+
+  const mockProfile = {
+    id: 'profile-1',
+    userId: mockUserId,
+    category: LearnCategory.SYSTEM_DESIGN,
+    level: LearnerLevel.BEGINNER,
+    assessmentCompleted: false,
+    assessmentSummary: null,
+    completedTopics: [],
+    customTopicOrder: [],
+    currentTopicSlug: null,
+    xp: 0,
+    deepDiveCompletedTopics: [],
+  };
+
+  const mockTopics = [
+    {
+      id: 'topic-1',
+      slug: 'intro-to-system-design',
+      title: 'Introduction to System Design',
+      description: 'Learn the basics of system design',
+      level: 'BEGINNER',
+      order: 1,
+      estimatedMinutes: 30,
+      learningObjectives: ['Understand system design basics'],
+      category: 'SYSTEM_DESIGN',
+      isActive: true,
+    },
+    {
+      id: 'topic-2',
+      slug: 'scalability-fundamentals',
+      title: 'Scalability Fundamentals',
+      description: 'Learn about horizontal and vertical scaling',
+      level: 'BEGINNER',
+      order: 2,
+      estimatedMinutes: 45,
+      learningObjectives: ['Understand scaling strategies'],
+      category: 'SYSTEM_DESIGN',
+      isActive: true,
+    },
+    {
+      id: 'topic-3',
+      slug: 'advanced-distributed',
+      title: 'Advanced Distributed Systems',
+      description: 'Deep dive into distributed systems',
+      level: 'ADVANCED',
+      order: 3,
+      estimatedMinutes: 60,
+      learningObjectives: ['Understand consensus algorithms'],
+      category: 'SYSTEM_DESIGN',
+      isActive: true,
+    },
+  ];
+
+  beforeEach(async () => {
+    prisma = {
+      learnerProfile: {
+        upsert: jest.fn(),
+        findUnique: jest.fn(),
+        update: jest.fn(),
+        updateMany: jest.fn(),
+      },
+      learnTopic: {
+        findMany: jest.fn(),
+        findUnique: jest.fn(),
+        findFirst: jest.fn(),
+      },
+      designSession: {
+        create: jest.fn(),
+        findUnique: jest.fn(),
+        findMany: jest.fn(),
+        update: jest.fn(),
+      },
+      message: {
+        create: jest.fn(),
+      },
+      generatedTopic: {
+        findMany: jest.fn(),
+        findUnique: jest.fn(),
+      },
+      certificate: {
+        findMany: jest.fn(),
+      },
+      topicMastery: {
+        upsert: jest.fn().mockResolvedValue({}),
+      },
+    };
+
+    aiService = {
+      generateText: jest.fn(),
+      chatWithCustomPrompt: jest.fn(),
+    };
+
+    creditsService = {
+      checkBalance: jest.fn().mockResolvedValue(true),
+      deductCredits: jest.fn().mockResolvedValue(undefined),
+    };
+
+    gamification = {
+      updateStreak: jest.fn().mockResolvedValue(undefined),
+      refreshLeaderboard: jest.fn().mockResolvedValue(undefined),
+      checkAchievements: jest.fn().mockResolvedValue(undefined),
+    };
+
+    planLimitService = {
+      getUserPlan: jest.fn(),
+    };
+
+    mailService = {
+      sendFeedbackEmail: jest.fn().mockResolvedValue(undefined),
+    };
+
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        LearnService,
+        { provide: PrismaService, useValue: prisma },
+        { provide: AiService, useValue: aiService },
+        { provide: CreditsService, useValue: creditsService },
+        { provide: LearnGamificationService, useValue: gamification },
+        { provide: PlanLimitService, useValue: planLimitService },
+        { provide: MailService, useValue: mailService },
+      ],
+    }).compile();
+
+    service = module.get<LearnService>(LearnService);
+  });
+
+  it('should be defined', () => {
+    expect(service).toBeDefined();
+  });
+
+  // ─── getOrCreateProfile ────────────────────────────────────────────────────
+
+  describe('getOrCreateProfile', () => {
+    it('should return existing profile via upsert when profile exists', async () => {
+      prisma.learnerProfile.upsert.mockResolvedValue(mockProfile);
+
+      const result = await service.getOrCreateProfile(mockUserId, mockCategory);
+
+      expect(result).toEqual(mockProfile);
+      expect(prisma.learnerProfile.upsert).toHaveBeenCalledWith({
+        where: { userId_category: { userId: mockUserId, category: LearnCategory.SYSTEM_DESIGN } },
+        create: {
+          userId: mockUserId,
+          category: LearnCategory.SYSTEM_DESIGN,
+          completedTopics: [],
+          customTopicOrder: [],
+        },
+        update: {},
+      });
+    });
+
+    it('should create new profile with defaults when none exists', async () => {
+      const newProfile = {
+        ...mockProfile,
+        level: LearnerLevel.BEGINNER,
+        xp: 0,
+        completedTopics: [],
+      };
+      prisma.learnerProfile.upsert.mockResolvedValue(newProfile);
+
+      const result = await service.getOrCreateProfile(mockUserId, mockCategory);
+
+      expect(result.level).toBe(LearnerLevel.BEGINNER);
+      expect(result.xp).toBe(0);
+      expect(result.completedTopics).toEqual([]);
+    });
+
+    it('should default to SYSTEM_DESIGN when no category is provided', async () => {
+      prisma.learnerProfile.upsert.mockResolvedValue(mockProfile);
+
+      await service.getOrCreateProfile(mockUserId);
+
+      expect(prisma.learnerProfile.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { userId_category: { userId: mockUserId, category: LearnCategory.SYSTEM_DESIGN } },
+        }),
+      );
+    });
+
+    it('should handle P2002 unique constraint violation by fetching existing profile', async () => {
+      const prismaError = new Error('Unique constraint failed');
+      (prismaError as any).code = 'P2002';
+      prisma.learnerProfile.upsert.mockRejectedValue(prismaError);
+      prisma.learnerProfile.findUnique.mockResolvedValue(mockProfile);
+
+      const result = await service.getOrCreateProfile(mockUserId, mockCategory);
+
+      expect(result).toEqual(mockProfile);
+      expect(prisma.learnerProfile.findUnique).toHaveBeenCalledWith({
+        where: { userId_category: { userId: mockUserId, category: LearnCategory.SYSTEM_DESIGN } },
+      });
+    });
+
+    it('should rethrow non-P2002 errors', async () => {
+      const genericError = new Error('Database connection lost');
+      prisma.learnerProfile.upsert.mockRejectedValue(genericError);
+
+      await expect(service.getOrCreateProfile(mockUserId, mockCategory)).rejects.toThrow(
+        'Database connection lost',
+      );
+    });
+  });
+
+  // ─── getProgress ───────────────────────────────────────────────────────────
+
+  describe('getProgress', () => {
+    it('should return profile and computed stats', async () => {
+      prisma.learnerProfile.upsert.mockResolvedValue(mockProfile);
+      prisma.learnTopic.findMany.mockResolvedValue(mockTopics);
+
+      const result = await service.getProgress(mockUserId, mockCategory);
+
+      expect(result.profile.id).toBe(mockProfile.id);
+      expect(result.profile.level).toBe(LearnerLevel.BEGINNER);
+      expect(result.stats.topicsCompleted).toBe(0);
+      expect(result.stats.topicsTotal).toBe(3);
+      expect(result.stats.percentComplete).toBe(0);
+    });
+
+    it('should compute topicsAvailable based on user level', async () => {
+      prisma.learnerProfile.upsert.mockResolvedValue(mockProfile);
+      prisma.learnTopic.findMany.mockResolvedValue(mockTopics);
+
+      const result = await service.getProgress(mockUserId, mockCategory);
+
+      // BEGINNER user should see only BEGINNER topics as available (2 beginner topics, 0 completed)
+      expect(result.stats.topicsAvailable).toBe(2);
+    });
+
+    it('should account for completed topics in stats', async () => {
+      const profileWithCompleted = {
+        ...mockProfile,
+        completedTopics: ['intro-to-system-design'],
+      };
+      prisma.learnerProfile.upsert.mockResolvedValue(profileWithCompleted);
+      prisma.learnTopic.findMany.mockResolvedValue(mockTopics);
+
+      const result = await service.getProgress(mockUserId, mockCategory);
+
+      expect(result.stats.topicsCompleted).toBe(1);
+      expect(result.stats.topicsAvailable).toBe(1); // 2 beginner - 1 completed
+      expect(result.stats.percentComplete).toBe(33); // Math.round(1/3 * 100)
+    });
+
+    it('should return 0 percentComplete when there are no topics', async () => {
+      prisma.learnerProfile.upsert.mockResolvedValue(mockProfile);
+      prisma.learnTopic.findMany.mockResolvedValue([]);
+
+      const result = await service.getProgress(mockUserId, mockCategory);
+
+      expect(result.stats.percentComplete).toBe(0);
+      expect(result.stats.topicsTotal).toBe(0);
+    });
+  });
+
+  // ─── getTopics ─────────────────────────────────────────────────────────────
+
+  describe('getTopics', () => {
+    it('should return topics with correct status for beginner without assessment', async () => {
+      prisma.learnerProfile.upsert.mockResolvedValue(mockProfile);
+      prisma.learnTopic.findMany.mockResolvedValue(mockTopics);
+      prisma.designSession.findMany.mockResolvedValue([]);
+      prisma.generatedTopic.findMany.mockResolvedValue([]);
+
+      const result = await service.getTopics(mockUserId, mockCategory);
+
+      // Without assessment completed, BEGINNER topics are 'available', others are 'locked'
+      expect(result[0].status).toBe('available');
+      expect(result[1].status).toBe('available');
+      expect(result[2].status).toBe('locked'); // ADVANCED topic
+    });
+
+    it('should mark completed topics as completed', async () => {
+      const profileWithCompleted = {
+        ...mockProfile,
+        completedTopics: ['intro-to-system-design'],
+      };
+      prisma.learnerProfile.upsert.mockResolvedValue(profileWithCompleted);
+      prisma.learnTopic.findMany.mockResolvedValue(mockTopics);
+      prisma.designSession.findMany.mockResolvedValue([]);
+      prisma.generatedTopic.findMany.mockResolvedValue([]);
+
+      const result = await service.getTopics(mockUserId, mockCategory);
+
+      expect(result[0].status).toBe('completed');
+      expect(result[0].slug).toBe('intro-to-system-design');
+    });
+
+    it('should include in-progress status for topics with active sessions', async () => {
+      prisma.learnerProfile.upsert.mockResolvedValue(mockProfile);
+      prisma.learnTopic.findMany.mockResolvedValue(mockTopics);
+      prisma.designSession.findMany.mockResolvedValue([
+        {
+          topicSlug: 'intro-to-system-design',
+          exercisesCompleted: 3,
+          exercisesCorrect: 2,
+          _count: { messages: 5 },
+        },
+      ]);
+      prisma.generatedTopic.findMany.mockResolvedValue([]);
+
+      const result = await service.getTopics(mockUserId, mockCategory);
+
+      expect(result[0].inProgress).toBe(true);
+      expect(result[0].progressData).toEqual({
+        messageCount: 5,
+        exercisesCompleted: 3,
+        exercisesCorrect: 2,
+      });
+    });
+
+    it('should append user-generated topics at the end', async () => {
+      prisma.learnerProfile.upsert.mockResolvedValue(mockProfile);
+      prisma.learnTopic.findMany.mockResolvedValue(mockTopics);
+      prisma.designSession.findMany.mockResolvedValue([]);
+      prisma.generatedTopic.findMany.mockResolvedValue([
+        {
+          id: 'gen-1',
+          slug: 'custom-topic',
+          title: 'Custom Topic',
+          description: 'A user-generated topic',
+          level: 'BEGINNER',
+          order: 0,
+          estimatedMinutes: 20,
+          learningObjectives: ['Learn custom stuff'],
+          category: 'SYSTEM_DESIGN',
+          isActive: true,
+          createdAt: new Date(),
+        },
+      ]);
+
+      const result = await service.getTopics(mockUserId, mockCategory);
+
+      const lastTopic = result[result.length - 1];
+      expect(lastTopic.slug).toBe('custom-topic');
+      expect(lastTopic.isGenerated).toBe(true);
+      expect(lastTopic.status).toBe('available');
+    });
+
+    it('should respect assessment-completed status for topic availability by level', async () => {
+      const assessedProfile = {
+        ...mockProfile,
+        assessmentCompleted: true,
+        level: LearnerLevel.INTERMEDIATE,
+      };
+      prisma.learnerProfile.upsert.mockResolvedValue(assessedProfile);
+      prisma.learnTopic.findMany.mockResolvedValue(mockTopics);
+      prisma.designSession.findMany.mockResolvedValue([]);
+      prisma.generatedTopic.findMany.mockResolvedValue([]);
+
+      const result = await service.getTopics(mockUserId, mockCategory);
+
+      // INTERMEDIATE user with assessment completed: BEGINNER and INTERMEDIATE available, ADVANCED locked
+      expect(result[0].status).toBe('available'); // BEGINNER
+      expect(result[1].status).toBe('available'); // BEGINNER
+      expect(result[2].status).toBe('locked');    // ADVANCED
+    });
+  });
+
+  // ─── startAssessment ───────────────────────────────────────────────────────
+
+  describe('startAssessment', () => {
+    it('should create a design session in LEARN mode and return session info', async () => {
+      prisma.learnerProfile.upsert.mockResolvedValue(mockProfile);
+      prisma.designSession.create.mockResolvedValue({ id: 'session-1' });
+      prisma.message.create.mockResolvedValue({});
+
+      const result = await service.startAssessment(mockUserId, mockCategory);
+
+      expect(result.sessionId).toBe('session-1');
+      expect(result.profile).toEqual(mockProfile);
+      expect(result.category).toBe(LearnCategory.SYSTEM_DESIGN);
+      expect(prisma.designSession.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            userId: mockUserId,
+            mode: SessionMode.LEARN,
+          }),
+        }),
+      );
+    });
+
+    it('should get or create learner profile before starting assessment', async () => {
+      prisma.learnerProfile.upsert.mockResolvedValue(mockProfile);
+      prisma.designSession.create.mockResolvedValue({ id: 'session-1' });
+      prisma.message.create.mockResolvedValue({});
+
+      await service.startAssessment(mockUserId, mockCategory);
+
+      expect(prisma.learnerProfile.upsert).toHaveBeenCalled();
+    });
+
+    it('should create a system message with the assessment prompt', async () => {
+      prisma.learnerProfile.upsert.mockResolvedValue(mockProfile);
+      prisma.designSession.create.mockResolvedValue({ id: 'session-1' });
+      prisma.message.create.mockResolvedValue({});
+
+      await service.startAssessment(mockUserId, mockCategory);
+
+      expect(prisma.message.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            role: 'SYSTEM',
+            sessionId: 'session-1',
+          }),
+        }),
+      );
+    });
+  });
+
+  // ─── skipAssessment ────────────────────────────────────────────────────────
+
+  describe('skipAssessment', () => {
+    it('should mark assessment as completed with BEGINNER level', async () => {
+      const skippedProfile = {
+        ...mockProfile,
+        level: LearnerLevel.BEGINNER,
+        assessmentCompleted: true,
+        assessmentSummary: { skipped: true, level: 'BEGINNER' },
+      };
+      prisma.learnerProfile.upsert.mockResolvedValue(skippedProfile);
+
+      const result = await service.skipAssessment(mockUserId, mockCategory);
+
+      expect(result.profile.assessmentCompleted).toBe(true);
+      expect(result.profile.level).toBe(LearnerLevel.BEGINNER);
+      expect(result.category).toBe(LearnCategory.SYSTEM_DESIGN);
+    });
+
+    it('should upsert profile with skipped assessment data', async () => {
+      prisma.learnerProfile.upsert.mockResolvedValue(mockProfile);
+
+      await service.skipAssessment(mockUserId, mockCategory);
+
+      expect(prisma.learnerProfile.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { userId_category: { userId: mockUserId, category: LearnCategory.SYSTEM_DESIGN } },
+          create: expect.objectContaining({
+            level: LearnerLevel.BEGINNER,
+            assessmentCompleted: true,
+            assessmentSummary: { skipped: true, level: 'BEGINNER' },
+          }),
+          update: expect.objectContaining({
+            level: LearnerLevel.BEGINNER,
+            assessmentCompleted: true,
+            assessmentSummary: { skipped: true, level: 'BEGINNER' },
+          }),
+        }),
+      );
+    });
+  });
+
+  // ─── completeTopic ─────────────────────────────────────────────────────────
+
+  describe('completeTopic', () => {
+    it('should add topic slug to completedTopics and increment XP', async () => {
+      const updatedProfile = {
+        ...mockProfile,
+        completedTopics: ['intro-to-system-design'],
+        xp: 50,
+        currentTopicSlug: null,
+      };
+      prisma.learnTopic.findUnique.mockResolvedValue(mockTopics[0]);
+      prisma.learnerProfile.upsert.mockResolvedValue(mockProfile);
+      prisma.learnerProfile.update.mockResolvedValue(updatedProfile);
+      prisma.learnTopic.findMany.mockResolvedValue(mockTopics);
+
+      const result = await service.completeTopic(mockUserId, 'intro-to-system-design', 50, mockCategory);
+
+      expect(prisma.learnerProfile.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            completedTopics: ['intro-to-system-design'],
+            xp: { increment: 50 },
+            currentTopicSlug: null,
+          }),
+        }),
+      );
+      expect(result.profile).toEqual(updatedProfile);
+    });
+
+    it('should return the next available topic after completion', async () => {
+      const updatedProfile = {
+        ...mockProfile,
+        completedTopics: ['intro-to-system-design'],
+        xp: 50,
+      };
+      prisma.learnTopic.findUnique.mockResolvedValue(mockTopics[0]);
+      prisma.learnerProfile.upsert.mockResolvedValue(mockProfile);
+      prisma.learnerProfile.update.mockResolvedValue(updatedProfile);
+      prisma.learnTopic.findMany.mockResolvedValue(mockTopics);
+
+      const result = await service.completeTopic(mockUserId, 'intro-to-system-design', 50, mockCategory);
+
+      expect(result.nextTopic).toBeTruthy();
+      expect(result.nextTopic?.slug).toBe('scalability-fundamentals');
+    });
+
+    it('should return null nextTopic when all topics at level are completed', async () => {
+      const updatedProfile = {
+        ...mockProfile,
+        completedTopics: ['intro-to-system-design', 'scalability-fundamentals'],
+        xp: 100,
+      };
+      prisma.learnTopic.findUnique.mockResolvedValue(mockTopics[1]);
+      prisma.learnerProfile.upsert.mockResolvedValue({
+        ...mockProfile,
+        completedTopics: ['intro-to-system-design'],
+      });
+      prisma.learnerProfile.update.mockResolvedValue(updatedProfile);
+      prisma.learnTopic.findMany.mockResolvedValue(mockTopics);
+
+      const result = await service.completeTopic(mockUserId, 'scalability-fundamentals', 50, mockCategory);
+
+      expect(result.nextTopic).toBeNull();
+    });
+
+    it('should throw NotFoundException for non-existent topic', async () => {
+      prisma.learnTopic.findUnique.mockResolvedValue(null);
+
+      await expect(
+        service.completeTopic(mockUserId, 'non-existent-topic', 50, mockCategory),
+      ).rejects.toThrow('Topic "non-existent-topic" not found');
+    });
+
+    it('should deduplicate completedTopics when topic is already completed', async () => {
+      const profileWithExisting = {
+        ...mockProfile,
+        completedTopics: ['intro-to-system-design'],
+      };
+      prisma.learnTopic.findUnique.mockResolvedValue(mockTopics[0]);
+      prisma.learnerProfile.upsert.mockResolvedValue(profileWithExisting);
+      prisma.learnerProfile.update.mockResolvedValue(profileWithExisting);
+      prisma.learnTopic.findMany.mockResolvedValue(mockTopics);
+
+      await service.completeTopic(mockUserId, 'intro-to-system-design', 50, mockCategory);
+
+      expect(prisma.learnerProfile.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            completedTopics: ['intro-to-system-design'], // no duplicates
+          }),
+        }),
+      );
+    });
+  });
+
+  // ─── recordExerciseResult ──────────────────────────────────────────────────
+
+  describe('recordExerciseResult', () => {
+    const mockSession = {
+      userId: mockUserId,
+      topicSlug: 'intro-to-system-design',
+      exercisesCompleted: 2,
+      exercisesCorrect: 1,
+      exerciseXpAwarded: 20,
+    };
+
+    it('should increment exercisesCompleted on every call', async () => {
+      prisma.designSession.findUnique.mockResolvedValue(mockSession);
+      prisma.designSession.update.mockResolvedValue({
+        exercisesCompleted: 3,
+        exercisesCorrect: 1,
+        exerciseXpAwarded: 20,
+      });
+      prisma.learnTopic.findUnique.mockResolvedValue(null);
+
+      const result = await service.recordExerciseResult(mockUserId, 'session-1', false, 0);
+
+      expect(prisma.designSession.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            exercisesCompleted: { increment: 1 },
+            exercisesCorrect: { increment: 0 },
+          }),
+        }),
+      );
+      expect(result.exercisesCompleted).toBe(3);
+    });
+
+    it('should increment exercisesCorrect only when correct is true', async () => {
+      prisma.designSession.findUnique.mockResolvedValue(mockSession);
+      prisma.designSession.update.mockResolvedValue({
+        exercisesCompleted: 3,
+        exercisesCorrect: 2,
+        exerciseXpAwarded: 30,
+      });
+      prisma.learnTopic.findUnique.mockResolvedValue(mockTopics[0]);
+      prisma.learnerProfile.updateMany.mockResolvedValue({ count: 1 });
+
+      const result = await service.recordExerciseResult(mockUserId, 'session-1', true, 10);
+
+      expect(prisma.designSession.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            exercisesCorrect: { increment: 1 },
+            exerciseXpAwarded: { increment: 10 },
+          }),
+        }),
+      );
+      expect(result.exercisesCorrect).toBe(2);
+    });
+
+    it('should add xp to exerciseXpAwarded', async () => {
+      prisma.designSession.findUnique.mockResolvedValue(mockSession);
+      prisma.designSession.update.mockResolvedValue({
+        exercisesCompleted: 3,
+        exercisesCorrect: 2,
+        exerciseXpAwarded: 35,
+      });
+      prisma.learnTopic.findUnique.mockResolvedValue(mockTopics[0]);
+      prisma.learnerProfile.updateMany.mockResolvedValue({ count: 1 });
+
+      const result = await service.recordExerciseResult(mockUserId, 'session-1', true, 15);
+
+      expect(result.exerciseXpAwarded).toBe(35);
+    });
+
+    it('should return zeros when session is not found', async () => {
+      prisma.designSession.findUnique.mockResolvedValue(null);
+
+      const result = await service.recordExerciseResult(mockUserId, 'nonexistent', true, 10);
+
+      expect(result).toEqual({
+        exercisesCompleted: 0,
+        exercisesCorrect: 0,
+        exerciseXpAwarded: 0,
+      });
+      expect(prisma.designSession.update).not.toHaveBeenCalled();
+    });
+
+    it('should return zeros when session belongs to a different user', async () => {
+      prisma.designSession.findUnique.mockResolvedValue({
+        ...mockSession,
+        userId: 'other-user',
+      });
+
+      const result = await service.recordExerciseResult(mockUserId, 'session-1', true, 10);
+
+      expect(result).toEqual({
+        exercisesCompleted: 0,
+        exercisesCorrect: 0,
+        exerciseXpAwarded: 0,
+      });
+    });
+
+    it('should award XP to learner profile when exercise is correct with xp > 0', async () => {
+      prisma.designSession.findUnique.mockResolvedValue(mockSession);
+      prisma.designSession.update.mockResolvedValue({
+        exercisesCompleted: 3,
+        exercisesCorrect: 2,
+        exerciseXpAwarded: 30,
+      });
+      prisma.learnTopic.findUnique.mockResolvedValue(mockTopics[0]);
+      prisma.learnerProfile.updateMany.mockResolvedValue({ count: 1 });
+
+      await service.recordExerciseResult(mockUserId, 'session-1', true, 10);
+
+      expect(prisma.learnerProfile.updateMany).toHaveBeenCalledWith({
+        where: { userId: mockUserId, category: LearnCategory.SYSTEM_DESIGN },
+        data: { xp: { increment: 10 } },
+      });
+    });
+  });
+
+  // ─── searchTopics ──────────────────────────────────────────────────────────
+
+  describe('searchTopics', () => {
+    it('should search topics by title/description matching', async () => {
+      prisma.learnTopic.findMany.mockResolvedValue([mockTopics[0]]);
+      prisma.generatedTopic.findMany.mockResolvedValue([]);
+
+      const result = await service.searchTopics('system design');
+
+      expect(prisma.learnTopic.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            isActive: true,
+            OR: expect.arrayContaining([
+              { title: { contains: 'system design', mode: 'insensitive' } },
+              { description: { contains: 'system design', mode: 'insensitive' } },
+            ]),
+          }),
+        }),
+      );
+      expect(result.topics).toHaveLength(1);
+      expect(result.topics[0].slug).toBe('intro-to-system-design');
+    });
+
+    it('should return matching generated topics as well', async () => {
+      prisma.learnTopic.findMany.mockResolvedValue([]);
+      prisma.generatedTopic.findMany.mockResolvedValue([
+        {
+          id: 'gen-1',
+          slug: 'custom-scaling',
+          title: 'Custom Scaling Topic',
+          description: 'A generated topic about scaling',
+          category: 'SYSTEM_DESIGN',
+          level: 'BEGINNER',
+          estimatedMinutes: 25,
+          learningObjectives: ['Learn scaling'],
+          createdById: mockUserId,
+          isActive: true,
+          createdAt: new Date(),
+        },
+      ]);
+
+      const result = await service.searchTopics('scaling');
+
+      expect(result.generatedTopics).toHaveLength(1);
+      expect(result.generatedTopics[0].slug).toBe('custom-scaling');
+    });
+
+    it('should normalize query to lowercase and trim whitespace', async () => {
+      prisma.learnTopic.findMany.mockResolvedValue([]);
+      prisma.generatedTopic.findMany.mockResolvedValue([]);
+
+      await service.searchTopics('  System Design  ');
+
+      expect(prisma.learnTopic.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            OR: expect.arrayContaining([
+              { title: { contains: 'system design', mode: 'insensitive' } },
+            ]),
+          }),
+        }),
+      );
+    });
+
+    it('should return empty arrays when no topics match', async () => {
+      prisma.learnTopic.findMany.mockResolvedValue([]);
+      prisma.generatedTopic.findMany.mockResolvedValue([]);
+
+      const result = await service.searchTopics('xyznonexistent');
+
+      expect(result.topics).toEqual([]);
+      expect(result.generatedTopics).toEqual([]);
+    });
+  });
+
+  // ─── getFlashcardsForTopic ─────────────────────────────────────────────────
+
+  describe('getFlashcardsForTopic', () => {
+    it('should return flashcards for a valid topic', async () => {
+      prisma.learnTopic.findUnique.mockResolvedValue(mockTopics[0]);
+      const mockFlashcards = [
+        { front: 'What is system design?', back: 'The process of designing system architecture.', difficulty: 'easy' },
+        { front: 'What is scalability?', back: 'Ability to handle growing demands.', difficulty: 'medium' },
+      ];
+      aiService.generateText.mockResolvedValue({
+        text: '```json\n' + JSON.stringify(mockFlashcards) + '\n```',
+        usage: { creditsUsed: 1, inputTokens: 100, outputTokens: 200, model: 'claude', creditMultiplier: 1 },
+      });
+
+      const result = await service.getFlashcardsForTopic(mockUserId, 'intro-to-system-design');
+
+      expect(result).toHaveLength(2);
+      expect(result[0].front).toBe('What is system design?');
+      expect(result[0].id).toBe('intro-to-system-design-0');
+    });
+
+    it('should return empty array when topic is not found', async () => {
+      prisma.learnTopic.findUnique.mockResolvedValue(null);
+
+      const result = await service.getFlashcardsForTopic(mockUserId, 'nonexistent');
+
+      expect(result).toEqual([]);
+    });
+
+    it('should fall back to static flashcards when AI fails', async () => {
+      prisma.learnTopic.findUnique.mockResolvedValue(mockTopics[0]);
+      aiService.generateText.mockRejectedValue(new Error('AI service unavailable'));
+
+      const result = await service.getFlashcardsForTopic(mockUserId, 'intro-to-system-design');
+
+      // Static flashcards are built from learning objectives
+      expect(result.length).toBeGreaterThan(0);
+      expect(result[0].id).toContain('static-');
+    });
+
+    it('should deduct credits after successful flashcard generation', async () => {
+      prisma.learnTopic.findUnique.mockResolvedValue(mockTopics[0]);
+      const mockUsage = { creditsUsed: 1, inputTokens: 100, outputTokens: 200, model: 'claude', creditMultiplier: 1 };
+      aiService.generateText.mockResolvedValue({
+        text: '```json\n[{"front":"Q","back":"A","difficulty":"easy"}]\n```',
+        usage: mockUsage,
+      });
+
+      await service.getFlashcardsForTopic(mockUserId, 'intro-to-system-design');
+
+      expect(creditsService.deductCredits).toHaveBeenCalledWith(
+        mockUserId,
+        mockUsage.creditsUsed,
+        expect.objectContaining({
+          feature: 'flashcard_generation',
+          sessionId: 'intro-to-system-design',
+        }),
+      );
+    });
+  });
+
+  // ─── getCertificates ───────────────────────────────────────────────────────
+
+  describe('getCertificates', () => {
+    it('should return user certificates ordered by date descending', async () => {
+      const mockCertificates = [
+        { id: 'cert-2', userId: mockUserId, category: 'SYSTEM_DESIGN', createdAt: new Date('2026-03-15') },
+        { id: 'cert-1', userId: mockUserId, category: 'BACKEND', createdAt: new Date('2026-02-10') },
+      ];
+      prisma.certificate.findMany.mockResolvedValue(mockCertificates);
+
+      const result = await service.getCertificates(mockUserId);
+
+      expect(result).toEqual(mockCertificates);
+      expect(prisma.certificate.findMany).toHaveBeenCalledWith({
+        where: { userId: mockUserId },
+        orderBy: { createdAt: 'desc' },
+      });
+    });
+
+    it('should return empty array when user has no certificates', async () => {
+      prisma.certificate.findMany.mockResolvedValue([]);
+
+      const result = await service.getCertificates(mockUserId);
+
+      expect(result).toEqual([]);
+    });
+  });
+});

@@ -1,6 +1,9 @@
-import { useState } from 'react';
+import { useState, lazy, Suspense } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { MermaidDiagram } from '@/components/diagrams/MermaidDiagram';
+
+const MermaidDiagram = lazy(() =>
+  import('@/components/diagrams/MermaidDiagram').then((m) => ({ default: m.MermaidDiagram })),
+);
 import { FlowDiagram } from '@/components/diagrams/FlowDiagram';
 import { ArchitectureDiagram } from '@/components/diagrams/ArchitectureDiagram';
 import { DataFlowDiagram } from '@/components/diagrams/DataFlowDiagram';
@@ -134,10 +137,12 @@ export function DesignPanel({ design }: DesignPanelProps) {
               />
             )}
             {design.diagrams?.sequence && (
-              <MermaidDiagram
-                code={design.diagrams.sequence}
-                title="Sequence Diagram"
-              />
+              <Suspense fallback={<div className="h-[200px] flex items-center justify-center text-muted-foreground text-sm">Loading diagram...</div>}>
+                <MermaidDiagram
+                  code={design.diagrams.sequence}
+                  title="Sequence Diagram"
+                />
+              </Suspense>
             )}
             {design.components && design.components.length > 0 && (
               <DataFlowDiagram

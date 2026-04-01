@@ -10,6 +10,7 @@ const ComparisonView = lazy(() => import('./ComparisonView'));
 const TimelineSequencer = lazy(() => import('./TimelineSequencer'));
 const MetricDashboard = lazy(() => import('./MetricDashboard'));
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const COMPONENT_MAP: Record<VisualizationType, React.LazyExoticComponent<React.ComponentType<{ config: any }>>> = {
   'flow-simulator': FlowSimulator,
   'scaling-simulator': ScalingSimulator,

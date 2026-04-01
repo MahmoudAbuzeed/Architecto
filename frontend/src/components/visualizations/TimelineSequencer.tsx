@@ -58,7 +58,7 @@ function TimelineSequencer({ config }: TimelineSequencerProps) {
   // Update total steps when resolved steps change
   useMemo(() => {
     sim.setTotalSteps(steps.length);
-  }, [steps.length]);
+  }, [steps.length, sim]);
 
   const ACTOR_WIDTH = 80;
   const STEP_HEIGHT = 50;

@@ -138,7 +138,8 @@ export default function GenerateCareerPathPage() {
         }).catch(() => {});
       }
     }
-  }, [selectedTeamIds]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedTeamIds, teamDetails]);
 
   async function handleGenerate() {
     if (!selectedTrack || !currentLevel || !targetLevel) return;
@@ -153,8 +154,9 @@ export default function GenerateCareerPathPage() {
       );
       setPreview(result);
       setStep(3);
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to generate path. Please try again.');
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } };
+      setError(axiosErr.response?.data?.message || 'Failed to generate path. Please try again.');
     } finally {
       setGenerating(false);
     }
@@ -171,8 +173,9 @@ export default function GenerateCareerPathPage() {
         isTeamMode && selectedMemberIds.length > 0 ? selectedMemberIds : undefined,
       );
       navigate('/career-paths');
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to save path.');
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } };
+      setError(axiosErr.response?.data?.message || 'Failed to save path.');
       setSaving(false);
     }
   }

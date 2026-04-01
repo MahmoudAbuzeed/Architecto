@@ -306,7 +306,6 @@ function MemberDetailDialog({
 
   useEffect(() => {
     if (!open) return;
-    setLoading(true);
     teamService.getMemberLearning(teamId, userId)
       .then(setDetails)
       .catch(() => {})

@@ -31,6 +31,7 @@ interface DiscoveryData {
 
 // ─── Parser ─────────────────────────────────────────────────────────
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function parseDiscoveryBlock(raw: string): DiscoveryData | null {
   try {
     const parsed = JSON.parse(raw);

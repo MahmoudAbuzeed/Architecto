@@ -106,11 +106,14 @@ function findBestVoice(voices: SpeechSynthesisVoice[], lang: string): SpeechSynt
 export function useTextToSpeech(options: UseTextToSpeechOptions = {}): UseTextToSpeechReturn {
   const { lang = 'en-US', gender, rate = 0.95, pitch = 1, onQueueEmpty } = options;
   const onQueueEmptyRef = useRef(onQueueEmpty);
+  // eslint-disable-next-line react-hooks/refs
   onQueueEmptyRef.current = onQueueEmpty;
   // Use refs so playNext always uses the latest values without re-creating the callback
   const langRef = useRef(lang);
+  // eslint-disable-next-line react-hooks/refs
   langRef.current = lang;
   const genderRef = useRef(gender);
+  // eslint-disable-next-line react-hooks/refs
   genderRef.current = gender;
   const [isSpeaking, setIsSpeaking] = useState(false);
   const queueRef = useRef<string[]>([]);
@@ -119,6 +122,7 @@ export function useTextToSpeech(options: UseTextToSpeechOptions = {}): UseTextTo
   const stoppedRef = useRef(false);
 
   const isSupported = typeof window !== 'undefined';
+  const playNextRef = useRef<() => Promise<void>>(async () => {});
 
   useEffect(() => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -160,7 +164,7 @@ export function useTextToSpeech(options: UseTextToSpeechOptions = {}): UseTextTo
       playingRef.current = false;
 
       if (!stoppedRef.current) {
-        playNext();
+        void playNextRef.current();
       }
     } catch {
       // Fallback to browser TTS
@@ -183,10 +187,13 @@ export function useTextToSpeech(options: UseTextToSpeechOptions = {}): UseTextTo
       playingRef.current = false;
 
       if (!stoppedRef.current) {
-        playNext();
+        void playNextRef.current();
       }
     }
   }, [rate, pitch]);
+
+  // eslint-disable-next-line react-hooks/refs
+  playNextRef.current = playNext;
 
   const speak = useCallback((text: string) => {
     const cleanText = stripForTTS(text);
