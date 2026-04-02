@@ -3,7 +3,6 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { Excalidraw } from '@excalidraw/excalidraw';
 import '@excalidraw/excalidraw/index.css';
 import type { ExcalidrawImperativeAPI, BinaryFileData, Collaborator } from '@excalidraw/excalidraw/types';
-import type { ExcalidrawElement } from '@excalidraw/excalidraw/types';
 import { whiteboardService } from '@/services/whiteboard.service';
 import { useWhiteboardSocket, type ActiveUser } from '@/hooks/useWhiteboardSocket';
 import { useAuthStore } from '@/store/auth.store';
@@ -37,7 +36,7 @@ export function TeamWhiteboardPage() {
     remoteUpdateCounter.current++;
     isRemoteUpdate.current = true;
     excalidrawAPIRef.current.updateScene({
-      elements: data.elements as readonly ExcalidrawElement[],
+      elements: data.elements as never,
     });
     // Restore any new image files from remote user
     if (data.files) {
@@ -62,7 +61,7 @@ export function TeamWhiteboardPage() {
     requestAnimationFrame(() => {
       collaboratorsSyncScheduled.current = false;
       excalidrawAPIRef.current?.updateScene({
-        collaborators: new Map(collaboratorsRef.current) as Map<string, Collaborator>,
+        collaborators: new Map(collaboratorsRef.current) as never,
       });
     });
   }, []);
@@ -283,7 +282,7 @@ export function TeamWhiteboardPage() {
             }
           }}
           initialData={initialData ? {
-            elements: (initialData.elements || []) as readonly ExcalidrawElement[],
+            elements: (initialData.elements || []) as never,
             appState: initialData.appState as Record<string, unknown>,
           } : undefined}
           onChange={canEdit ? handleChange : undefined}

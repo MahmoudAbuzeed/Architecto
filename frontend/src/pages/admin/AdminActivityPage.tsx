@@ -5,10 +5,21 @@ import { Badge } from '@/components/ui/badge';
 import { adminService } from '@/services/admin.service';
 import { Loader2, UserPlus, MessageSquare, CreditCard, GraduationCap, ChevronLeft, ChevronRight, type LucideIcon } from 'lucide-react';
 
+interface ActivityData {
+  name?: string;
+  email?: string;
+  title?: string;
+  mode?: string;
+  planSlug?: string;
+  questionSlug?: string;
+  overallScore?: number;
+  user?: { name?: string };
+}
+
 interface ActivityItem {
   type: string;
   timestamp: string;
-  data: Record<string, unknown>;
+  data: ActivityData;
 }
 
 const typeConfig: Record<string, { icon: LucideIcon; label: string; color: string }> = {
