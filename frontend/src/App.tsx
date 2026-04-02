@@ -9,8 +9,7 @@ import { EnterpriseRoute } from '@/components/auth/EnterpriseRoute';
 import { SubscriptionRoute } from '@/components/auth/SubscriptionRoute';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { LandingPage } from '@/pages/LandingPage';
-import { LoginPage } from '@/pages/LoginPage';
-import { RegisterPage } from '@/pages/RegisterPage';
+import { AuthPage } from '@/pages/AuthPage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { DesignDashboardPage } from '@/pages/DesignDashboardPage';
 import { SessionPage } from '@/pages/SessionPage';
@@ -97,8 +96,8 @@ function App() {
       <Routes>
         <Route element={<Layout />}>
           <Route path="/" element={<LandingPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/login" element={<AuthPage />} />
+          <Route path="/register" element={<AuthPage />} />
           <Route path="/templates" element={<FlaggedRoute flag="templates"><TemplatesPage /></FlaggedRoute>} />
           <Route path="/gallery" element={<FlaggedRoute flag="gallery"><GalleryPage /></FlaggedRoute>} />
           <Route path="/gallery/:slug" element={<FlaggedRoute flag="gallery"><GalleryDesignPage /></FlaggedRoute>} />

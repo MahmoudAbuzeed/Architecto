@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { teamService } from '@/services/team.service';
 import { useAuthStore } from '@/store/auth.store';
@@ -9,16 +9,19 @@ import { ErrorDialog } from '@/components/ui/error-dialog';
 export function TeamJoinPage() {
   const { inviteCode } = useParams<{ inviteCode: string }>();
   const navigate = useNavigate();
-  const [joining, setJoining] = useState(true);
-  const [error, setError] = useState<{ title?: string; message: string } | null>(null);
+
+  const invalidLinkError = useMemo(() => {
+    if (!inviteCode) {
+      return { title: 'Invalid Link' as const, message: 'This invite link is invalid or incomplete.' };
+    }
+    return null;
+  }, [inviteCode]);
+
+  const [joining, setJoining] = useState(!invalidLinkError);
+  const [error, setError] = useState<{ title?: string; message: string } | null>(invalidLinkError);
 
   useEffect(() => {
     if (!inviteCode) {
-      setError((prev) => prev ?? {
-        title: 'Invalid Link',
-        message: 'This invite link is invalid or incomplete.',
-      });
-      setJoining(false);
       return;
     }
 

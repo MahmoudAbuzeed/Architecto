@@ -176,8 +176,8 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
   const userGender = useAuthStore((s) => s.user?.gender);
 
   // Detect AI persona gender from first assistant message (e.g. "اسمي سارة" → female)
-  const FEMALE_NAMES = ['sara', 'sarah', 'سارة', 'luna', 'nova', 'mira', 'ميرا', 'نورا', 'noura', 'layla', 'ليلى', 'hana', 'هنا', 'nadia', 'نادية', 'amira', 'أميرة', 'dina', 'دينا', 'rania', 'رانيا', 'yasmin', 'ياسمين', 'fatima', 'فاطمة', 'mariam', 'مريم', 'lina', 'لينا'];
   const detectedGender = useMemo(() => {
+    const FEMALE_NAMES = ['sara', 'sarah', 'سارة', 'luna', 'nova', 'mira', 'ميرا', 'نورا', 'noura', 'layla', 'ليلى', 'hana', 'هنا', 'nadia', 'نادية', 'amira', 'أميرة', 'dina', 'دينا', 'rania', 'رانيا', 'yasmin', 'ياسمين', 'fatima', 'فاطمة', 'mariam', 'مريم', 'lina', 'لينا'];
     const firstAssistant = messages.find((m) => m.role === 'ASSISTANT');
     if (!firstAssistant) return null;
     const firstLine = firstAssistant.content.slice(0, 200).toLowerCase();
@@ -279,7 +279,7 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
   const visibleMessages = useMemo(() => messages.filter((msg) => {
     if (msg.role === 'SYSTEM') return false;
     if (msg.role === 'ASSISTANT' && isLearnMode) {
-      let cleaned = msg.content
+      const cleaned = msg.content
         .replace(/```json\s*\{[\s\S]*?"assessmentComplete"\s*:\s*true[\s\S]*?\}\s*```/g, '')
         .replace(/```json\s*\{[\s\S]*?"topicComplete"\s*:\s*true[\s\S]*?\}\s*```/g, '')
         .replace(/```json\s*\{[\s\S]*?"deepDiveComplete"\s*:\s*true[\s\S]*?\}\s*```/g, '')

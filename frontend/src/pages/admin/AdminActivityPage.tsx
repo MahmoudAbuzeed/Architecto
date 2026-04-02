@@ -36,6 +36,7 @@ export function AdminActivityPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional: set loading before fetch
     setLoading(true);
     adminService
       .getActivity({ page, limit: 50 })

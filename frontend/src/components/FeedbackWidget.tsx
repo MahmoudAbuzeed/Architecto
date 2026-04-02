@@ -96,6 +96,18 @@ export function FeedbackWidget() {
     btnRef.current.style.transform = `translate3d(${clamped.x}px, ${clamped.y}px, 0) scale(1.1)`;
   }, []);
 
+  const reset = useCallback(() => {
+    setType('');
+    setMessage('');
+    setError('');
+    setSubmitted(false);
+  }, []);
+
+  const handleOpen = useCallback(() => {
+    reset();
+    setOpen(true);
+  }, [reset]);
+
   const onPointerUp = useCallback((e: React.PointerEvent) => {
     if (!dragRef.current) return;
     const wasDrag = dragRef.current.moved;
@@ -113,19 +125,7 @@ export function FeedbackWidget() {
     }
     if (!wasDrag) handleOpen();
     (e.target as HTMLElement).releasePointerCapture(e.pointerId);
-  }, []);
-
-  const reset = useCallback(() => {
-    setType('');
-    setMessage('');
-    setError('');
-    setSubmitted(false);
-  }, []);
-
-  const handleOpen = () => {
-    reset();
-    setOpen(true);
-  };
+  }, [handleOpen]);
 
   const handleClose = () => {
     setOpen(false);

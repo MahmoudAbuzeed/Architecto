@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import html2canvas from 'html2canvas';
 import { Download, Share2, Loader2, CheckCircle2, CloudUpload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -129,7 +129,8 @@ export function CertificateCard({ data, className, autoSave = true }: Certificat
 
   // html2canvas options — strip oklch() stylesheets from TailwindCSS 4
   // since the certificate uses only inline hex styles
-  const html2canvasOpts = {
+  // Memoized to avoid dependency churn in useEffect/useCallback
+  const html2canvasOpts = useMemo(() => ({
     scale: 2,
     backgroundColor: '#fdfbf7',
     useCORS: true,
@@ -137,7 +138,7 @@ export function CertificateCard({ data, className, autoSave = true }: Certificat
     onclone: (doc: Document) => {
       doc.querySelectorAll('link[rel="stylesheet"], style').forEach((s) => s.remove());
     },
-  };
+  }), []);
 
   // Auto-save certificate to S3 when component mounts
   useEffect(() => {
@@ -169,7 +170,7 @@ export function CertificateCard({ data, className, autoSave = true }: Certificat
     }, 500); // Small delay to ensure DOM is fully painted
 
     return () => clearTimeout(timer);
-  }, [autoSave, data, certId]);
+  }, [autoSave, data, certId, html2canvasOpts]);
 
   const handleDownload = useCallback(async () => {
     if (!certRef.current) return;
@@ -188,7 +189,7 @@ export function CertificateCard({ data, className, autoSave = true }: Certificat
     } finally {
       setDownloading(false);
     }
-  }, [data.topicTitle]);
+  }, [data.topicTitle, html2canvasOpts]);
 
   const handleShare = useCallback(async () => {
     const shareText = `🏆 I earned a Certificate of Completion for "${data.topicTitle}" in ${categoryLabel} on Architecto!\n\n⭐ Performance: ${ratingLabel}\n⚡ +${data.xpEarned} XP earned\n📜 Certificate ID: ${certId}\n\nLevel up your engineering skills at archeticto.com`;

@@ -105,10 +105,8 @@ export function TeamWhiteboardPage() {
       }
     });
     syncCollaborators();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentUser?.id]);
+  }, [currentUser?.id, syncCollaborators]);
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const handleUserJoined = useCallback((user: ActiveUser) => {
     setActiveUsers((prev) => [...prev.filter((u) => u.userId !== user.userId), user]);
     if (user.userId !== currentUser?.id) {
@@ -119,16 +117,14 @@ export function TeamWhiteboardPage() {
       });
       syncCollaborators();
     }
-  }, [currentUser?.id]);
+  }, [currentUser?.id, syncCollaborators]);
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const handleUserLeft = useCallback(({ userId }: { userId: string }) => {
     setActiveUsers((prev) => prev.filter((u) => u.userId !== userId));
     collaboratorsRef.current.delete(userId);
     syncCollaborators();
-  }, []);
+  }, [syncCollaborators]);
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const handlePermissionChanged = useCallback((data: { targetUserId: string; permission: string }) => {
     setActiveUsers((prev) =>
       prev.map((u) =>
@@ -138,6 +134,7 @@ export function TeamWhiteboardPage() {
     if (data.targetUserId === currentUser?.id) {
       setPermission(data.permission);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- setPermission comes from useWhiteboardSocket below (circular dep)
   }, [currentUser?.id]);
 
   const {

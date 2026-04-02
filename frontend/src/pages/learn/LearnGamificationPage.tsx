@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useCallback, useEffect, useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import {
   Trophy, Flame, Target, BookOpen, Code2,
@@ -38,7 +38,7 @@ export function LearnGamificationPage() {
   const initialBranch = useMemo(() => {
     const cat = searchParams.get('category') ?? 'SYSTEM_DESIGN';
     return branches.find((b) => b.categories.some((c) => c.slug === cat))?.slug ?? 'architecture';
-  }, [branches]);
+  }, [branches, searchParams]);
   const [activeBranch, setActiveBranch] = useState(initialBranch);
 
   const currentBranch = useMemo(
@@ -59,11 +59,7 @@ export function LearnGamificationPage() {
   const [reviewLoading, setReviewLoading] = useState(false);
   const [reviewResult, setReviewResult] = useState<{ masteryLevel: string; xpAwarded: number } | null>(null);
 
-  useEffect(() => {
-    loadAll();
-  }, [category]);
-
-  async function loadAll() {
+  const loadAll = useCallback(async () => {
     setLoading(true);
     try {
       const [analyticsData, lbData, teamLbData, myRankData, achData, reviewData] = await Promise.all([
@@ -85,7 +81,11 @@ export function LearnGamificationPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [category]);
+
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
 
   async function handleReview(topicSlug: string, quality: number) {
     setReviewLoading(true);

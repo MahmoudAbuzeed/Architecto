@@ -75,7 +75,7 @@ export function InterviewPage() {
   const [interviewLang, setInterviewLang] = useState(() => localStorage.getItem('preferred-learn-language') || 'en');
   const [interviewDialect, setInterviewDialect] = useState(() => localStorage.getItem('preferred-learn-dialect') || 'ar');
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+   
   useEffect(() => { fetchCategories(); }, [fetchCategories]);
 
   const apiCategory = selectedCategory === 'ALL' ? undefined : selectedCategory;
@@ -155,24 +155,26 @@ export function InterviewPage() {
     }
     return (
       <div className="interview-page">
-        {/* Top bar with actions */}
-        <div className="container mx-auto max-w-5xl px-4 pt-4 flex items-center justify-between">
-          <Button variant="ghost" size="sm" className="gap-1.5 text-xs" onClick={() => navigate('/dashboard')}>
-            <ArrowLeft className="h-3.5 w-3.5" /> Dashboard
-          </Button>
-          <div className="flex items-center gap-2">
-            <Button size="sm" className="gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs h-7" onClick={() => navigate('/interview/mock')}>
-              <Target className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Mock Interview</span>
+        {/* Top action strip */}
+        <div className="border-b border-border/20 bg-background/60 backdrop-blur-xl">
+          <div className="container mx-auto max-w-6xl px-4 py-2.5 flex items-center justify-between">
+            <Button variant="ghost" size="sm" className="gap-1.5 text-xs text-muted-foreground hover:text-foreground -ml-2" onClick={() => navigate('/dashboard')}>
+              <ArrowLeft className="h-3.5 w-3.5" /> Dashboard
             </Button>
-            <Button variant="outline" size="sm" className="gap-1.5 text-xs h-7" onClick={() => navigate('/leaderboard')}>
-              <Trophy className="h-3.5 w-3.5 text-amber-500" />
-              <span className="hidden sm:inline">Leaderboard</span>
-            </Button>
-            <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground text-xs h-7" onClick={() => setSearchParams({ category: 'ALL' })}>
-              <LayoutGrid className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Browse All</span>
-            </Button>
+            <div className="flex items-center gap-1.5">
+              <Button size="sm" className="gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs h-8 px-3 shadow-sm shadow-blue-600/20" onClick={() => navigate('/interview/mock')}>
+                <Target className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Mock Interview</span>
+              </Button>
+              <Button variant="outline" size="sm" className="gap-1.5 text-xs h-8 px-3 border-border/50" onClick={() => navigate('/leaderboard')}>
+                <Trophy className="h-3.5 w-3.5 text-amber-500" />
+                <span className="hidden sm:inline">Leaderboard</span>
+              </Button>
+              <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground text-xs h-8 px-3" onClick={() => setSearchParams({ category: 'ALL' })}>
+                <LayoutGrid className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Browse All</span>
+              </Button>
+            </div>
           </div>
         </div>
         <BranchGallery

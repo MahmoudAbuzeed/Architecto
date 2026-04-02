@@ -471,7 +471,7 @@ export function CandidateInterviewPage() {
   };
 
   // ─── Chat Handlers ─────────────────────────────────────────
-  const handleSendChatWithMsg = async (msg: string) => {
+  const handleSendChatWithMsg = useCallback(async (msg: string) => {
     if (!token || !msg.trim() || chatStreaming) return;
     const userMsg = msg.trim();
     setChatMessages((prev) => [...prev, { role: 'user', content: userMsg }]);
@@ -502,7 +502,7 @@ export function CandidateInterviewPage() {
     } finally {
       setChatStreaming(false);
     }
-  };
+  }, [token, chatStreaming]);
 
   const handleSendVoice = useCallback(() => {
     if (!stt.transcript.trim() || chatStreaming) return;

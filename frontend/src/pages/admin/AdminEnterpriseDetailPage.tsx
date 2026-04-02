@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { adminService } from '@/services/admin.service';
 import type { EnterpriseAccount, EnterpriseUsage } from '@/types';
@@ -68,31 +68,33 @@ export function AdminEnterpriseDetailPage() {
   const [creditsError, setCreditsError] = useState<string | null>(null);
   const [creditsSuccess, setCreditsSuccess] = useState(false);
 
-  useEffect(() => {
+  const loadEnterprise = useCallback(async () => {
     if (!id) return;
-    loadEnterprise();
-    loadUsage();
-  }, [id]);
-
-  async function loadEnterprise() {
     setLoading(true);
     try {
-      const res = await adminService.getEnterprise(id!);
+      const res = await adminService.getEnterprise(id);
       setEnterprise(res);
     } finally {
       setLoading(false);
     }
-  }
+  }, [id]);
 
-  async function loadUsage() {
+  const loadUsage = useCallback(async () => {
+    if (!id) return;
     setUsageLoading(true);
     try {
-      const res = await adminService.getEnterpriseUsage(id!);
+      const res = await adminService.getEnterpriseUsage(id);
       setUsage(res);
     } finally {
       setUsageLoading(false);
     }
-  }
+  }, [id]);
+
+  useEffect(() => {
+    if (!id) return;
+    loadEnterprise();
+    loadUsage();
+  }, [id, loadEnterprise, loadUsage]);
 
   function openEdit() {
     if (!enterprise) return;
@@ -125,8 +127,9 @@ export function AdminEnterpriseDetailPage() {
       });
       setEditOpen(false);
       loadEnterprise();
-    } catch (err: any) {
-      setEditError(err?.response?.data?.message ?? 'Failed to update enterprise.');
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } };
+      setEditError(axiosErr?.response?.data?.message ?? 'Failed to update enterprise.');
     } finally {
       setEditSubmitting(false);
     }
@@ -145,8 +148,9 @@ export function AdminEnterpriseDetailPage() {
       });
       setCreditsSuccess(true);
       loadUsage();
-    } catch (err: any) {
-      setCreditsError(err?.response?.data?.message ?? 'Failed to adjust credits.');
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } };
+      setCreditsError(axiosErr?.response?.data?.message ?? 'Failed to adjust credits.');
     } finally {
       setCreditsSubmitting(false);
     }

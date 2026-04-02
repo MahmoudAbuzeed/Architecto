@@ -140,10 +140,6 @@ export function LeaderboardPage() {
   const isCodingCategory = ['PROBLEM_SOLVING', 'DATA_STRUCTURES', 'DESIGN_PATTERNS'].includes(selectedCategory);
 
   useEffect(() => {
-    setPage(1);
-  }, [sortBy, selectedCategory]);
-
-  useEffect(() => {
     Promise.all([
       interviewService.getLeaderboard(sortBy, 25, categoryParam, page),
       interviewService.getMyRank(categoryParam),
@@ -209,7 +205,7 @@ export function LeaderboardPage() {
             variant={selectedCategory === cat.key ? 'default' : 'outline'}
             size="sm"
             className="gap-1.5 shrink-0"
-            onClick={() => setSelectedCategory(cat.key)}
+            onClick={() => { setSelectedCategory(cat.key); setPage(1); }}
           >
             {cat.icon}
             {cat.label}
@@ -324,7 +320,7 @@ export function LeaderboardPage() {
             variant={sortBy === opt.key ? 'default' : 'outline'}
             size="sm"
             className="gap-1.5"
-            onClick={() => setSortBy(opt.key)}
+            onClick={() => { setSortBy(opt.key); setPage(1); }}
           >
             {opt.icon}
             {opt.label}

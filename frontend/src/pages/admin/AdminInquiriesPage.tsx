@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -82,17 +82,17 @@ export function AdminInquiriesPage() {
   const [provisionInviteCode, setProvisionInviteCode] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
-    load();
-  }, [page, statusFilter, sourceFilter]);
-
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     adminService
       .getContactInquiries({ page, limit: 15, status: statusFilter || undefined, source: sourceFilter || undefined })
       .then(setData)
       .finally(() => setLoading(false));
-  }
+  }, [page, statusFilter, sourceFilter]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const handleUpdateStatus = async (id: string, status: string) => {
     try {
@@ -148,8 +148,9 @@ export function AdminInquiriesPage() {
           ? { ...prev, items: prev.items.map((i) => (i.id === provisionForm.inquiryId ? { ...i, status: 'provisioned' } : i)) }
           : null,
       );
-    } catch (err: any) {
-      setProvisionError(err?.response?.data?.message ?? 'Failed to provision enterprise.');
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } };
+      setProvisionError(axiosErr?.response?.data?.message ?? 'Failed to provision enterprise.');
     } finally {
       setProvisionSubmitting(false);
     }

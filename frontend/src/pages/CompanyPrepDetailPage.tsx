@@ -285,55 +285,49 @@ export function CompanyPrepDetailPage() {
 
                     return (
                       <div key={i} className="rounded-lg border bg-card p-4">
-                        <div className="flex items-start gap-3">
-                          <Badge variant={area.priority === 'high' ? 'destructive' : area.priority === 'medium' ? 'default' : 'secondary'} className="shrink-0 mt-0.5">
+                        <div className="flex items-center gap-3">
+                          <Badge variant={area.priority === 'high' ? 'destructive' : area.priority === 'medium' ? 'default' : 'secondary'} className="shrink-0">
                             {area.priority}
                           </Badge>
                           <div className="flex-1 min-w-0">
-                            <div className="flex items-start justify-between gap-2">
-                              <div>
-                                <h4 className="font-medium text-sm">{area.topic}</h4>
-                                <p className="text-xs text-muted-foreground mt-0.5">{area.reason}</p>
-                              </div>
-                              {completed && (
-                                <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0 mt-0.5" />
-                              )}
-                            </div>
-
-                            {/* Progress + Learn button */}
-                            {cat && (
-                              <div className="mt-3 flex items-center gap-3">
-                                {progress && (
-                                  <div className="flex-1 min-w-0">
-                                    <div className="flex items-center justify-between mb-1">
-                                      <span className="text-[11px] text-muted-foreground">
-                                        {progress.stats.topicsCompleted}/{progress.stats.topicsTotal} topics
-                                      </span>
-                                      <span className="text-[11px] font-medium">{Math.round(pct)}%</span>
-                                    </div>
-                                    <div className="h-1.5 bg-muted rounded-full overflow-hidden">
-                                      <div
-                                        className={`h-full rounded-full transition-all duration-500 ${completed ? 'bg-emerald-500' : 'bg-primary'}`}
-                                        style={{ width: `${pct}%` }}
-                                      />
-                                    </div>
-                                  </div>
-                                )}
-                                <Button
-                                  size="sm"
-                                  variant={completed ? 'outline' : 'default'}
-                                  className="shrink-0 gap-1.5 text-xs"
-                                  onClick={() => handleLearn(cat)}
-                                >
-                                  <BookOpen className="h-3.5 w-3.5" />
-                                  {completed ? 'Review' : progress && progress.stats.topicsCompleted > 0 ? 'Continue' : 'Start Learning'}
-                                </Button>
+                            <h4 className="font-medium text-sm">{area.topic}</h4>
+                            <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{area.reason}</p>
+                            {progress && (
+                              <div className="mt-2 max-w-xs">
+                                <div className="flex items-center justify-between mb-1">
+                                  <span className="text-[11px] text-muted-foreground">
+                                    {progress.stats.topicsCompleted}/{progress.stats.topicsTotal} topics
+                                  </span>
+                                  <span className="text-[11px] font-medium">{Math.round(pct)}%</span>
+                                </div>
+                                <div className="h-1.5 bg-muted rounded-full overflow-hidden">
+                                  <div
+                                    className={`h-full rounded-full transition-all duration-500 ${completed ? 'bg-emerald-500' : 'bg-primary'}`}
+                                    style={{ width: `${pct}%` }}
+                                  />
+                                </div>
                               </div>
                             )}
                             {catLabel && (
                               <span className="inline-block mt-2 text-[10px] text-muted-foreground/70 uppercase tracking-wider">
                                 {catLabel}
                               </span>
+                            )}
+                          </div>
+                          <div className="shrink-0 flex items-center gap-2">
+                            {completed && (
+                              <CheckCircle2 className="h-5 w-5 text-emerald-500" />
+                            )}
+                            {cat && (
+                              <Button
+                                size="sm"
+                                variant={completed ? 'outline' : 'default'}
+                                className="gap-1.5 text-xs"
+                                onClick={() => handleLearn(cat)}
+                              >
+                                <BookOpen className="h-3.5 w-3.5" />
+                                {completed ? 'Review' : progress && progress.stats.topicsCompleted > 0 ? 'Continue' : 'Start Learning'}
+                              </Button>
                             )}
                           </div>
                         </div>

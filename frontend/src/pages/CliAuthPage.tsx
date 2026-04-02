@@ -52,7 +52,7 @@ export function CliAuthPage() {
     if (!code) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setStatus('error');
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+       
       setErrorMsg('No authorization code provided.');
       return;
     }

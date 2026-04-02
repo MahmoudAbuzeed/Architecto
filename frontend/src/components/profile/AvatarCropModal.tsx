@@ -131,9 +131,9 @@ export function AvatarCropModal({
     if (!open) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setPosition({ x: 0, y: 0 });
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+       
       setScale(1);
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+       
       setBaseScale(1);
     }
   }, [open]);

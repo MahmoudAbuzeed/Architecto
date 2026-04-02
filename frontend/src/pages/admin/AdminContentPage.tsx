@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -23,23 +23,85 @@ const LEVEL_COLORS: Record<string, string> = {
   ADVANCED: 'bg-red-500/10 text-red-700 dark:text-red-300',
 };
 
+interface AdminTemplate {
+  id: string;
+  name: string;
+  category: string;
+  difficulty: string;
+  usageCount: number;
+  isPublic: boolean;
+  isFeatured: boolean;
+}
+
+interface AdminQuestion {
+  id: string;
+  title: string;
+  category: string;
+  difficulty: string;
+  usageCount: number;
+  isActive: boolean;
+}
+
+interface GalleryDesign {
+  id: string;
+  title: string;
+  category: string;
+  viewCount: number;
+  likeCount: number;
+  createdAt: string;
+  author?: { name?: string; email?: string };
+}
+
+interface GalleryData {
+  designs: GalleryDesign[];
+  total: number;
+  totalPages: number;
+}
+
+interface AdminTopic {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  category: string;
+  level: string;
+  order: number;
+  estimatedMinutes: number;
+  learningObjectives: string[];
+  isActive: boolean;
+}
+
+interface TopicsData {
+  topics: AdminTopic[];
+  total: number;
+  totalPages: number;
+}
+
+interface CategoryConfig {
+  slug: string;
+  name: string;
+  branch: string;
+  isHidden: boolean;
+  isFree: boolean | null;
+}
+
 export function AdminContentPage() {
-  const [templates, setTemplates] = useState<any[]>([]);
-  const [questions, setQuestions] = useState<any[]>([]);
-  const [gallery, setGallery] = useState<any>(null);
+  const [templates, setTemplates] = useState<AdminTemplate[]>([]);
+  const [questions, setQuestions] = useState<AdminQuestion[]>([]);
+  const [gallery, setGallery] = useState<GalleryData | null>(null);
   const [galleryPage, setGalleryPage] = useState(1);
   const [loading, setLoading] = useState({ templates: true, questions: true, gallery: true, topics: true, categories: true });
   const { labels: categoryLabels, fetchCategories } = useCategoriesStore();
 
   // Category configs state
-  const [categoryConfigs, setCategoryConfigs] = useState<any[]>([]);
+  const [categoryConfigs, setCategoryConfigs] = useState<CategoryConfig[]>([]);
   const [categoryFilter, setCategoryFilter] = useState('');
 
-  const [topicsData, setTopicsData] = useState<any>(null);
+  const [topicsData, setTopicsData] = useState<TopicsData | null>(null);
   const [topicCategory, setTopicCategory] = useState<string>('');
   const [topicLevel, setTopicLevel] = useState<string>('');
   const [topicsPage, setTopicsPage] = useState(1);
-  const [editingTopic, setEditingTopic] = useState<any>(null);
+  const [editingTopic, setEditingTopic] = useState<AdminTopic | null>(null);
   const [showTopicForm, setShowTopicForm] = useState(false);
   const [confirmAction, setConfirmAction] = useState<{ title: string; description: string; onConfirm: () => void } | null>(null);
   const [topicForm, setTopicForm] = useState({
@@ -47,7 +109,7 @@ export function AdminContentPage() {
     level: 'BEGINNER', order: 1, estimatedMinutes: 25, learningObjectives: '',
   });
 
-  const loadTopics = () => {
+  const loadTopics = useCallback(() => {
     setLoading((l) => ({ ...l, topics: true }));
     adminService
       .getLearnTopics({
@@ -58,14 +120,14 @@ export function AdminContentPage() {
       })
       .then(setTopicsData)
       .finally(() => setLoading((l) => ({ ...l, topics: false })));
-  };
+  }, [topicCategory, topicLevel, topicsPage]);
 
-  const loadCategoryConfigs = () => {
+  const loadCategoryConfigs = useCallback(() => {
     setLoading((l) => ({ ...l, categories: true }));
     adminService.getCategoryConfigs().then(setCategoryConfigs).finally(() =>
       setLoading((l) => ({ ...l, categories: false })),
     );
-  };
+  }, []);
 
   const toggleCategoryConfig = async (slug: string, field: 'isHidden' | 'isFree', value: boolean | null) => {
     await adminService.updateCategoryConfig(slug, { [field]: value });
@@ -82,15 +144,19 @@ export function AdminContentPage() {
     adminService.getQuestions().then(setQuestions).finally(() =>
       setLoading((l) => ({ ...l, questions: false })),
     );
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional: set loading before fetch (called via loadTopics/loadCategoryConfigs)
     loadTopics();
+     
     loadCategoryConfigs();
-  }, []);
+  }, [fetchCategories, loadTopics, loadCategoryConfigs]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional: set loading before fetch (called via loadTopics)
     loadTopics();
-  }, [topicCategory, topicLevel, topicsPage]);
+  }, [loadTopics]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional: set loading before fetch
     setLoading((l) => ({ ...l, gallery: true }));
     adminService.getGallery({ page: galleryPage }).then(setGallery).finally(() =>
       setLoading((l) => ({ ...l, gallery: false })),
@@ -124,11 +190,11 @@ export function AdminContentPage() {
       description: 'Are you sure you want to remove this published design? This action cannot be undone.',
       onConfirm: async () => {
         await adminService.deleteGalleryDesign(id);
-        setGallery((prev: any) => ({
+        setGallery((prev) => prev ? ({
           ...prev,
-          designs: prev.designs.filter((d: any) => d.id !== id),
+          designs: prev.designs.filter((d) => d.id !== id),
           total: prev.total - 1,
-        }));
+        }) : null);
         setConfirmAction(null);
       },
     });
@@ -151,7 +217,7 @@ export function AdminContentPage() {
     });
   };
 
-  const openEditTopic = (topic: any) => {
+  const openEditTopic = (topic: AdminTopic) => {
     setEditingTopic(topic);
     setTopicForm({
       slug: topic.slug,
@@ -183,7 +249,7 @@ export function AdminContentPage() {
     if (editingTopic) {
       await adminService.updateLearnTopic(editingTopic.id, data);
     } else {
-      await adminService.createLearnTopic(data as any);
+      await adminService.createLearnTopic(data);
     }
     setShowTopicForm(false);
     loadTopics();
@@ -466,7 +532,7 @@ export function AdminContentPage() {
                         </tr>
                       </thead>
                       <tbody>
-                        {topicsData?.topics?.map((t: any) => (
+                        {topicsData?.topics?.map((t) => (
                           <tr key={t.id} className="border-b hover:bg-muted/30">
                             <td className="p-3 text-muted-foreground">{t.order}</td>
                             <td className="p-3">
@@ -562,7 +628,7 @@ export function AdminContentPage() {
                         </tr>
                       </thead>
                       <tbody>
-                        {gallery?.designs?.map((d: any) => (
+                        {gallery?.designs?.map((d) => (
                           <tr key={d.id} className="border-b hover:bg-muted/30">
                             <td className="p-3 font-medium">{d.title}</td>
                             <td className="p-3 text-muted-foreground">{d.author?.name || d.author?.email}</td>

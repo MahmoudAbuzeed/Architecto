@@ -53,8 +53,9 @@ export function AdminBulkOpsPage() {
         teamId: inviteTeamId.trim() || undefined,
       });
       setInviteResult(result);
-    } catch (err: any) {
-      setInviteError(err.response?.data?.message || 'Failed to send invites');
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } };
+      setInviteError(axiosErr.response?.data?.message || 'Failed to send invites');
     } finally {
       setInviteLoading(false);
     }
@@ -92,8 +93,9 @@ export function AdminBulkOpsPage() {
         reason: creditReason.trim(),
       });
       setCreditsResult(result);
-    } catch (err: any) {
-      setCreditsError(err.response?.data?.message || 'Failed to adjust credits');
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } };
+      setCreditsError(axiosErr.response?.data?.message || 'Failed to adjust credits');
     } finally {
       setCreditsLoading(false);
     }

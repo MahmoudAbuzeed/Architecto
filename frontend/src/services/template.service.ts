@@ -7,7 +7,7 @@ export interface GeneratedTemplatePreview {
   category: string;
   difficulty: string;
   tags: string[];
-  designJson: Record<string, any>;
+  designJson: Record<string, unknown>;
 }
 
 export const templateService = {
@@ -22,7 +22,7 @@ export const templateService = {
 
   useTemplate: (id: string) =>
     api
-      .post<{ name: string; designJson: any }>(`/templates/${id}/use`)
+      .post<{ name: string; designJson: Record<string, unknown> }>(`/templates/${id}/use`)
       .then((r) => r.data),
 
   generateTemplate: (description: string) =>

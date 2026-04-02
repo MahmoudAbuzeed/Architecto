@@ -59,7 +59,7 @@ export const adminService = {
     estimatedMinutes: number;
     learningObjectives: string[];
   }) => api.post('/admin/learn-topics', data).then((r) => r.data),
-  updateLearnTopic: (id: string, data: Record<string, any>) =>
+  updateLearnTopic: (id: string, data: Record<string, unknown>) =>
     api.patch(`/admin/learn-topics/${id}`, data).then((r) => r.data),
   deleteLearnTopic: (id: string) => api.delete(`/admin/learn-topics/${id}`).then((r) => r.data),
 

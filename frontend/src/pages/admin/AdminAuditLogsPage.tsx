@@ -12,7 +12,7 @@ interface AuditLog {
   action: string;
   resource: string;
   resourceId: string;
-  metadata: any;
+  metadata: Record<string, unknown> | null;
   ipAddress: string;
   userAgent: string;
   createdAt: string;
@@ -66,6 +66,7 @@ export function AdminAuditLogsPage() {
   const [searchInput, setSearchInput] = useState('');
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional: set loading before fetch
     setLoading(true);
     adminService
       .getAuditLogs({

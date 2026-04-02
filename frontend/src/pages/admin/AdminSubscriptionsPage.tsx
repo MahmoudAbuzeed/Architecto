@@ -5,14 +5,44 @@ import { Badge } from '@/components/ui/badge';
 import { adminService } from '@/services/admin.service';
 import { Loader2, ChevronLeft, ChevronRight, DollarSign } from 'lucide-react';
 
+interface SubscriptionUser {
+  name: string;
+  email: string;
+}
+
+interface SubscriptionItem {
+  id: string;
+  planSlug: string;
+  status: string;
+  creditsPerPeriod: number;
+  currentPeriodStart: string;
+  currentPeriodEnd: string;
+  lemonSqueezySubscriptionId: string;
+  user: SubscriptionUser;
+}
+
+interface PlanGroup {
+  planSlug: string;
+  _count: number;
+}
+
+interface SubscriptionsData {
+  subscriptions: SubscriptionItem[];
+  total: number;
+  totalPages: number;
+  estimatedMRR: number;
+  activeByPlan: PlanGroup[];
+}
+
 export function AdminSubscriptionsPage() {
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<SubscriptionsData | null>(null);
   const [page, setPage] = useState(1);
   const [planFilter, setPlanFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional: set loading before fetch
     setLoading(true);
     adminService
       .getSubscriptions({ page, plan: planFilter || undefined, status: statusFilter || undefined })
@@ -45,7 +75,7 @@ export function AdminSubscriptionsPage() {
             <div className="text-2xl font-bold">${data?.estimatedMRR || 0}</div>
           </CardContent>
         </Card>
-        {data?.activeByPlan?.map((g: any) => (
+        {data?.activeByPlan?.map((g) => (
           <Card key={g.planSlug}>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground capitalize">
@@ -100,7 +130,7 @@ export function AdminSubscriptionsPage() {
                 </tr>
               </thead>
               <tbody>
-                {data?.subscriptions?.map((s: any) => (
+                {data?.subscriptions?.map((s) => (
                   <tr key={s.id} className="border-b hover:bg-muted/30">
                     <td className="p-3">
                       <div>

@@ -14,13 +14,11 @@ import { OjitectoLogo } from '@/components/OjitectoLogo';
 export function VerifyEmailPage() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token');
-  const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
-  const [message, setMessage] = useState('');
+  const [status, setStatus] = useState<'loading' | 'success' | 'error'>(token ? 'loading' : 'error');
+  const [message, setMessage] = useState(token ? '' : 'Invalid verification link. No token provided.');
 
   useEffect(() => {
     if (!token) {
-      setStatus((prev) => prev === 'loading' ? 'error' : prev);
-      setMessage('Invalid verification link. No token provided.');
       return;
     }
 

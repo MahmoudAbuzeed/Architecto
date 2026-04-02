@@ -29,9 +29,9 @@ export class MailService {
   private readonly year = new Date().getFullYear();
 
   constructor(private configService: ConfigService) {
-    this.fromEmail = this.configService.get('MAIL_FROM', 'noreply@archeticto.com');
+    this.fromEmail = this.configService.get('MAIL_FROM', 'noreply@architecto.com');
     this.fromName = this.configService.get('MAIL_FROM_NAME', 'Architecto');
-    this.contactEmail = this.configService.get('CONTACT_EMAIL', 'mahmoudabuzeed@archeticto.com');
+    this.contactEmail = this.configService.get('CONTACT_EMAIL', 'mahmoudabuzeed@architecto.com');
     this.frontendUrl = this.configService.get('FRONTEND_URL', 'http://localhost:5173');
 
     const host = this.configService.get('SMTP_HOST');
@@ -86,7 +86,7 @@ export class MailService {
           &copy; ${this.year} Architecto. All rights reserved.
         </p>
         <p style="margin:0">
-          <a href="${this.frontendUrl}" style="color:#6366f1;font-size:11px;text-decoration:none;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">archeticto.com</a>
+          <a href="${this.frontendUrl}" style="color:#6366f1;font-size:11px;text-decoration:none;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">architecto.com</a>
         </p>
       </td></tr>
     </table>`;

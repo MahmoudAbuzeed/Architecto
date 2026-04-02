@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -17,10 +17,64 @@ import { Loader2, ArrowLeft, Shield, Coins, ArrowUpDown, KeyRound, Ban } from 'l
 
 const PLANS = ['free', 'pro', 'pro-plus', 'team'];
 
+interface UserSession {
+  id: string;
+  title: string;
+  mode: string;
+  createdAt: string;
+}
+
+interface CreditTransaction {
+  id: string;
+  type: string;
+  amount: number;
+  description: string;
+  createdAt: string;
+}
+
+interface InterviewResult {
+  id: string;
+  questionSlug: string;
+  overallScore: number | null;
+  createdAt: string;
+}
+
+interface UserSubscription {
+  planSlug: string;
+  status: string;
+  creditsPerPeriod: number;
+  currentPeriodEnd: string;
+}
+
+interface AdminUserDetail {
+  id: string;
+  name: string;
+  email: string;
+  credits: number;
+  totalCreditsUsed: number;
+  isAdmin: boolean;
+  isBanned: boolean;
+  banReason?: string;
+  bannedAt?: string;
+  role?: string;
+  twoFactorEnabled: boolean;
+  failedLoginAttempts: number;
+  lockedUntil?: string;
+  subscription?: UserSubscription;
+  recentSessions?: UserSession[];
+  recentTransactions?: CreditTransaction[];
+  interviewResults?: InterviewResult[];
+  _count: {
+    sessions: number;
+    interviewResults: number;
+    publishedDesigns: number;
+  };
+}
+
 export function AdminUserDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<AdminUserDetail | null>(null);
   const [loading, setLoading] = useState(true);
 
   const [creditDialog, setCreditDialog] = useState(false);
@@ -33,15 +87,15 @@ export function AdminUserDetailPage() {
   const [banReason, setBanReason] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
 
-  const loadUser = () => {
+  const loadUser = useCallback(() => {
     if (!id) return;
     setLoading(true);
     adminService.getUserDetail(id).then(setUser).finally(() => setLoading(false));
-  };
+  }, [id]);
 
   useEffect(() => {
     loadUser();
-  }, [id]);
+  }, [loadUser]);
 
   if (loading) {
     return (
@@ -311,7 +365,7 @@ export function AdminUserDetailPage() {
             <p className="text-sm text-muted-foreground">No sessions yet</p>
           ) : (
             <div className="space-y-2">
-              {user.recentSessions?.map((s: any) => (
+              {user.recentSessions?.map((s) => (
                 <div key={s.id} className="flex items-center justify-between p-2 rounded bg-muted/30 text-sm">
                   <div>
                     <span className="font-medium">{s.title}</span>
@@ -346,7 +400,7 @@ export function AdminUserDetailPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {user.recentTransactions?.map((t: any) => (
+                  {user.recentTransactions?.map((t) => (
                     <tr key={t.id} className="border-b">
                       <td className="p-2">
                         <Badge variant="outline" className="text-xs">{t.type}</Badge>
@@ -376,7 +430,7 @@ export function AdminUserDetailPage() {
             <p className="text-sm text-muted-foreground">No interview results yet</p>
           ) : (
             <div className="space-y-2">
-              {user.interviewResults?.map((r: any) => (
+              {user.interviewResults?.map((r) => (
                 <div key={r.id} className="flex items-center justify-between p-2 rounded bg-muted/30 text-sm">
                   <div>
                     <span className="font-medium">{r.questionSlug}</span>

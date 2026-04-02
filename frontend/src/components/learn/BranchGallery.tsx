@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   BookOpen, Server, Puzzle, Boxes, Blocks, Container, Monitor, Smartphone,
@@ -7,7 +7,7 @@ import {
   Accessibility, Braces, Layout, Radio, Wind, Repeat, Activity, Eye,
   Package, Terminal, Settings, Share2, Microscope, MessageSquare, LineChart,
   Shuffle, HardDrive, Wifi, TestTube, Bug, CheckSquare, Wrench, ClipboardList,
-  GraduationCap, Zap, Target, Lock,
+  GraduationCap, Zap, Target, Lock, ChevronLeft, ChevronRight,
 } from 'lucide-react';
 import { CATEGORY_HEX_COLORS, CATEGORY_ICON_COLORS } from '@/lib/learn-categories';
 import type { LearnCategory, CategoryBranchResponse } from '@/types';
@@ -29,43 +29,99 @@ interface BranchGalleryProps {
 
 export function BranchGallery({ branches, onSelect }: BranchGalleryProps) {
   const [activeBranch, setActiveBranch] = useState<string>(branches[0]?.slug ?? '');
-  const tabsRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
 
   const currentBranch = branches.find((b) => b.slug === activeBranch) ?? branches[0];
 
+  const checkScroll = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    checkScroll();
+    const el = scrollRef.current;
+    if (!el) return;
+    el.addEventListener('scroll', checkScroll, { passive: true });
+    window.addEventListener('resize', checkScroll);
+    return () => {
+      el.removeEventListener('scroll', checkScroll);
+      window.removeEventListener('resize', checkScroll);
+    };
+  }, [checkScroll]);
+
+  const scroll = (dir: 'left' | 'right') => {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollBy({ left: dir === 'left' ? -200 : 200, behavior: 'smooth' });
+  };
+
   return (
     <div className="learn-page min-h-[calc(100vh-4rem)]">
-      {/* Hero header with gradient mesh */}
-      <div className="relative overflow-hidden pt-12 pb-8 sm:pt-16 sm:pb-10 px-4">
-        {/* Decorative gradient mesh background */}
+      {/* Hero header */}
+      <div className="relative overflow-hidden px-4">
+        {/* Decorative gradient mesh */}
         <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute top-0 left-1/4 w-[400px] h-[400px] rounded-full blur-[100px] opacity-[0.06] bg-violet-500" />
-          <div className="absolute top-1/3 right-1/4 w-[350px] h-[350px] rounded-full blur-[100px] opacity-[0.05] bg-sky-500" />
-          <div className="absolute bottom-0 left-1/2 w-[300px] h-[300px] rounded-full blur-[100px] opacity-[0.04] bg-emerald-500" />
+          <div
+            className="absolute top-0 left-1/4 w-[500px] h-[500px] rounded-full blur-[120px] opacity-[0.05]"
+            style={{ background: currentBranch?.hex || '#8b5cf6' }}
+          />
+          <div className="absolute top-1/3 right-1/4 w-[350px] h-[350px] rounded-full blur-[100px] opacity-[0.04] bg-sky-500" />
         </div>
 
-        <div className="relative max-w-5xl mx-auto">
+        <div className="relative max-w-6xl mx-auto pt-12 pb-6 sm:pt-16 sm:pb-8">
           <motion.div
             initial={{ opacity: 0, y: -16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
           >
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight mb-2">
+            <h1 className="text-4xl sm:text-5xl font-bold tracking-tight mb-1.5">
               Academy
             </h1>
-            <p className="text-muted-foreground text-sm sm:text-base max-w-md">
+            <p className="text-muted-foreground text-sm max-w-md">
               Choose your discipline and start learning with an AI tutor
             </p>
           </motion.div>
         </div>
       </div>
 
-      {/* Branch tabs — horizontal scroll */}
-      <div className="sticky top-0 z-30 bg-background/80 backdrop-blur-xl border-b border-border/30">
-        <div className="max-w-5xl mx-auto px-4">
+      {/* Branch navigation */}
+      <div className="sticky top-0 z-30 bg-background/70 backdrop-blur-2xl border-b border-border/20">
+        <div className="max-w-6xl mx-auto relative">
+          {/* Scroll fade hints */}
+          {canScrollLeft && (
+            <div className="absolute left-0 top-0 bottom-0 w-16 bg-gradient-to-r from-background/90 to-transparent z-10 pointer-events-none" />
+          )}
+          {canScrollRight && (
+            <div className="absolute right-0 top-0 bottom-0 w-16 bg-gradient-to-l from-background/90 to-transparent z-10 pointer-events-none" />
+          )}
+
+          {/* Scroll buttons */}
+          {canScrollLeft && (
+            <button
+              onClick={() => scroll('left')}
+              className="absolute left-1 top-1/2 -translate-y-1/2 z-20 h-7 w-7 rounded-full bg-background/90 border border-border/40 shadow-sm flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+            </button>
+          )}
+          {canScrollRight && (
+            <button
+              onClick={() => scroll('right')}
+              className="absolute right-1 top-1/2 -translate-y-1/2 z-20 h-7 w-7 rounded-full bg-background/90 border border-border/40 shadow-sm flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          )}
+
+          {/* Tab strip */}
           <div
-            ref={tabsRef}
-            className="flex items-center gap-1 py-2 overflow-x-auto scrollbar-hide"
+            ref={scrollRef}
+            className="flex items-end gap-0 px-4 overflow-x-auto scrollbar-hide"
           >
             {branches.map((branch, i) => {
               const BranchIcon = CATEGORY_ICONS[branch.icon] ?? BookOpen;
@@ -75,23 +131,31 @@ export function BranchGallery({ branches, onSelect }: BranchGalleryProps) {
                 <motion.button
                   key={branch.slug}
                   onClick={() => setActiveBranch(branch.slug)}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-medium whitespace-nowrap transition-all shrink-0 ${
-                    isActive
-                      ? 'text-foreground shadow-sm'
-                      : 'text-muted-foreground hover:text-foreground hover:bg-accent/40'
-                  }`}
-                  style={
-                    isActive
-                      ? { background: `${branch.hex}18`, color: branch.hex, borderBottom: `2px solid ${branch.hex}` }
-                      : undefined
-                  }
-                  initial={{ opacity: 0, y: 8 }}
+                  className="relative flex items-center gap-2 px-4 py-3.5 text-[13px] font-medium whitespace-nowrap shrink-0 transition-colors duration-200"
+                  style={{ color: isActive ? branch.hex : undefined }}
+                  initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.04 }}
+                  transition={{ delay: i * 0.03 }}
                 >
-                  <BranchIcon className="h-3.5 w-3.5" />
-                  {branch.label}
-                  <span className="text-[10px] opacity-60">{branch.categories.length}</span>
+                  <BranchIcon className={`h-3.5 w-3.5 transition-opacity duration-200 ${isActive ? 'opacity-100' : 'opacity-40'}`} />
+                  <span className={isActive ? '' : 'text-muted-foreground hover:text-foreground/80'}>{branch.label}</span>
+                  <span
+                    className="text-[10px] font-normal leading-none rounded-full px-1.5 py-0.5 tabular-nums"
+                    style={isActive ? { background: `${branch.hex}15`, color: branch.hex } : undefined}
+                  >
+                    {!isActive && <span className="text-muted-foreground/40">{branch.categories.length}</span>}
+                    {isActive && branch.categories.length}
+                  </span>
+
+                  {/* Active underline */}
+                  {isActive && (
+                    <motion.div
+                      layoutId="branch-underline"
+                      className="absolute bottom-0 left-2 right-2 h-[2.5px] rounded-full"
+                      style={{ background: branch.hex }}
+                      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                    />
+                  )}
                 </motion.button>
               );
             })}
@@ -100,14 +164,44 @@ export function BranchGallery({ branches, onSelect }: BranchGalleryProps) {
       </div>
 
       {/* Category cards grid */}
-      <div className="max-w-5xl mx-auto px-4 py-8">
+      <div className="max-w-6xl mx-auto px-4 py-8">
+        {/* Branch description bar */}
+        <AnimatePresence mode="wait">
+          {currentBranch && (
+            <motion.div
+              key={`desc-${currentBranch.slug}`}
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 4 }}
+              transition={{ duration: 0.15 }}
+              className="flex items-center gap-3 mb-6"
+            >
+              <div
+                className="h-8 w-8 rounded-lg flex items-center justify-center shrink-0"
+                style={{ background: `${currentBranch.hex}12` }}
+              >
+                {(() => {
+                  const Icon = CATEGORY_ICONS[currentBranch.icon] ?? BookOpen;
+                  return <Icon className="h-4 w-4" style={{ color: currentBranch.hex }} />;
+                })()}
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-sm font-semibold" style={{ color: currentBranch.hex }}>{currentBranch.label}</h2>
+                <p className="text-[11px] text-muted-foreground/60">
+                  {currentBranch.categories.length} {currentBranch.categories.length === 1 ? 'category' : 'categories'} available
+                </p>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         <AnimatePresence mode="wait">
           {currentBranch && (
             <motion.div
               key={currentBranch.slug}
-              initial={{ opacity: 0, y: 8 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
+              exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.2 }}
               className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
             >
@@ -120,9 +214,9 @@ export function BranchGallery({ branches, onSelect }: BranchGalleryProps) {
                 return (
                   <motion.button
                     key={cat.slug}
-                    initial={{ opacity: 0, y: 12 }}
+                    initial={{ opacity: 0, y: 14 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.25, delay: catIdx * 0.04 }}
+                    transition={{ duration: 0.25, delay: catIdx * 0.035 }}
                     onClick={() => !cat.locked && onSelect(cat.slug as LearnCategory)}
                     disabled={cat.locked}
                     className={`relative flex items-start gap-4 rounded-2xl border p-5 text-left transition-all duration-200 group overflow-hidden ${
@@ -140,15 +234,23 @@ export function BranchGallery({ branches, onSelect }: BranchGalleryProps) {
                     {/* Top gradient strip */}
                     {!cat.locked && (
                       <div
-                        className="absolute top-0 left-0 right-0 h-[3px] opacity-60 group-hover:opacity-100 transition-opacity"
+                        className="absolute top-0 left-0 right-0 h-[3px] opacity-0 group-hover:opacity-80 transition-opacity duration-300"
                         style={{ background: `linear-gradient(90deg, ${hex}, ${hex}60)` }}
+                      />
+                    )}
+
+                    {/* Hover glow */}
+                    {!cat.locked && (
+                      <div
+                        className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
+                        style={{ background: `radial-gradient(ellipse at top left, ${hex}08, transparent 60%)` }}
                       />
                     )}
 
                     {/* Icon */}
                     <div
-                      className="h-12 w-12 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105"
-                      style={{ background: `${hex}15` }}
+                      className="h-12 w-12 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110"
+                      style={{ background: `${hex}12` }}
                     >
                       {cat.locked ? (
                         <Lock className="h-5 w-5 text-muted-foreground" />

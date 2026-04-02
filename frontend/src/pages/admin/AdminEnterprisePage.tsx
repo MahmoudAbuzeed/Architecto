@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { adminService } from '@/services/admin.service';
 import type { EnterpriseAccount } from '@/types';
@@ -81,11 +81,7 @@ export function AdminEnterprisePage() {
   const [successInviteCode, setSuccessInviteCode] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
-    load();
-  }, [page, statusFilter]);
-
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const res = await adminService.getEnterprises({ page, limit: 15, status: statusFilter || undefined });
@@ -93,7 +89,11 @@ export function AdminEnterprisePage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [page, statusFilter]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   function openProvision() {
     setForm(emptyForm);
@@ -125,8 +125,9 @@ export function AdminEnterprisePage() {
       });
       setSuccessInviteCode(result.team?.inviteCode ?? null);
       load();
-    } catch (err: any) {
-      setError(err?.response?.data?.message ?? 'Failed to provision enterprise.');
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } };
+      setError(axiosErr?.response?.data?.message ?? 'Failed to provision enterprise.');
     } finally {
       setSubmitting(false);
     }

@@ -138,7 +138,7 @@ export default function GenerateCareerPathPage() {
         }).catch(() => {});
       }
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+   
   }, [selectedTeamIds, teamDetails]);
 
   async function handleGenerate() {

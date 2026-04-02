@@ -525,17 +525,17 @@ export default function TemplatesPage() {
                 </div>
 
                 {/* Summary */}
-                {genPreview.designJson.summary && (
+                {typeof genPreview.designJson.summary === 'string' ? (
                   <div>
                     <h4 className="text-sm font-semibold mb-1">Architecture Summary</h4>
                     <p className="text-sm text-muted-foreground">{genPreview.designJson.summary}</p>
                   </div>
-                )}
+                ) : null}
 
                 {/* Components */}
-                {genPreview.designJson.components && (
+                {Array.isArray(genPreview.designJson.components) ? (
                   <div>
-                    <h4 className="text-sm font-semibold mb-2">Components ({genPreview.designJson.components.length})</h4>
+                    <h4 className="text-sm font-semibold mb-2">Components ({(genPreview.designJson.components as { name: string; technology: string }[]).length})</h4>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {(genPreview.designJson.components as { name: string; technology: string }[]).map((comp, i: number) => (
                         <div key={i} className="border rounded-lg px-3 py-2">
@@ -545,10 +545,10 @@ export default function TemplatesPage() {
                       ))}
                     </div>
                   </div>
-                )}
+                ) : null}
 
                 {/* Tech Stack */}
-                {genPreview.designJson.techStack && (
+                {genPreview.designJson.techStack ? (
                   <div>
                     <h4 className="text-sm font-semibold mb-1">Tech Stack</h4>
                     <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-muted-foreground">
@@ -562,7 +562,7 @@ export default function TemplatesPage() {
                         ))}
                     </div>
                   </div>
-                )}
+                ) : null}
 
                 {genError && <p className="text-sm text-destructive">{genError}</p>}
               </div>
