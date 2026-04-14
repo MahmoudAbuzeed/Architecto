@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronDown, Globe } from 'lucide-react';
 import { SUPPORTED_LANGUAGES, ARABIC_DIALECTS, isArabic } from '@/lib/languages';
 
@@ -16,15 +17,36 @@ export function LanguagePicker({
   onDialectChange,
 }: LanguagePickerProps) {
   const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+      const target = e.target as Node;
+      if (ref.current?.contains(target)) return;
+      if (menuRef.current?.contains(target)) return;
+      setOpen(false);
     };
     document.addEventListener('mousedown', handleClick);
     return () => document.removeEventListener('mousedown', handleClick);
   }, []);
+
+  useEffect(() => {
+    if (!open || !buttonRef.current) return;
+    const updatePos = () => {
+      const rect = buttonRef.current!.getBoundingClientRect();
+      setPos({ top: rect.bottom + 4, left: rect.left });
+    };
+    updatePos();
+    window.addEventListener('scroll', updatePos, true);
+    window.addEventListener('resize', updatePos);
+    return () => {
+      window.removeEventListener('scroll', updatePos, true);
+      window.removeEventListener('resize', updatePos);
+    };
+  }, [open]);
 
   const currentLang = SUPPORTED_LANGUAGES.find((l) => l.code === selectedLang) ?? SUPPORTED_LANGUAGES[0];
   const showDialect = isArabic(selectedLang);
@@ -33,6 +55,7 @@ export function LanguagePicker({
   return (
     <div ref={ref} className="relative" onClick={(e) => e.stopPropagation()}>
       <button
+        ref={buttonRef}
         onClick={() => setOpen(!open)}
         className="flex items-center gap-1.5 px-2 py-1 rounded-lg border border-border/60 bg-background/80 hover:border-primary/40 hover:bg-accent/40 transition-all text-[11px] font-medium text-muted-foreground"
       >
@@ -44,8 +67,13 @@ export function LanguagePicker({
         <ChevronDown className={`h-3 w-3 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 
-      {open && (
-        <div className="absolute left-0 top-full mt-1 z-50 min-w-[180px] rounded-xl border border-border/60 bg-card shadow-xl backdrop-blur-xl overflow-hidden animate-in fade-in-0 zoom-in-95 duration-150">
+      {open && pos && createPortal(
+        <div
+          ref={menuRef}
+          onClick={(e) => e.stopPropagation()}
+          style={{ position: 'fixed', top: pos.top, left: pos.left }}
+          className="z-[1000] min-w-[180px] rounded-xl border border-border/60 bg-card shadow-xl backdrop-blur-xl overflow-hidden animate-in fade-in-0 zoom-in-95 duration-150"
+        >
           <div className="max-h-[200px] overflow-y-auto py-1">
             {SUPPORTED_LANGUAGES.map((lang) => (
               <button
@@ -90,7 +118,8 @@ export function LanguagePicker({
               </div>
             </>
           )}
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

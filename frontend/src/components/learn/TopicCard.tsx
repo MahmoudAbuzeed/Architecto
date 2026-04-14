@@ -76,7 +76,7 @@ export function TopicCard({ topic, onStart, onStartGenerated, isStarting, master
       whileTap={!isLocked ? { scale: 0.995 } : undefined}
     >
       <Card
-        className={`relative h-full flex flex-col overflow-hidden transition-all duration-300 group ${
+        className={`relative h-full flex flex-col transition-all duration-300 group ${
           isLocked
             ? 'opacity-50 border-border'
             : isCompleted
@@ -85,10 +85,9 @@ export function TopicCard({ topic, onStart, onStartGenerated, isStarting, master
         }`}
         style={!isLocked ? { borderLeftWidth: 3, borderLeftColor: accentColor } : undefined}
       >
-        {/* Hover gradient overlay */}
         {!isLocked && (
           <div
-            className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
+            className="absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
             style={{
               background: `linear-gradient(135deg, ${accentColor}08 0%, transparent 60%)`,
             }}
