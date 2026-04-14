@@ -63,6 +63,8 @@ model User {
   feedbackInquiries       ContactInquiry[]
   certificates            Certificate[]
   learnFeedbacks          LearnFeedback[]
+  walkthroughAttempts     WalkthroughCheckpointAttempt[]
+  walkthroughAskLogs      WalkthroughAskLog[]
   mockInterviews          MockInterview[]
   companyPrepProfiles     CompanyPrepProfile[]
   gender                  String?             // "male" | "female"
@@ -313,6 +315,7 @@ model DesignSession {
   publishedDesign    PublishedDesign?
   analysisReport     AnalysisReport?
   interviewResult    InterviewResult?
+  walkthrough        Walkthrough?
   mockPhase          MockInterviewPhase?
   codeSubmissions    CodeSubmission[]
   teamSessions       TeamSession[]
@@ -332,6 +335,65 @@ enum SessionMode {
   LEARN
   ANALYZE
   INTERVIEW
+  WALKTHROUGH
+}
+
+model Walkthrough {
+  id          String                         @id @default(cuid())
+  sessionId   String                         @unique
+  session     DesignSession                  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  topicSlug   String
+  audience    String
+  status      String                         @default("generating")
+  totalSteps  Int                            @default(0)
+  completedAt DateTime?
+  createdAt   DateTime                       @default(now())
+  steps       WalkthroughStep[]
+  attempts    WalkthroughCheckpointAttempt[]
+  askLogs     WalkthroughAskLog[]
+
+  @@index([topicSlug])
+}
+
+model WalkthroughAskLog {
+  id            String      @id @default(cuid())
+  walkthroughId String
+  walkthrough   Walkthrough @relation(fields: [walkthroughId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stepIndex     Int
+  question      String
+  answer        String
+  createdAt     DateTime    @default(now())
+
+  @@index([walkthroughId, stepIndex])
+}
+
+model WalkthroughStep {
+  id            String      @id @default(cuid())
+  walkthroughId String
+  walkthrough   Walkthrough @relation(fields: [walkthroughId], references: [id], onDelete: Cascade)
+  stepIndex     Int
+  narration     String
+  diagramDelta  Json?
+  checkpoint    Json?
+  createdAt     DateTime    @default(now())
+
+  @@unique([walkthroughId, stepIndex])
+}
+
+model WalkthroughCheckpointAttempt {
+  id            String      @id @default(cuid())
+  walkthroughId String
+  walkthrough   Walkthrough @relation(fields: [walkthroughId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stepIndex     Int
+  selectedIndex Int
+  correct       Boolean
+  attemptedAt   DateTime    @default(now())
+
+  @@index([walkthroughId, userId])
 }
 
 // ─── Learn Mode ─────────────────────────────────────────────────────

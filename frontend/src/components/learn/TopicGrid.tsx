@@ -12,6 +12,7 @@ interface TopicGridProps {
   categoryHex?: string;
   onStartTopic: (slug: string, language?: string, forceNew?: boolean, difficultyTier?: string, isDeepDive?: boolean) => void;
   onStartGeneratedTopic: (slug: string, language?: string) => void;
+  onStartWalkthrough?: (slug: string, language: string) => Promise<void> | void;
 }
 
 export function TopicGrid({
@@ -21,6 +22,7 @@ export function TopicGrid({
   categoryHex,
   onStartTopic,
   onStartGeneratedTopic,
+  onStartWalkthrough,
 }: TopicGridProps) {
   return (
     <>
@@ -59,6 +61,7 @@ export function TopicGrid({
                   <TopicCard
                     topic={topic}
                     onStart={(lang, forceNew, tier, deepDive) => onStartTopic(topic.slug, lang, forceNew, tier, deepDive)}
+                    onStartWalkthrough={onStartWalkthrough}
                     isStarting={isStarting}
                     mastery={masteries[topic.slug]}
                     categoryHex={categoryHex}

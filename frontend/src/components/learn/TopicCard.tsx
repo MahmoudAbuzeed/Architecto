@@ -9,6 +9,8 @@ import {
   RefreshCw,
   Zap,
   BookOpen,
+  Sparkles,
+  Loader2,
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -29,12 +31,14 @@ interface TopicCardProps {
   topic: LearningTopic;
   onStart: (language?: string, forceNew?: boolean, difficultyTier?: string, isDeepDive?: boolean) => void;
   onStartGenerated?: (slug: string, language?: string) => void;
+  onStartWalkthrough?: (slug: string, language: string) => Promise<void> | void;
   isStarting: boolean;
   mastery?: { masteryLevel: string; nextReviewAt: string | null; reviewCount: number };
   categoryHex?: string;
 }
 
-export function TopicCard({ topic, onStart, onStartGenerated, isStarting, mastery, categoryHex }: TopicCardProps) {
+export function TopicCard({ topic, onStart, onStartGenerated, onStartWalkthrough, isStarting, mastery, categoryHex }: TopicCardProps) {
+  const [isStartingWalkthrough, setIsStartingWalkthrough] = useState(false);
   const isLocked = topic.status === 'locked';
   const isCompleted = topic.status === 'completed';
   const masteryBadge = mastery ? MASTERY_BADGE[mastery.masteryLevel] : null;
@@ -64,6 +68,16 @@ export function TopicCard({ topic, onStart, onStartGenerated, isStarting, master
       onStartGenerated(topic.slug, effectiveLang);
     } else {
       onStart(effectiveLang, forceNew, tier);
+    }
+  };
+
+  const handleWalkthrough = async () => {
+    if (!onStartWalkthrough || isStartingWalkthrough) return;
+    setIsStartingWalkthrough(true);
+    try {
+      await onStartWalkthrough(topic.slug, effectiveLang);
+    } finally {
+      setIsStartingWalkthrough(false);
     }
   };
 
@@ -166,15 +180,42 @@ export function TopicCard({ topic, onStart, onStartGenerated, isStarting, master
 
           {/* Actions */}
           {!isLocked && (
-            <div className="flex items-center justify-between gap-2">
-              <LanguagePicker
-                selectedLang={selectedLang}
-                selectedDialect={selectedDialect}
-                onLangChange={handleLangChange}
-                onDialectChange={handleDialectChange}
-              />
+            <div className="flex flex-col gap-2">
+              {/* Language picker — own row so it never crowds the primary actions */}
+              <div className="flex items-center">
+                <LanguagePicker
+                  selectedLang={selectedLang}
+                  selectedDialect={selectedDialect}
+                  onLangChange={handleLangChange}
+                  onDialectChange={handleDialectChange}
+                />
+              </div>
 
-              <div className="flex items-center gap-1.5">
+              {/* Button row — Watch as a distinctive circular accent, primary actions right-aligned */}
+              <div className="flex items-center justify-end gap-1.5">
+                {onStartWalkthrough && !topic.isGenerated && (
+                  <button
+                    type="button"
+                    onClick={handleWalkthrough}
+                    disabled={isStarting || isStartingWalkthrough}
+                    title="Watch an interactive walkthrough of this topic"
+                    aria-label="Watch walkthrough"
+                    className="group/watch relative flex h-7 shrink-0 items-center gap-1.5 rounded-full border border-primary/30 bg-primary/5 px-2.5 text-[11px] font-medium text-primary transition-all hover:scale-[1.03] hover:border-primary/60 hover:bg-primary/10 disabled:pointer-events-none disabled:opacity-50"
+                  >
+                    {isStartingWalkthrough ? (
+                      <>
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                        <span>Starting</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="h-3 w-3" />
+                        <span>Watch</span>
+                        <span className="pointer-events-none absolute inset-0 rounded-full opacity-0 ring-2 ring-primary/40 transition-opacity group-hover/watch:opacity-100" />
+                      </>
+                    )}
+                  </button>
+                )}
                 {!isCompleted && (
                   <>
                     {topic.inProgress ? (

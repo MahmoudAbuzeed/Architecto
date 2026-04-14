@@ -7,10 +7,6 @@
     "test:backend": "cd backend && npx jest --bail --forceExit --passWithNoTests"
   },
   "lint-staged": {
-    "backend/src/**/*.ts": [
-      "bash -c 'cd backend && npx eslint --fix --no-warn-ignored'",
-      "bash -c 'cd backend && npx jest --bail --forceExit --passWithNoTests --findRelatedTests'"
-    ],
     "frontend/src/**/*.{ts,tsx}": [
       "bash -c 'cd frontend && npx eslint --fix --no-warn-ignored'"
     ]

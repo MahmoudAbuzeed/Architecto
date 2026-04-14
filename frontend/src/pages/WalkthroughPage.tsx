@@ -1,0 +1,364 @@
+import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowLeft, Download, Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { exportWalkthroughJson } from '@/lib/walkthrough-diagram';
+import { useWalkthroughStore } from '@/store/walkthrough.store';
+import { useWalkthroughStream } from '@/hooks/useWalkthroughStream';
+import { useWalkthroughTts } from '@/hooks/useWalkthroughTts';
+import { NarrationPanel } from '@/components/walkthrough/NarrationPanel';
+import { TransportBar } from '@/components/walkthrough/TransportBar';
+import { WalkthroughCanvas } from '@/components/walkthrough/WalkthroughCanvas';
+import { CheckpointOverlay } from '@/components/walkthrough/CheckpointOverlay';
+import { AskPanel } from '@/components/walkthrough/AskPanel';
+
+export function WalkthroughPage() {
+  const { sessionId } = useParams<{ sessionId: string }>();
+  const navigate = useNavigate();
+
+  const status = useWalkthroughStore((s) => s.status);
+  const steps = useWalkthroughStore((s) => s.steps);
+  const currentStepIndex = useWalkthroughStore((s) => s.currentStepIndex);
+  const title = useWalkthroughStore((s) => s.title);
+  const language = useWalkthroughStore((s) => s.language);
+  const topicSlug = useWalkthroughStore((s) => s.topicSlug);
+  const audience = useWalkthroughStore((s) => s.audience);
+  const errorMessage = useWalkthroughStore((s) => s.errorMessage);
+  const isGenerationDone = useWalkthroughStore((s) => s.isGenerationDone);
+  const checkpointFeedback = useWalkthroughStore((s) => s.checkpointFeedback);
+  const initialize = useWalkthroughStore((s) => s.initialize);
+  const play = useWalkthroughStore((s) => s.play);
+  const pause = useWalkthroughStore((s) => s.pause);
+  const next = useWalkthroughStore((s) => s.next);
+  const prev = useWalkthroughStore((s) => s.prev);
+  const replayCurrent = useWalkthroughStore((s) => s.replayCurrent);
+  const onNarrationEnd = useWalkthroughStore((s) => s.onNarrationEnd);
+  const submitCheckpoint = useWalkthroughStore((s) => s.submitCheckpoint);
+  const acknowledgeCheckpoint = useWalkthroughStore((s) => s.acknowledgeCheckpoint);
+  const openAsk = useWalkthroughStore((s) => s.openAsk);
+  const isAskOpen = useWalkthroughStore((s) => s.ask.isOpen);
+  const reset = useWalkthroughStore((s) => s.reset);
+
+  const [isMuted, setIsMuted] = useState(false);
+  const [gender, setGender] = useState<'male' | 'female'>('female');
+
+  const currentStep = steps[currentStepIndex] ?? null;
+  const isPlaying = status === 'playing';
+  const isCheckpointActive = status === 'checkpoint';
+
+  const handleQueueEmpty = useCallback(() => {
+    onNarrationEnd();
+  }, [onNarrationEnd]);
+
+  const { speak, stop, isSpeaking } = useWalkthroughTts({
+    lang: language,
+    gender,
+    onEnd: handleQueueEmpty,
+  });
+
+  useEffect(() => {
+    if (!sessionId) return;
+    initialize(sessionId);
+    return () => {
+      stop();
+      reset();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionId]);
+
+  useWalkthroughStream(sessionId ?? null);
+
+  useEffect(() => {
+    if (!currentStep) return;
+    if (!isPlaying) {
+      stop();
+      return;
+    }
+    if (isMuted) {
+      stop();
+      const timer = setTimeout(() => handleQueueEmpty(), 6000);
+      return () => clearTimeout(timer);
+    }
+    speak(currentStep.narration);
+    return () => {
+      stop();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentStep?.stepIndex, isPlaying, isMuted, gender, language]);
+
+  useEffect(() => {
+    if (isCheckpointActive) stop();
+  }, [isCheckpointActive, stop]);
+
+  useEffect(() => {
+    if (isAskOpen) stop();
+  }, [isAskOpen, stop]);
+
+  useEffect(() => {
+    if (
+      isGenerationDone &&
+      status === 'paused' &&
+      currentStepIndex >= steps.length - 1 &&
+      steps.length > 0
+    ) {
+      useWalkthroughStore.setState({ status: 'completed' });
+    }
+  }, [isGenerationDone, status, currentStepIndex, steps.length]);
+
+  const canPrev = currentStepIndex > 0;
+  const canNext = currentStepIndex < steps.length - 1 || !isGenerationDone;
+
+  const statusLabel = useMemo(() => {
+    switch (status) {
+      case 'loading':
+        return 'Loading';
+      case 'streaming':
+        return 'Generating';
+      case 'playing':
+        return 'Playing';
+      case 'paused':
+        return 'Paused';
+      case 'checkpoint':
+        return 'Checkpoint';
+      case 'completed':
+        return 'Complete';
+      case 'error':
+        return 'Error';
+      default:
+        return '';
+    }
+  }, [status]);
+
+  const progressPct = useMemo(() => {
+    if (steps.length === 0) return 0;
+    return ((currentStepIndex + 1) / steps.length) * 100;
+  }, [currentStepIndex, steps.length]);
+
+  if (status === 'error') {
+    return (
+      <div className="flex h-[calc(100vh-4rem)] flex-col items-center justify-center gap-4 px-6 text-center">
+        <div className="mx-auto flex max-w-md flex-col items-center gap-4">
+          <div className="flex h-14 w-14 items-center justify-center rounded-full border border-destructive/30 bg-destructive/5 text-destructive">
+            !
+          </div>
+          <h1 className="text-2xl font-semibold">Something went wrong</h1>
+          <p className="text-sm text-muted-foreground">{errorMessage}</p>
+          <Button onClick={() => navigate('/learn')}>Back to Learn</Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (status === 'loading') {
+    return (
+      <div className="flex h-[calc(100vh-4rem)] flex-col items-center justify-center gap-4">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <p className="text-sm text-muted-foreground">Preparing your walkthrough…</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative flex h-[calc(100vh-4rem)] flex-col overflow-hidden bg-background">
+      {/* Ambient atmosphere */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0"
+        style={{
+          backgroundImage:
+            'radial-gradient(ellipse 80% 60% at 50% 0%, hsl(var(--primary) / 0.07), transparent 60%),' +
+            'radial-gradient(ellipse 60% 40% at 50% 100%, hsl(var(--primary) / 0.04), transparent 60%)',
+        }}
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 opacity-[0.18]"
+        style={{
+          backgroundImage:
+            'radial-gradient(circle, hsl(var(--border)) 1px, transparent 1px)',
+          backgroundSize: '28px 28px',
+          maskImage:
+            'radial-gradient(ellipse 70% 60% at 50% 50%, black 30%, transparent 80%)',
+          WebkitMaskImage:
+            'radial-gradient(ellipse 70% 60% at 50% 50%, black 30%, transparent 80%)',
+        }}
+      />
+
+      {/* Header — slim, informational */}
+      <motion.header
+        initial={{ opacity: 0, y: -8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: 'easeOut' }}
+        className="relative z-20 flex items-center justify-between gap-4 border-b border-border/40 bg-background/40 px-4 py-3 backdrop-blur-sm md:px-6"
+      >
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => navigate('/learn')}
+          className="h-8 gap-1.5 px-2 text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          <span className="text-xs">Back</span>
+        </Button>
+
+        <div className="flex min-w-0 flex-1 flex-col items-center">
+          <div className="max-w-full truncate text-sm font-semibold tracking-tight md:text-[15px]">
+            {title || 'AI Walkthrough'}
+          </div>
+          <div className="mt-0.5 flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
+            <span className="tabular-nums">
+              {steps.length > 0
+                ? `${String(currentStepIndex + 1).padStart(2, '0')} / ${String(steps.length).padStart(2, '0')}`
+                : '— / —'}
+            </span>
+            <span aria-hidden>·</span>
+            <span className={status === 'playing' ? 'text-primary' : ''}>
+              {statusLabel}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <span className="hidden rounded-full border border-border/60 bg-background/60 px-2 py-0.5 font-mono text-[10px] tracking-wider text-muted-foreground md:inline">
+            {language}
+          </span>
+          {status === 'completed' && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() =>
+                exportWalkthroughJson({
+                  title,
+                  topicSlug: topicSlug || 'walkthrough',
+                  audience: audience || 'learn',
+                  language,
+                  steps,
+                })
+              }
+              className="h-8 gap-1.5 px-2 text-muted-foreground hover:text-foreground"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span className="hidden text-xs md:inline">Export</span>
+            </Button>
+          )}
+        </div>
+
+        {/* Progress line under header */}
+        <div className="absolute inset-x-0 bottom-0 h-[2px] bg-border/30">
+          <motion.div
+            className="h-full bg-gradient-to-r from-primary/60 via-primary to-primary/60"
+            animate={{ width: `${progressPct}%` }}
+            transition={{ duration: 0.5, ease: 'easeOut' }}
+          />
+        </div>
+      </motion.header>
+
+      {/* Canvas hero area — fills all remaining space. Nothing floats over it. */}
+      <div className="relative z-10 flex-1 overflow-hidden">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.99 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.1, duration: 0.5, ease: 'easeOut' }}
+          className="absolute inset-0"
+        >
+          <WalkthroughCanvas />
+        </motion.div>
+      </div>
+
+      {/* Narration row — docked below the canvas */}
+      <div className="relative z-20 flex shrink-0 justify-center px-4 pt-2">
+        <NarrationPanel
+          step={currentStep}
+          stepNumber={steps.length === 0 ? 0 : currentStepIndex + 1}
+          totalSteps={steps.length}
+          isSpeaking={isSpeaking && !isMuted}
+          isWaitingForMore={
+            !isGenerationDone &&
+            currentStep !== null &&
+            currentStepIndex >= steps.length - 1 &&
+            status !== 'playing'
+          }
+          onAsk={openAsk}
+        />
+      </div>
+
+      {/* Transport pill — its own row below narration */}
+      <div className="relative z-20 flex shrink-0 justify-center pb-3 pt-2">
+        <TransportBar
+          isPlaying={isPlaying}
+          canPrev={canPrev}
+          canNext={canNext}
+          isMuted={isMuted}
+          gender={gender}
+          onPlayPause={() => (isPlaying ? pause() : play())}
+          onPrev={prev}
+          onNext={next}
+          onReplay={replayCurrent}
+          onToggleMute={() => setIsMuted((m) => !m)}
+          onToggleGender={() => setGender((g) => (g === 'male' ? 'female' : 'male'))}
+        />
+      </div>
+
+      {/* Completion overlay — shown above everything else */}
+      <AnimatePresence>
+        {status === 'completed' && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="absolute inset-0 z-30 flex items-center justify-center bg-background/70 p-6 backdrop-blur-md"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 20, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.4, ease: 'easeOut' }}
+              className="flex max-w-md flex-col items-center gap-4 rounded-2xl border border-primary/30 bg-card p-8 text-center shadow-2xl"
+            >
+              <div className="flex h-14 w-14 items-center justify-center rounded-full border border-primary/40 bg-primary/10 text-primary">
+                ✓
+              </div>
+              <h2 className="text-2xl font-semibold tracking-tight">Walkthrough complete</h2>
+              <p className="text-sm text-muted-foreground">
+                You finished {steps.length} steps. Try another topic to keep learning.
+              </p>
+              <div className="mt-2 flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    exportWalkthroughJson({
+                      title,
+                      topicSlug: topicSlug || 'walkthrough',
+                      audience: audience || 'learn',
+                      language,
+                      steps,
+                    })
+                  }
+                >
+                  <Download className="mr-1.5 h-3.5 w-3.5" /> Export JSON
+                </Button>
+                <Button size="sm" onClick={() => navigate('/learn')}>
+                  Back to Learn
+                </Button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {isCheckpointActive && currentStep?.checkpoint && (
+          <CheckpointOverlay
+            checkpoint={currentStep.checkpoint}
+            feedback={checkpointFeedback}
+            onSubmit={submitCheckpoint}
+            onContinue={acknowledgeCheckpoint}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>{isAskOpen && <AskPanel />}</AnimatePresence>
+    </div>
+  );
+}

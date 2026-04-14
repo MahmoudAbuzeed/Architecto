@@ -23,6 +23,7 @@ import DailyChallengePage from '@/pages/DailyChallengePage';
 import { CategoryDailyChallengePage } from '@/pages/CategoryDailyChallengePage';
 import { LearnGamificationPage } from '@/pages/learn/LearnGamificationPage';
 import { TrackLearnPage } from '@/pages/TrackLearnPage';
+import { WalkthroughPage } from '@/pages/WalkthroughPage';
 import { InterviewPage } from '@/pages/InterviewPage';
 import { InterviewResultPage } from '@/pages/InterviewResultPage';
 import MockInterviewPage from '@/pages/MockInterviewPage';
@@ -204,6 +205,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <FlaggedRoute flag="learn"><LearnGamificationPage /></FlaggedRoute>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/learn/walkthrough/:sessionId"
+            element={
+              <ProtectedRoute>
+                <FlaggedRoute flag="learn"><WalkthroughPage /></FlaggedRoute>
               </ProtectedRoute>
             }
           />

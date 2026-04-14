@@ -37,6 +37,8 @@ import { TopicGrid } from '@/components/learn/TopicGrid';
 import { PathEditor } from '@/components/learn/PathEditor';
 import { AssessmentSummary } from '@/components/learn/AssessmentSummary';
 import { LevelBadge } from '@/components/learn/LevelBadge';
+import { walkthroughService } from '@/services/walkthrough.service';
+import { toWalkthroughLanguage } from '@/lib/walkthrough-diagram';
 
 const CATEGORY_ICONS: Record<string, React.ElementType> = {
   Server, Puzzle, Boxes, Blocks, Container, Monitor, Smartphone, Brain,
@@ -190,6 +192,23 @@ export function LearnPage() {
       navigate(`/session/${result.sessionId}`);
     } catch { /* ignore */ }
     finally { setIsStarting(false); }
+  };
+
+  const handleStartWalkthrough = async (slug: string, language: string) => {
+    try {
+      const { sessionId } = await walkthroughService.createSession(
+        slug,
+        'learn',
+        toWalkthroughLanguage(language),
+      );
+      navigate(`/learn/walkthrough/${sessionId}`);
+    } catch (err) {
+      const msg =
+        (err as { response?: { data?: { message?: string } } }).response?.data?.message ||
+        (err as Error).message ||
+        'Failed to start walkthrough';
+      setLearnError(msg);
+    }
   };
 
   const handleSavePath = async () => {
@@ -400,6 +419,7 @@ export function LearnPage() {
             categoryHex={categoryHex}
             onStartTopic={handleStartTopic}
             onStartGeneratedTopic={handleStartGeneratedTopic}
+            onStartWalkthrough={handleStartWalkthrough}
           />
         )}
 

@@ -1,0 +1,594 @@
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  ForbiddenException,
+  BadRequestException,
+} from '@nestjs/common';
+import { SessionMode, SessionStatus } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { AiService, TokenUsage } from '../ai/ai.service';
+import { CreditsService } from '../credits/credits.service';
+import { getTopicBySlug } from '../learn/topics.config';
+import { buildWalkthroughPrompt } from './walkthrough-prompts';
+import { StepStreamParser } from './walkthrough.parser';
+import {
+  Checkpoint,
+  WalkthroughAskEvent,
+  WalkthroughAudience,
+  WalkthroughStep,
+  WalkthroughStreamEvent,
+} from './walkthrough.types';
+
+@Injectable()
+export class WalkthroughService {
+  private readonly logger = new Logger(WalkthroughService.name);
+
+  constructor(
+    private prisma: PrismaService,
+    private aiService: AiService,
+    private creditsService: CreditsService,
+  ) {}
+
+  async createSession(
+    userId: string,
+    topicSlug: string,
+    audience: WalkthroughAudience,
+    language?: string,
+  ): Promise<{ sessionId: string }> {
+    await this.creditsService.checkBalance(userId);
+
+    const topic = getTopicBySlug(topicSlug);
+    if (!topic) {
+      throw new BadRequestException(`Unknown topic: ${topicSlug}`);
+    }
+
+    const normalizedLanguage = language || 'en-US';
+
+    const session = await this.prisma.designSession.create({
+      data: {
+        title: `Walkthrough: ${topic.title}`,
+        description: topic.description,
+        mode: SessionMode.WALKTHROUGH,
+        status: SessionStatus.GENERATING,
+        topicSlug,
+        language: normalizedLanguage,
+        userId,
+        walkthrough: {
+          create: {
+            topicSlug,
+            audience,
+            status: 'generating',
+          },
+        },
+      },
+      select: { id: true },
+    });
+
+    this.logger.log(
+      `walkthrough.created sessionId=${session.id} userId=${userId} topic=${topicSlug} audience=${audience} language=${normalizedLanguage}`,
+    );
+
+    return { sessionId: session.id };
+  }
+
+  async getSession(sessionId: string, userId: string) {
+    const session = await this.prisma.designSession.findUnique({
+      where: { id: sessionId },
+      include: {
+        walkthrough: {
+          include: {
+            steps: { orderBy: { stepIndex: 'asc' } },
+            attempts: { where: { userId } },
+            askLogs: { where: { userId }, orderBy: { createdAt: 'asc' } },
+          },
+        },
+      },
+    });
+    if (!session) {
+      throw new NotFoundException('Session not found');
+    }
+    if (session.userId !== userId) {
+      throw new ForbiddenException('Access denied');
+    }
+    if (!session.walkthrough) {
+      throw new NotFoundException('Walkthrough not found for this session');
+    }
+    return {
+      id: session.id,
+      title: session.title,
+      status: session.walkthrough.status,
+      topicSlug: session.walkthrough.topicSlug,
+      audience: session.walkthrough.audience,
+      language: session.language,
+      totalSteps: session.walkthrough.totalSteps,
+      completedAt: session.walkthrough.completedAt,
+      steps: session.walkthrough.steps.map((s) => ({
+        stepIndex: s.stepIndex,
+        narration: s.narration,
+        diagramDelta: s.diagramDelta as unknown as WalkthroughStep['diagramDelta'],
+        checkpoint: s.checkpoint as unknown as WalkthroughStep['checkpoint'],
+      })),
+      attempts: session.walkthrough.attempts.map((a) => ({
+        stepIndex: a.stepIndex,
+        selectedIndex: a.selectedIndex,
+        correct: a.correct,
+      })),
+      askLogs: session.walkthrough.askLogs.map((l) => ({
+        id: l.id,
+        stepIndex: l.stepIndex,
+        question: l.question,
+        answer: l.answer,
+        createdAt: l.createdAt.toISOString(),
+      })),
+    };
+  }
+
+  /**
+   * Stream walkthrough step generation. If the walkthrough already has
+   * persisted steps from a prior run, those are replayed first without
+   * re-calling Claude, and generation only continues if the walkthrough
+   * status is still 'generating'.
+   */
+  async *streamWalkthrough(
+    sessionId: string,
+    userId: string,
+  ): AsyncGenerator<WalkthroughStreamEvent> {
+    const streamStart = Date.now();
+    const session = await this.prisma.designSession.findUnique({
+      where: { id: sessionId },
+      include: {
+        walkthrough: {
+          include: { steps: { orderBy: { stepIndex: 'asc' } } },
+        },
+      },
+    });
+    if (!session) {
+      throw new NotFoundException('Session not found');
+    }
+    if (session.userId !== userId) {
+      throw new ForbiddenException('Access denied');
+    }
+    if (!session.walkthrough) {
+      throw new BadRequestException('Session is not a walkthrough');
+    }
+
+    const walkthrough = session.walkthrough;
+
+    // Replay already-persisted steps so reconnects don't re-bill Claude.
+    for (const persisted of walkthrough.steps) {
+      yield {
+        type: 'step',
+        step: {
+          stepIndex: persisted.stepIndex,
+          narration: persisted.narration,
+          diagramDelta: persisted.diagramDelta as unknown as WalkthroughStep['diagramDelta'],
+          checkpoint: persisted.checkpoint as unknown as WalkthroughStep['checkpoint'],
+        },
+      };
+    }
+
+    if (walkthrough.status === 'completed') {
+      const balance = await this.creditsService.getBalance(userId);
+      yield {
+        type: 'done',
+        totalSteps: walkthrough.totalSteps,
+        creditsRemaining: balance.credits,
+      };
+      return;
+    }
+    if (walkthrough.status === 'failed') {
+      yield { type: 'error', message: 'Walkthrough generation failed previously' };
+      return;
+    }
+
+    // Fresh generation path.
+    await this.creditsService.checkBalance(userId);
+
+    const topic = getTopicBySlug(walkthrough.topicSlug);
+    if (!topic) {
+      yield { type: 'error', message: `Unknown topic: ${walkthrough.topicSlug}` };
+      return;
+    }
+
+    const audience = walkthrough.audience as WalkthroughAudience;
+    const systemPrompt = buildWalkthroughPrompt({
+      topic,
+      audience,
+      languageCode: session.language,
+    });
+    const parser = new StepStreamParser();
+    let parseErrorCount = 0;
+    let firstStepAt: number | null = null;
+
+    this.logger.log(
+      `walkthrough.stream.start sessionId=${sessionId} topic=${walkthrough.topicSlug} audience=${audience} language=${session.language}`,
+    );
+
+    // Accumulated node IDs across all steps. Seeded from already-persisted
+    // steps so reconnects maintain cross-step edge integrity.
+    const nodeIds = new Set<string>();
+    for (const persisted of walkthrough.steps) {
+      const delta = persisted.diagramDelta as unknown as
+        | { addNodes?: Array<{ id?: string }> }
+        | null;
+      for (const n of delta?.addNodes ?? []) {
+        if (typeof n?.id === 'string') nodeIds.add(n.id);
+      }
+    }
+
+    let stepsEmitted = walkthrough.steps.length;
+    let tokenUsage: TokenUsage | undefined;
+    let streamFailed = false;
+
+    try {
+      const stream = this.aiService.streamWithCustomPrompt(systemPrompt, [
+        { role: 'user', content: 'Begin the walkthrough.' },
+      ]);
+
+      for await (const event of stream) {
+        if (event.type === 'chunk') {
+          const results = parser.feed(event.text);
+          for (const result of results) {
+            if (!result.ok) {
+              parseErrorCount++;
+              this.logger.warn(
+                `walkthrough.parse.error sessionId=${sessionId} reason="${result.error}"`,
+              );
+              continue;
+            }
+            if (firstStepAt === null) {
+              firstStepAt = Date.now();
+              this.logger.log(
+                `walkthrough.stream.firstStep sessionId=${sessionId} ttfb_ms=${firstStepAt - streamStart}`,
+              );
+            }
+            const step = this.sanitizeStepDiagram(result.step, nodeIds, sessionId);
+            // Persist before emitting so reconnects resume consistently.
+            try {
+              await this.prisma.walkthroughStep.create({
+                data: {
+                  walkthroughId: walkthrough.id,
+                  stepIndex: step.stepIndex,
+                  narration: step.narration,
+                  diagramDelta: (step.diagramDelta as object) ?? undefined,
+                  checkpoint: (step.checkpoint as object) ?? undefined,
+                },
+              });
+            } catch (err) {
+              // Unique constraint on (walkthroughId, stepIndex) — treat as idempotent.
+              this.logger.warn(
+                `Step ${step.stepIndex} already persisted for walkthrough ${walkthrough.id}: ${(err as Error).message}`,
+              );
+              continue;
+            }
+            stepsEmitted++;
+            yield { type: 'step', step };
+          }
+        } else if (event.type === 'usage') {
+          tokenUsage = event.usage;
+        }
+      }
+      parser.flush();
+    } catch (err) {
+      streamFailed = true;
+      this.logger.error(
+        `walkthrough.stream.error sessionId=${sessionId} message="${(err as Error).message}" duration_ms=${Date.now() - streamStart}`,
+      );
+      await this.prisma.walkthrough.update({
+        where: { id: walkthrough.id },
+        data: { status: 'failed' },
+      });
+      yield {
+        type: 'error',
+        message: 'Failed to generate walkthrough. Please try again.',
+      };
+      return;
+    }
+
+    if (stepsEmitted === 0) {
+      await this.prisma.walkthrough.update({
+        where: { id: walkthrough.id },
+        data: { status: 'failed' },
+      });
+      yield {
+        type: 'error',
+        message: 'Walkthrough generation produced no usable steps.',
+      };
+      return;
+    }
+
+    // Deduct credits based on actual token usage, matching chat pattern.
+    let creditsRemaining = 0;
+    if (tokenUsage && !streamFailed) {
+      creditsRemaining = await this.creditsService.deductCredits(
+        userId,
+        tokenUsage.creditsUsed,
+        {
+          sessionId,
+          walkthroughId: walkthrough.id,
+          topicSlug: walkthrough.topicSlug,
+          audience,
+          inputTokens: tokenUsage.inputTokens,
+          outputTokens: tokenUsage.outputTokens,
+          model: tokenUsage.model,
+        },
+      );
+    } else {
+      const balance = await this.creditsService.getBalance(userId);
+      creditsRemaining = balance.credits;
+    }
+
+    await this.prisma.walkthrough.update({
+      where: { id: walkthrough.id },
+      data: {
+        status: 'completed',
+        totalSteps: stepsEmitted,
+        completedAt: new Date(),
+      },
+    });
+    await this.prisma.designSession.update({
+      where: { id: sessionId },
+      data: { status: SessionStatus.COMPLETED },
+    });
+
+    this.logger.log(
+      `walkthrough.stream.done sessionId=${sessionId} steps=${stepsEmitted} parseErrors=${parseErrorCount} ` +
+        `duration_ms=${Date.now() - streamStart} ttfb_ms=${firstStepAt ? firstStepAt - streamStart : -1} ` +
+        `creditsUsed=${tokenUsage?.creditsUsed ?? 0} inputTokens=${tokenUsage?.inputTokens ?? 0} outputTokens=${tokenUsage?.outputTokens ?? 0}`,
+    );
+
+    yield { type: 'done', totalSteps: stepsEmitted, creditsRemaining };
+  }
+
+  async submitCheckpoint(
+    sessionId: string,
+    userId: string,
+    stepIndex: number,
+    selectedIndex: number,
+  ) {
+    const session = await this.prisma.designSession.findUnique({
+      where: { id: sessionId },
+      include: { walkthrough: true },
+    });
+    if (!session || !session.walkthrough) {
+      throw new NotFoundException('Walkthrough not found');
+    }
+    if (session.userId !== userId) {
+      throw new ForbiddenException('Access denied');
+    }
+    const step = await this.prisma.walkthroughStep.findUnique({
+      where: {
+        walkthroughId_stepIndex: {
+          walkthroughId: session.walkthrough.id,
+          stepIndex,
+        },
+      },
+    });
+    if (!step || !step.checkpoint) {
+      throw new NotFoundException('Checkpoint not found at this step');
+    }
+    const checkpoint = step.checkpoint as unknown as Checkpoint;
+    const correct = checkpoint.correctIndex === selectedIndex;
+
+    await this.prisma.walkthroughCheckpointAttempt.create({
+      data: {
+        walkthroughId: session.walkthrough.id,
+        userId,
+        stepIndex,
+        selectedIndex,
+        correct,
+      },
+    });
+
+    this.logger.log(
+      `walkthrough.checkpoint.attempt sessionId=${sessionId} stepIndex=${stepIndex} correct=${correct}`,
+    );
+
+    return {
+      correct,
+      correctIndex: checkpoint.correctIndex,
+      explanation: checkpoint.explanation,
+    };
+  }
+
+  /**
+   * Stream a contextual answer to a learner's question about the current
+   * walkthrough step. The prompt grounds Claude in the topic, the narrations
+   * the learner has seen up to this step, and the current step text — so
+   * answers stay on-topic and don't invent content outside the walkthrough.
+   */
+  async *askAboutStep(
+    sessionId: string,
+    userId: string,
+    stepIndex: number,
+    question: string,
+  ): AsyncGenerator<WalkthroughAskEvent> {
+    const askStart = Date.now();
+    const session = await this.prisma.designSession.findUnique({
+      where: { id: sessionId },
+      include: {
+        walkthrough: {
+          include: { steps: { orderBy: { stepIndex: 'asc' } } },
+        },
+      },
+    });
+    if (!session) {
+      throw new NotFoundException('Session not found');
+    }
+    if (session.userId !== userId) {
+      throw new ForbiddenException('Access denied');
+    }
+    if (!session.walkthrough) {
+      throw new BadRequestException('Session is not a walkthrough');
+    }
+
+    await this.creditsService.checkBalance(userId);
+
+    const topic = getTopicBySlug(session.walkthrough.topicSlug);
+    if (!topic) {
+      yield { type: 'error', message: `Unknown topic: ${session.walkthrough.topicSlug}` };
+      return;
+    }
+
+    const steps = session.walkthrough.steps;
+    const currentStep = steps.find((s) => s.stepIndex === stepIndex);
+    if (!currentStep) {
+      yield { type: 'error', message: `Step ${stepIndex} not found` };
+      return;
+    }
+
+    const priorNarrations = steps
+      .filter((s) => s.stepIndex <= stepIndex)
+      .map((s) => `Step ${s.stepIndex + 1}: ${s.narration}`)
+      .join('\n\n');
+
+    const systemPrompt = `You are a helpful tutor embedded inside an Architecto
+walkthrough. The learner is watching an interactive lesson and has paused to
+ask a question about the current step.
+
+## Walkthrough topic
+Title: ${topic.title}
+Description: ${topic.description}
+
+## Narrations the learner has heard so far
+${priorNarrations}
+
+## The step they are currently on
+"${currentStep.narration}"
+
+## How to answer
+- Stay grounded in the topic and the current step. Don't invent content
+  outside the walkthrough's scope.
+- Be concise — aim for 2 to 5 short sentences.
+- Plain text only. No markdown, no code blocks, no emoji, no bullet lists.
+- If the learner's question is off-topic, politely redirect them back to
+  the walkthrough in one sentence.
+- Never produce \`<<STEP>>\` blocks or JSON — this is a conversational
+  answer, not a new walkthrough step.`;
+
+    this.logger.log(
+      `walkthrough.ask.start sessionId=${sessionId} stepIndex=${stepIndex} question="${question.slice(0, 80)}"`,
+    );
+
+    let fullAnswer = '';
+    let tokenUsage: TokenUsage | undefined;
+
+    try {
+      const stream = this.aiService.streamWithCustomPrompt(systemPrompt, [
+        { role: 'user', content: question },
+      ]);
+
+      for await (const event of stream) {
+        if (event.type === 'chunk') {
+          fullAnswer += event.text;
+          yield { type: 'chunk', content: event.text };
+        } else if (event.type === 'usage') {
+          tokenUsage = event.usage;
+        }
+      }
+    } catch (err) {
+      this.logger.error(
+        `walkthrough.ask.error sessionId=${sessionId} stepIndex=${stepIndex} message="${(err as Error).message}"`,
+      );
+      yield { type: 'error', message: 'Failed to answer. Please try again.' };
+      return;
+    }
+
+    if (!fullAnswer.trim()) {
+      yield { type: 'error', message: 'No answer was generated.' };
+      return;
+    }
+
+    // Persist the Q&A so it shows up on the next session reload and the
+    // user has a record of everything they asked during the walkthrough.
+    const askLog = await this.prisma.walkthroughAskLog.create({
+      data: {
+        walkthroughId: session.walkthrough.id,
+        userId,
+        stepIndex,
+        question,
+        answer: fullAnswer.trim(),
+      },
+    });
+
+    let creditsRemaining = 0;
+    if (tokenUsage) {
+      creditsRemaining = await this.creditsService.deductCredits(
+        userId,
+        tokenUsage.creditsUsed,
+        {
+          sessionId,
+          walkthroughId: session.walkthrough.id,
+          kind: 'walkthrough.ask',
+          stepIndex,
+          inputTokens: tokenUsage.inputTokens,
+          outputTokens: tokenUsage.outputTokens,
+          model: tokenUsage.model,
+        },
+      );
+    } else {
+      const balance = await this.creditsService.getBalance(userId);
+      creditsRemaining = balance.credits;
+    }
+
+    this.logger.log(
+      `walkthrough.ask.done sessionId=${sessionId} stepIndex=${stepIndex} duration_ms=${Date.now() - askStart} creditsUsed=${tokenUsage?.creditsUsed ?? 0}`,
+    );
+
+    yield {
+      type: 'done',
+      creditsRemaining,
+      logId: askLog.id,
+      createdAt: askLog.createdAt.toISOString(),
+    };
+  }
+
+  /**
+   * Sanitize a parsed step's diagram delta against the accumulated node-ID
+   * set. Mutates the provided set with any newly-added IDs. Drops edges that
+   * reference unknown IDs, drops highlight IDs that don't exist, and drops
+   * duplicate node IDs. Never rejects a step outright — diagram issues should
+   * not block narration.
+   */
+  private sanitizeStepDiagram(
+    step: WalkthroughStep,
+    nodeIds: Set<string>,
+    sessionId: string,
+  ): WalkthroughStep {
+    if (!step.diagramDelta) return step;
+
+    const delta = step.diagramDelta;
+    const cleanNodes = (delta.addNodes ?? []).filter((n) => {
+      if (nodeIds.has(n.id)) {
+        this.logger.warn(
+          `Session ${sessionId} step ${step.stepIndex}: dropping duplicate node id "${n.id}"`,
+        );
+        return false;
+      }
+      nodeIds.add(n.id);
+      return true;
+    });
+
+    const cleanEdges = (delta.addEdges ?? []).filter((e) => {
+      if (!nodeIds.has(e.source) || !nodeIds.has(e.target)) {
+        this.logger.warn(
+          `Session ${sessionId} step ${step.stepIndex}: dropping edge ${e.source}->${e.target} (unknown node)`,
+        );
+        return false;
+      }
+      return true;
+    });
+
+    const cleanHighlights = (delta.highlightNodes ?? []).filter((id) => nodeIds.has(id));
+
+    return {
+      ...step,
+      diagramDelta: {
+        ...(cleanNodes.length > 0 ? { addNodes: cleanNodes } : {}),
+        ...(cleanEdges.length > 0 ? { addEdges: cleanEdges } : {}),
+        ...(cleanHighlights.length > 0 ? { highlightNodes: cleanHighlights } : {}),
+      },
+    };
+  }
+}
