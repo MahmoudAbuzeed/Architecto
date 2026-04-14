@@ -1,11 +1,13 @@
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
+import { useTeamSettings } from '@/hooks/useTeamSettings';
 import { motion } from 'framer-motion';
 import {
   PenTool,
   GraduationCap,
   Swords,
+  Users,
   ArrowRight,
   Sparkles,
 } from 'lucide-react';
@@ -66,11 +68,27 @@ export function SoloDashboardPage() {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const isEnabled = useFeatureFlagStore((s) => s.isEnabled);
+  const { hasTeams } = useTeamSettings();
 
   const track = user?.primaryTrack ?? 'SYSTEM_DESIGN';
   const trackInfo = getTrackInfo(track);
   const modules = buildModules(track);
-  const visibleModules = modules.filter((m) => !m.flag || isEnabled(m.flag));
+  // Admins bypass feature flag gates so they can see every module
+  const visibleModules = modules.filter((m) => !m.flag || user?.isAdmin || isEnabled(m.flag));
+  // Surface the team workspace to solo-plan users who are part of a team
+  // (team owner whose plan lapsed, members invited without an enterprise account, etc.)
+  if (hasTeams && (user?.isAdmin || isEnabled('teams'))) {
+    visibleModules.push({
+      key: 'teams',
+      title: 'Team Workspace',
+      subtitle: 'Collaboration',
+      description: 'Shared designs, whiteboards, comments, and architecture decision records for your team.',
+      icon: <Users className="h-6 w-6" />,
+      gradient: 'from-blue-500/10 via-indigo-500/5 to-transparent',
+      iconBg: 'bg-blue-500/10 text-blue-500',
+      href: '/teams',
+    });
+  }
   const firstName = user?.name?.split(' ')[0] || 'there';
 
   return (

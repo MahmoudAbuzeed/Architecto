@@ -113,7 +113,8 @@ export function EnterpriseDashboardPage() {
   const { settings: teamSettings } = useTeamSettings();
 
   const visibleModules = ENTERPRISE_MODULES.filter((m) => {
-    if (m.flag && !isEnabled(m.flag)) return false;
+    // Admins bypass feature flag gates so they can preview every module
+    if (m.flag && !user?.isAdmin && !isEnabled(m.flag)) return false;
     if (m.key === 'interview' && teamSettings?.hideInterview) return false;
     return true;
   });

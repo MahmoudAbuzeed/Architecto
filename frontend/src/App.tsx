@@ -75,6 +75,9 @@ import { useFeatureFlagStore } from '@/store/feature-flags.store';
 
 function FlaggedRoute({ flag, children }: { flag: string; children: React.ReactNode }) {
   const { flags, loaded } = useFeatureFlagStore();
+  const user = useAuthStore((s) => s.user);
+  // Admins always have access so they can test/preview disabled features
+  if (user?.isAdmin) return <>{children}</>;
   // Wait for flags to load before making access decisions
   if (!loaded) return null;
   if (flags[flag] === false) return <Navigate to="/dashboard" replace />;
@@ -252,13 +255,16 @@ function App() {
               </ProtectedRoute>
             }
           />
+          {/*
+            Team routes are NOT gated by SubscriptionRoute — anyone invited to a team
+            (or an admin) must be able to reach their teams regardless of their personal plan.
+            The backend enforces membership: getMyTeams() only returns teams the user belongs to.
+          */}
           <Route
             path="/teams"
             element={
               <ProtectedRoute>
-                <SubscriptionRoute minPlan="team">
-                  <FlaggedRoute flag="teams"><TeamsListPage /></FlaggedRoute>
-                </SubscriptionRoute>
+                <FlaggedRoute flag="teams"><TeamsListPage /></FlaggedRoute>
               </ProtectedRoute>
             }
           />
@@ -266,9 +272,7 @@ function App() {
             path="/teams/:id"
             element={
               <ProtectedRoute>
-                <SubscriptionRoute minPlan="team">
-                  <FlaggedRoute flag="teams"><TeamDetailPage /></FlaggedRoute>
-                </SubscriptionRoute>
+                <FlaggedRoute flag="teams"><TeamDetailPage /></FlaggedRoute>
               </ProtectedRoute>
             }
           />
@@ -276,9 +280,7 @@ function App() {
             path="/teams/:teamId/whiteboard/:whiteboardId"
             element={
               <ProtectedRoute>
-                <SubscriptionRoute minPlan="team">
-                  <FlaggedRoute flag="whiteboard"><TeamWhiteboardPage /></FlaggedRoute>
-                </SubscriptionRoute>
+                <FlaggedRoute flag="whiteboard"><TeamWhiteboardPage /></FlaggedRoute>
               </ProtectedRoute>
             }
           />
@@ -286,9 +288,7 @@ function App() {
             path="/teams/join/:inviteCode"
             element={
               <ProtectedRoute>
-                <SubscriptionRoute minPlan="team">
-                  <FlaggedRoute flag="teams"><TeamJoinPage /></FlaggedRoute>
-                </SubscriptionRoute>
+                <FlaggedRoute flag="teams"><TeamJoinPage /></FlaggedRoute>
               </ProtectedRoute>
             }
           />

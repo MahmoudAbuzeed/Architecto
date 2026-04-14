@@ -381,6 +381,7 @@ export function LearnPage() {
           canGenerateTopics={canGenerateTopics}
           isStarting={isStarting}
           progress={progress}
+          category={selectedCategory}
           onSearch={handleSearch}
           onGenerate={handleGenerate}
           onStartTopic={(slug) => handleStartTopic(slug)}

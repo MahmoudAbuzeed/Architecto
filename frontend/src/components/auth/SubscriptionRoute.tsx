@@ -13,8 +13,10 @@ const TIER_ORDER: Record<string, number> = {
   enterprise: 4,
 };
 
-function getUserTier(user: { subscription?: { planSlug: string; status: string } | null; accountType?: string } | null): string {
+function getUserTier(user: { subscription?: { planSlug: string; status: string } | null; accountType?: string; isAdmin?: boolean } | null): string {
   if (!user) return 'free';
+  // Admins get full access to every tier
+  if (user.isAdmin) return 'enterprise';
   // Enterprise account type gets highest tier
   if (user.accountType === 'ENTERPRISE') return 'enterprise';
   // Active subscription tier
@@ -34,6 +36,7 @@ interface SubscriptionRouteProps {
 
 export function SubscriptionRoute({ minPlan, children, redirectTo = '/pricing' }: SubscriptionRouteProps) {
   const user = useAuthStore((s) => s.user);
+  if (user?.isAdmin) return <>{children}</>;
   const userTier = getUserTier(user);
   const userLevel = TIER_ORDER[userTier] ?? 0;
   const requiredLevel = TIER_ORDER[minPlan] ?? 0;

@@ -17,7 +17,7 @@ export function LanguagePicker({
   onDialectChange,
 }: LanguagePickerProps) {
   const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const [pos, setPos] = useState<{ top: number; left: number; maxHeight: number } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -35,18 +35,38 @@ export function LanguagePicker({
 
   useEffect(() => {
     if (!open || !buttonRef.current) return;
+    const MARGIN = 8;
+    const GAP = 6;
     const updatePos = () => {
       const rect = buttonRef.current!.getBoundingClientRect();
-      setPos({ top: rect.bottom + 4, left: rect.left });
+      const vh = window.innerHeight;
+      const vw = window.innerWidth;
+      const menuEl = menuRef.current;
+      const menuH = menuEl?.offsetHeight ?? 320;
+      const menuW = menuEl?.offsetWidth ?? 200;
+
+      const spaceBelow = vh - rect.bottom - MARGIN - GAP;
+      const spaceAbove = rect.top - MARGIN - GAP;
+      const openUp = spaceBelow < Math.min(menuH, 200) && spaceAbove > spaceBelow;
+
+      const maxHeight = Math.max(140, openUp ? spaceAbove : spaceBelow);
+      const top = openUp
+        ? Math.max(MARGIN, rect.top - Math.min(menuH, maxHeight) - GAP)
+        : rect.bottom + GAP;
+      const left = Math.min(Math.max(MARGIN, rect.left), vw - menuW - MARGIN);
+
+      setPos({ top, left, maxHeight });
     };
     updatePos();
+    const raf = requestAnimationFrame(updatePos);
     window.addEventListener('scroll', updatePos, true);
     window.addEventListener('resize', updatePos);
     return () => {
+      cancelAnimationFrame(raf);
       window.removeEventListener('scroll', updatePos, true);
       window.removeEventListener('resize', updatePos);
     };
-  }, [open]);
+  }, [open, selectedLang]);
 
   const currentLang = SUPPORTED_LANGUAGES.find((l) => l.code === selectedLang) ?? SUPPORTED_LANGUAGES[0];
   const showDialect = isArabic(selectedLang);
@@ -71,10 +91,10 @@ export function LanguagePicker({
         <div
           ref={menuRef}
           onClick={(e) => e.stopPropagation()}
-          style={{ position: 'fixed', top: pos.top, left: pos.left }}
-          className="z-[1000] min-w-[180px] rounded-xl border border-border/60 bg-card shadow-xl backdrop-blur-xl overflow-hidden animate-in fade-in-0 zoom-in-95 duration-150"
+          style={{ position: 'fixed', top: pos.top, left: pos.left, maxHeight: pos.maxHeight }}
+          className="z-[1000] min-w-[180px] flex flex-col rounded-xl border border-border/60 bg-card shadow-xl backdrop-blur-xl overflow-hidden animate-in fade-in-0 zoom-in-95 duration-150"
         >
-          <div className="max-h-[200px] overflow-y-auto py-1">
+          <div className="flex-1 overflow-y-auto py-1">
             {SUPPORTED_LANGUAGES.map((lang) => (
               <button
                 key={lang.code}
@@ -94,12 +114,12 @@ export function LanguagePicker({
 
           {showDialect && (
             <>
-              <div className="border-t border-border/40 px-3 py-1.5">
+              <div className="shrink-0 border-t border-border/40 px-3 py-1.5">
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60">
                   Dialect
                 </span>
               </div>
-              <div className="max-h-[150px] overflow-y-auto py-1">
+              <div className="flex-1 min-h-[80px] overflow-y-auto py-1">
                 {ARABIC_DIALECTS.map((d) => (
                   <button
                     key={d.code}

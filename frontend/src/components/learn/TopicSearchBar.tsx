@@ -5,12 +5,13 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { LanguagePicker } from './LanguagePicker';
 import { isArabic } from '@/lib/languages';
-import type { TopicSearchResult, GeneratedTopic, LearnerProgress } from '@/types';
+import type { TopicSearchResult, GeneratedTopic, LearnerProgress, LearnCategory } from '@/types';
 
 interface TopicSearchBarProps {
   canGenerateTopics: boolean;
   isStarting: boolean;
   progress: LearnerProgress | null;
+  category: LearnCategory | null;
   onSearch: (query: string) => Promise<TopicSearchResult | null>;
   onGenerate: (query: string) => Promise<GeneratedTopic | null>;
   onStartTopic: (slug: string) => void;
@@ -18,16 +19,102 @@ interface TopicSearchBarProps {
   generateError: string;
 }
 
+const DEFAULT_EXAMPLES = 'GraphQL federation, WebAssembly, RAFT consensus';
+
+const CATEGORY_EXAMPLES: Partial<Record<LearnCategory, string>> = {
+  SYSTEM_DESIGN: 'Rate limiter, Consistent hashing, URL shortener',
+  DISTRIBUTED_SYSTEMS: 'RAFT consensus, Vector clocks, CRDTs',
+  MICROSERVICES: 'Saga pattern, Service mesh, API gateway',
+  EVENT_DRIVEN: 'Event sourcing, CQRS, Kafka streams',
+  CLOUD_ARCHITECTURE: 'Multi-region failover, Blue-green deploys, VPC peering',
+  API_DESIGN: 'GraphQL federation, REST pagination, gRPC streaming',
+  DATABASE_DESIGN: 'Sharding strategies, Read replicas, Indexing tradeoffs',
+  CACHING_STRATEGIES: 'Cache-aside, Write-through, TTL invalidation',
+  MESSAGING_SYSTEMS: 'Kafka partitioning, RabbitMQ, Dead-letter queues',
+  SERVERLESS: 'Cold starts, Lambda layers, Step Functions',
+
+  FRONTEND: 'React Server Components, Web Vitals, Signals',
+  REACT_ECOSYSTEM: 'Suspense, TanStack Query, Zustand patterns',
+  WEB_PERFORMANCE: 'LCP optimization, Code splitting, Edge rendering',
+  TYPESCRIPT: 'Conditional types, Template literals, Branded types',
+  CSS_ARCHITECTURE: 'Container queries, Cascade layers, CSS-in-JS',
+  GRAPHQL: 'Federation, DataLoader, Persisted queries',
+  ACCESSIBILITY: 'ARIA patterns, Focus management, WCAG 2.2',
+  REALTIME_WEB: 'WebSockets, SSE, WebRTC data channels',
+  PWA: 'Service workers, App shell, Background sync',
+
+  BACKEND: 'Idempotency keys, Bulk APIs, Webhook retries',
+  DEVOPS: 'GitOps, Canary deploys, Drift detection',
+  KUBERNETES: 'Operators, HPA, Pod disruption budgets',
+  DOCKER: 'Multi-stage builds, BuildKit, Image scanning',
+  TERRAFORM: 'Modules, Remote state, Drift management',
+  SRE: 'SLOs, Error budgets, Postmortems',
+  OBSERVABILITY: 'OpenTelemetry, Tracing, RED metrics',
+  CI_CD: 'Pipeline caching, Blue-green, Trunk-based dev',
+
+  MOBILE: 'Offline-first sync, Push notifications, Deep linking',
+  IOS: 'SwiftUI, Combine, Async/await',
+  ANDROID: 'Jetpack Compose, WorkManager, Coroutines',
+  FLUTTER: 'Riverpod, Slivers, Platform channels',
+  REACT_NATIVE: 'New architecture, Hermes, Reanimated',
+  MOBILE_PERFORMANCE: 'Startup time, Jank detection, Memory leaks',
+
+  AI_ML: 'RAG pipelines, Embeddings, Vector search',
+  GENERATIVE_AI: 'Prompt engineering, RAG, Fine-tuning',
+  NLP: 'Tokenization, Transformers, Named entity recognition',
+  COMPUTER_VISION: 'CNNs, Object detection, Image segmentation',
+  MLOPS: 'Model registry, Feature stores, A/B testing models',
+  DEEP_LEARNING: 'Attention, Backprop, Regularization',
+  DATA_SCIENCE: 'Feature engineering, Cross-validation, SHAP',
+  BIG_DATA: 'Spark tuning, Data lakes, Parquet',
+  DATA_ENGINEERING: 'Airflow DAGs, dbt models, CDC pipelines',
+
+  SECURITY: 'Zero trust, OAuth PKCE, CSRF defense',
+  SECURITY_TESTING: 'Fuzzing, OWASP top 10, SAST vs DAST',
+
+  ALGORITHMS: 'Sliding window, Union-find, Topological sort',
+  DATA_STRUCTURES: 'Tries, Skip lists, LRU cache',
+  PROBLEM_SOLVING: 'Two pointers, Dynamic programming, Backtracking',
+  DESIGN_PATTERNS: 'Strategy, Observer, Factory method',
+  CONCURRENCY: 'Locks, Actors, Lock-free queues',
+  DATABASES_FUNDAMENTALS: 'Isolation levels, Query plans, B-trees',
+  COMPUTER_NETWORKS: 'TCP congestion, TLS handshake, HTTP/3',
+
+  TESTING: 'Test pyramid, Mocking, Contract tests',
+  TDD: 'Red-green-refactor, Test doubles, Outside-in TDD',
+  AUTOMATION: 'Page object model, Flaky test triage, CI parallelism',
+
+  UX_DESIGN: 'User flows, Heuristic evaluation, Journey maps',
+  UI_DESIGN: 'Visual hierarchy, Color systems, Typography',
+  DESIGN_SYSTEMS: 'Tokens, Component APIs, Theming',
+
+  PRODUCT_STRATEGY: 'North star metrics, JTBD, Opportunity sizing',
+  ROADMAPPING: 'Now-next-later, OKRs, RICE scoring',
+  AB_TESTING: 'Sample size, Guardrails, Sequential testing',
+  GROWTH: 'Activation loops, Funnel analysis, Retention curves',
+
+  SCRUM_MASTER: 'Sprint ceremonies, Impediment removal, Velocity',
+  AGILE_COACHING: 'Team health, Psychological safety, Coaching stances',
+  KANBAN: 'WIP limits, Cycle time, Flow efficiency',
+};
+
+function getExamplesForCategory(category: LearnCategory | null): string {
+  if (!category) return DEFAULT_EXAMPLES;
+  return CATEGORY_EXAMPLES[category] ?? DEFAULT_EXAMPLES;
+}
+
 export function TopicSearchBar({
   canGenerateTopics,
   isStarting,
   progress,
+  category,
   onSearch,
   onGenerate,
   onStartTopic,
   onStartGeneratedTopic,
   generateError,
 }: TopicSearchBarProps) {
+  const examples = getExamplesForCategory(category);
   const [query, setQuery] = useState('');
   const [searchResults, setSearchResults] = useState<TopicSearchResult | null>(null);
   const [isSearching, setIsSearching] = useState(false);
@@ -88,35 +175,54 @@ export function TopicSearchBar({
       transition={{ delay: 0.25 }}
     >
       <div
-        className={`flex items-center gap-2 rounded-2xl border bg-card/80 backdrop-blur-xl px-4 py-2.5 transition-all duration-200 ${
-          isFocused
-            ? 'border-primary/30 shadow-lg shadow-primary/5 py-3 px-5'
-            : 'border-border/40 shadow-sm hover:border-border/60'
+        className={`relative flex items-center gap-2 rounded-2xl border bg-card/80 backdrop-blur-xl px-4 py-2.5 transition-all duration-200 ${
+          canGenerateTopics
+            ? isFocused
+              ? 'border-violet-500/50 shadow-lg shadow-violet-500/20 py-3 px-5 ring-1 ring-violet-500/20'
+              : 'border-violet-500/30 shadow-md shadow-violet-500/10 hover:border-violet-500/50 hover:shadow-violet-500/15'
+            : isFocused
+              ? 'border-primary/30 shadow-lg shadow-primary/5 py-3 px-5'
+              : 'border-border/40 shadow-sm hover:border-border/60'
         }`}
       >
-        <Search className={`h-4 w-4 shrink-0 transition-colors ${isFocused ? 'text-primary' : 'text-muted-foreground/50'}`} />
+        {canGenerateTopics && (
+          <div className="pointer-events-none absolute inset-0 rounded-2xl bg-gradient-to-r from-violet-500/5 via-blue-500/5 to-transparent" />
+        )}
+        {canGenerateTopics ? (
+          <Sparkles
+            className={`relative h-4 w-4 shrink-0 transition-colors ${
+              isFocused ? 'text-violet-500' : 'text-violet-500/70'
+            }`}
+          />
+        ) : (
+          <Search className={`h-4 w-4 shrink-0 transition-colors ${isFocused ? 'text-primary' : 'text-muted-foreground/50'}`} />
+        )}
         <input
           type="text"
-          placeholder="Search topics... GraphQL federation, WebAssembly, RAFT consensus"
+          placeholder={
+            canGenerateTopics
+              ? `Search or generate with AI... ${examples}`
+              : `Search topics... ${examples}`
+          }
           value={query}
           onChange={(e) => handleQueryChange(e.target.value)}
           onFocus={() => setIsFocused(true)}
           onBlur={() => setTimeout(() => setIsFocused(false), 200)}
-          className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground/40"
+          className="relative flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground/40"
         />
         {canGenerateTopics && query.trim() && (
           <Button
             size="sm"
             onClick={handleGenerate}
             disabled={isGenerating}
-            className="h-7 px-3 text-xs bg-gradient-to-r from-violet-600 to-blue-600 hover:from-violet-500 hover:to-blue-500 text-white border-0 rounded-xl shadow-sm"
+            className="relative h-7 px-3 text-xs bg-gradient-to-r from-violet-600 to-blue-600 hover:from-violet-500 hover:to-blue-500 text-white border-0 rounded-xl shadow-sm"
           >
             {isGenerating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5 mr-1" />}
             {!isGenerating && 'Generate'}
           </Button>
         )}
         {!canGenerateTopics && query.trim() && (
-          <Badge variant="outline" className="text-[10px] text-violet-500 border-violet-500/30 shrink-0">
+          <Badge variant="outline" className="relative text-[10px] text-violet-500 border-violet-500/30 shrink-0">
             Pro+ to generate
           </Badge>
         )}
