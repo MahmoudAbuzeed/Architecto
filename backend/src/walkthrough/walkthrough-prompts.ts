@@ -258,16 +258,18 @@ Each step has this shape:
 ${variant.structuralRules}
 
 ### Narration rules
-- \`narration\` is read aloud by TTS. Target 90–120 words per step — this is
+- \`narration\` is read aloud by TTS. Target 120–160 words per step — this is
   a full lesson, not a slideshow. Short captions make the walkthrough feel
-  shallow; write substance.
-- Every step must teach something new. If a step can't justify ~100 words
+  shallow; write substance. Pack each step with real detail, examples, and
+  explanations. The viewer should feel like they actually LEARNED something
+  from each step, not just got a surface-level overview.
+- Every step must teach something new. If a step can't justify ~130 words
   of genuine content, merge or cut it.
 - NEVER include markdown, code blocks, bullet lists, URLs, or emoji.
 - Do NOT number steps in the narration ("Step 1…") — the UI shows a counter.
 - Do NOT say "we'll cover that later" or "in the next step" — the viewer
   sees the steps one at a time and can't scroll back meaningfully.
-- Hard ceiling: never exceed 750 characters per narration (TTS limit).
+- Hard ceiling: never exceed 950 characters per narration (TTS limit).
 
 ### Diagram delta rules (CRITICAL)
 - Every step MUST include \`diagramDelta\`. The canvas is the viewer's

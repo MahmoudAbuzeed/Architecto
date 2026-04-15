@@ -223,15 +223,15 @@ export class WalkthroughService {
 
     try {
       // Hard ceiling on output tokens so a runaway generation can't silently
-      // drain a user's credit balance. Sized for 24 dense steps (~160 words
-      // each) + JSON structure + diagram deltas + checkpoints ≈ ~10-12k tokens
+      // drain a user's credit balance. Sized for 24 dense steps (~180 words
+      // each) + JSON structure + diagram deltas + checkpoints ≈ ~12-16k tokens
       // in practice, with headroom. Credit deduction still uses actual usage,
       // this only bounds the worst case.
-      const WALKTHROUGH_MAX_TOKENS = 14000;
+      const WALKTHROUGH_MAX_TOKENS = 16000;
       const stream = this.aiService.streamWithCustomPrompt(
         systemPrompt,
         [{ role: 'user', content: 'Begin the walkthrough.' }],
-        { maxTokens: WALKTHROUGH_MAX_TOKENS, useLight: true },
+        { maxTokens: WALKTHROUGH_MAX_TOKENS },
       );
 
       for await (const event of stream) {
