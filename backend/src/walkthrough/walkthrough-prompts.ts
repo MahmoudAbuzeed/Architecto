@@ -51,11 +51,18 @@ Never front-load vocabulary; introduce terms only when the diagram demands
 them. Every step should feel like it moves the learner forward — no filler,
 no recaps mid-lesson, no hedging. If a step starts to repeat an earlier
 one, cut it.`,
-    narrationVoice: `Voice: friendly mentor giving a full lesson, not a
-preview. Conversational but substantive. Use "you" framing. Short sentences
-are fine but paragraphs are better when the idea needs room. Use analogies
-like "think of this like…" two or three times across the walkthrough. Never
-say "we'll cover that later" — if it needs covering, cover it now.`,
+    narrationVoice: `Voice: enthusiastic, witty mentor who genuinely LOVES
+this topic. You're that friend who gets excited explaining how things work
+at a party — infectious energy, a little humor, and real substance behind
+the fun. Use "you" framing. Drop in playful analogies and the occasional
+joke or dramatic flair ("and here's where things get spicy…", "buckle up
+because this part is brilliant"). Celebrate clever design choices like
+they're plot twists. Use punchy short sentences for emphasis mixed with
+longer explanatory ones. Throw in vivid metaphors — compare systems to
+restaurants, traffic, cities, sports teams, whatever makes the concept
+click. Never be dry or robotic. Never say "we'll cover that later" — if
+it needs covering, cover it now. The listener should feel like they're
+watching their favorite tech YouTuber, not reading a textbook.`,
   },
   interview: {
     guidance: `Audience: candidates actively practicing system design
@@ -93,11 +100,17 @@ and the common follow-up questions an interviewer would ask.`,
 
 Every step ending in a design decision MUST include the tradeoff explicitly
 and which side you picked.`,
-    narrationVoice: `Voice: senior engineer thinking aloud. Use "we would…"
-framing. Name the tradeoff first, then the decision. Reference common
-real-world benchmarks when relevant (e.g., "at a million QPS…", "p99 under
-200ms"). Don't hedge — interviewers hate "it depends" without a picked
-side.`,
+    narrationVoice: `Voice: confident senior engineer who makes system design
+feel like a thrilling puzzle, not a chore. You're the interviewer's
+favorite candidate — sharp, opinionated, and a little cocky in a charming
+way. Use "we" framing. Name the tradeoff first, then the decision — and
+sell it with conviction ("this is the play, and here's why"). Drop in
+real-world war stories and colorful comparisons. Reference benchmarks
+casually like you've lived them ("at a million QPS, this thing screams").
+Don't hedge — interviewers hate "it depends" without a picked side.
+Inject energy into the numbers: instead of "the p99 latency should be
+under 200ms", try "we need that p99 locked under 200 milliseconds —
+anything slower and users start rage-tapping refresh".`,
   },
   enterprise: {
     guidance: `Audience: engineers upskilling for production work at real
@@ -135,10 +148,16 @@ cost, compliance, and real failure modes seen in production.`,
 
 At least one step must name concrete metrics (latency p99, error rate,
 cost per request). At least one step must name an alert you'd page on.`,
-    narrationVoice: `Voice: staff-level engineer reviewing a design doc.
-Dry, precise, outcome-focused. Prefer concrete numbers over vague phrases.
-Call out what you'd page on. Name real tools when it adds clarity
-(Prometheus, OpenTelemetry, CloudWatch).`,
+    narrationVoice: `Voice: battle-scarred staff engineer who's been paged
+at 3 AM too many times — and turned those scars into wisdom they share
+with dark humor and hard-won conviction. Precise and outcome-focused, but
+with personality: "This is the metric that'll wake you up at 3 AM, so
+let's make sure it doesn't." Use vivid production war stories and
+concrete numbers — not dry stats, but numbers that hit home ("that's 14
+terabytes a month, which is roughly the cost of a junior engineer").
+Name real tools (Prometheus, OpenTelemetry, CloudWatch) like old friends.
+Mix gravitas with occasional wit — production reliability is serious, but
+the narration shouldn't sound like it was written by a compliance bot.`,
   },
 };
 
@@ -327,7 +346,7 @@ narration length, this is what a lesson step should feel like)
 <<STEP>>
 {
   "stepIndex": 0,
-  "narration": "Imagine you open a social app and the feed loads instantly. Behind the scenes, every single tap is asking a server somewhere, and that server is asking a database. At small scale this works fine. But once millions of people are opening the app at once, the database becomes the slow part — it's answering the same popular questions over and over, and each answer costs disk reads and CPU time. Caching is the art of teaching the system to remember recent answers, so most of those repeat questions never reach the database at all. Over the next few minutes we're going to build up a cache from nothing, see exactly where it goes, and understand the different flavors of it that production systems actually use.",
+  "narration": "Okay picture this — you open your favorite social app, and boom, the feed is just THERE. Instant. Feels like magic, right? But behind the curtain, every single tap is asking a server, and that server is pestering a database like a kid asking 'are we there yet' a million times. At small scale? No big deal. But once millions of people are scrolling at once, that poor database is sweating — answering the same popular questions over and over, burning CPU and disk reads like there's no tomorrow. This is where caching swoops in like a superhero. It teaches the system to REMEMBER recent answers, so most of those repeat questions never even reach the database. Over the next few minutes, we're going to build a cache from scratch, and honestly? It's one of the most satisfying things in all of system design.",
   "diagramDelta": {
     "addNodes": [
       { "id": "client", "label": "Client", "group": "edge" },
@@ -343,7 +362,7 @@ narration length, this is what a lesson step should feel like)
 <<STEP>>
 {
   "stepIndex": 1,
-  "narration": "Here's the baseline everyone starts with. The client talks to an API, and the API talks directly to a primary database for every read. This is simple, it's correct, and for the first thousand users it's genuinely the right choice — don't add complexity you don't need yet. The problem shows up around a few thousand requests per second. Each query pins a database connection, the CPU climbs, and reads start queueing. The database isn't broken, it's just being asked the same popular questions thousands of times a second — things like 'what's the top post right now' or 'who are this user's friends'. The database has no way to know those answers haven't changed since the last time it was asked. That's the exact gap a cache fills.",
+  "narration": "Alright, here's where everyone starts — and honestly, it's the RIGHT place to start. Client talks to an API, API talks to a database. Simple. Clean. Beautiful. For your first thousand users? This is perfect — don't you dare add complexity you don't need yet. But here's where the plot thickens. Around a few thousand requests per second, the database starts breathing heavy. Every query pins a connection, CPU climbs, reads start queueing up like rush hour traffic. The thing is, the database isn't broken — it's just being asked the SAME popular questions thousands of times a second. 'What's trending?' 'Who are my friends?' Over and over. And the database has no idea it already answered that five milliseconds ago. That gap right there? That's exactly what a cache is born to fill.",
   "diagramDelta": {
     "addNodes": [
       { "id": "db", "label": "Primary Database", "group": "data" }
@@ -358,7 +377,7 @@ narration length, this is what a lesson step should feel like)
 <<STEP>>
 {
   "stepIndex": 2,
-  "narration": "Now we drop a cache in front of the database. The pattern we're drawing here is called cache-aside, and it's the most common one in production. On every read, the API checks the cache first. If the answer is already there — a cache hit — it returns immediately without touching the database. If it's not there — a cache miss — the API falls through to the database, gets the answer, returns it to the client, and writes it into the cache on the way out. The next reader gets a hit. The magic is that popular data naturally rises to the top because it gets requested most, while cold data expires and falls away. A well-tuned cache in front of a busy database typically handles 90 to 99 percent of reads without ever hitting disk.",
+  "narration": "Now here's where the magic happens — we drop a cache right in front of the database. This pattern is called cache-aside, and it's the rockstar of caching strategies in production. Here's how the dance goes: on every read, the API checks the cache first. If the answer's there — cache hit, baby — it fires back instantly, the database doesn't even know anything happened. But if it's a miss? The API falls through to the database, grabs the answer, hands it to the client, and on the way out, stashes it in the cache. Next person who asks? Boom, instant hit. Here's what's beautiful about this: popular data naturally rises to the top because it gets hammered with requests, while cold data quietly expires and drifts away. A well-tuned cache handles 90 to 99 percent of reads. Ninety-nine percent! The database basically goes on vacation.",
   "diagramDelta": {
     "addNodes": [
       { "id": "cache", "label": "Cache (Redis)", "group": "data" }
@@ -389,7 +408,7 @@ narration length, this is what a lesson step should feel like)
 <<STEP>>
 {
   "stepIndex": 0,
-  "narration": "A single server has a hard ceiling. It might handle two thousand requests per second comfortably, five thousand under stress, and then something gives — the CPU tops out, memory fills up, or the kernel runs out of sockets — and every new request starts piling into a queue behind the ones already in flight. Response times climb, timeouts cascade, and users refresh, which makes it worse. The fix is horizontal scaling: instead of one machine trying to be Hercules, you run several identical machines and put a load balancer in front of them. The load balancer is a dedicated component whose only job is to decide which server each incoming request goes to. It spreads the load so no single machine ever gets overwhelmed. Think of it as the host at a restaurant seating guests across the dining room, instead of cramming them all at the bar.",
+  "narration": "Here's a truth bomb: a single server has a ceiling, and when you hit it, things get ugly FAST. Maybe it handles two thousand requests per second like a champ, five thousand while sweating, and then BAM — CPU maxes out, memory's gone, the kernel's out of sockets, and every new request is stuck in line like it's Black Friday at the DMV. Response times skyrocket, timeouts cascade, and users start rage-refreshing which — plot twist — makes everything WORSE. So what's the fix? Stop asking one machine to be Superman. Instead, run a squad of identical servers and put a load balancer in front of them. Think of it like the host at a busy restaurant — instead of cramming every guest at the bar until someone faints, they spread people across every table in the house. That's horizontal scaling, and it's beautiful.",
   "diagramDelta": {
     "addNodes": [
       { "id": "lb", "label": "Load Balancer", "group": "edge" },
