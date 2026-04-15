@@ -30,6 +30,10 @@ export type StreamEvent =
 const AI_MODEL_CHAT = 'claude-sonnet-4-20250514';
 const CHAT_CREDIT_MULTIPLIER = 1;
 
+// Haiku — cheapest model for simple content generation
+const AI_MODEL_LIGHT = 'claude-haiku-4-5-20251001';
+const LIGHT_CREDIT_MULTIPLIER = 0.5;
+
 // Opus — most intelligent model for final design generation
 const AI_MODEL_DESIGN = 'claude-opus-4-6';
 const DESIGN_CREDIT_MULTIPLIER = 5;
@@ -72,11 +76,13 @@ export class AiService {
   async *streamWithCustomPrompt(
     systemPrompt: string,
     messages: ChatMessage[],
-    options?: { maxTokens?: number },
+    options?: { maxTokens?: number; useLight?: boolean },
   ): AsyncGenerator<StreamEvent> {
+    const model = options?.useLight ? AI_MODEL_LIGHT : AI_MODEL_CHAT;
+    const multiplier = options?.useLight ? LIGHT_CREDIT_MULTIPLIER : CHAT_CREDIT_MULTIPLIER;
     yield* this.streamWithModel(
-      AI_MODEL_CHAT,
-      CHAT_CREDIT_MULTIPLIER,
+      model,
+      multiplier,
       systemPrompt,
       messages,
       options?.maxTokens,

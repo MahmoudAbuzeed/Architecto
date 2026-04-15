@@ -996,53 +996,10 @@ The platform has interactive exercise widgets (MCQ, fill-in-the-blank, drag-to-o
 
   // ─── Flashcard Generation ───────────────────────────────────────────────────
 
-  async getFlashcardsForTopic(userId: string, slug: string): Promise<{ id: string; front: string; back: string; difficulty: string }[]> {
-    // Find topic in DB or config
+  async getFlashcardsForTopic(_userId: string, slug: string): Promise<{ id: string; front: string; back: string; difficulty: string }[]> {
     const topic = await this.getTopicBySlug(slug);
     if (!topic) return [];
-
-    const prompt = `You are generating concise, high-quality flashcards for the topic "${topic.title}" in software engineering education.
-
-The topic covers: ${topic.description}
-Learning objectives:
-${(topic.learningObjectives as string[]).map((o: string, i: number) => `${i + 1}. ${o}`).join('\n')}
-
-Generate exactly 8 flashcards as a JSON array. Each flashcard should be a key concept, definition, or common interview question.
-
-Format:
-\`\`\`json
-[
-  {
-    "front": "Question or concept (concise, max 20 words)",
-    "back": "Clear, complete answer (2-4 sentences max)",
-    "difficulty": "easy|medium|hard"
-  }
-]
-\`\`\`
-
-Rules:
-- Mix difficulty levels (2 easy, 4 medium, 2 hard)
-- Make "front" questions practical (e.g., "What is X?", "When would you use X?", "What's the difference between X and Y?")
-- Make "back" answers clear and memorable
-- Cover different aspects of the topic
-- Return ONLY the JSON block, nothing else`;
-
-    try {
-      await this.creditsService.checkBalance(userId);
-      const { text: response, usage } = await this.aiService.generateText(prompt, { maxTokens: 1200 });
-
-      if (usage) {
-        await this.creditsService.deductCredits(userId, usage.creditsUsed, {
-          feature: 'flashcard_generation', sessionId: slug, inputTokens: usage.inputTokens, outputTokens: usage.outputTokens, model: usage.model, creditMultiplier: usage.creditMultiplier,
-        });
-      }
-      const match = response.match(/```json\s*(\[[\s\S]*?\])\s*```/);
-      if (!match) return this.buildStaticFlashcards(topic);
-      const cards = JSON.parse(match[1]) as { front: string; back: string; difficulty: string }[];
-      return cards.map((c, i) => ({ id: `${slug}-${i}`, ...c }));
-    } catch {
-      return this.buildStaticFlashcards(topic);
-    }
+    return this.buildStaticFlashcards(topic);
   }
 
   private buildStaticFlashcards(topic: { title: string; description: string; learningObjectives: string[] | unknown[] }): { id: string; front: string; back: string; difficulty: string }[] {

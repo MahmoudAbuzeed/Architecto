@@ -231,7 +231,7 @@ export class WalkthroughService {
       const stream = this.aiService.streamWithCustomPrompt(
         systemPrompt,
         [{ role: 'user', content: 'Begin the walkthrough.' }],
-        { maxTokens: WALKTHROUGH_MAX_TOKENS },
+        { maxTokens: WALKTHROUGH_MAX_TOKENS, useLight: true },
       );
 
       for await (const event of stream) {
@@ -486,7 +486,7 @@ ${priorNarrations}
     try {
       const stream = this.aiService.streamWithCustomPrompt(systemPrompt, [
         { role: 'user', content: question },
-      ]);
+      ], { useLight: true });
 
       for await (const event of stream) {
         if (event.type === 'chunk') {

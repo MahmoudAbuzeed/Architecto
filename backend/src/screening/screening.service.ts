@@ -1030,6 +1030,7 @@ Return ONLY valid JSON.`;
   private async autoScoreCandidate(candidateId: string, blueprint: { createdBy: string; industry: string; role: string; scoringCriteria: unknown }) {
     const candidate = await this.prisma.candidateScreening.findUnique({ where: { id: candidateId } });
     if (!candidate?.interviewData) return;
+    if (candidate.overallScore !== null) return; // already scored — skip re-scoring
 
     const prompt = buildScoringPrompt(
       candidate.interviewData as object,
