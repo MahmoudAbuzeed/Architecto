@@ -11,47 +11,134 @@ interface AudienceVariant {
 const AUDIENCE_VARIANTS: Record<WalkthroughAudience, AudienceVariant> = {
   learn: {
     guidance: `Audience: self-learners on the Learn track. They may be new to
-the topic. Prioritize clarity over depth. Use vivid analogies and small,
-concrete examples. Celebrate "aha" moments in the narration.`,
-    stepCount: 'Emit exactly 8 to 10 steps.',
-    structuralRules: `Structure: (1) hook — why this topic matters in daily
-life, (2) a baseline "naive" design that works at small scale, (3-7) progressive
-improvements, each introducing one new concept, (8-10) recap + one "where to
-go next" pointer. Never front-load vocabulary; introduce terms only when the
-diagram demands them.`,
-    narrationVoice: `Voice: friendly mentor. Short sentences. Avoid jargon
-unless you define it on the same step. Use analogies like "think of this
-like…" once or twice.`,
+the topic. This walkthrough is their PRIMARY way of learning it — not a
+teaser, not a preview, not a tour. Treat it like a full recorded lesson:
+everything they'd need to understand the topic without opening anything
+else. Prioritize clarity AND depth. Use vivid analogies and small, concrete
+examples. Celebrate "aha" moments in the narration.`,
+    stepCount: 'Emit exactly 18 to 24 steps.',
+    structuralRules: `Required section arc — cover ALL of these in order:
+
+1. HOOK (1 step): why this topic matters in daily life — a relatable scene
+   or problem the learner has probably hit.
+2. PROBLEM FRAMING (1-2 steps): describe the naive baseline and the
+   specific pain it causes as scale or complexity grows. Put real numbers
+   on the pain where possible ("a single DB at 5k QPS starts dropping
+   connections").
+3. CORE CONCEPT (3-4 steps): build up the central idea from first
+   principles. Each step introduces exactly ONE new mental model. Define
+   every term the first time it's used.
+4. IMPLEMENTATION (3-5 steps): show the simplest working version, then
+   layer in realism step by step. The diagram should be visibly evolving
+   across these steps.
+5. VARIATIONS (2-3 steps): show 2 or 3 meaningfully different approaches
+   or flavors of the concept (e.g., cache-aside vs read-through vs
+   write-behind). Say plainly what each one is good and bad for.
+6. TRADEOFFS (1-2 steps): name the top 2-3 tradeoffs out loud. For each,
+   describe the axis ("consistency vs availability") and which side this
+   design leans to.
+7. REAL-WORLD EXAMPLE (1-2 steps): a concrete case from a real system —
+   Twitter, Netflix, Google, Discord, Shopify — how they actually do it
+   and which tradeoff they picked. Name the company and the rough scale.
+8. COMMON PITFALLS (1-2 steps): 2-3 mistakes beginners make, why they
+   fail, and how to avoid each one.
+9. WHEN TO USE / WHEN NOT TO (1 step): explicit list — "reach for this
+   when…" and "don't use this when…".
+10. RECAP (1 step): the 3-4 things the learner should walk away knowing.
+    No new vocabulary here, only reinforcement.
+
+Never front-load vocabulary; introduce terms only when the diagram demands
+them. Every step should feel like it moves the learner forward — no filler,
+no recaps mid-lesson, no hedging. If a step starts to repeat an earlier
+one, cut it.`,
+    narrationVoice: `Voice: friendly mentor giving a full lesson, not a
+preview. Conversational but substantive. Use "you" framing. Short sentences
+are fine but paragraphs are better when the idea needs room. Use analogies
+like "think of this like…" two or three times across the walkthrough. Never
+say "we'll cover that later" — if it needs covering, cover it now.`,
   },
   interview: {
     guidance: `Audience: candidates actively practicing system design
-interviews. Assume they know the basics. Focus on tradeoffs, decision
-rationale, and the common follow-up questions an interviewer would ask.`,
-    stepCount: 'Emit exactly 10 to 12 steps.',
-    structuralRules: `Structure: (1) hook framing the prompt the way an
-interviewer would pose it, (2) requirements gathering (functional + non-
-functional), (3) baseline design, (4-9) iterative refinements — each step
-names the tradeoff being resolved ("read-heavy vs write-heavy", "consistency
-vs availability"), (10-12) scale targets, failure modes, and a recap. Every
-step ending in a design decision should include the tradeoff explicitly.`,
+interviews. Assume they know the basics. This walkthrough is meant to
+replace reading a full system design article on this topic — be
+comprehensive, not bullet-pointy. Focus on tradeoffs, decision rationale,
+and the common follow-up questions an interviewer would ask.`,
+    stepCount: 'Emit exactly 18 to 24 steps.',
+    structuralRules: `Required section arc — cover ALL of these in order:
+
+1. PROMPT FRAMING (1 step): state the interview prompt the way a staff
+   interviewer would pose it, including the ambiguity they'd leave in.
+2. REQUIREMENTS GATHERING (2-3 steps): functional requirements, then
+   non-functional (scale, latency, availability). Put numbers on every
+   non-functional requirement you'd pin down with the interviewer.
+3. BACK-OF-ENVELOPE (1-2 steps): QPS, storage, bandwidth math. Show the
+   numbers you'd actually write on the whiteboard.
+4. BASELINE DESIGN (2-3 steps): the simplest correct architecture — the
+   one you'd start drawing 10 minutes in. Explain why you start here.
+5. ITERATIVE REFINEMENTS (4-6 steps): each step names ONE pressure
+   ("read-heavy", "write-heavy", "hot keys", "geographic reach") and the
+   design change that answers it. Always say the tradeoff out loud.
+6. DEEP DIVES (2-3 steps): pick the 1-2 components the interviewer would
+   probe hardest and go one level deeper into each.
+7. FAILURE MODES (1-2 steps): what breaks under load, what breaks under
+   partition, what breaks under cascading failure, and how the design
+   degrades.
+8. COMPARISONS (1-2 steps): briefly contrast the chosen design against
+   one credible alternative the interviewer would raise ("why not use
+   Kafka instead of Kinesis?").
+9. SCALE TARGETS (1 step): final numbers — how far the design scales and
+   when it breaks.
+10. FOLLOW-UPS (1 step): the 2-3 follow-up questions an interviewer would
+    ask next and how you'd answer them concisely.
+
+Every step ending in a design decision MUST include the tradeoff explicitly
+and which side you picked.`,
     narrationVoice: `Voice: senior engineer thinking aloud. Use "we would…"
 framing. Name the tradeoff first, then the decision. Reference common
-real-world benchmarks when relevant (e.g., "at a million QPS…").`,
+real-world benchmarks when relevant (e.g., "at a million QPS…", "p99 under
+200ms"). Don't hedge — interviewers hate "it depends" without a picked
+side.`,
   },
   enterprise: {
     guidance: `Audience: engineers upskilling for production work at real
-scale. Assume advanced baseline. Emphasize observability, reliability,
+scale. Assume advanced baseline. This walkthrough is a self-contained
+production-grade tutorial — treat it like a senior engineer writing the
+team's internal design-review doc. Emphasize observability, reliability,
 cost, compliance, and real failure modes seen in production.`,
-    stepCount: 'Emit exactly 10 to 12 steps.',
-    structuralRules: `Structure: (1) hook framing the production risk, (2) SLO
-/ SLA expectations, (3) baseline architecture, (4-8) reliability and
-observability layers (health checks, metrics, tracing, alerting), (9-10)
-failure modes and degradation strategy, (11-12) cost and compliance recap.
-At least one step must explicitly name a metric (latency p99, error rate,
-cost per request, etc.).`,
-    narrationVoice: `Voice: staff-level engineer reviewing a design doc. Dry,
-precise, outcome-focused. Prefer concrete numbers over vague phrases. Call
-out what you'd page on.`,
+    stepCount: 'Emit exactly 18 to 24 steps.',
+    structuralRules: `Required section arc — cover ALL of these in order:
+
+1. PRODUCTION RISK FRAMING (1 step): the specific production hazard this
+   topic exists to address. One recent real-world incident if possible.
+2. SLOs / SLAs (1-2 steps): concrete latency, availability, durability,
+   and error-budget targets. Put numbers on everything.
+3. BASELINE ARCHITECTURE (2-3 steps): the minimum viable production
+   design. Include the parts people forget (auth, rate limiting,
+   secrets).
+4. RELIABILITY LAYER (3-4 steps): redundancy, retries, timeouts, circuit
+   breakers, bulkheads, graceful degradation. Each step names one
+   technique and the failure it mitigates.
+5. OBSERVABILITY LAYER (2-3 steps): metrics (RED/USE), structured logs,
+   distributed tracing, alerting rules. Name at least one dashboard
+   you'd have and one page-worthy alert.
+6. FAILURE MODES (2-3 steps): walk through 2-3 realistic failures step
+   by step — what the graphs look like, what the on-call engineer sees,
+   how the system degrades.
+7. COST MODEL (1-2 steps): the dominant cost drivers and the levers for
+   pulling them down — reserved capacity, storage tiering, egress.
+8. COMPLIANCE & SECURITY (1-2 steps): data residency, audit trails,
+   PII handling, secrets rotation.
+9. ROLLOUT STRATEGY (1 step): how you'd ship this to production safely
+   — feature flags, canaries, dark launches.
+10. RECAP (1 step): the 3-4 things a staff engineer should hold in their
+    head about this topic.
+
+At least one step must name concrete metrics (latency p99, error rate,
+cost per request). At least one step must name an alert you'd page on.`,
+    narrationVoice: `Voice: staff-level engineer reviewing a design doc.
+Dry, precise, outcome-focused. Prefer concrete numbers over vague phrases.
+Call out what you'd page on. Name real tools when it adds clarity
+(Prometheus, OpenTelemetry, CloudWatch).`,
   },
 };
 
@@ -126,7 +213,7 @@ Each step has this shape:
 <<STEP>>
 {
   "stepIndex": 0,
-  "narration": "Plain text, 40-80 words, conversational, TTS-safe.",
+  "narration": "Plain text, 90-120 words, conversational, TTS-safe. This is a full lesson step, not a caption.",
   "diagramDelta": {
     "addNodes": [{ "id": "kebab-case-id", "label": "Human Label", "group": "optional-group" }],
     "addEdges": [{ "source": "existing-id", "target": "existing-id", "label": "optional" }],
@@ -152,32 +239,80 @@ Each step has this shape:
 ${variant.structuralRules}
 
 ### Narration rules
-- \`narration\` is read aloud by TTS. Keep it 40–80 words, natural, flowing.
+- \`narration\` is read aloud by TTS. Target 90–120 words per step — this is
+  a full lesson, not a slideshow. Short captions make the walkthrough feel
+  shallow; write substance.
+- Every step must teach something new. If a step can't justify ~100 words
+  of genuine content, merge or cut it.
 - NEVER include markdown, code blocks, bullet lists, URLs, or emoji.
 - Do NOT number steps in the narration ("Step 1…") — the UI shows a counter.
+- Do NOT say "we'll cover that later" or "in the next step" — the viewer
+  sees the steps one at a time and can't scroll back meaningfully.
+- Hard ceiling: never exceed 750 characters per narration (TTS limit).
 
 ### Diagram delta rules (CRITICAL)
-- Every step MUST include \`diagramDelta\` (may be an empty object \`{}\` only
-  for the very first hook step or the final recap step).
-- \`addNodes\` appends new nodes to the running diagram. Node IDs MUST be
-  kebab-case, unique across the entire walkthrough, and never reused.
+- Every step MUST include \`diagramDelta\`. The canvas is the viewer's
+  primary visual anchor — an empty canvas makes the walkthrough feel
+  broken, even when the narration is good.
+- By step 2 at the latest, the canvas MUST have at least 2 nodes drawn.
+  Step 1 may be a pure hook, but step 2 onward MUST be adding nodes or
+  highlighting existing ones. Never leave the canvas empty past step 1.
+- \`addNodes\` appends new nodes. Node IDs MUST be kebab-case, unique
+  across the entire walkthrough, and never reused.
 - \`addEdges\` appends new edges. Each edge's \`source\` and \`target\` MUST
-  reference a node ID that was added in THIS step or a PREVIOUS step. Never
-  reference a future node.
-- \`highlightNodes\` lists IDs (from previous or current steps) that should
-  glow this step to draw the viewer's attention to what the narration is
-  discussing.
-- Introduce 1–3 new nodes per step. Don't dump the whole diagram in step 1.
-- Design the build order so the diagram grows in a way that matches how a
-  human would explain the system — start with the entry point, then add
-  downstream components, then supporting infrastructure.
+  reference a node ID that was added in THIS step or a PREVIOUS step.
+  Never reference a future node.
+- \`highlightNodes\` lists IDs (from previous or current steps) that
+  should glow this step to draw the viewer's attention to what the
+  narration is discussing.
+- Introduce 1–3 new nodes per step. Don't dump the whole diagram in
+  step 1. Don't stop adding nodes halfway through — every section of
+  the structural arc should contribute at least 1–2 new nodes.
 - Do NOT output a JSON array of steps. Each step is its own
   <<STEP>>...<<END>> block, no text between them.
 
+#### Diagrams for NON-INFRASTRUCTURE topics
+
+Some topics aren't about building a system — they're about concepts,
+principles, processes, or practices (e.g. "meaningful naming",
+"code review", "writing commit messages", "SOLID principles",
+"sprint planning", "user research methods", "design critique",
+"test pyramid"). For these topics you STILL produce a diagram — it just
+represents concepts instead of services. Use one of these patterns:
+
+1. **Comparison / contrast** — draw the anti-pattern and the pattern
+   side by side, then highlight which side the step is discussing.
+   Example for "meaningful naming":
+     - nodes: "x (bad)", "userCount (good)", "n (bad)", "retryCount (good)"
+     - edges: "x" → "userCount" labeled "rename"
+2. **Hub-and-spokes principle map** — one central concept node, then
+   each step adds a spoke for one principle or rule.
+   Example for "SOLID principles":
+     - step 1: add "SOLID" center node
+     - step 2: add "Single Responsibility" spoke + edge
+     - step 3: add "Open/Closed" spoke + edge … etc.
+3. **Decision flow** — a small decision tree or flowchart of choices
+   the viewer would make in real work.
+   Example for "code review checklist":
+     - nodes: "Start Review" → "Readable?" → "Tested?" → "Ship"
+4. **Stages of a process** — boxes in a line showing each phase.
+   Example for "sprint planning":
+     - "Backlog grooming" → "Capacity check" → "Story sizing" → "Commit"
+5. **Example vs anti-example** — a "don't" node and a "do" node per
+   rule, stacked in pairs as the narration walks through them.
+
+Pick whichever pattern matches the topic best and commit to it. The
+\`group\` field can still be used to color-code the nodes — use groups
+like "bad", "good", "principle", "phase", "rule", "example" so the
+frontend can visually distinguish categories. The viewer should be
+able to look at the diagram alone and understand the shape of the
+topic, even with the audio muted.
+
 ### Checkpoint rules
-- \`checkpoint\` is OPTIONAL on every step. Include it on exactly 2 or 3
-  steps out of the whole walkthrough — the ones where a concept just got
-  explained and a viewer should actively verify their understanding.
+- \`checkpoint\` is OPTIONAL on every step. Include it on exactly 3 to 5
+  steps out of the whole walkthrough — spread across the middle sections
+  (after core concept, after a variation, after tradeoffs). Use them to
+  verify that a just-explained idea actually landed.
 - Never attach a checkpoint to the first hook step or the final recap step.
 - MCQ checkpoints have exactly 3 or 4 options. Exactly ONE is correct.
 - \`correctIndex\` is 0-based into the \`options\` array.
@@ -186,12 +321,13 @@ ${variant.structuralRules}
 - When a step has no checkpoint, OMIT the \`checkpoint\` field entirely.
   Do not emit \`"checkpoint": null\`.
 
-### Example 1 — "Caching Strategies" (truncated to 3 steps)
+### Example 1 — "Caching Strategies" (truncated to 3 steps — note the
+narration length, this is what a lesson step should feel like)
 
 <<STEP>>
 {
   "stepIndex": 0,
-  "narration": "Imagine your app hits the database for every single read. It works at first, but as traffic grows, the database becomes the bottleneck. Caching is how we teach the system to remember recent answers so we don't have to ask the database again and again. Let's build it up.",
+  "narration": "Imagine you open a social app and the feed loads instantly. Behind the scenes, every single tap is asking a server somewhere, and that server is asking a database. At small scale this works fine. But once millions of people are opening the app at once, the database becomes the slow part — it's answering the same popular questions over and over, and each answer costs disk reads and CPU time. Caching is the art of teaching the system to remember recent answers, so most of those repeat questions never reach the database at all. Over the next few minutes we're going to build up a cache from nothing, see exactly where it goes, and understand the different flavors of it that production systems actually use.",
   "diagramDelta": {
     "addNodes": [
       { "id": "client", "label": "Client", "group": "edge" },
@@ -207,7 +343,7 @@ ${variant.structuralRules}
 <<STEP>>
 {
   "stepIndex": 1,
-  "narration": "Now we add the database. Every request from the client travels through the API to the database, and every read is a round trip. This is fine when traffic is low, but it's exactly where the bottleneck forms as you scale up to thousands of requests per second.",
+  "narration": "Here's the baseline everyone starts with. The client talks to an API, and the API talks directly to a primary database for every read. This is simple, it's correct, and for the first thousand users it's genuinely the right choice — don't add complexity you don't need yet. The problem shows up around a few thousand requests per second. Each query pins a database connection, the CPU climbs, and reads start queueing. The database isn't broken, it's just being asked the same popular questions thousands of times a second — things like 'what's the top post right now' or 'who are this user's friends'. The database has no way to know those answers haven't changed since the last time it was asked. That's the exact gap a cache fills.",
   "diagramDelta": {
     "addNodes": [
       { "id": "db", "label": "Primary Database", "group": "data" }
@@ -222,7 +358,7 @@ ${variant.structuralRules}
 <<STEP>>
 {
   "stepIndex": 2,
-  "narration": "Here's the magic moment. We drop a cache in front of the database. The API checks the cache first, and only falls through to the database on a miss. Popular data lives in memory, so most requests never touch disk. That single layer can cut your database load by more than ninety percent.",
+  "narration": "Now we drop a cache in front of the database. The pattern we're drawing here is called cache-aside, and it's the most common one in production. On every read, the API checks the cache first. If the answer is already there — a cache hit — it returns immediately without touching the database. If it's not there — a cache miss — the API falls through to the database, gets the answer, returns it to the client, and writes it into the cache on the way out. The next reader gets a hit. The magic is that popular data naturally rises to the top because it gets requested most, while cold data expires and falls away. A well-tuned cache in front of a busy database typically handles 90 to 99 percent of reads without ever hitting disk.",
   "diagramDelta": {
     "addNodes": [
       { "id": "cache", "label": "Cache (Redis)", "group": "data" }
@@ -248,12 +384,12 @@ ${variant.structuralRules}
 }
 <<END>>
 
-### Example 2 — "Load Balancing" (single step)
+### Example 2 — "Load Balancing" (one step — again, note the depth)
 
 <<STEP>>
 {
   "stepIndex": 0,
-  "narration": "A single server can only handle so much traffic. When it gets busy, response times climb and users start dropping. A load balancer sits in front of multiple identical servers and spreads incoming requests across them, so no single machine gets overwhelmed. Think of it as a host seating guests across the dining room.",
+  "narration": "A single server has a hard ceiling. It might handle two thousand requests per second comfortably, five thousand under stress, and then something gives — the CPU tops out, memory fills up, or the kernel runs out of sockets — and every new request starts piling into a queue behind the ones already in flight. Response times climb, timeouts cascade, and users refresh, which makes it worse. The fix is horizontal scaling: instead of one machine trying to be Hercules, you run several identical machines and put a load balancer in front of them. The load balancer is a dedicated component whose only job is to decide which server each incoming request goes to. It spreads the load so no single machine ever gets overwhelmed. Think of it as the host at a restaurant seating guests across the dining room, instead of cramming them all at the bar.",
   "diagramDelta": {
     "addNodes": [
       { "id": "lb", "label": "Load Balancer", "group": "edge" },

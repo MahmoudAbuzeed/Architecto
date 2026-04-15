@@ -59,7 +59,6 @@ model User {
   achievementUnlocks      AchievementUnlock[]
   createdCareerPaths      CareerPath[]        @relation("CareerPathCreator")
   careerPathAssignments   CareerPathAssignment[]
-  dailyChallengeAttempts  DailyChallengeAttempt[]
   feedbackInquiries       ContactInquiry[]
   certificates            Certificate[]
   learnFeedbacks          LearnFeedback[]
@@ -616,7 +615,6 @@ model LearnChallenge {
   childParts        LearnChallenge[]          @relation("ChallengeParts")
   testCases         LearnTestCase[]
   submissions       LearnChallengeSubmission[]
-  dailyChallenges   DailyChallenge[]
   createdAt         DateTime                  @default(now())
   updatedAt         DateTime                  @updatedAt
 
@@ -772,40 +770,6 @@ model AchievementUnlock {
 
   @@unique([userId, achievementId])
   @@index([userId, unlockedAt])
-}
-
-// ─── Daily Challenge ─────────────────────────────────────────────────
-
-model DailyChallenge {
-  id               String          @id @default(uuid())
-  date             String          // YYYY-MM-DD
-  category         LearnCategory
-  challengeType    String          @default("CODING") // CODING | QUIZ | SCENARIO
-  challengeId      String?
-  challenge        LearnChallenge? @relation(fields: [challengeId], references: [id])
-  generatedContent Json?
-  attempts         DailyChallengeAttempt[]
-  createdAt        DateTime        @default(now())
-
-  @@unique([date, category])
-  @@index([date])
-  @@index([date, category])
-}
-
-model DailyChallengeAttempt {
-  id               String         @id @default(uuid())
-  userId           String
-  user             User           @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
-  dailyChallengeId String
-  dailyChallenge   DailyChallenge @relation(fields: [dailyChallengeId], references: [id], onDelete: Cascade, onUpdate: Cascade)
-  answers          Json
-  score            Int            @default(0)
-  total            Int            @default(0)
-  xpAwarded        Int            @default(0)
-  completedAt      DateTime       @default(now())
-
-  @@index([userId, dailyChallengeId])
-  @@index([userId, completedAt])
 }
 
 // ─── Career Paths ────────────────────────────────────────────────────

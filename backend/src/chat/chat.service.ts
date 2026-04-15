@@ -528,6 +528,7 @@ export class ChatService {
         userId,
         tokenUsage.creditsUsed,
         {
+          feature: `chat_${String(session.mode).toLowerCase()}`,
           sessionId,
           inputTokens: tokenUsage.inputTokens,
           outputTokens: tokenUsage.outputTokens,

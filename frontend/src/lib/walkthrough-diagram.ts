@@ -185,9 +185,9 @@ export function computeDiagramState(
 
   const positions = layoutNodes(accumulatedNodes, edgeList);
 
-  // Map for quick group lookup when coloring edges by source-node palette.
-  const groupsById = new Map<string, string | undefined>();
-  for (const n of accumulatedNodes) groupsById.set(n.id, n.group);
+  // Map for quick group + label lookup when coloring edges by source-node palette.
+  const nodeMetaById = new Map<string, { group?: string; label?: string }>();
+  for (const n of accumulatedNodes) nodeMetaById.set(n.id, { group: n.group, label: n.label });
 
   const nodes: Node[] = accumulatedNodes.map((n) => {
     const pos = positions.get(n.id) ?? { x: 0, y: 0 };
@@ -205,7 +205,8 @@ export function computeDiagramState(
   });
 
   const edges: Edge[] = edgeList.map((e, i) => {
-    const palette = getPaletteForGroup(groupsById.get(e.source));
+    const srcMeta = nodeMetaById.get(e.source);
+    const palette = getPaletteForGroup(srcMeta?.group, srcMeta?.label);
     const isHighlightedEdge = highlightIds.has(e.source) || highlightIds.has(e.target);
     return {
       id: `${e.source}->${e.target}#${i}`,

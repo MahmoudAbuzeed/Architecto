@@ -15,7 +15,6 @@ import {
   Trophy,
   Terminal,
   Target,
-  Calendar,
   Route,
   Brain,
   Users,
@@ -601,12 +600,11 @@ export function LandingPage() {
               Everything else you'd expect
             </h2>
             <p className="text-muted-foreground mb-6">
-              Collaborate with your team, compete on leaderboards, tackle daily challenges, or use the CLI from your terminal.
+              Collaborate with your team, compete on leaderboards, or use the CLI from your terminal.
             </p>
             <div className="flex flex-wrap justify-center gap-2 mb-8">
               {[
                 { icon: Users, label: 'Team Workspaces' },
-                { icon: Calendar, label: 'Daily Challenges' },
                 { icon: Trophy, label: 'Gamification & XP' },
                 { icon: Terminal, label: 'CLI Tool' },
                 { icon: Code2, label: 'Code Editor' },

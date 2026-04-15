@@ -34,8 +34,6 @@ const ACHIEVEMENTS = [
   // Special
   { slug: 'xp-1000', title: 'Experience Gained', description: 'Earn 1,000 total XP', icon: '⭐', category: 'SPECIAL', xpReward: 0 },
   { slug: 'xp-5000', title: 'XP Millionaire', description: 'Earn 5,000 total XP', icon: '💫', category: 'SPECIAL', xpReward: 0 },
-  { slug: 'daily-first', title: 'Daily Devotion', description: 'Complete your first daily challenge', icon: '📅', category: 'SPECIAL', xpReward: 50 },
-  { slug: 'daily-7', title: 'Daily Champion', description: 'Complete 7 daily challenges', icon: '🏅', category: 'SPECIAL', xpReward: 100 },
 ];
 
 // ─── LEARN CHALLENGES ────────────────────────────────────────────────

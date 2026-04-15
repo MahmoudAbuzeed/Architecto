@@ -37,6 +37,14 @@ export const adminService = {
   getAICost: (params?: { startDate?: string; endDate?: string }) =>
     api.get('/admin/ai-cost', { params }).then((r) => r.data),
 
+  // AI Usage: per-user & per-feature
+  getTopAiUsers: (params?: { startDate?: string; endDate?: string; limit?: number }) =>
+    api.get('/admin/ai-usage/top-users', { params }).then((r) => r.data),
+  getAiUsageByFeature: (params?: { startDate?: string; endDate?: string }) =>
+    api.get('/admin/ai-usage/by-feature', { params }).then((r) => r.data),
+  getUserAiUsage: (userId: string, params?: { startDate?: string; endDate?: string }) =>
+    api.get(`/admin/users/${userId}/ai-usage`, { params }).then((r) => r.data),
+
   // Content
   getTemplates: () => api.get('/admin/templates').then((r) => r.data),
   updateTemplate: (id: string, data: { isPublic?: boolean; isFeatured?: boolean; category?: string }) =>

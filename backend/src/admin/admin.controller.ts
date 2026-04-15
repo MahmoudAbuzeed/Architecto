@@ -108,6 +108,38 @@ export class AdminController {
     return this.adminService.getAICost({ startDate, endDate });
   }
 
+  // ─── AI Usage: Per-user & per-feature ─────────────────────────────
+
+  @Get('ai-usage/top-users')
+  getTopAiUsers(
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.adminService.getTopAiUsers({
+      startDate,
+      endDate,
+      limit: limit ? +limit : undefined,
+    });
+  }
+
+  @Get('ai-usage/by-feature')
+  getAiUsageByFeature(
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
+  ) {
+    return this.adminService.getAiUsageByFeature({ startDate, endDate });
+  }
+
+  @Get('users/:id/ai-usage')
+  getUserAiUsage(
+    @Param('id') id: string,
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
+  ) {
+    return this.adminService.getUserAiUsage(id, { startDate, endDate });
+  }
+
   // ─── Content: Templates ───────────────────────────────────────────
 
   @Get('templates')

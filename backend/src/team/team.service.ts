@@ -1097,6 +1097,7 @@ Be thorough and specific. Use bullet points within each section.`,
     // Deduct credits for image analysis
     if (usage) {
       await this.creditsService.deductCredits(userId, usage.creditsUsed, {
+        feature: 'team_diagram_import',
         sessionId: `import-${importId}`,
         inputTokens: usage.inputTokens,
         outputTokens: usage.outputTokens,

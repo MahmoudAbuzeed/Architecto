@@ -28,7 +28,6 @@ import {
 
 import { useCategoriesStore } from '@/store/categories.store';
 import { CATEGORY_ICON_COLORS, CATEGORY_HEX_COLORS } from '@/lib/learn-categories';
-import { DailyChallengeBanner } from '@/components/learn/DailyChallengeBanner';
 import { BranchGallery } from '@/components/learn/BranchGallery';
 import { AssessmentHero } from '@/components/learn/AssessmentHero';
 import { StatRibbon } from '@/components/learn/StatRibbon';
@@ -369,7 +368,6 @@ export function LearnPage() {
 
         {/* Gamification bar */}
         <div className="mb-6 space-y-2">
-          <DailyChallengeBanner />
           <div className="flex items-center gap-3 flex-wrap">
             <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
               <Flame className="h-3 w-3 text-orange-500" />

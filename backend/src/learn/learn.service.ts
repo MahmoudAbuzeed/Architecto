@@ -773,6 +773,7 @@ The platform has interactive exercise widgets (MCQ, fill-in-the-blank, drag-to-o
 
     if (usage) {
       await this.creditsService.deductCredits(userId, usage.creditsUsed, {
+        feature: 'learn_topic_generation',
         sessionId: `learn-topic-gen-${Date.now()}`,
         inputTokens: usage.inputTokens,
         outputTokens: usage.outputTokens,

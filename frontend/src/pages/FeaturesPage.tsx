@@ -15,7 +15,6 @@ import {
   Trophy,
   Terminal,
   Target,
-  Calendar,
   Users,
   Code2,
   Route,
@@ -60,7 +59,6 @@ const featureSections = [
       'AI tutor adapts to your level (Beginner → Advanced)',
       'Hands-on coding challenges with test cases',
       'Gamified XP, streaks, achievements, and badges',
-      'Daily challenges per category with bonus XP',
       'Spaced repetition for long-term mastery',
       'AI-generated custom topics when curriculum gaps exist',
       'Multi-language support (20+ languages, 13 Arabic dialects)',
@@ -127,7 +125,6 @@ const featureSections = [
 const platformFeatures = [
   { icon: Globe, title: 'Multi-Language', description: '20+ languages including 13 Arabic dialects. Full RTL support.' },
   { icon: Trophy, title: 'Gamification', description: 'XP, streaks, achievements, badges, and global leaderboards.' },
-  { icon: Calendar, title: 'Daily Challenges', description: 'Per-category daily challenges with bonus XP rewards.' },
   { icon: Terminal, title: 'CLI Tool', description: 'npm install -g architecto. Analyze repos from your terminal.' },
   { icon: Code2, title: 'Code Editor', description: 'Built-in Monaco editor for coding challenges and interview phases.' },
   { icon: Sparkles, title: 'Whiteboard', description: 'Excalidraw whiteboard for architecture diagrams during interviews.' },

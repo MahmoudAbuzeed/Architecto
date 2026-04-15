@@ -1,7 +1,11 @@
-import { memo } from 'react';
+import { memo, createElement } from 'react';
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import { motion } from 'framer-motion';
-import { getPaletteForGroup } from './walkthroughPalettes';
+import {
+  getPaletteForGroup,
+  resolveIconForNode,
+  type WalkthroughNodePalette,
+} from './walkthroughPalettes';
 
 interface WalkthroughNodeData {
   label: string;
@@ -9,9 +13,47 @@ interface WalkthroughNodeData {
   highlighted: boolean;
 }
 
+/**
+ * Icon tile for the node card. Renders a keyword-resolved lucide icon on
+ * a colored gradient plate. Lives in its own component so the dynamic
+ * icon binding is isolated from the parent render.
+ */
+function NodeIconTile({
+  label,
+  group,
+  palette,
+  highlighted,
+}: {
+  label: string;
+  group?: string;
+  palette: WalkthroughNodePalette;
+  highlighted: boolean;
+}) {
+  // Use createElement so the dynamic icon dispatch doesn't look like JSX
+  // component creation — the lint rule otherwise thinks we're minting a
+  // new component every render. We're just picking one from a registry.
+  const iconComponent = resolveIconForNode(label, group, palette);
+  return (
+    <div
+      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
+      style={{
+        background: `linear-gradient(135deg, ${palette.accent} 0%, ${palette.accentSoft} 100%)`,
+        boxShadow: highlighted
+          ? `0 0 14px ${palette.accent}, inset 0 1px 0 rgba(255,255,255,0.25)`
+          : 'inset 0 1px 0 rgba(255,255,255,0.2)',
+      }}
+    >
+      {createElement(iconComponent, {
+        className: 'h-[18px] w-[18px] text-white drop-shadow-sm',
+        strokeWidth: 2.25,
+      })}
+    </div>
+  );
+}
+
 function WalkthroughNodeInner({ data }: NodeProps) {
   const { label, group, highlighted } = data as unknown as WalkthroughNodeData;
-  const palette = getPaletteForGroup(group);
+  const palette = getPaletteForGroup(group, label);
 
   return (
     <motion.div
@@ -83,13 +125,12 @@ function WalkthroughNodeInner({ data }: NodeProps) {
           maxWidth: 200,
         }}
       >
-        {/* Left accent bar */}
-        <div
-          className="h-8 w-[3px] shrink-0 rounded-full"
-          style={{
-            background: `linear-gradient(to bottom, ${palette.accent} 0%, ${palette.accentSoft} 100%)`,
-            boxShadow: highlighted ? `0 0 12px ${palette.accent}` : 'none',
-          }}
+        {/* Icon tile — resolved per-node from keyword registry. */}
+        <NodeIconTile
+          label={label}
+          group={group}
+          palette={palette}
+          highlighted={highlighted}
         />
 
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">

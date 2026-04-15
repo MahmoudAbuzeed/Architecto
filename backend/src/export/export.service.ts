@@ -204,6 +204,7 @@ export class ExportService {
 
     if (usage) {
       await this.creditsService.deductCredits(userId, usage.creditsUsed, {
+        feature: `export_${validFormat}`,
         sessionId: `export-${sessionId}-${validFormat}`,
         inputTokens: usage.inputTokens,
         outputTokens: usage.outputTokens,

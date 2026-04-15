@@ -462,15 +462,6 @@ export class AdminService {
       },
     });
 
-    const pricing: Record<string, { input: number; output: number }> = {
-      'claude-sonnet': { input: 3, output: 15 },
-      'claude-3-5-sonnet': { input: 3, output: 15 },
-      'claude-3-5-sonnet-20241022': { input: 3, output: 15 },
-      'claude-sonnet-4-20250514': { input: 3, output: 15 },
-      'claude-opus': { input: 15, output: 75 },
-      'claude-3-opus': { input: 15, output: 75 },
-    };
-
     let totalInputTokens = 0;
     let totalOutputTokens = 0;
     let totalCreditsUsed = 0;
@@ -494,14 +485,7 @@ export class AdminService {
       byModel[model].inputTokens += inputTokens;
       byModel[model].outputTokens += outputTokens;
       byModel[model].count += 1;
-
-      const modelPricing = Object.entries(pricing).find(([key]) =>
-        model.toLowerCase().includes(key.toLowerCase().replace('claude-', '')),
-      );
-      const rates = modelPricing ? modelPricing[1] : pricing['claude-sonnet'];
-
-      const cost = (inputTokens / 1_000_000) * rates.input + (outputTokens / 1_000_000) * rates.output;
-      byModel[model].cost += cost;
+      byModel[model].cost += this.calculateAiCost(inputTokens, outputTokens, model);
     }
 
     const totalEstimatedCost = Object.values(byModel).reduce((sum, m) => sum + m.cost, 0);
@@ -530,6 +514,310 @@ export class AdminService {
       transactionCount: transactions.length,
     };
   }
+
+  // ─── Per-user AI Usage ─────────────────────────────────────────────
+
+  async getTopAiUsers(params: { startDate?: string; endDate?: string; limit?: number }) {
+    const { start, end } = this.resolveAiDateRange(params.startDate, params.endDate);
+    const limit = Math.min(Math.max(params.limit ?? 20, 1), 100);
+
+    const transactions = await this.prisma.creditTransaction.findMany({
+      where: {
+        type: CreditTransactionType.USAGE,
+        createdAt: { gte: start, lte: end },
+      },
+      select: {
+        amount: true,
+        metadata: true,
+        createdAt: true,
+        userId: true,
+        user: { select: { id: true, email: true, name: true, credits: true, totalCreditsUsed: true } },
+      },
+    });
+
+    type PerUser = {
+      user: { id: string; email: string; name: string | null; credits: number; totalCreditsUsed: number };
+      creditsInPeriod: number;
+      inputTokens: number;
+      outputTokens: number;
+      estimatedCost: number;
+      txCount: number;
+      lastActivity: Date;
+      featureTally: Map<string, number>;
+      modelTally: Map<string, number>;
+    };
+
+    const byUser = new Map<string, PerUser>();
+    for (const tx of transactions) {
+      if (!tx.user) continue;
+      const meta = (tx.metadata as Record<string, unknown> | null) ?? {};
+      const inputTokens = Number(meta.inputTokens ?? 0) || 0;
+      const outputTokens = Number(meta.outputTokens ?? 0) || 0;
+      const model = (meta.model as string) || 'unknown';
+      const feature = (meta.feature as string) || 'unknown';
+
+      let entry = byUser.get(tx.userId);
+      if (!entry) {
+        entry = {
+          user: tx.user,
+          creditsInPeriod: 0,
+          inputTokens: 0,
+          outputTokens: 0,
+          estimatedCost: 0,
+          txCount: 0,
+          lastActivity: tx.createdAt,
+          featureTally: new Map(),
+          modelTally: new Map(),
+        };
+        byUser.set(tx.userId, entry);
+      }
+      entry.creditsInPeriod += Math.abs(tx.amount);
+      entry.inputTokens += inputTokens;
+      entry.outputTokens += outputTokens;
+      entry.estimatedCost += this.calculateAiCost(inputTokens, outputTokens, model);
+      entry.txCount += 1;
+      if (tx.createdAt > entry.lastActivity) entry.lastActivity = tx.createdAt;
+      entry.featureTally.set(feature, (entry.featureTally.get(feature) ?? 0) + Math.abs(tx.amount));
+      entry.modelTally.set(model, (entry.modelTally.get(model) ?? 0) + Math.abs(tx.amount));
+    }
+
+    const topKey = (m: Map<string, number>): string => {
+      let best = 'unknown';
+      let bestVal = -1;
+      for (const [k, v] of m) {
+        if (v > bestVal) {
+          best = k;
+          bestVal = v;
+        }
+      }
+      return best;
+    };
+
+    const users = Array.from(byUser.values())
+      .sort((a, b) => b.creditsInPeriod - a.creditsInPeriod)
+      .slice(0, limit)
+      .map((e) => ({
+        userId: e.user.id,
+        email: e.user.email,
+        name: e.user.name,
+        currentCredits: e.user.credits,
+        totalCreditsUsed: e.user.totalCreditsUsed,
+        creditsInPeriod: e.creditsInPeriod,
+        inputTokens: e.inputTokens,
+        outputTokens: e.outputTokens,
+        estimatedCost: Math.round(e.estimatedCost * 10000) / 10000,
+        transactionCount: e.txCount,
+        lastActivity: e.lastActivity,
+        topFeature: topKey(e.featureTally),
+        topModel: topKey(e.modelTally),
+      }));
+
+    return {
+      period: { start, end },
+      totalUsers: byUser.size,
+      users,
+    };
+  }
+
+  async getAiUsageByFeature(params: { startDate?: string; endDate?: string }) {
+    const { start, end } = this.resolveAiDateRange(params.startDate, params.endDate);
+
+    const transactions = await this.prisma.creditTransaction.findMany({
+      where: {
+        type: CreditTransactionType.USAGE,
+        createdAt: { gte: start, lte: end },
+      },
+      select: { amount: true, metadata: true },
+    });
+
+    const byFeature: Record<
+      string,
+      { credits: number; inputTokens: number; outputTokens: number; estimatedCost: number; txCount: number }
+    > = {};
+
+    for (const tx of transactions) {
+      const meta = (tx.metadata as Record<string, unknown> | null) ?? {};
+      const feature = (meta.feature as string) || 'unknown';
+      const inputTokens = Number(meta.inputTokens ?? 0) || 0;
+      const outputTokens = Number(meta.outputTokens ?? 0) || 0;
+      const model = (meta.model as string) || 'unknown';
+
+      if (!byFeature[feature]) {
+        byFeature[feature] = { credits: 0, inputTokens: 0, outputTokens: 0, estimatedCost: 0, txCount: 0 };
+      }
+      byFeature[feature].credits += Math.abs(tx.amount);
+      byFeature[feature].inputTokens += inputTokens;
+      byFeature[feature].outputTokens += outputTokens;
+      byFeature[feature].estimatedCost += this.calculateAiCost(inputTokens, outputTokens, model);
+      byFeature[feature].txCount += 1;
+    }
+
+    const features = Object.entries(byFeature)
+      .map(([feature, agg]) => ({
+        feature,
+        ...agg,
+        estimatedCost: Math.round(agg.estimatedCost * 10000) / 10000,
+      }))
+      .sort((a, b) => b.credits - a.credits);
+
+    return { period: { start, end }, features, transactionCount: transactions.length };
+  }
+
+  async getUserAiUsage(userId: string, params: { startDate?: string; endDate?: string }) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true, name: true, credits: true, totalCreditsUsed: true },
+    });
+    if (!user) throw new NotFoundException('User not found');
+
+    const { start, end } = this.resolveAiDateRange(params.startDate, params.endDate, 30);
+
+    const transactions = await this.prisma.creditTransaction.findMany({
+      where: {
+        userId,
+        type: CreditTransactionType.USAGE,
+        createdAt: { gte: start, lte: end },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    const totals = {
+      credits: 0,
+      inputTokens: 0,
+      outputTokens: 0,
+      estimatedCost: 0,
+      txCount: transactions.length,
+    };
+    type Bucket = { credits: number; inputTokens: number; outputTokens: number; estimatedCost: number; txCount: number };
+    const byFeature: Record<string, Bucket> = {};
+    const byModel: Record<string, Bucket> = {};
+    const dailyMap = new Map<string, { credits: number; inputTokens: number; outputTokens: number }>();
+
+    for (const tx of transactions) {
+      const meta = (tx.metadata as Record<string, unknown> | null) ?? {};
+      const inputTokens = Number(meta.inputTokens ?? 0) || 0;
+      const outputTokens = Number(meta.outputTokens ?? 0) || 0;
+      const model = (meta.model as string) || 'unknown';
+      const feature = (meta.feature as string) || 'unknown';
+      const credits = Math.abs(tx.amount);
+      const cost = this.calculateAiCost(inputTokens, outputTokens, model);
+
+      totals.credits += credits;
+      totals.inputTokens += inputTokens;
+      totals.outputTokens += outputTokens;
+      totals.estimatedCost += cost;
+
+      if (!byFeature[feature]) {
+        byFeature[feature] = { credits: 0, inputTokens: 0, outputTokens: 0, estimatedCost: 0, txCount: 0 };
+      }
+      byFeature[feature].credits += credits;
+      byFeature[feature].inputTokens += inputTokens;
+      byFeature[feature].outputTokens += outputTokens;
+      byFeature[feature].estimatedCost += cost;
+      byFeature[feature].txCount += 1;
+
+      if (!byModel[model]) {
+        byModel[model] = { credits: 0, inputTokens: 0, outputTokens: 0, estimatedCost: 0, txCount: 0 };
+      }
+      byModel[model].credits += credits;
+      byModel[model].inputTokens += inputTokens;
+      byModel[model].outputTokens += outputTokens;
+      byModel[model].estimatedCost += cost;
+      byModel[model].txCount += 1;
+
+      const dayKey = tx.createdAt.toISOString().slice(0, 10);
+      const dayEntry = dailyMap.get(dayKey) ?? { credits: 0, inputTokens: 0, outputTokens: 0 };
+      dayEntry.credits += credits;
+      dayEntry.inputTokens += inputTokens;
+      dayEntry.outputTokens += outputTokens;
+      dailyMap.set(dayKey, dayEntry);
+    }
+
+    // Zero-fill missing days across the range
+    const daily: Array<{ date: string; credits: number; inputTokens: number; outputTokens: number }> = [];
+    const cursor = new Date(start);
+    cursor.setUTCHours(0, 0, 0, 0);
+    const last = new Date(end);
+    last.setUTCHours(0, 0, 0, 0);
+    while (cursor <= last) {
+      const key = cursor.toISOString().slice(0, 10);
+      const row = dailyMap.get(key) ?? { credits: 0, inputTokens: 0, outputTokens: 0 };
+      daily.push({ date: key, ...row });
+      cursor.setUTCDate(cursor.getUTCDate() + 1);
+    }
+
+    const recent = transactions.slice(0, 50).map((tx) => {
+      const meta = (tx.metadata as Record<string, unknown> | null) ?? {};
+      return {
+        id: tx.id,
+        createdAt: tx.createdAt,
+        feature: (meta.feature as string) ?? null,
+        model: (meta.model as string) ?? null,
+        inputTokens: Number(meta.inputTokens ?? 0) || 0,
+        outputTokens: Number(meta.outputTokens ?? 0) || 0,
+        credits: Math.abs(tx.amount),
+        sessionId: (meta.sessionId as string) ?? null,
+        description: tx.description,
+      };
+    });
+
+    const round = (n: number) => Math.round(n * 10000) / 10000;
+    const normalize = (obj: Record<string, Bucket>): Record<string, Bucket> =>
+      Object.fromEntries(
+        Object.entries(obj).map(([k, v]) => [k, { ...v, estimatedCost: round(v.estimatedCost) }]),
+      );
+
+    return {
+      user,
+      period: { start, end },
+      totals: { ...totals, estimatedCost: round(totals.estimatedCost) },
+      byFeature: normalize(byFeature),
+      byModel: normalize(byModel),
+      daily,
+      recent,
+    };
+  }
+
+  private resolveAiDateRange(
+    startDate?: string,
+    endDate?: string,
+    defaultDaysBack = 0,
+  ): { start: Date; end: Date } {
+    const end = endDate ? new Date(endDate) : new Date();
+    let start: Date;
+    if (startDate) {
+      start = new Date(startDate);
+    } else if (defaultDaysBack > 0) {
+      start = new Date(end);
+      start.setDate(start.getDate() - defaultDaysBack);
+    } else {
+      start = new Date(end.getFullYear(), end.getMonth(), 1);
+    }
+    return { start, end };
+  }
+
+  private calculateAiCost(inputTokens: number, outputTokens: number, model: string): number {
+    const direct = AdminService.AI_PRICING[model];
+    let rates = direct;
+    if (!rates) {
+      const fuzzy = Object.entries(AdminService.AI_PRICING).find(([key]) =>
+        model.toLowerCase().includes(key.toLowerCase().replace('claude-', '')),
+      );
+      rates = fuzzy ? fuzzy[1] : AdminService.AI_PRICING['claude-sonnet-4-20250514'];
+    }
+    return (inputTokens / 1_000_000) * rates.input + (outputTokens / 1_000_000) * rates.output;
+  }
+
+  private static readonly AI_PRICING: Record<string, { input: number; output: number }> = {
+    'claude-sonnet-4-20250514': { input: 3, output: 15 },
+    'claude-opus-4-6': { input: 15, output: 75 },
+    'claude-haiku-4-5-20251001': { input: 1, output: 5 },
+    'claude-sonnet': { input: 3, output: 15 },
+    'claude-3-5-sonnet': { input: 3, output: 15 },
+    'claude-3-5-sonnet-20241022': { input: 3, output: 15 },
+    'claude-opus': { input: 15, output: 75 },
+    'claude-3-opus': { input: 15, output: 75 },
+  };
 
   // ─── Content ──────────────────────────────────────────────────────
 

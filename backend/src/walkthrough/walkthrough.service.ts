@@ -222,9 +222,17 @@ export class WalkthroughService {
     let streamFailed = false;
 
     try {
-      const stream = this.aiService.streamWithCustomPrompt(systemPrompt, [
-        { role: 'user', content: 'Begin the walkthrough.' },
-      ]);
+      // Hard ceiling on output tokens so a runaway generation can't silently
+      // drain a user's credit balance. Sized for 24 dense steps (~160 words
+      // each) + JSON structure + diagram deltas + checkpoints ≈ ~10-12k tokens
+      // in practice, with headroom. Credit deduction still uses actual usage,
+      // this only bounds the worst case.
+      const WALKTHROUGH_MAX_TOKENS = 14000;
+      const stream = this.aiService.streamWithCustomPrompt(
+        systemPrompt,
+        [{ role: 'user', content: 'Begin the walkthrough.' }],
+        { maxTokens: WALKTHROUGH_MAX_TOKENS },
+      );
 
       for await (const event of stream) {
         if (event.type === 'chunk') {
@@ -305,6 +313,7 @@ export class WalkthroughService {
         userId,
         tokenUsage.creditsUsed,
         {
+          feature: 'walkthrough_generate',
           sessionId,
           walkthroughId: walkthrough.id,
           topicSlug: walkthrough.topicSlug,
@@ -518,6 +527,7 @@ ${priorNarrations}
         userId,
         tokenUsage.creditsUsed,
         {
+          feature: 'walkthrough_ask',
           sessionId,
           walkthroughId: session.walkthrough.id,
           kind: 'walkthrough.ask',

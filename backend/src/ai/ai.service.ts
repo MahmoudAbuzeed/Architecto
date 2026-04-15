@@ -69,8 +69,18 @@ export class AiService {
    * Stream chat with a custom system prompt using Sonnet (for Learn mode).
    * Yields text chunks, then a final usage event.
    */
-  async *streamWithCustomPrompt(systemPrompt: string, messages: ChatMessage[]): AsyncGenerator<StreamEvent> {
-    yield* this.streamWithModel(AI_MODEL_CHAT, CHAT_CREDIT_MULTIPLIER, systemPrompt, messages);
+  async *streamWithCustomPrompt(
+    systemPrompt: string,
+    messages: ChatMessage[],
+    options?: { maxTokens?: number },
+  ): AsyncGenerator<StreamEvent> {
+    yield* this.streamWithModel(
+      AI_MODEL_CHAT,
+      CHAT_CREDIT_MULTIPLIER,
+      systemPrompt,
+      messages,
+      options?.maxTokens,
+    );
   }
 
   private async *streamWithModel(
@@ -78,11 +88,12 @@ export class AiService {
     creditMultiplier: number,
     systemPrompt: string,
     messages: ChatMessage[],
+    maxTokensOverride?: number,
   ): AsyncGenerator<StreamEvent> {
     try {
       const stream = this.client.messages.stream({
         model,
-        max_tokens: MAX_TOKENS,
+        max_tokens: maxTokensOverride ?? MAX_TOKENS,
         system: systemPrompt,
         messages: messages.map((m) => this.buildMessage(m)),
       });

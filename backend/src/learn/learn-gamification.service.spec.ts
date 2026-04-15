@@ -2,8 +2,6 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { LearnGamificationService } from './learn-gamification.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { AiService } from '../ai/ai.service';
-import { CreditsService } from '../credits/credits.service';
 import { MailService } from '../mail/mail.service';
 
 // ── Mock factories ─────────────────────────────────────────────────────
@@ -55,16 +53,6 @@ const mockPrisma = () => ({
     findMany: jest.fn(),
     create: jest.fn(),
   },
-  dailyChallenge: {
-    findMany: jest.fn(),
-    findUnique: jest.fn(),
-    upsert: jest.fn(),
-  },
-  dailyChallengeAttempt: {
-    findMany: jest.fn(),
-    findFirst: jest.fn(),
-    create: jest.fn(),
-  },
   learnQuizAttempt: {
     findFirst: jest.fn(),
     findMany: jest.fn(),
@@ -73,14 +61,6 @@ const mockPrisma = () => ({
   user: {
     findUnique: jest.fn(),
   },
-});
-
-const mockAiService = () => ({
-  generateText: jest.fn(),
-});
-
-const mockCreditsService = () => ({
-  deductCredits: jest.fn(),
 });
 
 const mockMailService = () => ({
@@ -92,22 +72,16 @@ const mockMailService = () => ({
 describe('LearnGamificationService', () => {
   let service: LearnGamificationService;
   let prisma: ReturnType<typeof mockPrisma>;
-  let aiService: ReturnType<typeof mockAiService>;
-  let creditsService: ReturnType<typeof mockCreditsService>;
   let mailService: ReturnType<typeof mockMailService>;
 
   beforeEach(async () => {
     prisma = mockPrisma();
-    aiService = mockAiService();
-    creditsService = mockCreditsService();
     mailService = mockMailService();
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         LearnGamificationService,
         { provide: PrismaService, useValue: prisma },
-        { provide: AiService, useValue: aiService },
-        { provide: CreditsService, useValue: creditsService },
         { provide: MailService, useValue: mailService },
       ],
     }).compile();
@@ -554,49 +528,6 @@ describe('LearnGamificationService', () => {
     });
   });
 
-  // ── submitDailyQuizAttempt ───────────────────────────────────────────
-
-  describe('submitDailyQuizAttempt', () => {
-    it('should throw NotFoundException when daily challenge not found', async () => {
-      prisma.dailyChallenge.findUnique.mockResolvedValue(null);
-      await expect(service.submitDailyQuizAttempt('user1', 'bad-id', {})).rejects.toThrow(NotFoundException);
-    });
-
-    it('should throw NotFoundException when generatedContent is null', async () => {
-      prisma.dailyChallenge.findUnique.mockResolvedValue({ id: 'dc1', generatedContent: null });
-      await expect(service.submitDailyQuizAttempt('user1', 'dc1', {})).rejects.toThrow(NotFoundException);
-    });
-
-    it('should score MCQ answers correctly', async () => {
-      prisma.dailyChallenge.findUnique.mockResolvedValue({
-        id: 'dc1',
-        category: 'SYSTEM_DESIGN',
-        generatedContent: {
-          questions: [
-            { id: 'q1', question: 'Q?', type: 'MCQ', options: ['A', 'B', 'C', 'D'], correctAnswer: 'A', explanation: 'Exp' },
-            { id: 'q2', question: 'Q2?', type: 'TRUE_FALSE', options: ['True', 'False'], correctAnswer: 'True', explanation: 'Exp2' },
-          ],
-        },
-      });
-      prisma.dailyChallengeAttempt.create.mockResolvedValue({});
-      prisma.learnerProfile.updateMany.mockResolvedValue({ count: 1 });
-      // checkAchievements stubs
-      prisma.learnerProfile.findMany.mockResolvedValue([]);
-      prisma.learnLeaderboard.findMany.mockResolvedValue([]);
-      prisma.learnChallengeSubmission.findMany.mockResolvedValue([]);
-      prisma.learnQuizAttempt.findMany.mockResolvedValue([]);
-      prisma.achievementUnlock.findMany.mockResolvedValue([]);
-      prisma.topicMastery.findMany.mockResolvedValue([]);
-      prisma.achievement.findMany.mockResolvedValue([]);
-
-      const result = await service.submitDailyQuizAttempt('user1', 'dc1', { q1: 'A', q2: 'False' });
-
-      expect(result.score).toBe(1);
-      expect(result.total).toBe(2);
-      expect(result.xpAwarded).toBe(10); // 1 correct * 10 XP
-    });
-  });
-
   // ── getAnalytics ─────────────────────────────────────────────────────
 
   describe('getAnalytics', () => {
@@ -628,77 +559,6 @@ describe('LearnGamificationService', () => {
       const result = await service.getAnalytics('user1');
       expect(result.totalXp).toBe(0);
       expect(result.categoryBreakdown).toBeDefined();
-    });
-  });
-
-  // ── getDailyChallenges ───────────────────────────────────────────────
-
-  describe('getDailyChallenges', () => {
-    it('should return empty challenges when user has no profiles', async () => {
-      prisma.learnerProfile.findMany.mockResolvedValue([]);
-      const result = await service.getDailyChallenges('user1');
-      expect(result.challenges).toEqual([]);
-      expect(result.date).toBeDefined();
-    });
-
-    it('should return empty challenges on error', async () => {
-      prisma.learnerProfile.findMany.mockRejectedValue(new Error('DB error'));
-      const result = await service.getDailyChallenges('user1');
-      expect(result.challenges).toEqual([]);
-    });
-  });
-
-  // ── getDailyChallengeForCategory ─────────────────────────────────────
-
-  describe('getDailyChallengeForCategory', () => {
-    it('should return null on error', async () => {
-      prisma.dailyChallenge.findUnique.mockRejectedValue(new Error('DB error'));
-      const result = await service.getDailyChallengeForCategory('user1', 'SYSTEM_DESIGN');
-      expect(result).toBeNull();
-    });
-
-    it('should return formatted challenge when record exists', async () => {
-      prisma.dailyChallenge.findUnique.mockResolvedValue({
-        id: 'dc1',
-        category: 'PRODUCT_OWNER',
-        challengeType: 'SCENARIO',
-        challengeId: null,
-        date: '2026-04-01',
-        challenge: null,
-        generatedContent: {
-          title: 'Daily Quiz',
-          description: 'Desc',
-          difficulty: 'medium',
-          scenario: 'A scenario',
-          questions: [{ id: 'q1', question: 'Q?', type: 'MCQ', options: ['A', 'B'] }],
-        },
-      });
-      prisma.dailyChallengeAttempt.findFirst.mockResolvedValue(null);
-
-      const result = await service.getDailyChallengeForCategory('user1', 'PRODUCT_OWNER');
-      expect(result).not.toBeNull();
-      expect(result!.challengeType).toBe('SCENARIO');
-      expect(result!.userSolvedToday).toBe(false);
-      expect(result!.quizContent).toBeDefined();
-    });
-  });
-
-  // ── createDailyChallengeForCategoryCron ───────────────────────────────
-
-  describe('createDailyChallengeForCategoryCron', () => {
-    it('should delegate to createDailyChallengeForCategory', async () => {
-      prisma.learnTopic.findMany.mockResolvedValue([{ slug: 'topic1' }]);
-      prisma.learnChallenge.findMany.mockResolvedValue([{ id: 'ch1' }]);
-      prisma.dailyChallenge.upsert.mockResolvedValue({ id: 'dc1' });
-
-      const result = await service.createDailyChallengeForCategoryCron('SYSTEM_DESIGN' as any, '2026-04-01');
-      expect(result).toBeDefined();
-    });
-
-    it('should return null on error', async () => {
-      prisma.learnTopic.findMany.mockRejectedValue(new Error('DB error'));
-      const result = await service.createDailyChallengeForCategoryCron('SYSTEM_DESIGN' as any, '2026-04-01');
-      expect(result).toBeNull();
     });
   });
 

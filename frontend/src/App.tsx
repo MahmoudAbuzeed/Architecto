@@ -19,8 +19,6 @@ import { GalleryDesignPage } from '@/pages/GalleryDesignPage';
 import { PricingPage } from '@/pages/PricingPage';
 import { ContactPage } from '@/pages/ContactPage';
 import { LearnPage } from '@/pages/LearnPage';
-import DailyChallengePage from '@/pages/DailyChallengePage';
-import { CategoryDailyChallengePage } from '@/pages/CategoryDailyChallengePage';
 import { LearnGamificationPage } from '@/pages/learn/LearnGamificationPage';
 import { TrackLearnPage } from '@/pages/TrackLearnPage';
 import { WalkthroughPage } from '@/pages/WalkthroughPage';
@@ -47,6 +45,7 @@ import { AdminUsersPage } from '@/pages/admin/AdminUsersPage';
 import { AdminUserDetailPage } from '@/pages/admin/AdminUserDetailPage';
 import { AdminSubscriptionsPage } from '@/pages/admin/AdminSubscriptionsPage';
 import { AdminAICostPage } from '@/pages/admin/AdminAICostPage';
+import { AdminAiUsagePage } from '@/pages/admin/AdminAiUsagePage';
 import { AdminContentPage } from '@/pages/admin/AdminContentPage';
 import { AdminActivityPage } from '@/pages/admin/AdminActivityPage';
 import { AdminInquiriesPage } from '@/pages/admin/AdminInquiriesPage';
@@ -181,22 +180,6 @@ function App() {
             element={
               <ProtectedRoute>
                 <FlaggedRoute flag="learn"><TrackLearnPage /></FlaggedRoute>
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/learn/daily"
-            element={
-              <ProtectedRoute>
-                <FlaggedRoute flag="daily_challenges"><DailyChallengePage /></FlaggedRoute>
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/learn/daily/:category"
-            element={
-              <ProtectedRoute>
-                <FlaggedRoute flag="daily_challenges"><CategoryDailyChallengePage /></FlaggedRoute>
               </ProtectedRoute>
             }
           />
@@ -425,6 +408,7 @@ function App() {
             <Route path="enterprise" element={<AdminEnterprisePage />} />
             <Route path="enterprise/:id" element={<AdminEnterpriseDetailPage />} />
             <Route path="ai-cost" element={<AdminAICostPage />} />
+            <Route path="ai-usage" element={<AdminAiUsagePage />} />
             <Route path="content" element={<AdminContentPage />} />
             <Route path="activity" element={<AdminActivityPage />} />
             <Route path="feature-flags" element={<AdminFeatureFlagsPage />} />

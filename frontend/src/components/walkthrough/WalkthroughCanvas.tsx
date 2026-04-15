@@ -46,18 +46,41 @@ function CanvasInner() {
   }, [targetNodes, targetEdges, setNodes, setEdges, fitView]);
 
   if (nodes.length === 0) {
+    // Distinguish "haven't started yet" from "lesson is playing but this
+    // topic is purely conceptual and Claude hasn't drawn anything yet".
+    // The second case is common with abstract topics (meaningful naming,
+    // SOLID, code review) — we show the current narration as the focal
+    // point so the canvas doesn't look broken.
+    const lessonStarted = steps.length > 0;
+    const currentStep = steps[currentStepIndex];
     return (
-      <div className="flex h-full w-full items-center justify-center">
-        <div className="flex flex-col items-center gap-3 text-center">
-          <div className="relative flex h-12 w-12 items-center justify-center">
-            <span className="absolute inset-0 rounded-full border border-primary/30" />
-            <span className="absolute inset-0 animate-ping rounded-full border border-primary/20" />
-            <span className="relative h-2 w-2 rounded-full bg-primary" />
+      <div className="flex h-full w-full items-center justify-center p-8">
+        {lessonStarted && currentStep ? (
+          <div className="flex max-w-xl flex-col items-center gap-4 text-center">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-primary/30 bg-primary/5">
+              <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-primary">
+                Concept
+              </span>
+            </div>
+            <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+              Listen-only · Step {currentStepIndex + 1} of {steps.length}
+            </p>
+            <p className="font-serif text-[15px] leading-[1.65] text-foreground/90 md:text-[16px]">
+              {currentStep.narration}
+            </p>
           </div>
-          <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-            Waiting for the first step
-          </p>
-        </div>
+        ) : (
+          <div className="flex flex-col items-center gap-3 text-center">
+            <div className="relative flex h-12 w-12 items-center justify-center">
+              <span className="absolute inset-0 rounded-full border border-primary/30" />
+              <span className="absolute inset-0 animate-ping rounded-full border border-primary/20" />
+              <span className="relative h-2 w-2 rounded-full bg-primary" />
+            </div>
+            <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+              Waiting for the first step
+            </p>
+          </div>
+        )}
       </div>
     );
   }

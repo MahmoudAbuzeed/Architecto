@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { adminService } from '@/services/admin.service';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2, ArrowLeft, Shield, Coins, ArrowUpDown, KeyRound, Ban } from 'lucide-react';
+import { Loader2, ArrowLeft, Shield, Coins, ArrowUpDown, KeyRound, Ban, Flame } from 'lucide-react';
 
 const PLANS = ['free', 'pro', 'pro-plus', 'team'];
 
@@ -71,6 +71,34 @@ interface AdminUserDetail {
   };
 }
 
+type AiBucket = { credits: number; inputTokens: number; outputTokens: number; estimatedCost: number; txCount: number };
+
+interface AiUsageData {
+  user: { id: string; email: string; name: string | null; credits: number; totalCreditsUsed: number };
+  period: { start: string; end: string };
+  totals: AiBucket;
+  byFeature: Record<string, AiBucket>;
+  byModel: Record<string, AiBucket>;
+  daily: Array<{ date: string; credits: number; inputTokens: number; outputTokens: number }>;
+  recent: Array<{
+    id: string;
+    createdAt: string;
+    feature: string | null;
+    model: string | null;
+    inputTokens: number;
+    outputTokens: number;
+    credits: number;
+    sessionId: string | null;
+    description: string | null;
+  }>;
+}
+
+const formatTokens = (n: number) => {
+  if (n >= 1_000_000) return (n / 1_000_000).toFixed(2) + 'M';
+  if (n >= 1_000) return (n / 1_000).toFixed(1) + 'K';
+  return n.toString();
+};
+
 export function AdminUserDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -87,11 +115,26 @@ export function AdminUserDetailPage() {
   const [banReason, setBanReason] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
 
+  const [aiUsage, setAiUsage] = useState<AiUsageData | null>(null);
+  const [aiUsageLoading, setAiUsageLoading] = useState(false);
+  const [aiUsageOpen, setAiUsageOpen] = useState(false);
+  const [aiStartDate, setAiStartDate] = useState('');
+  const [aiEndDate, setAiEndDate] = useState('');
+
   const loadUser = useCallback(() => {
     if (!id) return;
     setLoading(true);
     adminService.getUserDetail(id).then(setUser).finally(() => setLoading(false));
   }, [id]);
+
+  const loadAiUsage = useCallback(() => {
+    if (!id) return;
+    setAiUsageLoading(true);
+    adminService
+      .getUserAiUsage(id, { startDate: aiStartDate || undefined, endDate: aiEndDate || undefined })
+      .then(setAiUsage)
+      .finally(() => setAiUsageLoading(false));
+  }, [id, aiStartDate, aiEndDate]);
 
   useEffect(() => {
     loadUser();
@@ -446,6 +489,185 @@ export function AdminUserDetailPage() {
             </div>
           )}
         </CardContent>
+      </Card>
+
+      {/* Claude AI Usage Section */}
+      <Card>
+        <CardHeader
+          className="cursor-pointer"
+          onClick={() => {
+            if (!aiUsageOpen) {
+              setAiUsageOpen(true);
+              if (!aiUsage) loadAiUsage();
+            } else {
+              setAiUsageOpen(false);
+            }
+          }}
+        >
+          <CardTitle className="text-lg flex items-center gap-2">
+            <Flame className="h-5 w-5" />
+            Claude AI Usage
+            <span className="text-sm text-muted-foreground font-normal ml-auto">
+              {aiUsageOpen ? 'click to collapse' : 'click to expand'}
+            </span>
+          </CardTitle>
+        </CardHeader>
+        {aiUsageOpen && (
+          <CardContent className="space-y-4">
+            <div className="flex flex-wrap gap-2 items-end">
+              <div>
+                <label className="text-xs text-muted-foreground">Start Date</label>
+                <Input
+                  type="date"
+                  value={aiStartDate}
+                  onChange={(e) => setAiStartDate(e.target.value)}
+                  className="w-40"
+                />
+              </div>
+              <div>
+                <label className="text-xs text-muted-foreground">End Date</label>
+                <Input
+                  type="date"
+                  value={aiEndDate}
+                  onChange={(e) => setAiEndDate(e.target.value)}
+                  className="w-40"
+                />
+              </div>
+              <Button onClick={loadAiUsage} disabled={aiUsageLoading} size="sm">
+                {aiUsageLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Apply'}
+              </Button>
+            </div>
+
+            {aiUsageLoading && !aiUsage ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              </div>
+            ) : aiUsage ? (
+              <>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  <div className="p-3 rounded-lg bg-muted/30">
+                    <p className="text-xs text-muted-foreground">Credits Used</p>
+                    <p className="text-lg font-bold font-mono">{aiUsage.totals.credits.toLocaleString()}</p>
+                  </div>
+                  <div className="p-3 rounded-lg bg-muted/30">
+                    <p className="text-xs text-muted-foreground">Est. Cost</p>
+                    <p className="text-lg font-bold font-mono">${aiUsage.totals.estimatedCost.toFixed(2)}</p>
+                  </div>
+                  <div className="p-3 rounded-lg bg-muted/30">
+                    <p className="text-xs text-muted-foreground">Total Tokens</p>
+                    <p className="text-lg font-bold font-mono">{formatTokens(aiUsage.totals.inputTokens + aiUsage.totals.outputTokens)}</p>
+                  </div>
+                  <div className="p-3 rounded-lg bg-muted/30">
+                    <p className="text-xs text-muted-foreground">API Calls</p>
+                    <p className="text-lg font-bold font-mono">{aiUsage.totals.txCount}</p>
+                  </div>
+                </div>
+
+                {/* Daily timeseries */}
+                {aiUsage.daily.length > 0 && (
+                  <div>
+                    <p className="text-sm font-medium mb-2">Daily Credits</p>
+                    <div className="flex items-end gap-px h-24 bg-muted/20 rounded p-1">
+                      {(() => {
+                        const maxDay = Math.max(...aiUsage.daily.map((d) => d.credits), 1);
+                        return aiUsage.daily.map((d) => (
+                          <div
+                            key={d.date}
+                            className="flex-1 bg-primary/70 rounded-t hover:bg-primary transition-colors relative group"
+                            style={{ height: `${Math.max((d.credits / maxDay) * 100, 1)}%` }}
+                            title={`${d.date}: ${d.credits.toLocaleString()} credits`}
+                          >
+                            <div className="absolute -top-8 left-1/2 -translate-x-1/2 text-xs bg-popover border rounded px-1 py-0.5 hidden group-hover:block whitespace-nowrap z-10">
+                              {d.date}: {d.credits.toLocaleString()}
+                            </div>
+                          </div>
+                        ));
+                      })()}
+                    </div>
+                    <div className="flex justify-between mt-1 text-xs text-muted-foreground">
+                      <span>{aiUsage.daily[0]?.date}</span>
+                      <span>{aiUsage.daily[aiUsage.daily.length - 1]?.date}</span>
+                    </div>
+                  </div>
+                )}
+
+                {/* By feature + by model side-by-side */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-sm font-medium mb-2">By Feature</p>
+                    <div className="space-y-1">
+                      {Object.entries(aiUsage.byFeature)
+                        .sort(([, a], [, b]) => b.credits - a.credits)
+                        .map(([feature, b]) => (
+                          <div key={feature} className="flex items-center justify-between text-xs p-1.5 rounded bg-muted/20">
+                            <Badge variant={feature === 'unknown' ? 'destructive' : 'outline'} className="font-mono text-xs">
+                              {feature}
+                            </Badge>
+                            <span className="font-mono">{b.credits.toLocaleString()} · ${b.estimatedCost.toFixed(2)}</span>
+                          </div>
+                        ))}
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium mb-2">By Model</p>
+                    <div className="space-y-1">
+                      {Object.entries(aiUsage.byModel)
+                        .sort(([, a], [, b]) => b.credits - a.credits)
+                        .map(([model, b]) => (
+                          <div key={model} className="flex items-center justify-between text-xs p-1.5 rounded bg-muted/20">
+                            <Badge variant="outline" className="font-mono text-xs">{model}</Badge>
+                            <span className="font-mono">{b.credits.toLocaleString()} · ${b.estimatedCost.toFixed(2)}</span>
+                          </div>
+                        ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Recent transactions */}
+                {aiUsage.recent.length > 0 && (
+                  <div>
+                    <p className="text-sm font-medium mb-2">Recent AI Transactions (last 50)</p>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-xs">
+                        <thead>
+                          <tr className="border-b bg-muted/50">
+                            <th className="text-left p-2 font-medium">Time</th>
+                            <th className="text-left p-2 font-medium">Feature</th>
+                            <th className="text-left p-2 font-medium">Model</th>
+                            <th className="text-right p-2 font-medium">In</th>
+                            <th className="text-right p-2 font-medium">Out</th>
+                            <th className="text-right p-2 font-medium">Credits</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {aiUsage.recent.map((tx) => (
+                            <tr key={tx.id} className="border-b">
+                              <td className="p-2 text-muted-foreground whitespace-nowrap">
+                                {new Date(tx.createdAt).toLocaleString()}
+                              </td>
+                              <td className="p-2">
+                                <Badge
+                                  variant={tx.feature === 'unknown' || !tx.feature ? 'destructive' : 'outline'}
+                                  className="font-mono text-xs"
+                                >
+                                  {tx.feature || 'unknown'}
+                                </Badge>
+                              </td>
+                              <td className="p-2 font-mono">{tx.model || '-'}</td>
+                              <td className="p-2 text-right font-mono">{formatTokens(tx.inputTokens)}</td>
+                              <td className="p-2 text-right font-mono">{formatTokens(tx.outputTokens)}</td>
+                              <td className="p-2 text-right font-mono font-bold">{tx.credits.toLocaleString()}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+              </>
+            ) : null}
+          </CardContent>
+        )}
       </Card>
 
       {/* Credit Dialog */}

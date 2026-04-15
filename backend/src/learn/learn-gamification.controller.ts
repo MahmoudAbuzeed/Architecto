@@ -111,30 +111,6 @@ export class LearnGamificationController {
     return this.gamification.checkAchievements(userId);
   }
 
-  // ─── Daily Challenges (per-category) ────────────────────────────────
-
-  @Get('daily')
-  getDailyChallenges(@CurrentUser('id') userId: string) {
-    return this.gamification.getDailyChallenges(userId);
-  }
-
-  @Get('daily/:category')
-  getDailyChallengeForCategory(
-    @CurrentUser('id') userId: string,
-    @Param('category') category: string,
-  ) {
-    return this.gamification.getDailyChallengeForCategory(userId, category);
-  }
-
-  @Post('daily/:id/submit')
-  submitDailyQuiz(
-    @CurrentUser('id') userId: string,
-    @Param('id') dailyChallengeId: string,
-    @Body() body: { answers: Record<string, string> },
-  ) {
-    return this.gamification.submitDailyQuizAttempt(userId, dailyChallengeId, body.answers);
-  }
-
   // ─── Analytics ─────────────────────────────────────────────────────
 
   @Get('analytics')
