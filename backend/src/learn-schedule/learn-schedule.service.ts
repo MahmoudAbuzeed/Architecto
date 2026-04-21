@@ -108,20 +108,30 @@ export class LearnScheduleService {
     if (!existing) throw new NotFoundException('Schedule entry not found');
     if (existing.userId !== userId) throw new ForbiddenException();
 
-    return this.prisma.learnSchedule.update({
-      where: { id },
-      data: {
-        scheduledFor: dto.scheduledFor ? parseDateOnly(dto.scheduledFor) : undefined,
-        status: dto.status,
-        notes: dto.notes,
-        completedAt:
-          dto.status === LearnScheduleStatus.COMPLETED
-            ? existing.completedAt ?? new Date()
-            : dto.status
-              ? null
-              : undefined,
-      },
-    });
+    try {
+      return await this.prisma.learnSchedule.update({
+        where: { id },
+        data: {
+          scheduledFor: dto.scheduledFor ? parseDateOnly(dto.scheduledFor) : undefined,
+          status: dto.status,
+          notes: dto.notes,
+          completedAt:
+            dto.status === LearnScheduleStatus.COMPLETED
+              ? existing.completedAt ?? new Date()
+              : dto.status
+                ? null
+                : undefined,
+        },
+      });
+    } catch (e) {
+      if (
+        e instanceof Prisma.PrismaClientKnownRequestError &&
+        e.code === 'P2002'
+      ) {
+        throw new ConflictException('Topic already scheduled for that date');
+      }
+      throw e;
+    }
   }
 
   async remove(userId: string, id: string) {
