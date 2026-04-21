@@ -7,9 +7,10 @@ import { CreditsModule } from '../credits/credits.module';
 import { AiModule } from '../ai/ai.module';
 import { SubscriptionModule } from '../subscription/subscription.module';
 import { MailModule } from '../mail/mail.module';
+import { LearnScheduleModule } from '../learn-schedule/learn-schedule.module';
 
 @Module({
-  imports: [CreditsModule, AiModule, SubscriptionModule, MailModule],
+  imports: [CreditsModule, AiModule, SubscriptionModule, MailModule, LearnScheduleModule],
   controllers: [LearnController, LearnGamificationController],
   providers: [LearnService, LearnGamificationService],
   exports: [LearnService, LearnGamificationService],

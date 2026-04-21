@@ -36,8 +36,18 @@ import { TopicGrid } from '@/components/learn/TopicGrid';
 import { PathEditor } from '@/components/learn/PathEditor';
 import { AssessmentSummary } from '@/components/learn/AssessmentSummary';
 import { LevelBadge } from '@/components/learn/LevelBadge';
+import { LearningCalendar } from '@/components/learn/LearningCalendar';
+import { CalendarSidebar } from '@/components/learn/CalendarSidebar';
+import { DayDetailSheet } from '@/components/learn/DayDetailSheet';
 import { walkthroughService } from '@/services/walkthrough.service';
 import { toWalkthroughLanguage } from '@/lib/walkthrough-diagram';
+import {
+  learnScheduleService,
+  type ActivityPoint,
+  type ScheduleEntry,
+} from '@/services/learn-schedule.service';
+import { motion } from 'framer-motion';
+import { CalendarDays, LayoutGrid } from 'lucide-react';
 
 const CATEGORY_ICONS: Record<string, React.ElementType> = {
   Server, Puzzle, Boxes, Blocks, Container, Monitor, Smartphone, Brain,
@@ -67,6 +77,14 @@ export function LearnPage() {
   const [masteries, setMasteries] = useState<Record<string, { masteryLevel: string; nextReviewAt: string | null; reviewCount: number }>>({});
   const [learnError, setLearnError] = useState<string | null>(null);
   const [generateError, setGenerateError] = useState('');
+  const [view, setView] = useState<'topics' | 'calendar'>('topics');
+  const [schedules, setSchedules] = useState<ScheduleEntry[]>([]);
+  const [activity, setActivity] = useState<ActivityPoint[]>([]);
+  const [sheetDate, setSheetDate] = useState<string | null>(null);
+  const [calendarCursor, setCalendarCursor] = useState<{ year: number; month: number }>(() => {
+    const d = new Date();
+    return { year: d.getFullYear(), month: d.getMonth() };
+  });
 
   const { user } = useAuthStore();
   const sub = user?.subscription;
@@ -115,6 +133,71 @@ export function LearnPage() {
       setIsLoading(false);
     }
   };
+
+  const loadCalendarData = useCallback(async (year: number, month: number) => {
+    const from = `${year}-${String(month + 1).padStart(2, '0')}-01`;
+    const lastDay = new Date(year, month + 1, 0).getDate();
+    const to = `${year}-${String(month + 1).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+    try {
+      const [s, a] = await Promise.all([
+        learnScheduleService.list(from, to),
+        learnScheduleService.activity(from, to),
+      ]);
+      setSchedules(s);
+      setActivity(a);
+    } catch (error) {
+      console.error('Failed to load calendar data:', error);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (view === 'calendar') {
+      void loadCalendarData(calendarCursor.year, calendarCursor.month);
+    }
+  }, [view, calendarCursor, loadCalendarData]);
+
+  const handleDropTopic = useCallback(async (dateIso: string, topicSlug: string) => {
+    try {
+      const entry = await learnScheduleService.create({
+        topicSlug,
+        scheduledFor: dateIso,
+        category: selectedCategory ?? undefined,
+      });
+      setSchedules((prev) => [...prev, entry]);
+    } catch (err) {
+      const msg =
+        (err as { response?: { data?: { message?: string } } }).response?.data?.message ??
+        'Could not schedule';
+      setLearnError(msg);
+    }
+  }, [selectedCategory]);
+
+  const handleCompleteSchedule = useCallback(async (id: string) => {
+    try {
+      const updated = await learnScheduleService.update(id, { status: 'COMPLETED' });
+      setSchedules((prev) => prev.map((s) => (s.id === id ? updated : s)));
+    } catch {
+      /* swallow */
+    }
+  }, []);
+
+  const handleRemoveSchedule = useCallback(async (id: string) => {
+    try {
+      await learnScheduleService.remove(id);
+      setSchedules((prev) => prev.filter((s) => s.id !== id));
+    } catch {
+      /* swallow */
+    }
+  }, []);
+
+  const handleRescheduleSchedule = useCallback(async (id: string, nextDateIso: string) => {
+    try {
+      const updated = await learnScheduleService.update(id, { scheduledFor: nextDateIso });
+      setSchedules((prev) => prev.map((s) => (s.id === id ? updated : s)));
+    } catch {
+      /* swallow */
+    }
+  }, []);
 
   const handleSelectCategory = (cat: LearnCategory) => {
     setSelectedCategory(cat);
@@ -406,10 +489,40 @@ export function LearnPage() {
           generateError={generateError}
         />
 
-        {/* Topics */}
+        {/* View toggle */}
+        {!isEditingPath && (
+          <div className="mb-5 inline-flex items-center gap-1 rounded-xl bg-zinc-100 dark:bg-zinc-900 p-1">
+            {(
+              [
+                { id: 'topics', label: 'Topics', Icon: LayoutGrid },
+                { id: 'calendar', label: 'Calendar', Icon: CalendarDays },
+              ] as const
+            ).map((v) => (
+              <button
+                key={v.id}
+                onClick={() => setView(v.id)}
+                className={`relative z-10 flex items-center gap-1.5 text-xs font-semibold py-1.5 px-3 rounded-lg transition ${
+                  view === v.id ? 'text-white' : 'text-zinc-600 dark:text-zinc-400'
+                }`}
+              >
+                {view === v.id && (
+                  <motion.span
+                    layoutId="view-pill"
+                    transition={{ type: 'spring', stiffness: 360, damping: 30 }}
+                    className="absolute inset-0 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-500 z-[-1]"
+                  />
+                )}
+                <v.Icon className="h-3.5 w-3.5" />
+                {v.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Topics / Calendar */}
         {isEditingPath ? (
           <PathEditor topics={editTopics} onReorder={setEditTopics} />
-        ) : (
+        ) : view === 'topics' ? (
           <TopicGrid
             topics={topics}
             isStarting={isStarting}
@@ -419,7 +532,55 @@ export function LearnPage() {
             onStartGeneratedTopic={handleStartGeneratedTopic}
             onStartWalkthrough={handleStartWalkthrough}
           />
+        ) : (
+          <div className="flex flex-col lg:flex-row gap-6">
+            <div className="flex-1 min-w-0">
+              <LearningCalendar
+                schedules={schedules}
+                activity={activity}
+                masteries={masteries}
+                streak={progress!.profile.currentStreak ?? 0}
+                streakAtRisk={(() => {
+                  const last = progress!.profile.lastActivityAt;
+                  if (!last || !(progress!.profile.currentStreak ?? 0)) return false;
+                  const hrsSince = (Date.now() - new Date(last).getTime()) / 3600_000;
+                  const pastNoon = new Date().getHours() >= 12;
+                  return hrsSince >= 18 && pastNoon;
+                })()}
+                xpThisMonth={progress!.profile.xp}
+                onDayClick={(iso) => setSheetDate(iso)}
+                onDropTopic={handleDropTopic}
+                onMonthChange={(year, month) => setCalendarCursor({ year, month })}
+              />
+            </div>
+            <CalendarSidebar topics={topics} masteries={masteries} />
+          </div>
         )}
+
+        <DayDetailSheet
+          open={sheetDate !== null}
+          onOpenChange={(open) => !open && setSheetDate(null)}
+          dateIso={sheetDate}
+          scheduled={sheetDate ? schedules.filter((s) => s.scheduledFor.slice(0, 10) === sheetDate) : []}
+          reviewsDue={
+            sheetDate
+              ? Object.entries(masteries)
+                  .filter(([, m]) => m.nextReviewAt && m.nextReviewAt.slice(0, 10) === sheetDate)
+                  .map(([slug]) => ({
+                    topicSlug: slug,
+                    title: topics.find((t) => t.slug === slug)?.title ?? slug.replace(/-/g, ' '),
+                  }))
+              : []
+          }
+          activity={sheetDate ? (activity.find((a) => a.date === sheetDate) ?? null) : null}
+          topics={topics}
+          onComplete={handleCompleteSchedule}
+          onRemove={handleRemoveSchedule}
+          onReschedule={handleRescheduleSchedule}
+          onAddTopic={(topicSlug) => sheetDate && handleDropTopic(sheetDate, topicSlug)}
+          onStartReview={(slug) => handleStartTopic(slug)}
+        />
+
 
         {/* Level warning dialog */}
         <AlertDialog open={!!levelWarningData} onOpenChange={(open) => { if (!open) { setLevelWarningData(null); setIsStarting(false); } }}>

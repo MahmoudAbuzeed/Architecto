@@ -523,6 +523,9 @@ export interface LearnerProfile {
   currentTopicSlug?: string | null;
   customTopicOrder: string[];
   xp: number;
+  currentStreak?: number;
+  longestStreak?: number;
+  lastActivityAt?: string | null;
 }
 
 export interface LearnerProgress {

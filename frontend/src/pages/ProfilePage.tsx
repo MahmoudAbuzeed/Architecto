@@ -22,6 +22,7 @@ import { AvatarCropModal } from '@/components/profile/AvatarCropModal';
 import { useCategoriesStore } from '@/store/categories.store';
 import { cn } from '@/lib/utils';
 import { LEARNING_TRACKS } from '@/lib/learning-tracks';
+import { LearningRhythmSettings } from '@/components/learn/LearningRhythmSettings';
 
 interface CertificateRecord {
   id: string;
@@ -609,6 +610,9 @@ export function ProfilePage() {
           )}
         </CardContent>
       </Card>
+
+      {/* Learning Rhythm / Reminders */}
+      <LearningRhythmSettings />
 
       {/* Security & Integrations Link */}
       <Card className="hover:border-primary/30 transition-colors">

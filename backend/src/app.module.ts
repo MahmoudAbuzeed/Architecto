@@ -18,6 +18,7 @@ import { ExportModule } from './export/export.module';
 import { CreditsModule } from './credits/credits.module';
 import { SubscriptionModule } from './subscription/subscription.module';
 import { LearnModule } from './learn/learn.module';
+import { LearnScheduleModule } from './learn-schedule/learn-schedule.module';
 import { WalkthroughModule } from './walkthrough/walkthrough.module';
 
 import { InterviewModule } from './interview/interview.module';
@@ -88,6 +89,7 @@ import { AppService } from './app.service';
     CreditsModule,
     SubscriptionModule,
     LearnModule,
+    LearnScheduleModule,
     WalkthroughModule,
     InterviewModule,
     TeamModule,

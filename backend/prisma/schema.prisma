@@ -55,8 +55,15 @@ model User {
   learnChallengeSubmissions LearnChallengeSubmission[]
   learnQuizAttempts       LearnQuizAttempt[]
   topicMasteries          TopicMastery[]
+  learnSchedules          LearnSchedule[]
   learnLeaderboards       LearnLeaderboard[]
   achievementUnlocks      AchievementUnlock[]
+  // learning reminders
+  timezone                    String   @default("UTC")
+  reminderHour                Int      @default(9)
+  learningRemindersEnabled    Boolean  @default(true)
+  emailUnsubscribeToken       String   @unique @default(uuid())
+  lastReminderSentAt          DateTime?
   createdCareerPaths      CareerPath[]        @relation("CareerPathCreator")
   careerPathAssignments   CareerPathAssignment[]
   feedbackInquiries       ContactInquiry[]
@@ -719,6 +726,33 @@ model TopicMastery {
 
   @@unique([userId, topicSlug])
   @@index([userId, nextReviewAt])
+}
+
+// ─── Learn Schedule (User-planned calendar) ─────────────────────────
+
+enum LearnScheduleStatus {
+  PENDING
+  COMPLETED
+  SKIPPED
+  MISSED
+}
+
+model LearnSchedule {
+  id           String              @id @default(uuid())
+  userId       String
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topicSlug    String
+  category     LearnCategory       @default(SYSTEM_DESIGN)
+  scheduledFor DateTime            @db.Date
+  status       LearnScheduleStatus @default(PENDING)
+  completedAt  DateTime?
+  notes        String?
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+
+  @@unique([userId, topicSlug, scheduledFor])
+  @@index([userId, scheduledFor])
+  @@index([scheduledFor, status])
 }
 
 // ─── Learn Leaderboard ───────────────────────────────────────────────

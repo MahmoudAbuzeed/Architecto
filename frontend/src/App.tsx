@@ -19,6 +19,7 @@ import { GalleryDesignPage } from '@/pages/GalleryDesignPage';
 import { PricingPage } from '@/pages/PricingPage';
 import { ContactPage } from '@/pages/ContactPage';
 import { LearnPage } from '@/pages/LearnPage';
+import { UnsubscribePage } from '@/pages/UnsubscribePage';
 import { LearnGamificationPage } from '@/pages/learn/LearnGamificationPage';
 import { TrackLearnPage } from '@/pages/TrackLearnPage';
 import { WalkthroughPage } from '@/pages/WalkthroughPage';
@@ -109,6 +110,7 @@ function App() {
           <Route path="/blog/:slug" element={<BlogPostPage />} />
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/contact" element={<ContactPage />} />
+          <Route path="/unsubscribe" element={<UnsubscribePage />} />
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />

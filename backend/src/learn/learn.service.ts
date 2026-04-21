@@ -9,6 +9,7 @@ import { buildLanguageInstruction } from '../chat/chat.service';
 import type { LearnCategorySlug } from './topics.config';
 import { LearnGamificationService } from './learn-gamification.service';
 import { MailService } from '../mail/mail.service';
+import { LearnScheduleService } from '../learn-schedule/learn-schedule.service';
 
 export interface TopicWithStatus {
   id: string;
@@ -39,6 +40,9 @@ export interface LearnerProgress {
     completedTopics: string[];
     currentTopicSlug: string | null;
     xp: number;
+    currentStreak: number;
+    longestStreak: number;
+    lastActivityAt: Date | null;
   };
   stats: {
     topicsCompleted: number;
@@ -106,6 +110,7 @@ export class LearnService {
     private gamification: LearnGamificationService,
     private planLimitService: PlanLimitService,
     private mailService: MailService,
+    private learnSchedule: LearnScheduleService,
   ) {}
 
   private async getTopicsByCategory(category: LearnCategory): Promise<LearnTopic[]> {
@@ -492,6 +497,7 @@ export class LearnService {
     void this.gamification.updateStreak(userId, cat).catch(() => {});
     void this.gamification.refreshLeaderboard(userId).catch(() => {});
     void this.gamification.checkAchievements(userId).catch(() => {});
+    void this.learnSchedule.markCompletedByTopic(userId, topicSlug).catch(() => {});
 
     // Create mastery entry (LEARNED) for first completion
     void this.prisma.topicMastery.upsert({
@@ -614,6 +620,9 @@ export class LearnService {
         completedTopics: profile.completedTopics,
         currentTopicSlug: profile.currentTopicSlug,
         xp: profile.xp,
+        currentStreak: profile.currentStreak,
+        longestStreak: profile.longestStreak,
+        lastActivityAt: profile.lastActivityAt,
       },
       stats: {
         topicsCompleted,
