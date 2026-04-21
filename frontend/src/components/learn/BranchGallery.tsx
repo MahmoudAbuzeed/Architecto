@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Link } from 'react-router-dom';
 import {
   BookOpen, Server, Puzzle, Boxes, Blocks, Container, Monitor, Smartphone,
   Brain, Shield, Database, Globe, Cloud, BarChart3, Component, FlaskConical,
@@ -7,7 +8,7 @@ import {
   Accessibility, Braces, Layout, Radio, Wind, Repeat, Activity, Eye,
   Package, Terminal, Settings, Share2, Microscope, MessageSquare, LineChart,
   Shuffle, HardDrive, Wifi, TestTube, Bug, CheckSquare, Wrench, ClipboardList,
-  GraduationCap, Zap, Target, Lock, ChevronLeft, ChevronRight,
+  GraduationCap, Zap, Target, Lock, ChevronLeft, ChevronRight, CalendarDays, ArrowRight,
 } from 'lucide-react';
 import { CATEGORY_HEX_COLORS, CATEGORY_ICON_COLORS } from '@/lib/learn-categories';
 import type { LearnCategory, CategoryBranchResponse } from '@/types';
@@ -79,12 +80,31 @@ export function BranchGallery({ branches, onSelect }: BranchGalleryProps) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
           >
-            <h1 className="text-4xl sm:text-5xl font-bold tracking-tight mb-1.5">
-              Academy
-            </h1>
-            <p className="text-muted-foreground text-sm max-w-md">
-              Choose your discipline and start learning with an AI tutor
-            </p>
+            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+              <div>
+                <h1 className="text-4xl sm:text-5xl font-bold tracking-tight mb-1.5">
+                  Academy
+                </h1>
+                <p className="text-muted-foreground text-sm max-w-md">
+                  Choose your discipline and start learning with an AI tutor
+                </p>
+              </div>
+              <Link
+                to="/learn/calendar"
+                className="group relative inline-flex items-center gap-3 rounded-2xl border border-indigo-200/70 dark:border-indigo-800/60 bg-gradient-to-br from-white via-indigo-50/60 to-violet-50/70 dark:from-zinc-900 dark:via-indigo-950/40 dark:to-violet-950/40 px-4 py-3 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all"
+              >
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 text-white shadow-sm">
+                  <CalendarDays className="h-4 w-4" />
+                </span>
+                <span className="flex flex-col items-start leading-tight">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-500 dark:text-indigo-300">
+                    Your rhythm
+                  </span>
+                  <span className="text-sm font-semibold">Open learning calendar</span>
+                </span>
+                <ArrowRight className="h-4 w-4 text-indigo-500 group-hover:translate-x-0.5 transition-transform" />
+              </Link>
+            </div>
           </motion.div>
         </div>
       </div>

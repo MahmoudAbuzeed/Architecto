@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, Plus, Sparkles } from 'lucide-react';
 import { StreakFlame } from './StreakFlame';
 import { burstConfetti } from './confetti-burst';
 import type { ActivityPoint, ScheduleEntry } from '@/services/learn-schedule.service';
+import { CATEGORY_HEX_COLORS } from '@/lib/learn-categories';
 
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTH_LABELS = [
@@ -332,7 +333,10 @@ function DayCell({ data, dragOver, onEnter, onLeave, onDrop, onClick }: DayCellP
 
       {/* First scheduled title */}
       {scheduled[0]?.topic && inMonth && (
-        <div className="mt-1.5 text-[11px] leading-tight line-clamp-2 text-zinc-700 dark:text-zinc-300 font-medium">
+        <div
+          className="mt-1.5 text-[11px] leading-tight line-clamp-2 text-zinc-700 dark:text-zinc-300 font-medium pl-1.5 border-l-2"
+          style={{ borderColor: CATEGORY_HEX_COLORS[scheduled[0].category] ?? '#6366f1' }}
+        >
           {scheduled[0].topic.title}
         </div>
       )}

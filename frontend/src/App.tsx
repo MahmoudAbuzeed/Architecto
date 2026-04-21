@@ -21,6 +21,7 @@ import { ContactPage } from '@/pages/ContactPage';
 import { LearnPage } from '@/pages/LearnPage';
 import { UnsubscribePage } from '@/pages/UnsubscribePage';
 import { LearnGamificationPage } from '@/pages/learn/LearnGamificationPage';
+import { LearningCalendarPage } from '@/pages/learn/LearningCalendarPage';
 import { TrackLearnPage } from '@/pages/TrackLearnPage';
 import { WalkthroughPage } from '@/pages/WalkthroughPage';
 import { InterviewPage } from '@/pages/InterviewPage';
@@ -190,6 +191,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <FlaggedRoute flag="learn"><LearnGamificationPage /></FlaggedRoute>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/learn/calendar"
+            element={
+              <ProtectedRoute>
+                <FlaggedRoute flag="learn"><LearningCalendarPage /></FlaggedRoute>
               </ProtectedRoute>
             }
           />

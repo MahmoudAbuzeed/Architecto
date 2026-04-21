@@ -459,8 +459,17 @@ export function LearnPage() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => navigate(`/learn/progress?category=${selectedCategory}`)}
+              onClick={() => navigate(`/learn/calendar?category=${selectedCategory}`)}
               className="ml-auto gap-1.5 text-[11px] h-7"
+            >
+              <CalendarDays className="h-3 w-3 text-indigo-500" />
+              Open full calendar
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate(`/learn/progress?category=${selectedCategory}`)}
+              className="gap-1.5 text-[11px] h-7"
             >
               <Medal className="h-3 w-3 text-amber-500" />
               Progress & Leaderboard

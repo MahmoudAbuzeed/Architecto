@@ -1636,7 +1636,7 @@ ${this.preheader(preheaderText)}
     const reviewCount = payload.reviews.length;
     const scheduledCount = payload.scheduled.length;
     const unsubscribeUrl = `${this.frontendUrl}/unsubscribe?token=${unsubscribeToken}`;
-    const deepLink = `${this.frontendUrl}/learn?view=calendar&date=today`;
+    const deepLink = `${this.frontendUrl}/learn/calendar?date=today`;
 
     const subject =
       scheduledCount > 0 && reviewCount > 0

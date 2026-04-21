@@ -292,11 +292,22 @@ export function LearnGamificationPage() {
 
               {/* Mastery Overview */}
               <Card>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <Medal className="h-4 w-4" /> Mastery Overview
-                  </CardTitle>
-                  <CardDescription className="text-xs">Complete topics to earn mastery. Use spaced repetition to advance levels.</CardDescription>
+                <CardHeader className="pb-2 flex flex-row items-start justify-between gap-3">
+                  <div>
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <Medal className="h-4 w-4" /> Mastery Overview
+                    </CardTitle>
+                    <CardDescription className="text-xs">Complete topics to earn mastery. Use spaced repetition to advance levels.</CardDescription>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => navigate('/learn/calendar')}
+                    className="shrink-0 gap-1.5 text-[11px] h-7"
+                  >
+                    <ChevronRight className="h-3 w-3" />
+                    Full calendar
+                  </Button>
                 </CardHeader>
                 <CardContent>
                   <ReviewCalendar
