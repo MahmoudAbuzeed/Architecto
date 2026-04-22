@@ -36,14 +36,17 @@ export function StreakFlame({ streak, atRisk = false, size = 48 }: StreakFlamePr
   const midColor = atRisk ? '#d1d5db' : coolShift ? '#a5b4fc' : '#fbbf24';
   const innerColor = atRisk ? '#f3f4f6' : '#fef3c7';
 
+  const flamePath =
+    'M12 2c2 4 5 6 5 10a5 5 0 0 1-10 0c0-2 1-4 2-6 1 2 2 3 3 4 0-2 0-5 0-8z';
   const flicker = reduceMotion
     ? {}
     : {
+        initial: { d: flamePath },
         animate: {
           d: [
-            'M12 2c2 4 5 6 5 10a5 5 0 0 1-10 0c0-2 1-4 2-6 1 2 2 3 3 4 0-2 0-5 0-8z',
+            flamePath,
             'M12 2c1.5 4 5 6 5 10a5 5 0 0 1-10 0c0-2.5 1.2-4 2.2-6 1 2 2 3 2.8 4 0-2 0-5 0-8z',
-            'M12 2c2 4 5 6 5 10a5 5 0 0 1-10 0c0-2 1-4 2-6 1 2 2 3 3 4 0-2 0-5 0-8z',
+            flamePath,
           ],
         },
         transition: { duration: 0.9, repeat: Infinity, ease: 'easeInOut' as const },

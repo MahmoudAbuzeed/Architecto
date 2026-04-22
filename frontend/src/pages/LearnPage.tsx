@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { learnService } from '@/services/learn.service';
+import { SEO } from '@/components/SEO';
 import { useAuthStore } from '@/store/auth.store';
 import type { CategoryMeta, LearnCategory, LearnerProgress, LearningTopic } from '@/types';
 import { Button } from '@/components/ui/button';
@@ -380,6 +381,7 @@ export function LearnPage() {
   // ─── Main learning view ──────────────────────────────────────────
   return (
     <div className="learn-page">
+      <SEO title="Learn" description="Interactive system design learning with AI tutors across 111 topics." path="/learn" />
       <div className="container mx-auto max-w-6xl px-4 py-8">
         {/* Error banner */}
         {learnError && (

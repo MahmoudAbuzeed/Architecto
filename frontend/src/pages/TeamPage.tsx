@@ -8,6 +8,7 @@ import { useChatStore } from '@/store/chat.store';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
 import { WhiteboardList } from '@/components/team/WhiteboardList';
 import { TeamImportsGallery } from '@/components/team/TeamImportsGallery';
+import { SEO } from '@/components/SEO';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -241,6 +242,7 @@ export function TeamsListPage() {
 
   return (
     <div className="container mx-auto max-w-5xl px-4 py-8">
+      <SEO title="Team Workspaces" description="Collaborate on architecture designs with your team." path="/teams" />
       <ErrorDialog
         open={!!error}
         onOpenChange={() => setError(null)}
@@ -963,13 +965,14 @@ export function TeamDetailPage() {
 
   return (
     <div className="container mx-auto max-w-6xl px-4 py-8">
+      <SEO title={team.name} description={team.description || 'Team workspace on Architecto.'} path={`/teams/${team.id}`} />
       <ErrorDialog
         open={!!error}
         onOpenChange={() => setError(null)}
         title={error?.title}
         message={error?.message || ''}
       />
-      
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">
         <div className="min-w-0 flex-1">

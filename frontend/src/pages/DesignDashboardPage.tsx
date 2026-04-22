@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useChatStore } from '@/store/chat.store';
 import { galleryService } from '@/services/gallery.service';
+import { SEO } from '@/components/SEO';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -88,6 +89,7 @@ export function DesignDashboardPage() {
 
   return (
     <div className="container mx-auto max-w-7xl px-4 py-8">
+      <SEO title="Your Designs" description="Manage your system architecture designs." path="/design" />
       <ErrorDialog
         open={!!error}
         onOpenChange={() => setError(null)}

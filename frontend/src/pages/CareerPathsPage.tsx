@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { careerPathService } from '@/services/career-path.service';
+import { SEO } from '@/components/SEO';
 import type { CareerPath } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -127,6 +128,7 @@ export function CareerPathsPage() {
 
   return (
     <div className="container mx-auto max-w-5xl px-4 py-8">
+      <SEO title="Career Paths" description="Structured learning journeys across multiple topics and categories." path="/career-paths" />
       <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')} className="mb-2 gap-1.5 -ml-2">
         <ArrowLeft className="h-4 w-4" /> Back to Dashboard
       </Button>

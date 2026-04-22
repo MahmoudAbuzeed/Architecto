@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { interviewService } from '@/services/interview.service';
+import { SEO } from '@/components/SEO';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -164,6 +165,7 @@ export function LeaderboardPage() {
 
   return (
     <div className="container mx-auto max-w-5xl px-4 py-8">
+      <SEO title="Leaderboard" description="See the top architects on Architecto — compete and climb the ranks." path="/leaderboard" />
       {/* Back navigation */}
       <Button
         variant="ghost"

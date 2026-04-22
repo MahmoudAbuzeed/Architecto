@@ -33,6 +33,7 @@ import {
   Network,
 } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
+import { SEO } from '@/components/SEO';
 import { cn } from '@/lib/utils';
 import type { AccountType, LearningTrack } from '@/types';
 import { LEARNING_TRACKS } from '@/lib/learning-tracks';
@@ -911,6 +912,15 @@ export function AuthPage() {
 
   return (
     <div className="flex min-h-screen bg-background">
+      <SEO
+        title={mode === 'login' ? 'Sign in' : 'Create account'}
+        description={
+          mode === 'login'
+            ? 'Sign in to Architecto — your AI-powered system design assistant.'
+            : 'Create your Architecto account — learn system design and ace your interviews with AI.'
+        }
+        path={mode === 'login' ? '/login' : '/register'}
+      />
       {/* Left panel — decorative blueprint */}
       <BlueprintPanel mode={mode} />
 

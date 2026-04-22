@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { Loader2, BellOff, BellRing } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import api from '@/services/api';
+import { SEO } from '@/components/SEO';
 
 type State =
   | { status: 'loading' }
@@ -15,7 +16,13 @@ export function UnsubscribePage() {
   const [params] = useSearchParams();
   const token = params.get('token');
   const [state, setState] = useState<State>(() =>
-    token ? { status: 'loading' } : { status: 'error', message: 'Missing token.' },
+    token
+      ? { status: 'loading' }
+      : {
+          status: 'error',
+          message:
+            'This unsubscribe link is missing its token. Please click the link directly from your email, or manage notification preferences from your profile.',
+        },
   );
 
   useEffect(() => {
@@ -48,6 +55,11 @@ export function UnsubscribePage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center p-6 bg-gradient-to-br from-zinc-50 to-white dark:from-zinc-950 dark:to-zinc-900">
+      <SEO
+        title="Unsubscribe"
+        description="Manage your Architecto email and notification preferences."
+        path="/unsubscribe"
+      />
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}

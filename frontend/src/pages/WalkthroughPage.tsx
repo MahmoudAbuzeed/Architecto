@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, Download, Loader2 } from 'lucide-react';
@@ -51,11 +51,16 @@ export function WalkthroughPage() {
     onNarrationEnd();
   }, [onNarrationEnd]);
 
-  const { speak, stop, isSpeaking } = useWalkthroughTts({
+  const { speak, pause: pauseTts, resume: resumeTts, stop, isSpeaking } = useWalkthroughTts({
     lang: language,
     gender,
     onEnd: handleQueueEmpty,
   });
+
+  // Key identifying the narration currently loaded into the TTS hook's audio
+  // element. When play is pressed and this still matches the current step +
+  // voice, we resume from the paused position instead of re-synthesizing.
+  const lastSpokenKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!sessionId) return;
@@ -71,29 +76,45 @@ export function WalkthroughPage() {
 
   useEffect(() => {
     if (!currentStep) return;
-    if (!isPlaying) {
+    const currentKey = `${currentStep.stepIndex}|${gender}|${language}`;
+
+    if (isMuted) {
+      // Mute drops audio entirely — invalidate any cached playback so unmuting
+      // on the same step re-synthesizes cleanly.
       stop();
+      lastSpokenKeyRef.current = null;
+      if (isPlaying) {
+        const timer = setTimeout(() => handleQueueEmpty(), 6000);
+        return () => clearTimeout(timer);
+      }
       return;
     }
-    if (isMuted) {
-      stop();
-      const timer = setTimeout(() => handleQueueEmpty(), 6000);
-      return () => clearTimeout(timer);
+
+    if (!isPlaying) {
+      pauseTts();
+      return;
     }
+
+    // Same step + same voice as what's loaded: resume from the paused position.
+    if (lastSpokenKeyRef.current === currentKey && resumeTts()) {
+      return;
+    }
+
     speak(currentStep.narration);
-    return () => {
-      stop();
-    };
+    lastSpokenKeyRef.current = currentKey;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentStep?.stepIndex, isPlaying, isMuted, gender, language]);
 
+  // Safety nets: if checkpoint or ask flips on without the main effect having
+  // run yet (race on a single commit), make sure we pause rather than fully
+  // stopping so resume still works.
   useEffect(() => {
-    if (isCheckpointActive) stop();
-  }, [isCheckpointActive, stop]);
+    if (isCheckpointActive) pauseTts();
+  }, [isCheckpointActive, pauseTts]);
 
   useEffect(() => {
-    if (isAskOpen) stop();
-  }, [isAskOpen, stop]);
+    if (isAskOpen) pauseTts();
+  }, [isAskOpen, pauseTts]);
 
   useEffect(() => {
     if (

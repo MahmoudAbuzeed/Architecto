@@ -18,11 +18,12 @@ export default function BlogPostPage() {
   const nextPost = currentIndex < blogPosts.length - 1 ? blogPosts[currentIndex + 1] : undefined;
   const prevPost = currentIndex > 0 ? blogPosts[currentIndex - 1] : undefined;
   const url = `${BASE_URL}/blog/${post.slug}`;
+  const pageTitle = `${post.title} | Architecto Blog`;
 
   return (
     <div className="container mx-auto max-w-3xl px-4 py-8 sm:py-12">
       <Helmet>
-        <title>{post.title} | Architecto Blog</title>
+        <title>{pageTitle}</title>
         <meta name="description" content={post.description} />
         <meta name="keywords" content={post.keywords} />
         <link rel="canonical" href={url} />

@@ -25,14 +25,14 @@ interface AuthState {
   loginWithTwoFactor: (token: string) => Promise<void>;
   register: (name: string, email: string, password: string, referralCode?: string, gender?: string, accountType?: string, companyName?: string, primaryTrack?: string) => Promise<void>;
   verifyOtp: (otp: string) => Promise<void>;
-  resendOtp: () => Promise<void>;
+  resendOtp: (emailOverride?: string) => Promise<void>;
   logout: () => void;
   loadUser: () => Promise<void>;
   clearError: () => void;
   clearTwoFactor: () => void;
   clearVerification: () => void;
   updateCredits: (credits: number) => void;
-  updateProfile: (payload: { name?: string; avatarUrl?: string | null; gender?: string; primaryTrack?: string; additionalTracks?: string[] }) => Promise<void>;
+  updateProfile: (payload: { name?: string; avatarUrl?: string | null; gender?: 'male' | 'female' | null; primaryTrack?: string; additionalTracks?: string[] }) => Promise<void>;
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -134,13 +134,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  resendOtp: async () => {
-    const email = get().verificationEmail;
+  resendOtp: async (emailOverride?: string) => {
+    const email = emailOverride ?? get().verificationEmail;
     if (!email) return;
     set({ isLoading: true, error: null });
     try {
       await authService.resendOtp(email);
-      set({ isLoading: false });
+      set({
+        isLoading: false,
+        verificationEmail: email,
+        requiresVerification: true,
+      });
     } catch (err: unknown) {
       set({ error: extractErrorMessage(err, 'Failed to resend OTP'), isLoading: false });
     }

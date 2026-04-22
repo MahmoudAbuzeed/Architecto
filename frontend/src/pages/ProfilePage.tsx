@@ -23,6 +23,7 @@ import { useCategoriesStore } from '@/store/categories.store';
 import { cn } from '@/lib/utils';
 import { LEARNING_TRACKS } from '@/lib/learning-tracks';
 import { LearningRhythmSettings } from '@/components/learn/LearningRhythmSettings';
+import { SEO } from '@/components/SEO';
 
 interface CertificateRecord {
   id: string;
@@ -87,7 +88,7 @@ export function ProfilePage() {
   const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
   const [certificates, setCertificates] = useState<CertificateRecord[]>([]);
   const [loadingCerts, setLoadingCerts] = useState(true);
-  const [gender, setGender] = useState<string>('');
+  const [gender, setGender] = useState<'male' | 'female' | null>(null);
   const [savingGender, setSavingGender] = useState(false);
   const [savingTrack, setSavingTrack] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -114,7 +115,7 @@ export function ProfilePage() {
     if (user) {
       setName(user.name);
       setAvatarPreview(user.avatarUrl ?? null);
-      setGender(user.gender ?? '');
+      setGender(user.gender ?? null);
     }
   }, [user]);
 
@@ -212,6 +213,7 @@ export function ProfilePage() {
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-8 space-y-8">
+      <SEO title="Profile" description="Manage your Architecto profile, learning tracks, and preferences." path="/profile" />
       <div>
         <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')} className="mb-2 gap-1.5 -ml-2">
           <ArrowLeft className="h-4 w-4" /> Back to Dashboard
@@ -329,14 +331,16 @@ export function ProfilePage() {
           <div className="space-y-2">
             <label className="text-sm font-medium flex items-center gap-2">
               <Volume2 className="h-4 w-4" />
-              Voice Gender
+              Voice preference
             </label>
             <p className="text-xs text-muted-foreground">
-              Choose how the AI voice sounds when using the Listen feature.
+              Pick a voice for the AI "Listen" feature. Choose "Default" if you don't want to say.
             </p>
-            <div className="flex gap-2 max-w-xs">
+            <div className="flex gap-2 max-w-md">
               <button
                 type="button"
+                aria-label="Use male voice"
+                aria-pressed={gender === 'male'}
                 onClick={async () => {
                   setGender('male');
                   setSavingGender(true);
@@ -358,6 +362,8 @@ export function ProfilePage() {
               </button>
               <button
                 type="button"
+                aria-label="Use female voice"
+                aria-pressed={gender === 'female'}
                 onClick={async () => {
                   setGender('female');
                   setSavingGender(true);
@@ -376,6 +382,29 @@ export function ProfilePage() {
                 )}
               >
                 {savingGender && gender === 'female' ? <Loader2 className="h-4 w-4 animate-spin mx-auto" /> : '♀ Female'}
+              </button>
+              <button
+                type="button"
+                aria-label="Use default voice"
+                aria-pressed={!gender}
+                onClick={async () => {
+                  setGender(null);
+                  setSavingGender(true);
+                  try {
+                    await updateProfile({ gender: null });
+                    showMessage('success', 'Voice set to default');
+                  } catch { showMessage('error', 'Failed to update'); }
+                  finally { setSavingGender(false); }
+                }}
+                disabled={savingGender}
+                className={cn(
+                  'flex-1 py-2 px-3 rounded-lg border text-sm font-medium transition-all',
+                  !gender
+                    ? 'border-primary bg-primary/10 text-primary'
+                    : 'border-border bg-background text-muted-foreground hover:border-primary/40',
+                )}
+              >
+                {savingGender && !gender ? <Loader2 className="h-4 w-4 animate-spin mx-auto" /> : 'Default'}
               </button>
             </div>
           </div>

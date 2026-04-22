@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Building2, Plus, ArrowRight, Loader2, Trash2 } from 'lucide-react';
+import { SEO } from '@/components/SEO';
 
 const INDUSTRIES = [
   { value: 'FINTECH', label: 'Fintech' },
@@ -82,6 +83,7 @@ export function CompanyPrepPage() {
 
   return (
     <div className="container mx-auto max-w-4xl px-4 py-8">
+      <SEO title="Company-Specific Prep" description="AI-tailored interview prep plans for specific companies." path="/company-prep" />
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-2xl font-bold">Company-Specific Prep</h1>

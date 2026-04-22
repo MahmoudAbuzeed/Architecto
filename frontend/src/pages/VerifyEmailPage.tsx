@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/card';
 import { CheckCircle, XCircle, Loader2 } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
+import { SEO } from '@/components/SEO';
 
 export function VerifyEmailPage() {
   const [searchParams] = useSearchParams();
@@ -38,6 +39,11 @@ export function VerifyEmailPage() {
 
   return (
     <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4">
+      <SEO
+        title="Verify Email"
+        description="Verifying your Architecto email address."
+        path="/verify-email"
+      />
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-3">

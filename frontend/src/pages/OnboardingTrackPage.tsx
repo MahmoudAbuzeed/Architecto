@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { LEARNING_TRACKS } from '@/lib/learning-tracks';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
 import { cn } from '@/lib/utils';
 import { Check, Loader2, ArrowRight, Component, Globe, Smartphone, BarChart3, Cloud, FlaskConical, RefreshCw, LayoutDashboard, Palette, BookOpen } from 'lucide-react';
 import type { LearningTrack } from '@/types';
+import { SEO } from '@/components/SEO';
 
 const TRACK_ICONS: Record<string, React.ReactNode> = {
   Component: <Component className="h-5 w-5" />,
@@ -52,14 +53,15 @@ export function OnboardingTrackPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center px-4 py-8">
+      <SEO title="Pick your track" description="Choose your primary learning track on Architecto." path="/onboarding/track" />
       <Card className="w-full max-w-2xl">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-3">
             <OjitectoLogo size={64} />
           </div>
-          <CardTitle className="text-2xl">
+          <h1 className="text-2xl font-semibold leading-none">
             Welcome{user?.name ? `, ${user.name.split(' ')[0]}` : ''}! What do you want to master?
-          </CardTitle>
+          </h1>
           <CardDescription>
             Pick your primary learning track. You can always change this later or explore other tracks.
           </CardDescription>

@@ -36,7 +36,9 @@ interface Mode {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   flag?: string;
-  enterprise?: boolean;
+  // 'enterprise'          → only enterprise accounts
+  // 'enterprise-or-team'  → enterprise accounts OR anyone who belongs to a team
+  requires?: 'enterprise' | 'enterprise-or-team';
   hideWhen?: 'hideInterview';
   matchPrefixes?: string[];
 }
@@ -45,10 +47,10 @@ const ALL_MODES: Mode[] = [
   { to: '/dashboard', label: 'Design', icon: PenTool, matchPrefixes: ['/design', '/session/', '/templates', '/gallery'] },
   { to: '/learn', label: 'Learn', icon: GraduationCap, flag: 'learn', matchPrefixes: ['/learn'] },
   { to: '/interview', label: 'Interview', icon: Swords, flag: 'interview', hideWhen: 'hideInterview', matchPrefixes: ['/interview', '/company-prep'] },
-  { to: '/teams', label: 'Teams', icon: Users, flag: 'teams', enterprise: true, matchPrefixes: ['/teams'] },
-  { to: '/career-paths', label: 'Careers', icon: Route, flag: 'career_paths', enterprise: true, matchPrefixes: ['/career-paths'] },
-  { to: '/enterprise/screening', label: 'Screening', icon: ClipboardCheck, flag: 'candidate_screening', enterprise: true, matchPrefixes: ['/enterprise/screening'] },
-  { to: '/enterprise/kpi', label: 'KPI', icon: BarChart3, flag: 'kpi_dashboard', enterprise: true, matchPrefixes: ['/enterprise/kpi'] },
+  { to: '/teams', label: 'Teams', icon: Users, flag: 'teams', requires: 'enterprise-or-team', matchPrefixes: ['/teams'] },
+  { to: '/career-paths', label: 'Careers', icon: Route, flag: 'career_paths', requires: 'enterprise', matchPrefixes: ['/career-paths'] },
+  { to: '/enterprise/screening', label: 'Screening', icon: ClipboardCheck, flag: 'candidate_screening', requires: 'enterprise', matchPrefixes: ['/enterprise/screening'] },
+  { to: '/enterprise/kpi', label: 'KPI', icon: BarChart3, flag: 'kpi_dashboard', requires: 'enterprise', matchPrefixes: ['/enterprise/kpi'] },
 ];
 
 const MAX_INLINE_MODES = 4;
@@ -76,7 +78,8 @@ export function Navbar() {
   const canSeeTeams = (isEnterprise || hasTeams) && (user?.isAdmin || isFeatureEnabled('teams'));
 
   const visibleModes = ALL_MODES.filter((m) => {
-    if (m.enterprise && !isEnterprise) return false;
+    if (m.requires === 'enterprise' && !isEnterprise) return false;
+    if (m.requires === 'enterprise-or-team' && !isEnterprise && !hasTeams) return false;
     if (m.flag && !isFeatureEnabled(m.flag)) return false;
     if (m.hideWhen && teamSettings?.[m.hideWhen] === true) return false;
     return true;
@@ -213,7 +216,7 @@ export function Navbar() {
                         >
                           <Icon className="mr-2 h-4 w-4" />
                           {mode.label}
-                          {mode.enterprise && (
+                          {mode.requires === 'enterprise' && (
                             <span className="ml-auto text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">
                               ENT
                             </span>
@@ -406,7 +409,7 @@ export function Navbar() {
                     >
                       <Icon className="h-4 w-4" />
                       {mode.label}
-                      {mode.enterprise && (
+                      {mode.requires === 'enterprise' && (
                         <span className="ml-auto text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">
                           ENT
                         </span>

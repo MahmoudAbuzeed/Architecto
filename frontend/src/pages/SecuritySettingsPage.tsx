@@ -22,6 +22,7 @@ import {
   ArrowLeft,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { SEO } from '@/components/SEO';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -586,6 +587,7 @@ export function SecuritySettingsPage() {
   const navigate = useNavigate();
   return (
     <div className="max-w-2xl mx-auto px-4 py-8 space-y-8">
+      <SEO title="Security & Integrations" description="Manage 2FA, API keys, and webhook endpoints." path="/settings/security" />
       <div>
         <Button variant="ghost" size="sm" onClick={() => navigate('/profile')} className="mb-2 gap-1.5 -ml-2">
           <ArrowLeft className="h-4 w-4" /> Back to Profile

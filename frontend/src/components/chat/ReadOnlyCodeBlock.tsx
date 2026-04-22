@@ -39,7 +39,7 @@ export function ReadOnlyCodeBlock({ code, language }: ReadOnlyCodeBlockProps) {
   }, [code]);
 
   return (
-    <div className="my-2 rounded-lg overflow-hidden border border-border/50">
+    <div className="my-2 rounded-lg overflow-hidden border border-border/50" dir="ltr">
       <div className="flex items-center justify-between bg-muted/80 px-3 py-1.5 text-xs text-muted-foreground">
         <span>{language}</span>
         <button
@@ -68,10 +68,15 @@ export function ReadOnlyCodeBlock({ code, language }: ReadOnlyCodeBlockProps) {
           fontSize: '13px',
           padding: '12px',
           maxHeight: '500px',
+          direction: 'ltr',
+          textAlign: 'left',
+          unicodeBidi: 'isolate',
         }}
         codeTagProps={{
           style: {
             fontFamily: "'JetBrains Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace",
+            direction: 'ltr',
+            unicodeBidi: 'isolate',
           },
         }}
         showLineNumbers

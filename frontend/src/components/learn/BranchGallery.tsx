@@ -26,9 +26,18 @@ const CATEGORY_ICONS: Record<string, React.ElementType> = {
 interface BranchGalleryProps {
   branches: CategoryBranchResponse[];
   onSelect: (cat: LearnCategory) => void;
+  title?: string;
+  subtitle?: string;
+  showCalendarLink?: boolean;
 }
 
-export function BranchGallery({ branches, onSelect }: BranchGalleryProps) {
+export function BranchGallery({
+  branches,
+  onSelect,
+  title = 'Academy',
+  subtitle = 'Choose your discipline and start learning with an AI tutor',
+  showCalendarLink = true,
+}: BranchGalleryProps) {
   const [activeBranch, setActiveBranch] = useState<string>(branches[0]?.slug ?? '');
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -83,27 +92,29 @@ export function BranchGallery({ branches, onSelect }: BranchGalleryProps) {
             <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
               <div>
                 <h1 className="text-4xl sm:text-5xl font-bold tracking-tight mb-1.5">
-                  Academy
+                  {title}
                 </h1>
                 <p className="text-muted-foreground text-sm max-w-md">
-                  Choose your discipline and start learning with an AI tutor
+                  {subtitle}
                 </p>
               </div>
-              <Link
-                to="/learn/calendar"
-                className="group relative inline-flex items-center gap-3 rounded-2xl border border-indigo-200/70 dark:border-indigo-800/60 bg-gradient-to-br from-white via-indigo-50/60 to-violet-50/70 dark:from-zinc-900 dark:via-indigo-950/40 dark:to-violet-950/40 px-4 py-3 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all"
-              >
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 text-white shadow-sm">
-                  <CalendarDays className="h-4 w-4" />
-                </span>
-                <span className="flex flex-col items-start leading-tight">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-500 dark:text-indigo-300">
-                    Your rhythm
+              {showCalendarLink && (
+                <Link
+                  to="/learn/calendar"
+                  className="group relative inline-flex items-center gap-3 rounded-2xl border border-indigo-200/70 dark:border-indigo-800/60 bg-gradient-to-br from-white via-indigo-50/60 to-violet-50/70 dark:from-zinc-900 dark:via-indigo-950/40 dark:to-violet-950/40 px-4 py-3 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all"
+                >
+                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 text-white shadow-sm">
+                    <CalendarDays className="h-4 w-4" />
                   </span>
-                  <span className="text-sm font-semibold">Open learning calendar</span>
-                </span>
-                <ArrowRight className="h-4 w-4 text-indigo-500 group-hover:translate-x-0.5 transition-transform" />
-              </Link>
+                  <span className="flex flex-col items-start leading-tight">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-500 dark:text-indigo-300">
+                      Your rhythm
+                    </span>
+                    <span className="text-sm font-semibold">Open learning calendar</span>
+                  </span>
+                  <ArrowRight className="h-4 w-4 text-indigo-500 group-hover:translate-x-0.5 transition-transform" />
+                </Link>
+              )}
             </div>
           </motion.div>
         </div>

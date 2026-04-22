@@ -1,4 +1,5 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { useEffect, useState } from 'react';
 import { useAuthStore } from '@/store/auth.store';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
 import { useTeamSettings } from '@/hooks/useTeamSettings';
@@ -10,9 +11,12 @@ import {
   Users,
   ArrowRight,
   Sparkles,
+  ShieldAlert,
+  X,
 } from 'lucide-react';
 import { getTrackInfo } from '@/lib/learning-tracks';
 import type { LearningTrack } from '@/types';
+import { SEO } from '@/components/SEO';
 
 interface ModuleCard {
   key: string;
@@ -66,9 +70,19 @@ function buildModules(track: LearningTrack): ModuleCard[] {
 
 export function SoloDashboardPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const user = useAuthStore((s) => s.user);
   const isEnabled = useFeatureFlagStore((s) => s.isEnabled);
   const { hasTeams } = useTeamSettings();
+
+  const accessDenied = (location.state as { accessDenied?: string } | null)?.accessDenied;
+  const [accessDeniedMsg, setAccessDeniedMsg] = useState<string | null>(accessDenied ?? null);
+  useEffect(() => {
+    if (accessDenied) {
+      // Clear the one-time state so a refresh doesn't re-show the banner
+      window.history.replaceState({}, '');
+    }
+  }, [accessDenied]);
 
   const track = user?.primaryTrack ?? 'SYSTEM_DESIGN';
   const trackInfo = getTrackInfo(track);
@@ -93,6 +107,24 @@ export function SoloDashboardPage() {
 
   return (
     <div className="container mx-auto max-w-6xl px-4 py-8 sm:py-12">
+      <SEO title="Dashboard" description="Your Architecto dashboard." path="/dashboard" />
+      {accessDeniedMsg && (
+        <div
+          role="alert"
+          className="mb-6 flex items-start gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-300"
+        >
+          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+          <span className="flex-1">{accessDeniedMsg}</span>
+          <button
+            type="button"
+            aria-label="Dismiss"
+            onClick={() => setAccessDeniedMsg(null)}
+            className="shrink-0 rounded p-0.5 hover:bg-amber-500/20"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
       <div className="mb-10">
         <div className="flex items-center gap-2 mb-2">
           <Sparkles className="h-5 w-5 text-primary" />

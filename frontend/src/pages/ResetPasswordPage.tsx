@@ -14,6 +14,15 @@ import {
 } from '@/components/ui/card';
 import { Loader2, CheckCircle, XCircle } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
+import { SEO } from '@/components/SEO';
+
+const seoTag = (
+  <SEO
+    title="Reset Password"
+    description="Set a new password for your Architecto account."
+    path="/reset-password"
+  />
+);
 
 export function ResetPasswordPage() {
   const [searchParams] = useSearchParams();
@@ -27,6 +36,7 @@ export function ResetPasswordPage() {
   if (!token) {
     return (
       <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4">
+        {seoTag}
         <Card className="w-full max-w-md">
           <CardContent className="text-center py-8">
             <XCircle className="h-12 w-12 text-destructive mx-auto mb-4" />
@@ -69,6 +79,7 @@ export function ResetPasswordPage() {
   if (success) {
     return (
       <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4">
+        {seoTag}
         <Card className="w-full max-w-md">
           <CardHeader className="text-center">
             <div className="flex justify-center mb-3">
@@ -92,6 +103,7 @@ export function ResetPasswordPage() {
 
   return (
     <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4">
+      {seoTag}
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-3">

@@ -45,7 +45,7 @@ export const authService = {
     return data;
   },
 
-  async updateProfile(payload: { name?: string; avatarUrl?: string | null; gender?: string; primaryTrack?: string; additionalTracks?: string[] }): Promise<User> {
+  async updateProfile(payload: { name?: string; avatarUrl?: string | null; gender?: 'male' | 'female' | null; primaryTrack?: string; additionalTracks?: string[] }): Promise<User> {
     const { data } = await api.patch<User>('/auth/profile', payload);
     return data;
   },

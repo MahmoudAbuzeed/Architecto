@@ -18,6 +18,15 @@ import {
   Shield,
   LogIn,
 } from 'lucide-react';
+import { SEO } from '@/components/SEO';
+
+const cliAuthSeo = (
+  <SEO
+    title="CLI Authorization"
+    description="Authorize the Architecto CLI to access your account."
+    path="/cli-auth"
+  />
+);
 
 export function CliAuthPage() {
   const [searchParams] = useSearchParams();
@@ -82,10 +91,41 @@ export function CliAuthPage() {
     }
   };
 
+  // No code in URL — show a clear error instead of bouncing through login with ?code=null
+  if (!code) {
+    return (
+      <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4">
+        {cliAuthSeo}
+        <Card className="w-full max-w-md">
+          <CardHeader className="text-center">
+            <div className="flex justify-center mb-3">
+              <div className="p-3 rounded-full bg-red-500/10">
+                <XCircle className="h-8 w-8 text-red-500" />
+              </div>
+            </div>
+            <CardTitle className="text-xl">No authorization code</CardTitle>
+            <CardDescription>
+              This page is opened automatically by the Architecto CLI. Run{' '}
+              <code className="font-mono text-xs">architecto login</code> in your terminal to start.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col items-center gap-3">
+            <Button asChild variant="outline">
+              <Link to={isAuthenticated ? '/dashboard' : '/'}>
+                {isAuthenticated ? 'Go to Dashboard' : 'Back to Home'}
+              </Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   // Not logged in — tell the user to log in first
   if (!isAuthenticated) {
     return (
       <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4">
+        {cliAuthSeo}
         <Card className="w-full max-w-md">
           <CardHeader className="text-center">
             <div className="flex justify-center mb-3">
@@ -122,6 +162,7 @@ export function CliAuthPage() {
 
   return (
     <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4">
+      {cliAuthSeo}
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-3">

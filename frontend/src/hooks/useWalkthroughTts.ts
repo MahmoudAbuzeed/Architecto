@@ -12,6 +12,13 @@ interface UseWalkthroughTtsReturn {
   isSpeaking: boolean;
   isSupported: boolean;
   speak: (text: string) => void;
+  /** Soft pause: keeps the loaded audio element alive so resume() continues
+   * from the exact playback position. */
+  pause: () => void;
+  /** Soft resume: plays the existing audio from where pause() left off.
+   * Returns true if a paused audio was (or will be) resumed, false if there
+   * is nothing to resume — caller should fall back to speak(). */
+  resume: () => boolean;
   stop: () => void;
   error: string | null;
 }
@@ -53,6 +60,10 @@ export function useWalkthroughTts(
   const abortRef = useRef<AbortController | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const objectUrlRef = useRef<string | null>(null);
+  // True while a pause() is in effect — tells an in-flight synthesis to hold
+  // off on calling audio.play() when the fetch resolves, so resume() later
+  // starts playback from position 0 rather than auto-playing unexpectedly.
+  const suspendedRef = useRef(false);
 
   const isSupported = typeof window !== 'undefined';
 
@@ -87,8 +98,47 @@ export function useWalkthroughTts(
 
   const stop = useCallback(() => {
     instanceRef.current += 1;
+    suspendedRef.current = false;
     hardCleanup();
     setIsSpeaking(false);
+  }, [hardCleanup]);
+
+  const pause = useCallback(() => {
+    suspendedRef.current = true;
+    const audio = audioRef.current;
+    if (audio && !audio.paused) {
+      try {
+        audio.pause();
+      } catch {
+        /* noop */
+      }
+    }
+    setIsSpeaking(false);
+  }, []);
+
+  const resume = useCallback((): boolean => {
+    const wasSuspended = suspendedRef.current;
+    suspendedRef.current = false;
+    const audio = audioRef.current;
+
+    if (audio) {
+      setIsSpeaking(true);
+      audio.play().catch(() => {
+        hardCleanup();
+        setIsSpeaking(false);
+      });
+      return true;
+    }
+
+    // Audio isn't constructed yet, but a synthesis is in-flight. The async
+    // flow will check suspendedRef when it's ready and play() now that we've
+    // cleared it.
+    if (wasSuspended && abortRef.current) {
+      setIsSpeaking(true);
+      return true;
+    }
+
+    return false;
   }, [hardCleanup]);
 
   const describeTtsError = (err: unknown): string => {
@@ -110,6 +160,9 @@ export function useWalkthroughTts(
       // state, otherwise it's stale.
       instanceRef.current += 1;
       const myInstance = instanceRef.current;
+
+      // New utterance — any prior pause() intent no longer applies.
+      suspendedRef.current = false;
 
       // Pre-start cleanup — cancel any prior audio/fetch.
       hardCleanup();
@@ -182,6 +235,13 @@ export function useWalkthroughTts(
         audio.addEventListener('ended', naturalEnd, { once: true });
         audio.addEventListener('error', errorEnd, { once: true });
 
+        // If the caller paused before synthesis finished, hold off on play()
+        // so resume() can start from position 0 when the user is ready.
+        if (suspendedRef.current) {
+          setIsSpeaking(false);
+          return;
+        }
+
         try {
           await audio.play();
         } catch {
@@ -203,5 +263,5 @@ export function useWalkthroughTts(
     };
   }, [hardCleanup]);
 
-  return { isSpeaking, isSupported, speak, stop, error };
+  return { isSpeaking, isSupported, speak, pause, resume, stop, error };
 }

@@ -17,6 +17,7 @@ import { BranchGallery } from '@/components/learn/BranchGallery';
 import { LanguagePicker } from '@/components/learn/LanguagePicker';
 import { useCategoriesStore } from '@/store/categories.store';
 import { isArabic as isArabicLang } from '@/lib/languages';
+import { SEO } from '@/components/SEO';
 
 const PAGE_SIZE = 12;
 
@@ -155,6 +156,7 @@ export function InterviewPage() {
     }
     return (
       <div className="interview-page">
+        <SEO title="Interview Prep" description="Browse interview questions or start a timed mock interview — 24 roles, 111 topics." path="/interview" />
         {/* Top action strip */}
         <div className="border-b border-border/20 bg-background/60 backdrop-blur-xl">
           <div className="container mx-auto max-w-6xl px-4 py-2.5 flex items-center justify-between">
@@ -180,6 +182,9 @@ export function InterviewPage() {
         <BranchGallery
           branches={branches}
           onSelect={(slug) => setSearchParams({ category: slug })}
+          title="Interview Prep"
+          subtitle="Pick a discipline to browse interview questions — or jump straight into a timed mock interview."
+          showCalendarLink={false}
         />
       </div>
     );
@@ -196,6 +201,7 @@ export function InterviewPage() {
 
   return (
     <div className="interview-page">
+      <SEO title="Interview Prep" description="Browse interview questions — 24 roles, 111 topics." path="/interview" />
       <div className="container mx-auto max-w-6xl px-4 py-8">
         {/* Header */}
         <motion.div

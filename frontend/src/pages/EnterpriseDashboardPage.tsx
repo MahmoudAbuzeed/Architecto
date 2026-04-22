@@ -3,6 +3,7 @@ import { useAuthStore } from '@/store/auth.store';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
 import { useTeamSettings } from '@/hooks/useTeamSettings';
 import { motion } from 'framer-motion';
+import { SEO } from '@/components/SEO';
 import {
   PenTool,
   GraduationCap,
@@ -123,6 +124,7 @@ export function EnterpriseDashboardPage() {
 
   return (
     <div className="container mx-auto max-w-6xl px-4 py-8 sm:py-12">
+      <SEO title="Enterprise Dashboard" description="Your Architecto enterprise dashboard." path="/dashboard" />
       <div className="mb-10">
         <div className="flex items-center gap-2 mb-2">
           <Building2 className="h-5 w-5 text-purple-500" />

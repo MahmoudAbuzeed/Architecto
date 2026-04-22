@@ -14,11 +14,14 @@ import {
 } from '@/components/ui/card';
 import { Loader2, Mail, ArrowLeft, RefreshCw } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
+import { SEO } from '@/components/SEO';
 
 export function VerifyOtpPage() {
   const [otp, setOtp] = useState('');
   const [resendCooldown, setResendCooldown] = useState(0);
   const [resendSuccess, setResendSuccess] = useState(false);
+  const [recoveryEmail, setRecoveryEmail] = useState('');
+  const [recoverySending, setRecoverySending] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const {
     verifyOtp,
@@ -32,13 +35,10 @@ export function VerifyOtpPage() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    // If no email to verify, redirect to register
-    if (!verificationEmail) {
-      navigate('/register', { replace: true });
-      return;
+    if (verificationEmail) {
+      inputRef.current?.focus();
     }
-    inputRef.current?.focus();
-  }, [verificationEmail, navigate]);
+  }, [verificationEmail]);
 
   // Cooldown timer for resend
   useEffect(() => {
@@ -76,8 +76,96 @@ export function VerifyOtpPage() {
     ? verificationEmail.replace(/^(.{2})(.*)(@.*)$/, (_, a, b, c) => a + '*'.repeat(b.length) + c)
     : '';
 
+  // Recovery mode: no verificationEmail in state (e.g. user refreshed the page).
+  // Show a small form that lets them request a fresh OTP by entering their email.
+  if (!verificationEmail) {
+    const handleRecover = async (e: React.FormEvent) => {
+      e.preventDefault();
+      if (!recoveryEmail) return;
+      setRecoverySending(true);
+      try {
+        await resendOtp(recoveryEmail);
+      } finally {
+        setRecoverySending(false);
+      }
+    };
+
+    return (
+      <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4">
+        <SEO
+          title="Verify Your Email"
+          description="Request a fresh verification code to finish signing in."
+          path="/verify-otp"
+        />
+        <Card className="w-full max-w-md">
+          <CardHeader className="text-center">
+            <div className="flex justify-center mb-3">
+              <OjitectoLogo size={64} />
+            </div>
+            <CardTitle className="text-2xl">Resume verification</CardTitle>
+            <CardDescription>
+              Enter your email and we'll send a fresh 6-digit code.
+            </CardDescription>
+          </CardHeader>
+          <form onSubmit={handleRecover}>
+            <CardContent className="space-y-4 pt-0">
+              {error && (
+                <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+                  {error}
+                </div>
+              )}
+              <div className="space-y-2">
+                <Label htmlFor="recovery-email">Email</Label>
+                <Input
+                  id="recovery-email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="you@example.com"
+                  value={recoveryEmail}
+                  onChange={(e) => {
+                    setRecoveryEmail(e.target.value);
+                    clearError();
+                  }}
+                  required
+                />
+              </div>
+            </CardContent>
+            <CardFooter className="flex flex-col gap-3">
+              <Button
+                type="submit"
+                className="w-full"
+                disabled={recoverySending || !recoveryEmail}
+              >
+                {recoverySending ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Sending...
+                  </>
+                ) : (
+                  'Send me a new code'
+                )}
+              </Button>
+              <button
+                type="button"
+                onClick={() => navigate('/login')}
+                className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+              >
+                Back to sign in
+              </button>
+            </CardFooter>
+          </form>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4">
+      <SEO
+        title="Verify Your Email"
+        description="Enter the 6-digit code we sent to your email to complete sign-up."
+        path="/verify-otp"
+      />
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-3">

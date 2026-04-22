@@ -20,6 +20,9 @@ export interface TokenUsage {
   model: string;
   creditMultiplier: number;
   creditsUsed: number;
+  // Anthropic prompt-cache observability. Both are counted inside inputTokens.
+  cacheCreationInputTokens?: number;
+  cacheReadInputTokens?: number;
 }
 
 export type StreamEvent =
@@ -89,6 +92,26 @@ export class AiService {
     );
   }
 
+  /**
+   * Wrap the system prompt in the structured-block form so Anthropic prompt
+   * caching can kick in. The minimum cacheable size is ~1024 tokens for
+   * Sonnet/Opus and ~2048 for Haiku; below that, Anthropic silently skips
+   * caching so this is always safe to apply.
+   *
+   * Prompt caching has a 5-minute TTL, so repeat requests within the same
+   * session (or across sessions within 5 min) only pay the full input token
+   * cost on the first call.
+   */
+  private buildCachedSystem(systemPrompt: string) {
+    return [
+      {
+        type: 'text' as const,
+        text: systemPrompt,
+        cache_control: { type: 'ephemeral' as const },
+      },
+    ];
+  }
+
   private async *streamWithModel(
     model: string,
     creditMultiplier: number,
@@ -100,7 +123,7 @@ export class AiService {
       const stream = this.client.messages.stream({
         model,
         max_tokens: maxTokensOverride ?? MAX_TOKENS,
-        system: systemPrompt,
+        system: this.buildCachedSystem(systemPrompt),
         messages: messages.map((m) => this.buildMessage(m)),
       });
 
@@ -118,6 +141,8 @@ export class AiService {
       const finalMessage = await stream.finalMessage();
       const inputTokens = finalMessage.usage?.input_tokens ?? 0;
       const outputTokens = finalMessage.usage?.output_tokens ?? 0;
+      const cacheCreationInputTokens = finalMessage.usage?.cache_creation_input_tokens ?? 0;
+      const cacheReadInputTokens = finalMessage.usage?.cache_read_input_tokens ?? 0;
       const totalTokens = inputTokens + outputTokens;
 
       if (outputTokens <= 5 || !outputText.trim()) {
@@ -139,6 +164,8 @@ export class AiService {
           model,
           creditMultiplier,
           creditsUsed: totalTokens * creditMultiplier,
+          cacheCreationInputTokens,
+          cacheReadInputTokens,
         },
       };
     } catch (error) {
@@ -242,7 +269,7 @@ export class AiService {
       const response = await this.client.messages.create({
         model,
         max_tokens: MAX_TOKENS,
-        system: systemPrompt,
+        system: this.buildCachedSystem(systemPrompt),
         messages: messages.map((m) => this.buildMessage(m)),
       });
 
@@ -253,6 +280,8 @@ export class AiService {
 
       const inputTokens = response.usage?.input_tokens ?? 0;
       const outputTokens = response.usage?.output_tokens ?? 0;
+      const cacheCreationInputTokens = response.usage?.cache_creation_input_tokens ?? 0;
+      const cacheReadInputTokens = response.usage?.cache_read_input_tokens ?? 0;
       const totalTokens = inputTokens + outputTokens;
 
       return {
@@ -260,6 +289,8 @@ export class AiService {
         usage: {
           inputTokens,
           outputTokens,
+          cacheCreationInputTokens,
+          cacheReadInputTokens,
           totalTokens,
           model,
           creditMultiplier,

@@ -9,6 +9,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Copy, Check, Users, Gift, Link2 } from 'lucide-react';
+import { SEO } from '@/components/SEO';
 
 interface ReferralStats {
   referralCode: string;
@@ -48,6 +49,7 @@ export function ReferralPage() {
 
   return (
     <div className="container mx-auto max-w-3xl py-8 px-4">
+      <SEO title="Referral Program" description="Invite friends and earn 100,000 credits for each signup." path="/referrals" />
       <div className="mb-8">
         <h1 className="text-3xl font-bold tracking-tight">Referral Program</h1>
         <p className="text-muted-foreground mt-1">

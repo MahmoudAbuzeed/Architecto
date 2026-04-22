@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/card';
 import { Loader2, Mail, CheckCircle } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
+import { SEO } from '@/components/SEO';
 
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -38,6 +39,11 @@ export function ForgotPasswordPage() {
 
   return (
     <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4">
+      <SEO
+        title="Forgot Password"
+        description="Reset your Architecto account password. Enter your email and we'll send you a secure reset link."
+        path="/forgot-password"
+      />
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-3">

@@ -160,7 +160,7 @@ export function AssessmentHero({
               >
                 {i + 1}
               </div>
-              <p className="text-sm font-semibold mb-0.5">{step.title}</p>
+              <h2 className="text-sm font-semibold mb-0.5">{step.title}</h2>
               <p className="text-[11px] text-muted-foreground leading-snug">{step.desc}</p>
             </motion.div>
           ))}
