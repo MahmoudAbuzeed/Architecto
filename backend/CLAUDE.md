@@ -84,9 +84,13 @@ ALTER TABLE "T" ADD CONSTRAINT "fk" FOREIGN KEY ("col")
 ## Environment Variables Required
 ```
 DATABASE_URL
-JWT_SECRET
+JWT_PRIVATE_KEY          # RS256 signing key, base64-encoded PEM (required)
+JWT_PUBLIC_KEY           # RS256 verification key, base64-encoded PEM (required)
+JWT_KEY_ID               # kid claim (default: architecto-default)
+JWT_SECRET               # legacy HS256 — optional during RS256 transition
 JWT_EXPIRATION=6h
 JWT_REFRESH_EXPIRATION=7d
+OAUTH_ISSUER             # default: https://www.archeticto.com
 ANTHROPIC_API_KEY
 PORT=3000
 FRONTEND_URL
