@@ -164,7 +164,7 @@ function BlueprintPanel({ mode }: { mode: 'login' | 'register' }) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
             transition={{ duration: 0.4 }}
-            className="text-center max-w-sm"
+            className="relative z-20 text-center max-w-sm"
           >
             <h2 className="text-2xl font-bold tracking-tight text-white/90 font-[system-ui]">
               {mode === 'login' ? 'Welcome back, architect' : 'Start building systems'}
@@ -182,12 +182,12 @@ function BlueprintPanel({ mode }: { mode: 'login' | 'register' }) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.5, duration: 0.8 }}
-          className="flex gap-8 mt-4"
+          className="relative z-20 flex gap-8 mt-4"
         >
           {[
-            { label: 'Engineers', value: '12K+' },
-            { label: 'Designs', value: '85K+' },
-            { label: 'Categories', value: '70+' },
+            { label: 'Categories', value: '111' },
+            { label: 'Interview Roles', value: '24' },
+            { label: 'Branches', value: '10+' },
           ].map((stat) => (
             <div key={stat.label} className="text-center">
               <div className="text-lg font-bold text-white/80 tabular-nums">{stat.value}</div>
@@ -321,7 +321,8 @@ function LoginForm({ returnTo }: { returnTo: string }) {
     }
   };
 
-  const isLockedOut = error?.toLowerCase().includes('locked') || error?.toLowerCase().includes('too many');
+  const errorText = typeof error === 'string' ? error : String(error ?? '');
+  const isLockedOut = errorText.toLowerCase().includes('locked') || errorText.toLowerCase().includes('too many');
 
   // 2FA view
   if (requiresTwoFactor) {
@@ -387,14 +388,14 @@ function LoginForm({ returnTo }: { returnTo: string }) {
         {banMessage && (
           <div className="rounded-lg bg-destructive/10 border border-destructive/20 p-3 text-sm text-destructive">{banMessage}</div>
         )}
-        {error && (
+        {errorText && (
           <div className={cn(
             'rounded-lg p-3 text-sm',
             isLockedOut
               ? 'bg-orange-500/10 text-orange-700 dark:text-orange-400 border border-orange-500/20'
               : 'bg-destructive/10 text-destructive',
           )}>
-            {error}
+            {errorText}
             {isLockedOut && (
               <p className="mt-1 text-xs opacity-80">Please wait a few minutes before trying again.</p>
             )}
@@ -460,7 +461,7 @@ function RegisterForm() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
-  const [gender, setGender] = useState<'male' | 'female'>('male');
+  const [gender, setGender] = useState<'male' | 'female' | 'unspecified'>('unspecified');
   const [referrerName, setReferrerName] = useState<string | null>(null);
   const { register, isLoading, error, clearError } = useAuthStore();
   const navigate = useNavigate();
@@ -498,7 +499,8 @@ function RegisterForm() {
     e.preventDefault();
     if (!canSubmit) return;
     try {
-      await register(name, email, password, refCode || undefined, gender, accountType, accountType === 'ENTERPRISE' ? companyName : undefined, primaryTrack);
+      const genderPayload = gender === 'unspecified' ? undefined : gender;
+      await register(name, email, password, refCode || undefined, genderPayload, accountType, accountType === 'ENTERPRISE' ? companyName : undefined, primaryTrack);
     } catch {
       // error handled in store
     }
@@ -699,11 +701,13 @@ function RegisterForm() {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Gender</Label>
+            <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Gender <span className="text-muted-foreground/60 normal-case tracking-normal">(optional)</span></Label>
             <div className="flex gap-1 h-10">
               <button
                 type="button"
                 onClick={() => setGender('male')}
+                aria-label="Male"
+                aria-pressed={gender === 'male'}
                 className={cn(
                   'px-3 rounded-lg border text-xs font-medium transition-all',
                   gender === 'male'
@@ -716,6 +720,8 @@ function RegisterForm() {
               <button
                 type="button"
                 onClick={() => setGender('female')}
+                aria-label="Female"
+                aria-pressed={gender === 'female'}
                 className={cn(
                   'px-3 rounded-lg border text-xs font-medium transition-all',
                   gender === 'female'
@@ -724,6 +730,20 @@ function RegisterForm() {
                 )}
               >
                 &#9792;
+              </button>
+              <button
+                type="button"
+                onClick={() => setGender('unspecified')}
+                aria-label="Prefer not to say"
+                aria-pressed={gender === 'unspecified'}
+                className={cn(
+                  'flex-1 px-3 rounded-lg border text-xs font-medium transition-all whitespace-nowrap',
+                  gender === 'unspecified'
+                    ? 'border-primary bg-primary/10 text-primary'
+                    : 'border-border bg-background text-muted-foreground hover:border-primary/40',
+                )}
+              >
+                Prefer not to say
               </button>
             </div>
           </div>

@@ -1,6 +1,13 @@
+import { SEO } from '@/components/SEO';
+
 export function PrivacyPage() {
   return (
     <div className="container mx-auto max-w-3xl px-4 py-12 sm:py-20">
+      <SEO
+        title="Privacy Policy"
+        description="Architecto Privacy Policy — how we collect, use, and protect your data on our AI-powered system design learning platform."
+        path="/privacy"
+      />
       <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
         Privacy Policy
       </h1>

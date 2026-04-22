@@ -44,14 +44,14 @@ export function DesignPanel({ design }: DesignPanelProps) {
   return (
     <div className="h-full flex flex-col min-h-0">
       <div className="px-4 py-3 border-b bg-muted/30 shrink-0">
-        <div className="flex items-start justify-between gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-3">
           <div className="flex-1 min-w-0">
             <h2 className="font-semibold text-lg">Architecture Output</h2>
             <p className="text-sm text-muted-foreground line-clamp-2">
               {design.summary?.substring(0, 150)}...
             </p>
           </div>
-          <div className="flex gap-1 shrink-0">
+          <div className="flex gap-1 flex-wrap sm:flex-nowrap sm:shrink-0">
             <Button
               variant="outline"
               size="sm"
@@ -83,7 +83,7 @@ export function DesignPanel({ design }: DesignPanelProps) {
         </div>
       </div>
       <Tabs defaultValue="diagrams" className="flex-1 flex flex-col min-h-0">
-        <TabsList className="mx-4 mt-2 mb-1 justify-start flex-wrap h-auto gap-1 shrink-0">
+        <TabsList className="mx-4 mt-2 mb-1 justify-start flex-nowrap sm:flex-wrap h-auto gap-1 shrink-0 overflow-x-auto scrollbar-hide max-w-[calc(100%-2rem)]">
           <TabsTrigger value="diagrams" className="gap-1.5 text-xs">
             <GitBranch className="h-3.5 w-3.5" />
             Diagrams

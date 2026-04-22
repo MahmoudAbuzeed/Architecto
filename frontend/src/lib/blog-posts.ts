@@ -196,8 +196,8 @@ Follow this **framework for every question:**
 The best way to prepare is to **practice under realistic conditions**. On [Architecto](https://www.archeticto.com), you can:
 
 - **Generate full architectures** from a system description
-- **Take AI mock interviews** with 30+ role tracks
-- **Learn 121 system design topics** with an adaptive AI tutor
+- **Take AI mock interviews** with 24 role tracks
+- **Learn 111 system design topics** with an adaptive AI tutor
 
 [Start practicing for free →](https://www.archeticto.com/register)
 `,
@@ -322,9 +322,9 @@ Reading about system design isn't enough — you need to **practice designing sy
 
 [Architecto](https://www.archeticto.com) offers:
 - **AI mock interviews** that simulate real system design rounds
-- **30+ role tracks** (Backend, Frontend, DevOps, and more)
+- **24 role tracks** (Backend, Frontend, DevOps, and more)
 - **Instant AI feedback** on your architecture decisions
-- **121 learning topics** to fill knowledge gaps
+- **111 learning topics** to fill knowledge gaps
 
 [Start your free practice session →](https://www.archeticto.com/register)
 `,
@@ -579,7 +579,7 @@ ACID transactions don't span shards.
 
 ## Learn More
 
-Sharding is one of 121 system design topics you can learn interactively on [Architecto](https://www.archeticto.com). The AI tutor adapts to your level and tests your understanding with quizzes and coding challenges.
+Sharding is one of 111 system design topics you can learn interactively on [Architecto](https://www.archeticto.com). The AI tutor adapts to your level and tests your understanding with quizzes and coding challenges.
 
 [Start learning for free →](https://www.archeticto.com/register)
 `,

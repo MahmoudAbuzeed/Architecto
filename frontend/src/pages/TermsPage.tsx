@@ -1,8 +1,14 @@
 import { Link } from 'react-router-dom';
+import { SEO } from '@/components/SEO';
 
 export function TermsPage() {
   return (
     <div className="container mx-auto max-w-3xl px-4 py-12 sm:py-20">
+      <SEO
+        title="Terms of Service"
+        description="Architecto Terms of Service — the rules governing your use of our AI-powered system design learning platform."
+        path="/terms"
+      />
       <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
         Terms of Service
       </h1>

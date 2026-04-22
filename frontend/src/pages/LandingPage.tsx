@@ -575,11 +575,15 @@ export function LandingPage() {
         <div className="container mx-auto max-w-5xl px-4">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
             {stats.map((stat) => (
-              <div key={stat.label}>
-                <p className="text-3xl sm:text-4xl font-extrabold text-primary">
+              <div
+                key={stat.label}
+                role="group"
+                aria-label={`${stat.value}${stat.suffix} ${stat.label}`}
+              >
+                <p className="text-3xl sm:text-4xl font-extrabold text-primary" aria-hidden="true">
                   <AnimatedCounter target={stat.value} suffix={stat.suffix} />
                 </p>
-                <p className="text-sm text-muted-foreground mt-1">{stat.label}</p>
+                <p className="text-sm text-muted-foreground mt-1" aria-hidden="true">{stat.label}</p>
               </div>
             ))}
           </div>

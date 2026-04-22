@@ -87,7 +87,7 @@ export default function BlogPostPage() {
       <div className="mt-12 rounded-lg border bg-primary/5 p-6 text-center">
         <h3 className="text-xl font-bold mb-2">Ready to practice?</h3>
         <p className="text-sm text-muted-foreground mb-4">
-          Learn system design interactively with AI — 121 topics, mock interviews, and architecture generation.
+          Learn system design interactively with AI — 111 topics, mock interviews, and architecture generation.
         </p>
         <Button asChild>
           <Link to="/register">Start Free →</Link>

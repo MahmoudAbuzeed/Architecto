@@ -343,11 +343,23 @@ export function Navbar() {
                   Pricing
                 </Link>
               </Button>
-              <Button variant="ghost" size="sm" asChild>
+              <Button variant="ghost" size="sm" asChild className="hidden sm:inline-flex">
                 <Link to="/login">Log in</Link>
               </Button>
-              <Button size="sm" asChild>
+              <Button size="sm" asChild className="hidden sm:inline-flex">
                 <Link to="/register">Get Started</Link>
+              </Button>
+
+              {/* Mobile menu trigger (unauthenticated) */}
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-9 w-9 sm:hidden"
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+                aria-expanded={mobileMenuOpen}
+              >
+                {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </Button>
             </>
           )}
@@ -472,7 +484,7 @@ export function Navbar() {
 
       {/* Mobile sheet — unauthenticated */}
       {mobileMenuOpen && !isAuthenticated && (
-        <div className="absolute left-0 right-0 top-full z-50 border-t border-border/60 bg-background shadow-lg md:hidden">
+        <div className="absolute left-0 right-0 top-full z-50 border-t border-border/60 bg-background shadow-lg sm:hidden">
           <div className="space-y-1 px-4 py-3">
             <button onClick={() => mobileNavigate('/blog')} className="flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-sm hover:bg-muted">
               <FileText className="h-4 w-4 text-muted-foreground" />

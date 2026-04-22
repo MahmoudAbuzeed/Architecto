@@ -72,6 +72,7 @@ import { TermsPage } from '@/pages/TermsPage';
 import { PrivacyPage } from '@/pages/PrivacyPage';
 import BlogPage from '@/pages/BlogPage';
 import BlogPostPage from '@/pages/BlogPostPage';
+import { NotFoundPage } from '@/pages/NotFoundPage';
 import { useAuthStore } from '@/store/auth.store';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
 import { useWebMCP } from '@/hooks/useWebMCP';
@@ -433,6 +434,7 @@ function App() {
             <Route path="audit-logs" element={<AdminAuditLogsPage />} />
             <Route path="bulk-ops" element={<AdminBulkOpsPage />} />
           </Route>
+          <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
       <FeedbackWidget />

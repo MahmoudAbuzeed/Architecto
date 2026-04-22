@@ -2,6 +2,16 @@ import { create } from 'zustand';
 import type { User } from '../types';
 import { authService } from '../services/auth.service';
 
+// NestJS ValidationPipe returns `message` as `string | string[]`. Flatten so the
+// UI can safely call `.toLowerCase()` and show something readable.
+function extractErrorMessage(err: unknown, fallback: string): string {
+  const raw = (err as { response?: { data?: { message?: unknown } } })?.response?.data?.message;
+  if (Array.isArray(raw)) return raw.filter(Boolean).map(String).join(', ') || fallback;
+  if (typeof raw === 'string') return raw;
+  if (raw == null) return fallback;
+  return String(raw);
+}
+
 interface AuthState {
   user: User | null;
   isAuthenticated: boolean;
@@ -53,10 +63,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       localStorage.setItem('refreshToken', data.refreshToken);
       set({ user: data.user, isAuthenticated: true, isLoading: false });
     } catch (err: unknown) {
-      const message =
-        (err as { response?: { data?: { message?: string } } })?.response?.data
-          ?.message || 'Login failed';
-      set({ error: message, isLoading: false });
+      set({ error: extractErrorMessage(err, 'Login failed'), isLoading: false });
       throw err;
     }
   },
@@ -77,10 +84,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         twoFactorUserId: null,
       });
     } catch (err: unknown) {
-      const message =
-        (err as { response?: { data?: { message?: string } } })?.response?.data
-          ?.message || 'Invalid code';
-      set({ error: message, isLoading: false });
+      set({ error: extractErrorMessage(err, 'Invalid code'), isLoading: false });
       throw err;
     }
   },
@@ -104,10 +108,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         set({ user: data.user, isAuthenticated: true, isLoading: false });
       }
     } catch (err: unknown) {
-      const message =
-        (err as { response?: { data?: { message?: string } } })?.response?.data
-          ?.message || 'Registration failed';
-      set({ error: message, isLoading: false });
+      set({ error: extractErrorMessage(err, 'Registration failed'), isLoading: false });
       throw err;
     }
   },
@@ -128,10 +129,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         verificationEmail: null,
       });
     } catch (err: unknown) {
-      const message =
-        (err as { response?: { data?: { message?: string } } })?.response?.data
-          ?.message || 'Invalid OTP';
-      set({ error: message, isLoading: false });
+      set({ error: extractErrorMessage(err, 'Invalid OTP'), isLoading: false });
       throw err;
     }
   },
@@ -144,10 +142,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       await authService.resendOtp(email);
       set({ isLoading: false });
     } catch (err: unknown) {
-      const message =
-        (err as { response?: { data?: { message?: string } } })?.response?.data
-          ?.message || 'Failed to resend OTP';
-      set({ error: message, isLoading: false });
+      set({ error: extractErrorMessage(err, 'Failed to resend OTP'), isLoading: false });
     }
   },
 

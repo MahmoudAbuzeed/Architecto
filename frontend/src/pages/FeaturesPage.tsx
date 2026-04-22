@@ -51,11 +51,11 @@ const featureSections = [
     id: 'learn',
     icon: GraduationCap,
     title: 'Learn Mode',
-    subtitle: '121 categories across 10 branches',
+    subtitle: '111 categories across 10 branches',
     color: 'from-green-500 to-emerald-500',
     description: 'A complete learning platform with AI-powered tutoring, hands-on coding challenges, gamified XP system, and personalized career paths.',
     features: [
-      '121 learning categories across 10 branches',
+      '111 learning categories across 10 branches',
       'AI tutor adapts to your level (Beginner → Advanced)',
       'Hands-on coding challenges with test cases',
       'Gamified XP, streaks, achievements, and badges',
@@ -69,11 +69,11 @@ const featureSections = [
     id: 'interview',
     icon: Swords,
     title: 'Interview Mode',
-    subtitle: '30+ role tracks with multi-phase interviews',
+    subtitle: '24 role tracks with multi-phase interviews',
     color: 'from-orange-500 to-amber-500',
-    description: 'Full mock interview simulations for 30 roles across Engineering, Management, Product, and Design. Multi-phase interviews with AI scoring.',
+    description: 'Full mock interview simulations for 24 roles across Engineering, Management, Product, and Design. Multi-phase interviews with AI scoring.',
     features: [
-      '30 role tracks: Frontend, Backend, DevOps, PM, Scrum Master, and more',
+      '24 role tracks: Frontend, Backend, DevOps, PM, Scrum Master, and more',
       '6 seniority levels: Junior through Lead',
       'Multi-phase interviews: Behavioral → Technical → System Design → Coding',
       'AI interviewer with human-like conversation style',
@@ -153,7 +153,7 @@ export default function FeaturesPage() {
     <div className="flex flex-col">
       <SEO
         title="Features — System Design Learning, Interview Prep & AI Architecture"
-        description="Explore Architecto's features: 121 learning categories, AI-powered mock interviews for 30+ roles, architecture diagram generation, coding challenges, career path planning, and team collaboration."
+        description="Explore Architecto's features: 111 learning categories, AI-powered mock interviews for 24 roles, architecture diagram generation, coding challenges, career path planning, and team collaboration."
         path="/features"
       />
 

@@ -262,7 +262,10 @@ export function PricingPage() {
           const isCurrentPlan = subscription?.status === 'ACTIVE' && subscription.planSlug === plan.slug;
           const isFreePlan = plan.slug === 'free';
           const isPopular = planHighlight[plan.slug];
-          const isUserOnFree = !subscription || subscription.status !== 'ACTIVE';
+          // Only treat Free as the user's "Current Plan" if they're actually signed in
+          // without an active paid subscription. Unauthenticated visitors should see a
+          // "Get Started Free" CTA instead.
+          const isUserOnFree = isAuthenticated && (!subscription || subscription.status !== 'ACTIVE');
           const pricing = getDisplayPrice(plan);
           const hasOffer = billingPeriod === 'monthly' && plan.offerPrice !== undefined;
 
