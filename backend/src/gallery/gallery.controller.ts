@@ -10,6 +10,7 @@ import {
   Header,
   UseGuards,
 } from '@nestjs/common';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { ConfigService } from '@nestjs/config';
 import { GalleryService } from './gallery.service';
@@ -21,6 +22,7 @@ function escapeHtml(str: string): string {
   return str.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+@ApiTags('gallery')
 @Controller('gallery')
 export class GalleryController {
   constructor(
@@ -29,6 +31,7 @@ export class GalleryController {
   ) {}
 
   @Get()
+  @ApiOperation({ summary: 'Browse public gallery of published system designs' })
   browse(
     @Query('category') category?: string,
     @Query('sort') sort?: 'popular' | 'recent' | 'most-forked',

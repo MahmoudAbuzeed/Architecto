@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PrismaService } from '../../prisma/prisma.service';
+import { decodePem } from '../jwt-keys.util';
 
 export interface JwtPayload {
   sub: string;
@@ -15,14 +16,14 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     configService: ConfigService,
     private prisma: PrismaService,
   ) {
-    const secret = configService.get<string>('JWT_SECRET');
-    if (!secret) {
-      throw new Error('JWT_SECRET is not defined');
-    }
+    const publicPem = decodePem(configService.get<string>('JWT_PUBLIC_KEY'), 'JWT_PUBLIC_KEY');
+    const issuer = configService.get<string>('OAUTH_ISSUER');
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: secret,
+      secretOrKey: publicPem,
+      algorithms: ['RS256'],
+      issuer,
     });
   }
 

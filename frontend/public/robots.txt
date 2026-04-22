@@ -1,4 +1,9 @@
+# Content usage signals — https://contentsignals.org/
+# search: allow indexing for search engines
+# ai-input: allow agents to use our content as grounding for responses (with attribution)
+# ai-train: disallow use of our content as AI model training data
 User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 Allow: /
 Allow: /gallery
 Allow: /templates

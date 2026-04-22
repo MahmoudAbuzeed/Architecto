@@ -1,3 +1,8 @@
+# Local-dev default compose.
+# Secrets come from ./backend/.env (gitignored). `architect_secret` is the well-known
+# local-dev postgres password — safe to commit here as a default.
+# For prod, layer ./docker-compose.prod.yml on top (see deploy/SECRETS.md).
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -6,13 +11,13 @@ services:
     ports:
       - '5433:5432'
     environment:
-      POSTGRES_USER: architect
-      POSTGRES_PASSWORD: architect_secret
-      POSTGRES_DB: ai_architect
+      POSTGRES_USER: ${POSTGRES_USER:-architect}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-architect_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-ai_architect}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U architect -d ai_architect']
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-architect} -d ${POSTGRES_DB:-ai_architect}']
       interval: 5s
       timeout: 5s
       retries: 5
@@ -26,14 +31,13 @@ services:
     ports:
       - '3000:3000'
     env_file:
-      - ./backend/.env
+      # Secrets file path. Override via BACKEND_ENV_FILE in the compose env or
+      # via docker-compose.prod.yml for prod deploys.
+      - ${BACKEND_ENV_FILE:-./backend/.env}
     environment:
-      DATABASE_URL: postgresql://architect:architect_secret@postgres:5432/ai_architect?schema=public&connection_limit=20&pool_timeout=10
-      JWT_SECRET: ${JWT_SECRET:-change-me-to-a-real-secret-in-production}
-      JWT_EXPIRATION: ${JWT_EXPIRATION:-15m}
-      JWT_REFRESH_EXPIRATION: ${JWT_REFRESH_EXPIRATION:-7d}
+      # Non-secret runtime config only. Secrets must come from env_file above.
       PORT: 3000
-      FRONTEND_URL: http://localhost:80
+      NODE_ENV: ${NODE_ENV:-development}
     depends_on:
       postgres:
         condition: service_healthy

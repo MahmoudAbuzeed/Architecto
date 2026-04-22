@@ -1,0 +1,49 @@
+{
+  "linkset": [
+    {
+      "anchor": "https://www.archeticto.com/api",
+      "service-desc": [
+        {
+          "href": "https://www.archeticto.com/api/docs-json",
+          "type": "application/json"
+        }
+      ],
+      "service-doc": [
+        {
+          "href": "https://www.archeticto.com/api/docs",
+          "type": "text/html"
+        }
+      ],
+      "status": [
+        {
+          "href": "https://www.archeticto.com/health",
+          "type": "application/json"
+        }
+      ],
+      "terms-of-service": [
+        {
+          "href": "https://www.archeticto.com/terms"
+        }
+      ],
+      "privacy-policy": [
+        {
+          "href": "https://www.archeticto.com/privacy"
+        }
+      ],
+      "author": [
+        {
+          "href": "https://www.archeticto.com/contact"
+        }
+      ]
+    },
+    {
+      "anchor": "https://www.archeticto.com/api/mcp",
+      "service-doc": [
+        {
+          "href": "https://www.archeticto.com/.well-known/mcp/server-card.json",
+          "type": "application/json"
+        }
+      ]
+    }
+  ]
+}

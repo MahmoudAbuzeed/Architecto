@@ -4,10 +4,18 @@ export const envValidationSchema = Joi.object({
   // Database
   DATABASE_URL: Joi.string().uri().required(),
 
-  // JWT
-  JWT_SECRET: Joi.string().min(16).required(),
+  // JWT (RS256 asymmetric — PEM keys, base64-encoded in env)
+  JWT_PRIVATE_KEY: Joi.string().required(),
+  JWT_PUBLIC_KEY: Joi.string().required(),
+  JWT_KEY_ID: Joi.string().default('architecto-default'),
   JWT_EXPIRATION: Joi.string().default('6h'),
   JWT_REFRESH_EXPIRATION: Joi.string().default('7d'),
+
+  // Legacy HS256 secret — kept optional during transition; remove after rollout.
+  JWT_SECRET: Joi.string().min(16).optional().allow(''),
+
+  // OAuth / OIDC
+  OAUTH_ISSUER: Joi.string().uri().default('https://www.archeticto.com'),
 
   // AI
   ANTHROPIC_API_KEY: Joi.string().required(),

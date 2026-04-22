@@ -7,5 +7,6 @@ import { MailModule } from '../mail/mail.module';
   imports: [MailModule],
   controllers: [GalleryController],
   providers: [GalleryService],
+  exports: [GalleryService],
 })
 export class GalleryModule {}

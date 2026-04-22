@@ -37,6 +37,7 @@ import { ApiKeyModule } from './api-key/api-key.module';
 import { WebhookModule } from './webhook/webhook.module';
 import { WhiteboardModule } from './whiteboard/whiteboard.module';
 import { FeatureFlagModule } from './feature-flag/feature-flag.module';
+import { McpModule } from './mcp/mcp.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
@@ -106,6 +107,7 @@ import { AppService } from './app.service';
     WhiteboardModule,
     FeatureFlagModule,
     TtsModule,
+    McpModule,
   ],
   controllers: [AppController],
   providers: [

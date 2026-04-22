@@ -1,0 +1,30 @@
+{
+  "serverInfo": {
+    "name": "architecto",
+    "version": "1.0.0",
+    "title": "Architecto",
+    "description": "System design learning, mock interviews, and AI architecture generation. Browse public gallery, templates, and health status via MCP tools."
+  },
+  "transport": {
+    "type": "streamable-http",
+    "endpoint": "https://www.archeticto.com/api/mcp"
+  },
+  "capabilities": {
+    "tools": {
+      "listChanged": false
+    },
+    "resources": {
+      "listChanged": false
+    }
+  },
+  "authentication": {
+    "type": "oauth2",
+    "required": false,
+    "discovery": "https://www.archeticto.com/.well-known/oauth-protected-resource"
+  },
+  "documentation": "https://www.archeticto.com/api/docs",
+  "contact": {
+    "name": "Architecto",
+    "url": "https://www.archeticto.com/contact"
+  }
+}

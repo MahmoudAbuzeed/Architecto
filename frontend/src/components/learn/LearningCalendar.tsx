@@ -58,7 +58,7 @@ export function LearningCalendar({
   onMonthChange,
 }: LearningCalendarProps) {
   const reduceMotion = useReducedMotion();
-  const now = new Date();
+  const now = useMemo(() => new Date(), []);
   const [cursor, setCursor] = useState<[number, number]>([now.getFullYear(), now.getMonth()]);
   const [dragOver, setDragOver] = useState<string | null>(null);
   const [direction, setDirection] = useState<1 | -1>(1);

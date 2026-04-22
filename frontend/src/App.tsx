@@ -74,6 +74,12 @@ import BlogPage from '@/pages/BlogPage';
 import BlogPostPage from '@/pages/BlogPostPage';
 import { useAuthStore } from '@/store/auth.store';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
+import { useWebMCP } from '@/hooks/useWebMCP';
+
+function WebMCPRegistrar() {
+  useWebMCP();
+  return null;
+}
 
 function FlaggedRoute({ flag, children }: { flag: string; children: React.ReactNode }) {
   const { flags, loaded } = useFeatureFlagStore();
@@ -98,6 +104,7 @@ function App() {
   return (
     <ErrorBoundary>
     <BrowserRouter>
+      <WebMCPRegistrar />
       <Routes>
         <Route element={<Layout />}>
           <Route path="/" element={<LandingPage />} />

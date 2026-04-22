@@ -14,13 +14,12 @@ type State =
 export function UnsubscribePage() {
   const [params] = useSearchParams();
   const token = params.get('token');
-  const [state, setState] = useState<State>({ status: 'loading' });
+  const [state, setState] = useState<State>(() =>
+    token ? { status: 'loading' } : { status: 'error', message: 'Missing token.' },
+  );
 
   useEffect(() => {
-    if (!token) {
-      setState({ status: 'error', message: 'Missing token.' });
-      return;
-    }
+    if (!token) return;
     (async () => {
       try {
         await api.get(`/unsubscribe?token=${encodeURIComponent(token)}`);

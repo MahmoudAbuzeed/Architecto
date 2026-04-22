@@ -5,10 +5,19 @@ node_modules/
 dist/
 build/
 
-# Environment
+# Environment — ignore ALL .env* variants (dev, prod, staging, local, etc.).
+# Only files with `.example` in the name should be committed.
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+!.env.*.example
+!**/.env.example
+!**/.env.*.example
+
+# Private RSA/EC keys — never commit.
+*.pem
+jwt-private.pem
+jwt-public.pem
 
 # IDE
 .vscode/

@@ -17,14 +17,16 @@ export function StreakFlame({ streak, atRisk = false, size = 48 }: StreakFlamePr
   const [prev, setPrev] = useState(streak);
   const [bump, setBump] = useState(false);
 
-  useEffect(() => {
-    if (streak > prev) {
-      setBump(true);
-      const t = setTimeout(() => setBump(false), 600);
-      return () => clearTimeout(t);
-    }
+  if (streak !== prev) {
     setPrev(streak);
-  }, [streak, prev]);
+    setBump(streak > prev);
+  }
+
+  useEffect(() => {
+    if (!bump) return;
+    const t = setTimeout(() => setBump(false), 600);
+    return () => clearTimeout(t);
+  }, [bump]);
 
   const intensity = Math.min(streak / 30, 1);
   const scale = 1 + intensity * 0.35;

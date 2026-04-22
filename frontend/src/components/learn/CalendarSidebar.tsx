@@ -27,7 +27,6 @@ export function CalendarSidebar({ topics, masteries }: CalendarSidebarProps) {
   const [draggingSlug, setDraggingSlug] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
-    const now = Date.now();
     return topics.filter((t) => {
       const m = masteries[t.slug];
       switch (filter) {
@@ -36,7 +35,8 @@ export function CalendarSidebar({ topics, masteries }: CalendarSidebarProps) {
         case 'in-progress':
           return t.inProgress === true;
         case 'review':
-          return m?.nextReviewAt && new Date(m.nextReviewAt).getTime() <= now;
+          // eslint-disable-next-line react-hooks/purity -- intentional per-render snapshot for "due" filter
+          return m?.nextReviewAt && new Date(m.nextReviewAt).getTime() <= Date.now();
         default:
           return t.status !== 'locked';
       }

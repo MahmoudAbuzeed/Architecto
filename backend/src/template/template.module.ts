@@ -8,5 +8,6 @@ import { CreditsModule } from '../credits/credits.module';
   imports: [AiModule, CreditsModule],
   controllers: [TemplateController],
   providers: [TemplateService],
+  exports: [TemplateService],
 })
 export class TemplateModule {}

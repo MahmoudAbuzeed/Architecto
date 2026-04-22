@@ -1,0 +1,27 @@
+{
+  "$schema": "https://agentskills.io/schema/v0.2.0/index.schema.json",
+  "version": "0.2.0",
+  "skills": [
+    {
+      "name": "browse-templates",
+      "type": "skill",
+      "description": "List reusable system design templates — starting points curated by Architecto (e.g., \"simple web app\", \"event-driven microservices\", \"realtime chat\").",
+      "url": "https://www.archeticto.com/.well-known/agent-skills/browse-templates/SKILL.md",
+      "sha256": "d9dd4c97aabeb347b7202162a75dfc96ba15d068d03de3f198c611b2ada85d21"
+    },
+    {
+      "name": "check-status",
+      "type": "skill",
+      "description": "Check Architecto API availability and database health.",
+      "url": "https://www.archeticto.com/.well-known/agent-skills/check-status/SKILL.md",
+      "sha256": "b6b11b8b749c0de5b296617870957664aa322c8a6472e6f54df496c7f7d32c8b"
+    },
+    {
+      "name": "search-gallery",
+      "type": "skill",
+      "description": "Browse and search the Architecto public design gallery. Returns system design writeups, architecture diagrams, and commentary published by the community.",
+      "url": "https://www.archeticto.com/.well-known/agent-skills/search-gallery/SKILL.md",
+      "sha256": "30bbb2cef22cc02c4f68705b65681ae97dca3c3696120ac8fcd861bca7f7f634"
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { json, urlencoded } from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import helmet from 'helmet';
@@ -43,6 +44,33 @@ async function bootstrap() {
   const configService = app.get(ConfigService);
 
   app.setGlobalPrefix('api');
+
+  // OpenAPI spec — served at /api/docs (HTML UI) and /api/docs-json (JSON).
+  // Referenced by /.well-known/api-catalog (RFC 9727).
+  const issuer = configService.get<string>('OAUTH_ISSUER', 'https://www.archeticto.com');
+  const openApiConfig = new DocumentBuilder()
+    .setTitle('Architecto API')
+    .setDescription('AI-powered system design learning, interviews, and architecture generation.')
+    .setVersion('1.0')
+    .setContact('Architecto', `${issuer}/contact`, 'support@archeticto.com')
+    .setLicense('Proprietary', `${issuer}/terms`)
+    .addServer(`${issuer}/api`, 'Production')
+    .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT' }, 'bearer')
+    .addOAuth2(
+      {
+        type: 'oauth2',
+        description:
+          'OAuth 2.0 with device-authorization grant (RFC 8628). Device flow is initiated at `/api/auth/cli/code` and tokens are exchanged at `/api/oauth/token`. Refresh-token grant is also supported. Discovery metadata: /.well-known/oauth-authorization-server',
+        flows: {},
+      },
+      'oauth2',
+    )
+    .build();
+  const document = SwaggerModule.createDocument(app, openApiConfig);
+  SwaggerModule.setup('api/docs', app, document, {
+    jsonDocumentUrl: 'api/docs-json',
+    swaggerOptions: { persistAuthorization: true },
+  });
 
   app.useGlobalFilters(new AllExceptionsFilter());
 
