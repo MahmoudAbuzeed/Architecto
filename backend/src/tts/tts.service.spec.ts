@@ -97,7 +97,7 @@ describe('TtsService', () => {
 
       const body = JSON.parse(options.body);
       expect(body.voice.languageCode).toBe('en-US');
-      expect(body.voice.name).toContain('Sadachbia'); // male default
+      expect(body.voice.name).toContain('Puck'); // male default
       expect(body.audioConfig.audioEncoding).toBe('MP3');
 
       expect(result).toBeInstanceOf(Buffer);

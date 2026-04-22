@@ -18,32 +18,32 @@ interface VoicePair {
 
 const VOICE_MAP: Record<string, VoicePair> = {
   // Arabic (all dialects use ar-XA)
-  'ar-SA': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Sadachbia', female: 'ar-XA-Chirp3-HD-Kore' },
-  'ar-EG': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Sadachbia', female: 'ar-XA-Chirp3-HD-Kore' },
-  'ar-LB': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Sadachbia', female: 'ar-XA-Chirp3-HD-Kore' },
-  'ar-SY': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Sadachbia', female: 'ar-XA-Chirp3-HD-Kore' },
-  'ar-IQ': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Sadachbia', female: 'ar-XA-Chirp3-HD-Kore' },
-  'ar-MA': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Sadachbia', female: 'ar-XA-Chirp3-HD-Kore' },
-  'ar-DZ': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Sadachbia', female: 'ar-XA-Chirp3-HD-Kore' },
-  'ar-TN': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Sadachbia', female: 'ar-XA-Chirp3-HD-Kore' },
-  'ar-JO': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Sadachbia', female: 'ar-XA-Chirp3-HD-Kore' },
-  'ar-AE': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Sadachbia', female: 'ar-XA-Chirp3-HD-Kore' },
-  'ar-KW': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Sadachbia', female: 'ar-XA-Chirp3-HD-Kore' },
-  'ar-SD': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Sadachbia', female: 'ar-XA-Chirp3-HD-Kore' },
+  'ar-SA': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Puck', female: 'ar-XA-Chirp3-HD-Kore' },
+  'ar-EG': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Puck', female: 'ar-XA-Chirp3-HD-Kore' },
+  'ar-LB': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Puck', female: 'ar-XA-Chirp3-HD-Kore' },
+  'ar-SY': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Puck', female: 'ar-XA-Chirp3-HD-Kore' },
+  'ar-IQ': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Puck', female: 'ar-XA-Chirp3-HD-Kore' },
+  'ar-MA': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Puck', female: 'ar-XA-Chirp3-HD-Kore' },
+  'ar-DZ': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Puck', female: 'ar-XA-Chirp3-HD-Kore' },
+  'ar-TN': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Puck', female: 'ar-XA-Chirp3-HD-Kore' },
+  'ar-JO': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Puck', female: 'ar-XA-Chirp3-HD-Kore' },
+  'ar-AE': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Puck', female: 'ar-XA-Chirp3-HD-Kore' },
+  'ar-KW': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Puck', female: 'ar-XA-Chirp3-HD-Kore' },
+  'ar-SD': { languageCode: 'ar-XA', male: 'ar-XA-Chirp3-HD-Puck', female: 'ar-XA-Chirp3-HD-Kore' },
   // Other languages
-  'en-US': { languageCode: 'en-US', male: 'en-US-Chirp3-HD-Sadachbia', female: 'en-US-Chirp3-HD-Kore' },
-  'es-ES': { languageCode: 'es-ES', male: 'es-ES-Chirp3-HD-Sadachbia', female: 'es-ES-Chirp3-HD-Kore' },
-  'fr-FR': { languageCode: 'fr-FR', male: 'fr-FR-Chirp3-HD-Sadachbia', female: 'fr-FR-Chirp3-HD-Kore' },
-  'hi-IN': { languageCode: 'hi-IN', male: 'hi-IN-Chirp3-HD-Sadachbia', female: 'hi-IN-Chirp3-HD-Kore' },
-  'de-DE': { languageCode: 'de-DE', male: 'de-DE-Chirp3-HD-Sadachbia', female: 'de-DE-Chirp3-HD-Kore' },
-  'pt-BR': { languageCode: 'pt-BR', male: 'pt-BR-Chirp3-HD-Sadachbia', female: 'pt-BR-Chirp3-HD-Kore' },
-  'zh-CN': { languageCode: 'cmn-CN', male: 'cmn-CN-Chirp3-HD-Sadachbia', female: 'cmn-CN-Chirp3-HD-Kore' },
-  'ja-JP': { languageCode: 'ja-JP', male: 'ja-JP-Chirp3-HD-Sadachbia', female: 'ja-JP-Chirp3-HD-Kore' },
-  'ko-KR': { languageCode: 'ko-KR', male: 'ko-KR-Chirp3-HD-Sadachbia', female: 'ko-KR-Chirp3-HD-Kore' },
-  'tr-TR': { languageCode: 'tr-TR', male: 'tr-TR-Chirp3-HD-Sadachbia', female: 'tr-TR-Chirp3-HD-Kore' },
+  'en-US': { languageCode: 'en-US', male: 'en-US-Chirp3-HD-Puck', female: 'en-US-Chirp3-HD-Kore' },
+  'es-ES': { languageCode: 'es-ES', male: 'es-ES-Chirp3-HD-Puck', female: 'es-ES-Chirp3-HD-Kore' },
+  'fr-FR': { languageCode: 'fr-FR', male: 'fr-FR-Chirp3-HD-Puck', female: 'fr-FR-Chirp3-HD-Kore' },
+  'hi-IN': { languageCode: 'hi-IN', male: 'hi-IN-Chirp3-HD-Puck', female: 'hi-IN-Chirp3-HD-Kore' },
+  'de-DE': { languageCode: 'de-DE', male: 'de-DE-Chirp3-HD-Puck', female: 'de-DE-Chirp3-HD-Kore' },
+  'pt-BR': { languageCode: 'pt-BR', male: 'pt-BR-Chirp3-HD-Puck', female: 'pt-BR-Chirp3-HD-Kore' },
+  'zh-CN': { languageCode: 'cmn-CN', male: 'cmn-CN-Chirp3-HD-Puck', female: 'cmn-CN-Chirp3-HD-Kore' },
+  'ja-JP': { languageCode: 'ja-JP', male: 'ja-JP-Chirp3-HD-Puck', female: 'ja-JP-Chirp3-HD-Kore' },
+  'ko-KR': { languageCode: 'ko-KR', male: 'ko-KR-Chirp3-HD-Puck', female: 'ko-KR-Chirp3-HD-Kore' },
+  'tr-TR': { languageCode: 'tr-TR', male: 'tr-TR-Chirp3-HD-Puck', female: 'tr-TR-Chirp3-HD-Kore' },
 };
 
-const DEFAULT_PAIR: VoicePair = { languageCode: 'en-US', male: 'en-US-Chirp3-HD-Sadachbia', female: 'en-US-Chirp3-HD-Kore' };
+const DEFAULT_PAIR: VoicePair = { languageCode: 'en-US', male: 'en-US-Chirp3-HD-Puck', female: 'en-US-Chirp3-HD-Kore' };
 
 /**
  * Convert plain text to SSML with natural pauses at punctuation.

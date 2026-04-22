@@ -13,21 +13,21 @@ interface UseWalkthroughTtsReturn {
   isSupported: boolean;
   speak: (text: string) => void;
   stop: () => void;
+  error: string | null;
 }
 
 /**
  * Walkthrough-specific text-to-speech with strict cancellation semantics.
  *
- * The shared useTextToSpeech hook has a queue + fallback path that can leak
- * stale audio when stop() and speak() race. This hook uses a monotonic
- * instance counter: every speak() bumps the counter and captures it in all
- * async continuations. Stale continuations become no-ops.
+ * Uses a monotonic instance counter: every speak()/stop() bumps the counter and
+ * is captured by all async continuations, so stale continuations become no-ops.
  *
  * Guarantees:
  * - At most one audio element is ever playing.
  * - stop() immediately pauses the current audio and aborts any in-flight fetch.
  * - onEnd only fires when the audio finishes naturally (not on stop / replace).
- * - Manual stop() never triggers the browser TTS fallback.
+ * - No silent browser-TTS fallback: if Google TTS fails, `error` is set so the
+ *   UI can surface it instead of quietly degrading to the local voice.
  */
 export function useWalkthroughTts(
   options: UseWalkthroughTtsOptions = {},
@@ -35,6 +35,7 @@ export function useWalkthroughTts(
   const { lang = 'en-US', gender, onEnd } = options;
 
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // Refs so async work always sees the latest config without re-creating callbacks.
   const langRef = useRef(lang);
@@ -82,13 +83,6 @@ export function useWalkthroughTts(
       }
       objectUrlRef.current = null;
     }
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      try {
-        window.speechSynthesis.cancel();
-      } catch {
-        /* noop */
-      }
-    }
   }, []);
 
   const stop = useCallback(() => {
@@ -97,29 +91,14 @@ export function useWalkthroughTts(
     setIsSpeaking(false);
   }, [hardCleanup]);
 
-  const fallbackSpeak = useCallback((text: string, myInstance: number) => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-      if (instanceRef.current === myInstance) {
-        setIsSpeaking(false);
-        onEndRef.current?.();
-      }
-      return;
-    }
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = langRef.current;
-    utterance.rate = 0.95;
-    utterance.onend = () => {
-      if (instanceRef.current !== myInstance) return;
-      setIsSpeaking(false);
-      onEndRef.current?.();
-    };
-    utterance.onerror = () => {
-      if (instanceRef.current !== myInstance) return;
-      setIsSpeaking(false);
-      onEndRef.current?.();
-    };
-    window.speechSynthesis.speak(utterance);
-  }, []);
+  const describeTtsError = (err: unknown): string => {
+    const e = err as { response?: { status?: number }; status?: number; message?: string };
+    const status = e?.response?.status ?? e?.status;
+    if (status === 503) return 'Voice is disabled or the TTS key is not configured on the server.';
+    if (status === 401 || status === 403) return 'Not authorized to use voice — please sign in again.';
+    if (status) return `Voice service error (HTTP ${status}).`;
+    return e?.message ?? 'Voice service is unreachable.';
+  };
 
   const speak = useCallback(
     (text: string) => {
@@ -134,6 +113,7 @@ export function useWalkthroughTts(
 
       // Pre-start cleanup — cancel any prior audio/fetch.
       hardCleanup();
+      setError(null);
       setIsSpeaking(true);
 
       const controller = new AbortController();
@@ -153,8 +133,13 @@ export function useWalkthroughTts(
               (err as { name?: string }).name === 'AbortError') {
             return;
           }
-          // Backend failed. Try browser fallback.
-          fallbackSpeak(cleaned, myInstance);
+          const message = describeTtsError(err);
+          console.error('[walkthrough-tts] backend synthesis failed:', message, err);
+          setError(message);
+          setIsSpeaking(false);
+          // Surface as a natural end so the walkthrough doesn't freeze on a
+          // failing step — the UI can show the error via the returned state.
+          onEndRef.current?.();
           return;
         }
 
@@ -208,7 +193,7 @@ export function useWalkthroughTts(
         }
       })();
     },
-    [hardCleanup, fallbackSpeak],
+    [hardCleanup],
   );
 
   useEffect(() => {
@@ -218,5 +203,5 @@ export function useWalkthroughTts(
     };
   }, [hardCleanup]);
 
-  return { isSpeaking, isSupported, speak, stop };
+  return { isSpeaking, isSupported, speak, stop, error };
 }

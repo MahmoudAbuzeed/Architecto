@@ -4,8 +4,6 @@ import api from '@/services/api';
 interface UseTextToSpeechOptions {
   lang?: string;
   gender?: 'male' | 'female';
-  rate?: number;
-  pitch?: number;
   onQueueEmpty?: () => void;
 }
 
@@ -14,6 +12,7 @@ interface UseTextToSpeechReturn {
   isSupported: boolean;
   speak: (text: string) => void;
   stop: () => void;
+  error: string | null;
 }
 
 /** Strip markdown/code/stickers/emojis so TTS reads clean natural text. */
@@ -70,41 +69,19 @@ async function fetchAudioFromBackend(
   return audio;
 }
 
-// ── Browser TTS fallback ────────────────────────────────────────────────────
-
-const PREMIUM_VOICE_KEYWORDS = [
-  'natural', 'neural', 'premium', 'enhanced', 'online', 'wavenet', 'siri',
-];
-
-function scoreVoice(voice: SpeechSynthesisVoice, targetLang: string): number {
-  const name = voice.name.toLowerCase();
-  const langPrefix = targetLang.split('-')[0];
-  let score = 0;
-  if (voice.lang === targetLang) score += 10;
-  else if (voice.lang.split('-')[0] === langPrefix) score += 5;
-  else return 0;
-  for (const kw of PREMIUM_VOICE_KEYWORDS) {
-    if (name.includes(kw)) { score += 20; break; }
-  }
-  if (voice.name.startsWith('Google')) score += 15;
-  if (!voice.localService) score += 10;
-  return score;
-}
-
-function findBestVoice(voices: SpeechSynthesisVoice[], lang: string): SpeechSynthesisVoice | null {
-  let best: SpeechSynthesisVoice | null = null;
-  let bestScore = 0;
-  for (const voice of voices) {
-    const s = scoreVoice(voice, lang);
-    if (s > bestScore) { bestScore = s; best = voice; }
-  }
-  return best;
+function describeTtsError(err: unknown): string {
+  const e = err as { response?: { status?: number; data?: unknown }; message?: string };
+  const status = e?.response?.status;
+  if (status === 503) return 'Voice is disabled or the TTS key is not configured on the server.';
+  if (status === 401 || status === 403) return 'Not authorized to use voice — please sign in again.';
+  if (status) return `Voice service error (HTTP ${status}).`;
+  return e?.message ?? 'Voice service is unreachable.';
 }
 
 // ── Hook with audio queue for streaming support ─────────────────────────────
 
 export function useTextToSpeech(options: UseTextToSpeechOptions = {}): UseTextToSpeechReturn {
-  const { lang = 'en-US', gender, rate = 0.95, pitch = 1, onQueueEmpty } = options;
+  const { lang = 'en-US', gender, onQueueEmpty } = options;
   const onQueueEmptyRef = useRef(onQueueEmpty);
   // eslint-disable-next-line react-hooks/refs
   onQueueEmptyRef.current = onQueueEmpty;
@@ -116,6 +93,7 @@ export function useTextToSpeech(options: UseTextToSpeechOptions = {}): UseTextTo
   // eslint-disable-next-line react-hooks/refs
   genderRef.current = gender;
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const queueRef = useRef<string[]>([]);
   const playingRef = useRef(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -123,12 +101,6 @@ export function useTextToSpeech(options: UseTextToSpeechOptions = {}): UseTextTo
 
   const isSupported = typeof window !== 'undefined';
   const playNextRef = useRef<() => Promise<void>>(async () => {});
-
-  useEffect(() => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.getVoices();
-    }
-  }, []);
 
   const playNext = useCallback(async () => {
     if (playingRef.current || stoppedRef.current) return;
@@ -166,31 +138,17 @@ export function useTextToSpeech(options: UseTextToSpeechOptions = {}): UseTextTo
       if (!stoppedRef.current) {
         void playNextRef.current();
       }
-    } catch {
-      // Fallback to browser TTS
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window && !stoppedRef.current) {
-        await new Promise<void>((resolve) => {
-          const utterance = new SpeechSynthesisUtterance(truncated);
-          utterance.lang = langRef.current;
-          utterance.rate = rate;
-          utterance.pitch = pitch;
-          const voices = window.speechSynthesis.getVoices();
-          const best = findBestVoice(voices, langRef.current);
-          if (best) utterance.voice = best;
-          utterance.onend = () => resolve();
-          utterance.onerror = () => resolve();
-          window.speechSynthesis.speak(utterance);
-        });
-      }
-
+    } catch (err) {
+      const message = describeTtsError(err);
+      console.error('[tts] backend synthesis failed:', message, err);
+      setError(message);
+      queueRef.current = [];
       audioRef.current = null;
       playingRef.current = false;
-
-      if (!stoppedRef.current) {
-        void playNextRef.current();
-      }
+      setIsSpeaking(false);
+      onQueueEmptyRef.current?.();
     }
-  }, [rate, pitch]);
+  }, []);
 
   // eslint-disable-next-line react-hooks/refs
   playNextRef.current = playNext;
@@ -200,6 +158,7 @@ export function useTextToSpeech(options: UseTextToSpeechOptions = {}): UseTextTo
     if (!cleanText || cleanText.length < 3) return;
 
     stoppedRef.current = false;
+    setError(null);
     queueRef.current.push(cleanText);
     setIsSpeaking(true);
 
@@ -218,9 +177,6 @@ export function useTextToSpeech(options: UseTextToSpeechOptions = {}): UseTextTo
       audioRef.current.pause();
       audioRef.current = null;
     }
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
     setIsSpeaking(false);
   }, []);
 
@@ -233,11 +189,8 @@ export function useTextToSpeech(options: UseTextToSpeechOptions = {}): UseTextTo
         audioRef.current.pause();
         audioRef.current = null;
       }
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
     };
   }, []);
 
-  return { isSpeaking, isSupported, speak, stop };
+  return { isSpeaking, isSupported, speak, stop, error };
 }
