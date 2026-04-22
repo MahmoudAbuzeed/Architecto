@@ -169,6 +169,6 @@ ai-system-design-assistant/
 4. **AI generates architecture** - Structured JSON with diagrams, components, DB design, APIs, scaling notes, tradeoffs
 5. **User views & exports** - Interactive diagrams, tabbed panels, download as Markdown/JSON
 
-## License
+## License.
 
 MIT
