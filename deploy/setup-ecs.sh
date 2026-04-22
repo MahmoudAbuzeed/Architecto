@@ -43,6 +43,21 @@ else
   echo "ECS execution role exists: $EXEC_ROLE_ARN"
 fi
 
+# Inline policy letting the exec role read the prod secret from Secrets Manager.
+# Idempotent — put-role-policy overwrites any existing policy with the same name.
+aws iam put-role-policy \
+  --role-name "$EXEC_ROLE_NAME" \
+  --policy-name architecto-secretsmanager-read \
+  --policy-document "{
+    \"Version\": \"2012-10-17\",
+    \"Statement\": [{
+      \"Effect\": \"Allow\",
+      \"Action\": \"secretsmanager:GetSecretValue\",
+      \"Resource\": \"arn:aws:secretsmanager:${AWS_REGION}:${AWS_ACCOUNT_ID}:secret:architecto/prod-*\"
+    }]
+  }" >/dev/null
+echo "Attached architecto-secretsmanager-read policy to $EXEC_ROLE_NAME"
+
 # ──── CloudWatch Log Group ─────────────────────────────────────
 
 LOG_GROUP="/ecs/${APP_NAME}"
@@ -167,7 +182,29 @@ else
   echo "Listener exists"
 fi
 
+# ──── Secrets Manager lookup ───────────────────────────────────
+
+# Sensitive values (DATABASE_URL, JWT keys, API keys, etc.) live in the
+# architecto/prod secret. The exec role above has GetSecretValue on it.
+# Seed or rotate the secret with: ./deploy/rotate-secrets.sh
+SECRET_ARN=$(aws secretsmanager describe-secret \
+  --secret-id architecto/prod \
+  --region "$AWS_REGION" \
+  --query "ARN" --output text 2>/dev/null || echo "")
+
+if [ -z "$SECRET_ARN" ] || [ "$SECRET_ARN" = "None" ]; then
+  echo "ERROR: Secrets Manager secret 'architecto/prod' not found in $AWS_REGION."
+  echo "Create it first by filling in backend/.env.prod and running:"
+  echo "  aws secretsmanager create-secret --name architecto/prod --secret-string file://<json>"
+  echo "or see deploy/SECRETS.md for the bootstrap flow."
+  exit 1
+fi
+echo "Secrets Manager secret: $SECRET_ARN"
+
 # ──── Task Definition ──────────────────────────────────────────
+# Split: non-sensitive values inline in `environment`, sensitive values
+# injected by ECS from Secrets Manager via `secrets`. Keep the SENSITIVE
+# list in sync with deploy/rotate-secrets.sh.
 
 # Pass the FRONTEND_URL as empty for now; will update after CloudFront is created
 cat > "/tmp/${APP_NAME}-task-def.json" <<TASKDEF
@@ -191,11 +228,8 @@ cat > "/tmp/${APP_NAME}-task-def.json" <<TASKDEF
       "startPeriod": 120
     },
     "environment": [
-      { "name": "DATABASE_URL", "value": "${DATABASE_URL}" },
-      { "name": "JWT_SECRET", "value": "${JWT_SECRET}" },
       { "name": "JWT_EXPIRATION", "value": "${JWT_EXPIRATION}" },
       { "name": "JWT_REFRESH_EXPIRATION", "value": "${JWT_REFRESH_EXPIRATION}" },
-      { "name": "ANTHROPIC_API_KEY", "value": "${ANTHROPIC_API_KEY}" },
       { "name": "PORT", "value": "3000" },
       { "name": "FRONTEND_URL", "value": "https://${APP_NAME}.cloudfront.net" },
       { "name": "NODE_ENV", "value": "production" },
@@ -203,13 +237,10 @@ cat > "/tmp/${APP_NAME}-task-def.json" <<TASKDEF
       { "name": "SMTP_PORT", "value": "${SMTP_PORT}" },
       { "name": "SMTP_SECURE", "value": "${SMTP_SECURE}" },
       { "name": "SMTP_USER", "value": "${SMTP_USER}" },
-      { "name": "SMTP_PASS", "value": "${SMTP_PASS}" },
       { "name": "MAIL_FROM", "value": "${MAIL_FROM}" },
       { "name": "MAIL_FROM_NAME", "value": "${MAIL_FROM_NAME}" },
       { "name": "CONTACT_EMAIL", "value": "${CONTACT_EMAIL:-mahmoudabuzeed@archeticto.com}" },
-      { "name": "LEMONSQUEEZY_API_KEY", "value": "${LEMONSQUEEZY_API_KEY:-}" },
       { "name": "LEMONSQUEEZY_STORE_ID", "value": "${LEMONSQUEEZY_STORE_ID:-}" },
-      { "name": "LEMONSQUEEZY_WEBHOOK_SECRET", "value": "${LEMONSQUEEZY_WEBHOOK_SECRET:-}" },
       { "name": "LS_PRO_MONTHLY_VARIANT_ID", "value": "${LS_PRO_MONTHLY_VARIANT_ID:-}" },
       { "name": "LS_PRO_ANNUAL_VARIANT_ID", "value": "${LS_PRO_ANNUAL_VARIANT_ID:-}" },
       { "name": "LS_PROPLUS_MONTHLY_VARIANT_ID", "value": "${LS_PROPLUS_MONTHLY_VARIANT_ID:-}" },
@@ -219,6 +250,20 @@ cat > "/tmp/${APP_NAME}-task-def.json" <<TASKDEF
       { "name": "LS_TOPUP_SMALL_VARIANT_ID", "value": "${LS_TOPUP_SMALL_VARIANT_ID:-}" },
       { "name": "LS_TOPUP_MEDIUM_VARIANT_ID", "value": "${LS_TOPUP_MEDIUM_VARIANT_ID:-}" },
       { "name": "LS_TOPUP_LARGE_VARIANT_ID", "value": "${LS_TOPUP_LARGE_VARIANT_ID:-}" }
+    ],
+    "secrets": [
+      { "name": "DATABASE_URL",                 "valueFrom": "${SECRET_ARN}:DATABASE_URL::" },
+      { "name": "JWT_PRIVATE_KEY",              "valueFrom": "${SECRET_ARN}:JWT_PRIVATE_KEY::" },
+      { "name": "JWT_PUBLIC_KEY",               "valueFrom": "${SECRET_ARN}:JWT_PUBLIC_KEY::" },
+      { "name": "JWT_SECRET",                   "valueFrom": "${SECRET_ARN}:JWT_SECRET::" },
+      { "name": "ANTHROPIC_API_KEY",            "valueFrom": "${SECRET_ARN}:ANTHROPIC_API_KEY::" },
+      { "name": "GOOGLE_CLIENT_SECRET",         "valueFrom": "${SECRET_ARN}:GOOGLE_CLIENT_SECRET::" },
+      { "name": "GOOGLE_TTS_API_KEY",           "valueFrom": "${SECRET_ARN}:GOOGLE_TTS_API_KEY::" },
+      { "name": "LEMONSQUEEZY_API_KEY",         "valueFrom": "${SECRET_ARN}:LEMONSQUEEZY_API_KEY::" },
+      { "name": "LEMONSQUEEZY_WEBHOOK_SECRET",  "valueFrom": "${SECRET_ARN}:LEMONSQUEEZY_WEBHOOK_SECRET::" },
+      { "name": "SMTP_PASS",                    "valueFrom": "${SECRET_ARN}:SMTP_PASS::" },
+      { "name": "AWS_ACCESS_KEY_ID",            "valueFrom": "${SECRET_ARN}:AWS_ACCESS_KEY_ID::" },
+      { "name": "AWS_SECRET_ACCESS_KEY",        "valueFrom": "${SECRET_ARN}:AWS_SECRET_ACCESS_KEY::" }
     ],
     "logConfiguration": {
       "logDriver": "awslogs",
