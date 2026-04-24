@@ -5,27 +5,31 @@
 
 ---
 
-**Title:** Show HN: Architecto – Learn system design and practice mock interviews with AI
+**Title:** Show HN: Architecto – AI system design with narrated walkthroughs and a CLI
 
 **URL:** https://www.archeticto.com
 
 **Text (optional — or post as first comment):**
 
-I built Architecto because I kept bombing system design interviews despite reading all the "right" books.
+I built Architecto because I kept bombing system design interviews despite reading all the "right" books. The gap isn't theory — it's practice and visualization. There's no LeetCode equivalent for system design.
 
-The core problem: reading about system design and practicing it under pressure are different skills. There's no LeetCode equivalent for system design.
+The core idea I haven't seen elsewhere: every learning topic (100+) ships as a **narrated walkthrough** — the architecture diagram is built step-by-step on screen while an AI voice explains each design decision in the order a staff engineer would actually reason about it. Runs in 30+ languages (Google Cloud Chirp3-HD voices), including Arabic dialects, Hindi, and Chinese.
 
-What it does:
+What else:
 
-- Mock interviews for 24 roles (backend, devops, data, PM, etc.) across 6 seniority levels. Full format: requirements → design → deep dive → scaling → tradeoffs. Scored with feedback.
+- **Mock interviews** — 24 roles × 6 seniority levels. Multi-phase: requirements → design → deep dive → scaling → tradeoffs. Scored with written feedback. Company-specific question packs.
 
-- 111 learning topics with an adaptive AI tutor, quizzes, and coding challenges.
+- **Architecture generation** — plain English → Mermaid diagrams, DB schemas, API contracts, scaling analysis.
 
-- Architecture generation from natural language — describe a system, get Mermaid diagrams, DB schemas, API contracts, scaling analysis.
+- **CLI + MCP server** — device-flow auth for the CLI; MCP server lets you call Architecto from Claude Desktop as a skill.
 
-Stack: React 19, NestJS, Prisma, PostgreSQL, Claude API, Mermaid.js, React Flow, Monaco Editor.
+- **Learning calendar** — scheduled topics with reminders; adaptive tutoring; quizzes + coding challenges.
 
-Free tier, no credit card. Built this solo over 6 months.
+Stack: React 19, NestJS 11, Prisma 5, PostgreSQL 16, Claude API (reasoning), Google Cloud TTS (voice), Mermaid.js, React Flow, Monaco. ~25 backend modules, 50+ DB models.
+
+Free tier, no credit card. Pro $19/mo unlimited. Solo-built over 6 months.
+
+Happy to take brutal feedback, especially on the walkthrough format and the MCP integration — both are new.
 
 ---
 
@@ -35,3 +39,4 @@ Free tier, no credit card. Built this solo over 6 months.
 - Respond to every comment quickly and honestly
 - If someone criticizes the approach, engage thoughtfully — don't get defensive
 - HN respects honesty about limitations — if something doesn't work great yet, say so
+- A short walkthrough demo clip (voice audible) linked in the first comment usually converts better than static screenshots

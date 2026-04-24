@@ -6,31 +6,37 @@ Post to each subreddit separately. Check each sub's self-promotion rules first.
 
 ## Title
 
-I built an AI tool that generates system design diagrams, preps you for interviews, and maps out career paths — free to try
+I built an AI tool that plays narrated walkthroughs of system design topics (in 30+ languages) — free to try
 
 ## Body
 
 Hey everyone,
 
-Just launched **Architecto** and would love your honest feedback.
+Just launched **Architecto** and would love honest feedback.
 
-I got tired of Googling "system design" at 2am, opening 23 tabs, reading 3 Medium articles that say the same thing in different fonts, and watching a 45-min YouTube video for 2 minutes of useful content. So I built the thing I wished existed.
+You know how "learn system design" usually means reading a Medium article, watching a 45-min YouTube video, or staring at a static diagram? I built something different.
 
-**What it does:**
+**The main feature:**
 
-→ Describe any system in your own language → get full architecture diagrams, DB design, API contracts, scaling strategy, and tradeoffs. Supports multiple languages and dialects.
+→ Pick any of 100+ system design topics. Hit play. Watch the architecture build itself on screen — boxes, arrows, data flow — while an AI voice narrates every design decision step by step. It's like a mini-lecture with a live whiteboard, on demand. Runs in 30+ languages (English, Arabic dialects, Hindi, Spanish, French, Portuguese, German, Chinese, more).
 
-→ Learning tracks for Dev, Infra, UI/UX, and Product Management — with MCQs and challenges that actually make your brain work (not "what does HTML stand for").
+**Plus:**
 
-→ Interview prep with mock system design interviews, company-specific questions, and coding challenges.
+→ **AI architect** — describe any system in plain English → get full Mermaid diagrams, DB schemas, API contracts, scaling strategy, tradeoffs. In seconds.
 
-→ Career path mapping — stop doom-scrolling "what should I learn next" threads at midnight. Few clicks and you have a clear roadmap for your level.
+→ **Mock interviews** — 24 roles × 6 seniority levels (junior → lead). Full format. Scored with honest feedback. Company-specific question packs for the places you're actually applying to.
 
-ChatGPT tells you about architecture. Architecto shows you the architecture — real diagrams, progress tracking, interview simulation, career mapping.
+→ **Learning calendar** — schedule topics, get reminders, actually build a habit instead of "I'll start Monday."
 
-Link: [YOUR-LINK]
+→ **Career path mapping** — few clicks → roadmap for your level and target role.
 
-Tell me what's broken, what's missing, what made you close the tab. All of it helps.
+→ **Gallery** — browse what others designed, fork their work.
+
+ChatGPT describes architecture. Architecto draws it, narrates it, quizzes you on it, and runs you through the interview.
+
+Link: https://www.archeticto.com
+
+Free tier, no credit card. Tell me what's broken, what's confusing, what made you close the tab.
 
 ---
 
@@ -38,19 +44,23 @@ Tell me what's broken, what's missing, what made you close the tab. All of it he
 
 ### r/webdev
 - Flair as "Showoff Saturday" if applicable
-- Add: "Stack: NestJS 11, React 19, PostgreSQL, Claude AI"
+- Add: "Stack: NestJS 11, React 19, PostgreSQL, Prisma, Claude AI, Google Cloud TTS for voice"
 
 ### r/learnprogramming
-- Add: "If you're just starting out, the career path feature might save you weeks of Googling what to learn next"
+- Add: "If you're early-career, start with the narrated walkthroughs — they explain the 'why' behind system design choices, not just the 'what.' And the learning calendar saves you from the 'I'll study tomorrow' trap."
 
 ### r/cscareerquestions
-- Add: "Built this after drawing a single box labeled 'server' in an interview and praying nobody zooms in"
+- Lead with the interview angle: company-specific prep + mock interviews that score you. Built this after drawing a single box labeled "server" in a real interview.
 
 ### r/SaaS and r/sideproject
-- Lead with the solo builder angle, ask for business feedback
+- Lead with solo-builder angle, ask for business feedback. Mention MCP + CLI as the dev-friendly surfaces.
+
+### Non-English subs (r/learnprogramming_ar, r/indiaprogramming, etc.)
+- Lead with: "Walkthroughs are narrated in [Arabic/Hindi/local language] — not dubbed, natively generated with real-sounding voices."
 
 ## Posting Tips
 
 - Weekday evenings (EST) or Saturday mornings
 - Be active in comments for the first 2 hours
 - Don't be defensive about criticism
+- Screen recording of a walkthrough with voice on is the strongest hook

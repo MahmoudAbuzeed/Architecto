@@ -11,43 +11,56 @@ Post in #showcase, #projects, or #self-promotion. Check channel rules first.
 3. **The Programmer's Hangout** — General dev community
 4. **CS Career Hub** — Career-focused devs
 5. **Buildspace / Ship** — Indie builders
+6. **Neetcode / Tech Interview Prep** — Interview-focused
+7. **Indie Hackers Discord** — Makers and founders
 
 ---
 
 ## Short Version (for channels with character limits)
 
-Just launched **Architecto** — an AI platform for system design, learning, and interview prep.
+Just launched **Architecto** — AI system design platform.
 
-Describe any system in your own language → get full architecture diagrams, DB schemas, API contracts, and scaling notes. Supports multiple languages and dialects.
+The novel part: **narrated walkthroughs**. Pick a topic, hit play, watch the diagram build itself while an AI voice explains every decision. 100+ topics, 30+ languages (including Arabic dialects, Hindi, Chinese).
 
-Also has learning tracks (dev, infra, UI/UX, PM), mock interviews with company-specific prep, and career path mapping.
+Also: plain-English → full architecture diagrams, mock interviews for 24 roles × 6 levels, learning calendar, MCP + CLI for Claude Desktop users.
 
-Would love feedback: [YOUR-LINK]
+Free: https://www.archeticto.com
+
+Would love feedback 🙏
 
 ---
 
 ## Longer Version (for #projects or feedback channels)
 
-Hey! Just launched something I've been building for a while.
+Hey! Been building this for 6 months, finally sharing it.
 
-**Architecto** — I got tired of Googling "system design" at 2am, opening 23 tabs, and reading the same recycled content. So I built the thing I wished existed.
+**Architecto** — AI-powered system design. I got tired of reading the same recycled content across 23 open tabs, so I built the thing I wished existed.
 
-→ Describe any system in your own language → get architecture diagrams, DB design, API contracts, scaling strategy, and tradeoffs. Multiple languages and dialects supported.
+The core idea that's actually new: every learn topic is a **narrated walkthrough**. You press play, and the architecture diagram literally builds itself on screen while an AI voice walks you through every design decision, step by step. In 30+ languages — English, Arabic (all dialects), Hindi, Spanish, French, Portuguese, Chinese, and more — with real voices, not robo-TTS.
 
-→ Learning tracks for Dev, Infra, UI/UX, and PM — with MCQs and challenges that actually make your brain work.
+Other stuff in it:
 
-→ Interview prep — mock system design interviews, company-specific questions, coding challenges. Built this after drawing a single box labeled "server" in an interview and praying nobody zooms in.
+→ **AI architect** — describe any system in plain English → Mermaid diagrams, DB schemas, API contracts, scaling analysis, tradeoffs. "Design Uber" works.
 
-→ Career path mapping — few clicks, clear roadmap for your level. No more midnight Reddit spirals.
+→ **Mock interviews** — 24 roles × 6 levels (junior → lead). Multi-phase format, scored, company-specific question packs.
 
-Link: [YOUR-LINK]
+→ **Learning calendar** — schedule topics, get reminders, actually build a habit.
 
-Honest feedback welcome — what's confusing, what's broken, what would you add?
+→ **Career path mapping** — few clicks, clear roadmap.
+
+→ **Dev mode** — MCP server (use Architecto as a Claude Desktop skill) and a CLI with device-flow auth.
+
+→ **Gallery** — browse and fork what others designed.
+
+Free: https://www.archeticto.com
+
+Honest feedback very welcome — what's confusing, what's broken, what feature should exist.
 
 ---
 
 ## Discord Posting Tips
 
 - Post during evenings EST or weekends
-- Include 1-2 screenshots
-- Engage with anyone who responds
+- Include a short screen recording of a walkthrough playing (with voice) — strongest hook
+- Engage with anyone who responds; don't drop and run
+- In non-English-primary servers, mention the native-language voice narration prominently

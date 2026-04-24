@@ -2,33 +2,48 @@
 
 **URL:** https://dev.to/new
 **Tags:** systemdesign, webdev, ai, interview
-**Cover image:** Use a screenshot of the architecture diagram output
+**Cover image:** Screenshot of a walkthrough mid-play — partially drawn diagram with voice waveform
 
 ---
 
-**Title:** I Asked AI to Design Netflix — Here's the Full Architecture It Generated
+**Title:** I Built an AI That Narrates System Design Lessons While Drawing the Diagram Live (In 30+ Languages)
 
 **Body:**
 
-You know that moment in a system design interview when the interviewer says "Design Netflix" and your brain just... leaves?
+You know that moment when you're "learning system design" and you're on your fifth Medium article that starts with "First, let's understand what scalability means..."
 
-Yeah. I lived that. Multiple times.
+Yeah. That's the loop I built a tool to break.
 
-So I built an AI tool that generates full system architectures from plain English descriptions. And then it kinda spiraled into a whole learning platform. Let me show you what happened when I asked it to design Netflix.
+Architecto is the full platform, but the feature I want to show you today is the one I didn't plan and ended up being the best thing in it: **narrated walkthroughs**.
 
-## The Prompt
+## How they work
 
-I typed: **"Design a video streaming platform like Netflix that handles 200M subscribers and 1B hours of video watched per month"**
+You pick a topic. Let's say "consistent hashing."
 
-## What Came Back (in about 15 seconds)
+You hit play.
+
+A voice starts narrating: "You have five servers, a bunch of cache keys, and you need to decide which server handles which key..." And as it speaks, a diagram starts drawing itself on screen. Circles appear for nodes. Keys get placed on a hash ring. When the narrator introduces a concept, a new component materializes at exactly the moment it's being explained.
+
+It's a 3-minute lecture with a whiteboard drawing itself in real-time. No scrubbing a 45-minute video. No "First, let's understand what hashing is" preamble. Just the actual topic, explained in the order an engineer would actually think about it.
+
+And — this is the part I keep going back to — it works in **30+ languages** with natural-sounding voices (Google Cloud Chirp3-HD). English, Arabic (all major dialects), Hindi, Spanish, French, Portuguese, German, Chinese, and more. Not translated subtitles. Native voice narration.
+
+Learning distributed systems in your native tongue is a different experience entirely. For non-English devs this has been the thing people keep messaging me about.
+
+## The Netflix Demo
+
+The other thing you can do — describe any system in plain English and watch it get generated. I gave it:
+
+**"Design a video streaming platform like Netflix that handles 200M subscribers and 1B hours of video watched per month"**
+
+In about 15 seconds it returned:
 
 ### Architecture Diagram
 
-A full Mermaid diagram showing:
-
-- Client apps (web, mobile, smart TV) hitting a CDN
+A full Mermaid diagram:
+- Client apps (web, mobile, smart TV) hitting a multi-CDN
 - API Gateway with rate limiting and auth
-- Microservices: User Service, Content Service, Recommendation Engine, Billing
+- Microservices: User, Content, Recommendations, Billing
 - Video processing pipeline (upload → transcode → CDN distribution)
 - Event-driven analytics (Kafka → Spark → data warehouse)
 - Multi-region deployment with DNS-based routing
@@ -48,46 +63,59 @@ Recommendations (user_id, content_id, score, algorithm_version)
 ```
 POST   /api/auth/login
 GET    /api/content/:id
-POST   /api/content/:id/stream    → returns CDN-signed URL
+POST   /api/content/:id/stream    → CDN-signed URL
 GET    /api/recommendations       → personalized feed
 POST   /api/watch-progress        → async, fire-and-forget
 ```
 
-### The Good Stuff — Scaling Notes
+### Scaling Notes
 
-This is where it gets interesting. The AI flagged:
+- **CDN is king** — 95%+ of bandwidth is video. Multi-CDN with fallback. Pre-position popular content.
+- **Adaptive bitrate streaming** — HLS/DASH with multiple quality levels.
+- **Recommendation engine** — hybrid collaborative + content-based. Precompute offline, serve from cache.
+- **Video transcoding** — async pipeline. 10+ quality variants per upload. Most expensive compute.
+- **Watch progress** — eventual consistency is fine. Async writes via queue to avoid blocking streaming.
 
-- **CDN is king** — 95%+ of bandwidth is video delivery. Multi-CDN strategy with fallback. Pre-position popular content at edge locations.
-- **Adaptive bitrate streaming** — HLS/DASH with multiple quality levels. Client picks based on bandwidth.
-- **Recommendation engine** — hybrid collaborative + content-based filtering. Precompute recommendations offline, serve from cache.
-- **Video transcoding** — async pipeline. Each upload generates 10+ quality variants. This is the most expensive compute operation.
-- **Watch progress** — eventual consistency is fine. Async writes via message queue to avoid blocking the streaming path.
+### Tradeoffs
 
-### Tradeoffs It Caught
+- Push vs pull for recommendations
+- Single global DB vs regional DBs
+- Pre-transcode everything vs transcode-on-demand
+- Microservices vs modular monolith at early stage
 
-- Push vs pull for recommendations (push is faster but stale, pull is fresh but slower)
-- Single global DB vs regional DBs (latency vs consistency)
-- Pre-transcode everything vs transcode-on-demand (storage cost vs compute cost)
-- Microservices vs modular monolith at early stage (complexity vs scalability)
+This part is useful — but what you *really* want when you're learning is to understand *why* each of those choices was made. That's what the walkthroughs do.
 
-## But Wait, There's More (I Couldn't Stop Building)
+## What else is in it
 
-What started as a diagram generator turned into a full platform:
+**Mock interviews** — 24 roles × 6 seniority levels. Full multi-phase format with scoring. Company-specific question packs for FAANG, startups, etc. Senior-level ones are intentionally brutal.
 
-**Learning mode** — 111 topics from basic networking to advanced distributed systems. The AI tutors you at your level. If you already know caching, it jumps to cache invalidation strategies. Plus quizzes, coding challenges, and yes... XP and achievements. I'm sorry. I can't help myself.
+**Learning calendar** — scheduled topics + reminders. Kills the "I'll start Monday" trap.
 
-**Mock interviews** — pick a role (24 options), pick your level (junior to lead), and the AI runs you through a complete system design interview. Then it scores you. The senior-level interviews are genuinely stressful. Mission accomplished.
+**Career path mapping** — few clicks, clear roadmap.
 
-**Gallery** — browse what other people have designed, fork their work, leave comments. Like GitHub but for architecture diagrams.
+**MCP server + CLI** — use Architecto as a Claude Desktop skill or from your terminal. Device-flow auth.
+
+**Gallery** — browse and fork designs from the community.
+
+## Stack
+
+- Frontend: React 19 + Vite 7 + TailwindCSS 4 + Zustand
+- Backend: NestJS 11 + Prisma 5 + PostgreSQL 16
+- AI reasoning: Anthropic Claude API
+- Voice: Google Cloud Chirp3-HD TTS
+- Diagrams: Mermaid + React Flow + Excalidraw + Monaco
+- Auth: JWT (RS256) + Google OAuth + CLI device flow
+- Payments: Lemon Squeezy
+- ~25 backend modules, 50+ Prisma models
+
+The learn module alone grew to 87 files. I may have over-scoped slightly.
 
 ## Try It
 
-It's free, no credit card: [archeticto.com](https://www.archeticto.com)
+Free, no credit card: [archeticto.com](https://www.archeticto.com)
 
-I've been building this solo for 6 months. 50+ database models. 25 backend modules. A learning module that somehow grew to 17,000 lines of code.
-
-If you try it, throw any system at it — I'm curious what designs people generate. Drop them in the comments, I'd love to see what you come up with.
+Built solo over 6 months. If you try it, play a walkthrough in your native language if English isn't your first — I want to hear if the voice lands right. Drop the system you'd like to design in the comments, I'm curious what people throw at it.
 
 ---
 
-*Also if anyone wants to hear about the Prisma migration nightmares I went through building this (P3009 errors, enum casts, 28 migrations in 5 weeks), that's a whole other article.*
+*Also if anyone wants the Prisma migration nightmares I went through (P3009 errors, enum casts, 28 migrations in 5 weeks), that's a whole other article.*

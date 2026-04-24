@@ -4,7 +4,7 @@
 
 ## Title
 
-I Built an AI System Design Tool Because I Was Tired of Bad Architecture Advice
+I Built an AI That Narrates System Design Lessons — In 30+ Languages
 
 ## Tags
 
@@ -12,55 +12,65 @@ systemdesign, webdev, ai, career
 
 ## Cover Image
 
-[Add a screenshot of Architecto generating an architecture diagram]
+Screenshot of a walkthrough mid-play — diagram partially drawn, voice waveform visible.
 
 ---
 
 ## Post Body
 
-If you've ever Googled "how to design a scalable chat application" and got a Medium article that starts with "First, let's understand what scalability means..." — this post is for you.
+I got tired of the same loop: Google "design a chat app," open 23 tabs, read 3 articles that say the same thing, watch a 45-minute video for 2 minutes of real content, close everything, remember nothing.
 
-I got tired of this cycle:
+So I built **Architecto** — and the feature I'm most excited about isn't the AI diagram generator or the mock interviews. It's the **narrated walkthroughs**.
 
-1. Google "system design [thing]"
-2. Open 23 tabs
-3. Read 3 articles that say the same thing in different fonts
-4. Watch a 45-min YouTube video for 2 minutes of useful content
-5. Repeat tomorrow
+### How they work
 
-So I stopped complaining and built the thing I wished existed. Architecto is live.
+You pick a topic — say, "consistent hashing." You hit play.
 
-### What it does
+A voice starts narrating: "You have a web app with five servers and you need to decide which one handles each request..." And as it speaks, a diagram starts building on screen. Boxes appear. Arrows connect. Data flows. When the narrator introduces a new concept, a new component materializes exactly when it's being explained.
 
-→ Describe any system in your own language → get full architecture diagrams, DB design, API contracts, scaling strategy, and tradeoffs. Supports multiple languages and dialects. In seconds.
+It's like a 3-minute lecture with a whiteboard drawing itself in real-time. No scrubbing through a video to find the part that actually matters.
 
-→ Learning tracks across Dev, Infra, UI/UX, and Product Management — with MCQs and challenges that actually make your brain work (not "what does HTML stand for").
+And it works in **30+ languages** — English, Arabic (all dialects), Hindi, Spanish, French, Portuguese, German, Chinese, and more — with natural-sounding voices (Google Cloud Chirp3-HD), not robot text-to-speech.
 
-→ Interview prep with mock system design interviews, company-specific questions, and coding challenges. Built this after drawing a single box labeled "server" in an interview and praying nobody zooms in.
+For non-English devs this is a big deal. Learning distributed systems in your native language instead of translating every sentence in your head? Different experience entirely.
 
-→ Career path mapping — stop doom-scrolling "what should I learn next" threads at midnight. Few clicks and you have a clear roadmap for your level.
+### What else is in the box
+
+→ **AI architect** — describe any system in plain English → Mermaid diagrams, DB schema, API contracts, scaling strategy, tradeoff analysis. "Design Netflix" → full architecture in ~15 seconds.
+
+→ **Mock system design interviews** — 24 roles × 6 seniority levels. Full multi-phase format. Scored. Company-specific question packs.
+
+→ **Adaptive learn track** — 100+ topics with quizzes and coding challenges. Learning calendar + scheduled reminders so you actually stick with it.
+
+→ **Career path mapping** — tell it your level and target, get a roadmap.
+
+→ **MCP server + CLI** — use Architecto as a Claude Desktop skill, or call it from your terminal. For devs who live in their IDE.
+
+→ **Gallery** — browse and fork other people's designs.
 
 ### Why not just ChatGPT?
 
-ChatGPT tells you about architecture. Architecto shows you the architecture.
-
-Real diagrams. Progress tracking. Interview simulation. Career mapping. And it doesn't start every response with "Great question!"
+ChatGPT describes architecture. Architecto *draws* it, narrates it, quizzes you on it, and runs the interview. Different jobs.
 
 ### The Tech Stack
 
-→ Backend: NestJS 11 + Prisma 5 + PostgreSQL 16
-→ Frontend: React 19 + Vite 7 + TailwindCSS 4
-→ AI: Anthropic Claude API
-→ Diagrams: Mermaid + React Flow + Excalidraw
-→ Auth: JWT + Google OAuth
+- Backend: NestJS 11 + Prisma 5 + PostgreSQL 16
+- Frontend: React 19 + Vite 7 + TailwindCSS 4 + Zustand
+- AI reasoning: Anthropic Claude API
+- Voice: Google Cloud Chirp3-HD TTS
+- Diagrams: Mermaid + React Flow + Excalidraw + Monaco
+- Auth: JWT (RS256) + Google OAuth + CLI device flow
+- Integrations: MCP server
+
+~25 backend modules, 50+ Prisma models. The learn module alone grew to 87 files. I may have over-scoped.
 
 ### Try It
 
-Link: [YOUR-LINK]
+https://www.archeticto.com
 
-Built it solo. Every feature exists because I needed it and couldn't find it anywhere.
+Free tier, no credit card. Built solo over 6 months. Every feature exists because I needed it and couldn't find it anywhere.
 
-Your feedback is genuinely valuable — the good, the bad, and the "bro this broke in 3 seconds." All of it helps.
+If you try it, please throw it at the weirdest system you can think of and tell me what breaks. Honest feedback beats polite feedback every time.
 
 ---
 
@@ -69,3 +79,4 @@ Your feedback is genuinely valuable — the good, the bad, and the "bro this bro
 - Post on Tuesday or Wednesday morning
 - Engage with every comment in the first 24 hours
 - Share the Dev.to link on LinkedIn with a quote from the article
+- Embed a short clip of a walkthrough playing (with audio) as the first media asset

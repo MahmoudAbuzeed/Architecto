@@ -4,34 +4,38 @@
 
 ## Main Post
 
-Happy to announce that Architecto is officially live!
+Most "learn system design" tools tell you about architecture.
 
-I got tired of Googling "system design" at 2am, opening 23 tabs, reading 3 Medium articles that say the same thing in different fonts, and watching a 45-min YouTube video for 2 minutes of useful content.
+Architecto shows you — literally. You pick a topic and watch the diagram build itself on screen while an AI voice walks you through every decision. Like a 3-minute mini-lecture, except the diagram is being drawn live in front of you.
 
-So I built the thing I wished existed.
+Today I'm announcing it's live → https://www.archeticto.com
 
-𝗪𝗵𝗮𝘁 𝗶𝘁 𝗱𝗼𝗲𝘀:
+𝗪𝗵𝗮𝘁'𝘀 𝗶𝗻𝘀𝗶𝗱𝗲:
 
-→ Describe any system in your own language → get full architecture diagrams, DB design, API contracts, scaling strategy, and tradeoffs. Supports multiple languages and dialects. In seconds.
+→ 𝗡𝗮𝗿𝗿𝗮𝘁𝗲𝗱 𝘄𝗮𝗹𝗸𝘁𝗵𝗿𝗼𝘂𝗴𝗵𝘀 — pick any of 100+ topics, press play, watch the architecture get built step-by-step with voice narration. Available in 30+ languages including Arabic (all dialects), Hindi, Spanish, Portuguese, French, German, Chinese.
 
-→ Learning tracks across Dev, Infra, UI/UX, and Product Management — with MCQs and challenges that actually make your brain work (not "what does HTML stand for").
+→ 𝗔𝗜 𝗮𝗿𝗰𝗵𝗶𝘁𝗲𝗰𝘁 — describe any system in plain English → get full Mermaid diagrams, DB schema, API contracts, scaling strategy, and tradeoffs. In seconds.
 
-→ Interview prep with mock system design interviews, company-specific questions, and coding challenges. Built this part after drawing a single box labeled "server" in an interview and praying nobody zooms in.
+→ 𝗠𝗼𝗰𝗸 𝗶𝗻𝘁𝗲𝗿𝘃𝗶𝗲𝘄𝘀 — 24 roles × 6 seniority levels. Requirements → high-level design → deep dives → scaling. Scored honestly. Built this after drawing a box labeled "server" in a real interview and praying nobody zoomed in.
 
-→ Career path mapping — stop doom-scrolling "what should I learn next" threads at midnight. Few clicks and you have a clear roadmap for your level.
+→ 𝗖𝗼𝗺𝗽𝗮𝗻𝘆-𝘀𝗽𝗲𝗰𝗶𝗳𝗶𝗰 𝗽𝗿𝗲𝗽 — practice the kind of questions the company you're actually interviewing at asks.
+
+→ 𝗟𝗲𝗮𝗿𝗻𝗶𝗻𝗴 𝗰𝗮𝗹𝗲𝗻𝗱𝗮𝗿 — schedule topics, get reminders, build a daily habit. Because "I'll study tomorrow" is not a plan.
+
+→ 𝗖𝗮𝗿𝗲𝗲𝗿 𝗽𝗮𝘁𝗵 𝗺𝗮𝗽𝗽𝗶𝗻𝗴 — tell it your level and goal, get a roadmap. No more midnight doom-scrolling "what should I learn next."
 
 𝗪𝗵𝘆 𝗻𝗼𝘁 𝗷𝘂𝘀𝘁 𝗖𝗵𝗮𝘁𝗚𝗣𝗧?
 
-ChatGPT tells you about architecture.
-Architecto shows you the architecture — real diagrams, progress tracking, interview simulation, and career mapping.
+ChatGPT describes architecture in text.
+Architecto draws it, narrates it, quizzes you on it, and then simulates the interview.
 
-Built it solo. Every feature exists because I needed it and couldn't find it anywhere.
+Free to start. No credit card. No 14-day trial trap.
 
-Try it → [YOUR-LINK]
+Try it → https://www.archeticto.com
 
-Your feedback is genuinely valuable — the "this is great" kind and the "bro this broke in 3 seconds" kind. Both help equally.
+Honest feedback is the most valuable thing you can give me right now — especially the "this broke in 3 seconds" kind.
 
-What's the hardest part of system design for you? Drop it below.
+What's the hardest part of system design for you? Drop it below and I'll try to show you it.
 
 #SystemDesign #SoftwareEngineering #CareerGrowth #TechCareers #BuildInPublic #InterviewPrep #AI
 
@@ -39,7 +43,9 @@ What's the hardest part of system design for you? Drop it below.
 
 ## Self-Comment #1 (Post immediately)
 
-If you try it and something breaks — tell me. That's the best feedback I can get right now. I'm answering every question here.
+If something breaks on you, tell me right here. That's the most useful feedback I can get on launch day. I'm answering every comment.
+
+Also: the narrated walkthroughs work in Arabic, Hindi, and a bunch of other languages if English isn't your first. Try your mother tongue, it's wild.
 
 ---
 
@@ -47,28 +53,31 @@ If you try it and something breaks — tell me. That's the best feedback I can g
 
 For the engineers who skipped to the comments looking for the stack:
 
-→ NestJS 11 + Prisma + PostgreSQL
-→ React 19 + Vite + TailwindCSS
-→ Claude AI + Mermaid + React Flow
-→ JWT + Google OAuth
+→ NestJS 11 + Prisma 5 + PostgreSQL 16
+→ React 19 + Vite 7 + TailwindCSS 4 + Zustand
+→ Claude AI for reasoning, Google Cloud Chirp3-HD for voice
+→ Mermaid + React Flow + Excalidraw + Monaco
+→ JWT + Google OAuth + a CLI device flow
+→ There's also an MCP server so you can use Architecto from Claude Desktop as a skill
 
 Yes — I used Architecto to design parts of Architecto. It was a weird moment.
 
 ---
 
-## Alternative Even Shorter Version (for day 2 repost)
+## Alternative Shorter Version (for day 2 repost)
 
-Happy to announce that Architecto is live!
+Architecto is live.
 
 One platform that:
-→ Turns plain English into full system architecture (diagrams, APIs, DB design, scaling)
-→ Has learning tracks for Dev, Infra, UI/UX, and PM
-→ Preps you for interviews with mock sessions and company-specific questions
-→ Maps out your career path based on your level
+→ Plays AI-narrated walkthroughs of 100+ system design topics (30+ languages)
+→ Turns "design Netflix" into full diagrams + DB + APIs + scaling
+→ Runs mock interviews for 24 roles across 6 seniority levels
+→ Schedules your study calendar and reminds you
+→ Maps out a career path for your level
 
 Built it because I was tired of 23 open tabs just to understand one concept.
 
-Try it → [YOUR-LINK]
+Try → https://www.archeticto.com
 
 #SystemDesign #SoftwareEngineering #AI #CareerGrowth
 
@@ -78,7 +87,7 @@ Try it → [YOUR-LINK]
 
 - **Best time:** Tuesday-Thursday, 7-9am EST
 - **First 2 hours are critical** — respond to every comment
-- **Add 1-2 screenshots** or a carousel PDF (3x more reach)
+- **Attach a 20-30s screen recording** of a walkthrough playing with voice on — that's the strongest hook and most people will never have seen this before
 - **Don't edit** in the first 2 hours — LinkedIn penalizes early edits
 - **Tag 2-3 people** who'd genuinely care
-- **Day 2:** Share the shorter version as a follow-up
+- **Day 2:** Share the shorter version as a follow-up with a different screenshot (mock interview scoring screen works well)

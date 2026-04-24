@@ -4,51 +4,87 @@
 
 ## Tagline (60 chars max)
 
-Stop Googling system design at 2am — let AI architect it
+Watch AI design systems. Narrated. In 30+ languages.
 
 ## Description
 
-Happy to announce that Architecto is officially live!
+Architecto is the system design platform I wished existed — so I built it.
 
-I got tired of Googling "system design" at 2am, opening 23 tabs, and reading the same recycled content everywhere. So I built the thing I wished existed.
+Instead of telling you about architecture, it shows you:
 
-→ Describe any system in your own language → get full architecture diagrams, DB design, API contracts, scaling strategy, and tradeoffs. Supports multiple languages and dialects.
+🎧 **Narrated walkthroughs** — Pick any topic. Press play. Watch the diagram build itself on screen while an AI voice narrates the design decisions. Works in 30+ languages including Arabic (all dialects), Hindi, Spanish, French, Portuguese, Chinese.
 
-→ Learning tracks across Dev, Infra, UI/UX, and Product Management — with MCQs and challenges that actually make your brain work.
+🧠 **AI architect** — Describe any system in plain English → get full Mermaid diagrams, DB schema, API contracts, scaling strategy, and tradeoffs.
 
-→ Interview prep with mock system design interviews, company-specific questions, and coding challenges.
+🎯 **Mock interviews** — 24 roles × 6 seniority levels. Full format — requirements, design, deep dives, scaling. Scored honestly. Company-specific prep for the places you're actually applying to.
 
-→ Career path mapping — few clicks and you have a clear roadmap for your level. No more midnight doom-scrolling.
+📅 **Learning calendar** — Schedule topics, get reminders, build a daily habit. 100+ topics with adaptive AI tutoring, quizzes, and coding challenges.
 
-ChatGPT tells you about architecture. Architecto shows you the architecture.
+🗺️ **Career path mapping** — Tell it your level and goal, get a roadmap.
 
-Built it solo. Every feature exists because I needed it and couldn't find it anywhere.
+🖼️ **Gallery** — Browse what others designed, fork their work, share yours.
+
+⚡ **Dev-friendly** — CLI tool + MCP server, so you can use Architecto from Claude Desktop as a skill or from your terminal.
+
+ChatGPT describes architecture. Architecto draws it, narrates it, and interviews you on it.
+
+Free to start. No credit card. No trial traps.
 
 ---
 
 ## Maker Comment
 
-I started this because I wanted one place that does what 10 bookmarked tools do separately. Turns out other people wanted that too.
+I kept failing system design interviews even after reading DDIA and watching every Gaurav Sen video. The gap wasn't theory — it was practice and visualization.
 
-Your feedback is genuinely valuable — the "this is broken" kind and the "bro this broke in 3 seconds" kind. Both help equally.
+So I built one place that does:
+- Active learning (narrated, animated walkthroughs instead of passive videos)
+- Real practice (mock interviews that score you)
+- Real output (diagrams, schemas, APIs from plain English)
+
+The voice feature is the part I'm most proud of. Arabic walkthroughs in my native dialect hit different.
+
+Would love the "this is cool" comments AND the "this broke in 3 seconds" comments. Both help.
 
 ---
 
 ## First Comment (Post immediately after launch)
 
-Hey Product Hunt! I'm [Your Name], the maker of Architecto.
+Hey Product Hunt! Mahmoud here, maker of Architecto.
 
-23 Chrome tabs open. 3 Medium articles. Same content, different fonts. That's when I decided to build this.
+Quick tour of what's new and worth trying:
 
-Happy to answer any questions. What feature would YOU want to see next?
+1. **Play a walkthrough** — go to any learn topic, hit the play button. A voice narrates while the diagram builds on screen. Switch languages in settings if English isn't your first.
+2. **"Design Netflix"** — type it in the chat. Get a full architecture in ~15 seconds.
+3. **Run a mock interview** — pick Senior Backend. It does not go easy.
+
+What system would you like to see designed? Drop it below and I'll run it live.
+
+---
+
+## Topics/Categories to select
+
+- Artificial Intelligence
+- Education
+- Developer Tools
+- Interview Preparation
+- Productivity
+
+---
+
+## Maker To-Do Before Launch
+
+- [ ] Prepare 4-5 screenshots: walkthrough playing (show voice waveform), learning dashboard, mock interview scoring, diagram generation, gallery
+- [ ] Record a 60-second demo video — **the hero shot is a walkthrough playing with voice audible**
+- [ ] Prepare an OG image (1200x630) specific to Product Hunt
+- [ ] Line up 5-10 friends to upvote and leave genuine comments in the first hour
+- [ ] Be online and responsive for the first 4-6 hours after launch
+- [ ] Pin the walkthrough demo GIF in the comments
 
 ---
 
 ## Launch Checklist
 
 - [ ] Schedule launch for 12:01 AM PST
-- [ ] Prepare 4-5 screenshots/GIFs
-- [ ] 30-second demo video ready
-- [ ] Line up 10-15 people to upvote and comment early
-- [ ] Be online and responsive for the first 6 hours
-- [ ] Share Product Hunt link on LinkedIn
+- [ ] Tuesday-Thursday for best traction
+- [ ] Walkthrough demo video ready (voice audible in the first 5 seconds)
+- [ ] Share Product Hunt link on LinkedIn, X, Discord immediately after launch

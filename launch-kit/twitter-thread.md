@@ -1,74 +1,84 @@
 # Twitter/X Thread
 
-Post as a thread (each section = 1 tweet). Attach a GIF/video to Tweet 1.
+Post as a thread (each section = 1 tweet). Attach a demo video to Tweet 1 — a walkthrough playing with voice audible.
 
 ---
 
-**Tweet 1 (Hook — attach demo GIF)**
+**Tweet 1 (Hook — attach walkthrough demo video with voice)**
 
-I got mass-rejected from system design interviews last year.
+"Learn system design" usually means 23 open tabs and 3 Medium articles saying the same thing.
 
-So I built the thing that would've saved me.
+I built something different: AI that draws the architecture on screen while a voice walks you through every design decision.
 
-It's an AI that teaches you system design, runs mock interviews, and generates full architecture diagrams.
-
-Here's a quick look:
+100+ topics. 30+ languages. Watch:
 
 ---
 
 **Tweet 2**
 
-The learning part is wild.
+Every topic is a narrated walkthrough.
 
-111 topics — distributed systems, databases, caching, message queues, you name it.
+You hit play → the diagram builds itself → a voice explains the "why" behind each component → 3 minutes later you actually understand it.
 
-But it's not just articles. The AI actually tutors you. It knows when you're lost and adjusts. Plus quizzes, coding challenges, XP, streaks... yeah I made it a game because why not.
+Works in English, Arabic (all dialects), Hindi, Spanish, French, Portuguese, Chinese, more. Real voices. Not robot TTS.
 
 ---
 
 **Tweet 3**
 
-The mock interviews are what I'm most proud of.
+The mock interviews are what I'm most proud of on the practice side.
 
-Pick your role. Pick your level. The AI runs you through the whole thing — requirements, high-level design, deep dives, scaling.
+24 roles. 6 seniority levels.
 
-Then it roasts you (politely) with a detailed score.
+The AI runs you through the whole thing — requirements, high-level design, deep dives, scaling, tradeoffs.
 
-24 roles. Junior to Lead. It doesn't go easy on you.
+Then it scores you. The senior-level ones do not go easy.
 
 ---
 
 **Tweet 4**
 
-Oh and you can just... describe a system and get the whole architecture.
+Also: just describe a system and get the full architecture.
 
 "Design WhatsApp for 500M users"
 
-Boom — Mermaid diagrams, DB schema, API contracts, scaling notes, tradeoffs.
+Boom — Mermaid diagrams, DB schema, API contracts, scaling notes, tradeoffs. In ~15 seconds.
 
-You can also browse what others designed and fork their work.
-
----
-
-**Tweet 5**
-
-Built with:
-- React 19 + Vite + Tailwind
-- NestJS + Prisma + PostgreSQL
-- Claude AI
-- Mermaid + React Flow + Excalidraw
-- Monaco Editor
-
-17k lines just for the learning module. I may have gone overboard.
+Browse and fork other people's designs in the public gallery.
 
 ---
 
-**Tweet 6 (CTA)**
+**Tweet 5 (for devs)**
 
-It's free to start, no credit card.
+Dev-friendly surfaces if you live in your terminal:
+
+• CLI with device-flow auth
+• MCP server — use Architecto as a Claude Desktop skill
+• Company-specific interview prep packs
+• Learning calendar with scheduled reminders
+
+---
+
+**Tweet 6**
+
+Stack for the curious:
+
+• React 19 + Vite + Tailwind
+• NestJS 11 + Prisma + PostgreSQL 16
+• Claude API for reasoning
+• Google Cloud Chirp3-HD for voice
+• Mermaid + React Flow + Excalidraw + Monaco
+
+~25 backend modules. 50+ DB models. The learn module alone is 17k LOC.
+
+---
+
+**Tweet 7 (CTA)**
+
+Free to start. No credit card.
 
 https://www.archeticto.com
 
-If you're prepping for interviews or just love system design — come hang out.
+If you're prepping for interviews or just love system design — come hang out. Honest feedback welcome, especially the "this broke" kind.
 
 #SystemDesign #SoftwareEngineering #BuildInPublic
