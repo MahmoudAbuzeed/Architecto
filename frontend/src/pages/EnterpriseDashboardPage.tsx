@@ -4,6 +4,9 @@ import { useFeatureFlagStore } from '@/store/feature-flags.store';
 import { useTeamSettings } from '@/hooks/useTeamSettings';
 import { motion } from 'framer-motion';
 import { SEO } from '@/components/SEO';
+import { NewUserDemos } from '@/components/dashboard/NewUserDemos';
+import { TipOfTheDay } from '@/components/dashboard/TipOfTheDay';
+import { useIsNewUser } from '@/hooks/useIsNewUser';
 import {
   PenTool,
   GraduationCap,
@@ -112,6 +115,7 @@ export function EnterpriseDashboardPage() {
   const user = useAuthStore((s) => s.user);
   const isEnabled = useFeatureFlagStore((s) => s.isEnabled);
   const { settings: teamSettings } = useTeamSettings();
+  const isNewUser = useIsNewUser();
 
   const visibleModules = ENTERPRISE_MODULES.filter((m) => {
     // Admins bypass feature flag gates so they can preview every module
@@ -137,6 +141,9 @@ export function EnterpriseDashboardPage() {
           Manage your team's growth, screen candidates, and build better systems together.
         </p>
       </div>
+
+      {isNewUser && <NewUserDemos audience="enterprise" />}
+      <TipOfTheDay audience="enterprise" />
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
         {visibleModules.map((mod, i) => (

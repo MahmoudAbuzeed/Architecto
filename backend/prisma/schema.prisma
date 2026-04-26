@@ -1230,7 +1230,7 @@ model EnterpriseAccount {
   contactName       String
   contactEmail      String
   teamId            String          @unique
-  team              Team            @relation(fields: [teamId], references: [id])
+  team              Team            @relation(fields: [teamId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   maxSeats          Int
   creditsPerSeat    Int
   totalCredits      Int

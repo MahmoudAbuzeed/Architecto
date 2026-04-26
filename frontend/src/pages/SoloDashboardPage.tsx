@@ -17,6 +17,9 @@ import {
 import { getTrackInfo } from '@/lib/learning-tracks';
 import type { LearningTrack } from '@/types';
 import { SEO } from '@/components/SEO';
+import { NewUserDemos } from '@/components/dashboard/NewUserDemos';
+import { TipOfTheDay } from '@/components/dashboard/TipOfTheDay';
+import { useIsNewUser } from '@/hooks/useIsNewUser';
 
 interface ModuleCard {
   key: string;
@@ -74,6 +77,7 @@ export function SoloDashboardPage() {
   const user = useAuthStore((s) => s.user);
   const isEnabled = useFeatureFlagStore((s) => s.isEnabled);
   const { hasTeams } = useTeamSettings();
+  const isNewUser = useIsNewUser();
 
   const accessDenied = (location.state as { accessDenied?: string } | null)?.accessDenied;
   const [accessDeniedMsg, setAccessDeniedMsg] = useState<string | null>(accessDenied ?? null);
@@ -137,6 +141,9 @@ export function SoloDashboardPage() {
           Design, learn, and practice — all powered by AI.
         </p>
       </div>
+
+      {isNewUser && <NewUserDemos audience="solo" />}
+      <TipOfTheDay audience="solo" />
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
         {visibleModules.map((mod, i) => (
