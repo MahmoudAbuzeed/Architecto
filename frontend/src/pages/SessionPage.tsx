@@ -193,6 +193,20 @@ export function SessionPage() {
     [sendMessage],
   );
 
+  const handleStartNextTopic = useCallback(
+    async (slug: string) => {
+      try {
+        const { sessionId } = await learnService.startTopic(slug);
+        navigate(`/session/${sessionId}`, {
+          state: fromPathId ? { fromPathId, fromPathName } : undefined,
+        });
+      } catch {
+        navigate(fromPathId ? `/career-paths/${fromPathId}/learn` : '/learn');
+      }
+    },
+    [navigate, fromPathId, fromPathName],
+  );
+
   const handleSaveAdr = async () => {
     if (!adrCtx?.teamId || !id) return;
     try {
@@ -697,7 +711,7 @@ export function SessionPage() {
                   topicCategory={topicInfo?.category}
                   topicTitle={topicInfo?.title}
                   topicSlug={topicInfo?.slug}
-                  onStartNextTopic={() => navigate('/learn')}
+                  onStartNextTopic={handleStartNextTopic}
                 />
               </div>
 
@@ -782,7 +796,7 @@ export function SessionPage() {
                   topicCategory={topicInfo?.category}
                   topicTitle={topicInfo?.title}
                   topicSlug={topicInfo?.slug}
-                  onStartNextTopic={() => navigate('/learn')}
+                  onStartNextTopic={handleStartNextTopic}
                 />
               </div>
 

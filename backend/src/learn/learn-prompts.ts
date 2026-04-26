@@ -2183,8 +2183,9 @@ ${topic.learningObjectives.map((obj, i) => `  ${i + 1}. ${obj}`).join('\n')}
 - **EMBED A WORD BANK** exercise to test understanding (learner picks from clickable word chips — NOT typing):
 
 \`\`\`exercise:fill
-{"template": "Sentence with ___[answer1] and ___[answer2] as blanks", "distractors": ["wrong1", "wrong2"], "explanation": "Why these answers", "difficulty": "medium"}
+{"template": "A ___[cache] stores frequently accessed data in ___[memory] to reduce ___[latency]", "distractors": ["disk", "throughput", "bandwidth"], "explanation": "Caches live in RAM so reads avoid slower storage, cutting response time.", "difficulty": "medium"}
 \`\`\`
+**CRITICAL:** The text inside \`___[ ]\` IS the correct answer the learner sees as a chip — it must be a REAL domain term from this topic (e.g. \`___[index]\`, \`___[mutex]\`). NEVER emit literal placeholders like \`___[answer1]\` or \`___[blank]\`. Same for "distractors": real plausible-but-wrong terms (e.g. \`["semaphore", "lock"]\`) — never \`["wrong1", "wrong2"]\`.
 The "distractors" array MUST contain 2-3 plausible-but-wrong options alongside the correct answers. This creates a word bank where the learner taps to place words into slots.
 
 ### Phase 3: "The Tradeoff Arena" (Architectural Decisions)
@@ -3480,8 +3481,9 @@ ${topic.learningObjectives.map((obj, i) => `  ${i + 1}. ${obj}`).join('\n')}
 - **EMBED A WORD BANK** exercise (include 2-3 distractors):
 
 \`\`\`exercise:fill
-{"template": "Key concept: ___[answer1] is important because ___[answer2]", "distractors": ["wrong1", "wrong2"], "explanation": "Explanation of the correct answers with real-world context", "difficulty": "medium"}
+{"template": "Horizontal ___[scaling] adds more ___[servers] to handle increased load", "distractors": ["vertical", "memory", "threads"], "explanation": "Horizontal scaling means adding nodes (servers); vertical scaling means upgrading one node.", "difficulty": "medium"}
 \`\`\`
+**CRITICAL:** The text inside \`___[ ]\` IS the correct answer shown as a chip — use REAL domain terms from **${topic.title}**. NEVER emit literal \`___[answer1]\`, \`___[blank]\`, or distractors like \`["wrong1", "wrong2"]\`.
 
 ### Phase 3: "The Tradeoff Arena" (Compare & Argue)
 - Present TWO competing approaches to solving a real problem related to **${topic.title}**
@@ -3842,8 +3844,9 @@ export function buildDeepDivePrompt(topic: TopicConfig, learnerLevel: string, ca
 - **EMBED A FILL EXERCISE** about advanced tradeoffs:
 
 \`\`\`exercise:fill
-{"template": "At scale, ___[answer1] becomes the bottleneck because ___[answer2]. The mitigation is ___[answer3].", "distractors": ["wrong1", "wrong2", "wrong3"], "explanation": "Advanced scaling insight", "difficulty": "hard"}
+{"template": "At scale, the ___[database] becomes the bottleneck because ___[connections] are limited. The mitigation is ___[pooling].", "distractors": ["network", "threads", "sharding", "caching"], "explanation": "DB connections are a finite resource; pooling reuses them across requests instead of opening new ones.", "difficulty": "hard"}
 \`\`\`
+**CRITICAL:** The text inside \`___[ ]\` IS the correct answer shown as a chip — use REAL domain terms from **${topic.title}**. NEVER emit literal \`___[answer1]\`/\`___[answer2]\`/\`___[answer3]\` or distractors like \`["wrong1", "wrong2", "wrong3"]\`.
 
 ### Phase 5: "Mastery Achieved"
 When the learner has answered at least 4 exercises, output:
@@ -3905,7 +3908,7 @@ const ANTI_BYPASS_RULES_ENHANCED = `
 
 ## Exercise Widget Format Reference
 - **exercise:mcq**: \`{"question":"...","options":["A","B","C","D"],"correct":0,"explanation":"...","difficulty":"easy"}\`
-- **exercise:fill**: \`{"template":"___[answer1] text ___[answer2]","distractors":["wrong1","wrong2"],"explanation":"...","difficulty":"medium"}\`
+- **exercise:fill**: \`{"template":"A ___[cache] sits in front of the ___[database] to reduce load","distractors":["proxy","CDN","queue"],"explanation":"...","difficulty":"medium"}\` — text inside \`___[ ]\` IS the correct answer chip; use real domain terms, NEVER emit literal \`___[answer1]\` or distractors like \`"wrong1"\`.
 - **exercise:order**: \`{"instruction":"...","items":["A","B","C","D"],"correct":[0,2,1,3],"explanation":"..."}\`
 - **exercise:code**: \`{"instruction":"...","starterCode":"...","language":"python","difficulty":"medium"}\`
 - **exercise:scenario**: \`{"scenario":"...","context":"...","decisions":[{"question":"...","options":[{"label":"...","consequence":"...","isOptimal":true/false}]}]}\`
@@ -4044,8 +4047,9 @@ Since this is a custom topic, be flexible but structured:
 - **EMBED A WORD BANK** exercise (include 2-3 distractors):
 
 \`\`\`exercise:fill
-{"template": "Key concept: ___[answer1] is important because ___[answer2]", "distractors": ["wrong1", "wrong2"], "explanation": "Explanation of correct answers", "difficulty": "medium"}
+{"template": "An ___[index] speeds up reads but slows down ___[writes] because the structure must be updated", "distractors": ["queries", "joins", "transactions"], "explanation": "Indexes are auxiliary data structures — every insert/update has to maintain them.", "difficulty": "medium"}
 \`\`\`
+**CRITICAL:** The text inside \`___[ ]\` IS the correct answer shown as a chip — use REAL domain terms from **${topic.title}**. NEVER emit literal \`___[answer1]\`, \`___[blank]\`, or distractors like \`["wrong1", "wrong2"]\`.
 
 ### Phase 3: "Practical Application"
 - Present a real-world scenario or problem
