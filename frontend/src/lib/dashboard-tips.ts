@@ -1,5 +1,4 @@
 import {
-  Keyboard,
   Share2,
   GitBranch,
   Sparkles,
@@ -99,12 +98,6 @@ export const DASHBOARD_TIPS: DashboardTip[] = [
     cta: 'Try a challenge',
   },
   {
-    id: 'chat-commands',
-    title: 'Type / in chat for shortcuts',
-    body: 'Inside any design session, press the slash key to open quick commands like rerun, refine, or change scope.',
-    icon: Keyboard,
-  },
-  {
     id: 'walkthrough',
     title: 'Follow guided walkthroughs',
     body: 'Topics have narrated, step-by-step walkthroughs that explain architecture decisions as they unfold.',
@@ -125,7 +118,7 @@ export const DASHBOARD_TIPS: DashboardTip[] = [
     title: 'Prep for specific companies',
     body: 'Pick a target company and get a tailored study plan covering their typical interview format, system design questions, and expected depth.',
     icon: Target,
-    href: '/companies',
+    href: '/company-prep',
     cta: 'Choose a company',
   },
   {
