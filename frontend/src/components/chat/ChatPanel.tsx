@@ -165,6 +165,7 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
   const handleSend = onSendOverride ?? sendMessage;
   const scrollRef = useRef<HTMLDivElement>(null);
   const userScrolledUp = useRef(false);
+  const prevScrollTopRef = useRef(0);
   const isLearnMode = currentSession?.mode === 'LEARN';
   const isAnalyzeMode = currentSession?.mode === 'ANALYZE';
   const isDesignMode = currentSession?.mode === 'DESIGN';
@@ -313,6 +314,7 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
 
   // Wrap handleSend to set language on first message for Design/Interview
   const handleSendWithLang = useCallback(async (content: string, attachmentUrls?: string[]) => {
+    userScrolledUp.current = false;
     if (showWelcomeLangPicker && currentSession && effectiveWelcomeLang !== 'en') {
       try {
         await chatService.updateSessionLanguage(currentSession.id, effectiveWelcomeLang);
@@ -322,6 +324,7 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
   }, [showWelcomeLangPicker, currentSession, effectiveWelcomeLang, handleSend]);
 
   const handleSendWithAttachments = useCallback((content: string, attachmentUrls?: string[]) => {
+    userScrolledUp.current = false;
     handleSend(content, undefined, attachmentUrls);
   }, [handleSend]);
 
@@ -335,8 +338,15 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
   const handleScroll = useCallback(() => {
     if (!scrollRef.current) return;
     const { scrollTop, scrollHeight, clientHeight } = scrollRef.current;
-    const nearBottom = scrollHeight - scrollTop - clientHeight < 120;
-    userScrolledUp.current = !nearBottom;
+    const distFromBottom = scrollHeight - scrollTop - clientHeight;
+    const scrolledUp = scrollTop < prevScrollTopRef.current - 1;
+    prevScrollTopRef.current = scrollTop;
+
+    if (scrolledUp) {
+      userScrolledUp.current = true;
+    } else if (distFromBottom < 40) {
+      userScrolledUp.current = false;
+    }
   }, []);
 
   // Debounce scroll-to-bottom with RAF to avoid layout thrashing on every chunk

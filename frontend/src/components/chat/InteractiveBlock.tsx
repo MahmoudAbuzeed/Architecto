@@ -680,7 +680,7 @@ function CodeExercise({ data }: { data: CodeExerciseData }) {
           </div>
         </div>
 
-        <div className="rounded-lg overflow-hidden border border-border/50">
+        <div dir="ltr" className="rounded-lg overflow-hidden border border-border/50">
           <div className="flex items-center justify-between bg-muted/80 px-3 py-1.5">
             <span className="text-[10px] font-mono text-muted-foreground">{data.language || 'code'}</span>
             <span className="text-[10px] text-muted-foreground">Edit below</span>
@@ -1037,7 +1037,7 @@ function DebugExercise({ data }: { data: DebugData }) {
         <p className="text-xs text-muted-foreground mb-2">Click on lines you think contain bugs ({data.bugs.length} bugs to find)</p>
 
         {/* Code display with clickable lines */}
-        <div className="rounded-lg overflow-hidden border border-border/50">
+        <div dir="ltr" className="rounded-lg overflow-hidden border border-border/50">
           <div className="flex items-center justify-between bg-muted/80 px-3 py-1.5">
             <span className="text-[10px] font-mono text-muted-foreground">{data.language || 'code'}</span>
             <span className="text-[10px] text-muted-foreground">
