@@ -4,6 +4,7 @@ import { Download, Share2, Loader2, CheckCircle2, CloudUpload } from 'lucide-rea
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useCategoriesStore } from '@/store/categories.store';
+import { learnService } from '@/services/learn.service';
 
 export interface CertificateData {
   userName: string;
@@ -163,6 +164,10 @@ export function CertificateCard({ data, className, autoSave = true }: Certificat
           xpEarned: data.xpEarned,
           performanceRating: data.performanceRating,
         });
+        // Mark topic complete so LearnerProfile + career path progress update
+        await learnService
+          .completeTopic(data.topicSlug, data.xpEarned, data.category)
+          .catch(() => {});
         setSaveStatus('saved');
       } catch {
         setSaveStatus('error');

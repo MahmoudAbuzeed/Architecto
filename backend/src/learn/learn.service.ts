@@ -498,6 +498,9 @@ export class LearnService {
     void this.gamification.refreshLeaderboard(userId).catch(() => {});
     void this.gamification.checkAchievements(userId).catch(() => {});
     void this.learnSchedule.markCompletedByTopic(userId, topicSlug).catch(() => {});
+    void this.propagateToCareerPaths(userId, topicSlug).catch((e) => {
+      this.logger.warn(`Failed to propagate completion to career paths: ${e}`);
+    });
 
     // Create mastery entry (LEARNED) for first completion
     void this.prisma.topicMastery.upsert({
@@ -1111,6 +1114,34 @@ The platform has interactive exercise widgets (MCQ, fill-in-the-blank, drag-to-o
       select: { id: true },
     });
     return { canShow: !recent };
+  }
+
+  private async propagateToCareerPaths(userId: string, topicSlug: string): Promise<void> {
+    const assignments = await this.prisma.careerPathAssignment.findMany({
+      where: {
+        userId,
+        careerPath: { topics: { some: { topicSlug } } },
+      },
+      include: {
+        careerPath: { include: { topics: { orderBy: { order: 'asc' } } } },
+      },
+    });
+
+    for (const assignment of assignments) {
+      const raw = assignment.progress as { completedTopics?: string[]; currentTopicSlug?: string } | null;
+      const completedTopics = [...new Set([...(raw?.completedTopics ?? []), topicSlug])];
+      const nextTopic = assignment.careerPath.topics.find((t) => !completedTopics.includes(t.topicSlug));
+
+      await this.prisma.careerPathAssignment.update({
+        where: { id: assignment.id },
+        data: {
+          progress: {
+            completedTopics,
+            currentTopicSlug: nextTopic?.topicSlug,
+          },
+        },
+      });
+    }
   }
 }
 
