@@ -5,6 +5,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { UserThrottlerGuard } from './common/guards/user-throttler.guard';
 import { APP_GUARD } from '@nestjs/core';
 import { LoggerModule } from 'nestjs-pino';
+import nrPino from '@newrelic/pino-enricher';
 import { envValidationSchema } from './config/env.validation';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
@@ -57,6 +58,7 @@ import { AppService } from './app.service';
         level: process.env.NODE_ENV !== 'production' ? 'debug' : 'info',
         autoLogging: true,
         redact: ['req.headers.authorization', 'req.headers.cookie'],
+        ...(process.env.NEW_RELIC_LICENSE_KEY ? nrPino() : {}),
       },
     }),
     ScheduleModule.forRoot(),

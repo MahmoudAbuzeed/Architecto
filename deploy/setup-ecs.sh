@@ -249,7 +249,15 @@ cat > "/tmp/${APP_NAME}-task-def.json" <<TASKDEF
       { "name": "LS_TEAM_ANNUAL_VARIANT_ID", "value": "${LS_TEAM_ANNUAL_VARIANT_ID:-}" },
       { "name": "LS_TOPUP_SMALL_VARIANT_ID", "value": "${LS_TOPUP_SMALL_VARIANT_ID:-}" },
       { "name": "LS_TOPUP_MEDIUM_VARIANT_ID", "value": "${LS_TOPUP_MEDIUM_VARIANT_ID:-}" },
-      { "name": "LS_TOPUP_LARGE_VARIANT_ID", "value": "${LS_TOPUP_LARGE_VARIANT_ID:-}" }
+      { "name": "LS_TOPUP_LARGE_VARIANT_ID", "value": "${LS_TOPUP_LARGE_VARIANT_ID:-}" },
+      { "name": "NEW_RELIC_NO_CONFIG_FILE", "value": "true" },
+      { "name": "NEW_RELIC_APP_NAME", "value": "Architecto Backend" },
+      { "name": "NEW_RELIC_LOG_LEVEL", "value": "info" },
+      { "name": "NEW_RELIC_APPLICATION_LOGGING_ENABLED", "value": "true" },
+      { "name": "NEW_RELIC_APPLICATION_LOGGING_FORWARDING_ENABLED", "value": "true" },
+      { "name": "NEW_RELIC_APPLICATION_LOGGING_LOCAL_DECORATING_ENABLED", "value": "false" },
+      { "name": "NEW_RELIC_APPLICATION_LOGGING_METRICS_ENABLED", "value": "true" },
+      { "name": "NEW_RELIC_DISTRIBUTED_TRACING_ENABLED", "value": "true" }
     ],
     "secrets": [
       { "name": "DATABASE_URL",                 "valueFrom": "${SECRET_ARN}:DATABASE_URL::" },
@@ -263,7 +271,8 @@ cat > "/tmp/${APP_NAME}-task-def.json" <<TASKDEF
       { "name": "LEMONSQUEEZY_WEBHOOK_SECRET",  "valueFrom": "${SECRET_ARN}:LEMONSQUEEZY_WEBHOOK_SECRET::" },
       { "name": "SMTP_PASS",                    "valueFrom": "${SECRET_ARN}:SMTP_PASS::" },
       { "name": "AWS_ACCESS_KEY_ID",            "valueFrom": "${SECRET_ARN}:AWS_ACCESS_KEY_ID::" },
-      { "name": "AWS_SECRET_ACCESS_KEY",        "valueFrom": "${SECRET_ARN}:AWS_SECRET_ACCESS_KEY::" }
+      { "name": "AWS_SECRET_ACCESS_KEY",        "valueFrom": "${SECRET_ARN}:AWS_SECRET_ACCESS_KEY::" },
+      { "name": "NEW_RELIC_LICENSE_KEY",        "valueFrom": "${SECRET_ARN}:NEW_RELIC_LICENSE_KEY::" }
     ],
     "logConfiguration": {
       "logDriver": "awslogs",

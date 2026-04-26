@@ -45,4 +45,8 @@ done
 echo "Seeding database..."
 timeout 60 npx prisma db seed || echo "Seed failed or timed out (non-fatal) — app will start anyway."
 
-exec node dist/src/main.js
+if [ -n "$NEW_RELIC_LICENSE_KEY" ]; then
+  exec node --require newrelic dist/src/main.js
+else
+  exec node dist/src/main.js
+fi
