@@ -199,6 +199,11 @@ export const screeningService = {
     return data;
   },
 
+  async updateStepContent(teamId: string, blueprintId: string, stepId: string, patch: { generatedContent?: unknown; aiRefinedRequirements?: string; aiAppendedContent?: unknown }): Promise<BlueprintStep> {
+    const { data } = await api.post<BlueprintStep>(`/screening/blueprints/${blueprintId}/steps/${stepId}/content?teamId=${teamId}`, patch);
+    return data;
+  },
+
   // Candidates
   async addCandidate(teamId: string, data: { candidateName: string; candidateEmail: string; blueprintId: string; cvUrl: string }): Promise<CandidateScreening> {
     const { data: result } = await api.post<CandidateScreening>(`/screening/candidates?teamId=${teamId}`, data);

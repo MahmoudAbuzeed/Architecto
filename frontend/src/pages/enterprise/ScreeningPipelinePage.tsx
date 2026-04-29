@@ -18,6 +18,7 @@ import {
   Sparkles, Package, AlertTriangle, ThumbsUp, ThumbsDown, ShieldAlert,
   Keyboard, MousePointer, Eye, Mail, Image as ImageIcon, ListOrdered, Wand2, Trash2, RefreshCw, FileText,
 } from 'lucide-react';
+import { StepPreview } from '@/components/screening/StepPreview';
 
 const STATUS_CONFIG: Record<string, { label: string; color: string }> = {
   PENDING: { label: 'Pending', color: 'bg-gray-500/10 text-gray-700 dark:text-gray-300' },
@@ -357,6 +358,12 @@ export function ScreeningPipelinePage() {
     setSteps((prev) => prev.filter((s) => s.id !== stepId));
   }
 
+  async function handleSaveStepContent(stepId: string, patch: { generatedContent: unknown }) {
+    if (!teamId || !stepsBlueprintId) return;
+    const updated = await screeningService.updateStepContent(teamId, stepsBlueprintId, stepId, patch);
+    setSteps((prev) => prev.map((s) => (s.id === stepId ? updated : s)));
+  }
+
   // ─── Standards Handlers ─────────────────────────────────────
 
   async function handleGenerateStandards() {
@@ -430,7 +437,7 @@ export function ScreeningPipelinePage() {
     setUploadingBatchCvs(true);
     try {
       const token = localStorage.getItem('accessToken') ?? '';
-      const candidatesData: Array<{ candidateName: string; candidateEmail: string; cvUrl?: string }> = [];
+      const candidatesData: Array<{ candidateName: string; candidateEmail: string; cvUrl: string }> = [];
       for (const file of Array.from(batchCvFiles)) {
         const res = await fetch('/api/upload/cv', { method: 'POST', headers: { 'Content-Type': file.type, Authorization: `Bearer ${token}` }, body: file });
         if (res.ok) {
@@ -1145,47 +1152,55 @@ export function ScreeningPipelinePage() {
             <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin" /></div>
           ) : (
             <div className="space-y-4 pt-2">
-              {steps.map((s, idx) => (
-                <Card key={s.id} className="border-2">
-                  <CardContent className="p-4 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-mono px-2 py-0.5 rounded bg-muted">#{idx + 1}</span>
-                        <span className="font-semibold">{s.name}</span>
-                        <Badge variant="outline" className="text-[10px]">{s.type}</Badge>
-                        <span className="text-xs text-muted-foreground">{s.durationMinutes}m</span>
+              {steps.map((s, idx) => {
+                const hasContent = !!s.generatedContent;
+                return (
+                  <Card key={s.id} className="border-2">
+                    <CardContent className="p-4 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-mono px-2 py-0.5 rounded bg-muted">#{idx + 1}</span>
+                          <span className="font-semibold">{s.name}</span>
+                          <Badge variant="outline" className="text-[10px]">{s.type}</Badge>
+                          <span className="text-xs text-muted-foreground">{s.durationMinutes}m</span>
+                          {hasContent && <Badge variant="default" className="text-[10px] bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">Ready</Badge>}
+                        </div>
+                        <div className="flex gap-1">
+                          <Button size="sm" variant="outline" className="h-7 text-xs" disabled={refiningStepId === s.id} onClick={() => handleRefineStep(s.id)}>
+                            {refiningStepId === s.id ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : hasContent ? <RefreshCw className="h-3 w-3 mr-1" /> : <Wand2 className="h-3 w-3 mr-1" />}
+                            {hasContent ? 'Regenerate' : 'Generate with AI'}
+                          </Button>
+                          <Button size="sm" variant="ghost" className="h-7 text-xs text-destructive" onClick={() => handleDeleteStep(s.id)}><Trash2 className="h-3 w-3" /></Button>
+                        </div>
                       </div>
-                      <div className="flex gap-1">
-                        <Button size="sm" variant="outline" className="h-7 text-xs" disabled={refiningStepId === s.id} onClick={() => handleRefineStep(s.id)}>
-                          {refiningStepId === s.id ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <Wand2 className="h-3 w-3 mr-1" />} Refine with AI
-                        </Button>
-                        <Button size="sm" variant="ghost" className="h-7 text-xs text-destructive" onClick={() => handleDeleteStep(s.id)}><Trash2 className="h-3 w-3" /></Button>
+                      <div>
+                        <Label className="text-xs">Your requirements (what to test, requirements, goals)</Label>
+                        <Textarea
+                          defaultValue={s.companyRequirements ?? ''}
+                          onBlur={(e) => { if (e.target.value !== (s.companyRequirements ?? '')) handleUpdateStepRequirements(s.id, e.target.value); }}
+                          rows={3}
+                          placeholder={s.type === 'CODING'
+                            ? 'e.g. Build a function that... Requirements: stdlib only, must handle empty input. Goal: assess Big-O thinking and edge-case discipline.'
+                            : 'Describe what this step should evaluate, the questions you\'d want to ask, edge cases that matter, etc.'}
+                        />
                       </div>
-                    </div>
-                    <div>
-                      <Label className="text-xs">Your requirements</Label>
-                      <Textarea
-                        defaultValue={s.companyRequirements ?? ''}
-                        onBlur={(e) => { if (e.target.value !== (s.companyRequirements ?? '')) handleUpdateStepRequirements(s.id, e.target.value); }}
-                        rows={3}
-                        placeholder="Describe what this step should evaluate, the questions you'd want to ask, edge cases that matter, etc."
-                      />
-                    </div>
-                    {s.aiRefinedRequirements && (
-                      <div className="rounded-md bg-muted/30 border p-3">
-                        <Label className="text-xs flex items-center gap-1 mb-1"><Sparkles className="h-3 w-3" /> AI-refined</Label>
-                        <p className="text-xs whitespace-pre-wrap text-muted-foreground">{s.aiRefinedRequirements}</p>
-                      </div>
-                    )}
-                    {s.aiAppendedContent && (
-                      <details className="rounded-md border p-3">
-                        <summary className="text-xs font-medium cursor-pointer">AI-appended content (questions, criteria, red flags)</summary>
-                        <pre className="text-[11px] mt-2 whitespace-pre-wrap text-muted-foreground">{JSON.stringify(s.aiAppendedContent, null, 2)}</pre>
-                      </details>
-                    )}
-                  </CardContent>
-                </Card>
-              ))}
+                      {s.aiRefinedRequirements && (
+                        <div className="rounded-md bg-muted/30 border p-3">
+                          <Label className="text-xs flex items-center gap-1 mb-1"><Sparkles className="h-3 w-3" /> AI-refined description (candidate-facing)</Label>
+                          <p className="text-xs whitespace-pre-wrap text-muted-foreground">{s.aiRefinedRequirements}</p>
+                        </div>
+                      )}
+                      <StepPreview step={s} onSave={(patch) => handleSaveStepContent(s.id, patch)} />
+                      {s.aiAppendedContent && (
+                        <details className="rounded-md border p-3">
+                          <summary className="text-xs font-medium cursor-pointer flex items-center gap-1"><Eye className="h-3 w-3" /> Reviewer rubric (objectives, scoring, red flags)</summary>
+                          <pre className="text-[11px] mt-2 whitespace-pre-wrap text-muted-foreground">{JSON.stringify(s.aiAppendedContent, null, 2)}</pre>
+                        </details>
+                      )}
+                    </CardContent>
+                  </Card>
+                );
+              })}
 
               <Card className="border-dashed">
                 <CardContent className="p-4 space-y-3">

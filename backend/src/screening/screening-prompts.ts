@@ -333,55 +333,197 @@ export function buildScoringPrompt(
 }
 
 // ─── Step Refinement (Phase 5) ─────────────────────────────────────
+// Each step type gets its own dedicated generator persona. The generator
+// produces both `refinedRequirements` (polished company-facing description)
+// and `generatedContent` (the executable thing the candidate actually sees).
 
-export function buildStepRefinementPrompt(
-  step: { name: string; type: string; companyRequirements?: string | null; durationMinutes?: number },
-  blueprint: { industry: string; role: string; level: string },
-  standards?: CompanyStandardsLite,
-): string {
+interface StepGenInput {
+  step: { name: string; type: string; companyRequirements?: string | null; durationMinutes?: number };
+  blueprint: { industry: string; role: string; level: string };
+  standards?: CompanyStandardsLite;
+}
+
+function commonHeader(input: StepGenInput, persona: string): string[] {
   return [
-    `You are an expert technical hiring consultant. A company has defined a screening step they want candidates to complete.`,
-    `Your job: rephrase their raw requirements into a polished, candidate-friendly description, AND append concrete content (questions, scoring criteria, red flags) that complements what they wrote.`,
+    persona,
     ``,
     `Context:`,
-    `- Role: ${blueprint.role}`,
-    `- Level: ${blueprint.level}`,
-    `- Industry: ${blueprint.industry}`,
-    `- Step name: ${step.name}`,
-    `- Step type: ${step.type}`,
-    step.durationMinutes ? `- Allotted time: ${step.durationMinutes} minutes` : '',
-    renderStandardsBlock(standards),
+    `- Role: ${input.blueprint.role}`,
+    `- Level: ${input.blueprint.level}`,
+    `- Industry: ${input.blueprint.industry}`,
+    `- Step name: ${input.step.name}`,
+    input.step.durationMinutes ? `- Allotted time: ${input.step.durationMinutes} minutes` : '',
+    renderStandardsBlock(input.standards),
     ``,
     `Company's raw requirements for this step:`,
     `"""`,
-    step.companyRequirements || '(none provided — generate sensible defaults from the step name and type)',
+    input.step.companyRequirements || '(none provided — generate sensible defaults from the step name and the role/level/industry above)',
     `"""`,
     ``,
-    `Produce JSON with two parts:`,
-    `1. "refinedRequirements" — a clear, professional rewrite of the company's requirements. Keep their intent but tighten the language.`,
-    `2. "appended" — additional content YOU recommend, layered ON TOP of the company's requirements (do NOT replace them):`,
-    `   - "summary": one-sentence positioning of this step`,
-    `   - "objectives": 3-5 bullet points of what this step measures`,
-    `   - "suggestedQuestions": array of question objects matching the step type:`,
-    `     * QUIZ: { "type": "mcq", "text": "...", "options": ["A","B","C","D"], "correctAnswer": 0 } or { "type": "open", "text": "..." }`,
-    `     * CHAT: { "type": "open", "text": "conversation prompt" }`,
-    `     * CODING: { "type": "coding", "title": "...", "description": "...", "starterCode": "...", "language": "javascript|python|...", "testCases": [{"input": "...", "expected": "..."}] }`,
-    `     * DOCUMENT_REVIEW: { "type": "document", "prompt": "what to review and produce" }`,
-    `     * CUSTOM: { "type": "open", "text": "..." }`,
-    `   - "scoringCriteria": { "<dimension>": { "weight": 0-1, "description": "..." } } (weights sum to 1.0)`,
-    `   - "redFlags": array of disqualifying signals specific to this step`,
-    `   - "durationSuggestion": integer minutes`,
+  ];
+}
+
+export function buildQuizStepGenerationPrompt(input: StepGenInput): string {
+  return [
+    ...commonHeader(input, `You are an expert technical assessment author. Generate a QUIZ step for a candidate screening.`),
+    `Produce a quiz that meaningfully tests the role-relevant knowledge and any company-specific must-have skills above.`,
     ``,
-    `Return JSON only:`,
+    `Output JSON:`,
     `{`,
-    `  "refinedRequirements": "...",`,
+    `  "refinedRequirements": "candidate-facing description of what this step covers (2-4 sentences)",`,
+    `  "generatedContent": {`,
+    `    "instructions": "what the candidate sees before starting",`,
+    `    "questions": [`,
+    `      { "id": "q1", "type": "mcq", "text": "...", "options": ["A","B","C","D"], "correctAnswer": 0, "explanation": "why this is correct", "weight": 1 },`,
+    `      { "id": "q2", "type": "open", "text": "...", "expectedKeywords": ["..."], "modelAnswer": "...", "weight": 2 }`,
+    `    ],`,
+    `    "passingScore": 60`,
+    `  },`,
     `  "appended": {`,
-    `    "summary": "...",`,
-    `    "objectives": ["..."],`,
-    `    "suggestedQuestions": [...],`,
-    `    "scoringCriteria": {...},`,
+    `    "objectives": ["3-5 bullets of what this measures"],`,
+    `    "scoringCriteria": { "correctness": { "weight": 0.7, "description": "..." }, "depth": { "weight": 0.3, "description": "..." } },`,
     `    "redFlags": ["..."],`,
     `    "durationSuggestion": 10`,
+    `  }`,
+    `}`,
+    ``,
+    `Rules: 5-12 questions total. Mix MCQ + open. MCQ distractors must be plausible. Open questions must have an expectedKeywords list and a modelAnswer for the reviewer to compare against.`,
+    `Return ONLY valid JSON.`,
+  ].filter(Boolean).join('\n');
+}
+
+export function buildCodingStepGenerationPrompt(input: StepGenInput): string {
+  return [
+    ...commonHeader(input, `You are a senior engineer who designs CODING screening tasks. Generate a complete, runnable coding problem.`),
+    `Take the company's raw requirements as the source of truth: extract WHAT needs to be done, the constraints/requirements, and the GOAL of the task. Build a concrete, well-scoped problem around them.`,
+    ``,
+    `Output JSON:`,
+    `{`,
+    `  "refinedRequirements": "what we evaluate with this task and why (2-4 sentences, candidate-facing)",`,
+    `  "generatedContent": {`,
+    `    "title": "concise problem title",`,
+    `    "language": "javascript|typescript|python|go|java|csharp",`,
+    `    "problemStatement": "full problem description in markdown",`,
+    `    "inputFormat": "how input is provided",`,
+    `    "outputFormat": "what the solution must return / produce",`,
+    `    "constraints": ["constraint 1", "constraint 2"],`,
+    `    "examples": [{ "input": "...", "output": "...", "explanation": "..." }],`,
+    `    "starterCode": "code skeleton the candidate fills in (must compile/parse cleanly)",`,
+    `    "publicTestCases": [{ "input": "...", "expected": "..." }],`,
+    `    "hiddenTestCases": [{ "input": "...", "expected": "..." }],`,
+    `    "edgeCases": ["empty input", "negative numbers", "etc"],`,
+    `    "timeLimitSeconds": 1,`,
+    `    "memoryLimitMb": 128,`,
+    `    "allowedLibraries": ["stdlib only"],`,
+    `    "expectedTimeComplexity": "O(...)"`,
+    `  },`,
+    `  "appended": {`,
+    `    "objectives": ["correctness", "edge case coverage", "readability", "complexity awareness"],`,
+    `    "scoringCriteria": {`,
+    `      "correctness": { "weight": 0.5, "description": "passes public + hidden test cases" },`,
+    `      "edgeCases":   { "weight": 0.2, "description": "handles boundary inputs" },`,
+    `      "codeQuality": { "weight": 0.2, "description": "clarity, structure, naming" },`,
+    `      "complexity":  { "weight": 0.1, "description": "matches expected time/space complexity" }`,
+    `    },`,
+    `    "redFlags": ["copies known textbook solution verbatim", "no edge case handling", "uses banned library"],`,
+    `    "durationSuggestion": 30`,
+    `  }`,
+    `}`,
+    ``,
+    `Rules: choose a single language consistent with the role (default JavaScript for full-stack/frontend, Python for data/backend if unclear). 3-5 public test cases (visible to candidate), 4-8 hidden ones (kept secret, used by reviewer). Starter code must be syntactically valid in the chosen language. Problem must be solvable within the allotted time by the level above.`,
+    `Return ONLY valid JSON.`,
+  ].filter(Boolean).join('\n');
+}
+
+export function buildChatStepGenerationPrompt(input: StepGenInput): string {
+  return [
+    ...commonHeader(input, `You are an expert technical interviewer-author. Design the persona and conversation plan for a LIVE chat screening step.`),
+    `Output JSON:`,
+    `{`,
+    `  "refinedRequirements": "candidate-facing description of what this conversation covers",`,
+    `  "generatedContent": {`,
+    `    "interviewerPersona": "1-paragraph description of the interviewer's tone and depth",`,
+    `    "openingPrompt": "the very first message the AI interviewer will send to the candidate",`,
+    `    "conversationPlan": [`,
+    `      { "topic": "warm-up", "questions": ["..."], "depth": "shallow" },`,
+    `      { "topic": "core skill", "questions": ["..."], "depth": "deep, with follow-ups" }`,
+    `    ],`,
+    `    "trapQuestions": ["intentionally slightly-wrong statements to see if candidate corrects you"],`,
+    `    "rapidFireQuestions": ["3-5 quick yes/no or one-liner questions to test recall speed"],`,
+    `    "wrapUpPrompt": "how the interviewer ends the chat",`,
+    `    "expectedDurationMinutes": 15`,
+    `  },`,
+    `  "appended": {`,
+    `    "objectives": ["technical depth", "communication", "authenticity"],`,
+    `    "scoringCriteria": {`,
+    `      "technicalDepth":  { "weight": 0.4, "description": "..." },`,
+    `      "communication":   { "weight": 0.25, "description": "..." },`,
+    `      "authenticity":    { "weight": 0.2, "description": "real examples, not generic AI-style answers" },`,
+    `      "consistency":     { "weight": 0.15, "description": "..." }`,
+    `    },`,
+    `    "redFlags": ["evasive on follow-ups", "answers feel pre-generated / AI-assisted", "contradicts earlier claims"],`,
+    `    "durationSuggestion": 15`,
+    `  }`,
+    `}`,
+    ``,
+    `Rules: 4-7 topics in conversationPlan. Persona must reflect the role and the company's culture/tech-stack/values above.`,
+    `Return ONLY valid JSON.`,
+  ].filter(Boolean).join('\n');
+}
+
+export function buildDocumentReviewStepGenerationPrompt(input: StepGenInput): string {
+  return [
+    ...commonHeader(input, `You are a senior engineer who designs DOCUMENT REVIEW tasks. Generate a realistic artefact (design doc, PR, RFC, runbook excerpt, etc.) and a review prompt.`),
+    `Output JSON:`,
+    `{`,
+    `  "refinedRequirements": "candidate-facing description of what they're being asked to review and why",`,
+    `  "generatedContent": {`,
+    `    "documentTitle": "...",`,
+    `    "documentType": "design-doc|pull-request|rfc|runbook|incident-postmortem|other",`,
+    `    "documentMarkdown": "the full document content in markdown — INTENTIONALLY contains 3-6 issues (security, scalability, correctness, missing detail, etc.) for the candidate to find",`,
+    `    "reviewPrompt": "instructions to the candidate (what to assess, format of their review)",`,
+    `    "expectedFindings": [`,
+    `      { "id": "f1", "category": "security|scalability|correctness|clarity|other", "summary": "...", "severity": "high|medium|low" }`,
+    `    ],`,
+    `    "submissionFormat": "structured-review|free-text-review"`,
+    `  },`,
+    `  "appended": {`,
+    `    "objectives": ["catches critical issues", "categorises severity correctly", "writes actionable feedback"],`,
+    `    "scoringCriteria": {`,
+    `      "issueDetection": { "weight": 0.5, "description": "% of expectedFindings caught" },`,
+    `      "severityAccuracy": { "weight": 0.2, "description": "ranks issues correctly" },`,
+    `      "actionability":  { "weight": 0.2, "description": "feedback is concrete, not vague" },`,
+    `      "communication":  { "weight": 0.1, "description": "tone, clarity" }`,
+    `    },`,
+    `    "redFlags": ["misses all critical issues", "vague nitpicks only", "rewrites instead of reviewing"],`,
+    `    "durationSuggestion": 25`,
+    `  }`,
+    `}`,
+    ``,
+    `Rules: the document MUST be realistic and ~250-600 words. Embed 3-6 real issues. expectedFindings must enumerate every embedded issue.`,
+    `Return ONLY valid JSON.`,
+  ].filter(Boolean).join('\n');
+}
+
+export function buildCustomStepGenerationPrompt(input: StepGenInput): string {
+  return [
+    ...commonHeader(input, `You are an expert hiring consultant. Generate a CUSTOM screening step from the company's raw requirements.`),
+    `Pick a sensible format that matches the requirements (could be open questions, a written scenario response, a take-home brief, etc).`,
+    ``,
+    `Output JSON:`,
+    `{`,
+    `  "refinedRequirements": "candidate-facing description (2-4 sentences)",`,
+    `  "generatedContent": {`,
+    `    "instructions": "exact instructions shown to the candidate",`,
+    `    "deliverableFormat": "what the candidate must submit (text, file, structured fields)",`,
+    `    "prompts": ["prompt 1", "prompt 2"],`,
+    `    "rubricVisibleToCandidate": "optional — what we'll be looking for"`,
+    `  },`,
+    `  "appended": {`,
+    `    "objectives": ["..."],`,
+    `    "scoringCriteria": { "<dimension>": { "weight": 0-1, "description": "..." } },`,
+    `    "redFlags": ["..."],`,
+    `    "durationSuggestion": 15`,
     `  }`,
     `}`,
     ``,
@@ -389,36 +531,140 @@ export function buildStepRefinementPrompt(
   ].filter(Boolean).join('\n');
 }
 
-// ─── Per-step scoring (Phase 6) ────────────────────────────────────
+/** Dispatcher: pick the right generator for a step type. */
+export function buildStepGenerationPrompt(input: StepGenInput): string {
+  switch (input.step.type) {
+    case 'QUIZ': return buildQuizStepGenerationPrompt(input);
+    case 'CODING': return buildCodingStepGenerationPrompt(input);
+    case 'CHAT': return buildChatStepGenerationPrompt(input);
+    case 'DOCUMENT_REVIEW': return buildDocumentReviewStepGenerationPrompt(input);
+    case 'CUSTOM':
+    default: return buildCustomStepGenerationPrompt(input);
+  }
+}
 
-export function buildStepScoringPrompt(
-  step: { name: string; type: string; aiRefinedRequirements?: string | null; aiAppendedContent?: unknown; generatedContent?: unknown },
-  submission: unknown,
-  blueprint: { industry: string; role: string; level: string },
-  standards?: CompanyStandardsLite,
-): string {
+// ─── Per-step Reviewer Personas (Phase 6) ─────────────────────────
+// Each step type has a dedicated reviewer with type-specific evaluation rules.
+
+interface ReviewerInput {
+  step: {
+    name: string; type: string;
+    aiRefinedRequirements?: string | null;
+    aiAppendedContent?: unknown;
+    generatedContent?: unknown;
+  };
+  submission: unknown;
+  blueprint: { industry: string; role: string; level: string };
+  standards?: CompanyStandardsLite;
+}
+
+function reviewerHeader(input: ReviewerInput, persona: string): string[] {
   return [
-    `Score a candidate's submission for a single screening step.`,
+    persona,
     ``,
-    `Role: ${blueprint.role} (${blueprint.level}) in ${blueprint.industry}.`,
-    `Step: ${step.name} (type: ${step.type})`,
-    step.aiRefinedRequirements ? `Step requirements:\n"""\n${step.aiRefinedRequirements}\n"""` : '',
-    step.aiAppendedContent ? `Step rubric (AI-appended): ${JSON.stringify(step.aiAppendedContent)}` : '',
-    step.generatedContent ? `Step content presented to candidate: ${JSON.stringify(step.generatedContent)}` : '',
-    renderStandardsBlock(standards),
+    `Step: ${input.step.name} (type: ${input.step.type})`,
+    `Role: ${input.blueprint.role} (${input.blueprint.level}) in ${input.blueprint.industry}.`,
+    input.step.aiRefinedRequirements ? `Step description shown to candidate:\n"""\n${input.step.aiRefinedRequirements}\n"""` : '',
+    input.step.generatedContent ? `Step content the candidate received:\n${JSON.stringify(input.step.generatedContent)}` : '',
+    input.step.aiAppendedContent ? `Rubric:\n${JSON.stringify(input.step.aiAppendedContent)}` : '',
+    renderStandardsBlock(input.standards),
     ``,
     `Candidate submission:`,
-    JSON.stringify(submission),
+    JSON.stringify(input.submission),
     ``,
-    `Return JSON:`,
-    `{`,
-    `  "score": 0-100,`,
-    `  "summary": "2-3 sentence assessment",`,
-    `  "strengths": ["..."],`,
-    `  "concerns": ["..."],`,
-    `  "criteriaBreakdown": { "<dimension>": { "score": 0-10, "feedback": "..." } }`,
-    `}`,
-    ``,
-    `Return ONLY valid JSON.`,
+  ];
+}
+
+const REVIEWER_OUTPUT_FOOTER = [
+  ``,
+  `Return JSON:`,
+  `{`,
+  `  "score": 0-100,`,
+  `  "summary": "3-5 sentence assessment a hiring manager can read in 30 seconds",`,
+  `  "strengths": ["..."],`,
+  `  "concerns": ["..."],`,
+  `  "criteriaBreakdown": { "<dimension>": { "score": 0-10, "feedback": "..." } },`,
+  `  "recommendation": "STRONG_YES|YES|MAYBE|NO|STRONG_NO",`,
+  `  "integrityVerdict": "CLEAN|SUSPICIOUS|LIKELY_AI|FLAGGED",`,
+  `  "integrityNotes": "evidence for the verdict above"`,
+  `}`,
+  ``,
+  `Return ONLY valid JSON.`,
+].join('\n');
+
+export function buildQuizReviewerPrompt(input: ReviewerInput): string {
+  return [
+    ...reviewerHeader(input, `You are the QUIZ REVIEWER. You auto-grade MCQ correctness from the answer key in the rubric, AND grade open-ended answers against the modelAnswer + expectedKeywords. Penalise contradictions, parroted-but-empty answers, and obviously copy-pasted prose.`),
+    `Grading rules:`,
+    `- MCQ: count correct vs total. Each MCQ contributes its weight.`,
+    `- Open: compare candidate's text to modelAnswer & expectedKeywords. Reward original framing + accurate technical claims; penalise generic AI-style answers (overly structured, no concrete examples).`,
+    `- Final score = weighted sum across all questions, scaled to 0-100.`,
+    `- If most MCQs are correct but open answers are weak/contradictory, flag SUSPICIOUS.`,
+    REVIEWER_OUTPUT_FOOTER,
   ].filter(Boolean).join('\n');
+}
+
+export function buildCodingReviewerPrompt(input: ReviewerInput): string {
+  return [
+    ...reviewerHeader(input, `You are the CODING REVIEWER — a senior engineer grading a code submission. The submission contains the candidate's source code and (optionally) test results. The "generatedContent" above includes publicTestCases, hiddenTestCases, edgeCases, expectedTimeComplexity, and language.`),
+    `Evaluation rules:`,
+    `1. CORRECTNESS — mentally run the code against publicTestCases AND hiddenTestCases. Score: % passing. If you cannot deterministically evaluate (e.g. external I/O), say so explicitly in concerns.`,
+    `2. EDGE CASES — does the code handle the listed edgeCases? List which it covers and which it misses.`,
+    `3. CODE QUALITY — naming, structure, no dead code, idiomatic for the language, reasonable error handling.`,
+    `4. COMPLEXITY — actual time/space vs expectedTimeComplexity. Penalise asymptotically worse solutions.`,
+    `5. INTEGRITY — flag if the solution looks copy-pasted from a well-known textbook/leetcode answer (canonical variable names, exact whitespace patterns, comments that don't match the candidate's earlier writing). Flag if test cases are hardcoded into the solution rather than computed.`,
+    ``,
+    `Be specific in concerns: cite line numbers or test cases by index when possible.`,
+    REVIEWER_OUTPUT_FOOTER,
+  ].filter(Boolean).join('\n');
+}
+
+export function buildChatStepReviewerPrompt(input: ReviewerInput): string {
+  return [
+    ...reviewerHeader(input, `You are the CHAT REVIEWER. The submission is the full transcript of a live chat conversation between an AI interviewer and the candidate. Evaluate the candidate's responses, not the interviewer's.`),
+    `Evaluation rules:`,
+    `- TECHNICAL DEPTH: did the candidate go beyond surface-level definitions? Real examples, tradeoffs, war stories?`,
+    `- FOLLOW-UP HANDLING: when pressed, did they elaborate or crumble?`,
+    `- AUTHENTICITY: do answers contain personal experience markers (specific numbers, team names, concrete failures, emotions)? Or do they read like AI-generated blog posts (perfect structure, no personal voice, generic phrasing)?`,
+    `- CONSISTENCY: do later answers contradict earlier claims?`,
+    `- TRAP / RAPID-FIRE: did they correct planted errors? Did they answer rapid-fire questions naturally or with suspicious polish?`,
+    ``,
+    `If the transcript shows clear AI-assistance signals (overly structured chat replies, sudden quality jumps, textbook phrasing), set integrityVerdict to LIKELY_AI or FLAGGED and reduce score by 30-70%.`,
+    REVIEWER_OUTPUT_FOOTER,
+  ].filter(Boolean).join('\n');
+}
+
+export function buildDocumentReviewReviewerPrompt(input: ReviewerInput): string {
+  return [
+    ...reviewerHeader(input, `You are the DOCUMENT REVIEW REVIEWER. The "generatedContent" above includes "expectedFindings" — a list of issues we intentionally embedded in the document. The submission is the candidate's review of that document.`),
+    `Evaluation rules:`,
+    `- ISSUE DETECTION: for each expectedFinding, did the candidate identify it (yes/partial/no)? Compute % caught.`,
+    `- SEVERITY ACCURACY: did they rank issues' severity reasonably? (high/medium/low)`,
+    `- ACTIONABILITY: are their suggestions concrete and implementable, or vague?`,
+    `- COMMUNICATION: tone is professional, not condescending; structure is clear.`,
+    `- BONUS: did they catch issues not in expectedFindings that are genuinely valid? (small bonus)`,
+    `- PENALTY: did they invent issues that don't exist? (large penalty)`,
+    ``,
+    `Final score weights: detection 50, severity 20, actionability 20, communication 10.`,
+    REVIEWER_OUTPUT_FOOTER,
+  ].filter(Boolean).join('\n');
+}
+
+export function buildCustomStepReviewerPrompt(input: ReviewerInput): string {
+  return [
+    ...reviewerHeader(input, `You are the CUSTOM STEP REVIEWER. Use the rubric ("scoringCriteria") in the appended content to grade the submission. Be specific and evidence-based.`),
+    REVIEWER_OUTPUT_FOOTER,
+  ].filter(Boolean).join('\n');
+}
+
+/** Dispatcher: pick the right reviewer for a step type. */
+export function buildStepReviewerPrompt(input: ReviewerInput): string {
+  switch (input.step.type) {
+    case 'QUIZ': return buildQuizReviewerPrompt(input);
+    case 'CODING': return buildCodingReviewerPrompt(input);
+    case 'CHAT': return buildChatStepReviewerPrompt(input);
+    case 'DOCUMENT_REVIEW': return buildDocumentReviewReviewerPrompt(input);
+    case 'CUSTOM':
+    default: return buildCustomStepReviewerPrompt(input);
+  }
 }

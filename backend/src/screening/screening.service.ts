@@ -7,7 +7,7 @@ import { PlanLimitService } from '../subscription/plan-limit.service';
 import { MailService } from '../mail/mail.service';
 import { UploadService } from '../upload/upload.service';
 import { CreateBlueprintDto, AddCandidateDto, UpdatePipelineConfigDto, UpdateCompanyStandardsDto, GenerateStandardsDto, CreateBatchDto, AddBatchCandidatesDto, CreateBlueprintStepDto, UpdateBlueprintStepDto, ReorderStepsDto } from './dto/screening.dto';
-import { buildBlueprintPrompt, buildScoringPrompt, buildCvAnalysisPrompt, buildCompanyStandardsPrompt, buildCvAnalysisWithStandardsPrompt, buildChatScreeningSystemPrompt, buildChatScoringPrompt, buildStepRefinementPrompt, buildStepScoringPrompt, CompanyStandardsLite } from './screening-prompts';
+import { buildBlueprintPrompt, buildScoringPrompt, buildCompanyStandardsPrompt, buildCvAnalysisWithStandardsPrompt, buildChatScreeningSystemPrompt, buildChatScoringPrompt, buildStepGenerationPrompt, buildStepReviewerPrompt, CompanyStandardsLite } from './screening-prompts';
 import { Industry, ScreeningStatus, ScreeningMode, BatchStatus, StepType, CompanyStandards } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
 
@@ -1323,8 +1323,12 @@ export class ScreeningService {
   }
 
   /**
-   * Refine a step's company-written requirements with AI: rephrase professionally and append
-   * recommended questions / scoring criteria / red flags. The company's raw text is preserved.
+   * Refine a step's company-written requirements with a step-type-specialized AI generator.
+   * Persists three layered artefacts:
+   *   - aiRefinedRequirements: polished candidate-facing description
+   *   - generatedContent:      the executable thing the candidate sees (quiz Qs, coding task, chat plan, …)
+   *   - aiAppendedContent:     objectives + scoring criteria + red flags + duration suggestion
+   * The company's raw `companyRequirements` is preserved unchanged.
    */
   async refineBlueprintStep(userId: string, teamId: string, blueprintId: string, stepId: string) {
     await this.planLimitService.checkFeatureAccess(userId, 'candidateScreening');
@@ -1337,13 +1341,15 @@ export class ScreeningService {
     if (!step) throw new NotFoundException('Step not found');
 
     const standards = toStandardsLite(await this.prisma.companyStandards.findUnique({ where: { teamId } }));
-    const prompt = buildStepRefinementPrompt(
-      { name: step.name, type: step.type, companyRequirements: step.companyRequirements, durationMinutes: step.durationMinutes },
-      { industry: step.blueprint.industry, role: step.blueprint.role, level: step.blueprint.level },
+    const prompt = buildStepGenerationPrompt({
+      step: { name: step.name, type: step.type, companyRequirements: step.companyRequirements, durationMinutes: step.durationMinutes },
+      blueprint: { industry: step.blueprint.industry, role: step.blueprint.role, level: step.blueprint.level },
       standards,
-    );
+    });
 
-    const { text, usage } = await this.aiService.generateText(prompt, { maxTokens: 2500 });
+    // Coding tasks and document-review docs need more tokens than quizzes.
+    const maxTokens = step.type === 'CODING' || step.type === 'DOCUMENT_REVIEW' ? 4000 : 2500;
+    const { text, usage } = await this.aiService.generateText(prompt, { maxTokens });
     if (usage) {
       await this.creditsService.deductCredits(userId, usage.creditsUsed, {
         feature: 'screening_step_refine', sessionId: stepId,
@@ -1352,7 +1358,11 @@ export class ScreeningService {
       });
     }
 
-    let parsed: { refinedRequirements?: string; appended?: { suggestedQuestions?: unknown; durationSuggestion?: number } } = {};
+    let parsed: {
+      refinedRequirements?: string;
+      generatedContent?: unknown;
+      appended?: { durationSuggestion?: number; [k: string]: unknown };
+    } = {};
     try {
       const jsonMatch = text.match(/\{[\s\S]*\}/);
       parsed = jsonMatch ? JSON.parse(jsonMatch[0]) : {};
@@ -1360,15 +1370,42 @@ export class ScreeningService {
       parsed = {};
     }
 
-    const generatedContent = (parsed.appended?.suggestedQuestions ?? null) as object | null;
+    const data: {
+      aiRefinedRequirements: string | null;
+      aiAppendedContent?: object;
+      generatedContent?: object;
+      durationMinutes?: number;
+    } = { aiRefinedRequirements: parsed.refinedRequirements ?? null };
+    if (parsed.appended && typeof parsed.appended === 'object') data.aiAppendedContent = parsed.appended as object;
+    if (parsed.generatedContent && typeof parsed.generatedContent === 'object') data.generatedContent = parsed.generatedContent as object;
+    if (parsed.appended?.durationSuggestion) data.durationMinutes = parsed.appended.durationSuggestion;
+
+    return this.prisma.blueprintStep.update({ where: { id: stepId }, data });
+  }
+
+  /**
+   * Manually edit the AI-generated content for a step (so the company can tweak the
+   * coding problem, change a quiz question, edit the chat persona, etc., before sending).
+   */
+  async updateBlueprintStepContent(
+    userId: string,
+    teamId: string,
+    blueprintId: string,
+    stepId: string,
+    patch: { generatedContent?: unknown; aiRefinedRequirements?: string | null; aiAppendedContent?: unknown },
+  ) {
+    await this.ensureTeamMember(userId, teamId);
+    const step = await this.prisma.blueprintStep.findFirst({
+      where: { id: stepId, blueprint: { id: blueprintId, teamId } },
+    });
+    if (!step) throw new NotFoundException('Step not found');
 
     return this.prisma.blueprintStep.update({
       where: { id: stepId },
       data: {
-        aiRefinedRequirements: parsed.refinedRequirements ?? null,
-        ...(parsed.appended && { aiAppendedContent: parsed.appended as object }),
-        ...(generatedContent && { generatedContent }),
-        ...(parsed.appended?.durationSuggestion && { durationMinutes: parsed.appended.durationSuggestion }),
+        ...(patch.aiRefinedRequirements !== undefined && { aiRefinedRequirements: patch.aiRefinedRequirements }),
+        ...(patch.generatedContent !== undefined && { generatedContent: patch.generatedContent as object }),
+        ...(patch.aiAppendedContent !== undefined && { aiAppendedContent: patch.aiAppendedContent as object }),
       },
     });
   }
@@ -1427,21 +1464,23 @@ export class ScreeningService {
       results.push({ stepId, status: 'IN_PROGRESS', name: step.name, type: step.type });
     }
 
-    // Score this step.
+    // Score this step using the step-type-specialised reviewer persona.
     const standards = toStandardsLite(await this.prisma.companyStandards.findUnique({ where: { teamId: screening.teamId } }));
-    const prompt = buildStepScoringPrompt(
-      {
+    const prompt = buildStepReviewerPrompt({
+      step: {
         name: step.name, type: step.type,
         aiRefinedRequirements: step.aiRefinedRequirements,
         aiAppendedContent: step.aiAppendedContent,
         generatedContent: step.generatedContent,
       },
       submission,
-      { industry: screening.blueprint.industry, role: screening.blueprint.role, level: screening.blueprint.level },
+      blueprint: { industry: screening.blueprint.industry, role: screening.blueprint.role, level: screening.blueprint.level },
       standards,
-    );
+    });
 
-    const { text, usage } = await this.aiService.generateText(prompt, { maxTokens: 1500 });
+    // Coding/document-review submissions can be long; budget more output tokens.
+    const reviewMaxTokens = step.type === 'CODING' || step.type === 'DOCUMENT_REVIEW' ? 2500 : 1500;
+    const { text, usage } = await this.aiService.generateText(prompt, { maxTokens: reviewMaxTokens });
     if (usage) {
       await this.creditsService.deductCredits(screening.blueprint.createdBy, usage.creditsUsed, {
         feature: 'screening_step_score', sessionId: screening.id,

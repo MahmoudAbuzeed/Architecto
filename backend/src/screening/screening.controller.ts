@@ -13,7 +13,7 @@ import { SkipThrottle } from '@nestjs/throttler';
 import { ScreeningService } from './screening.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
-import { CreateBlueprintDto, AddCandidateDto, UpdatePipelineConfigDto, ManualActionDto, ManualEmailDto, UpdateCompanyStandardsDto, GenerateStandardsDto, CreateBatchDto, AddBatchCandidatesDto, CreateBlueprintStepDto, UpdateBlueprintStepDto, ReorderStepsDto } from './dto/screening.dto';
+import { CreateBlueprintDto, AddCandidateDto, UpdatePipelineConfigDto, ManualActionDto, ManualEmailDto, UpdateCompanyStandardsDto, GenerateStandardsDto, CreateBatchDto, AddBatchCandidatesDto, CreateBlueprintStepDto, UpdateBlueprintStepDto, ReorderStepsDto, UpdateStepContentDto } from './dto/screening.dto';
 
 @Controller('screening')
 export class ScreeningController {
@@ -412,6 +412,18 @@ export class ScreeningController {
     @Param('stepId') stepId: string,
   ) {
     return this.screeningService.refineBlueprintStep(userId, teamId, blueprintId, stepId);
+  }
+
+  @Post('blueprints/:id/steps/:stepId/content')
+  @UseGuards(JwtAuthGuard)
+  updateBlueprintStepContent(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+    @Param('id') blueprintId: string,
+    @Param('stepId') stepId: string,
+    @Body() dto: UpdateStepContentDto,
+  ) {
+    return this.screeningService.updateBlueprintStepContent(userId, teamId, blueprintId, stepId, dto);
   }
 
   @Post('blueprints/:id/steps/:stepId/delete')

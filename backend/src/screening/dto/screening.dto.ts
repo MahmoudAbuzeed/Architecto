@@ -255,3 +255,15 @@ export class ReorderStepsDto {
   @IsString({ each: true })
   orderedIds: string[];
 }
+
+export class UpdateStepContentDto {
+  @IsOptional()
+  generatedContent?: unknown;
+
+  @IsOptional()
+  @IsString()
+  aiRefinedRequirements?: string;
+
+  @IsOptional()
+  aiAppendedContent?: unknown;
+}
