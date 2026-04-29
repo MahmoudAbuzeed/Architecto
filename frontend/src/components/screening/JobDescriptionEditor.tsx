@@ -1,0 +1,89 @@
+import { useState, useEffect } from 'react';
+import ReactMarkdown from 'react-markdown';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Loader2, Sparkles, Save, Eye, Pencil } from 'lucide-react';
+
+interface Props {
+  jobDescription: string | null | undefined;
+  onGenerate: () => Promise<void>;
+  onSave: (markdown: string) => Promise<void>;
+  busy?: boolean;
+}
+
+/**
+ * Markdown job description editor.
+ * - "Generate with AI" button calls onGenerate (uses blueprint + standards).
+ * - Toggle between edit (textarea) and preview (rendered markdown).
+ * - Saves on demand via onSave.
+ */
+export function JobDescriptionEditor({ jobDescription, onGenerate, onSave, busy }: Props) {
+  const [draft, setDraft] = useState(jobDescription ?? '');
+  const [mode, setMode] = useState<'preview' | 'edit'>(jobDescription ? 'preview' : 'edit');
+  const [saving, setSaving] = useState(false);
+  const [generating, setGenerating] = useState(false);
+
+  useEffect(() => {
+    setDraft(jobDescription ?? '');
+    setMode(jobDescription ? 'preview' : 'edit');
+  }, [jobDescription]);
+
+  const dirty = draft !== (jobDescription ?? '');
+
+  async function handleGenerate() {
+    setGenerating(true);
+    try { await onGenerate(); } finally { setGenerating(false); }
+  }
+
+  async function handleSave() {
+    setSaving(true);
+    try { await onSave(draft); setMode('preview'); } finally { setSaving(false); }
+  }
+
+  return (
+    <div className="rounded-md border bg-background">
+      <div className="flex items-center justify-between px-3 py-2 border-b">
+        <div className="text-xs font-semibold">Job description</div>
+        <div className="flex gap-1">
+          <Button size="sm" variant="outline" className="h-7 text-xs" disabled={generating || busy} onClick={handleGenerate}>
+            {generating ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <Sparkles className="h-3 w-3 mr-1" />}
+            {jobDescription ? 'Regenerate' : 'Generate with AI'}
+          </Button>
+          {jobDescription && (
+            <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setMode((m) => (m === 'preview' ? 'edit' : 'preview'))}>
+              {mode === 'preview' ? <><Pencil className="h-3 w-3 mr-1" /> Edit</> : <><Eye className="h-3 w-3 mr-1" /> Preview</>}
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <div className="p-3">
+        {!jobDescription && !generating && (
+          <p className="text-xs text-muted-foreground italic">No job description yet. Generate one from the blueprint and company standards, then edit to taste.</p>
+        )}
+
+        {mode === 'edit' ? (
+          <div className="space-y-2">
+            <Textarea
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              rows={14}
+              placeholder={'## About the role\n\nWhat the person will do...\n\n## Responsibilities\n\n- ...\n\n## What you\'ll bring\n\n- ...'}
+              className="font-mono text-[11px]"
+            />
+            <div className="flex justify-end gap-2">
+              {dirty && <Button size="sm" variant="ghost" onClick={() => { setDraft(jobDescription ?? ''); setMode(jobDescription ? 'preview' : 'edit'); }}>Discard</Button>}
+              <Button size="sm" disabled={!dirty || saving} onClick={handleSave}>
+                {saving ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <Save className="h-3 w-3 mr-1" />} Save
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="prose prose-sm dark:prose-invert max-w-none text-xs">
+            <ReactMarkdown>{jobDescription ?? ''}</ReactMarkdown>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

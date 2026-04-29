@@ -1375,6 +1375,7 @@ model InterviewBlueprint {
   chatSystemPrompt String?
   scoringCriteria Json?
   redFlags        Json?
+  jobDescription  String?
   isActive        Boolean        @default(true)
   createdBy       String
   screenings      CandidateScreening[]

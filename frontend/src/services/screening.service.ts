@@ -80,6 +80,7 @@ export interface InterviewBlueprint {
   chatSystemPrompt?: string | null;
   scoringCriteria: unknown;
   redFlags: unknown;
+  jobDescription?: string | null;
   isActive: boolean;
   createdAt: string;
   _count?: { screenings: number };
@@ -165,6 +166,16 @@ export const screeningService = {
 
   async getBlueprint(teamId: string, id: string): Promise<InterviewBlueprint & { screenings: CandidateScreening[] }> {
     const { data } = await api.get<InterviewBlueprint & { screenings: CandidateScreening[] }>(`/screening/blueprints/${id}?teamId=${teamId}`);
+    return data;
+  },
+
+  async generateJobDescription(teamId: string, blueprintId: string): Promise<InterviewBlueprint> {
+    const { data } = await api.post<InterviewBlueprint>(`/screening/blueprints/${blueprintId}/job-description/generate?teamId=${teamId}`);
+    return data;
+  },
+
+  async updateJobDescription(teamId: string, blueprintId: string, jobDescription: string | null): Promise<InterviewBlueprint> {
+    const { data } = await api.post<InterviewBlueprint>(`/screening/blueprints/${blueprintId}/job-description?teamId=${teamId}`, { jobDescription });
     return data;
   },
 

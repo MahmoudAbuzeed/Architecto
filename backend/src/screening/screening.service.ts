@@ -7,7 +7,7 @@ import { PlanLimitService } from '../subscription/plan-limit.service';
 import { MailService } from '../mail/mail.service';
 import { UploadService } from '../upload/upload.service';
 import { CreateBlueprintDto, AddCandidateDto, UpdatePipelineConfigDto, UpdateCompanyStandardsDto, GenerateStandardsDto, CreateBatchDto, AddBatchCandidatesDto, CreateBlueprintStepDto, UpdateBlueprintStepDto, ReorderStepsDto } from './dto/screening.dto';
-import { buildBlueprintPrompt, buildScoringPrompt, buildCompanyStandardsPrompt, buildCvAnalysisWithStandardsPrompt, buildChatScreeningSystemPrompt, buildChatScoringPrompt, buildStepGenerationPrompt, buildStepReviewerPrompt, CompanyStandardsLite } from './screening-prompts';
+import { buildBlueprintPrompt, buildScoringPrompt, buildCompanyStandardsPrompt, buildCvAnalysisWithStandardsPrompt, buildChatScreeningSystemPrompt, buildChatScoringPrompt, buildStepGenerationPrompt, buildStepReviewerPrompt, buildJobDescriptionPrompt, CompanyStandardsLite } from './screening-prompts';
 import { Industry, ScreeningStatus, ScreeningMode, BatchStatus, StepType, CompanyStandards } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
 
@@ -121,6 +121,54 @@ export class ScreeningService {
     return blueprint;
   }
 
+  // ─── Job Description ───────────────────────────────────────
+
+  /**
+   * Generate (or regenerate) the AI job description for a blueprint.
+   * Uses CompanyStandards for tech stack / culture / experience grounding.
+   * Returns the updated blueprint (with new `jobDescription` markdown).
+   */
+  async generateJobDescription(userId: string, teamId: string, blueprintId: string) {
+    await this.planLimitService.checkFeatureAccess(userId, 'candidateScreening');
+    await this.ensureTeamMember(userId, teamId);
+    const blueprint = await this.prisma.interviewBlueprint.findFirst({ where: { id: blueprintId, teamId } });
+    if (!blueprint) throw new NotFoundException('Blueprint not found');
+
+    const standards = toStandardsLite(await this.prisma.companyStandards.findUnique({ where: { teamId } }));
+    const prompt = buildJobDescriptionPrompt(
+      { industry: blueprint.industry, role: blueprint.role, level: blueprint.level, focusAreas: blueprint.focusAreas },
+      standards,
+    );
+
+    const { text, usage } = await this.aiService.generateText(prompt, { maxTokens: 1800 });
+    if (usage) {
+      await this.creditsService.deductCredits(userId, usage.creditsUsed, {
+        feature: 'screening_job_description', sessionId: blueprintId,
+        inputTokens: usage.inputTokens, outputTokens: usage.outputTokens,
+        model: usage.model, creditMultiplier: usage.creditMultiplier,
+      });
+    }
+
+    return this.prisma.interviewBlueprint.update({
+      where: { id: blueprintId },
+      data: { jobDescription: text.trim() },
+    });
+  }
+
+  /**
+   * Manual edit of a blueprint's job description (markdown). Pass null to clear.
+   */
+  async updateJobDescription(userId: string, teamId: string, blueprintId: string, jobDescription: string | null) {
+    await this.ensureTeamMember(userId, teamId);
+    const blueprint = await this.prisma.interviewBlueprint.findFirst({ where: { id: blueprintId, teamId } });
+    if (!blueprint) throw new NotFoundException('Blueprint not found');
+
+    return this.prisma.interviewBlueprint.update({
+      where: { id: blueprintId },
+      data: { jobDescription },
+    });
+  }
+
   // ─── Candidates ───────────────────────────────────────────────
 
   async addCandidate(userId: string, teamId: string, dto: AddCandidateDto) {
@@ -218,6 +266,7 @@ export class ScreeningService {
       interviewLink,
       branding.companyName,
       branding.logoUrl,
+      candidate.blueprint.jobDescription,
     ).catch(() => {});
 
     return this.prisma.candidateScreening.update({
@@ -303,6 +352,7 @@ export class ScreeningService {
           select: {
             title: true, role: true, industry: true, level: true, phases: true,
             screeningMode: true, chatSystemPrompt: true, scoringCriteria: true, redFlags: true,
+            jobDescription: true,
             teamId: true,
             steps: { where: { isActive: true }, orderBy: { order: 'asc' } },
           },
@@ -328,6 +378,7 @@ export class ScreeningService {
       role: screening.blueprint.role,
       industry: screening.blueprint.industry,
       title: screening.blueprint.title,
+      jobDescription: screening.blueprint.jobDescription,
       phases: screening.blueprint.phases,
       steps: screening.blueprint.steps.map((s) => ({
         id: s.id,
@@ -857,7 +908,7 @@ export class ScreeningService {
         const interviewLink = `${frontendUrl}/screening/interview/${cand.interviewToken}`;
         await this.mailService.sendScreeningInviteEmail(
           cand.candidateEmail, cand.candidateName, batch.blueprint.role, interviewLink,
-          branding.companyName, branding.logoUrl,
+          branding.companyName, branding.logoUrl, batch.blueprint.jobDescription,
         ).catch(() => {});
         await this.prisma.candidateScreening.update({
           where: { id: cand.id },
@@ -1082,7 +1133,7 @@ export class ScreeningService {
       const branding = await this.getCompanyBranding(candidate.teamId);
       await this.mailService.sendScreeningInviteEmail(
         candidate.candidateEmail, candidate.candidateName, candidate.blueprint.role, interviewLink,
-        branding.companyName, branding.logoUrl,
+        branding.companyName, branding.logoUrl, candidate.blueprint.jobDescription,
       ).catch(() => {});
       await this.prisma.candidateScreening.update({
         where: { id: candidateId },

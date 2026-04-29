@@ -332,6 +332,49 @@ export function buildScoringPrompt(
   ].filter(Boolean).join('\n');
 }
 
+// ─── Job Description ───────────────────────────────────────────────
+
+export function buildJobDescriptionPrompt(
+  blueprint: { industry: string; role: string; level: string; focusAreas?: string[] },
+  standards?: CompanyStandardsLite,
+): string {
+  return [
+    `You are an expert technical recruiter. Draft a professional, candidate-facing JOB DESCRIPTION in markdown.`,
+    ``,
+    `Context:`,
+    `- Role: ${blueprint.role}`,
+    `- Level: ${blueprint.level}`,
+    `- Industry: ${blueprint.industry}`,
+    blueprint.focusAreas?.length ? `- Focus areas (drawn from the screening blueprint): ${blueprint.focusAreas.join(', ')}` : '',
+    renderStandardsBlock(standards),
+    ``,
+    `Output a markdown document with these sections, in this order:`,
+    `## About the role`,
+    `2-3 sentences: what the person will do and why this role exists.`,
+    ``,
+    `## Responsibilities`,
+    `5-8 bullet points. Be concrete — start each bullet with a strong verb.`,
+    ``,
+    `## What you'll bring`,
+    `Hard requirements (must-haves). 4-7 bullets. Reference specific tech from the company's stack when provided.`,
+    ``,
+    `## Nice to have`,
+    `3-5 bullets. Genuinely-helpful experience that's not a dealbreaker.`,
+    ``,
+    `## How we work`,
+    `2-3 sentences on culture/work-style. If the company provided culture values, weave them in naturally — do NOT just list them.`,
+    ``,
+    `## Interview process`,
+    `One short paragraph: "We use a short AI-assisted screening to make a first call quickly, followed by a conversation with the team." Keep it honest and brief.`,
+    ``,
+    `Rules:`,
+    `- Tone: professional but human. No buzzwords, no "rockstar/ninja", no "we're a family".`,
+    `- Length: ~280-450 words total.`,
+    `- Reference real tech/skills from the standards above. Do NOT invent benefits, salary, or location — leave those for the company to fill in.`,
+    `- Output PURE markdown only. No JSON wrapper, no preamble, no closing remarks.`,
+  ].filter(Boolean).join('\n');
+}
+
 // ─── Step Refinement (Phase 5) ─────────────────────────────────────
 // Each step type gets its own dedicated generator persona. The generator
 // produces both `refinedRequirements` (polished company-facing description)

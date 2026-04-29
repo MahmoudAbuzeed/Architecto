@@ -13,7 +13,7 @@ import { SkipThrottle } from '@nestjs/throttler';
 import { ScreeningService } from './screening.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
-import { CreateBlueprintDto, AddCandidateDto, UpdatePipelineConfigDto, ManualActionDto, ManualEmailDto, UpdateCompanyStandardsDto, GenerateStandardsDto, CreateBatchDto, AddBatchCandidatesDto, CreateBlueprintStepDto, UpdateBlueprintStepDto, ReorderStepsDto, UpdateStepContentDto } from './dto/screening.dto';
+import { CreateBlueprintDto, AddCandidateDto, UpdatePipelineConfigDto, ManualActionDto, ManualEmailDto, UpdateCompanyStandardsDto, GenerateStandardsDto, CreateBatchDto, AddBatchCandidatesDto, CreateBlueprintStepDto, UpdateBlueprintStepDto, ReorderStepsDto, UpdateStepContentDto, UpdateJobDescriptionDto } from './dto/screening.dto';
 
 @Controller('screening')
 export class ScreeningController {
@@ -48,6 +48,30 @@ export class ScreeningController {
     @Param('id') id: string,
   ) {
     return this.screeningService.getBlueprint(userId, teamId, id);
+  }
+
+  // ─── Job Description ─────────────────────────────────────────
+
+  @Post('blueprints/:id/job-description/generate')
+  @SkipThrottle()
+  @UseGuards(JwtAuthGuard)
+  generateJobDescription(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+    @Param('id') id: string,
+  ) {
+    return this.screeningService.generateJobDescription(userId, teamId, id);
+  }
+
+  @Post('blueprints/:id/job-description')
+  @UseGuards(JwtAuthGuard)
+  updateJobDescription(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+    @Param('id') id: string,
+    @Body() dto: UpdateJobDescriptionDto,
+  ) {
+    return this.screeningService.updateJobDescription(userId, teamId, id, dto.jobDescription ?? null);
   }
 
   // ─── Candidates (Protected) ─────────────────────────────────

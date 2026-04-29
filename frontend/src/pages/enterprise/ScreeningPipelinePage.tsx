@@ -19,6 +19,7 @@ import {
   Keyboard, MousePointer, Eye, Mail, Image as ImageIcon, ListOrdered, Wand2, Trash2, RefreshCw, FileText,
 } from 'lucide-react';
 import { StepPreview } from '@/components/screening/StepPreview';
+import { JobDescriptionEditor } from '@/components/screening/JobDescriptionEditor';
 
 const STATUS_CONFIG: Record<string, { label: string; color: string }> = {
   PENDING: { label: 'Pending', color: 'bg-gray-500/10 text-gray-700 dark:text-gray-300' },
@@ -132,6 +133,9 @@ export function ScreeningPipelinePage() {
   // Logo upload state (Phase 1)
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [uploadingLogo, setUploadingLogo] = useState(false);
+
+  // Job description editor — which blueprint card has it open
+  const [jdOpenBlueprintId, setJdOpenBlueprintId] = useState<string | null>(null);
 
   // Manual email + full report (Phases 3 + 6)
   const [emailingId, setEmailingId] = useState<string | null>(null);
@@ -362,6 +366,20 @@ export function ScreeningPipelinePage() {
     if (!teamId || !stepsBlueprintId) return;
     const updated = await screeningService.updateStepContent(teamId, stepsBlueprintId, stepId, patch);
     setSteps((prev) => prev.map((s) => (s.id === stepId ? updated : s)));
+  }
+
+  // ─── Job Description Handlers ───────────────────────────────
+
+  async function handleGenerateJobDescription(blueprintId: string) {
+    if (!teamId) return;
+    const updated = await screeningService.generateJobDescription(teamId, blueprintId);
+    setBlueprints((prev) => prev.map((bp) => (bp.id === blueprintId ? { ...bp, jobDescription: updated.jobDescription } : bp)));
+  }
+
+  async function handleSaveJobDescription(blueprintId: string, markdown: string) {
+    if (!teamId) return;
+    const updated = await screeningService.updateJobDescription(teamId, blueprintId, markdown);
+    setBlueprints((prev) => prev.map((bp) => (bp.id === blueprintId ? { ...bp, jobDescription: updated.jobDescription } : bp)));
   }
 
   // ─── Standards Handlers ─────────────────────────────────────
@@ -702,11 +720,23 @@ export function ScreeningPipelinePage() {
                         <div className="flex items-center justify-between pt-3 border-t">
                           <div className="flex items-center gap-1.5 text-sm text-muted-foreground"><Users className="h-3.5 w-3.5" /><span>{candCount} candidate{candCount !== 1 ? 's' : ''}</span></div>
                           <div className="flex gap-1">
+                            <Button size="sm" variant="ghost" className={`text-xs h-7 ${jdOpenBlueprintId === bp.id ? 'bg-primary/10 text-primary' : ''}`} onClick={() => setJdOpenBlueprintId((cur) => (cur === bp.id ? null : bp.id))}>
+                              <FileText className="h-3 w-3 mr-1" /> JD{bp.jobDescription ? ' ✓' : ''}
+                            </Button>
                             <Button size="sm" variant="ghost" className="text-xs h-7" onClick={() => openSteps(bp.id)}><ListOrdered className="h-3 w-3 mr-1" /> Steps</Button>
                             <Button size="sm" variant="ghost" className="text-xs h-7" onClick={() => { setCandBlueprint(bp.id); setShowCandidateForm(true); setShowBlueprintForm(false); }}><Plus className="h-3 w-3 mr-1" /> Add</Button>
                           </div>
                         </div>
                       </div>
+                      {jdOpenBlueprintId === bp.id && (
+                        <div className="border-t bg-muted/20 p-4">
+                          <JobDescriptionEditor
+                            jobDescription={bp.jobDescription}
+                            onGenerate={() => handleGenerateJobDescription(bp.id)}
+                            onSave={(md) => handleSaveJobDescription(bp.id, md)}
+                          />
+                        </div>
+                      )}
                       {isConfigOpen && (
                         <div className="border-t bg-muted/30 p-5">
                           {configLoading ? <div className="flex items-center justify-center py-4"><Loader2 className="h-4 w-4 animate-spin" /></div> : (

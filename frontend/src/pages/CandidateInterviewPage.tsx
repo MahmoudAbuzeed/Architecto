@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
+import ReactMarkdown from 'react-markdown';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -42,6 +43,7 @@ interface InterviewData {
   role: string;
   industry: string;
   title: string;
+  jobDescription?: string | null;
   phases: Phase[];
   steps?: Array<{ id: string; order: number; name: string; type: string; durationMinutes: number; aiRefinedRequirements?: string | null; aiAppendedContent?: unknown; generatedContent?: unknown }>;
   screeningMode: 'QUIZ' | 'CHAT' | 'QUIZ_THEN_CHAT';
@@ -656,6 +658,17 @@ export function CandidateInterviewPage() {
                 </span>
               </div>
             </div>
+
+            {interview?.jobDescription && (
+              <details open className="mb-8 rounded-lg border bg-muted/20">
+                <summary className="cursor-pointer px-4 py-3 text-sm font-semibold flex items-center gap-2">
+                  <ClipboardList className="h-4 w-4" /> Job description
+                </summary>
+                <div className="px-4 pb-4 prose prose-sm dark:prose-invert max-w-none">
+                  <ReactMarkdown>{interview.jobDescription}</ReactMarkdown>
+                </div>
+              </details>
+            )}
 
             <div className="bg-muted/50 rounded-lg p-4 mb-4 text-sm text-muted-foreground">
               <p className="font-medium text-foreground mb-1">Before you begin:</p>

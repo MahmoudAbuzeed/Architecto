@@ -256,6 +256,12 @@ export class ReorderStepsDto {
   orderedIds: string[];
 }
 
+export class UpdateJobDescriptionDto {
+  @IsOptional()
+  @IsString()
+  jobDescription?: string | null;
+}
+
 export class UpdateStepContentDto {
   @IsOptional()
   generatedContent?: unknown;

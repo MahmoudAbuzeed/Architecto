@@ -1456,8 +1456,22 @@ ${this.preheader(preheaderText)}
     interviewLink: string,
     companyName?: string | null,
     logoUrl?: string | null,
+    jobDescription?: string | null,
   ): Promise<void> {
     const company = companyName || 'our team';
+    // Pull the first paragraph after the "About the role" heading (or the first non-heading paragraph)
+    // to use as a short teaser. Cap at ~280 chars so the email stays tight.
+    const jdTeaser = (() => {
+      if (!jobDescription) return null;
+      const aboutMatch = jobDescription.match(/##\s*About the role[^\n]*\n+([\s\S]+?)(?=\n##|$)/i);
+      const raw = (aboutMatch ? aboutMatch[1] : jobDescription).trim();
+      const firstPara = raw.split(/\n\n+/)[0]
+        .replace(/^#+\s.*$/gm, '')
+        .replace(/[*_`>]/g, '')
+        .trim();
+      if (!firstPara) return null;
+      return firstPara.length > 280 ? firstPara.slice(0, 277).trimEnd() + '…' : firstPara;
+    })();
     const theme: EmailTheme = {
       gradient: 'linear-gradient(135deg,#0891b2 0%,#06b6d4 50%,#22d3ee 100%)',
       emoji: '\u{1F4CB}',
@@ -1482,6 +1496,8 @@ ${this.preheader(preheaderText)}
           <p style="margin:0;font-size:22px;font-weight:800;color:#0e7490">${role}</p>
           ${companyName ? `<p style="margin:4px 0 0;font-size:14px;color:#155e75">${companyName}</p>` : ''}
         </div>
+
+        ${jdTeaser ? `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin:0 0 20px"><p style="margin:0 0 6px;font-size:13px;color:#475569;font-weight:600">\u{1F4C4} About the role</p><p style="margin:0;font-size:14px;color:#334155;line-height:1.6">${jdTeaser}</p><p style="margin:8px 0 0;font-size:12px;color:#64748b;font-style:italic">Full job description on the next page.</p></div>` : ''}
 
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin:0 0 20px">
           <p style="margin:0 0 8px;font-size:13px;color:#475569;font-weight:600">\u{2139}\u{FE0F} What to expect:</p>
