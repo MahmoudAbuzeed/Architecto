@@ -223,17 +223,21 @@ describe('ScreeningService', () => {
     it('should create a candidate screening', async () => {
       mockPlanLimitService.checkFeatureAccess.mockResolvedValue(undefined);
       mockPrisma.teamMember.findUnique.mockResolvedValue({ role: 'MEMBER' });
-      mockPrisma.interviewBlueprint.findFirst.mockResolvedValue({ id: 'bp-1', industry: 'TECHNOLOGY', role: 'Engineer' });
-      const candidate = { id: 'c-1', candidateName: 'John' };
+      mockPrisma.interviewBlueprint.findFirst.mockResolvedValue({ id: 'bp-1', industry: 'TECHNOLOGY', role: 'Engineer', steps: [] });
+      const candidate = { id: 'c-1', candidateName: 'John', cvUrl: 'http://s3/cv.pdf' };
       mockPrisma.candidateScreening.create.mockResolvedValue(candidate);
+      mockPrisma.candidateScreening.findUnique.mockResolvedValue({ ...candidate, cvFitScore: null });
+      mockPrisma.companyStandards.findUnique.mockResolvedValue(null);
+      mockUploadService.getFileAsBase64.mockRejectedValue(new Error('skip CV in test'));
 
       const result = await service.addCandidate('user-1', 'team-1', {
         blueprintId: 'bp-1',
         candidateName: 'John',
         candidateEmail: 'john@test.com',
+        cvUrl: 'http://s3/cv.pdf',
       });
 
-      expect(result).toEqual(candidate);
+      expect(result).toEqual({ ...candidate, cvFitScore: null });
     });
 
     it('should throw NotFoundException if blueprint not found', async () => {
@@ -246,6 +250,7 @@ describe('ScreeningService', () => {
           blueprintId: 'bad',
           candidateName: 'John',
           candidateEmail: 'john@test.com',
+          cvUrl: 'http://s3/cv.pdf',
         }),
       ).rejects.toThrow(NotFoundException);
     });
@@ -567,7 +572,7 @@ describe('ScreeningService', () => {
 
       const result = await service.getCompanyStandards('user-1', 'team-1');
 
-      expect(result.companyName).toBe('Acme');
+      expect(result?.companyName).toBe('Acme');
     });
   });
 
@@ -737,45 +742,49 @@ describe('ScreeningService', () => {
     });
   });
 
-  // ─── analyzeCv ────────────────────────────────────────────────
+  // ─── reanalyzeCv ───────────────────────────────────────────────
 
-  describe('analyzeCv', () => {
-    it('should analyze a CV and update the candidate', async () => {
+  describe('reanalyzeCv', () => {
+    it('should re-run CV analysis using company standards and update fitScore', async () => {
+      mockPrisma.teamMember.findUnique.mockResolvedValue({ role: 'MEMBER' });
+      const baseCandidate = {
+        id: 'c-1',
+        cvUrl: 'http://s3/cv.pdf',
+        teamId: 'team-1',
+        blueprintId: 'bp-1',
+        blueprint: { industry: 'TECHNOLOGY', role: 'Engineer', pipelineConfig: null },
+      };
+      mockPrisma.candidateScreening.findFirst.mockResolvedValue(baseCandidate);
       mockPrisma.candidateScreening.findUnique
-        .mockResolvedValueOnce({ id: 'c-1', cvUrl: 'http://s3/cv.pdf' })
-        .mockResolvedValueOnce({ id: 'c-1', cvUrl: 'http://s3/cv.pdf', blueprint: { pipelineConfig: null } });
+        .mockResolvedValueOnce(baseCandidate)
+        .mockResolvedValueOnce({ ...baseCandidate, cvFitScore: 85 })
+        .mockResolvedValueOnce({ ...baseCandidate, cvFitScore: 85 });
+      mockPrisma.companyStandards.findUnique.mockResolvedValue(null);
       mockUploadService.getFileAsBase64.mockResolvedValue({ base64: 'abc', mediaType: 'application/pdf' });
       mockAiService.generateTextWithDocument.mockResolvedValue({
-        text: '{"fitScore":85,"strengths":["Python"],"concerns":[],"summary":"Good candidate"}',
+        text: '{"fitScore":85,"strengths":["Python"],"concerns":[],"summary":"Good"}',
         usage: { creditsUsed: 1, inputTokens: 100, outputTokens: 200, model: 'claude', creditMultiplier: 1 },
       });
       mockCreditsService.deductCredits.mockResolvedValue(undefined);
       mockPrisma.candidateScreening.update.mockResolvedValue({});
 
-      await service.analyzeCv('c-1', 'TECHNOLOGY', 'Engineer', 'user-1');
+      const result = await service.reanalyzeCv('user-1', 'team-1', 'c-1');
 
       expect(mockPrisma.candidateScreening.update).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({ cvFitScore: 85 }),
         }),
       );
+      expect(result?.cvFitScore).toBe(85);
     });
 
-    it('should return early if candidate has no CV URL', async () => {
-      mockPrisma.candidateScreening.findUnique.mockResolvedValue({ id: 'c-1', cvUrl: null });
+    it('should throw BadRequestException if candidate has no CV URL', async () => {
+      mockPrisma.teamMember.findUnique.mockResolvedValue({ role: 'MEMBER' });
+      mockPrisma.candidateScreening.findFirst.mockResolvedValue({
+        id: 'c-1', cvUrl: null, blueprint: { industry: 'TECHNOLOGY', role: 'Engineer' },
+      });
 
-      await service.analyzeCv('c-1', 'TECHNOLOGY', 'Engineer');
-
-      expect(mockAiService.generateTextWithDocument).not.toHaveBeenCalled();
-    });
-
-    it('should handle file fetch errors gracefully', async () => {
-      mockPrisma.candidateScreening.findUnique.mockResolvedValue({ id: 'c-1', cvUrl: 'http://s3/cv.pdf' });
-      mockUploadService.getFileAsBase64.mockRejectedValue(new Error('S3 error'));
-
-      await service.analyzeCv('c-1', 'TECHNOLOGY', 'Engineer');
-
-      expect(mockPrisma.candidateScreening.update).not.toHaveBeenCalled();
+      await expect(service.reanalyzeCv('user-1', 'team-1', 'c-1')).rejects.toThrow(BadRequestException);
     });
   });
 });

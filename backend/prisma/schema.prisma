@@ -1313,6 +1313,7 @@ model CompanyStandards {
   team                Team     @relation(fields: [teamId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   companyName         String?
   companyDescription  String?
+  logoUrl             String?
   cultureValues       String[] @default([])
   techStack           String[] @default([])
   mustHaveSkills      String[] @default([])
@@ -1379,10 +1380,38 @@ model InterviewBlueprint {
   screenings      CandidateScreening[]
   batches         ScreeningBatch[]
   pipelineConfig  PipelineConfig?
+  steps           BlueprintStep[]
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
 
   @@index([teamId, isActive])
+}
+
+enum StepType {
+  QUIZ
+  CHAT
+  CODING
+  DOCUMENT_REVIEW
+  CUSTOM
+}
+
+model BlueprintStep {
+  id                    String              @id @default(uuid())
+  blueprintId           String
+  blueprint             InterviewBlueprint  @relation(fields: [blueprintId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  order                 Int
+  name                  String
+  type                  StepType            @default(CUSTOM)
+  durationMinutes       Int                 @default(10)
+  companyRequirements   String?
+  aiRefinedRequirements String?
+  aiAppendedContent     Json?
+  generatedContent      Json?
+  isActive              Boolean             @default(true)
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+
+  @@index([blueprintId, order])
 }
 
 model PipelineConfig {
@@ -1395,7 +1424,9 @@ model PipelineConfig {
   autoInvite                Boolean  @default(false)
   autoScore                 Boolean  @default(false)
   autoRejectBelowCv         Boolean  @default(false)
+  autoRejectBelowQuiz       Boolean  @default(false)
   autoRejectBelowInterview  Boolean  @default(false)
+  autoNotifyOnPass          Boolean  @default(false)
   reminderEnabled           Boolean  @default(false)
   createdAt                 DateTime @default(now())
   updatedAt                 DateTime @updatedAt
@@ -1419,6 +1450,8 @@ model CandidateScreening {
   chatTranscript  Json?
   quizScore       Float?
   currentStep     String?
+  currentStepIndex Int?
+  stepResults    Json?
   status          ScreeningStatus @default(PENDING)
   overallScore    Float?
   report          Json?
@@ -1429,6 +1462,8 @@ model CandidateScreening {
   startedAt       DateTime?
   completedAt     DateTime?
   expiresAt       DateTime?
+  acceptanceEmailSentAt DateTime?
+  rejectionEmailSentAt  DateTime?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 

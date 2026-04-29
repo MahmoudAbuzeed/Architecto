@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   screeningService,
   type CandidateScreening, type InterviewBlueprint, type PipelineConfig,
-  type CompanyStandards, type ScreeningBatch,
+  type CompanyStandards, type ScreeningBatch, type BlueprintStep, type StepType, type FullReport,
 } from '@/services/screening.service';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,7 +16,7 @@ import {
   Users, FileCheck2, ChevronRight, ChevronDown, ArrowUpRight, Settings2, Zap,
   CheckCircle, Ban, Building2, Play, ClipboardCheck, Upload, Calendar,
   Sparkles, Package, AlertTriangle, ThumbsUp, ThumbsDown, ShieldAlert,
-  Keyboard, MousePointer, Eye,
+  Keyboard, MousePointer, Eye, Mail, Image as ImageIcon, ListOrdered, Wand2, Trash2, RefreshCw, FileText,
 } from 'lucide-react';
 
 const STATUS_CONFIG: Record<string, { label: string; color: string }> = {
@@ -117,8 +117,27 @@ export function ScreeningPipelinePage() {
   const [configSaving, setConfigSaving] = useState(false);
   const [pipelineConfig, setPipelineConfig] = useState<Partial<PipelineConfig>>({
     cvScoreThreshold: 60, interviewScoreThreshold: 70,
-    autoInvite: false, autoScore: false, autoRejectBelowCv: false, autoRejectBelowInterview: false,
+    autoInvite: false, autoScore: false, autoRejectBelowCv: false, autoRejectBelowQuiz: false,
+    autoRejectBelowInterview: false, autoNotifyOnPass: false,
   });
+
+  // Blueprint Steps editor (Phase 5)
+  const [stepsBlueprintId, setStepsBlueprintId] = useState<string | null>(null);
+  const [steps, setSteps] = useState<BlueprintStep[]>([]);
+  const [stepsLoading, setStepsLoading] = useState(false);
+  const [stepDraft, setStepDraft] = useState<{ name: string; type: StepType; durationMinutes: number; companyRequirements: string }>({ name: '', type: 'CUSTOM', durationMinutes: 10, companyRequirements: '' });
+  const [refiningStepId, setRefiningStepId] = useState<string | null>(null);
+
+  // Logo upload state (Phase 1)
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+
+  // Manual email + full report (Phases 3 + 6)
+  const [emailingId, setEmailingId] = useState<string | null>(null);
+  const [reanalyzingId, setReanalyzingId] = useState<string | null>(null);
+  const [fullReportId, setFullReportId] = useState<string | null>(null);
+  const [fullReport, setFullReport] = useState<FullReport | null>(null);
+  const [fullReportLoading, setFullReportLoading] = useState(false);
 
   useEffect(() => { loadTeamData(); }, []);
 
@@ -173,20 +192,26 @@ export function ScreeningPipelinePage() {
   async function handleAddCandidate(e: React.FormEvent) {
     e.preventDefault();
     if (!teamId || !candName || !candEmail || !candBlueprint) return;
+    if (!candCvFile) {
+      alert('Please attach a CV — required so we can score the candidate before you send the task.');
+      return;
+    }
     setSubmitting(true);
     try {
-      let cvUrl: string | undefined;
-      if (candCvFile) {
-        setUploadingCv(true);
-        const token = localStorage.getItem('accessToken') ?? '';
-        const res = await fetch('/api/upload/cv', { method: 'POST', headers: { 'Content-Type': candCvFile.type, Authorization: `Bearer ${token}` }, body: candCvFile });
-        if (res.ok) { cvUrl = ((await res.json()) as { url: string }).url; }
-        setUploadingCv(false);
-      }
+      setUploadingCv(true);
+      const token = localStorage.getItem('accessToken') ?? '';
+      const res = await fetch('/api/upload/cv', { method: 'POST', headers: { 'Content-Type': candCvFile.type, Authorization: `Bearer ${token}` }, body: candCvFile });
+      if (!res.ok) throw new Error('CV upload failed');
+      const { url: cvUrl } = (await res.json()) as { url: string };
+      setUploadingCv(false);
+
       const cand = await screeningService.addCandidate(teamId, { candidateName: candName, candidateEmail: candEmail, blueprintId: candBlueprint, cvUrl });
       setCandidates((prev) => [cand, ...prev]);
       setShowCandidateForm(false);
       setCandName(''); setCandEmail(''); setCandBlueprint(''); setCandCvFile(null);
+    } catch (err) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || (err as Error).message || 'Failed to add candidate';
+      alert(msg);
     } finally { setSubmitting(false); setUploadingCv(false); }
   }
 
@@ -222,12 +247,130 @@ export function ScreeningPipelinePage() {
     setCandidates((prev) => prev.map((c) => (c.id === id ? { ...c, ...updated } : c)));
   }
 
+  async function handleInviteWithGate(cand: CandidateScreening) {
+    if (!teamId) return;
+    const threshold = cand.cvFitScore != null ? Number(pipelineConfig.cvScoreThreshold ?? 60) : null;
+    if (cand.cvFitScore == null) {
+      const ok = window.confirm('No CV score yet. Send the task anyway?');
+      if (!ok) return;
+    } else if (threshold != null && cand.cvFitScore < threshold) {
+      const ok = window.confirm(`CV scored ${cand.cvFitScore}/100, below your ${threshold} threshold. Send the task anyway?`);
+      if (!ok) return;
+    }
+    await handleInvite(cand.id);
+  }
+
+  async function handleSendAcceptanceEmail(id: string) {
+    if (!teamId) return;
+    setEmailingId(id);
+    try {
+      const updated = await screeningService.sendAcceptanceEmail(teamId, id);
+      setCandidates((prev) => prev.map((c) => (c.id === id ? { ...c, ...updated } : c)));
+    } catch (err) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to send acceptance email';
+      alert(msg);
+    } finally { setEmailingId(null); }
+  }
+
+  async function handleSendRejectionEmail(id: string) {
+    if (!teamId) return;
+    setEmailingId(id);
+    try {
+      const updated = await screeningService.sendRejectionEmail(teamId, id);
+      setCandidates((prev) => prev.map((c) => (c.id === id ? { ...c, ...updated } : c)));
+    } catch (err) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to send rejection email';
+      alert(msg);
+    } finally { setEmailingId(null); }
+  }
+
+  async function handleReanalyzeCv(id: string) {
+    if (!teamId) return;
+    setReanalyzingId(id);
+    try {
+      const updated = await screeningService.reanalyzeCv(teamId, id);
+      setCandidates((prev) => prev.map((c) => (c.id === id ? { ...c, ...updated } : c)));
+    } catch (err) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to reanalyze CV';
+      alert(msg);
+    } finally { setReanalyzingId(null); }
+  }
+
+  async function openFullReport(id: string) {
+    if (!teamId) return;
+    setFullReportId(id);
+    setFullReportLoading(true);
+    setFullReport(null);
+    try {
+      const r = await screeningService.getFullReport(teamId, id);
+      setFullReport(r);
+    } finally { setFullReportLoading(false); }
+  }
+
+  // ─── Steps Handlers (Phase 5) ───────────────────────────────
+
+  async function openSteps(blueprintId: string) {
+    if (!teamId) return;
+    setStepsBlueprintId(blueprintId);
+    setStepsLoading(true);
+    try {
+      const list = await screeningService.listSteps(teamId, blueprintId);
+      setSteps(list);
+    } finally { setStepsLoading(false); }
+  }
+
+  async function handleCreateStep() {
+    if (!teamId || !stepsBlueprintId || !stepDraft.name) return;
+    const created = await screeningService.createStep(teamId, stepsBlueprintId, {
+      name: stepDraft.name,
+      type: stepDraft.type,
+      order: steps.length,
+      durationMinutes: stepDraft.durationMinutes,
+      companyRequirements: stepDraft.companyRequirements || undefined,
+    });
+    setSteps((prev) => [...prev, created]);
+    setStepDraft({ name: '', type: 'CUSTOM', durationMinutes: 10, companyRequirements: '' });
+  }
+
+  async function handleUpdateStepRequirements(stepId: string, companyRequirements: string) {
+    if (!teamId || !stepsBlueprintId) return;
+    const updated = await screeningService.updateStep(teamId, stepsBlueprintId, stepId, { companyRequirements });
+    setSteps((prev) => prev.map((s) => (s.id === stepId ? updated : s)));
+  }
+
+  async function handleRefineStep(stepId: string) {
+    if (!teamId || !stepsBlueprintId) return;
+    setRefiningStepId(stepId);
+    try {
+      const updated = await screeningService.refineStep(teamId, stepsBlueprintId, stepId);
+      setSteps((prev) => prev.map((s) => (s.id === stepId ? updated : s)));
+    } catch (err) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Refine failed';
+      alert(msg);
+    } finally { setRefiningStepId(null); }
+  }
+
+  async function handleDeleteStep(stepId: string) {
+    if (!teamId || !stepsBlueprintId) return;
+    if (!window.confirm('Delete this step?')) return;
+    await screeningService.deleteStep(teamId, stepsBlueprintId, stepId);
+    setSteps((prev) => prev.filter((s) => s.id !== stepId));
+  }
+
   // ─── Standards Handlers ─────────────────────────────────────
 
   async function handleGenerateStandards() {
     if (!teamId || !stdCompanyName || !stdIndustry) return;
     setGeneratingStandards(true);
     try {
+      let logoUrl: string | undefined;
+      if (logoFile) {
+        setUploadingLogo(true);
+        const token = localStorage.getItem('accessToken') ?? '';
+        const res = await fetch('/api/upload/logo', { method: 'POST', headers: { 'Content-Type': logoFile.type, Authorization: `Bearer ${token}` }, body: logoFile });
+        if (res.ok) { logoUrl = ((await res.json()) as { url: string }).url; }
+        setUploadingLogo(false);
+      }
       const result = await screeningService.generateStandards(teamId, {
         companyName: stdCompanyName,
         industry: stdIndustry,
@@ -236,8 +379,33 @@ export function ScreeningPipelinePage() {
         keyValues: stdValues ? stdValues.split(',').map((v) => v.trim()).filter(Boolean) : undefined,
         primaryTech: stdTech ? stdTech.split(',').map((v) => v.trim()).filter(Boolean) : undefined,
       });
-      setStandards(result);
-    } finally { setGeneratingStandards(false); }
+      // Merge in logoUrl if uploaded — generateStandards endpoint doesn't accept it directly,
+      // so we follow up with an updateStandards call to attach the logo.
+      const finalStandards = logoUrl
+        ? await screeningService.updateStandards(teamId, { logoUrl })
+        : result;
+      setStandards(finalStandards);
+      setLogoFile(null);
+    } finally { setGeneratingStandards(false); setUploadingLogo(false); }
+  }
+
+  async function handleUploadLogoExisting() {
+    if (!teamId || !logoFile) return;
+    setUploadingLogo(true);
+    try {
+      const token = localStorage.getItem('accessToken') ?? '';
+      const res = await fetch('/api/upload/logo', { method: 'POST', headers: { 'Content-Type': logoFile.type, Authorization: `Bearer ${token}` }, body: logoFile });
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => null) as { message?: string } | null;
+        throw new Error(errBody?.message || 'Logo upload failed');
+      }
+      const { url } = (await res.json()) as { url: string };
+      const updated = await screeningService.updateStandards(teamId, { logoUrl: url });
+      setStandards(updated);
+      setLogoFile(null);
+    } catch (err) {
+      alert((err as Error).message || 'Logo upload failed');
+    } finally { setUploadingLogo(false); }
   }
 
   // ─── Batch Handlers ─────────────────────────────────────────
@@ -442,13 +610,14 @@ export function ScreeningPipelinePage() {
                 <option value="">Select blueprint...</option>{blueprints.map((bp) => <option key={bp.id} value={bp.id}>{bp.title} - {bp.role}</option>)}
               </select>
             </div>
-            <div className="space-y-2"><Label>CV / Resume (optional)</Label>
-              <Input type="file" accept=".pdf,.doc,.docx" onChange={(e) => setCandCvFile(e.target.files?.[0] ?? null)} className="text-sm file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-medium file:bg-primary/10 file:text-primary" />
+            <div className="space-y-2 sm:col-span-2"><Label>CV / Resume <span className="text-red-500">*</span></Label>
+              <Input type="file" accept=".pdf,.doc,.docx" onChange={(e) => setCandCvFile(e.target.files?.[0] ?? null)} className="text-sm file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-medium file:bg-primary/10 file:text-primary" required />
+              <p className="text-xs text-muted-foreground">CV is required so we can score the candidate before you send the task.</p>
               {candCvFile && <p className="text-xs text-emerald-600 mt-1 flex items-center gap-1"><FileCheck2 className="h-3 w-3" /> {candCvFile.name}</p>}
             </div>
             <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => { setShowCandidateForm(false); setCandCvFile(null); }}>Cancel</Button>
-              <Button type="submit" disabled={submitting || uploadingCv}>{submitting && <Loader2 className="h-4 w-4 animate-spin mr-2" />}{uploadingCv ? 'Uploading CV...' : 'Add Candidate'}</Button>
+              <Button type="submit" disabled={submitting || uploadingCv || !candCvFile}>{submitting && <Loader2 className="h-4 w-4 animate-spin mr-2" />}{uploadingCv ? 'Uploading CV...' : submitting ? 'Analyzing CV...' : 'Add Candidate'}</Button>
             </div>
           </form>
         </DialogContent>
@@ -525,7 +694,10 @@ export function ScreeningPipelinePage() {
                         )}
                         <div className="flex items-center justify-between pt-3 border-t">
                           <div className="flex items-center gap-1.5 text-sm text-muted-foreground"><Users className="h-3.5 w-3.5" /><span>{candCount} candidate{candCount !== 1 ? 's' : ''}</span></div>
-                          <Button size="sm" variant="ghost" className="text-xs h-7" onClick={() => { setCandBlueprint(bp.id); setShowCandidateForm(true); setShowBlueprintForm(false); }}><Plus className="h-3 w-3 mr-1" /> Add</Button>
+                          <div className="flex gap-1">
+                            <Button size="sm" variant="ghost" className="text-xs h-7" onClick={() => openSteps(bp.id)}><ListOrdered className="h-3 w-3 mr-1" /> Steps</Button>
+                            <Button size="sm" variant="ghost" className="text-xs h-7" onClick={() => { setCandBlueprint(bp.id); setShowCandidateForm(true); setShowBlueprintForm(false); }}><Plus className="h-3 w-3 mr-1" /> Add</Button>
+                          </div>
                         </div>
                       </div>
                       {isConfigOpen && (
@@ -548,8 +720,10 @@ export function ScreeningPipelinePage() {
                                 {[
                                   { key: 'autoInvite' as const, label: 'Auto-invite if CV passes' },
                                   { key: 'autoScore' as const, label: 'Auto-score interviews' },
-                                  { key: 'autoRejectBelowCv' as const, label: 'Auto-reject low CVs' },
-                                  { key: 'autoRejectBelowInterview' as const, label: 'Auto-reject low scores' },
+                                  { key: 'autoRejectBelowCv' as const, label: 'Auto-reject low CVs (sends email)' },
+                                  { key: 'autoRejectBelowQuiz' as const, label: 'Auto-reject failed quizzes (sends email)' },
+                                  { key: 'autoRejectBelowInterview' as const, label: 'Auto-reject low scores (sends email)' },
+                                  { key: 'autoNotifyOnPass' as const, label: 'Auto-send acceptance email on pass' },
                                 ].map(({ key, label }) => (
                                   <label key={key} className="flex items-center gap-2 cursor-pointer">
                                     <input type="checkbox" checked={!!pipelineConfig[key]} onChange={(e) => setPipelineConfig((p) => ({ ...p, [key]: e.target.checked }))} className="rounded border-input accent-primary" />
@@ -557,6 +731,7 @@ export function ScreeningPipelinePage() {
                                   </label>
                                 ))}
                               </div>
+                              <p className="text-[11px] text-muted-foreground">Manual by default — accept/reject emails are only sent when you explicitly click the button on a candidate. Toggle the auto flags above to opt in.</p>
                               <Button size="sm" onClick={handleSaveConfig} disabled={configSaving} className="w-full">{configSaving ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <CheckCircle className="h-3 w-3 mr-1" />}Save</Button>
                             </div>
                           )}
@@ -601,17 +776,42 @@ export function ScreeningPipelinePage() {
                           <div className="flex items-center gap-3 mt-2 flex-wrap ml-6">
                             {cand.cvUrl && <span className="inline-flex items-center gap-1 text-xs text-emerald-600"><FileCheck2 className="h-3 w-3" /> CV</span>}
                             {fitScore != null && <span className={`inline-flex items-center gap-1 text-xs font-medium ${fitColor}`}><Target className="h-3 w-3" /> CV: {fitScore}/100</span>}
+                            {cand.cvUrl && fitScore == null && <button onClick={(e) => { e.stopPropagation(); handleReanalyzeCv(cand.id); }} className="inline-flex items-center gap-1 text-xs text-amber-600 hover:underline"><RefreshCw className={`h-3 w-3 ${reanalyzingId === cand.id ? 'animate-spin' : ''}`} /> {reanalyzingId === cand.id ? 'Scoring...' : 'Score CV'}</button>}
+                            {cand.stepResults && cand.stepResults.length > 0 && (
+                              <span className="inline-flex items-center gap-1 text-xs text-blue-600">
+                                <ListOrdered className="h-3 w-3" />
+                                Step {(cand.currentStepIndex ?? cand.stepResults.findIndex((s) => s.status !== 'COMPLETED')) + 1}/{cand.stepResults.length}
+                                {(() => {
+                                  const idx = cand.currentStepIndex ?? cand.stepResults.findIndex((s) => s.status !== 'COMPLETED');
+                                  const step = idx >= 0 ? cand.stepResults[idx] : null;
+                                  return step?.name ? `: ${step.name}` : '';
+                                })()}
+                              </span>
+                            )}
                             {cand.overallScore != null && <span className="inline-flex items-center gap-1 text-xs font-medium text-primary"><BarChart3 className="h-3 w-3" /> Score: {cand.overallScore}/100</span>}
                             {cand.recommendation && <Badge variant={cand.recommendation.includes('YES') ? 'default' : cand.recommendation.includes('NO') ? 'destructive' : 'outline'} className="text-[10px] h-5">{cand.recommendation.replace(/_/g, ' ')}</Badge>}
+                            {cand.acceptanceEmailSentAt && <span className="inline-flex items-center gap-1 text-[10px] text-emerald-600" title={`Acceptance email sent ${new Date(cand.acceptanceEmailSentAt).toLocaleString()}`}><Mail className="h-3 w-3" /> Accepted</span>}
+                            {cand.rejectionEmailSentAt && <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground" title={`Rejection email sent ${new Date(cand.rejectionEmailSentAt).toLocaleString()}`}><Mail className="h-3 w-3" /> Rejected</span>}
                           </div>
                         </div>
                         <div className="flex gap-1.5 shrink-0 flex-wrap justify-end" onClick={(e) => e.stopPropagation()}>
-                          {cand.status === 'PENDING' && <Button size="sm" variant="outline" onClick={() => handleInvite(cand.id)}><Send className="h-3 w-3 mr-1" /> Invite</Button>}
+                          {cand.status === 'PENDING' && <Button size="sm" variant="outline" onClick={() => handleInviteWithGate(cand)}><Send className="h-3 w-3 mr-1" /> Send Task</Button>}
                           {cand.status === 'COMPLETED' && <Button size="sm" onClick={() => handleScore(cand.id)} disabled={scoringId === cand.id}>{scoringId === cand.id ? <><Loader2 className="h-3 w-3 mr-1 animate-spin" /> Scoring...</> : <><BarChart3 className="h-3 w-3 mr-1" /> Score</>}</Button>}
                           {cand.status === 'INVITED' && <span className="flex items-center text-xs text-muted-foreground gap-1"><Clock className="h-3 w-3" /> Awaiting</span>}
                           {cand.status === 'HIRED' && <span className="flex items-center text-xs text-emerald-600 gap-1"><CheckCircle className="h-3 w-3" /> Hired</span>}
                           {PROMOTABLE.has(cand.status) && cand.status !== 'PENDING' && <Button size="sm" variant="outline" className="text-xs h-7" onClick={() => handlePromote(cand.id)}><ArrowUpRight className="h-3 w-3 mr-1" /> Promote</Button>}
                           {REJECTABLE.has(cand.status) && <Button size="sm" variant="ghost" className="text-xs h-7 text-destructive hover:text-destructive" onClick={() => handleReject(cand.id)}><Ban className="h-3 w-3 mr-1" /> Reject</Button>}
+                          {(cand.status === 'PASSED' || cand.status === 'HIRED' || cand.status === 'HUMAN_REVIEW' || cand.status === 'REVIEWED') && (
+                            <Button size="sm" variant="outline" className="text-xs h-7 text-emerald-600 hover:text-emerald-700" disabled={!!cand.acceptanceEmailSentAt || emailingId === cand.id} onClick={() => handleSendAcceptanceEmail(cand.id)} title={cand.acceptanceEmailSentAt ? `Sent ${new Date(cand.acceptanceEmailSentAt).toLocaleString()}` : 'Send acceptance email'}>
+                              {emailingId === cand.id ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : <Mail className="h-3 w-3 mr-1" />} {cand.acceptanceEmailSentAt ? 'Acceptance sent' : 'Send acceptance'}
+                            </Button>
+                          )}
+                          {(cand.status === 'REJECTED' || cand.status === 'CV_REJECTED') && (
+                            <Button size="sm" variant="outline" className="text-xs h-7" disabled={!!cand.rejectionEmailSentAt || emailingId === cand.id} onClick={() => handleSendRejectionEmail(cand.id)} title={cand.rejectionEmailSentAt ? `Sent ${new Date(cand.rejectionEmailSentAt).toLocaleString()}` : 'Send rejection email'}>
+                              {emailingId === cand.id ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : <Mail className="h-3 w-3 mr-1" />} {cand.rejectionEmailSentAt ? 'Rejection sent' : 'Send rejection'}
+                            </Button>
+                          )}
+                          <Button size="sm" variant="ghost" className="text-xs h-7" onClick={() => openFullReport(cand.id)}><FileText className="h-3 w-3 mr-1" /> Report</Button>
                         </div>
                       </div>
                     </div>
@@ -934,6 +1134,170 @@ export function ScreeningPipelinePage() {
         </div>
       )}
 
+      {/* ─── Blueprint Steps Modal (Phase 5) ─────────────────── */}
+      <Dialog open={!!stepsBlueprintId} onOpenChange={(open) => { if (!open) { setStepsBlueprintId(null); setSteps([]); } }}>
+        <DialogContent className="sm:max-w-[720px] max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2"><ListOrdered className="h-5 w-5" /> Screening Steps</DialogTitle>
+          </DialogHeader>
+          <p className="text-xs text-muted-foreground -mt-2">Define the steps you want every candidate to complete. Write your own requirements per step, then click <strong>Refine with AI</strong> to have AI rephrase them and append questions, criteria, and red flags.</p>
+          {stepsLoading ? (
+            <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin" /></div>
+          ) : (
+            <div className="space-y-4 pt-2">
+              {steps.map((s, idx) => (
+                <Card key={s.id} className="border-2">
+                  <CardContent className="p-4 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-mono px-2 py-0.5 rounded bg-muted">#{idx + 1}</span>
+                        <span className="font-semibold">{s.name}</span>
+                        <Badge variant="outline" className="text-[10px]">{s.type}</Badge>
+                        <span className="text-xs text-muted-foreground">{s.durationMinutes}m</span>
+                      </div>
+                      <div className="flex gap-1">
+                        <Button size="sm" variant="outline" className="h-7 text-xs" disabled={refiningStepId === s.id} onClick={() => handleRefineStep(s.id)}>
+                          {refiningStepId === s.id ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <Wand2 className="h-3 w-3 mr-1" />} Refine with AI
+                        </Button>
+                        <Button size="sm" variant="ghost" className="h-7 text-xs text-destructive" onClick={() => handleDeleteStep(s.id)}><Trash2 className="h-3 w-3" /></Button>
+                      </div>
+                    </div>
+                    <div>
+                      <Label className="text-xs">Your requirements</Label>
+                      <Textarea
+                        defaultValue={s.companyRequirements ?? ''}
+                        onBlur={(e) => { if (e.target.value !== (s.companyRequirements ?? '')) handleUpdateStepRequirements(s.id, e.target.value); }}
+                        rows={3}
+                        placeholder="Describe what this step should evaluate, the questions you'd want to ask, edge cases that matter, etc."
+                      />
+                    </div>
+                    {s.aiRefinedRequirements && (
+                      <div className="rounded-md bg-muted/30 border p-3">
+                        <Label className="text-xs flex items-center gap-1 mb-1"><Sparkles className="h-3 w-3" /> AI-refined</Label>
+                        <p className="text-xs whitespace-pre-wrap text-muted-foreground">{s.aiRefinedRequirements}</p>
+                      </div>
+                    )}
+                    {s.aiAppendedContent && (
+                      <details className="rounded-md border p-3">
+                        <summary className="text-xs font-medium cursor-pointer">AI-appended content (questions, criteria, red flags)</summary>
+                        <pre className="text-[11px] mt-2 whitespace-pre-wrap text-muted-foreground">{JSON.stringify(s.aiAppendedContent, null, 2)}</pre>
+                      </details>
+                    )}
+                  </CardContent>
+                </Card>
+              ))}
+
+              <Card className="border-dashed">
+                <CardContent className="p-4 space-y-3">
+                  <p className="text-xs font-semibold">Add a new step</p>
+                  <div className="grid sm:grid-cols-3 gap-2">
+                    <Input placeholder="Step name" value={stepDraft.name} onChange={(e) => setStepDraft((d) => ({ ...d, name: e.target.value }))} />
+                    <select value={stepDraft.type} onChange={(e) => setStepDraft((d) => ({ ...d, type: e.target.value as StepType }))} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+                      <option value="QUIZ">Quiz</option>
+                      <option value="CHAT">Live Chat</option>
+                      <option value="CODING">Coding</option>
+                      <option value="DOCUMENT_REVIEW">Document Review</option>
+                      <option value="CUSTOM">Custom</option>
+                    </select>
+                    <Input type="number" min={1} placeholder="Minutes" value={stepDraft.durationMinutes} onChange={(e) => setStepDraft((d) => ({ ...d, durationMinutes: Number(e.target.value) || 10 }))} />
+                  </div>
+                  <Textarea rows={2} placeholder="Your requirements (optional — AI will fill defaults if blank)" value={stepDraft.companyRequirements} onChange={(e) => setStepDraft((d) => ({ ...d, companyRequirements: e.target.value }))} />
+                  <Button size="sm" onClick={handleCreateStep} disabled={!stepDraft.name}><Plus className="h-3 w-3 mr-1" /> Add step</Button>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* ─── Full Report Dialog (Phase 6) ─────────────────────── */}
+      <Dialog open={!!fullReportId} onOpenChange={(open) => { if (!open) { setFullReportId(null); setFullReport(null); } }}>
+        <DialogContent className="sm:max-w-[720px] max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Candidate Report</DialogTitle>
+          </DialogHeader>
+          {fullReportLoading || !fullReport ? (
+            <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin" /></div>
+          ) : (
+            <div className="space-y-4 pt-2">
+              <div>
+                <h3 className="font-semibold">{fullReport.candidate.candidateName}</h3>
+                <p className="text-sm text-muted-foreground">{fullReport.candidate.candidateEmail}</p>
+              </div>
+
+              {fullReport.cvAnalysis ? (
+                <Card>
+                  <CardHeader className="pb-2"><CardTitle className="text-sm flex items-center gap-2"><FileCheck2 className="h-4 w-4" /> CV Analysis {fullReport.cvFitScore != null && <Badge variant="outline" className="ml-2">{fullReport.cvFitScore}/100</Badge>}</CardTitle></CardHeader>
+                  <CardContent className="text-sm">
+                    {(() => {
+                      const cv = fullReport.cvAnalysis as { summary?: string; strengths?: string[]; concerns?: string[]; skillsMatch?: { matched?: string[]; missing?: string[] } };
+                      return (
+                        <div className="space-y-2">
+                          {cv.summary && <p className="text-muted-foreground">{cv.summary}</p>}
+                          {cv.strengths && cv.strengths.length > 0 && <div><Label className="text-xs">Strengths</Label><ul className="list-disc list-inside text-xs">{cv.strengths.map((x, i) => <li key={i}>{x}</li>)}</ul></div>}
+                          {cv.concerns && cv.concerns.length > 0 && <div><Label className="text-xs">Concerns</Label><ul className="list-disc list-inside text-xs">{cv.concerns.map((x, i) => <li key={i}>{x}</li>)}</ul></div>}
+                        </div>
+                      );
+                    })()}
+                  </CardContent>
+                </Card>
+              ) : null}
+
+              {fullReport.stepResults && fullReport.stepResults.length > 0 && (
+                <Card>
+                  <CardHeader className="pb-2"><CardTitle className="text-sm flex items-center gap-2"><ListOrdered className="h-4 w-4" /> Per-Step Results</CardTitle></CardHeader>
+                  <CardContent className="space-y-2">
+                    {fullReport.stepResults.map((r, idx) => (
+                      <div key={r.stepId} className="rounded-md border p-2">
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-sm font-medium">#{idx + 1} {r.name ?? r.stepId} <Badge variant="outline" className="text-[10px] ml-1">{r.type}</Badge></span>
+                          <span className="text-xs text-muted-foreground">{r.status}{r.score != null ? ` · ${r.score}/100` : ''}</span>
+                        </div>
+                        {r.analysis ? (
+                          <pre className="text-[11px] whitespace-pre-wrap text-muted-foreground">{JSON.stringify(r.analysis, null, 2)}</pre>
+                        ) : null}
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+              )}
+
+              {fullReport.report && (
+                <Card>
+                  <CardHeader className="pb-2"><CardTitle className="text-sm flex items-center gap-2"><BarChart3 className="h-4 w-4" /> Overall Report {fullReport.overallScore != null && <Badge className="ml-2">{fullReport.overallScore}/100</Badge>}</CardTitle></CardHeader>
+                  <CardContent className="text-sm">
+                    {(() => {
+                      const r = fullReport.report as { summary?: string; recommendation?: string; strengths?: string[]; concerns?: string[]; integrityVerdict?: string; integrityScore?: number; integrityNotes?: string };
+                      return (
+                        <div className="space-y-2">
+                          {r.summary && <p className="text-muted-foreground">{r.summary}</p>}
+                          {r.recommendation && <Badge variant={r.recommendation.includes('YES') ? 'default' : r.recommendation.includes('NO') ? 'destructive' : 'outline'}>{r.recommendation.replace(/_/g, ' ')}</Badge>}
+                          {r.integrityVerdict && (
+                            <div className="rounded-md bg-amber-500/5 border border-amber-500/20 p-2">
+                              <p className="text-xs font-medium flex items-center gap-1"><ShieldAlert className="h-3 w-3" /> Integrity: {r.integrityVerdict} {r.integrityScore != null ? `(${r.integrityScore}/100)` : ''}</p>
+                              {r.integrityNotes && <p className="text-[11px] text-muted-foreground mt-1">{r.integrityNotes}</p>}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
+                  </CardContent>
+                </Card>
+              )}
+
+              <Card>
+                <CardHeader className="pb-2"><CardTitle className="text-sm flex items-center gap-2"><Mail className="h-4 w-4" /> Email Log</CardTitle></CardHeader>
+                <CardContent className="text-xs space-y-1">
+                  <p>Invited: <span className="text-muted-foreground">{fullReport.invitedAt ? new Date(fullReport.invitedAt).toLocaleString() : 'Not yet'}</span></p>
+                  <p>Acceptance email: <span className="text-muted-foreground">{fullReport.acceptanceEmailSentAt ? new Date(fullReport.acceptanceEmailSentAt).toLocaleString() : 'Not sent'}</span></p>
+                  <p>Rejection email: <span className="text-muted-foreground">{fullReport.rejectionEmailSentAt ? new Date(fullReport.rejectionEmailSentAt).toLocaleString() : 'Not sent'}</span></p>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
       {/* ─── TAB: Company Standards ───────────────────────────── */}
       {tab === 'standards' && (
         <div className="max-w-3xl">
@@ -941,11 +1305,27 @@ export function ScreeningPipelinePage() {
             <Card>
               <CardHeader>
                 <div className="flex items-center justify-between">
-                  <CardTitle className="flex items-center gap-2"><Building2 className="h-5 w-5" /> {standards.companyName || 'Company Standards'}</CardTitle>
+                  <CardTitle className="flex items-center gap-3">
+                    {standards.logoUrl ? (
+                      <img src={standards.logoUrl} alt={standards.companyName || ''} className="h-10 w-10 rounded-md object-contain border" />
+                    ) : (
+                      <div className="h-10 w-10 rounded-md bg-muted flex items-center justify-center"><Building2 className="h-5 w-5" /></div>
+                    )}
+                    <span>{standards.companyName || 'Company Standards'}</span>
+                  </CardTitle>
                   {standards.aiGenerated && <Badge variant="outline" className="text-xs"><Sparkles className="h-3 w-3 mr-1" /> AI Generated</Badge>}
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">
+                <div className="rounded-md border p-3 bg-muted/30">
+                  <Label className="text-xs text-muted-foreground flex items-center gap-1"><ImageIcon className="h-3 w-3" /> Company logo (shown on candidate emails)</Label>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e) => setLogoFile(e.target.files?.[0] ?? null)} className="text-sm flex-1" />
+                    <Button size="sm" disabled={!logoFile || uploadingLogo} onClick={handleUploadLogoExisting}>
+                      {uploadingLogo ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <Upload className="h-3 w-3 mr-1" />} Upload
+                    </Button>
+                  </div>
+                </div>
                 {standards.mustHaveSkills.length > 0 && (
                   <div>
                     <Label className="text-xs text-muted-foreground">Must-Have Skills</Label>
@@ -994,10 +1374,15 @@ export function ScreeningPipelinePage() {
                   <div className="space-y-2"><Label>Primary Tech Stack</Label><Input value={stdTech} onChange={(e) => setStdTech(e.target.value)} placeholder="React, Node.js, AWS (comma-separated)" /></div>
                   <div className="sm:col-span-2 space-y-2"><Label>Company Description</Label><Textarea value={stdDescription} onChange={(e) => setStdDescription(e.target.value)} placeholder="Brief description of what your company does..." rows={2} /></div>
                   <div className="sm:col-span-2 space-y-2"><Label>Core Values</Label><Input value={stdValues} onChange={(e) => setStdValues(e.target.value)} placeholder="Innovation, Collaboration, Speed (comma-separated)" /></div>
+                  <div className="sm:col-span-2 space-y-2">
+                    <Label className="flex items-center gap-1"><ImageIcon className="h-3.5 w-3.5" /> Company Logo (shown on candidate emails)</Label>
+                    <Input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e) => setLogoFile(e.target.files?.[0] ?? null)} className="text-sm" />
+                    {logoFile && <p className="text-xs text-emerald-600">{logoFile.name}</p>}
+                  </div>
                   <div className="sm:col-span-2">
-                    <Button onClick={handleGenerateStandards} disabled={generatingStandards || !stdCompanyName || !stdIndustry}>
-                      {generatingStandards ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Sparkles className="h-4 w-4 mr-2" />}
-                      Generate Standards with AI
+                    <Button onClick={handleGenerateStandards} disabled={generatingStandards || uploadingLogo || !stdCompanyName || !stdIndustry}>
+                      {generatingStandards || uploadingLogo ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Sparkles className="h-4 w-4 mr-2" />}
+                      {uploadingLogo ? 'Uploading logo...' : 'Generate Standards with AI'}
                     </Button>
                   </div>
                 </div>

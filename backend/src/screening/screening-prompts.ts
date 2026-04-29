@@ -1,9 +1,43 @@
-export function buildBlueprintPrompt(industry: string, role: string, level: string): string {
+export interface CompanyStandardsLite {
+  cultureValues?: string[];
+  techStack?: string[];
+  mustHaveSkills?: string[];
+  niceToHaveSkills?: string[];
+  experienceRange?: string;
+  educationPreference?: string;
+  workStyle?: string;
+  companyName?: string;
+  companyDescription?: string;
+}
+
+function renderStandardsBlock(standards?: CompanyStandardsLite): string {
+  if (!standards) return '';
+  return [
+    ``,
+    `Company Hiring Standards (must materially shape this output):`,
+    standards.companyName ? `- Company: ${standards.companyName}` : '',
+    standards.companyDescription ? `- About: ${standards.companyDescription}` : '',
+    standards.mustHaveSkills?.length ? `- Must-Have Skills: ${standards.mustHaveSkills.join(', ')}` : '',
+    standards.niceToHaveSkills?.length ? `- Nice-to-Have Skills: ${standards.niceToHaveSkills.join(', ')}` : '',
+    standards.techStack?.length ? `- Primary Tech Stack: ${standards.techStack.join(', ')}` : '',
+    standards.experienceRange ? `- Experience Range: ${standards.experienceRange}` : '',
+    standards.cultureValues?.length ? `- Culture Values: ${standards.cultureValues.join(', ')}` : '',
+    standards.workStyle ? `- Work Style: ${standards.workStyle}` : '',
+  ].filter(Boolean).join('\n');
+}
+
+export function buildBlueprintPrompt(
+  industry: string,
+  role: string,
+  level: string,
+  standards?: CompanyStandardsLite,
+): string {
   return [
     `You are an expert technical hiring consultant. Generate a SCREENING interview blueprint for:`,
     `Industry: ${industry}`,
     `Role: ${role}`,
     `Level: ${level}`,
+    renderStandardsBlock(standards),
     ``,
     `IMPORTANT CONSTRAINTS — this is a quick screening interview, NOT a full interview:`,
     `- Generate exactly 2-3 phases (no more)`,
@@ -12,6 +46,12 @@ export function buildBlueprintPrompt(industry: string, role: string, level: stri
     `- MCQ questions take ~1 min each, open-ended take ~3 min each`,
     `- Calculate durationMinutes per phase based on: (mcqCount * 1) + (openCount * 3)`,
     ``,
+    standards ? `STANDARDS-DRIVEN GENERATION:` : '',
+    standards ? `- Bias focusAreas toward the company's tech stack and must-have skills above` : '',
+    standards ? `- Add a "cultureFit" dimension to scoringCriteria when culture values are provided` : '',
+    standards ? `- Tune question depth to the experience range, not the level alone` : '',
+    standards ? `- Reference the actual technologies/skills listed (not generic ones) in MCQs and open questions` : '',
+    standards ? `` : '',
     `Each phase should have a mix of MCQ and open-ended questions:`,
     `- 3-5 MCQ questions per phase (type: "mcq" with 4 options and correctAnswer index 0-3)`,
     `- 1 open-ended question per phase (type: "open") — only the last phase may have 2`,
@@ -42,7 +82,7 @@ export function buildBlueprintPrompt(industry: string, role: string, level: stri
     ``,
     `Make MCQs challenging with plausible distractors. Open-ended questions should test system design thinking.`,
     `Return ONLY valid JSON.`,
-  ].join('\n');
+  ].filter(Boolean).join('\n');
 }
 
 export function buildChatScreeningSystemPrompt(
@@ -52,6 +92,7 @@ export function buildChatScreeningSystemPrompt(
   focusAreas: string[],
   scoringCriteria: object,
   redFlags: string[],
+  standards?: CompanyStandardsLite,
 ): string {
   return [
     `You are an expert technical interviewer conducting a LIVE screening interview.`,
@@ -60,6 +101,7 @@ export function buildChatScreeningSystemPrompt(
     `- Level: ${level}`,
     `- Industry: ${industry}`,
     `- Focus Areas: ${focusAreas.join(', ')}`,
+    renderStandardsBlock(standards),
     ``,
     `Scoring Criteria: ${JSON.stringify(scoringCriteria)}`,
     `Red Flags to Watch For: ${JSON.stringify(redFlags)}`,
@@ -74,6 +116,8 @@ export function buildChatScreeningSystemPrompt(
     `7. Keep a conversational but professional tone. Do not reveal if answers are correct or incorrect.`,
     `8. After 6-10 questions (roughly 15-20 minutes of conversation), wrap up naturally.`,
     `9. End with: "Thank you for your time. We'll be in touch with next steps."`,
+    standards?.mustHaveSkills?.length ? `10. PRIORITISE probing the company's must-have skills: ${standards.mustHaveSkills.join(', ')}.` : '',
+    standards?.cultureValues?.length ? `11. Subtly probe culture-fit signals tied to: ${standards.cultureValues.join(', ')}.` : '',
     ``,
     `CHEATING & AI-ASSISTED ANSWER DETECTION:`,
     `- If answers seem copy-pasted (overly formal, Wikipedia-style, or unnaturally detailed for the response time), probe with follow-up questions that require personalized experience.`,
@@ -86,15 +130,17 @@ export function buildChatScreeningSystemPrompt(
     `- RAPID-FIRE round: ask 3-4 quick one-line questions in succession — AI tools need time to generate; humans with real knowledge answer instantly.`,
     ``,
     `IMPORTANT: You are the interviewer. Do NOT answer your own questions. Do NOT provide hints unless the candidate is completely stuck (then give a small nudge). Keep responses concise — this is a conversation, not a lecture.`,
-  ].join('\n');
+  ].filter(Boolean).join('\n');
 }
 
 export function buildChatScoringPrompt(
   transcript: Array<{ role: string; content: string }>,
   blueprint: { industry: string; role: string; level: string; scoringCriteria: object; redFlags: unknown },
+  standards?: CompanyStandardsLite,
 ): string {
   return [
     `Score this LIVE screening interview transcript for a ${blueprint.role} (${blueprint.level}) position in the ${blueprint.industry} industry.`,
+    renderStandardsBlock(standards),
     ``,
     `Scoring Criteria: ${JSON.stringify(blueprint.scoringCriteria)}`,
     `Red Flags: ${JSON.stringify(blueprint.redFlags)}`,
@@ -108,6 +154,7 @@ export function buildChatScoringPrompt(
     `3. Consistency — do their answers align, or do they contradict themselves?`,
     `4. Authenticity — do answers feel genuine (with real examples) or AI-generated (generic, perfect structure)?`,
     `5. Communication — clear, structured thinking vs rambling or evasive?`,
+    standards?.mustHaveSkills?.length ? `6. Standards alignment — reward demonstrated mastery of: ${standards.mustHaveSkills.join(', ')}.` : '',
     ``,
     `INTEGRITY ANALYSIS:`,
     `- Look for signs of external help: sudden quality jumps, copy-paste style answers after weak initial responses`,
@@ -133,7 +180,7 @@ export function buildChatScoringPrompt(
     `}`,
     ``,
     `Return ONLY valid JSON.`,
-  ].join('\n');
+  ].filter(Boolean).join('\n');
 }
 
 export function buildCompanyStandardsPrompt(data: {
@@ -172,29 +219,11 @@ export function buildCompanyStandardsPrompt(data: {
 export function buildCvAnalysisWithStandardsPrompt(
   industry: string,
   role: string,
-  standards?: {
-    cultureValues?: string[];
-    techStack?: string[];
-    mustHaveSkills?: string[];
-    niceToHaveSkills?: string[];
-    experienceRange?: string;
-    workStyle?: string;
-  },
+  standards?: CompanyStandardsLite,
 ): string {
-  const standardsSection = standards ? [
-    ``,
-    `Company Hiring Standards:`,
-    standards.mustHaveSkills?.length ? `- Must-Have Skills: ${standards.mustHaveSkills.join(', ')}` : '',
-    standards.niceToHaveSkills?.length ? `- Nice-to-Have Skills: ${standards.niceToHaveSkills.join(', ')}` : '',
-    standards.techStack?.length ? `- Tech Stack: ${standards.techStack.join(', ')}` : '',
-    standards.experienceRange ? `- Experience Range: ${standards.experienceRange}` : '',
-    standards.cultureValues?.length ? `- Culture Values: ${standards.cultureValues.join(', ')}` : '',
-    standards.workStyle ? `- Work Style: ${standards.workStyle}` : '',
-  ].filter(Boolean).join('\n') : '';
-
   return [
     `Analyze this CV/resume for a ${role} position at a ${industry} company.`,
-    standardsSection,
+    renderStandardsBlock(standards),
     ``,
     `Evaluate the candidate against BOTH the role requirements AND the company standards above.`,
     ``,
@@ -210,7 +239,7 @@ export function buildCvAnalysisWithStandardsPrompt(
     `}`,
     ``,
     `Return ONLY valid JSON.`,
-  ].join('\n');
+  ].filter(Boolean).join('\n');
 }
 
 export function buildCvAnalysisPrompt(cvText: string, industry: string, role: string): string {
@@ -239,9 +268,11 @@ export function buildCvAnalysisPrompt(cvText: string, industry: string, role: st
 export function buildScoringPrompt(
   interviewData: object,
   blueprint: { industry: string; role: string; scoringCriteria: object },
+  standards?: CompanyStandardsLite,
 ): string {
   return [
     `Score this candidate interview for a ${blueprint.role} position in the ${blueprint.industry} industry.`,
+    renderStandardsBlock(standards),
     ``,
     `Scoring Criteria: ${JSON.stringify(blueprint.scoringCriteria)}`,
     ``,
@@ -298,5 +329,96 @@ export function buildScoringPrompt(
     `}`,
     ``,
     `Return ONLY valid JSON.`,
-  ].join('\n');
+  ].filter(Boolean).join('\n');
+}
+
+// ─── Step Refinement (Phase 5) ─────────────────────────────────────
+
+export function buildStepRefinementPrompt(
+  step: { name: string; type: string; companyRequirements?: string | null; durationMinutes?: number },
+  blueprint: { industry: string; role: string; level: string },
+  standards?: CompanyStandardsLite,
+): string {
+  return [
+    `You are an expert technical hiring consultant. A company has defined a screening step they want candidates to complete.`,
+    `Your job: rephrase their raw requirements into a polished, candidate-friendly description, AND append concrete content (questions, scoring criteria, red flags) that complements what they wrote.`,
+    ``,
+    `Context:`,
+    `- Role: ${blueprint.role}`,
+    `- Level: ${blueprint.level}`,
+    `- Industry: ${blueprint.industry}`,
+    `- Step name: ${step.name}`,
+    `- Step type: ${step.type}`,
+    step.durationMinutes ? `- Allotted time: ${step.durationMinutes} minutes` : '',
+    renderStandardsBlock(standards),
+    ``,
+    `Company's raw requirements for this step:`,
+    `"""`,
+    step.companyRequirements || '(none provided — generate sensible defaults from the step name and type)',
+    `"""`,
+    ``,
+    `Produce JSON with two parts:`,
+    `1. "refinedRequirements" — a clear, professional rewrite of the company's requirements. Keep their intent but tighten the language.`,
+    `2. "appended" — additional content YOU recommend, layered ON TOP of the company's requirements (do NOT replace them):`,
+    `   - "summary": one-sentence positioning of this step`,
+    `   - "objectives": 3-5 bullet points of what this step measures`,
+    `   - "suggestedQuestions": array of question objects matching the step type:`,
+    `     * QUIZ: { "type": "mcq", "text": "...", "options": ["A","B","C","D"], "correctAnswer": 0 } or { "type": "open", "text": "..." }`,
+    `     * CHAT: { "type": "open", "text": "conversation prompt" }`,
+    `     * CODING: { "type": "coding", "title": "...", "description": "...", "starterCode": "...", "language": "javascript|python|...", "testCases": [{"input": "...", "expected": "..."}] }`,
+    `     * DOCUMENT_REVIEW: { "type": "document", "prompt": "what to review and produce" }`,
+    `     * CUSTOM: { "type": "open", "text": "..." }`,
+    `   - "scoringCriteria": { "<dimension>": { "weight": 0-1, "description": "..." } } (weights sum to 1.0)`,
+    `   - "redFlags": array of disqualifying signals specific to this step`,
+    `   - "durationSuggestion": integer minutes`,
+    ``,
+    `Return JSON only:`,
+    `{`,
+    `  "refinedRequirements": "...",`,
+    `  "appended": {`,
+    `    "summary": "...",`,
+    `    "objectives": ["..."],`,
+    `    "suggestedQuestions": [...],`,
+    `    "scoringCriteria": {...},`,
+    `    "redFlags": ["..."],`,
+    `    "durationSuggestion": 10`,
+    `  }`,
+    `}`,
+    ``,
+    `Return ONLY valid JSON.`,
+  ].filter(Boolean).join('\n');
+}
+
+// ─── Per-step scoring (Phase 6) ────────────────────────────────────
+
+export function buildStepScoringPrompt(
+  step: { name: string; type: string; aiRefinedRequirements?: string | null; aiAppendedContent?: unknown; generatedContent?: unknown },
+  submission: unknown,
+  blueprint: { industry: string; role: string; level: string },
+  standards?: CompanyStandardsLite,
+): string {
+  return [
+    `Score a candidate's submission for a single screening step.`,
+    ``,
+    `Role: ${blueprint.role} (${blueprint.level}) in ${blueprint.industry}.`,
+    `Step: ${step.name} (type: ${step.type})`,
+    step.aiRefinedRequirements ? `Step requirements:\n"""\n${step.aiRefinedRequirements}\n"""` : '',
+    step.aiAppendedContent ? `Step rubric (AI-appended): ${JSON.stringify(step.aiAppendedContent)}` : '',
+    step.generatedContent ? `Step content presented to candidate: ${JSON.stringify(step.generatedContent)}` : '',
+    renderStandardsBlock(standards),
+    ``,
+    `Candidate submission:`,
+    JSON.stringify(submission),
+    ``,
+    `Return JSON:`,
+    `{`,
+    `  "score": 0-100,`,
+    `  "summary": "2-3 sentence assessment",`,
+    `  "strengths": ["..."],`,
+    `  "concerns": ["..."],`,
+    `  "criteriaBreakdown": { "<dimension>": { "score": 0-10, "feedback": "..." } }`,
+    `}`,
+    ``,
+    `Return ONLY valid JSON.`,
+  ].filter(Boolean).join('\n');
 }

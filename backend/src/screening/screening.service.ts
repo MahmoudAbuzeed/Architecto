@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ForbiddenException, Logger } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, BadRequestException, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiService } from '../ai/ai.service';
@@ -6,10 +6,30 @@ import { CreditsService } from '../credits/credits.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
 import { MailService } from '../mail/mail.service';
 import { UploadService } from '../upload/upload.service';
-import { CreateBlueprintDto, AddCandidateDto, UpdatePipelineConfigDto, UpdateCompanyStandardsDto, GenerateStandardsDto, CreateBatchDto, AddBatchCandidatesDto } from './dto/screening.dto';
-import { buildBlueprintPrompt, buildScoringPrompt, buildCvAnalysisPrompt, buildCompanyStandardsPrompt, buildCvAnalysisWithStandardsPrompt, buildChatScreeningSystemPrompt, buildChatScoringPrompt } from './screening-prompts';
-import { Industry, ScreeningStatus, ScreeningMode, BatchStatus } from '@prisma/client';
+import { CreateBlueprintDto, AddCandidateDto, UpdatePipelineConfigDto, UpdateCompanyStandardsDto, GenerateStandardsDto, CreateBatchDto, AddBatchCandidatesDto, CreateBlueprintStepDto, UpdateBlueprintStepDto, ReorderStepsDto } from './dto/screening.dto';
+import { buildBlueprintPrompt, buildScoringPrompt, buildCvAnalysisPrompt, buildCompanyStandardsPrompt, buildCvAnalysisWithStandardsPrompt, buildChatScreeningSystemPrompt, buildChatScoringPrompt, buildStepRefinementPrompt, buildStepScoringPrompt, CompanyStandardsLite } from './screening-prompts';
+import { Industry, ScreeningStatus, ScreeningMode, BatchStatus, StepType, CompanyStandards } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
+
+interface CompanyBranding {
+  companyName: string;
+  logoUrl: string | null;
+}
+
+function toStandardsLite(s: CompanyStandards | null): CompanyStandardsLite | undefined {
+  if (!s) return undefined;
+  return {
+    cultureValues: s.cultureValues,
+    techStack: s.techStack,
+    mustHaveSkills: s.mustHaveSkills,
+    niceToHaveSkills: s.niceToHaveSkills,
+    experienceRange: s.experienceRange ?? undefined,
+    educationPreference: s.educationPreference ?? undefined,
+    workStyle: s.workStyle ?? undefined,
+    companyName: s.companyName ?? undefined,
+    companyDescription: s.companyDescription ?? undefined,
+  };
+}
 
 @Injectable()
 export class ScreeningService {
@@ -31,7 +51,10 @@ export class ScreeningService {
     await this.planLimitService.checkFeatureAccess(userId, 'candidateScreening');
     await this.ensureTeamMember(userId, teamId);
 
-    const prompt = buildBlueprintPrompt(dto.industry, dto.role, dto.level);
+    const standardsRow = await this.prisma.companyStandards.findUnique({ where: { teamId } });
+    const standards = toStandardsLite(standardsRow);
+
+    const prompt = buildBlueprintPrompt(dto.industry, dto.role, dto.level, standards);
     const { text, usage } = await this.aiService.generateText(prompt, { maxTokens: 2000 });
 
     if (usage) {
@@ -57,7 +80,7 @@ export class ScreeningService {
     let chatSystemPrompt: string | null = null;
     if (mode === ScreeningMode.CHAT || mode === ScreeningMode.QUIZ_THEN_CHAT) {
       chatSystemPrompt = buildChatScreeningSystemPrompt(
-        dto.industry, dto.role, dto.level, focusAreas, scoringCriteria, redFlags,
+        dto.industry, dto.role, dto.level, focusAreas, scoringCriteria, redFlags, standards,
       );
     }
 
@@ -105,8 +128,20 @@ export class ScreeningService {
     await this.ensureTeamMember(userId, teamId);
     const blueprint = await this.prisma.interviewBlueprint.findFirst({
       where: { id: dto.blueprintId, teamId },
+      include: { steps: { where: { isActive: true }, orderBy: { order: 'asc' } } },
     });
     if (!blueprint) throw new NotFoundException('Blueprint not found');
+
+    const initialStepResults = blueprint.steps.map((s) => ({
+      stepId: s.id,
+      name: s.name,
+      type: s.type,
+      status: 'NOT_STARTED' as const,
+      score: null as number | null,
+      submittedAt: null as string | null,
+      submission: null as unknown,
+      analysis: null as unknown,
+    }));
 
     const candidate = await this.prisma.candidateScreening.create({
       data: {
@@ -115,75 +150,30 @@ export class ScreeningService {
         candidateName: dto.candidateName,
         candidateEmail: dto.candidateEmail,
         cvUrl: dto.cvUrl,
+        stepResults: initialStepResults.length > 0 ? (initialStepResults as object) : undefined,
+        currentStepIndex: initialStepResults.length > 0 ? 0 : null,
         expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
       },
     });
 
-    // Auto-trigger CV analysis in the background if CV was provided
-    if (dto.cvUrl) {
-      this.analyzeCv(candidate.id, blueprint.industry, blueprint.role, userId).catch(() => {});
+    // Run CV analysis synchronously so the company sees the score before sending the task.
+    // On failure we leave cvFitScore null and surface a flag so the UI can offer retry.
+    const standards = await this.prisma.companyStandards.findUnique({ where: { teamId } });
+    try {
+      await this.analyzeCvWithStandards(candidate.id, blueprint.industry, blueprint.role, userId, standards);
+    } catch (err) {
+      this.logger.warn(`CV analysis failed during addCandidate ${candidate.id}: ${err}`);
     }
 
-    return candidate;
+    return this.prisma.candidateScreening.findUnique({ where: { id: candidate.id } });
   }
 
-  async analyzeCv(candidateId: string, industry: string, role: string, userId?: string) {
-    const candidate = await this.prisma.candidateScreening.findUnique({
-      where: { id: candidateId },
-    });
-    if (!candidate?.cvUrl) return;
-
-    // Fetch the CV file from S3 as base64 for Claude's native document reading
-    let document: { base64: string; mediaType: string };
-    try {
-      document = await this.uploadService.getFileAsBase64(candidate.cvUrl);
-    } catch (err) {
-      this.logger.warn(`Failed to fetch CV for candidate ${candidateId}: ${err}`);
-      return;
-    }
-
-    const prompt = `Analyze this CV/resume for a ${role} position at a ${industry} company.
-
-Return JSON:
-{
-  "fitScore": 0-100,
-  "strengths": ["..."],
-  "concerns": ["..."],
-  "skillsMatch": { "matched": ["..."], "missing": ["..."] },
-  "experienceRelevance": "high|medium|low",
-  "summary": "2-3 sentence assessment"
-}
-
-Return ONLY valid JSON.`;
-
-    const { text, usage } = await this.aiService.generateTextWithDocument(prompt, document, { maxTokens: 1500 });
-
-    if (usage && userId) {
-      await this.creditsService.deductCredits(userId, usage.creditsUsed, {
-        feature: 'screening_cv_analysis', sessionId: candidateId, inputTokens: usage.inputTokens, outputTokens: usage.outputTokens, model: usage.model, creditMultiplier: usage.creditMultiplier,
-      });
-    }
-
-    let analysis: { fitScore?: number; strengths?: string[]; concerns?: string[]; summary?: string } = {};
-    try {
-      const jsonMatch = text.match(/\{[\s\S]*\}/);
-      analysis = jsonMatch ? JSON.parse(jsonMatch[0]) : {};
-    } catch {
-      analysis = { fitScore: 0, summary: 'Could not analyze CV' };
-    }
-
-    await this.prisma.candidateScreening.update({
-      where: { id: candidateId },
-      data: {
-        cvAnalysis: analysis as object,
-        cvFitScore: analysis.fitScore ?? null,
-      },
-    });
-
-    this.logger.log(`CV analyzed for candidate ${candidateId}: fitScore=${analysis.fitScore}`);
-
-    // Run post-CV automation (auto-invite or auto-reject based on pipeline config)
-    await this.runPostCvAutomation(candidateId);
+  async reanalyzeCv(userId: string, teamId: string, candidateId: string) {
+    const candidate = await this.getCandidate(userId, teamId, candidateId);
+    if (!candidate.cvUrl) throw new BadRequestException('Candidate has no CV uploaded');
+    const standards = await this.prisma.companyStandards.findUnique({ where: { teamId } });
+    await this.analyzeCvWithStandards(candidateId, candidate.blueprint.industry, candidate.blueprint.role, userId, standards);
+    return this.prisma.candidateScreening.findUnique({ where: { id: candidateId } });
   }
 
   async listCandidates(userId: string, teamId: string, status?: string, page = 1, limit = 20) {
@@ -219,12 +209,15 @@ Return ONLY valid JSON.`;
     const candidate = await this.getCandidate(userId, teamId, candidateId);
     const frontendUrl = this.configService.get('FRONTEND_URL') || 'http://localhost:5173';
     const interviewLink = `${frontendUrl}/screening/interview/${candidate.interviewToken}`;
+    const branding = await this.getCompanyBranding(teamId);
 
     await this.mailService.sendScreeningInviteEmail(
       candidate.candidateEmail,
       candidate.candidateName,
       candidate.blueprint.role,
       interviewLink,
+      branding.companyName,
+      branding.logoUrl,
     ).catch(() => {});
 
     return this.prisma.candidateScreening.update({
@@ -244,6 +237,8 @@ Return ONLY valid JSON.`;
       throw new NotFoundException('No interview data to score');
     }
 
+    const standards = toStandardsLite(await this.prisma.companyStandards.findUnique({ where: { teamId } }));
+
     let prompt: string;
     if (hasChatData && !hasQuizData) {
       // Chat-only interview
@@ -256,6 +251,7 @@ Return ONLY valid JSON.`;
           scoringCriteria: candidate.blueprint.scoringCriteria as object ?? {},
           redFlags: candidate.blueprint.redFlags,
         },
+        standards,
       );
     } else {
       // Quiz or quiz+chat interview
@@ -266,6 +262,7 @@ Return ONLY valid JSON.`;
           role: candidate.blueprint.role,
           scoringCriteria: candidate.blueprint.scoringCriteria as object ?? {},
         },
+        standards,
       );
     }
 
@@ -301,15 +298,30 @@ Return ONLY valid JSON.`;
   async getInterviewByToken(token: string) {
     const screening = await this.prisma.candidateScreening.findUnique({
       where: { interviewToken: token },
-      include: { blueprint: { select: { title: true, role: true, industry: true, level: true, phases: true, screeningMode: true, chatSystemPrompt: true, scoringCriteria: true, redFlags: true } } },
+      include: {
+        blueprint: {
+          select: {
+            title: true, role: true, industry: true, level: true, phases: true,
+            screeningMode: true, chatSystemPrompt: true, scoringCriteria: true, redFlags: true,
+            teamId: true,
+            steps: { where: { isActive: true }, orderBy: { order: 'asc' } },
+          },
+        },
+      },
     });
     if (!screening) throw new NotFoundException('Interview not found');
     if (screening.expiresAt && screening.expiresAt < new Date()) {
       throw new ForbiddenException('Interview link has expired');
     }
-    const totalDurationMinutes = Array.isArray(screening.blueprint.phases)
-      ? (screening.blueprint.phases as Array<{ durationMinutes?: number }>).reduce((sum, p) => sum + (p.durationMinutes || 10), 0)
-      : 30;
+
+    const branding = await this.getCompanyBranding(screening.blueprint.teamId);
+    const hasSteps = screening.blueprint.steps.length > 0;
+    const stepDurations = hasSteps ? screening.blueprint.steps.map((s) => s.durationMinutes) : [];
+    const totalDurationMinutes = hasSteps
+      ? stepDurations.reduce((sum, d) => sum + d, 0)
+      : Array.isArray(screening.blueprint.phases)
+        ? (screening.blueprint.phases as Array<{ durationMinutes?: number }>).reduce((sum, p) => sum + (p.durationMinutes || 10), 0)
+        : 30;
 
     return {
       candidateName: screening.candidateName,
@@ -317,12 +329,26 @@ Return ONLY valid JSON.`;
       industry: screening.blueprint.industry,
       title: screening.blueprint.title,
       phases: screening.blueprint.phases,
+      steps: screening.blueprint.steps.map((s) => ({
+        id: s.id,
+        order: s.order,
+        name: s.name,
+        type: s.type,
+        durationMinutes: s.durationMinutes,
+        aiRefinedRequirements: s.aiRefinedRequirements,
+        aiAppendedContent: s.aiAppendedContent,
+        generatedContent: s.generatedContent,
+      })),
       screeningMode: screening.blueprint.screeningMode,
       currentStep: screening.currentStep,
+      currentStepIndex: screening.currentStepIndex,
+      stepResults: screening.stepResults,
       chatTranscript: screening.chatTranscript,
       status: screening.status,
       startedAt: screening.startedAt?.toISOString() ?? null,
       totalDurationMinutes,
+      companyName: branding.companyName,
+      companyLogoUrl: branding.logoUrl,
     };
   }
 
@@ -384,7 +410,7 @@ Return ONLY valid JSON.`;
         });
         return { ...updated, nextStep: 'chat' as const, quizScore };
       } else {
-        // Failed quiz — auto-reject
+        // Failed quiz — auto-reject (status only). Email is sent only if the team opted in to auto-notify.
         const updated = await this.prisma.candidateScreening.update({
           where: { id: screening.id },
           data: {
@@ -396,7 +422,13 @@ Return ONLY valid JSON.`;
             completedAt: new Date(),
           },
         });
-        await this.sendRejectedEmail(screening, screening.blueprint.role).catch(() => {});
+        if (screening.blueprint.pipelineConfig?.autoRejectBelowQuiz) {
+          await this.sendRejectedEmail(screening, screening.blueprint.role).catch(() => {});
+          await this.prisma.candidateScreening.update({
+            where: { id: screening.id },
+            data: { rejectionEmailSentAt: new Date() },
+          });
+        }
         return { ...updated, nextStep: 'rejected' as const, quizScore };
       }
     }
@@ -557,6 +589,7 @@ Return ONLY valid JSON.`;
     const candidate = await this.prisma.candidateScreening.findUnique({ where: { id: candidateId } });
     if (!candidate?.chatTranscript) return;
 
+    const standards = toStandardsLite(await this.prisma.companyStandards.findUnique({ where: { teamId: candidate.teamId } }));
     const transcript = candidate.chatTranscript as Array<{ role: string; content: string }>;
     const prompt = buildChatScoringPrompt(transcript, {
       industry: blueprint.industry,
@@ -564,7 +597,7 @@ Return ONLY valid JSON.`;
       level: blueprint.level,
       scoringCriteria: blueprint.scoringCriteria as object,
       redFlags: blueprint.redFlags,
-    });
+    }, standards);
 
     await this.creditsService.checkBalance(blueprint.createdBy);
     const { text, usage } = await this.aiService.generateText(prompt, { maxTokens: 2000 });
@@ -744,12 +777,23 @@ Return ONLY valid JSON.`;
 
     const batch = await this.prisma.screeningBatch.findFirst({
       where: { id: batchId, teamId },
-      include: { blueprint: true },
+      include: { blueprint: { include: { steps: { where: { isActive: true }, orderBy: { order: 'asc' } } } } },
     });
     if (!batch) throw new NotFoundException('Batch not found');
 
     // Load company standards for enhanced CV analysis
     const standards = await this.prisma.companyStandards.findUnique({ where: { teamId } });
+
+    const initialStepResults = batch.blueprint.steps.map((s) => ({
+      stepId: s.id,
+      name: s.name,
+      type: s.type,
+      status: 'NOT_STARTED' as const,
+      score: null as number | null,
+      submittedAt: null as string | null,
+      submission: null as unknown,
+      analysis: null as unknown,
+    }));
 
     const created: Awaited<ReturnType<typeof this.prisma.candidateScreening.create>>[] = [];
     for (const cand of dto.candidates) {
@@ -761,6 +805,8 @@ Return ONLY valid JSON.`;
           candidateName: cand.candidateName,
           candidateEmail: cand.candidateEmail,
           cvUrl: cand.cvUrl,
+          stepResults: initialStepResults.length > 0 ? (initialStepResults as object) : undefined,
+          currentStepIndex: initialStepResults.length > 0 ? 0 : null,
           expiresAt: batch.deadline ?? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
         },
       });
@@ -799,6 +845,7 @@ Return ONLY valid JSON.`;
     const config = batch.blueprint.pipelineConfig;
     const cvThreshold = config?.cvScoreThreshold ?? 60;
     const frontendUrl = this.configService.get('FRONTEND_URL') || 'http://localhost:5173';
+    const branding = await this.getCompanyBranding(teamId);
 
     // Process all candidates with CV scores
     for (const cand of batch.candidates) {
@@ -810,18 +857,19 @@ Return ONLY valid JSON.`;
         const interviewLink = `${frontendUrl}/screening/interview/${cand.interviewToken}`;
         await this.mailService.sendScreeningInviteEmail(
           cand.candidateEmail, cand.candidateName, batch.blueprint.role, interviewLink,
+          branding.companyName, branding.logoUrl,
         ).catch(() => {});
         await this.prisma.candidateScreening.update({
           where: { id: cand.id },
           data: { status: ScreeningStatus.INVITED, invitedAt: new Date() },
         });
       } else if (config?.autoRejectBelowCv) {
-        // Reject - CV doesn't meet threshold
-        await this.sendRejectedEmail(cand, batch.blueprint.role).catch(() => {});
+        // CV doesn't meet threshold — flip status; email is only sent because the team opted in.
         await this.prisma.candidateScreening.update({
           where: { id: cand.id },
-          data: { status: ScreeningStatus.CV_REJECTED },
+          data: { status: ScreeningStatus.CV_REJECTED, rejectionEmailSentAt: new Date() },
         });
+        await this.sendRejectedEmail(cand, batch.blueprint.role).catch(() => {});
       }
     }
 
@@ -863,21 +911,23 @@ Return ONLY valid JSON.`;
     });
     if (!updatedBatch) throw new NotFoundException('Batch not found');
 
-    // Evaluate all scored candidates
+    // Evaluate all scored candidates. Status flips happen automatically; emails fire only if
+    // the team has opted in to auto-notify on pass / auto-reject below interview.
     for (const cand of updatedBatch.candidates) {
       if (cand.status !== ScreeningStatus.SCORED) continue;
       const score = cand.overallScore ?? 0;
 
       if (score >= interviewThreshold) {
+        const passedData: { status: ScreeningStatus; acceptanceEmailSentAt?: Date } = { status: ScreeningStatus.PASSED };
+        if (config?.autoNotifyOnPass) {
+          await this.sendPassedEmail(cand, updatedBatch.blueprint.role).catch(() => {});
+          passedData.acceptanceEmailSentAt = new Date();
+        }
+        await this.prisma.candidateScreening.update({ where: { id: cand.id }, data: passedData });
+      } else if (config?.autoRejectBelowInterview) {
         await this.prisma.candidateScreening.update({
           where: { id: cand.id },
-          data: { status: ScreeningStatus.PASSED },
-        });
-        await this.sendPassedEmail(cand, updatedBatch.blueprint.role).catch(() => {});
-      } else {
-        await this.prisma.candidateScreening.update({
-          where: { id: cand.id },
-          data: { status: ScreeningStatus.REJECTED },
+          data: { status: ScreeningStatus.REJECTED, rejectionEmailSentAt: new Date() },
         });
         await this.sendRejectedEmail(cand, updatedBatch.blueprint.role).catch(() => {});
       }
@@ -895,7 +945,7 @@ Return ONLY valid JSON.`;
   // Enhanced CV analysis with company standards
   private async analyzeCvWithStandards(
     candidateId: string, industry: string, role: string, userId: string,
-    standards: { cultureValues: string[]; techStack: string[]; mustHaveSkills: string[]; niceToHaveSkills: string[]; experienceRange: string | null; workStyle: string | null } | null,
+    standards: CompanyStandards | null,
   ) {
     const candidate = await this.prisma.candidateScreening.findUnique({
       where: { id: candidateId },
@@ -910,14 +960,7 @@ Return ONLY valid JSON.`;
       return;
     }
 
-    const prompt = buildCvAnalysisWithStandardsPrompt(industry, role, standards ? {
-      cultureValues: standards.cultureValues,
-      techStack: standards.techStack,
-      mustHaveSkills: standards.mustHaveSkills,
-      niceToHaveSkills: standards.niceToHaveSkills,
-      experienceRange: standards.experienceRange ?? undefined,
-      workStyle: standards.workStyle ?? undefined,
-    } : undefined);
+    const prompt = buildCvAnalysisWithStandardsPrompt(industry, role, toStandardsLite(standards));
 
     const { text, usage } = await this.aiService.generateTextWithDocument(prompt, document, { maxTokens: 1500 });
 
@@ -944,39 +987,35 @@ Return ONLY valid JSON.`;
     });
 
     this.logger.log(`CV analyzed (with standards) for candidate ${candidateId}: fitScore=${analysis.fitScore}`);
+
+    await this.runPostCvAutomation(candidateId);
   }
 
   // ─── Manual Actions ─────────────────────────────────────────
 
+  /**
+   * Advance a candidate's pipeline status. Status changes ONLY — no email side effects.
+   * Companies send acceptance/rejection emails via the dedicated email endpoints below.
+   */
   async promoteCandidate(userId: string, teamId: string, candidateId: string, notes?: string) {
     const candidate = await this.getCandidate(userId, teamId, candidateId);
     const newStatus = this.getPromotionStatus(candidate.status as ScreeningStatus);
     if (newStatus === candidate.status) return candidate;
 
-    const updated = await this.prisma.candidateScreening.update({
+    return this.prisma.candidateScreening.update({
       where: { id: candidateId },
       data: { status: newStatus, ...(notes && { teamNotes: notes }) },
       include: { blueprint: { select: { title: true, role: true, industry: true } } },
     });
-
-    // Send appropriate email based on new status
-    if (newStatus === ScreeningStatus.INVITED) {
-      const frontendUrl = this.configService.get('FRONTEND_URL') || 'http://localhost:5173';
-      const interviewLink = `${frontendUrl}/screening/interview/${candidate.interviewToken}`;
-      await this.mailService.sendScreeningInviteEmail(
-        candidate.candidateEmail, candidate.candidateName, candidate.blueprint.role, interviewLink,
-      ).catch(() => {});
-    } else if (newStatus === ScreeningStatus.PASSED || newStatus === ScreeningStatus.HIRED) {
-      await this.sendPassedEmail(candidate, candidate.blueprint.role).catch(() => {});
-    }
-
-    return updated;
   }
 
+  /**
+   * Mark a candidate as rejected. Status only — email is a separate explicit action.
+   */
   async rejectCandidate(userId: string, teamId: string, candidateId: string, notes?: string) {
-    const candidate = await this.getCandidate(userId, teamId, candidateId);
+    await this.getCandidate(userId, teamId, candidateId);
 
-    const updated = await this.prisma.candidateScreening.update({
+    return this.prisma.candidateScreening.update({
       where: { id: candidateId },
       data: {
         status: ScreeningStatus.REJECTED,
@@ -985,10 +1024,34 @@ Return ONLY valid JSON.`;
       },
       include: { blueprint: { select: { title: true, role: true, industry: true } } },
     });
+  }
 
-    await this.sendRejectedEmail(candidate, candidate.blueprint.role).catch(() => {});
+  // ─── Manual Emails (Phase 3) ────────────────────────────────
 
-    return updated;
+  async sendAcceptanceEmail(userId: string, teamId: string, candidateId: string, customMessage?: string) {
+    const candidate = await this.getCandidate(userId, teamId, candidateId);
+    const branding = await this.getCompanyBranding(teamId);
+    await this.mailService.sendScreeningPassedEmail(
+      candidate.candidateEmail, candidate.candidateName, candidate.blueprint.role,
+      branding.companyName, branding.logoUrl, customMessage,
+    );
+    return this.prisma.candidateScreening.update({
+      where: { id: candidateId },
+      data: { acceptanceEmailSentAt: new Date() },
+    });
+  }
+
+  async sendRejectionEmail(userId: string, teamId: string, candidateId: string, customMessage?: string) {
+    const candidate = await this.getCandidate(userId, teamId, candidateId);
+    const branding = await this.getCompanyBranding(teamId);
+    await this.mailService.sendScreeningRejectedEmail(
+      candidate.candidateEmail, candidate.candidateName, candidate.blueprint.role,
+      branding.companyName, branding.logoUrl, customMessage,
+    );
+    return this.prisma.candidateScreening.update({
+      where: { id: candidateId },
+      data: { rejectionEmailSentAt: new Date() },
+    });
   }
 
   // ─── Automation Helpers ─────────────────────────────────────
@@ -1006,7 +1069,7 @@ Return ONLY valid JSON.`;
     if (config.autoRejectBelowCv && fitScore < config.cvScoreThreshold) {
       await this.prisma.candidateScreening.update({
         where: { id: candidateId },
-        data: { status: ScreeningStatus.CV_REJECTED },
+        data: { status: ScreeningStatus.CV_REJECTED, rejectionEmailSentAt: new Date() },
       });
       await this.sendRejectedEmail(candidate, candidate.blueprint.role).catch(() => {});
       this.logger.log(`Auto-rejected candidate ${candidateId}: cvFitScore=${fitScore} < threshold=${config.cvScoreThreshold}`);
@@ -1016,8 +1079,10 @@ Return ONLY valid JSON.`;
     if (config.autoInvite && fitScore >= config.cvScoreThreshold) {
       const frontendUrl = this.configService.get('FRONTEND_URL') || 'http://localhost:5173';
       const interviewLink = `${frontendUrl}/screening/interview/${candidate.interviewToken}`;
+      const branding = await this.getCompanyBranding(candidate.teamId);
       await this.mailService.sendScreeningInviteEmail(
         candidate.candidateEmail, candidate.candidateName, candidate.blueprint.role, interviewLink,
+        branding.companyName, branding.logoUrl,
       ).catch(() => {});
       await this.prisma.candidateScreening.update({
         where: { id: candidateId },
@@ -1032,6 +1097,7 @@ Return ONLY valid JSON.`;
     if (!candidate?.interviewData) return;
     if (candidate.overallScore !== null) return; // already scored — skip re-scoring
 
+    const standards = toStandardsLite(await this.prisma.companyStandards.findUnique({ where: { teamId: candidate.teamId } }));
     const prompt = buildScoringPrompt(
       candidate.interviewData as object,
       {
@@ -1039,6 +1105,7 @@ Return ONLY valid JSON.`;
         role: blueprint.role,
         scoringCriteria: (blueprint.scoringCriteria as object) ?? {},
       },
+      standards,
     );
 
     const { text, usage } = await this.aiService.generateText(prompt, { maxTokens: 2000 });
@@ -1087,16 +1154,18 @@ Return ONLY valid JSON.`;
     const score = candidate.overallScore ?? 0;
 
     if (score >= config.interviewScoreThreshold) {
-      await this.prisma.candidateScreening.update({
-        where: { id: candidateId },
-        data: { status: ScreeningStatus.PASSED },
-      });
-      await this.sendPassedEmail(candidate, candidate.blueprint.role).catch(() => {});
+      // Status flips automatically. Email only goes out if the team opted in to auto-notify.
+      const data: { status: ScreeningStatus; acceptanceEmailSentAt?: Date } = { status: ScreeningStatus.PASSED };
+      if (config.autoNotifyOnPass) {
+        await this.sendPassedEmail(candidate, candidate.blueprint.role).catch(() => {});
+        data.acceptanceEmailSentAt = new Date();
+      }
+      await this.prisma.candidateScreening.update({ where: { id: candidateId }, data });
       this.logger.log(`Auto-passed candidate ${candidateId}: score=${score} >= threshold=${config.interviewScoreThreshold}`);
     } else if (config.autoRejectBelowInterview) {
       await this.prisma.candidateScreening.update({
         where: { id: candidateId },
-        data: { status: ScreeningStatus.REJECTED },
+        data: { status: ScreeningStatus.REJECTED, rejectionEmailSentAt: new Date() },
       });
       await this.sendRejectedEmail(candidate, candidate.blueprint.role).catch(() => {});
       this.logger.log(`Auto-rejected candidate ${candidateId}: score=${score} < threshold=${config.interviewScoreThreshold}`);
@@ -1123,19 +1192,32 @@ Return ONLY valid JSON.`;
     if (!member) throw new ForbiddenException('Not a member of this team');
   }
 
-  private async getTeamName(teamId: string): Promise<string> {
-    const team = await this.prisma.team.findUnique({ where: { id: teamId }, select: { name: true } });
-    return team?.name || '';
+  /**
+   * Resolve company branding for emails: prefer CompanyStandards, fall back to Team fields.
+   */
+  private async getCompanyBranding(teamId: string): Promise<CompanyBranding> {
+    const [team, standards] = await Promise.all([
+      this.prisma.team.findUnique({ where: { id: teamId }, select: { name: true, logoUrl: true } }),
+      this.prisma.companyStandards.findUnique({ where: { teamId }, select: { companyName: true, logoUrl: true } }),
+    ]);
+    return {
+      companyName: standards?.companyName || team?.name || '',
+      logoUrl: standards?.logoUrl || team?.logoUrl || null,
+    };
   }
 
   private async sendPassedEmail(screening: { candidateEmail: string; candidateName: string; teamId: string }, role: string) {
-    const companyName = await this.getTeamName(screening.teamId);
-    await this.mailService.sendScreeningPassedEmail(screening.candidateEmail, screening.candidateName, role, companyName);
+    const branding = await this.getCompanyBranding(screening.teamId);
+    await this.mailService.sendScreeningPassedEmail(
+      screening.candidateEmail, screening.candidateName, role, branding.companyName, branding.logoUrl,
+    );
   }
 
   private async sendRejectedEmail(screening: { candidateEmail: string; candidateName: string; teamId: string }, role: string) {
-    const companyName = await this.getTeamName(screening.teamId);
-    await this.mailService.sendScreeningRejectedEmail(screening.candidateEmail, screening.candidateName, role, companyName);
+    const branding = await this.getCompanyBranding(screening.teamId);
+    await this.mailService.sendScreeningRejectedEmail(
+      screening.candidateEmail, screening.candidateName, role, branding.companyName, branding.logoUrl,
+    );
   }
 
   /** Notify team members that a candidate has completed their interview. */
@@ -1166,6 +1248,239 @@ Return ONLY valid JSON.`;
     } catch (err) {
       this.logger.warn(`Failed to send completion notification for ${screening.candidateName}: ${err}`);
     }
+  }
+
+  // ─── Blueprint Steps (Phase 5) ─────────────────────────────
+
+  async listBlueprintSteps(userId: string, teamId: string, blueprintId: string) {
+    await this.ensureTeamMember(userId, teamId);
+    const blueprint = await this.prisma.interviewBlueprint.findFirst({ where: { id: blueprintId, teamId } });
+    if (!blueprint) throw new NotFoundException('Blueprint not found');
+    return this.prisma.blueprintStep.findMany({
+      where: { blueprintId, isActive: true },
+      orderBy: { order: 'asc' },
+    });
+  }
+
+  async createBlueprintStep(userId: string, teamId: string, blueprintId: string, dto: CreateBlueprintStepDto) {
+    await this.planLimitService.checkFeatureAccess(userId, 'candidateScreening');
+    await this.ensureTeamMember(userId, teamId);
+    const blueprint = await this.prisma.interviewBlueprint.findFirst({ where: { id: blueprintId, teamId } });
+    if (!blueprint) throw new NotFoundException('Blueprint not found');
+
+    return this.prisma.blueprintStep.create({
+      data: {
+        blueprintId,
+        name: dto.name,
+        type: dto.type as StepType,
+        order: dto.order,
+        durationMinutes: dto.durationMinutes ?? 10,
+        companyRequirements: dto.companyRequirements ?? null,
+      },
+    });
+  }
+
+  async updateBlueprintStep(userId: string, teamId: string, blueprintId: string, stepId: string, dto: UpdateBlueprintStepDto) {
+    await this.ensureTeamMember(userId, teamId);
+    const step = await this.prisma.blueprintStep.findFirst({
+      where: { id: stepId, blueprint: { id: blueprintId, teamId } },
+    });
+    if (!step) throw new NotFoundException('Step not found');
+    return this.prisma.blueprintStep.update({
+      where: { id: stepId },
+      data: {
+        ...(dto.name !== undefined && { name: dto.name }),
+        ...(dto.type !== undefined && { type: dto.type as StepType }),
+        ...(dto.order !== undefined && { order: dto.order }),
+        ...(dto.durationMinutes !== undefined && { durationMinutes: dto.durationMinutes }),
+        ...(dto.companyRequirements !== undefined && { companyRequirements: dto.companyRequirements }),
+        ...(dto.isActive !== undefined && { isActive: dto.isActive }),
+      },
+    });
+  }
+
+  async deleteBlueprintStep(userId: string, teamId: string, blueprintId: string, stepId: string) {
+    await this.ensureTeamMember(userId, teamId);
+    const step = await this.prisma.blueprintStep.findFirst({
+      where: { id: stepId, blueprint: { id: blueprintId, teamId } },
+    });
+    if (!step) throw new NotFoundException('Step not found');
+    await this.prisma.blueprintStep.delete({ where: { id: stepId } });
+    return { ok: true };
+  }
+
+  async reorderBlueprintSteps(userId: string, teamId: string, blueprintId: string, dto: ReorderStepsDto) {
+    await this.ensureTeamMember(userId, teamId);
+    const blueprint = await this.prisma.interviewBlueprint.findFirst({ where: { id: blueprintId, teamId } });
+    if (!blueprint) throw new NotFoundException('Blueprint not found');
+
+    await this.prisma.$transaction(
+      dto.orderedIds.map((id, idx) =>
+        this.prisma.blueprintStep.update({ where: { id }, data: { order: idx } }),
+      ),
+    );
+    return this.listBlueprintSteps(userId, teamId, blueprintId);
+  }
+
+  /**
+   * Refine a step's company-written requirements with AI: rephrase professionally and append
+   * recommended questions / scoring criteria / red flags. The company's raw text is preserved.
+   */
+  async refineBlueprintStep(userId: string, teamId: string, blueprintId: string, stepId: string) {
+    await this.planLimitService.checkFeatureAccess(userId, 'candidateScreening');
+    await this.ensureTeamMember(userId, teamId);
+
+    const step = await this.prisma.blueprintStep.findFirst({
+      where: { id: stepId, blueprint: { id: blueprintId, teamId } },
+      include: { blueprint: true },
+    });
+    if (!step) throw new NotFoundException('Step not found');
+
+    const standards = toStandardsLite(await this.prisma.companyStandards.findUnique({ where: { teamId } }));
+    const prompt = buildStepRefinementPrompt(
+      { name: step.name, type: step.type, companyRequirements: step.companyRequirements, durationMinutes: step.durationMinutes },
+      { industry: step.blueprint.industry, role: step.blueprint.role, level: step.blueprint.level },
+      standards,
+    );
+
+    const { text, usage } = await this.aiService.generateText(prompt, { maxTokens: 2500 });
+    if (usage) {
+      await this.creditsService.deductCredits(userId, usage.creditsUsed, {
+        feature: 'screening_step_refine', sessionId: stepId,
+        inputTokens: usage.inputTokens, outputTokens: usage.outputTokens,
+        model: usage.model, creditMultiplier: usage.creditMultiplier,
+      });
+    }
+
+    let parsed: { refinedRequirements?: string; appended?: { suggestedQuestions?: unknown; durationSuggestion?: number } } = {};
+    try {
+      const jsonMatch = text.match(/\{[\s\S]*\}/);
+      parsed = jsonMatch ? JSON.parse(jsonMatch[0]) : {};
+    } catch {
+      parsed = {};
+    }
+
+    const generatedContent = (parsed.appended?.suggestedQuestions ?? null) as object | null;
+
+    return this.prisma.blueprintStep.update({
+      where: { id: stepId },
+      data: {
+        aiRefinedRequirements: parsed.refinedRequirements ?? null,
+        ...(parsed.appended && { aiAppendedContent: parsed.appended as object }),
+        ...(generatedContent && { generatedContent }),
+        ...(parsed.appended?.durationSuggestion && { durationMinutes: parsed.appended.durationSuggestion }),
+      },
+    });
+  }
+
+  // ─── Per-candidate full report (Phase 6) ───────────────────────
+
+  async getFullReport(userId: string, teamId: string, candidateId: string) {
+    const candidate = await this.getCandidate(userId, teamId, candidateId);
+    const steps = await this.prisma.blueprintStep.findMany({
+      where: { blueprintId: candidate.blueprintId, isActive: true },
+      orderBy: { order: 'asc' },
+      select: { id: true, name: true, type: true, order: true, durationMinutes: true },
+    });
+
+    return {
+      candidate,
+      cvAnalysis: candidate.cvAnalysis,
+      cvFitScore: candidate.cvFitScore,
+      stepResults: candidate.stepResults,
+      currentStepIndex: candidate.currentStepIndex,
+      steps,
+      overallScore: candidate.overallScore,
+      report: candidate.report,
+      recommendation: candidate.recommendation,
+      acceptanceEmailSentAt: candidate.acceptanceEmailSentAt,
+      rejectionEmailSentAt: candidate.rejectionEmailSentAt,
+      invitedAt: candidate.invitedAt,
+      completedAt: candidate.completedAt,
+    };
+  }
+
+  /**
+   * Persist a candidate's submission for a single step and run AI scoring for that step.
+   * Public entry point: candidate calls this via the interview runtime.
+   */
+  async submitStepResult(token: string, stepId: string, submission: unknown) {
+    const screening = await this.prisma.candidateScreening.findUnique({
+      where: { interviewToken: token },
+      include: { blueprint: true },
+    });
+    if (!screening) throw new NotFoundException('Interview not found');
+    if (screening.expiresAt && screening.expiresAt < new Date()) {
+      throw new ForbiddenException('Interview link has expired');
+    }
+    const step = await this.prisma.blueprintStep.findFirst({
+      where: { id: stepId, blueprintId: screening.blueprintId, isActive: true },
+    });
+    if (!step) throw new NotFoundException('Step not found for this interview');
+
+    const results = (Array.isArray(screening.stepResults) ? screening.stepResults : []) as Array<{
+      stepId: string; status: string; score?: number | null; submittedAt?: string | null;
+      submission?: unknown; analysis?: unknown; name?: string; type?: string;
+    }>;
+    const idx = results.findIndex((r) => r.stepId === stepId);
+    if (idx === -1) {
+      results.push({ stepId, status: 'IN_PROGRESS', name: step.name, type: step.type });
+    }
+
+    // Score this step.
+    const standards = toStandardsLite(await this.prisma.companyStandards.findUnique({ where: { teamId: screening.teamId } }));
+    const prompt = buildStepScoringPrompt(
+      {
+        name: step.name, type: step.type,
+        aiRefinedRequirements: step.aiRefinedRequirements,
+        aiAppendedContent: step.aiAppendedContent,
+        generatedContent: step.generatedContent,
+      },
+      submission,
+      { industry: screening.blueprint.industry, role: screening.blueprint.role, level: screening.blueprint.level },
+      standards,
+    );
+
+    const { text, usage } = await this.aiService.generateText(prompt, { maxTokens: 1500 });
+    if (usage) {
+      await this.creditsService.deductCredits(screening.blueprint.createdBy, usage.creditsUsed, {
+        feature: 'screening_step_score', sessionId: screening.id,
+        inputTokens: usage.inputTokens, outputTokens: usage.outputTokens,
+        model: usage.model, creditMultiplier: usage.creditMultiplier,
+      });
+    }
+
+    let stepAnalysis: { score?: number; summary?: string } = {};
+    try {
+      const jsonMatch = text.match(/\{[\s\S]*\}/);
+      stepAnalysis = jsonMatch ? JSON.parse(jsonMatch[0]) : {};
+    } catch {
+      stepAnalysis = {};
+    }
+
+    const targetIdx = idx === -1 ? results.length - 1 : idx;
+    results[targetIdx] = {
+      ...results[targetIdx],
+      status: 'COMPLETED',
+      submission,
+      submittedAt: new Date().toISOString(),
+      score: stepAnalysis.score ?? null,
+      analysis: stepAnalysis,
+    };
+
+    // Compute next step index — first NOT_STARTED entry, else null.
+    const nextIdx = results.findIndex((r) => r.status === 'NOT_STARTED');
+    const allDone = results.every((r) => r.status === 'COMPLETED');
+
+    return this.prisma.candidateScreening.update({
+      where: { id: screening.id },
+      data: {
+        stepResults: results as object,
+        currentStep: nextIdx >= 0 ? results[nextIdx].stepId : null,
+        currentStepIndex: nextIdx >= 0 ? nextIdx : null,
+        ...(allDone && { status: ScreeningStatus.COMPLETED, completedAt: new Date() }),
+      },
+    });
   }
 
   // ─── Auto-complete stale interviews ─────────────────────────

@@ -13,7 +13,7 @@ import { SkipThrottle } from '@nestjs/throttler';
 import { ScreeningService } from './screening.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
-import { CreateBlueprintDto, AddCandidateDto, UpdatePipelineConfigDto, ManualActionDto, UpdateCompanyStandardsDto, GenerateStandardsDto, CreateBatchDto, AddBatchCandidatesDto } from './dto/screening.dto';
+import { CreateBlueprintDto, AddCandidateDto, UpdatePipelineConfigDto, ManualActionDto, ManualEmailDto, UpdateCompanyStandardsDto, GenerateStandardsDto, CreateBatchDto, AddBatchCandidatesDto, CreateBlueprintStepDto, UpdateBlueprintStepDto, ReorderStepsDto } from './dto/screening.dto';
 
 @Controller('screening')
 export class ScreeningController {
@@ -125,6 +125,52 @@ export class ScreeningController {
     @Body() dto: ManualActionDto,
   ) {
     return this.screeningService.rejectCandidate(userId, teamId, id, dto.notes);
+  }
+
+  // ─── Manual Emails ────────────────────────────────────────────
+
+  @Post('candidates/:id/email/acceptance')
+  @UseGuards(JwtAuthGuard)
+  sendAcceptanceEmail(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+    @Param('id') id: string,
+    @Body() dto: ManualEmailDto,
+  ) {
+    return this.screeningService.sendAcceptanceEmail(userId, teamId, id, dto.customMessage);
+  }
+
+  @Post('candidates/:id/email/rejection')
+  @UseGuards(JwtAuthGuard)
+  sendRejectionEmail(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+    @Param('id') id: string,
+    @Body() dto: ManualEmailDto,
+  ) {
+    return this.screeningService.sendRejectionEmail(userId, teamId, id, dto.customMessage);
+  }
+
+  // ─── CV (re-)analysis + full report ───────────────────────────
+
+  @Post('candidates/:id/cv/reanalyze')
+  @UseGuards(JwtAuthGuard)
+  reanalyzeCv(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+    @Param('id') id: string,
+  ) {
+    return this.screeningService.reanalyzeCv(userId, teamId, id);
+  }
+
+  @Get('candidates/:id/full-report')
+  @UseGuards(JwtAuthGuard)
+  getFullReport(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+    @Param('id') id: string,
+  ) {
+    return this.screeningService.getFullReport(userId, teamId, id);
   }
 
   // ─── Pipeline Config ──────────────────────────────────────────
@@ -297,5 +343,85 @@ export class ScreeningController {
   @Post('interview/:token/chat/complete')
   completeChatInterview(@Param('token') token: string) {
     return this.screeningService.completeChatInterview(token);
+  }
+
+  // ─── Per-step submission (Public, token-based) ─────────────
+
+  @Post('interview/:token/steps/:stepId/submit')
+  submitStep(
+    @Param('token') token: string,
+    @Param('stepId') stepId: string,
+    @Body() body: { submission: unknown },
+  ) {
+    return this.screeningService.submitStepResult(token, stepId, body.submission);
+  }
+
+  // ─── Blueprint Steps (Protected) ───────────────────────────
+
+  @Get('blueprints/:id/steps')
+  @UseGuards(JwtAuthGuard)
+  listBlueprintSteps(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+    @Param('id') blueprintId: string,
+  ) {
+    return this.screeningService.listBlueprintSteps(userId, teamId, blueprintId);
+  }
+
+  @Post('blueprints/:id/steps')
+  @UseGuards(JwtAuthGuard)
+  createBlueprintStep(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+    @Param('id') blueprintId: string,
+    @Body() dto: CreateBlueprintStepDto,
+  ) {
+    return this.screeningService.createBlueprintStep(userId, teamId, blueprintId, dto);
+  }
+
+  @Post('blueprints/:id/steps/reorder')
+  @UseGuards(JwtAuthGuard)
+  reorderBlueprintSteps(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+    @Param('id') blueprintId: string,
+    @Body() dto: ReorderStepsDto,
+  ) {
+    return this.screeningService.reorderBlueprintSteps(userId, teamId, blueprintId, dto);
+  }
+
+  @Post('blueprints/:id/steps/:stepId')
+  @UseGuards(JwtAuthGuard)
+  updateBlueprintStep(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+    @Param('id') blueprintId: string,
+    @Param('stepId') stepId: string,
+    @Body() dto: UpdateBlueprintStepDto,
+  ) {
+    return this.screeningService.updateBlueprintStep(userId, teamId, blueprintId, stepId, dto);
+  }
+
+  @Post('blueprints/:id/steps/:stepId/refine')
+  @SkipThrottle()
+  @UseGuards(JwtAuthGuard)
+  refineBlueprintStep(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+    @Param('id') blueprintId: string,
+    @Param('stepId') stepId: string,
+  ) {
+    return this.screeningService.refineBlueprintStep(userId, teamId, blueprintId, stepId);
+  }
+
+  @Post('blueprints/:id/steps/:stepId/delete')
+  @UseGuards(JwtAuthGuard)
+  deleteBlueprintStep(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+    @Param('id') blueprintId: string,
+    @Param('stepId') stepId: string,
+  ) {
+    return this.screeningService.deleteBlueprintStep(userId, teamId, blueprintId, stepId);
   }
 }

@@ -1,4 +1,5 @@
-import { IsString, IsOptional, IsIn, MinLength, IsEmail, IsNumber, IsBoolean, IsArray, IsDateString } from 'class-validator';
+import { IsString, IsOptional, IsIn, MinLength, IsEmail, IsNumber, IsBoolean, IsArray, IsDateString, IsInt, Min, ValidateNested } from 'class-validator';
+import { Type } from 'class-transformer';
 
 export class CreateBlueprintDto {
   @IsString()
@@ -35,9 +36,8 @@ export class AddCandidateDto {
   @IsString()
   blueprintId: string;
 
-  @IsOptional()
   @IsString()
-  cvUrl?: string;
+  cvUrl: string;
 }
 
 export class UpdatePipelineConfigDto {
@@ -67,7 +67,15 @@ export class UpdatePipelineConfigDto {
 
   @IsOptional()
   @IsBoolean()
+  autoRejectBelowQuiz?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
   autoRejectBelowInterview?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  autoNotifyOnPass?: boolean;
 
   @IsOptional()
   @IsBoolean()
@@ -80,6 +88,12 @@ export class ManualActionDto {
   notes?: string;
 }
 
+export class ManualEmailDto {
+  @IsOptional()
+  @IsString()
+  customMessage?: string;
+}
+
 export class UpdateCompanyStandardsDto {
   @IsOptional()
   @IsString()
@@ -88,6 +102,10 @@ export class UpdateCompanyStandardsDto {
   @IsOptional()
   @IsString()
   companyDescription?: string;
+
+  @IsOptional()
+  @IsString()
+  logoUrl?: string;
 
   @IsOptional()
   @IsArray()
@@ -161,11 +179,79 @@ export class CreateBatchDto {
   deadline?: string;
 }
 
+class BatchCandidateEntryDto {
+  @IsString()
+  @MinLength(2)
+  candidateName: string;
+
+  @IsEmail()
+  candidateEmail: string;
+
+  @IsString()
+  cvUrl: string;
+}
+
 export class AddBatchCandidatesDto {
   @IsArray()
-  candidates: Array<{
-    candidateName: string;
-    candidateEmail: string;
-    cvUrl?: string;
-  }>;
+  @ValidateNested({ each: true })
+  @Type(() => BatchCandidateEntryDto)
+  candidates: BatchCandidateEntryDto[];
+}
+
+// ─── Blueprint Steps ─────────────────────────────────────────────────
+
+export class CreateBlueprintStepDto {
+  @IsString()
+  @MinLength(2)
+  name: string;
+
+  @IsIn(['QUIZ', 'CHAT', 'CODING', 'DOCUMENT_REVIEW', 'CUSTOM'])
+  type: string;
+
+  @IsInt()
+  @Min(0)
+  order: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  durationMinutes?: number;
+
+  @IsOptional()
+  @IsString()
+  companyRequirements?: string;
+}
+
+export class UpdateBlueprintStepDto {
+  @IsOptional()
+  @IsString()
+  name?: string;
+
+  @IsOptional()
+  @IsIn(['QUIZ', 'CHAT', 'CODING', 'DOCUMENT_REVIEW', 'CUSTOM'])
+  type?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  order?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  durationMinutes?: number;
+
+  @IsOptional()
+  @IsString()
+  companyRequirements?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+}
+
+export class ReorderStepsDto {
+  @IsArray()
+  @IsString({ each: true })
+  orderedIds: string[];
 }

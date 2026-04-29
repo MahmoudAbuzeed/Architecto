@@ -43,12 +43,17 @@ interface InterviewData {
   industry: string;
   title: string;
   phases: Phase[];
+  steps?: Array<{ id: string; order: number; name: string; type: string; durationMinutes: number; aiRefinedRequirements?: string | null; aiAppendedContent?: unknown; generatedContent?: unknown }>;
   screeningMode: 'QUIZ' | 'CHAT' | 'QUIZ_THEN_CHAT';
   currentStep?: string | null;
+  currentStepIndex?: number | null;
+  stepResults?: Array<{ stepId: string; status: string; name?: string; type?: string }> | null;
   chatTranscript?: Array<{ role: string; content: string }> | null;
   status: string;
   startedAt?: string | null;
   totalDurationMinutes?: number;
+  companyName?: string | null;
+  companyLogoUrl?: string | null;
 }
 
 interface ChatMessage {
@@ -608,13 +613,20 @@ export function CandidateInterviewPage() {
         <Card>
           <CardContent className="py-10">
             <div className="text-center mb-8">
-              <div className="flex justify-center mb-4">
-                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
-                  <ClipboardList className="h-8 w-8 text-primary" />
-                </div>
+              <div className="flex flex-col items-center mb-4 gap-2">
+                {interview?.companyLogoUrl ? (
+                  <img src={interview.companyLogoUrl} alt={interview.companyName ?? 'Company'} className="h-14 max-w-[200px] object-contain" />
+                ) : (
+                  <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
+                    <ClipboardList className="h-8 w-8 text-primary" />
+                  </div>
+                )}
+                {interview?.companyName && (
+                  <p className="text-sm font-semibold text-muted-foreground">{interview.companyName}</p>
+                )}
               </div>
               <h1 className="text-2xl font-bold mb-1">Welcome, {interview?.candidateName}!</h1>
-              <p className="text-muted-foreground">You've been invited to interview for:</p>
+              <p className="text-muted-foreground">{interview?.companyName ? `${interview.companyName} has invited you to interview for:` : "You've been invited to interview for:"}</p>
             </div>
 
             <div className="space-y-3 mb-8">

@@ -1434,7 +1434,30 @@ ${this.preheader(preheaderText)}
 
   // ─── 20. Screening Invite (Candidate) ────────────────────────────
 
-  async sendScreeningInviteEmail(to: string, candidateName: string, role: string, interviewLink: string): Promise<void> {
+  /**
+   * Renders an optional logo + company-name strip above the body of a screening email.
+   * Logos render at 56px height, centered, with company name beneath.
+   */
+  private companyHeader(companyName?: string | null, logoUrl?: string | null): string {
+    if (!companyName && !logoUrl) return '';
+    const logoImg = logoUrl
+      ? `<img src="${logoUrl}" alt="${companyName || 'Company'}" style="max-height:56px;max-width:200px;display:inline-block;border-radius:8px" />`
+      : '';
+    const nameEl = companyName
+      ? `<p style="margin:${logoUrl ? '8px' : '0'} 0 0;font-size:14px;font-weight:600;color:#475569;letter-spacing:0.3px" class="text-sub">${companyName}</p>`
+      : '';
+    return `<div style="text-align:center;margin:0 0 20px;padding:8px 0">${logoImg}${nameEl}</div>`;
+  }
+
+  async sendScreeningInviteEmail(
+    to: string,
+    candidateName: string,
+    role: string,
+    interviewLink: string,
+    companyName?: string | null,
+    logoUrl?: string | null,
+  ): Promise<void> {
+    const company = companyName || 'our team';
     const theme: EmailTheme = {
       gradient: 'linear-gradient(135deg,#0891b2 0%,#06b6d4 50%,#22d3ee 100%)',
       emoji: '\u{1F4CB}',
@@ -1446,16 +1469,18 @@ ${this.preheader(preheaderText)}
 
     await this.send({
       to,
-      subject: `\u{1F4CB} ${candidateName}, you're invited to interview for ${role}`,
-      html: this.baseLayout(theme, `${candidateName}, you've been invited to complete a technical interview for the ${role} position.`, `
+      subject: `\u{1F4CB} ${candidateName}, ${company} invited you to interview for ${role}`,
+      html: this.baseLayout(theme, `${candidateName}, you've been invited by ${company} to complete a technical interview for the ${role} position.`, `
+        ${this.companyHeader(companyName, logoUrl)}
         <h2 style="margin:0 0 8px;font-size:20px;color:#18181b;font-weight:700;text-align:center" class="text-main">You're Invited!</h2>
         <p style="margin:0 0 20px;color:#52525b;line-height:1.7;font-size:15px;text-align:center" class="text-sub">
-          Hi ${candidateName}, our team has reviewed your profile and would like to invite you to the next step in the interview process.
+          Hi ${candidateName}, the team at <strong>${company}</strong> has reviewed your profile and would like to invite you to the next step in the interview process.
         </p>
 
         <div style="background:linear-gradient(135deg,#ecfeff,#cffafe);border:2px solid #a5f3fc;border-radius:14px;padding:20px;text-align:center;margin:0 0 20px">
           <p style="margin:0 0 4px;font-size:13px;color:#155e75;text-transform:uppercase;letter-spacing:1px;font-weight:600">Position</p>
           <p style="margin:0;font-size:22px;font-weight:800;color:#0e7490">${role}</p>
+          ${companyName ? `<p style="margin:4px 0 0;font-size:14px;color:#155e75">${companyName}</p>` : ''}
         </div>
 
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin:0 0 20px">
@@ -1474,13 +1499,20 @@ ${this.preheader(preheaderText)}
           If you have any questions, please reply to this email.
         </p>
       `),
-      text: `Hi ${candidateName}, you're invited to interview for ${role}. Start here: ${interviewLink}`,
+      text: `Hi ${candidateName}, you've been invited by ${company} to interview for ${role}. Start here: ${interviewLink}`,
     });
   }
 
   // ─── 21. Screening Passed (Candidate Advanced) ───────────────────
 
-  async sendScreeningPassedEmail(to: string, candidateName: string, role: string, companyName?: string): Promise<void> {
+  async sendScreeningPassedEmail(
+    to: string,
+    candidateName: string,
+    role: string,
+    companyName?: string,
+    logoUrl?: string | null,
+    customMessage?: string | null,
+  ): Promise<void> {
     const company = companyName || 'our company';
     const theme: EmailTheme = {
       gradient: 'linear-gradient(135deg,#059669 0%,#10b981 50%,#34d399 100%)',
@@ -1495,6 +1527,7 @@ ${this.preheader(preheaderText)}
       to,
       subject: `\u{1F389} Great news, ${candidateName}! You've advanced to the next round at ${company}`,
       html: this.baseLayout(theme, `${candidateName}, congratulations! You've passed the initial screening for the ${role} position at ${company}.`, `
+        ${this.companyHeader(companyName, logoUrl)}
         <h2 style="margin:0 0 8px;font-size:20px;color:#18181b;font-weight:700;text-align:center" class="text-main">Congratulations! \u{1F38A}</h2>
         <p style="margin:0 0 20px;color:#52525b;line-height:1.7;font-size:15px;text-align:center" class="text-sub">
           Hi ${candidateName}, the team at <strong>${company}</strong> is impressed with your interview responses and pleased to invite you to the next stage of the hiring process.
@@ -1515,11 +1548,13 @@ ${this.preheader(preheaderText)}
           </table>
         </div>
 
+        ${customMessage ? `<div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:14px;margin:0 0 20px"><p style="margin:0 0 6px;font-size:13px;color:#92400e;font-weight:600">A note from ${company}</p><p style="margin:0;font-size:14px;color:#78350f;line-height:1.7;white-space:pre-wrap">${customMessage}</p></div>` : ''}
+
         <p style="margin:0;font-size:14px;color:#52525b;text-align:center;line-height:1.7" class="text-sub">
           Thank you for your time and effort. We look forward to speaking with you!
         </p>
       `),
-      text: `Hi ${candidateName}, congratulations! You've advanced to the next round for the ${role} position at ${company}. The team will reach out soon to schedule the next step.`,
+      text: `Hi ${candidateName}, congratulations! You've advanced to the next round for the ${role} position at ${company}. The team will reach out soon to schedule the next step.${customMessage ? `\n\nNote from ${company}: ${customMessage}` : ''}`,
     });
   }
 
@@ -1583,7 +1618,14 @@ ${this.preheader(preheaderText)}
 
   // ─── 22. Screening Rejected (Candidate) ──────────────────────────
 
-  async sendScreeningRejectedEmail(to: string, candidateName: string, role: string, companyName?: string): Promise<void> {
+  async sendScreeningRejectedEmail(
+    to: string,
+    candidateName: string,
+    role: string,
+    companyName?: string,
+    logoUrl?: string | null,
+    customMessage?: string | null,
+  ): Promise<void> {
     const company = companyName || 'our company';
     const theme: EmailTheme = {
       gradient: 'linear-gradient(135deg,#64748b 0%,#94a3b8 50%,#cbd5e1 100%)',
@@ -1598,6 +1640,7 @@ ${this.preheader(preheaderText)}
       to,
       subject: `Update on your application at ${company} for ${role}`,
       html: this.baseLayout(theme, `${candidateName}, an update on your application for the ${role} position at ${company}.`, `
+        ${this.companyHeader(companyName, logoUrl)}
         <h2 style="margin:0 0 8px;font-size:20px;color:#18181b;font-weight:700;text-align:center" class="text-main">Application Update</h2>
         <p style="margin:0 0 20px;color:#52525b;line-height:1.7;font-size:15px;text-align:center" class="text-sub">
           Hi ${candidateName}, thank you for taking the time to apply for the <strong>${role}</strong> position at <strong>${company}</strong> and for the effort you put into the process.
@@ -1612,11 +1655,13 @@ ${this.preheader(preheaderText)}
           </p>
         </div>
 
+        ${customMessage ? `<div style="background:#f1f5f9;border:1px solid #cbd5e1;border-radius:10px;padding:14px;margin:0 0 20px"><p style="margin:0 0 6px;font-size:13px;color:#475569;font-weight:600">A note from ${company}</p><p style="margin:0;font-size:14px;color:#334155;line-height:1.7;white-space:pre-wrap">${customMessage}</p></div>` : ''}
+
         <p style="margin:0;font-size:14px;color:#52525b;text-align:center;line-height:1.7" class="text-sub">
           We wish you the very best in your career. Don't hesitate to apply again in the future \u{2014} our needs are always evolving!
         </p>
       `),
-      text: `Hi ${candidateName}, thank you for applying for the ${role} position at ${company}. After careful review, we've decided to move forward with other candidates. We wish you the best and encourage you to apply again in the future.`,
+      text: `Hi ${candidateName}, thank you for applying for the ${role} position at ${company}. After careful review, we've decided to move forward with other candidates. We wish you the best and encourage you to apply again in the future.${customMessage ? `\n\nNote from ${company}: ${customMessage}` : ''}`,
     });
   }
 

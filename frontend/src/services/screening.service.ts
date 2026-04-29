@@ -13,7 +13,9 @@ export interface PipelineConfig {
   autoInvite: boolean;
   autoScore: boolean;
   autoRejectBelowCv: boolean;
+  autoRejectBelowQuiz: boolean;
   autoRejectBelowInterview: boolean;
+  autoNotifyOnPass: boolean;
   reminderEnabled: boolean;
 }
 
@@ -22,6 +24,7 @@ export interface CompanyStandards {
   teamId: string;
   companyName?: string | null;
   companyDescription?: string | null;
+  logoUrl?: string | null;
   cultureValues: string[];
   techStack: string[];
   mustHaveSkills: string[];
@@ -46,6 +49,24 @@ export interface ScreeningBatch {
   candidates?: CandidateScreening[];
 }
 
+export type StepType = 'QUIZ' | 'CHAT' | 'CODING' | 'DOCUMENT_REVIEW' | 'CUSTOM';
+
+export interface BlueprintStep {
+  id: string;
+  blueprintId: string;
+  order: number;
+  name: string;
+  type: StepType;
+  durationMinutes: number;
+  companyRequirements?: string | null;
+  aiRefinedRequirements?: string | null;
+  aiAppendedContent?: Record<string, unknown> | null;
+  generatedContent?: unknown;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface InterviewBlueprint {
   id: string;
   teamId: string;
@@ -63,6 +84,7 @@ export interface InterviewBlueprint {
   createdAt: string;
   _count?: { screenings: number };
   pipelineConfig?: PipelineConfig | null;
+  steps?: BlueprintStep[];
 }
 
 export interface PaginatedCandidates {
@@ -71,6 +93,17 @@ export interface PaginatedCandidates {
   page: number;
   limit: number;
   totalPages: number;
+}
+
+export interface StepResultEntry {
+  stepId: string;
+  name?: string;
+  type?: StepType;
+  status: 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
+  score?: number | null;
+  submittedAt?: string | null;
+  submission?: unknown;
+  analysis?: unknown;
 }
 
 export interface CandidateScreening {
@@ -94,7 +127,28 @@ export interface CandidateScreening {
   invitedAt?: string | null;
   completedAt?: string | null;
   createdAt: string;
+  currentStep?: string | null;
+  currentStepIndex?: number | null;
+  stepResults?: StepResultEntry[] | null;
+  acceptanceEmailSentAt?: string | null;
+  rejectionEmailSentAt?: string | null;
   blueprint?: { title: string; role: string; industry: string };
+}
+
+export interface FullReport {
+  candidate: CandidateScreening;
+  cvAnalysis?: Record<string, unknown> | null;
+  cvFitScore?: number | null;
+  stepResults?: StepResultEntry[] | null;
+  currentStepIndex?: number | null;
+  steps: Array<{ id: string; name: string; type: StepType; order: number; durationMinutes: number }>;
+  overallScore?: number | null;
+  report?: Record<string, unknown> | null;
+  recommendation?: string | null;
+  acceptanceEmailSentAt?: string | null;
+  rejectionEmailSentAt?: string | null;
+  invitedAt?: string | null;
+  completedAt?: string | null;
 }
 
 export const screeningService = {
@@ -114,8 +168,39 @@ export const screeningService = {
     return data;
   },
 
+  // Blueprint Steps (Phase 5)
+  async listSteps(teamId: string, blueprintId: string): Promise<BlueprintStep[]> {
+    const { data } = await api.get<BlueprintStep[]>(`/screening/blueprints/${blueprintId}/steps?teamId=${teamId}`);
+    return data;
+  },
+
+  async createStep(teamId: string, blueprintId: string, data: { name: string; type: StepType; order: number; durationMinutes?: number; companyRequirements?: string }): Promise<BlueprintStep> {
+    const { data: result } = await api.post<BlueprintStep>(`/screening/blueprints/${blueprintId}/steps?teamId=${teamId}`, data);
+    return result;
+  },
+
+  async updateStep(teamId: string, blueprintId: string, stepId: string, patch: Partial<{ name: string; type: StepType; order: number; durationMinutes: number; companyRequirements: string; isActive: boolean }>): Promise<BlueprintStep> {
+    const { data } = await api.post<BlueprintStep>(`/screening/blueprints/${blueprintId}/steps/${stepId}?teamId=${teamId}`, patch);
+    return data;
+  },
+
+  async deleteStep(teamId: string, blueprintId: string, stepId: string): Promise<{ ok: true }> {
+    const { data } = await api.post<{ ok: true }>(`/screening/blueprints/${blueprintId}/steps/${stepId}/delete?teamId=${teamId}`);
+    return data;
+  },
+
+  async reorderSteps(teamId: string, blueprintId: string, orderedIds: string[]): Promise<BlueprintStep[]> {
+    const { data } = await api.post<BlueprintStep[]>(`/screening/blueprints/${blueprintId}/steps/reorder?teamId=${teamId}`, { orderedIds });
+    return data;
+  },
+
+  async refineStep(teamId: string, blueprintId: string, stepId: string): Promise<BlueprintStep> {
+    const { data } = await api.post<BlueprintStep>(`/screening/blueprints/${blueprintId}/steps/${stepId}/refine?teamId=${teamId}`);
+    return data;
+  },
+
   // Candidates
-  async addCandidate(teamId: string, data: { candidateName: string; candidateEmail: string; blueprintId: string; cvUrl?: string }): Promise<CandidateScreening> {
+  async addCandidate(teamId: string, data: { candidateName: string; candidateEmail: string; blueprintId: string; cvUrl: string }): Promise<CandidateScreening> {
     const { data: result } = await api.post<CandidateScreening>(`/screening/candidates?teamId=${teamId}`, data);
     return result;
   },
@@ -129,6 +214,16 @@ export const screeningService = {
 
   async getCandidate(teamId: string, id: string): Promise<CandidateScreening> {
     const { data } = await api.get<CandidateScreening>(`/screening/candidates/${id}?teamId=${teamId}`);
+    return data;
+  },
+
+  async getFullReport(teamId: string, id: string): Promise<FullReport> {
+    const { data } = await api.get<FullReport>(`/screening/candidates/${id}/full-report?teamId=${teamId}`);
+    return data;
+  },
+
+  async reanalyzeCv(teamId: string, id: string): Promise<CandidateScreening> {
+    const { data } = await api.post<CandidateScreening>(`/screening/candidates/${id}/cv/reanalyze?teamId=${teamId}`);
     return data;
   },
 
@@ -149,6 +244,17 @@ export const screeningService = {
 
   async rejectCandidate(teamId: string, id: string, notes?: string): Promise<CandidateScreening> {
     const { data } = await api.post<CandidateScreening>(`/screening/candidates/${id}/reject?teamId=${teamId}`, { notes });
+    return data;
+  },
+
+  // Manual emails (Phase 3)
+  async sendAcceptanceEmail(teamId: string, id: string, customMessage?: string): Promise<CandidateScreening> {
+    const { data } = await api.post<CandidateScreening>(`/screening/candidates/${id}/email/acceptance?teamId=${teamId}`, { customMessage });
+    return data;
+  },
+
+  async sendRejectionEmail(teamId: string, id: string, customMessage?: string): Promise<CandidateScreening> {
+    const { data } = await api.post<CandidateScreening>(`/screening/candidates/${id}/email/rejection?teamId=${teamId}`, { customMessage });
     return data;
   },
 
@@ -195,7 +301,7 @@ export const screeningService = {
     return data;
   },
 
-  async addBatchCandidates(teamId: string, batchId: string, candidates: Array<{ candidateName: string; candidateEmail: string; cvUrl?: string }>): Promise<CandidateScreening[]> {
+  async addBatchCandidates(teamId: string, batchId: string, candidates: Array<{ candidateName: string; candidateEmail: string; cvUrl: string }>): Promise<CandidateScreening[]> {
     const { data } = await api.post<CandidateScreening[]>(`/screening/batches/${batchId}/candidates?teamId=${teamId}`, { candidates });
     return data;
   },
@@ -223,6 +329,11 @@ export const screeningService = {
 
   async completeInterview(token: string, interviewData: object) {
     const { data } = await publicApi.post(`/screening/interview/${token}/complete`, { interviewData });
+    return data;
+  },
+
+  async submitStep(token: string, stepId: string, submission: unknown) {
+    const { data } = await publicApi.post(`/screening/interview/${token}/steps/${stepId}/submit`, { submission });
     return data;
   },
 
