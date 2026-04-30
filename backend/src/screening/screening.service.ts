@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ForbiddenException, BadRequestException, Logger } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, BadRequestException, BadGatewayException, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiService } from '../ai/ai.service';
@@ -1399,7 +1399,7 @@ export class ScreeningService {
     });
 
     // Coding tasks and document-review docs need more tokens than quizzes.
-    const maxTokens = step.type === 'CODING' || step.type === 'DOCUMENT_REVIEW' ? 4000 : 2500;
+    const maxTokens = step.type === 'CODING' || step.type === 'DOCUMENT_REVIEW' ? 4000 : 3500;
     const { text, usage } = await this.aiService.generateText(prompt, { maxTokens });
     if (usage) {
       await this.creditsService.deductCredits(userId, usage.creditsUsed, {
@@ -1414,11 +1414,34 @@ export class ScreeningService {
       generatedContent?: unknown;
       appended?: { durationSuggestion?: number; [k: string]: unknown };
     } = {};
+    let parseError: string | null = null;
     try {
-      const jsonMatch = text.match(/\{[\s\S]*\}/);
-      parsed = jsonMatch ? JSON.parse(jsonMatch[0]) : {};
-    } catch {
-      parsed = {};
+      // Strip markdown code fences (```json ... ``` or ``` ... ```) before extracting JSON.
+      const fenceStripped = text.replace(/```(?:json)?\s*/gi, '').replace(/```/g, '');
+      const jsonMatch = fenceStripped.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) {
+        parseError = 'AI response did not contain a JSON object';
+      } else {
+        parsed = JSON.parse(jsonMatch[0]);
+      }
+    } catch (err) {
+      parseError = (err as Error).message;
+    }
+
+    const hasUsefulContent =
+      typeof parsed.refinedRequirements === 'string' ||
+      (parsed.generatedContent && typeof parsed.generatedContent === 'object') ||
+      (parsed.appended && typeof parsed.appended === 'object');
+
+    if (parseError || !hasUsefulContent) {
+      this.logger.error(
+        `Step refinement failed for step ${stepId} (type=${step.type}). ` +
+        `Parse error: ${parseError ?? 'no usable fields'}. ` +
+        `Raw AI text (first 500 chars): ${text.slice(0, 500)}`,
+      );
+      throw new BadGatewayException(
+        'AI returned an unparseable response. Please try again — if it keeps failing, write more specific requirements in the textarea above.',
+      );
     }
 
     const data: {

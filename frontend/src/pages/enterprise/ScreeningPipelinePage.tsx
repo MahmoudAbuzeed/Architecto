@@ -16,7 +16,7 @@ import {
   Users, FileCheck2, ChevronRight, ChevronDown, ArrowUpRight, Settings2, Zap,
   CheckCircle, Ban, Building2, Play, ClipboardCheck, Upload, Calendar,
   Sparkles, Package, AlertTriangle, ThumbsUp, ThumbsDown, ShieldAlert,
-  Keyboard, MousePointer, Eye, Mail, Image as ImageIcon, ListOrdered, Wand2, Trash2, RefreshCw, FileText,
+  Keyboard, MousePointer, Eye, Mail, Image as ImageIcon, ListOrdered, Wand2, Trash2, RefreshCw, FileText, X,
 } from 'lucide-react';
 import { StepPreview } from '@/components/screening/StepPreview';
 import { JobDescriptionEditor } from '@/components/screening/JobDescriptionEditor';
@@ -134,6 +134,13 @@ export function ScreeningPipelinePage() {
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [uploadingLogo, setUploadingLogo] = useState(false);
 
+  // Standards inline-edit state
+  const [standardsError, setStandardsError] = useState<string | null>(null);
+  const [savingStandards, setSavingStandards] = useState(false);
+  const [newSkillInput, setNewSkillInput] = useState<Record<string, string>>({});
+  const [editingField, setEditingField] = useState<string | null>(null);
+  const [editingDraft, setEditingDraft] = useState<string>('');
+
   // Job description editor — which blueprint card has it open
   const [jdOpenBlueprintId, setJdOpenBlueprintId] = useState<string | null>(null);
 
@@ -216,7 +223,7 @@ export function ScreeningPipelinePage() {
       setCandName(''); setCandEmail(''); setCandBlueprint(''); setCandCvFile(null);
     } catch (err) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || (err as Error).message || 'Failed to add candidate';
-      alert(msg);
+      alert(friendlyUploadError(msg));
     } finally { setSubmitting(false); setUploadingCv(false); }
   }
 
@@ -384,16 +391,36 @@ export function ScreeningPipelinePage() {
 
   // ─── Standards Handlers ─────────────────────────────────────
 
+  function friendlyUploadError(rawMsg: string): string {
+    if (rawMsg.includes('S3 bucket not configured')) {
+      return 'File storage (S3) is not configured on the backend. Add AWS_S3_BUCKET, AWS_ACCESS_KEY_ID, and AWS_SECRET_ACCESS_KEY to backend/.env and restart the backend.';
+    }
+    return rawMsg;
+  }
+
+  async function uploadLogoFile(file: File): Promise<{ url?: string; error?: string }> {
+    const token = localStorage.getItem('accessToken') ?? '';
+    const res = await fetch('/api/upload/logo', { method: 'POST', headers: { 'Content-Type': file.type, Authorization: `Bearer ${token}` }, body: file });
+    if (res.ok) {
+      const { url } = (await res.json()) as { url: string };
+      return { url };
+    }
+    const errBody = await res.json().catch(() => null) as { message?: string } | null;
+    return { error: friendlyUploadError(errBody?.message ?? 'Logo upload failed') };
+  }
+
   async function handleGenerateStandards() {
     if (!teamId || !stdCompanyName || !stdIndustry) return;
     setGeneratingStandards(true);
+    setStandardsError(null);
+    let logoWarning: string | null = null;
     try {
       let logoUrl: string | undefined;
       if (logoFile) {
         setUploadingLogo(true);
-        const token = localStorage.getItem('accessToken') ?? '';
-        const res = await fetch('/api/upload/logo', { method: 'POST', headers: { 'Content-Type': logoFile.type, Authorization: `Bearer ${token}` }, body: logoFile });
-        if (res.ok) { logoUrl = ((await res.json()) as { url: string }).url; }
+        const { url, error } = await uploadLogoFile(logoFile);
+        logoUrl = url;
+        if (error) logoWarning = `Standards generated, but the logo upload failed. ${error}`;
         setUploadingLogo(false);
       }
       const result = await screeningService.generateStandards(teamId, {
@@ -404,33 +431,85 @@ export function ScreeningPipelinePage() {
         keyValues: stdValues ? stdValues.split(',').map((v) => v.trim()).filter(Boolean) : undefined,
         primaryTech: stdTech ? stdTech.split(',').map((v) => v.trim()).filter(Boolean) : undefined,
       });
-      // Merge in logoUrl if uploaded — generateStandards endpoint doesn't accept it directly,
-      // so we follow up with an updateStandards call to attach the logo.
       const finalStandards = logoUrl
         ? await screeningService.updateStandards(teamId, { logoUrl })
         : result;
       setStandards(finalStandards);
       setLogoFile(null);
+      if (logoWarning) setStandardsError(logoWarning);
+    } catch (err) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || (err as Error).message || 'Failed to generate standards';
+      setStandardsError(friendlyUploadError(msg));
     } finally { setGeneratingStandards(false); setUploadingLogo(false); }
   }
 
   async function handleUploadLogoExisting() {
     if (!teamId || !logoFile) return;
     setUploadingLogo(true);
+    setStandardsError(null);
     try {
-      const token = localStorage.getItem('accessToken') ?? '';
-      const res = await fetch('/api/upload/logo', { method: 'POST', headers: { 'Content-Type': logoFile.type, Authorization: `Bearer ${token}` }, body: logoFile });
-      if (!res.ok) {
-        const errBody = await res.json().catch(() => null) as { message?: string } | null;
-        throw new Error(errBody?.message || 'Logo upload failed');
-      }
-      const { url } = (await res.json()) as { url: string };
+      const { url, error } = await uploadLogoFile(logoFile);
+      if (error || !url) throw new Error(error || 'Logo upload failed');
       const updated = await screeningService.updateStandards(teamId, { logoUrl: url });
       setStandards(updated);
       setLogoFile(null);
     } catch (err) {
-      alert((err as Error).message || 'Logo upload failed');
+      setStandardsError((err as Error).message || 'Logo upload failed');
     } finally { setUploadingLogo(false); }
+  }
+
+  // ─── Standards inline-edit helpers ─────────────────────────
+
+  async function saveStandardsField(patch: Partial<CompanyStandards>) {
+    if (!teamId) return;
+    setSavingStandards(true);
+    setStandardsError(null);
+    try {
+      const updated = await screeningService.updateStandards(teamId, patch);
+      setStandards(updated);
+    } catch (err) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || (err as Error).message || 'Failed to save';
+      setStandardsError(msg);
+    } finally { setSavingStandards(false); }
+  }
+
+  type ListField = 'mustHaveSkills' | 'niceToHaveSkills' | 'techStack' | 'cultureValues';
+
+  async function handleAddStandardItem(field: ListField) {
+    const value = (newSkillInput[field] ?? '').trim();
+    if (!value || !standards) return;
+    if (standards[field].includes(value)) {
+      setNewSkillInput((p) => ({ ...p, [field]: '' }));
+      return;
+    }
+    await saveStandardsField({ [field]: [...standards[field], value] } as Partial<CompanyStandards>);
+    setNewSkillInput((p) => ({ ...p, [field]: '' }));
+  }
+
+  async function handleRemoveStandardItem(field: ListField, value: string) {
+    if (!standards) return;
+    await saveStandardsField({ [field]: standards[field].filter((s) => s !== value) } as Partial<CompanyStandards>);
+  }
+
+  function startStandardEdit(field: string, current: string | null | undefined) {
+    setEditingField(field);
+    setEditingDraft(current ?? '');
+  }
+
+  function cancelStandardEdit() {
+    setEditingField(null);
+    setEditingDraft('');
+  }
+
+  async function commitStandardEdit() {
+    if (!editingField || !standards) return;
+    const current = (standards as unknown as Record<string, unknown>)[editingField];
+    if ((current ?? '') === editingDraft) {
+      cancelStandardEdit();
+      return;
+    }
+    await saveStandardsField({ [editingField]: editingDraft } as Partial<CompanyStandards>);
+    cancelStandardEdit();
   }
 
   // ─── Batch Handlers ─────────────────────────────────────────
@@ -1349,19 +1428,48 @@ export function ScreeningPipelinePage() {
           {standards ? (
             <Card>
               <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle className="flex items-center gap-3">
+                <div className="flex items-center justify-between gap-3">
+                  <CardTitle className="flex items-center gap-3 flex-1 min-w-0">
                     {standards.logoUrl ? (
-                      <img src={standards.logoUrl} alt={standards.companyName || ''} className="h-10 w-10 rounded-md object-contain border" />
+                      <img src={standards.logoUrl} alt={standards.companyName || ''} className="h-10 w-10 rounded-md object-contain border flex-shrink-0" />
                     ) : (
-                      <div className="h-10 w-10 rounded-md bg-muted flex items-center justify-center"><Building2 className="h-5 w-5" /></div>
+                      <div className="h-10 w-10 rounded-md bg-muted flex items-center justify-center flex-shrink-0"><Building2 className="h-5 w-5" /></div>
                     )}
-                    <span>{standards.companyName || 'Company Standards'}</span>
+                    {editingField === 'companyName' ? (
+                      <Input
+                        autoFocus
+                        value={editingDraft}
+                        onChange={(e) => setEditingDraft(e.target.value)}
+                        onBlur={commitStandardEdit}
+                        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitStandardEdit(); } if (e.key === 'Escape') cancelStandardEdit(); }}
+                        className="h-8 text-base flex-1"
+                        placeholder="Company name"
+                      />
+                    ) : (
+                      <span
+                        className="hover:bg-muted/50 rounded px-1 py-0.5 cursor-text truncate"
+                        onClick={() => startStandardEdit('companyName', standards.companyName)}
+                        title="Click to edit"
+                      >
+                        {standards.companyName || <span className="text-muted-foreground italic font-normal">Click to set company name</span>}
+                      </span>
+                    )}
                   </CardTitle>
-                  {standards.aiGenerated && <Badge variant="outline" className="text-xs"><Sparkles className="h-3 w-3 mr-1" /> AI Generated</Badge>}
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    {savingStandards && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
+                    {standards.aiGenerated && <Badge variant="outline" className="text-xs"><Sparkles className="h-3 w-3 mr-1" /> AI Generated</Badge>}
+                  </div>
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">
+                {standardsError && (
+                  <div className="rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800 p-3 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
+                    <AlertTriangle className="h-4 w-4 flex-shrink-0 mt-0.5" />
+                    <div className="flex-1">{standardsError}</div>
+                    <button onClick={() => setStandardsError(null)} className="hover:opacity-70" aria-label="Dismiss"><X className="h-3 w-3" /></button>
+                  </div>
+                )}
+
                 <div className="rounded-md border p-3 bg-muted/30">
                   <Label className="text-xs text-muted-foreground flex items-center gap-1"><ImageIcon className="h-3 w-3" /> Company logo (shown on candidate emails)</Label>
                   <div className="flex items-center gap-2 mt-2">
@@ -1371,36 +1479,125 @@ export function ScreeningPipelinePage() {
                     </Button>
                   </div>
                 </div>
-                {standards.mustHaveSkills.length > 0 && (
-                  <div>
-                    <Label className="text-xs text-muted-foreground">Must-Have Skills</Label>
-                    <div className="flex flex-wrap gap-1.5 mt-1">{standards.mustHaveSkills.map((s) => <Badge key={s} variant="default" className="text-xs">{s}</Badge>)}</div>
-                  </div>
-                )}
-                {standards.niceToHaveSkills.length > 0 && (
-                  <div>
-                    <Label className="text-xs text-muted-foreground">Nice-to-Have Skills</Label>
-                    <div className="flex flex-wrap gap-1.5 mt-1">{standards.niceToHaveSkills.map((s) => <Badge key={s} variant="outline" className="text-xs">{s}</Badge>)}</div>
-                  </div>
-                )}
-                {standards.techStack.length > 0 && (
-                  <div>
-                    <Label className="text-xs text-muted-foreground">Tech Stack</Label>
-                    <div className="flex flex-wrap gap-1.5 mt-1">{standards.techStack.map((s) => <Badge key={s} variant="outline" className="text-xs font-mono">{s}</Badge>)}</div>
-                  </div>
-                )}
-                {standards.cultureValues.length > 0 && (
-                  <div>
-                    <Label className="text-xs text-muted-foreground">Culture Values</Label>
-                    <div className="flex flex-wrap gap-1.5 mt-1">{standards.cultureValues.map((v) => <Badge key={v} variant="outline" className="text-xs">{v}</Badge>)}</div>
-                  </div>
-                )}
-                <div className="grid grid-cols-3 gap-4 text-sm">
-                  {standards.experienceRange && <div><span className="text-muted-foreground text-xs block">Experience</span><span className="font-medium">{standards.experienceRange}</span></div>}
-                  {standards.educationPreference && <div><span className="text-muted-foreground text-xs block">Education</span><span className="font-medium">{standards.educationPreference}</span></div>}
-                  {standards.workStyle && <div><span className="text-muted-foreground text-xs block">Work Style</span><span className="font-medium">{standards.workStyle}</span></div>}
+
+                <div>
+                  <Label className="text-xs text-muted-foreground">Company Description</Label>
+                  {editingField === 'companyDescription' ? (
+                    <Textarea
+                      autoFocus
+                      value={editingDraft}
+                      onChange={(e) => setEditingDraft(e.target.value)}
+                      onBlur={commitStandardEdit}
+                      onKeyDown={(e) => { if (e.key === 'Escape') cancelStandardEdit(); }}
+                      rows={3}
+                      className="mt-1 text-sm"
+                      placeholder="Describe your company..."
+                    />
+                  ) : (
+                    <p
+                      className="text-sm mt-1 hover:bg-muted/50 rounded px-2 py-1 cursor-text min-h-[2rem]"
+                      onClick={() => startStandardEdit('companyDescription', standards.companyDescription)}
+                    >
+                      {standards.companyDescription || <span className="text-muted-foreground italic">Click to add a company description</span>}
+                    </p>
+                  )}
                 </div>
-                <Button variant="outline" size="sm" onClick={() => setStandards(null)}>Re-generate Standards</Button>
+
+                {(['mustHaveSkills', 'niceToHaveSkills', 'techStack', 'cultureValues'] as const).map((field) => {
+                  const labels: Record<typeof field, string> = {
+                    mustHaveSkills: 'Must-Have Skills',
+                    niceToHaveSkills: 'Nice-to-Have Skills',
+                    techStack: 'Tech Stack',
+                    cultureValues: 'Culture Values',
+                  };
+                  const placeholders: Record<typeof field, string> = {
+                    mustHaveSkills: 'Add must-have skill...',
+                    niceToHaveSkills: 'Add nice-to-have...',
+                    techStack: 'Add technology...',
+                    cultureValues: 'Add value...',
+                  };
+                  const variant: 'default' | 'outline' = field === 'mustHaveSkills' ? 'default' : 'outline';
+                  const isMono = field === 'techStack';
+                  return (
+                    <div key={field}>
+                      <Label className="text-xs text-muted-foreground">{labels[field]}</Label>
+                      <div className="flex flex-wrap gap-1.5 mt-1 items-center">
+                        {standards[field].map((s) => (
+                          <Badge key={s} variant={variant} className={`text-xs flex items-center gap-1 pr-1 ${isMono ? 'font-mono' : ''}`}>
+                            {s}
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveStandardItem(field, s)}
+                              className="ml-0.5 hover:bg-black/20 dark:hover:bg-white/20 rounded-full p-0.5"
+                              aria-label={`Remove ${s}`}
+                            >
+                              <X className="h-2.5 w-2.5" />
+                            </button>
+                          </Badge>
+                        ))}
+                        <div className="flex items-center gap-1">
+                          <Input
+                            value={newSkillInput[field] ?? ''}
+                            onChange={(e) => setNewSkillInput((p) => ({ ...p, [field]: e.target.value }))}
+                            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddStandardItem(field); } }}
+                            placeholder={placeholders[field]}
+                            className={`h-7 text-xs w-40 ${isMono ? 'font-mono' : ''}`}
+                          />
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleAddStandardItem(field)}
+                            disabled={!(newSkillInput[field] ?? '').trim() || savingStandards}
+                            className="h-7 w-7 p-0"
+                            aria-label={`Add to ${labels[field]}`}
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+
+                <div className="grid grid-cols-3 gap-4 text-sm">
+                  {(['experienceRange', 'educationPreference', 'workStyle'] as const).map((field) => {
+                    const labels: Record<typeof field, string> = {
+                      experienceRange: 'Experience',
+                      educationPreference: 'Education',
+                      workStyle: 'Work Style',
+                    };
+                    const value = standards[field];
+                    return (
+                      <div key={field}>
+                        <span className="text-muted-foreground text-xs block mb-1">{labels[field]}</span>
+                        {editingField === field ? (
+                          <Input
+                            autoFocus
+                            value={editingDraft}
+                            onChange={(e) => setEditingDraft(e.target.value)}
+                            onBlur={commitStandardEdit}
+                            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitStandardEdit(); } if (e.key === 'Escape') cancelStandardEdit(); }}
+                            className="h-8 text-sm"
+                          />
+                        ) : (
+                          <span
+                            className="font-medium hover:bg-muted/50 rounded px-1 py-0.5 cursor-text inline-block min-w-[3rem]"
+                            onClick={() => startStandardEdit(field, value)}
+                          >
+                            {value || <span className="text-muted-foreground italic font-normal">Click to set</span>}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center justify-between pt-2 border-t">
+                  <p className="text-xs text-muted-foreground">Click any field to edit. Changes save automatically.</p>
+                  <Button variant="outline" size="sm" onClick={() => setStandards(null)}>
+                    <RefreshCw className="h-3 w-3 mr-1" /> Re-generate
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           ) : (
