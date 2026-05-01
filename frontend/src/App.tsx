@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
@@ -59,8 +59,30 @@ import { AdminFeatureFlagsPage } from '@/pages/admin/AdminFeatureFlagsPage';
 import { CareerPathsPage } from '@/pages/CareerPathsPage';
 import { CompanyPrepPage } from '@/pages/CompanyPrepPage';
 import { CompanyPrepDetailPage } from '@/pages/CompanyPrepDetailPage';
-import { ScreeningPipelinePage } from '@/pages/enterprise/ScreeningPipelinePage';
 import { KpiDashboardPage } from '@/pages/enterprise/KpiDashboardPage';
+
+// Screening workspace (lazy-loaded so the atelier theme + fonts stay in their own chunk)
+const ScreeningWorkspaceLayout = lazy(() => import('@/pages/enterprise/screening/ScreeningWorkspaceLayout'));
+const TriagePage = lazy(() => import('@/pages/enterprise/screening/TriagePage'));
+const BlueprintsListPage = lazy(() => import('@/pages/enterprise/screening/BlueprintsListPage'));
+const BlueprintDetailPage = lazy(() => import('@/pages/enterprise/screening/BlueprintDetailPage'));
+const BatchesListPage = lazy(() => import('@/pages/enterprise/screening/BatchesListPage'));
+const BatchDetailPage = lazy(() => import('@/pages/enterprise/screening/BatchDetailPage'));
+const StandardsPage = lazy(() => import('@/pages/enterprise/screening/StandardsPage'));
+
+function ScreeningSuspense({ children }: { children: React.ReactNode }) {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-[60vh] flex items-center justify-center text-sm text-muted-foreground">
+          Loading the atelier…
+        </div>
+      }
+    >
+      {children}
+    </Suspense>
+  );
+}
 import { LearnPathPage } from '@/pages/LearnPathPage';
 import { CareerPathFormPage } from '@/pages/CareerPathFormPage';
 import GenerateCareerPathPage from '@/pages/GenerateCareerPathPage';
@@ -390,13 +412,22 @@ function App() {
                 <SubscriptionRoute minPlan="team">
                   <EnterpriseRoute>
                     <FlaggedRoute flag="candidate_screening">
-                      <ScreeningPipelinePage />
+                      <ScreeningSuspense>
+                        <ScreeningWorkspaceLayout />
+                      </ScreeningSuspense>
                     </FlaggedRoute>
                   </EnterpriseRoute>
                 </SubscriptionRoute>
               </ProtectedRoute>
             }
-          />
+          >
+            <Route index element={<ScreeningSuspense><TriagePage /></ScreeningSuspense>} />
+            <Route path="blueprints" element={<ScreeningSuspense><BlueprintsListPage /></ScreeningSuspense>} />
+            <Route path="blueprints/:id" element={<ScreeningSuspense><BlueprintDetailPage /></ScreeningSuspense>} />
+            <Route path="batches" element={<ScreeningSuspense><BatchesListPage /></ScreeningSuspense>} />
+            <Route path="batches/:id" element={<ScreeningSuspense><BatchDetailPage /></ScreeningSuspense>} />
+            <Route path="standards" element={<ScreeningSuspense><StandardsPage /></ScreeningSuspense>} />
+          </Route>
           <Route
             path="/enterprise/kpi"
             element={

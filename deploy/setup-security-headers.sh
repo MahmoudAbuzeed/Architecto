@@ -53,7 +53,7 @@ LINK_HEADER='</.well-known/api-catalog>; rel=\"api-catalog\", </api/docs>; rel=\
 # connect-src keeps wss: + https: broad because AI-generated content and
 # Sentry hit many endpoints. Narrow later with a fixed allowlist.
 # Single-quoted CSP keywords ('self', 'unsafe-inline') don't need JSON-escaping.
-CSP="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; media-src 'self' blob: data:; connect-src 'self' wss: https:; worker-src 'self' blob:; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+CSP="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' data: https://fonts.gstatic.com; media-src 'self' blob: data:; connect-src 'self' wss: https:; worker-src 'self' blob:; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
 
 PERMISSIONS_POLICY="camera=(), microphone=(), geolocation=(), payment=()"
 

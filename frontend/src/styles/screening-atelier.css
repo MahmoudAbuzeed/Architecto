@@ -1,0 +1,220 @@
+/* ─── Screening workspace styles ───
+   Scoped to .screening-revamp. The "atelier" tokens are kept as
+   aliases that resolve to the app's standard shadcn tokens, so the
+   screening pages match the rest of the app's theme automatically
+   in both light and dark modes. */
+
+.screening-revamp {
+  /* Token aliases — all map to the app's standard shadcn tokens */
+  --atelier-ink: var(--foreground);
+  --atelier-ink-soft: var(--muted-foreground);
+  --atelier-parchment: var(--background);
+  --atelier-parchment-2: var(--card);
+  --atelier-parchment-3: var(--muted);
+  --atelier-ochre: var(--primary);
+  --atelier-ochre-soft: color-mix(in oklch, var(--primary) 12%, transparent);
+  --atelier-ochre-line: color-mix(in oklch, var(--primary) 35%, transparent);
+  --atelier-sage: oklch(0.55 0.14 150);
+  --atelier-sage-soft: color-mix(in oklch, oklch(0.55 0.14 150) 14%, transparent);
+  --atelier-rust: var(--destructive);
+  --atelier-rust-soft: color-mix(in oklch, var(--destructive) 14%, transparent);
+  --atelier-rule: var(--border);
+  --atelier-rule-strong: var(--border);
+
+  /* Use the app's font stack (no custom fonts) */
+  --font-display: inherit;
+  --font-sans: inherit;
+  --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+.dark .screening-revamp {
+  --atelier-sage: oklch(0.72 0.16 150);
+  --atelier-sage-soft: color-mix(in oklch, oklch(0.72 0.16 150) 18%, transparent);
+}
+
+/* ─── Utilities (no editorial flair — just helpful classes) ─── */
+.screening-revamp .atelier-display {
+  font-family: inherit;
+  letter-spacing: -0.01em;
+}
+.screening-revamp .atelier-numeric {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: 0;
+}
+.screening-revamp .atelier-smallcaps {
+  font-family: inherit;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-weight: 500;
+}
+.screening-revamp .atelier-rule {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 0;
+}
+.screening-revamp .atelier-rule-strong {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 0;
+}
+
+/* Drop-cap initial — used as monogram avatar */
+.screening-revamp .atelier-dropcap {
+  font-family: inherit;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--foreground);
+  background: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 6px);
+}
+
+/* Hover-underline link */
+.screening-revamp .atelier-link {
+  background-image: linear-gradient(var(--primary), var(--primary));
+  background-size: 0% 1.5px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: background-size 240ms ease;
+}
+.screening-revamp .atelier-link:hover {
+  background-size: 100% 1.5px;
+}
+
+/* Status tints */
+.screening-revamp .atelier-tint-sage {
+  background: var(--atelier-sage-soft);
+  color: var(--atelier-sage);
+  border-color: var(--atelier-sage);
+}
+.screening-revamp .atelier-tint-ochre {
+  background: var(--atelier-ochre-soft);
+  color: var(--primary);
+  border-color: var(--atelier-ochre-line);
+}
+.screening-revamp .atelier-tint-rust {
+  background: var(--atelier-rust-soft);
+  color: var(--destructive);
+  border-color: var(--destructive);
+}
+.screening-revamp .atelier-tint-ink {
+  background: var(--muted);
+  color: var(--foreground);
+  border-color: var(--border);
+}
+
+/* Grain overlay — removed (atelier-only flourish). Keep class as no-op so existing markup is harmless. */
+.atelier-grain { position: relative; }
+
+/* ─── Keyframes ──────────────────────────────────────────────────── */
+@keyframes atelier-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes atelier-slide-from-right {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes atelier-count-up {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .screening-revamp .atelier-rise {
+    animation: atelier-rise 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .screening-revamp .atelier-slide {
+    animation: atelier-slide-from-right 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .screening-revamp .atelier-count {
+    animation: atelier-count-up 500ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+/* Hover-lift — uses standard shadow + border tokens */
+.screening-revamp .atelier-lift {
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 200ms ease;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--card-foreground);
+}
+.screening-revamp .atelier-lift:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px -6px rgb(0 0 0 / 0.10);
+  border-color: var(--ring);
+}
+
+/* Plain card */
+.screening-revamp .atelier-card {
+  background: var(--card);
+  color: var(--card-foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+/* Buttons — defer to the primary/ghost styles already in the app */
+.screening-revamp .atelier-btn-ochre {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 500;
+  border: 1px solid var(--primary);
+  transition: filter 160ms ease, transform 160ms ease;
+}
+.screening-revamp .atelier-btn-ochre:hover {
+  filter: brightness(1.06);
+}
+.screening-revamp .atelier-btn-ochre:active {
+  transform: translateY(0.5px);
+}
+.screening-revamp .atelier-btn-ghost {
+  background: transparent;
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  transition: background 160ms ease, border-color 160ms ease;
+}
+.screening-revamp .atelier-btn-ghost:hover {
+  background: var(--muted);
+  border-color: var(--ring);
+}
+
+/* Ticker — same numeric utility */
+.screening-revamp .atelier-ticker {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+}
+
+/* Stage funnel rail row */
+.screening-revamp .atelier-funnel-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: padding-left 200ms ease, background-color 160ms ease;
+}
+.screening-revamp .atelier-funnel-row:hover {
+  background: var(--muted);
+}
+.screening-revamp .atelier-funnel-row[data-active='true'] {
+  padding-left: 0.5rem;
+  border-left: 2px solid var(--primary);
+  background: color-mix(in oklch, var(--primary) 6%, transparent);
+}
+
+/* Reduced motion — kill animations */
+@media (prefers-reduced-motion: reduce) {
+  .screening-revamp .atelier-rise,
+  .screening-revamp .atelier-slide,
+  .screening-revamp .atelier-count {
+    animation: none !important;
+  }
+  .screening-revamp .atelier-lift:hover {
+    transform: none !important;
+  }
+}
