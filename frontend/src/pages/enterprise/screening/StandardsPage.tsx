@@ -5,6 +5,22 @@ import { HairlineRule } from '@/components/screening/atoms/HairlineRule';
 import { Loader2, X, Plus, Image as ImageIcon, Sparkles, Pencil, Trash2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { StringListWizard, StringFieldWizard } from '@/components/screening/wizard/StringListWizard';
+import type { WizardTargetType } from '@/components/screening/wizard/wizardTypes';
+
+/**
+ * Map a TrackStandards list field to its wizard target type. Single source
+ * of truth so the wizard launchers stay in sync with the form fields.
+ */
+const TRACK_FIELD_WIZARD_TARGETS: Record<TrackListField, WizardTargetType> = {
+  mustHaveSkills: 'TRACK_MUST_HAVE_SKILLS',
+  niceToHaveSkills: 'TRACK_NICE_TO_HAVE_SKILLS',
+  techStack: 'TRACK_TECH_STACK',
+};
+
+const COMPANY_FIELD_WIZARD_TARGETS: Record<CompanyListField, WizardTargetType> = {
+  cultureValues: 'STANDARDS_CULTURE_VALUES',
+};
 
 type CompanyListField = 'cultureValues';
 type TrackListField = 'mustHaveSkills' | 'niceToHaveSkills' | 'techStack';
@@ -330,9 +346,22 @@ export default function StandardsPage() {
       {/* Company-level list fields */}
       {COMPANY_LIST_FIELDS.map(({ key, title, subtitle }) => (
         <section key={key}>
-          <h3 className="atelier-display text-xl mb-1" style={{ fontWeight: 500, color: 'var(--atelier-ink)' }}>
-            {title}
-          </h3>
+          <div className="flex items-baseline justify-between mb-1">
+            <h3 className="atelier-display text-xl" style={{ fontWeight: 500, color: 'var(--atelier-ink)' }}>
+              {title}
+            </h3>
+            {ctx.teamId && (
+              <StringListWizard
+                teamId={ctx.teamId}
+                targetType={COMPANY_FIELD_WIZARD_TARGETS[key]}
+                targetId={ctx.teamId}
+                items={std[key]}
+                onChange={(next) => saveCompany({ [key]: next } as Partial<CompanyStandards>)}
+                title={`Refine ${title.toLowerCase()}`}
+                compact
+              />
+            )}
+          </div>
           <p className="text-[12px] italic mb-3" style={{ color: 'var(--atelier-ink-soft)', fontFamily: 'var(--font-display)' }}>
             {subtitle}
           </p>
@@ -461,23 +490,49 @@ export default function StandardsPage() {
                   </p>
                 )}
               </div>
-              {!activeTrack.isPreset && (
-                <button
-                  onClick={() => deleteTrack(activeTrack.id)}
-                  className="text-[11px] px-2 py-1 rounded-sm inline-flex items-center gap-1"
-                  style={{ color: 'var(--atelier-rust)' }}
-                  aria-label="Delete track"
-                >
-                  <Trash2 className="h-3 w-3" /> Delete
-                </button>
-              )}
+              <div className="flex items-center gap-2">
+                {ctx.teamId && (
+                  <StringFieldWizard
+                    teamId={ctx.teamId}
+                    targetType="TRACK_DESCRIPTION"
+                    targetId={activeTrack.id}
+                    value={activeTrack.description ?? ''}
+                    onChange={(next) => saveTrack(activeTrack.id, { description: next })}
+                    title={`Refine ${activeTrack.label} description`}
+                    compact
+                  />
+                )}
+                {!activeTrack.isPreset && (
+                  <button
+                    onClick={() => deleteTrack(activeTrack.id)}
+                    className="text-[11px] px-2 py-1 rounded-sm inline-flex items-center gap-1"
+                    style={{ color: 'var(--atelier-rust)' }}
+                    aria-label="Delete track"
+                  >
+                    <Trash2 className="h-3 w-3" /> Delete
+                  </button>
+                )}
+              </div>
             </div>
 
             {TRACK_LIST_FIELDS.map(({ key, title, subtitle }) => (
               <div key={key}>
-                <h4 className="atelier-display text-base mb-1" style={{ fontWeight: 500, color: 'var(--atelier-ink)' }}>
-                  {title}
-                </h4>
+                <div className="flex items-baseline justify-between mb-1">
+                  <h4 className="atelier-display text-base" style={{ fontWeight: 500, color: 'var(--atelier-ink)' }}>
+                    {title}
+                  </h4>
+                  {ctx.teamId && (
+                    <StringListWizard
+                      teamId={ctx.teamId}
+                      targetType={TRACK_FIELD_WIZARD_TARGETS[key]}
+                      targetId={activeTrack.id}
+                      items={activeTrack[key]}
+                      onChange={(next) => saveTrack(activeTrack.id, { [key]: next } as Partial<TrackStandards>)}
+                      title={`Refine ${activeTrack.label} ${title.toLowerCase()}`}
+                      compact
+                    />
+                  )}
+                </div>
                 <p className="text-[12px] italic mb-3" style={{ color: 'var(--atelier-ink-soft)', fontFamily: 'var(--font-display)' }}>
                   {subtitle}
                 </p>

@@ -12,6 +12,9 @@ import { buildBlueprintPrompt, buildScoringPrompt, buildCompanyStandardsPrompt, 
 import { Industry, ScreeningStatus, ScreeningMode, BatchStatus, StepType, CompanyStandards, TrackStandards } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
 import { ENGINEERING_TRACK_PRESETS } from './track-presets';
+import { buildWizardTargetRegistry } from './wizard-targets';
+import type { WizardTargetConfig, WizardTargetType, WizardPatch } from './wizard-targets';
+import { WizardStreamParser } from './wizard-stream-parser';
 
 interface CompanyBranding {
   companyName: string;
@@ -84,6 +87,7 @@ function toStandardsLite(
 @Injectable()
 export class ScreeningService {
   private readonly logger = new Logger(ScreeningService.name);
+  private wizardRegistryCache: Record<WizardTargetType, WizardTargetConfig | undefined> | null = null;
 
   constructor(
     private prisma: PrismaService,
@@ -95,6 +99,13 @@ export class ScreeningService {
     private codeExecution: CodeExecutionService,
     private configService: ConfigService,
   ) {}
+
+  private get wizardRegistry(): Record<WizardTargetType, WizardTargetConfig | undefined> {
+    if (!this.wizardRegistryCache) {
+      this.wizardRegistryCache = buildWizardTargetRegistry(this.prisma);
+    }
+    return this.wizardRegistryCache;
+  }
 
   // ─── Blueprints ───────────────────────────────────────────────
 
@@ -1765,6 +1776,11 @@ export class ScreeningService {
   }
 
   /**
+   * @deprecated Superseded by `streamWizardChat()` (the universal wizard).
+   * This method only exists to keep the legacy in-place "Chat with the
+   * servant" panel functional for users who haven't reloaded yet. New code
+   * should use the generic wizard target registry.
+   *
    * Multi-turn "servant" wizard for refining a step. Emits text chunks as the
    * AI replies; ends with a final event carrying the extracted suggestion fence
    * (one-line instruction the editor can pass back to aiEditStep). Stateless —
@@ -1836,6 +1852,92 @@ export class ScreeningService {
     }
 
     const suggestedInstruction = extractSuggestionFromText(accumulated);
+    yield { type: 'done', suggestedInstruction, usage: finalUsage };
+  }
+
+  /**
+   * Universal AI wizard. Takes a target type + id + the user's current
+   * client-side draft, builds the right system prompt from the registry,
+   * streams the model output through the fence parser, and yields three
+   * event kinds:
+   *
+   *   { type: 'chunk', text }              — prose to render in chat
+   *   { type: 'patch', patch }             — RFC-6902-subset op the client applies live
+   *   { type: 'done', suggestedInstruction, usage }
+   *
+   * Drafts are NOT persisted — the user's existing Save button is the only
+   * path to the database.
+   */
+  async *streamWizardChat(
+    userId: string,
+    teamId: string,
+    targetType: WizardTargetType,
+    targetId: string,
+    messages: { role: 'user' | 'assistant'; content: string }[],
+    currentValue: unknown,
+  ): AsyncGenerator<
+    | { type: 'chunk'; text: string }
+    | { type: 'patch'; patch: WizardPatch }
+    | { type: 'done'; suggestedInstruction: string | null; usage: import('../ai/ai.service').TokenUsage | null }
+  > {
+    await this.planLimitService.checkFeatureAccess(userId, 'candidateScreening');
+    await this.ensureTeamMember(userId, teamId);
+
+    if (!Array.isArray(messages) || messages.length === 0) {
+      throw new BadRequestException('messages is required');
+    }
+
+    const target = this.wizardRegistry[targetType];
+    if (!target) {
+      throw new NotFoundException(`Wizard target "${targetType}" is not registered yet`);
+    }
+
+    const loaded = await target.loadContext({ userId, teamId, targetId });
+    const systemPrompt = target.buildSystemPrompt(currentValue, loaded);
+
+    const aiMessages = messages.map((m) => ({ role: m.role, content: m.content }));
+    const parser = new WizardStreamParser();
+    let suggestedInstruction: string | null = null;
+    let finalUsage: import('../ai/ai.service').TokenUsage | null = null;
+
+    for await (const ev of this.aiService.streamWithCustomPrompt(systemPrompt, aiMessages, {
+      useLight: true,
+      maxTokens: 2000,
+    })) {
+      if (ev.type === 'chunk') {
+        const parserEvents = parser.push(ev.text);
+        for (const pe of parserEvents) {
+          if (pe.type === 'prose') {
+            yield { type: 'chunk', text: pe.text };
+          } else if (pe.type === 'patch') {
+            yield { type: 'patch', patch: pe.patch };
+          } else if (pe.type === 'suggestion') {
+            suggestedInstruction = pe.instruction;
+          }
+        }
+      } else if (ev.type === 'usage') {
+        finalUsage = ev.usage;
+      }
+    }
+
+    // Drain any trailing prose stuck in the parser's lookahead buffer.
+    for (const pe of parser.flush()) {
+      if (pe.type === 'prose') yield { type: 'chunk', text: pe.text };
+      else if (pe.type === 'patch') yield { type: 'patch', patch: pe.patch };
+      else if (pe.type === 'suggestion') suggestedInstruction = pe.instruction;
+    }
+
+    if (finalUsage) {
+      await this.creditsService.deductCredits(userId, finalUsage.creditsUsed, {
+        feature: 'screening_wizard_chat',
+        sessionId: `${targetType}:${targetId}`,
+        inputTokens: finalUsage.inputTokens,
+        outputTokens: finalUsage.outputTokens,
+        model: finalUsage.model,
+        creditMultiplier: finalUsage.creditMultiplier,
+      });
+    }
+
     yield { type: 'done', suggestedInstruction, usage: finalUsage };
   }
 

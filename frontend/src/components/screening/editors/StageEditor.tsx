@@ -16,6 +16,11 @@ import type {
   RefactoringContent, SystemDesignContent,
 } from './types';
 import { cn } from '@/lib/utils';
+import { useAiWizard } from '@/components/screening/wizard/useAiWizard';
+import { AiWizardSheet } from '@/components/screening/wizard/AiWizardSheet';
+import { WizardLauncher } from '@/components/screening/wizard/WizardLauncher';
+import { DraftFieldRing } from '@/components/screening/wizard/DraftPill';
+import { targetForStepType } from '@/components/screening/wizard/wizardTypes';
 
 interface Props {
   step: BlueprintStep;
@@ -33,9 +38,13 @@ interface Props {
    * Apply still goes through onAiEdit, so undo / save flow is unchanged.
    */
   onWizardStream?: WizardStreamFn;
+  /** Active team id — required for the live AI wizard sheet. */
+  teamId?: string | null;
+  /** Blueprint id — required to scope the wizard to this step's parent. */
+  blueprintId?: string;
 }
 
-export function StageEditor({ step, onSave, onCancel, onAiEdit, onWizardStream }: Props) {
+export function StageEditor({ step, onSave, onCancel, onAiEdit, onWizardStream, teamId, blueprintId }: Props) {
   const [draft, setDraft] = useState<unknown>(() => step.generatedContent ?? {});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,6 +56,16 @@ export function StageEditor({ step, onSave, onCancel, onAiEdit, onWizardStream }
   // Tab state for the AI box: one-shot edit vs multi-turn chat wizard.
   const [aiMode, setAiMode] = useState<'one-shot' | 'chat'>('one-shot');
   const [wizardApplying, setWizardApplying] = useState(false);
+
+  // Live AI wizard — streams JSON-Patch ops directly into `draft`. Available
+  // whenever we know which team + blueprint we're editing under.
+  const wizard = useAiWizard<unknown>({
+    teamId,
+    targetType: targetForStepType(step.type),
+    targetId: blueprintId ? `${blueprintId}:${step.id}` : step.id,
+    currentValue: draft,
+    onDraftChange: setDraft,
+  });
 
   async function handleSave() {
     setSaving(true);
@@ -139,9 +158,27 @@ export function StageEditor({ step, onSave, onCancel, onAiEdit, onWizardStream }
     }
   }
 
+  const wizardEnabled = Boolean(teamId && blueprintId);
+
   return (
     <div className="space-y-3">
-      {onAiEdit && (
+      {wizardEnabled && (
+        <div className="flex items-center justify-between rounded-md border border-amber-500/30 bg-amber-500/[0.06] px-3 py-2">
+          <div className="flex items-center gap-2 text-[11px] text-amber-800 dark:text-amber-300">
+            <Sparkles className="h-3 w-3" />
+            <span className="font-medium">Chat with the servant</span>
+            <span className="text-muted-foreground">— it edits the form for you in real time.</span>
+          </div>
+          <WizardLauncher
+            onClick={() => wizard.setOpen(true)}
+            label="Open wizard"
+            title="Open the live AI servant — chats and edits the form for you in real time"
+            active={wizard.open || wizard.draftDirty}
+          />
+        </div>
+      )}
+      {wizardEnabled && <AiWizardSheet wizard={wizard} />}
+      {!wizardEnabled && onAiEdit && (
         <div className="rounded-md border border-violet-500/30 bg-violet-500/[0.04] p-2.5 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-[11px] font-medium text-violet-700 dark:text-violet-300">
@@ -196,7 +233,12 @@ export function StageEditor({ step, onSave, onCancel, onAiEdit, onWizardStream }
           )}
         </div>
       )}
-      {renderEditor()}
+      <DraftFieldRing
+        active={wizard.draftDirty}
+        streamingPatch={wizard.streamingPatch}
+      >
+        {renderEditor()}
+      </DraftFieldRing>
       {error && <p className="text-xs text-destructive">{error}</p>}
       <div className="flex justify-end gap-2 pt-2 border-t">
         <Button size="sm" variant="outline" onClick={onCancel} disabled={saving}>

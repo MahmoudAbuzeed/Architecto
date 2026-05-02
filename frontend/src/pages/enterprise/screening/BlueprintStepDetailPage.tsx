@@ -10,6 +10,7 @@ import { Loader2, ChevronLeft, Wand2, Trash2, RefreshCw, Save } from 'lucide-rea
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { StringFieldWizard } from '@/components/screening/wizard/StringListWizard';
 
 const STEP_TYPES: StepType[] = ['QUIZ', 'CHAT', 'CODING', 'REFACTORING', 'SYSTEM_DESIGN', 'DOCUMENT_REVIEW', 'CUSTOM'];
 
@@ -228,7 +229,20 @@ export default function BlueprintStepDetailPage() {
             </select>
           </div>
           <div className="sm:col-span-3">
-            <Label className="atelier-smallcaps text-[10px]">Your requirements</Label>
+            <div className="flex items-baseline justify-between">
+              <Label className="atelier-smallcaps text-[10px]">Your requirements</Label>
+              {ctx.teamId && id && stepId && (
+                <StringFieldWizard
+                  teamId={ctx.teamId}
+                  targetType="STEP_COMPANY_REQUIREMENTS"
+                  targetId={`${id}:${stepId}`}
+                  value={companyRequirements}
+                  onChange={(next) => { setCompanyRequirements(next); }}
+                  title="Refine the step requirements brief"
+                  compact
+                />
+              )}
+            </div>
             <Textarea
               value={companyRequirements}
               onChange={(e) => setCompanyRequirements(e.target.value)}
@@ -338,6 +352,8 @@ export default function BlueprintStepDetailPage() {
           onSave={handleSaveContent}
           onAiEdit={handleAiEdit}
           onWizardStream={handleWizardStream}
+          teamId={ctx.teamId}
+          blueprintId={id}
         />
       </section>
     </article>

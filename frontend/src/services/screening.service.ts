@@ -228,6 +228,12 @@ export const screeningService = {
     return data;
   },
 
+  /**
+   * @deprecated Superseded by `streamWizardChat()` in
+   * `@/components/screening/wizard/wizardStream` (the universal wizard).
+   * This client-side method only powers the legacy in-place "Chat with the
+   * servant" tab in StageEditor; new surfaces use the live-patches Sheet.
+   */
   streamWizardChat(
     teamId: string,
     blueprintId: string,

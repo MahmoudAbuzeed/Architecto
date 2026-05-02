@@ -378,3 +378,44 @@ export class WizardChatDto {
   @Type(() => WizardMessageDto)
   messages: WizardMessageDto[];
 }
+
+// ─── Generic AI Wizard (any free-text surface) ───────────────────────
+
+const WIZARD_TARGET_TYPES = [
+  'STEP_QUIZ',
+  'STEP_CODING',
+  'STEP_CHAT',
+  'STEP_SYSTEM_DESIGN',
+  'STEP_DOCUMENT_REVIEW',
+  'STEP_REFACTORING',
+  'STEP_CUSTOM',
+  'STEP_COMPANY_REQUIREMENTS',
+  'BLUEPRINT_JOB_DESCRIPTION',
+  'BLUEPRINT_NAME_TAGLINE',
+  'STANDARDS_CULTURE_VALUES',
+  'TRACK_DESCRIPTION',
+  'TRACK_MUST_HAVE_SKILLS',
+  'TRACK_NICE_TO_HAVE_SKILLS',
+  'TRACK_TECH_STACK',
+] as const;
+
+export class GenericWizardChatDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(30)
+  @ValidateNested({ each: true })
+  @Type(() => WizardMessageDto)
+  messages: WizardMessageDto[];
+
+  /**
+   * The user's current draft of the value being edited. Required so the AI
+   * sees in-progress edits, not the DB row. Shape varies per target.
+   */
+  @IsOptional()
+  currentValue?: unknown;
+}
+
+export class WizardTargetParamDto {
+  @IsIn(WIZARD_TARGET_TYPES as unknown as string[])
+  targetType: string;
+}

@@ -264,6 +264,8 @@ export default function BlueprintDetailPage() {
             jobDescription={bp.jobDescription}
             onGenerate={handleGenerateJD}
             onSave={handleSaveJD}
+            teamId={ctx.teamId}
+            blueprintId={id}
           />
         )}
       </section>

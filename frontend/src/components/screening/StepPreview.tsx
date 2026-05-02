@@ -21,6 +21,10 @@ interface Props {
   onAiEdit?: (instruction: string) => Promise<{ generatedContent: unknown }>;
   /** Optional: forwarded to StageEditor to enable the multi-turn "servant" wizard chat. */
   onWizardStream?: WizardStreamFn;
+  /** Active team id — required for the live AI wizard sheet. */
+  teamId?: string | null;
+  /** Blueprint id — required so the wizard can scope the step under it. */
+  blueprintId?: string;
 }
 
 type Mode = 'view' | 'edit' | 'json';
@@ -29,7 +33,7 @@ type Mode = 'view' | 'edit' | 'json';
  * Type-specific preview + edit for a step's AI-generated content.
  * Three modes: View (HR-friendly preview), Edit (structured form), Advanced JSON (raw payload).
  */
-export function StepPreview({ step, onSave, onAiEdit, onWizardStream }: Props) {
+export function StepPreview({ step, onSave, onAiEdit, onWizardStream, teamId, blueprintId }: Props) {
   const [mode, setMode] = useState<Mode>('view');
   const [draft, setDraft] = useState(() => JSON.stringify(step.generatedContent ?? {}, null, 2));
   const [saving, setSaving] = useState(false);
@@ -132,6 +136,8 @@ export function StepPreview({ step, onSave, onAiEdit, onWizardStream }: Props) {
             onCancel={() => setMode('view')}
             onAiEdit={onAiEdit}
             onWizardStream={onWizardStream}
+            teamId={teamId}
+            blueprintId={blueprintId}
           />
         )}
 
