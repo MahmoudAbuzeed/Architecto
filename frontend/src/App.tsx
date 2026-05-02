@@ -38,6 +38,7 @@ import { VerifyOtpPage } from '@/pages/VerifyOtpPage';
 import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage';
 import { ResetPasswordPage } from '@/pages/ResetPasswordPage';
 import { CandidateInterviewPage } from '@/pages/CandidateInterviewPage';
+import { CandidateStepInterviewPage } from '@/pages/CandidateStepInterviewPage';
 import { CliAuthPage } from '@/pages/CliAuthPage';
 import { AuthCallbackPage } from '@/pages/AuthCallbackPage';
 import { OnboardingTrackPage } from '@/pages/OnboardingTrackPage';
@@ -64,8 +65,10 @@ import { KpiDashboardPage } from '@/pages/enterprise/KpiDashboardPage';
 // Screening workspace (lazy-loaded so the atelier theme + fonts stay in their own chunk)
 const ScreeningWorkspaceLayout = lazy(() => import('@/pages/enterprise/screening/ScreeningWorkspaceLayout'));
 const TriagePage = lazy(() => import('@/pages/enterprise/screening/TriagePage'));
+const CandidateBoardPage = lazy(() => import('@/pages/enterprise/screening/CandidateBoardPage'));
 const BlueprintsListPage = lazy(() => import('@/pages/enterprise/screening/BlueprintsListPage'));
 const BlueprintDetailPage = lazy(() => import('@/pages/enterprise/screening/BlueprintDetailPage'));
+const BlueprintStepDetailPage = lazy(() => import('@/pages/enterprise/screening/BlueprintStepDetailPage'));
 const BatchesListPage = lazy(() => import('@/pages/enterprise/screening/BatchesListPage'));
 const BatchDetailPage = lazy(() => import('@/pages/enterprise/screening/BatchDetailPage'));
 const StandardsPage = lazy(() => import('@/pages/enterprise/screening/StandardsPage'));
@@ -149,6 +152,7 @@ function App() {
           <Route path="/verify-otp" element={<VerifyOtpPage />} />
           <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route path="/screening/interview/:token" element={<CandidateInterviewPage />} />
+          <Route path="/screening/v2/interview/:token" element={<CandidateStepInterviewPage />} />
           <Route path="/cli-auth" element={<CliAuthPage />} />
           <Route path="/auth/callback" element={<AuthCallbackPage />} />
           <Route
@@ -422,8 +426,10 @@ function App() {
             }
           >
             <Route index element={<ScreeningSuspense><TriagePage /></ScreeningSuspense>} />
+            <Route path="board" element={<ScreeningSuspense><CandidateBoardPage /></ScreeningSuspense>} />
             <Route path="blueprints" element={<ScreeningSuspense><BlueprintsListPage /></ScreeningSuspense>} />
             <Route path="blueprints/:id" element={<ScreeningSuspense><BlueprintDetailPage /></ScreeningSuspense>} />
+            <Route path="blueprints/:id/steps/:stepId" element={<ScreeningSuspense><BlueprintStepDetailPage /></ScreeningSuspense>} />
             <Route path="batches" element={<ScreeningSuspense><BatchesListPage /></ScreeningSuspense>} />
             <Route path="batches/:id" element={<ScreeningSuspense><BatchDetailPage /></ScreeningSuspense>} />
             <Route path="standards" element={<ScreeningSuspense><StandardsPage /></ScreeningSuspense>} />

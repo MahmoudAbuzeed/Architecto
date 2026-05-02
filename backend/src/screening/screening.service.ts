@@ -6,28 +6,78 @@ import { CreditsService } from '../credits/credits.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
 import { MailService } from '../mail/mail.service';
 import { UploadService } from '../upload/upload.service';
-import { CreateBlueprintDto, AddCandidateDto, UpdatePipelineConfigDto, UpdateCompanyStandardsDto, GenerateStandardsDto, CreateBatchDto, AddBatchCandidatesDto, CreateBlueprintStepDto, UpdateBlueprintStepDto, ReorderStepsDto } from './dto/screening.dto';
-import { buildBlueprintPrompt, buildScoringPrompt, buildCompanyStandardsPrompt, buildCvAnalysisWithStandardsPrompt, buildChatScreeningSystemPrompt, buildChatScoringPrompt, buildStepGenerationPrompt, buildStepReviewerPrompt, buildJobDescriptionPrompt, CompanyStandardsLite } from './screening-prompts';
-import { Industry, ScreeningStatus, ScreeningMode, BatchStatus, StepType, CompanyStandards } from '@prisma/client';
+import { CodeExecutionService } from '../code-execution/code-execution.service';
+import { CreateBlueprintDto, AddCandidateDto, UpdatePipelineConfigDto, UpdateCompanyStandardsDto, GenerateStandardsDto, CreateBatchDto, AddBatchCandidatesDto, CreateBlueprintStepDto, UpdateBlueprintStepDto, ReorderStepsDto, CreateTrackDto, UpdateTrackDto, GenerateTrackStandardsDto } from './dto/screening.dto';
+import { buildBlueprintPrompt, buildScoringPrompt, buildCompanyStandardsPrompt, buildTrackStandardsPrompt, buildCvAnalysisWithStandardsPrompt, buildChatScreeningSystemPrompt, buildChatScoringPrompt, buildStepGenerationPrompt, buildStepAiEditPrompt, buildStepReviewerPrompt, buildJobDescriptionPrompt, buildStepWizardSystemPrompt, extractSuggestionFromText, CompanyStandardsLite } from './screening-prompts';
+import { Industry, ScreeningStatus, ScreeningMode, BatchStatus, StepType, CompanyStandards, TrackStandards } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
+import { ENGINEERING_TRACK_PRESETS } from './track-presets';
 
 interface CompanyBranding {
   companyName: string;
   logoUrl: string | null;
 }
 
-function toStandardsLite(s: CompanyStandards | null): CompanyStandardsLite | undefined {
-  if (!s) return undefined;
+/**
+ * Merge company-level standards with a track's per-discipline skills into the
+ * flat shape every prompt builder consumes. Either or both can be null.
+ */
+/**
+ * Extract the first balanced JSON object from arbitrary AI text. Handles
+ * markdown fences, leading/trailing prose, and nested braces inside string
+ * literals. Returns the parsed object or an error string — used by the step
+ * refine / AI-edit endpoints which sometimes get prose-prefixed JSON.
+ */
+function extractJsonObject(text: string): { parsed: Record<string, unknown> | null; error: string | null } {
+  if (!text) return { parsed: null, error: 'Empty AI response' };
+  const cleaned = text.replace(/```(?:json)?\s*/gi, '').replace(/```/g, '');
+
+  let depth = 0;
+  let start = -1;
+  let inString = false;
+  let escaped = false;
+
+  for (let i = 0; i < cleaned.length; i++) {
+    const ch = cleaned[i];
+    if (escaped) { escaped = false; continue; }
+    if (ch === '\\') { escaped = true; continue; }
+    if (ch === '"') { inString = !inString; continue; }
+    if (inString) continue;
+    if (ch === '{') {
+      if (depth === 0) start = i;
+      depth++;
+    } else if (ch === '}') {
+      depth--;
+      if (depth === 0 && start !== -1) {
+        const slice = cleaned.slice(start, i + 1);
+        try {
+          const parsed = JSON.parse(slice) as Record<string, unknown>;
+          return { parsed, error: null };
+        } catch (err) {
+          return { parsed: null, error: (err as Error).message };
+        }
+      }
+    }
+  }
+  return { parsed: null, error: depth !== 0 ? 'Unbalanced braces in AI response' : 'No JSON object found in AI response' };
+}
+
+function toStandardsLite(
+  company: CompanyStandards | null,
+  track: TrackStandards | null = null,
+): CompanyStandardsLite | undefined {
+  if (!company && !track) return undefined;
   return {
-    cultureValues: s.cultureValues,
-    techStack: s.techStack,
-    mustHaveSkills: s.mustHaveSkills,
-    niceToHaveSkills: s.niceToHaveSkills,
-    experienceRange: s.experienceRange ?? undefined,
-    educationPreference: s.educationPreference ?? undefined,
-    workStyle: s.workStyle ?? undefined,
-    companyName: s.companyName ?? undefined,
-    companyDescription: s.companyDescription ?? undefined,
+    cultureValues: company?.cultureValues ?? [],
+    techStack: track?.techStack ?? [],
+    mustHaveSkills: track?.mustHaveSkills ?? [],
+    niceToHaveSkills: track?.niceToHaveSkills ?? [],
+    experienceRange: company?.experienceRange ?? undefined,
+    educationPreference: company?.educationPreference ?? undefined,
+    workStyle: company?.workStyle ?? undefined,
+    companyName: company?.companyName ?? undefined,
+    companyDescription: company?.companyDescription ?? undefined,
+    trackLabel: track?.label ?? undefined,
   };
 }
 
@@ -42,6 +92,7 @@ export class ScreeningService {
     private planLimitService: PlanLimitService,
     private mailService: MailService,
     private uploadService: UploadService,
+    private codeExecution: CodeExecutionService,
     private configService: ConfigService,
   ) {}
 
@@ -51,8 +102,9 @@ export class ScreeningService {
     await this.planLimitService.checkFeatureAccess(userId, 'candidateScreening');
     await this.ensureTeamMember(userId, teamId);
 
-    const standardsRow = await this.prisma.companyStandards.findUnique({ where: { teamId } });
-    const standards = toStandardsLite(standardsRow);
+    const companyRow = await this.prisma.companyStandards.findUnique({ where: { teamId } });
+    const trackRow = await this.resolveTrackForBlueprint(teamId, dto.trackId, dto.trackKey);
+    const standards = toStandardsLite(companyRow, trackRow);
 
     const prompt = buildBlueprintPrompt(dto.industry, dto.role, dto.level, standards);
     const { text, usage } = await this.aiService.generateText(prompt, { maxTokens: 2000 });
@@ -98,15 +150,60 @@ export class ScreeningService {
         redFlags,
         focusAreas,
         createdBy: userId,
+        trackId: trackRow?.id ?? null,
       },
     });
+  }
+
+  /**
+   * Resolve which TrackStandards a blueprint should attach to.
+   * Priority: explicit trackId → trackKey lookup (auto-create from preset if missing) → null.
+   */
+  private async resolveTrackForBlueprint(
+    teamId: string,
+    trackId?: string,
+    trackKey?: string,
+  ): Promise<TrackStandards | null> {
+    if (trackId) {
+      const t = await this.prisma.trackStandards.findUnique({ where: { id: trackId } });
+      if (!t || t.teamId !== teamId) {
+        throw new NotFoundException('Track not found for this team');
+      }
+      return t;
+    }
+    if (trackKey) {
+      const existing = await this.prisma.trackStandards.findUnique({ where: { teamId_key: { teamId, key: trackKey } } });
+      if (existing) return existing;
+      const preset = ENGINEERING_TRACK_PRESETS.find((p) => p.key === trackKey);
+      if (preset) {
+        return this.prisma.trackStandards.create({
+          data: { teamId, key: preset.key, label: preset.label, description: preset.description, isPreset: true },
+        });
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Load merged standards (company + track) for an existing blueprint.
+   * Used by every prompt builder that takes `standards`.
+   */
+  private async loadStandardsForBlueprint(
+    teamId: string,
+    trackId: string | null,
+  ): Promise<CompanyStandardsLite | undefined> {
+    const [company, track] = await Promise.all([
+      this.prisma.companyStandards.findUnique({ where: { teamId } }),
+      trackId ? this.prisma.trackStandards.findUnique({ where: { id: trackId } }) : Promise.resolve(null),
+    ]);
+    return toStandardsLite(company, track);
   }
 
   async listBlueprints(userId: string, teamId: string) {
     await this.ensureTeamMember(userId, teamId);
     return this.prisma.interviewBlueprint.findMany({
       where: { teamId, isActive: true },
-      include: { _count: { select: { screenings: true } } },
+      include: { _count: { select: { screenings: true } }, track: true },
       orderBy: { createdAt: 'desc' },
     });
   }
@@ -115,7 +212,7 @@ export class ScreeningService {
     await this.ensureTeamMember(userId, teamId);
     const blueprint = await this.prisma.interviewBlueprint.findFirst({
       where: { id: blueprintId, teamId },
-      include: { screenings: { orderBy: { createdAt: 'desc' }, take: 20 }, pipelineConfig: true },
+      include: { screenings: { orderBy: { createdAt: 'desc' }, take: 20 }, pipelineConfig: true, track: true },
     });
     if (!blueprint) throw new NotFoundException('Blueprint not found');
     return blueprint;
@@ -134,7 +231,7 @@ export class ScreeningService {
     const blueprint = await this.prisma.interviewBlueprint.findFirst({ where: { id: blueprintId, teamId } });
     if (!blueprint) throw new NotFoundException('Blueprint not found');
 
-    const standards = toStandardsLite(await this.prisma.companyStandards.findUnique({ where: { teamId } }));
+    const standards = await this.loadStandardsForBlueprint(teamId, blueprint.trackId);
     const prompt = buildJobDescriptionPrompt(
       { industry: blueprint.industry, role: blueprint.role, level: blueprint.level, focusAreas: blueprint.focusAreas },
       standards,
@@ -206,7 +303,7 @@ export class ScreeningService {
 
     // Run CV analysis synchronously so the company sees the score before sending the task.
     // On failure we leave cvFitScore null and surface a flag so the UI can offer retry.
-    const standards = await this.prisma.companyStandards.findUnique({ where: { teamId } });
+    const standards = await this.loadStandardsForBlueprint(teamId, blueprint.trackId);
     try {
       await this.analyzeCvWithStandards(candidate.id, blueprint.industry, blueprint.role, userId, standards);
     } catch (err) {
@@ -219,7 +316,7 @@ export class ScreeningService {
   async reanalyzeCv(userId: string, teamId: string, candidateId: string) {
     const candidate = await this.getCandidate(userId, teamId, candidateId);
     if (!candidate.cvUrl) throw new BadRequestException('Candidate has no CV uploaded');
-    const standards = await this.prisma.companyStandards.findUnique({ where: { teamId } });
+    const standards = await this.loadStandardsForBlueprint(teamId, candidate.blueprint.trackId);
     await this.analyzeCvWithStandards(candidateId, candidate.blueprint.industry, candidate.blueprint.role, userId, standards);
     return this.prisma.candidateScreening.findUnique({ where: { id: candidateId } });
   }
@@ -286,7 +383,7 @@ export class ScreeningService {
       throw new NotFoundException('No interview data to score');
     }
 
-    const standards = toStandardsLite(await this.prisma.companyStandards.findUnique({ where: { teamId } }));
+    const standards = await this.loadStandardsForBlueprint(teamId, candidate.blueprint.trackId);
 
     let prompt: string;
     if (hasChatData && !hasQuizData) {
@@ -636,11 +733,11 @@ export class ScreeningService {
     return updated;
   }
 
-  private async autoScoreChatCandidate(candidateId: string, blueprint: { id: string; industry: string; role: string; level: string; scoringCriteria: unknown; redFlags: unknown; createdBy: string }) {
+  private async autoScoreChatCandidate(candidateId: string, blueprint: { id: string; industry: string; role: string; level: string; scoringCriteria: unknown; redFlags: unknown; createdBy: string; trackId: string | null }) {
     const candidate = await this.prisma.candidateScreening.findUnique({ where: { id: candidateId } });
     if (!candidate?.chatTranscript) return;
 
-    const standards = toStandardsLite(await this.prisma.companyStandards.findUnique({ where: { teamId: candidate.teamId } }));
+    const standards = await this.loadStandardsForBlueprint(candidate.teamId, blueprint.trackId);
     const transcript = candidate.chatTranscript as Array<{ role: string; content: string }>;
     const prompt = buildChatScoringPrompt(transcript, {
       industry: blueprint.industry,
@@ -747,9 +844,6 @@ export class ScreeningService {
         companyName: dto.companyName,
         companyDescription: dto.companyDescription,
         cultureValues: (standards.cultureValues as string[]) ?? [],
-        techStack: (standards.techStack as string[]) ?? dto.primaryTech ?? [],
-        mustHaveSkills: (standards.mustHaveSkills as string[]) ?? [],
-        niceToHaveSkills: (standards.niceToHaveSkills as string[]) ?? [],
         experienceRange: (standards.experienceRange as string) ?? null,
         educationPreference: (standards.educationPreference as string) ?? null,
         workStyle: (standards.workStyle as string) ?? null,
@@ -760,14 +854,127 @@ export class ScreeningService {
         companyName: dto.companyName,
         companyDescription: dto.companyDescription,
         cultureValues: (standards.cultureValues as string[]) ?? [],
-        techStack: (standards.techStack as string[]) ?? dto.primaryTech ?? [],
-        mustHaveSkills: (standards.mustHaveSkills as string[]) ?? [],
-        niceToHaveSkills: (standards.niceToHaveSkills as string[]) ?? [],
         experienceRange: (standards.experienceRange as string) ?? null,
         educationPreference: (standards.educationPreference as string) ?? null,
         workStyle: (standards.workStyle as string) ?? null,
         aiGenerated: true,
         questionnaireData: dto as object,
+      },
+    });
+  }
+
+  // ─── Track Standards ─────────────────────────────────────────
+
+  async listTracks(userId: string, teamId: string) {
+    await this.ensureTeamMember(userId, teamId);
+    return this.prisma.trackStandards.findMany({
+      where: { teamId },
+      orderBy: [{ isPreset: 'desc' }, { label: 'asc' }],
+    });
+  }
+
+  async createTrack(userId: string, teamId: string, dto: CreateTrackDto) {
+    await this.ensureTeamMember(userId, teamId);
+    const existing = await this.prisma.trackStandards.findUnique({ where: { teamId_key: { teamId, key: dto.key } } });
+    if (existing) throw new BadRequestException(`Track with key "${dto.key}" already exists`);
+    return this.prisma.trackStandards.create({
+      data: {
+        teamId,
+        key: dto.key,
+        label: dto.label,
+        description: dto.description,
+        mustHaveSkills: dto.mustHaveSkills ?? [],
+        niceToHaveSkills: dto.niceToHaveSkills ?? [],
+        techStack: dto.techStack ?? [],
+        isPreset: false,
+      },
+    });
+  }
+
+  async updateTrack(userId: string, teamId: string, trackId: string, dto: UpdateTrackDto) {
+    await this.ensureTeamMember(userId, teamId);
+    const track = await this.prisma.trackStandards.findUnique({ where: { id: trackId } });
+    if (!track || track.teamId !== teamId) throw new NotFoundException('Track not found');
+    return this.prisma.trackStandards.update({ where: { id: trackId }, data: dto });
+  }
+
+  async deleteTrack(userId: string, teamId: string, trackId: string) {
+    await this.ensureTeamMember(userId, teamId);
+    const track = await this.prisma.trackStandards.findUnique({ where: { id: trackId } });
+    if (!track || track.teamId !== teamId) throw new NotFoundException('Track not found');
+    await this.prisma.trackStandards.delete({ where: { id: trackId } });
+    return { ok: true };
+  }
+
+  /**
+   * Idempotently create the engineering preset tracks for a team. Existing keys
+   * are left untouched (so user edits to a preset are never overwritten).
+   */
+  async seedDefaultTracks(userId: string, teamId: string) {
+    await this.ensureTeamMember(userId, teamId);
+    const existing = await this.prisma.trackStandards.findMany({
+      where: { teamId },
+      select: { key: true },
+    });
+    const have = new Set(existing.map((t) => t.key));
+    const toCreate = ENGINEERING_TRACK_PRESETS.filter((p) => !have.has(p.key));
+    if (toCreate.length > 0) {
+      await this.prisma.trackStandards.createMany({
+        data: toCreate.map((p) => ({
+          teamId, key: p.key, label: p.label, description: p.description, isPreset: true,
+        })),
+      });
+    }
+    return this.listTracks(userId, teamId);
+  }
+
+  async generateTrackStandards(userId: string, teamId: string, dto: GenerateTrackStandardsDto) {
+    await this.planLimitService.checkFeatureAccess(userId, 'candidateScreening');
+    await this.ensureTeamMember(userId, teamId);
+
+    const company = await this.prisma.companyStandards.findUnique({ where: { teamId } });
+    const prompt = buildTrackStandardsPrompt({
+      companyName: company?.companyName ?? undefined,
+      industry: (company?.questionnaireData as { industry?: string })?.industry ?? 'OTHER',
+      trackLabel: dto.trackLabel,
+      trackDescription: dto.trackDescription,
+      companyDescription: company?.companyDescription ?? undefined,
+      primaryTech: dto.primaryTech,
+    });
+
+    const { text, usage } = await this.aiService.generateText(prompt, { maxTokens: 1200 });
+    if (usage) {
+      await this.creditsService.deductCredits(userId, usage.creditsUsed, {
+        feature: 'screening_track_standards', inputTokens: usage.inputTokens, outputTokens: usage.outputTokens, model: usage.model, creditMultiplier: usage.creditMultiplier,
+      });
+    }
+
+    let parsed: Record<string, unknown> = {};
+    try {
+      const m = text.match(/\{[\s\S]*\}/);
+      parsed = m ? JSON.parse(m[0]) : {};
+    } catch {
+      parsed = {};
+    }
+
+    return this.prisma.trackStandards.upsert({
+      where: { teamId_key: { teamId, key: dto.trackKey } },
+      create: {
+        teamId,
+        key: dto.trackKey,
+        label: dto.trackLabel,
+        description: dto.trackDescription,
+        mustHaveSkills: (parsed.mustHaveSkills as string[]) ?? [],
+        niceToHaveSkills: (parsed.niceToHaveSkills as string[]) ?? [],
+        techStack: (parsed.techStack as string[]) ?? dto.primaryTech ?? [],
+        isPreset: ENGINEERING_TRACK_PRESETS.some((p) => p.key === dto.trackKey),
+      },
+      update: {
+        label: dto.trackLabel,
+        ...(dto.trackDescription !== undefined && { description: dto.trackDescription }),
+        mustHaveSkills: (parsed.mustHaveSkills as string[]) ?? [],
+        niceToHaveSkills: (parsed.niceToHaveSkills as string[]) ?? [],
+        techStack: (parsed.techStack as string[]) ?? dto.primaryTech ?? [],
       },
     });
   }
@@ -832,8 +1039,8 @@ export class ScreeningService {
     });
     if (!batch) throw new NotFoundException('Batch not found');
 
-    // Load company standards for enhanced CV analysis
-    const standards = await this.prisma.companyStandards.findUnique({ where: { teamId } });
+    // Load merged standards (company + this blueprint's track) for enhanced CV analysis
+    const standards = await this.loadStandardsForBlueprint(teamId, batch.blueprint.trackId);
 
     const initialStepResults = batch.blueprint.steps.map((s) => ({
       stepId: s.id,
@@ -996,7 +1203,7 @@ export class ScreeningService {
   // Enhanced CV analysis with company standards
   private async analyzeCvWithStandards(
     candidateId: string, industry: string, role: string, userId: string,
-    standards: CompanyStandards | null,
+    standards: CompanyStandardsLite | undefined,
   ) {
     const candidate = await this.prisma.candidateScreening.findUnique({
       where: { id: candidateId },
@@ -1011,7 +1218,7 @@ export class ScreeningService {
       return;
     }
 
-    const prompt = buildCvAnalysisWithStandardsPrompt(industry, role, toStandardsLite(standards));
+    const prompt = buildCvAnalysisWithStandardsPrompt(industry, role, standards);
 
     const { text, usage } = await this.aiService.generateTextWithDocument(prompt, document, { maxTokens: 1500 });
 
@@ -1056,6 +1263,56 @@ export class ScreeningService {
     return this.prisma.candidateScreening.update({
       where: { id: candidateId },
       data: { status: newStatus, ...(notes && { teamNotes: notes }) },
+      include: { blueprint: { select: { title: true, role: true, industry: true } } },
+    });
+  }
+
+  /**
+   * HR override of a candidate's status — used by the board view drag-and-drop.
+   * Permissive on purpose: a reviewer dragging a card is making an explicit decision.
+   * Notes required for terminal-rejection moves; emails are still a separate explicit action.
+   */
+  async updateCandidateStatus(
+    userId: string,
+    teamId: string,
+    candidateId: string,
+    status: ScreeningStatus,
+    notes?: string,
+  ) {
+    const candidate = await this.getCandidate(userId, teamId, candidateId);
+
+    if (candidate.status === status) return candidate;
+
+    if ((status === ScreeningStatus.REJECTED || status === ScreeningStatus.CV_REJECTED) && !notes?.trim()) {
+      throw new BadRequestException('Rejection requires notes');
+    }
+
+    const data: {
+      status: ScreeningStatus;
+      teamNotes?: string;
+      teamDecision?: string;
+      invitedAt?: Date;
+      completedAt?: Date;
+    } = { status };
+
+    if (notes?.trim()) data.teamNotes = notes.trim();
+
+    if (status === ScreeningStatus.REJECTED || status === ScreeningStatus.CV_REJECTED) {
+      data.teamDecision = 'REJECTED';
+    } else if (status === ScreeningStatus.HIRED) {
+      data.teamDecision = 'HIRED';
+    }
+
+    if (status === ScreeningStatus.INVITED && !candidate.invitedAt) {
+      data.invitedAt = new Date();
+    }
+    if (status === ScreeningStatus.COMPLETED && !candidate.completedAt) {
+      data.completedAt = new Date();
+    }
+
+    return this.prisma.candidateScreening.update({
+      where: { id: candidateId },
+      data,
       include: { blueprint: { select: { title: true, role: true, industry: true } } },
     });
   }
@@ -1143,12 +1400,12 @@ export class ScreeningService {
     }
   }
 
-  private async autoScoreCandidate(candidateId: string, blueprint: { createdBy: string; industry: string; role: string; scoringCriteria: unknown }) {
+  private async autoScoreCandidate(candidateId: string, blueprint: { createdBy: string; industry: string; role: string; scoringCriteria: unknown; trackId: string | null }) {
     const candidate = await this.prisma.candidateScreening.findUnique({ where: { id: candidateId } });
     if (!candidate?.interviewData) return;
     if (candidate.overallScore !== null) return; // already scored — skip re-scoring
 
-    const standards = toStandardsLite(await this.prisma.companyStandards.findUnique({ where: { teamId: candidate.teamId } }));
+    const standards = await this.loadStandardsForBlueprint(candidate.teamId, blueprint.trackId);
     const prompt = buildScoringPrompt(
       candidate.interviewData as object,
       {
@@ -1391,7 +1648,7 @@ export class ScreeningService {
     });
     if (!step) throw new NotFoundException('Step not found');
 
-    const standards = toStandardsLite(await this.prisma.companyStandards.findUnique({ where: { teamId } }));
+    const standards = await this.loadStandardsForBlueprint(teamId, step.blueprint.trackId);
     const prompt = buildStepGenerationPrompt({
       step: { name: step.name, type: step.type, companyRequirements: step.companyRequirements, durationMinutes: step.durationMinutes },
       blueprint: { industry: step.blueprint.industry, role: step.blueprint.role, level: step.blueprint.level },
@@ -1409,24 +1666,17 @@ export class ScreeningService {
       });
     }
 
-    let parsed: {
+    const extracted = extractJsonObject(text);
+    const parsed: {
       refinedRequirements?: string;
       generatedContent?: unknown;
       appended?: { durationSuggestion?: number; [k: string]: unknown };
-    } = {};
-    let parseError: string | null = null;
-    try {
-      // Strip markdown code fences (```json ... ``` or ``` ... ```) before extracting JSON.
-      const fenceStripped = text.replace(/```(?:json)?\s*/gi, '').replace(/```/g, '');
-      const jsonMatch = fenceStripped.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) {
-        parseError = 'AI response did not contain a JSON object';
-      } else {
-        parsed = JSON.parse(jsonMatch[0]);
-      }
-    } catch (err) {
-      parseError = (err as Error).message;
-    }
+    } = (extracted.parsed ?? {}) as {
+      refinedRequirements?: string;
+      generatedContent?: unknown;
+      appended?: { durationSuggestion?: number; [k: string]: unknown };
+    };
+    const parseError: string | null = extracted.error;
 
     const hasUsefulContent =
       typeof parsed.refinedRequirements === 'string' ||
@@ -1455,6 +1705,138 @@ export class ScreeningService {
     if (parsed.appended?.durationSuggestion) data.durationMinutes = parsed.appended.durationSuggestion;
 
     return this.prisma.blueprintStep.update({ where: { id: stepId }, data });
+  }
+
+  /**
+   * Single-shot "ask AI to edit this step": user types a natural-language instruction,
+   * we send the existing generatedContent + the instruction to Claude, and return the
+   * patched content for the frontend to apply to the editor draft. We do NOT persist —
+   * the user reviews the change in the editor and explicitly clicks Save (which goes
+   * through updateBlueprintStepContent) to commit.
+   */
+  async aiEditBlueprintStep(
+    userId: string,
+    teamId: string,
+    blueprintId: string,
+    stepId: string,
+    instruction: string,
+  ): Promise<{ generatedContent: unknown }> {
+    await this.planLimitService.checkFeatureAccess(userId, 'candidateScreening');
+    await this.ensureTeamMember(userId, teamId);
+
+    const trimmed = (instruction ?? '').trim();
+    if (!trimmed) throw new BadRequestException('Instruction is required');
+
+    const step = await this.prisma.blueprintStep.findFirst({
+      where: { id: stepId, blueprint: { id: blueprintId, teamId } },
+    });
+    if (!step) throw new NotFoundException('Step not found');
+
+    const prompt = buildStepAiEditPrompt({
+      step: { name: step.name, type: step.type, generatedContent: step.generatedContent },
+      instruction: trimmed,
+    });
+
+    const { text, usage } = await this.aiService.generateText(prompt, { maxTokens: 3500 });
+    if (usage) {
+      await this.creditsService.deductCredits(userId, usage.creditsUsed, {
+        feature: 'screening_step_ai_edit', sessionId: stepId,
+        inputTokens: usage.inputTokens, outputTokens: usage.outputTokens,
+        model: usage.model, creditMultiplier: usage.creditMultiplier,
+      });
+    }
+
+    const extracted = extractJsonObject(text);
+    const parsed: { generatedContent?: unknown } = (extracted.parsed ?? {}) as { generatedContent?: unknown };
+    const parseError: string | null = extracted.error;
+
+    if (parseError || !parsed.generatedContent || typeof parsed.generatedContent !== 'object') {
+      this.logger.error(
+        `AI edit failed for step ${stepId} (type=${step.type}). ` +
+        `Parse error: ${parseError ?? 'no generatedContent in response'}. ` +
+        `Raw AI text (first 500 chars): ${text.slice(0, 500)}`,
+      );
+      throw new BadGatewayException(
+        'AI returned an unparseable response. Please try again — if it keeps failing, rephrase your instruction more concretely.',
+      );
+    }
+
+    return { generatedContent: parsed.generatedContent };
+  }
+
+  /**
+   * Multi-turn "servant" wizard for refining a step. Emits text chunks as the
+   * AI replies; ends with a final event carrying the extracted suggestion fence
+   * (one-line instruction the editor can pass back to aiEditStep). Stateless —
+   * the frontend keeps the message history and replays it each turn.
+   */
+  async *streamStepWizardChat(
+    userId: string,
+    teamId: string,
+    blueprintId: string,
+    stepId: string,
+    messages: { role: 'user' | 'assistant'; content: string }[],
+  ): AsyncGenerator<
+    | { type: 'chunk'; text: string }
+    | { type: 'done'; suggestedInstruction: string | null; usage: import('../ai/ai.service').TokenUsage | null }
+  > {
+    await this.planLimitService.checkFeatureAccess(userId, 'candidateScreening');
+    await this.ensureTeamMember(userId, teamId);
+
+    if (!Array.isArray(messages) || messages.length === 0) {
+      throw new BadRequestException('messages is required');
+    }
+
+    const step = await this.prisma.blueprintStep.findFirst({
+      where: { id: stepId, blueprint: { id: blueprintId, teamId } },
+      include: { blueprint: true },
+    });
+    if (!step) throw new NotFoundException('Step not found');
+
+    const systemPrompt = buildStepWizardSystemPrompt({
+      step: {
+        name: step.name,
+        type: step.type,
+        generatedContent: step.generatedContent,
+        durationMinutes: step.durationMinutes,
+      },
+      blueprint: {
+        industry: step.blueprint.industry,
+        role: step.blueprint.role,
+        level: step.blueprint.level,
+      },
+    });
+
+    const aiMessages = messages.map((m) => ({ role: m.role, content: m.content }));
+
+    let accumulated = '';
+    let finalUsage: import('../ai/ai.service').TokenUsage | null = null;
+
+    for await (const event of this.aiService.streamWithCustomPrompt(systemPrompt, aiMessages, {
+      useLight: true,
+      maxTokens: 1500,
+    })) {
+      if (event.type === 'chunk') {
+        accumulated += event.text;
+        yield { type: 'chunk', text: event.text };
+      } else if (event.type === 'usage') {
+        finalUsage = event.usage;
+      }
+    }
+
+    if (finalUsage) {
+      await this.creditsService.deductCredits(userId, finalUsage.creditsUsed, {
+        feature: 'screening_step_wizard_chat',
+        sessionId: stepId,
+        inputTokens: finalUsage.inputTokens,
+        outputTokens: finalUsage.outputTokens,
+        model: finalUsage.model,
+        creditMultiplier: finalUsage.creditMultiplier,
+      });
+    }
+
+    const suggestedInstruction = extractSuggestionFromText(accumulated);
+    yield { type: 'done', suggestedInstruction, usage: finalUsage };
   }
 
   /**
@@ -1538,8 +1920,17 @@ export class ScreeningService {
       results.push({ stepId, status: 'IN_PROGRESS', name: step.name, type: step.type });
     }
 
+    // Pre-process the submission depending on step type — run code, upload artefacts.
+    // The mutated `enrichedSubmission` is what we both persist and pass to the reviewer.
+    let enrichedSubmission: unknown = submission;
+    if (step.type === 'CODING' || step.type === 'REFACTORING') {
+      enrichedSubmission = await this.runCodeForStep(step, submission);
+    } else if (step.type === 'SYSTEM_DESIGN') {
+      enrichedSubmission = await this.persistSystemDesignArtefacts(screening.id, stepId, submission);
+    }
+
     // Score this step using the step-type-specialised reviewer persona.
-    const standards = toStandardsLite(await this.prisma.companyStandards.findUnique({ where: { teamId: screening.teamId } }));
+    const standards = await this.loadStandardsForBlueprint(screening.teamId, screening.blueprint.trackId);
     const prompt = buildStepReviewerPrompt({
       step: {
         name: step.name, type: step.type,
@@ -1547,13 +1938,14 @@ export class ScreeningService {
         aiAppendedContent: step.aiAppendedContent,
         generatedContent: step.generatedContent,
       },
-      submission,
+      submission: enrichedSubmission,
       blueprint: { industry: screening.blueprint.industry, role: screening.blueprint.role, level: screening.blueprint.level },
       standards,
     });
 
-    // Coding/document-review submissions can be long; budget more output tokens.
-    const reviewMaxTokens = step.type === 'CODING' || step.type === 'DOCUMENT_REVIEW' ? 2500 : 1500;
+    // Coding/refactoring/document-review/system-design submissions can be long; budget more output tokens.
+    const longFormTypes: string[] = ['CODING', 'REFACTORING', 'DOCUMENT_REVIEW', 'SYSTEM_DESIGN'];
+    const reviewMaxTokens = longFormTypes.includes(step.type) ? 2500 : 1500;
     const { text, usage } = await this.aiService.generateText(prompt, { maxTokens: reviewMaxTokens });
     if (usage) {
       await this.creditsService.deductCredits(screening.blueprint.createdBy, usage.creditsUsed, {
@@ -1575,7 +1967,7 @@ export class ScreeningService {
     results[targetIdx] = {
       ...results[targetIdx],
       status: 'COMPLETED',
-      submission,
+      submission: enrichedSubmission,
       submittedAt: new Date().toISOString(),
       score: stepAnalysis.score ?? null,
       analysis: stepAnalysis,
@@ -1594,6 +1986,120 @@ export class ScreeningService {
         ...(allDone && { status: ScreeningStatus.COMPLETED, completedAt: new Date() }),
       },
     });
+  }
+
+  /**
+   * Public "Run" entrypoint for the candidate's IDE — executes their code against
+   * the step's PUBLIC test cases only. No persistence, no AI review, no scoring.
+   * Used by the candidate-facing CODING / REFACTORING UI to give live feedback
+   * before the candidate hits Submit.
+   */
+  async runStepCodePublic(token: string, stepId: string, code: string, language?: string) {
+    const screening = await this.prisma.candidateScreening.findUnique({
+      where: { interviewToken: token },
+      select: { id: true, blueprintId: true, expiresAt: true },
+    });
+    if (!screening) throw new NotFoundException('Interview not found');
+    if (screening.expiresAt && screening.expiresAt < new Date()) {
+      throw new ForbiddenException('Interview link has expired');
+    }
+    const step = await this.prisma.blueprintStep.findFirst({
+      where: { id: stepId, blueprintId: screening.blueprintId, isActive: true },
+    });
+    if (!step) throw new NotFoundException('Step not found for this interview');
+    if (step.type !== 'CODING' && step.type !== 'REFACTORING') {
+      throw new BadRequestException('Step is not a coding step');
+    }
+
+    const content = (step.generatedContent ?? {}) as {
+      language?: string;
+      publicTestCases?: { input: string; expected: string }[];
+      timeLimitSeconds?: number;
+    };
+    const lang = language || content.language || 'javascript';
+    const timeLimit = (content.timeLimitSeconds ?? 5) * 1000;
+    const cases = (content.publicTestCases ?? []).map((tc) => ({ ...tc, isHidden: false, timeLimit }));
+
+    return this.codeExecution.runRawTestCases(code, lang, cases);
+  }
+
+  /**
+   * Run a candidate's code submission for a CODING/REFACTORING step against the test
+   * cases stored in the step's generatedContent. Returns the submission with an
+   * `executionResult` field appended so the reviewer prompt grades from real test
+   * outcomes, and the dossier UI can show pass/fail per case.
+   */
+  private async runCodeForStep(
+    step: { generatedContent: unknown; type: string },
+    submission: unknown,
+  ): Promise<unknown> {
+    const sub = (submission ?? {}) as { code?: string; language?: string };
+    const content = (step.generatedContent ?? {}) as {
+      language?: string;
+      publicTestCases?: { input: string; expected: string }[];
+      hiddenTestCases?: { input: string; expected: string }[];
+      timeLimitSeconds?: number;
+    };
+
+    if (!sub.code || typeof sub.code !== 'string') {
+      return { ...sub, executionResult: { skipped: true, reason: 'no code submitted' } };
+    }
+
+    const language = sub.language || content.language || 'javascript';
+    const timeLimit = (content.timeLimitSeconds ?? 5) * 1000;
+    const cases = [
+      ...(content.publicTestCases ?? []).map((tc) => ({ ...tc, isHidden: false, timeLimit })),
+      ...(content.hiddenTestCases ?? []).map((tc) => ({ ...tc, isHidden: true, timeLimit })),
+    ];
+
+    if (cases.length === 0) {
+      return { ...sub, executionResult: { skipped: true, reason: 'no test cases configured' } };
+    }
+
+    try {
+      const exec = await this.codeExecution.runRawTestCases(sub.code, language, cases);
+      return { ...sub, language, executionResult: exec };
+    } catch (err) {
+      this.logger.warn(`Screening code execution failed for step ${step.type}: ${err instanceof Error ? err.message : err}`);
+      return {
+        ...sub,
+        language,
+        executionResult: { failed: true, error: err instanceof Error ? err.message : 'execution failed' },
+      };
+    }
+  }
+
+  /**
+   * For SYSTEM_DESIGN submissions, persist the exported PNG to S3 (so reviewers can
+   * see the actual diagram) and strip the base64 from the JSON before storing /
+   * sending to the AI reviewer. Scene JSON stays inline so the AI can read element
+   * structure and labels.
+   */
+  private async persistSystemDesignArtefacts(
+    screeningId: string,
+    stepId: string,
+    submission: unknown,
+  ): Promise<unknown> {
+    const sub = (submission ?? {}) as {
+      sceneJson?: unknown;
+      pngBase64?: string;
+      pngUrl?: string;
+      rationale?: string;
+    };
+
+    let pngUrl = sub.pngUrl;
+    if (!pngUrl && sub.pngBase64) {
+      try {
+        const b64 = sub.pngBase64.replace(/^data:image\/png;base64,/, '');
+        const buffer = Buffer.from(b64, 'base64');
+        pngUrl = await this.uploadService.uploadFile(buffer, 'image/png', `screening/${screeningId}/${stepId}`);
+      } catch (err) {
+        this.logger.warn(`System-design PNG upload failed: ${err instanceof Error ? err.message : err}`);
+      }
+    }
+
+    const { pngBase64: _drop, ...rest } = sub;
+    return { ...rest, ...(pngUrl ? { pngUrl } : {}) };
   }
 
   // ─── Auto-complete stale interviews ─────────────────────────

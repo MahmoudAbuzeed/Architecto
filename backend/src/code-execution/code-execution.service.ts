@@ -200,6 +200,40 @@ export class CodeExecutionService {
     };
   }
 
+  /**
+   * Execute candidate code against an inline list of test cases.
+   *
+   * Used by callers that don't have a stored InterviewQuestion + TestCase rows —
+   * e.g. screening, where the test cases live inside the BlueprintStep JSON.
+   * No credit deduction, no DB writes — pure execution. Returns the same
+   * TestCaseResult[] shape as the question-bound runners.
+   */
+  async runRawTestCases(
+    code: string,
+    language: string,
+    testCases: { input: string; expected: string; isHidden?: boolean; explanation?: string | null; timeLimit?: number }[],
+  ): Promise<{ results: TestCaseResult[]; passed: number; total: number; runtime: number }> {
+    if (!LANGUAGE_MAP[language]) throw new BadRequestException(`Unsupported language: ${language}`);
+    if (!testCases?.length) {
+      return { results: [], passed: 0, total: 0, runtime: 0 };
+    }
+
+    const normalised = testCases.map((tc, i) => ({
+      id: `inline-${i}`,
+      input: tc.input,
+      expectedOutput: tc.expected,
+      isHidden: tc.isHidden ?? false,
+      order: i,
+      explanation: tc.explanation ?? null,
+      timeLimit: tc.timeLimit ?? 5000,
+    }));
+
+    const results = await this.executeAgainstTestCases(code, language, normalised);
+    const passed = results.filter((r) => r.passed).length;
+    const runtime = Math.round(results.reduce((sum, r) => sum + r.runtime, 0));
+    return { results, passed, total: normalised.length, runtime };
+  }
+
   async getSubmissions(userId: string, questionIdOrSlug: string, limit = 20) {
     const question = await this.resolveQuestion(questionIdOrSlug);
     if (!question) return [];

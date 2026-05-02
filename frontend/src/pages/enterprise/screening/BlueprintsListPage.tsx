@@ -88,6 +88,7 @@ export default function BlueprintsListPage() {
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         teamId={ctx.teamId!}
+        tracks={ctx.tracks}
         onCreated={(bp) => ctx.setBlueprints((prev) => [bp, ...prev])}
       />
     </section>

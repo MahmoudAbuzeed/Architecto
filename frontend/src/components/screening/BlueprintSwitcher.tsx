@@ -20,7 +20,7 @@ export function BlueprintSwitcher({ blueprints, onCreateNew }: Props) {
   const active = blueprints.find((bp) => bp.id === blueprintFilter);
 
   return (
-    <DropdownMenu open={open} onOpenChange={setOpen}>
+    <DropdownMenu open={open} onOpenChange={setOpen} modal={false}>
       <DropdownMenuTrigger asChild>
         <button
           type="button"
@@ -78,6 +78,12 @@ export function BlueprintSwitcher({ blueprints, onCreateNew }: Props) {
             </span>
             <span className="text-[10px]" style={{ color: 'var(--atelier-ink-soft)' }}>
               {bp.role} · {bp.industry}
+              {bp.track?.label && (
+                <>
+                  {' · '}
+                  <span style={{ color: 'var(--atelier-ochre)' }}>{bp.track.label}</span>
+                </>
+              )}
             </span>
           </DropdownMenuItem>
         ))}

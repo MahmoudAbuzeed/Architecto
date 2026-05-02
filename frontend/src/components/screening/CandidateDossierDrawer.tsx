@@ -10,6 +10,7 @@ import { IntegrityMeter } from './atoms/IntegrityMeter';
 import { DimensionBars } from './atoms/DimensionBars';
 import { IconStat } from './atoms/IconStat';
 import { HairlineRule } from './atoms/HairlineRule';
+import { StepResultRenderer } from './StepResultRenderer';
 import {
   Loader2, Send, Sparkles, Mail, ThumbsUp, ThumbsDown, RefreshCw, FileText,
   Keyboard, MousePointer, Eye, Activity, Zap,
@@ -371,7 +372,7 @@ function DossierContent({
                 const meta = report.steps.find((s) => s.id === sr.stepId);
                 return (
                   <li key={sr.stepId}>
-                    <details className="group">
+                    <details className="group" open={i === 0}>
                       <summary
                         className="flex items-center justify-between cursor-pointer py-2"
                         style={{ borderBottom: '1px solid var(--atelier-rule)' }}
@@ -383,12 +384,9 @@ function DossierContent({
                           {sr.score != null ? `${sr.score}/100` : sr.status.toLowerCase()}
                         </span>
                       </summary>
-                      <pre
-                        className="mt-2 p-3 text-[10px] overflow-auto"
-                        style={{ background: 'var(--atelier-parchment-3)', borderRadius: 2, maxHeight: 240 }}
-                      >
-                        {JSON.stringify({ submission: sr.submission, analysis: sr.analysis }, null, 2)}
-                      </pre>
+                      <div className="mt-3">
+                        <StepResultRenderer stepResult={sr} stepMeta={meta} />
+                      </div>
                     </details>
                   </li>
                 );

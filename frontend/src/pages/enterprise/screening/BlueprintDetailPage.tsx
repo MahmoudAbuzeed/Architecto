@@ -1,32 +1,64 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useScreening } from './screening-context';
 import {
   screeningService, type BlueprintStep, type StepType, type PipelineConfig,
 } from '@/services/screening.service';
 import { JobDescriptionEditor } from '@/components/screening/JobDescriptionEditor';
-import { StepPreview } from '@/components/screening/StepPreview';
 import { HairlineRule } from '@/components/screening/atoms/HairlineRule';
 import {
-  Loader2, ChevronLeft, Wand2, Trash2, Plus, Save, RefreshCw,
+  Loader2, ChevronLeft, Trash2, Plus, Save, GripVertical, ChevronRight,
+  ChevronDown, X, ListChecks, MessagesSquare, Code2, Wrench, Network,
+  FileText, Sparkles,
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import {
+  DndContext, closestCenter, KeyboardSensor, PointerSensor,
+  useSensor, useSensors, type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  arrayMove, SortableContext, sortableKeyboardCoordinates,
+  useSortable, verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 
-const STEP_TYPES: StepType[] = ['QUIZ', 'CHAT', 'CODING', 'DOCUMENT_REVIEW', 'CUSTOM'];
+const STEP_TYPES: StepType[] = ['QUIZ', 'CHAT', 'CODING', 'REFACTORING', 'SYSTEM_DESIGN', 'DOCUMENT_REVIEW', 'CUSTOM'];
+
+const STEP_TYPE_META: Record<StepType, {
+  icon: typeof ListChecks; label: string; description: string; placeholder: string;
+}> = {
+  QUIZ: { icon: ListChecks, label: 'Quiz', description: 'Multiple choice & short answer', placeholder: 'Engineering fundamentals quiz' },
+  CHAT: { icon: MessagesSquare, label: 'Chat', description: 'Live AI conversation', placeholder: 'Behavioral interview' },
+  CODING: { icon: Code2, label: 'Coding', description: 'Algorithmic challenge with tests', placeholder: 'Two-pointer coding challenge' },
+  REFACTORING: { icon: Wrench, label: 'Refactoring', description: 'Improve existing code', placeholder: 'Legacy module refactor' },
+  SYSTEM_DESIGN: { icon: Network, label: 'System design', description: 'Whiteboard architecture', placeholder: 'Design a URL shortener' },
+  DOCUMENT_REVIEW: { icon: FileText, label: 'Doc review', description: 'Critique a written artifact', placeholder: 'RFC critique' },
+  CUSTOM: { icon: Sparkles, label: 'Custom', description: 'Free-form prompt', placeholder: 'Custom step' },
+};
+
+const DURATION_PRESETS = [15, 30, 45, 60];
 
 export default function BlueprintDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const ctx = useScreening();
   const bp = ctx.blueprints.find((b) => b.id === id) ?? null;
 
   const [steps, setSteps] = useState<BlueprintStep[]>([]);
   const [stepsLoading, setStepsLoading] = useState(false);
-  const [refiningStepId, setRefiningStepId] = useState<string | null>(null);
+  const [reorderError, setReorderError] = useState<string | null>(null);
+  const [composerOpen, setComposerOpen] = useState(false);
   const [stepDraft, setStepDraft] = useState({
-    name: '', type: 'CUSTOM' as StepType, durationMinutes: 10, companyRequirements: '',
+    name: '', type: 'CUSTOM' as StepType, durationMinutes: 30, companyRequirements: '',
   });
+  const [jdCollapsed, setJdCollapsed] = useState<boolean>(!!bp?.jobDescription);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
 
   const [config, setConfig] = useState<Partial<PipelineConfig>>({
     cvScoreThreshold: 60, interviewScoreThreshold: 70,
@@ -35,6 +67,7 @@ export default function BlueprintDetailPage() {
   });
   const [configLoading, setConfigLoading] = useState(false);
   const [configSaving, setConfigSaving] = useState(false);
+  const [configStatus, setConfigStatus] = useState<{ kind: 'saved' | 'error'; message: string } | null>(null);
 
   useEffect(() => {
     if (!ctx.teamId || !id) return;
@@ -85,6 +118,11 @@ export default function BlueprintDetailPage() {
     ctx.setBlueprints((prev) => prev.map((b) => (b.id === id ? { ...b, jobDescription: updated.jobDescription } : b)));
   }
 
+  function resetComposer() {
+    setComposerOpen(false);
+    setStepDraft({ name: '', type: 'CUSTOM', durationMinutes: 30, companyRequirements: '' });
+  }
+
   async function handleCreateStep() {
     if (!ctx.teamId || !id || !stepDraft.name) return;
     const created = await screeningService.createStep(ctx.teamId, id, {
@@ -93,27 +131,7 @@ export default function BlueprintDetailPage() {
       companyRequirements: stepDraft.companyRequirements || undefined,
     });
     setSteps((prev) => [...prev, created]);
-    setStepDraft({ name: '', type: 'CUSTOM', durationMinutes: 10, companyRequirements: '' });
-  }
-
-  async function handleUpdateStepRequirements(stepId: string, companyRequirements: string) {
-    if (!ctx.teamId || !id) return;
-    const updated = await screeningService.updateStep(ctx.teamId, id, stepId, { companyRequirements });
-    setSteps((prev) => prev.map((s) => (s.id === stepId ? updated : s)));
-  }
-
-  async function handleRefineStep(stepId: string) {
-    if (!ctx.teamId || !id) return;
-    setRefiningStepId(stepId);
-    try {
-      const updated = await screeningService.refineStep(ctx.teamId, id, stepId);
-      setSteps((prev) => prev.map((s) => (s.id === stepId ? updated : s)));
-    } catch (err) {
-      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Refine failed';
-      alert(msg);
-    } finally {
-      setRefiningStepId(null);
-    }
+    resetComposer();
   }
 
   async function handleDeleteStep(stepId: string) {
@@ -123,17 +141,58 @@ export default function BlueprintDetailPage() {
     setSteps((prev) => prev.filter((s) => s.id !== stepId));
   }
 
-  async function handleSaveStepContent(stepId: string, patch: { generatedContent: unknown }) {
+  async function handleDragEnd(event: DragEndEvent) {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
     if (!ctx.teamId || !id) return;
-    const updated = await screeningService.updateStepContent(ctx.teamId, id, stepId, patch);
-    setSteps((prev) => prev.map((s) => (s.id === stepId ? updated : s)));
+    const oldIndex = steps.findIndex((s) => s.id === active.id);
+    const newIndex = steps.findIndex((s) => s.id === over.id);
+    if (oldIndex < 0 || newIndex < 0) return;
+
+    const previous = steps;
+    const next = arrayMove(steps, oldIndex, newIndex);
+    setSteps(next);
+    setReorderError(null);
+    try {
+      const orderedIds = next.map((s) => s.id);
+      const saved = await screeningService.reorderSteps(ctx.teamId, id, orderedIds);
+      setSteps(saved);
+    } catch (err) {
+      setSteps(previous);
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
+        || (err as Error)?.message || 'Reorder failed';
+      setReorderError(Array.isArray(msg) ? msg.join(', ') : String(msg));
+    }
   }
 
   async function handleSaveConfig() {
     if (!ctx.teamId || !id) return;
     setConfigSaving(true);
+    setConfigStatus(null);
     try {
-      await screeningService.updateConfig(ctx.teamId, id, config);
+      const payload: Partial<PipelineConfig> = {
+        cvScoreThreshold: config.cvScoreThreshold,
+        quizScoreThreshold: config.quizScoreThreshold,
+        interviewScoreThreshold: config.interviewScoreThreshold,
+        autoInvite: config.autoInvite,
+        autoScore: config.autoScore,
+        autoRejectBelowCv: config.autoRejectBelowCv,
+        autoRejectBelowQuiz: config.autoRejectBelowQuiz,
+        autoRejectBelowInterview: config.autoRejectBelowInterview,
+        autoNotifyOnPass: config.autoNotifyOnPass,
+        reminderEnabled: config.reminderEnabled,
+      };
+      const saved = await screeningService.updateConfig(ctx.teamId, id, payload);
+      setConfig(saved);
+      setConfigStatus({ kind: 'saved', message: 'Automation saved' });
+      window.setTimeout(() => {
+        setConfigStatus((s) => (s?.kind === 'saved' ? null : s));
+      }, 2500);
+    } catch (err) {
+      const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
+        || (err as Error)?.message
+        || 'Save failed';
+      setConfigStatus({ kind: 'error', message: Array.isArray(message) ? message.join(', ') : String(message) });
     } finally {
       setConfigSaving(false);
     }
@@ -155,6 +214,17 @@ export default function BlueprintDetailPage() {
         <h1 className="text-2xl font-bold tracking-tight mt-1">{bp.title}</h1>
         <p className="text-sm text-muted-foreground mt-1">
           {bp.role} · {bp.industry} · {bp.level}
+          {bp.track?.label && (
+            <>
+              {' '}
+              <span
+                className="inline-block ml-1 px-1.5 py-0.5 rounded-sm text-[10px] uppercase tracking-wider"
+                style={{ background: 'var(--atelier-ochre-soft)', color: 'var(--atelier-ochre)' }}
+              >
+                {bp.track.label}
+              </span>
+            </>
+          )}
         </p>
       </header>
 
@@ -162,14 +232,40 @@ export default function BlueprintDetailPage() {
 
       {/* Job Description */}
       <section className="atelier-rise" style={{ animationDelay: '60ms' }}>
-        <h2 className="text-lg font-semibold mb-4">
-          Job description
-        </h2>
-        <JobDescriptionEditor
-          jobDescription={bp.jobDescription}
-          onGenerate={handleGenerateJD}
-          onSave={handleSaveJD}
-        />
+        <button
+          type="button"
+          onClick={() => setJdCollapsed((c) => !c)}
+          className="w-full flex items-center justify-between gap-3 mb-4 text-left group"
+          aria-expanded={!jdCollapsed}
+        >
+          <h2 className="text-lg font-semibold flex items-center gap-2 shrink-0">
+            <ChevronDown
+              className="h-4 w-4 transition-transform"
+              style={{
+                color: 'var(--atelier-ink-soft)',
+                transform: jdCollapsed ? 'rotate(-90deg)' : 'rotate(0deg)',
+              }}
+            />
+            Job description
+          </h2>
+          {jdCollapsed && (
+            <span
+              className="text-[12px] truncate italic min-w-0"
+              style={{ color: 'var(--atelier-ink-soft)' }}
+            >
+              {bp.jobDescription
+                ? `${bp.jobDescription.replace(/[#*_`>-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 110)}…`
+                : 'Not yet written — click to add.'}
+            </span>
+          )}
+        </button>
+        {!jdCollapsed && (
+          <JobDescriptionEditor
+            jobDescription={bp.jobDescription}
+            onGenerate={handleGenerateJD}
+            onSave={handleSaveJD}
+          />
+        )}
       </section>
 
       <HairlineRule />
@@ -181,150 +277,212 @@ export default function BlueprintDetailPage() {
         </h2>
         {stepsLoading ? (
           <Loader2 className="h-5 w-5 animate-spin" style={{ color: 'var(--atelier-ochre)' }} />
+        ) : steps.length === 0 ? (
+          <p className="text-[12.5px] italic" style={{ color: 'var(--atelier-ink-soft)' }}>
+            No steps yet. Add the first one below.
+          </p>
         ) : (
-          <ol className="space-y-6">
-            {steps.map((step, i) => (
-              <li key={step.id} className="relative pl-6">
-                <span
-                  className="absolute left-0 top-1 atelier-numeric text-sm"
-                  style={{ color: 'var(--atelier-ochre)', fontWeight: 600 }}
-                >
-                  {String(i + 1).padStart(2, '0')}
-                </span>
-                <div className="space-y-3 pb-6" style={{ borderBottom: '1px solid var(--atelier-rule)' }}>
-                  <div className="flex items-baseline justify-between gap-3 flex-wrap">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="atelier-display text-lg" style={{ fontWeight: 500 }}>
-                        {step.name}
-                      </h3>
-                      <span
-                        className="px-2 py-0.5 rounded-sm text-[10px] uppercase tracking-wider"
-                        style={{
-                          background: 'var(--atelier-parchment-3)',
-                          color: 'var(--atelier-ink-soft)',
-                          fontFamily: 'var(--font-sans)',
-                          letterSpacing: '0.12em',
-                        }}
-                      >
-                        {step.type.toLowerCase().replace(/_/g, ' ')}
-                      </span>
-                      <span className="text-[11px] atelier-numeric" style={{ color: 'var(--atelier-ink-soft)' }}>
-                        {step.durationMinutes}m
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <button
-                        onClick={() => handleRefineStep(step.id)}
-                        disabled={refiningStepId === step.id}
-                        className="atelier-btn-ghost px-2 py-1 rounded-sm text-[11px] inline-flex items-center gap-1.5"
-                      >
-                        {refiningStepId === step.id ? <Loader2 className="h-3 w-3 animate-spin" /> : step.aiRefinedRequirements ? <RefreshCw className="h-3 w-3" /> : <Wand2 className="h-3 w-3" />}
-                        {step.aiRefinedRequirements ? 'Regenerate' : 'Generate with AI'}
-                      </button>
-                      <button
-                        onClick={() => handleDeleteStep(step.id)}
-                        className="atelier-btn-ghost px-2 py-1 rounded-sm text-[11px] inline-flex items-center gap-1"
-                        style={{ color: 'var(--atelier-rust)' }}
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </button>
-                    </div>
-                  </div>
-
-                  <div>
-                    <Label className="atelier-smallcaps text-[10px]">Your requirements</Label>
-                    <Textarea
-                      value={step.companyRequirements ?? ''}
-                      onChange={(e) => setSteps((prev) => prev.map((s) => (s.id === step.id ? { ...s, companyRequirements: e.target.value } : s)))}
-                      onBlur={(e) => handleUpdateStepRequirements(step.id, e.target.value)}
-                      rows={3}
-                      placeholder="e.g., Test their depth on distributed systems and Postgres internals."
-                      className="mt-1.5"
-                    />
-                  </div>
-
-                  {step.aiRefinedRequirements && (
-                    <div>
-                      <Label className="atelier-smallcaps text-[10px]">AI-refined description</Label>
-                      <p
-                        className="text-[13px] italic mt-1.5 px-3 py-2 rounded-sm"
-                        style={{
-                          fontFamily: 'var(--font-display)',
-                          color: 'var(--atelier-ink-soft)',
-                          background: 'var(--atelier-parchment-3)',
-                          borderLeft: '2px solid var(--atelier-ochre)',
-                        }}
-                      >
-                        {step.aiRefinedRequirements}
-                      </p>
-                    </div>
-                  )}
-
-                  <StepPreview
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={handleDragEnd}
+          >
+            <SortableContext items={steps.map((s) => s.id)} strategy={verticalListSortingStrategy}>
+              <ol className="rounded-sm overflow-hidden" style={{ border: '1px solid var(--atelier-rule)' }}>
+                {steps.map((step, i) => (
+                  <SortableStepRow
+                    key={step.id}
                     step={step}
-                    onSave={(content) => handleSaveStepContent(step.id, { generatedContent: content })}
+                    index={i}
+                    onOpen={() => navigate(`/enterprise/screening/blueprints/${id}/steps/${step.id}`)}
+                    onDelete={() => handleDeleteStep(step.id)}
                   />
-                </div>
-              </li>
-            ))}
-          </ol>
+                ))}
+              </ol>
+            </SortableContext>
+          </DndContext>
+        )}
+        {reorderError && (
+          <p className="text-[11.5px] mt-2" style={{ color: 'var(--atelier-rust)' }}>{reorderError}</p>
         )}
 
-        {/* New step form */}
-        <div className="mt-6 p-4 rounded-sm" style={{ background: 'var(--atelier-parchment-2)', border: '1px solid var(--atelier-rule)' }}>
-          <p className="atelier-smallcaps text-[10.5px] mb-3" style={{ color: 'var(--atelier-ink-soft)' }}>
-            Add a step
-          </p>
-          <div className="grid sm:grid-cols-3 gap-3">
-            <div className="sm:col-span-2">
-              <Label className="atelier-smallcaps text-[10px]">Name</Label>
-              <Input
-                value={stepDraft.name}
-                onChange={(e) => setStepDraft({ ...stepDraft, name: e.target.value })}
-                placeholder="System Design Discussion"
-              />
-            </div>
-            <div>
-              <Label className="atelier-smallcaps text-[10px]">Duration (min)</Label>
-              <Input
-                type="number"
-                value={stepDraft.durationMinutes}
-                onChange={(e) => setStepDraft({ ...stepDraft, durationMinutes: Number(e.target.value) })}
-                min={1}
-                max={120}
-              />
-            </div>
-            <div className="sm:col-span-1">
-              <Label className="atelier-smallcaps text-[10px]">Type</Label>
-              <select
-                value={stepDraft.type}
-                onChange={(e) => setStepDraft({ ...stepDraft, type: e.target.value as StepType })}
-                className="flex h-10 w-full rounded-sm px-3 py-2 text-sm"
-                style={{ background: 'var(--atelier-parchment)', border: '1px solid var(--atelier-rule-strong)' }}
-              >
-                {STEP_TYPES.map((t) => <option key={t} value={t}>{t.toLowerCase().replace(/_/g, ' ')}</option>)}
-              </select>
-            </div>
-            <div className="sm:col-span-3">
-              <Label className="atelier-smallcaps text-[10px]">Requirements</Label>
-              <Textarea
-                value={stepDraft.companyRequirements}
-                onChange={(e) => setStepDraft({ ...stepDraft, companyRequirements: e.target.value })}
-                rows={2}
-                placeholder="What you want this step to assess (optional — AI can refine)"
-              />
-            </div>
-            <div className="sm:col-span-3 flex justify-end">
+        {/* Add step composer */}
+        {!composerOpen ? (
+          <div className="mt-4">
+            <button
+              type="button"
+              onClick={() => setComposerOpen(true)}
+              className="w-full px-4 py-3 rounded-sm text-[12.5px] inline-flex items-center justify-center gap-2 transition-colors"
+              style={{
+                background: 'transparent',
+                border: '1px dashed var(--atelier-rule-strong)',
+                color: 'var(--atelier-ink-soft)',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = 'var(--atelier-parchment-2)';
+                e.currentTarget.style.borderColor = 'var(--atelier-ochre)';
+                e.currentTarget.style.color = 'var(--atelier-ochre)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = 'transparent';
+                e.currentTarget.style.borderColor = 'var(--atelier-rule-strong)';
+                e.currentTarget.style.color = 'var(--atelier-ink-soft)';
+              }}
+            >
+              <Plus className="h-3.5 w-3.5" /> Add screening step
+            </button>
+          </div>
+        ) : (
+          <div
+            className="mt-4 rounded-sm overflow-hidden atelier-rise"
+            style={{ background: 'var(--atelier-parchment-2)', border: '1px solid var(--atelier-rule)' }}
+          >
+            <div
+              className="px-4 py-2.5 flex items-center justify-between"
+              style={{ borderBottom: '1px solid var(--atelier-rule)' }}
+            >
+              <p className="atelier-smallcaps text-[10.5px]" style={{ color: 'var(--atelier-ink-soft)' }}>
+                New step
+              </p>
               <button
-                onClick={handleCreateStep}
-                disabled={!stepDraft.name}
-                className="atelier-btn-ochre px-3 py-1.5 rounded-sm text-[12px] inline-flex items-center gap-1.5 disabled:opacity-50"
+                type="button"
+                onClick={resetComposer}
+                className="atelier-btn-ghost p-1 rounded-sm"
+                aria-label="Cancel"
               >
-                <Plus className="h-3.5 w-3.5" /> Add step
+                <X className="h-3.5 w-3.5" />
               </button>
             </div>
+
+            <div className="p-4 space-y-4">
+              {/* Type cards */}
+              <div>
+                <Label className="atelier-smallcaps text-[10px] mb-2 block">Step type</Label>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+                  {STEP_TYPES.map((t) => {
+                    const meta = STEP_TYPE_META[t];
+                    const Icon = meta.icon;
+                    const selected = stepDraft.type === t;
+                    return (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => setStepDraft({ ...stepDraft, type: t })}
+                        className="text-left p-3 rounded-sm transition-all"
+                        style={{
+                          background: selected ? 'var(--atelier-ochre-soft)' : 'var(--atelier-parchment)',
+                          border: selected
+                            ? '1px solid var(--atelier-ochre)'
+                            : '1px solid var(--atelier-rule)',
+                          color: selected ? 'var(--atelier-ochre)' : 'var(--atelier-ink)',
+                        }}
+                      >
+                        <Icon className="h-4 w-4 mb-1.5" />
+                        <div className="text-[12.5px] font-medium">{meta.label}</div>
+                        <div
+                          className="text-[10.5px] mt-0.5 leading-snug"
+                          style={{
+                            color: selected ? 'var(--atelier-ochre)' : 'var(--atelier-ink-soft)',
+                            opacity: selected ? 0.85 : 1,
+                          }}
+                        >
+                          {meta.description}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Name + Duration */}
+              <div className="grid sm:grid-cols-5 gap-3">
+                <div className="sm:col-span-3">
+                  <Label className="atelier-smallcaps text-[10px]">Name</Label>
+                  <Input
+                    value={stepDraft.name}
+                    onChange={(e) => setStepDraft({ ...stepDraft, name: e.target.value })}
+                    placeholder={STEP_TYPE_META[stepDraft.type].placeholder}
+                    autoFocus
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <Label className="atelier-smallcaps text-[10px]">Duration</Label>
+                  <div className="flex items-center gap-1">
+                    {DURATION_PRESETS.map((m) => {
+                      const active = stepDraft.durationMinutes === m;
+                      return (
+                        <button
+                          key={m}
+                          type="button"
+                          onClick={() => setStepDraft({ ...stepDraft, durationMinutes: m })}
+                          className="flex-1 h-10 rounded-sm text-[11.5px] transition-colors atelier-numeric"
+                          style={{
+                            background: active ? 'var(--atelier-ochre-soft)' : 'var(--atelier-parchment)',
+                            border: active
+                              ? '1px solid var(--atelier-ochre)'
+                              : '1px solid var(--atelier-rule)',
+                            color: active ? 'var(--atelier-ochre)' : 'var(--atelier-ink)',
+                            fontWeight: active ? 600 : 400,
+                          }}
+                        >
+                          {m}m
+                        </button>
+                      );
+                    })}
+                    <Input
+                      type="number"
+                      value={
+                        DURATION_PRESETS.includes(stepDraft.durationMinutes)
+                          ? ''
+                          : stepDraft.durationMinutes
+                      }
+                      onChange={(e) =>
+                        setStepDraft({ ...stepDraft, durationMinutes: Number(e.target.value) || 0 })
+                      }
+                      placeholder="Custom"
+                      min={1}
+                      max={240}
+                      className="w-20 h-10 atelier-numeric"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Requirements */}
+              <div>
+                <Label className="atelier-smallcaps text-[10px]">
+                  Requirements <span className="lowercase opacity-60 normal-case tracking-normal">(optional)</span>
+                </Label>
+                <Textarea
+                  value={stepDraft.companyRequirements}
+                  onChange={(e) =>
+                    setStepDraft({ ...stepDraft, companyRequirements: e.target.value })
+                  }
+                  rows={2}
+                  placeholder="What should this step assess? AI can refine the prompt later."
+                />
+              </div>
+
+              {/* Footer */}
+              <div className="flex justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={resetComposer}
+                  className="atelier-btn-ghost px-3 py-1.5 rounded-sm text-[12px]"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleCreateStep}
+                  disabled={!stepDraft.name || !stepDraft.durationMinutes}
+                  className="atelier-btn-ochre px-3 py-1.5 rounded-sm text-[12px] inline-flex items-center gap-1.5 disabled:opacity-50"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Add step
+                </button>
+              </div>
+            </div>
           </div>
-        </div>
+        )}
       </section>
 
       <HairlineRule />
@@ -390,7 +548,7 @@ export default function BlueprintDetailPage() {
             >
               Manual by default — emails are only sent when you explicitly click. Toggle the auto flags above to opt in.
             </p>
-            <div className="sm:col-span-2">
+            <div className="sm:col-span-2 flex items-center gap-3">
               <button
                 onClick={handleSaveConfig}
                 disabled={configSaving}
@@ -399,10 +557,130 @@ export default function BlueprintDetailPage() {
                 {configSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
                 Save automation
               </button>
+              {configStatus && (
+                <span
+                  role="status"
+                  aria-live="polite"
+                  className="text-[12px] inline-flex items-center gap-1.5"
+                  style={{
+                    color: configStatus.kind === 'saved' ? 'var(--atelier-ochre)' : 'var(--atelier-rust)',
+                    fontFamily: 'var(--font-sans)',
+                  }}
+                >
+                  {configStatus.message}
+                </span>
+              )}
             </div>
           </div>
         )}
       </section>
     </article>
+  );
+}
+
+function SortableStepRow({
+  step, index, onOpen, onDelete,
+}: {
+  step: BlueprintStep;
+  index: number;
+  onOpen: () => void;
+  onDelete: () => void;
+}) {
+  const {
+    attributes, listeners, setNodeRef, transform, transition, isDragging,
+  } = useSortable({ id: step.id });
+
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.6 : 1,
+    background: 'var(--atelier-parchment)',
+    borderBottom: '1px solid var(--atelier-rule)',
+  };
+
+  return (
+    <li
+      ref={setNodeRef}
+      style={style}
+      className="group flex items-center gap-3 px-3 py-2.5 last:border-b-0 hover:bg-[var(--atelier-parchment-2)] cursor-pointer"
+      onClick={onOpen}
+    >
+      <button
+        type="button"
+        aria-label="Drag to reorder"
+        className="shrink-0 cursor-grab active:cursor-grabbing touch-none p-1 -ml-1 text-[var(--atelier-ink-soft)] hover:text-[var(--atelier-ink)]"
+        onClick={(e) => e.stopPropagation()}
+        {...attributes}
+        {...listeners}
+      >
+        <GripVertical className="h-4 w-4" />
+      </button>
+
+      <span
+        className="atelier-numeric text-sm shrink-0 w-6"
+        style={{ color: 'var(--atelier-ochre)', fontWeight: 600 }}
+      >
+        {String(index + 1).padStart(2, '0')}
+      </span>
+
+      <div className="flex-1 min-w-0 flex items-center gap-2 flex-wrap">
+        <span className="atelier-display text-[15px] truncate" style={{ fontWeight: 500 }}>
+          {step.name}
+        </span>
+        <span
+          className="px-2 py-0.5 rounded-sm text-[10px] uppercase tracking-wider shrink-0"
+          style={{
+            background: 'var(--atelier-parchment-3)',
+            color: 'var(--atelier-ink-soft)',
+            fontFamily: 'var(--font-sans)',
+            letterSpacing: '0.12em',
+          }}
+        >
+          {step.type.toLowerCase().replace(/_/g, ' ')}
+        </span>
+        <span className="text-[11px] atelier-numeric shrink-0" style={{ color: 'var(--atelier-ink-soft)' }}>
+          {step.durationMinutes}m
+        </span>
+        {step.aiRefinedRequirements && (
+          <span
+            className="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded-sm shrink-0"
+            style={{
+              background: 'var(--atelier-ochre-soft)',
+              color: 'var(--atelier-ochre)',
+              fontFamily: 'var(--font-sans)',
+              letterSpacing: '0.12em',
+            }}
+          >
+            AI
+          </span>
+        )}
+        {!step.generatedContent && (
+          <span
+            className="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded-sm shrink-0"
+            style={{
+              background: 'var(--atelier-parchment-3)',
+              color: 'var(--atelier-ink-soft)',
+              fontFamily: 'var(--font-sans)',
+              letterSpacing: '0.12em',
+            }}
+          >
+            Empty
+          </span>
+        )}
+      </div>
+
+      <div className="flex items-center gap-1 shrink-0">
+        <button
+          type="button"
+          onClick={(e) => { e.stopPropagation(); onDelete(); }}
+          className="atelier-btn-ghost px-1.5 py-1 rounded-sm text-[11px] inline-flex items-center opacity-0 group-hover:opacity-100 transition-opacity"
+          style={{ color: 'var(--atelier-rust)' }}
+          aria-label="Delete step"
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+        </button>
+        <ChevronRight className="h-4 w-4" style={{ color: 'var(--atelier-ink-soft)' }} />
+      </div>
+    </li>
   );
 }

@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Loader2 } from 'lucide-react';
-import { screeningService, type InterviewBlueprint } from '@/services/screening.service';
+import { screeningService, type InterviewBlueprint, type TrackStandards } from '@/services/screening.service';
 
 const INDUSTRIES = [
   { value: 'FINTECH', label: 'Fintech' }, { value: 'PROPTECH', label: 'PropTech' },
@@ -19,15 +19,17 @@ type Props = {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   teamId: string;
+  tracks: TrackStandards[];
   onCreated: (bp: InterviewBlueprint) => void;
 };
 
-export function NewBlueprintDialog({ open, onOpenChange, teamId, onCreated }: Props) {
+export function NewBlueprintDialog({ open, onOpenChange, teamId, tracks, onCreated }: Props) {
   const [title, setTitle] = useState('');
   const [industry, setIndustry] = useState('');
   const [role, setRole] = useState('');
   const [level, setLevel] = useState('senior');
   const [mode, setMode] = useState<'QUIZ' | 'CHAT' | 'QUIZ_THEN_CHAT'>('QUIZ');
+  const [trackId, setTrackId] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   async function submit(e: React.FormEvent) {
@@ -37,10 +39,11 @@ export function NewBlueprintDialog({ open, onOpenChange, teamId, onCreated }: Pr
     try {
       const bp = await screeningService.createBlueprint(teamId, {
         title, industry, role, level, screeningMode: mode,
+        trackId: trackId || undefined,
       });
       onCreated(bp);
       onOpenChange(false);
-      setTitle(''); setIndustry(''); setRole(''); setMode('QUIZ');
+      setTitle(''); setIndustry(''); setRole(''); setMode('QUIZ'); setTrackId('');
     } finally {
       setSubmitting(false);
     }
@@ -69,6 +72,23 @@ export function NewBlueprintDialog({ open, onOpenChange, teamId, onCreated }: Pr
               <option value="">Choose…</option>
               {INDUSTRIES.map((i) => <option key={i.value} value={i.value}>{i.label}</option>)}
             </select>
+          </div>
+          <div className="space-y-1.5">
+            <Label className="atelier-smallcaps text-[10.5px]">Track</Label>
+            <select
+              value={trackId}
+              onChange={(e) => setTrackId(e.target.value)}
+              className="flex h-10 w-full rounded-sm px-3 py-2 text-sm"
+              style={{ background: 'var(--atelier-parchment)', border: '1px solid var(--atelier-rule-strong)' }}
+            >
+              <option value="">No track (use company-wide standards)</option>
+              {tracks.map((t) => (
+                <option key={t.id} value={t.id}>{t.label}</option>
+              ))}
+            </select>
+            <p className="text-[11px] italic" style={{ color: 'var(--atelier-ink-soft)', fontFamily: 'var(--font-display)' }}>
+              Scopes the AI to this discipline's skills and tech stack.
+            </p>
           </div>
           <div className="space-y-1.5">
             <Label className="atelier-smallcaps text-[10.5px]">Role</Label>

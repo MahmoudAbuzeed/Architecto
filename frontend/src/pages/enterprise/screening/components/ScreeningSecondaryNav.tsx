@@ -1,8 +1,9 @@
 import { NavLink } from 'react-router-dom';
-import { Users, FileText, Package, Building2 } from 'lucide-react';
+import { Users, FileText, Package, Building2, Columns3 } from 'lucide-react';
 
 const TABS = [
   { to: '/enterprise/screening', label: 'Triage', Icon: Users, end: true },
+  { to: '/enterprise/screening/board', label: 'Board', Icon: Columns3, end: false },
   { to: '/enterprise/screening/blueprints', label: 'Blueprints', Icon: FileText, end: false },
   { to: '/enterprise/screening/batches', label: 'Batches', Icon: Package, end: false },
   { to: '/enterprise/screening/standards', label: 'Standards', Icon: Building2, end: false },

@@ -4,82 +4,33 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import type { BlueprintStep } from '@/services/screening.service';
-import { Save, AlertTriangle, FileCode, ListChecks, MessagesSquare, FileText, Wrench } from 'lucide-react';
-
-interface QuizQuestion {
-  id?: string;
-  type: 'mcq' | 'open';
-  text: string;
-  options?: string[];
-  correctAnswer?: number;
-  explanation?: string;
-  modelAnswer?: string;
-  expectedKeywords?: string[];
-  weight?: number;
-}
-
-interface QuizContent {
-  instructions?: string;
-  questions?: QuizQuestion[];
-  passingScore?: number;
-}
-
-interface CodingContent {
-  title?: string;
-  language?: string;
-  problemStatement?: string;
-  inputFormat?: string;
-  outputFormat?: string;
-  constraints?: string[];
-  examples?: Array<{ input: string; output: string; explanation?: string }>;
-  starterCode?: string;
-  publicTestCases?: Array<{ input: string; expected: string }>;
-  hiddenTestCases?: Array<{ input: string; expected: string }>;
-  edgeCases?: string[];
-  timeLimitSeconds?: number;
-  memoryLimitMb?: number;
-  expectedTimeComplexity?: string;
-  allowedLibraries?: string[];
-}
-
-interface ChatContent {
-  interviewerPersona?: string;
-  openingPrompt?: string;
-  conversationPlan?: Array<{ topic: string; questions: string[]; depth?: string }>;
-  trapQuestions?: string[];
-  rapidFireQuestions?: string[];
-  wrapUpPrompt?: string;
-  expectedDurationMinutes?: number;
-}
-
-interface DocumentReviewContent {
-  documentTitle?: string;
-  documentType?: string;
-  documentMarkdown?: string;
-  reviewPrompt?: string;
-  expectedFindings?: Array<{ id: string; category: string; summary: string; severity: string }>;
-  submissionFormat?: string;
-}
-
-interface CustomContent {
-  instructions?: string;
-  deliverableFormat?: string;
-  prompts?: string[];
-  rubricVisibleToCandidate?: string;
-}
+import { Save, AlertTriangle, FileCode, ListChecks, MessagesSquare, FileText, Wrench, Eye, Pencil } from 'lucide-react';
+import { StageEditor } from './editors/StageEditor';
+import type { WizardStreamFn } from './editors/StepWizardChat';
+import { HrOnlyBadge } from './editors/HrOnlyBadge';
+import type {
+  QuizContent, CodingContent, ChatContent, DocumentReviewContent, CustomContent,
+  RefactoringContent, SystemDesignContent,
+} from './editors/types';
+import { cn } from '@/lib/utils';
 
 interface Props {
   step: BlueprintStep;
   onSave: (patch: { generatedContent: unknown }) => Promise<void>;
+  /** Optional: forwarded to StageEditor to enable the "Ask AI to edit" textbox. */
+  onAiEdit?: (instruction: string) => Promise<{ generatedContent: unknown }>;
+  /** Optional: forwarded to StageEditor to enable the multi-turn "servant" wizard chat. */
+  onWizardStream?: WizardStreamFn;
 }
+
+type Mode = 'view' | 'edit' | 'json';
 
 /**
  * Type-specific preview + edit for a step's AI-generated content.
- * Shows the candidate-facing payload in a readable layout, with an "Edit JSON" toggle
- * for fine-grained tweaks before the company sends the task.
+ * Three modes: View (HR-friendly preview), Edit (structured form), Advanced JSON (raw payload).
  */
-export function StepPreview({ step, onSave }: Props) {
-  const [editing, setEditing] = useState(false);
+export function StepPreview({ step, onSave, onAiEdit, onWizardStream }: Props) {
+  const [mode, setMode] = useState<Mode>('view');
   const [draft, setDraft] = useState(() => JSON.stringify(step.generatedContent ?? {}, null, 2));
   const [saving, setSaving] = useState(false);
   const [parseError, setParseError] = useState<string | null>(null);
@@ -98,33 +49,56 @@ export function StepPreview({ step, onSave }: Props) {
     );
   }
 
-  async function handleSave() {
+  async function handleSaveJson() {
     setSaving(true);
     setParseError(null);
     try {
       const parsed = JSON.parse(draft);
       await onSave({ generatedContent: parsed });
-      setEditing(false);
+      setMode('view');
     } catch (err) {
       setParseError(err instanceof SyntaxError ? `Invalid JSON: ${err.message}` : 'Failed to save');
     } finally { setSaving(false); }
   }
 
+  async function handleSaveForm(patch: { generatedContent: unknown }) {
+    await onSave(patch);
+    setMode('view');
+  }
+
   return (
     <div className="rounded-md border bg-background">
-      <div className="flex items-center justify-between px-3 py-2 border-b">
-        <div className="flex items-center gap-2 text-xs font-medium">
-          {iconFor(step.type)}
-          <span>What the candidate will see</span>
-          <Badge variant="outline" className="text-[10px]">{step.type}</Badge>
+      <div className="px-3 py-2 border-b">
+        <div className="flex items-start justify-between gap-2">
+          <div className="space-y-0.5">
+            <div className="flex items-center gap-2 text-xs font-medium">
+              {iconFor(step.type)}
+              <span>Stage content</span>
+              <Badge variant="outline" className="text-[10px]">{step.type}</Badge>
+            </div>
+            <p className="text-[10px] text-muted-foreground">
+              Visible to candidate · reviewer-only fields are tagged
+            </p>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <ModeToggle mode={mode} onChange={setMode} />
+            <Button
+              size="sm"
+              variant="ghost"
+              className={cn(
+                'h-7 text-[11px] text-muted-foreground hover:text-foreground',
+                mode === 'json' && 'text-foreground bg-muted',
+              )}
+              onClick={() => setMode((m) => (m === 'json' ? 'view' : 'json'))}
+            >
+              Advanced (JSON)
+            </Button>
+          </div>
         </div>
-        <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setEditing((e) => !e)}>
-          {editing ? 'Cancel edit' : 'Edit JSON'}
-        </Button>
       </div>
 
       <div className="p-3">
-        {editing ? (
+        {mode === 'json' && (
           <div className="space-y-2">
             <Textarea
               value={draft}
@@ -134,16 +108,66 @@ export function StepPreview({ step, onSave }: Props) {
             />
             {parseError && <p className="text-xs text-destructive">{parseError}</p>}
             <div className="flex justify-end gap-2">
-              <Button size="sm" variant="outline" onClick={() => { setEditing(false); setDraft(JSON.stringify(step.generatedContent ?? {}, null, 2)); }}>Cancel</Button>
-              <Button size="sm" disabled={saving} onClick={handleSave}>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setMode('view');
+                  setDraft(JSON.stringify(step.generatedContent ?? {}, null, 2));
+                }}
+              >
+                Cancel
+              </Button>
+              <Button size="sm" disabled={saving} onClick={handleSaveJson}>
                 <Save className="h-3 w-3 mr-1" /> {saving ? 'Saving…' : 'Save'}
               </Button>
             </div>
           </div>
-        ) : (
-          <PreviewBody step={step} />
         )}
+
+        {mode === 'edit' && (
+          <StageEditor
+            step={step}
+            onSave={handleSaveForm}
+            onCancel={() => setMode('view')}
+            onAiEdit={onAiEdit}
+            onWizardStream={onWizardStream}
+          />
+        )}
+
+        {mode === 'view' && <PreviewBody step={step} />}
       </div>
+    </div>
+  );
+}
+
+function ModeToggle({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
+  return (
+    <div className="inline-flex items-center rounded-md border bg-muted/40 p-0.5 text-[11px]">
+      <button
+        type="button"
+        onClick={() => onChange('view')}
+        className={cn(
+          'flex items-center gap-1 rounded-sm px-2 py-1 transition-colors',
+          mode === 'view'
+            ? 'bg-background text-foreground shadow-sm'
+            : 'text-muted-foreground hover:text-foreground',
+        )}
+      >
+        <Eye className="h-3 w-3" /> View
+      </button>
+      <button
+        type="button"
+        onClick={() => onChange('edit')}
+        className={cn(
+          'flex items-center gap-1 rounded-sm px-2 py-1 transition-colors',
+          mode === 'edit'
+            ? 'bg-background text-foreground shadow-sm'
+            : 'text-muted-foreground hover:text-foreground',
+        )}
+      >
+        <Pencil className="h-3 w-3" /> Edit
+      </button>
     </div>
   );
 }
@@ -151,6 +175,8 @@ export function StepPreview({ step, onSave }: Props) {
 function iconFor(type: string) {
   switch (type) {
     case 'CODING': return <FileCode className="h-3.5 w-3.5" />;
+    case 'REFACTORING': return <FileCode className="h-3.5 w-3.5" />;
+    case 'SYSTEM_DESIGN': return <Wrench className="h-3.5 w-3.5" />;
     case 'QUIZ': return <ListChecks className="h-3.5 w-3.5" />;
     case 'CHAT': return <MessagesSquare className="h-3.5 w-3.5" />;
     case 'DOCUMENT_REVIEW': return <FileText className="h-3.5 w-3.5" />;
@@ -163,6 +189,8 @@ function PreviewBody({ step }: { step: BlueprintStep }) {
   switch (step.type) {
     case 'QUIZ': return <QuizPreview content={c as QuizContent} />;
     case 'CODING': return <CodingPreview content={c as CodingContent} />;
+    case 'REFACTORING': return <RefactoringPreview content={c as RefactoringContent} />;
+    case 'SYSTEM_DESIGN': return <SystemDesignPreview content={c as SystemDesignContent} />;
     case 'CHAT': return <ChatPreview content={c as ChatContent} />;
     case 'DOCUMENT_REVIEW': return <DocumentReviewPreview content={c as DocumentReviewContent} />;
     default: return <CustomPreview content={c as CustomContent} />;
@@ -173,7 +201,12 @@ function QuizPreview({ content }: { content: QuizContent }) {
   return (
     <div className="space-y-3 text-xs">
       {content.instructions && <p className="text-muted-foreground italic">{content.instructions}</p>}
-      <p className="text-[11px] text-muted-foreground">{content.questions?.length ?? 0} questions · passing {content.passingScore ?? '—'}%</p>
+      <p className="text-[11px] text-muted-foreground flex items-center gap-1.5">
+        {content.questions?.length ?? 0} questions ·
+        <span className="inline-flex items-center gap-1">
+          passing {content.passingScore ?? '—'}% <HrOnlyBadge />
+        </span>
+      </p>
       <ol className="space-y-3 list-decimal list-inside">
         {(content.questions ?? []).map((q, i) => (
           <li key={q.id ?? i} className="rounded border p-2">
@@ -181,17 +214,26 @@ function QuizPreview({ content }: { content: QuizContent }) {
             {q.type === 'mcq' && q.options && (
               <ul className="mt-1 ml-4 space-y-0.5">
                 {q.options.map((opt, idx) => (
-                  <li key={idx} className={`text-[11px] ${idx === q.correctAnswer ? 'text-emerald-600 font-medium' : ''}`}>
-                    {String.fromCharCode(65 + idx)}. {opt} {idx === q.correctAnswer && '✓'}
+                  <li key={idx} className={`text-[11px] flex items-center gap-1 ${idx === q.correctAnswer ? 'text-emerald-600 font-medium' : ''}`}>
+                    {String.fromCharCode(65 + idx)}. {opt}
+                    {idx === q.correctAnswer && (
+                      <>
+                        ✓ <HrOnlyBadge label="correct" />
+                      </>
+                    )}
                   </li>
                 ))}
               </ul>
             )}
             {q.type === 'open' && q.modelAnswer && (
-              <p className="mt-1 text-[11px] text-muted-foreground"><strong>Model answer:</strong> {q.modelAnswer}</p>
+              <p className="mt-1 text-[11px] text-muted-foreground flex items-start gap-1">
+                <strong>Model answer:</strong> {q.modelAnswer} <HrOnlyBadge />
+              </p>
             )}
             {q.expectedKeywords && q.expectedKeywords.length > 0 && (
-              <p className="mt-1 text-[11px] text-muted-foreground"><strong>Keywords:</strong> {q.expectedKeywords.join(', ')}</p>
+              <p className="mt-1 text-[11px] text-muted-foreground flex items-start gap-1">
+                <strong>Keywords:</strong> {q.expectedKeywords.join(', ')} <HrOnlyBadge />
+              </p>
             )}
           </li>
         ))}
@@ -252,14 +294,18 @@ function CodingPreview({ content }: { content: CodingContent }) {
         )}
         {content.hiddenTestCases && (
           <div>
-            <Label className="text-[10px] text-muted-foreground">Hidden tests ({content.hiddenTestCases.length}, never shown to candidate)</Label>
+            <Label className="text-[10px] text-muted-foreground flex items-center gap-1">
+              Hidden tests ({content.hiddenTestCases.length}) <HrOnlyBadge label="never shown" />
+            </Label>
             <pre className="bg-amber-500/5 border border-amber-500/20 rounded p-1.5 text-[10px] font-mono whitespace-pre-wrap max-h-32 overflow-y-auto">{content.hiddenTestCases.map((t, i) => `${i + 1}: ${t.input} → ${t.expected}`).join('\n')}</pre>
           </div>
         )}
       </div>
       {content.edgeCases && content.edgeCases.length > 0 && (
         <div>
-          <Label className="text-[10px] text-muted-foreground">Edge cases the reviewer checks</Label>
+          <Label className="text-[10px] text-muted-foreground flex items-center gap-1">
+            Edge cases the reviewer checks <HrOnlyBadge />
+          </Label>
           <p className="text-[11px]">{content.edgeCases.join(' · ')}</p>
         </div>
       )}
@@ -272,7 +318,9 @@ function ChatPreview({ content }: { content: ChatContent }) {
     <div className="space-y-3 text-xs">
       {content.interviewerPersona && (
         <div>
-          <Label className="text-[10px] text-muted-foreground">Interviewer persona</Label>
+          <Label className="text-[10px] text-muted-foreground flex items-center gap-1">
+            Interviewer persona <HrOnlyBadge />
+          </Label>
           <p className="text-[11px] italic">{content.interviewerPersona}</p>
         </div>
       )}
@@ -284,7 +332,9 @@ function ChatPreview({ content }: { content: ChatContent }) {
       )}
       {content.conversationPlan && content.conversationPlan.length > 0 && (
         <div>
-          <Label className="text-[10px] text-muted-foreground">Conversation plan</Label>
+          <Label className="text-[10px] text-muted-foreground flex items-center gap-1">
+            Conversation plan <HrOnlyBadge />
+          </Label>
           <ol className="list-decimal list-inside text-[11px] space-y-1">
             {content.conversationPlan.map((c, i) => (
               <li key={i}>
@@ -298,13 +348,17 @@ function ChatPreview({ content }: { content: ChatContent }) {
       <div className="grid grid-cols-2 gap-2">
         {content.trapQuestions && content.trapQuestions.length > 0 && (
           <div>
-            <Label className="text-[10px] text-muted-foreground">Trap questions</Label>
+            <Label className="text-[10px] text-muted-foreground flex items-center gap-1">
+              Trap questions <HrOnlyBadge />
+            </Label>
             <ul className="list-disc list-inside text-[11px]">{content.trapQuestions.map((q, i) => <li key={i}>{q}</li>)}</ul>
           </div>
         )}
         {content.rapidFireQuestions && content.rapidFireQuestions.length > 0 && (
           <div>
-            <Label className="text-[10px] text-muted-foreground">Rapid-fire</Label>
+            <Label className="text-[10px] text-muted-foreground flex items-center gap-1">
+              Rapid-fire <HrOnlyBadge />
+            </Label>
             <ul className="list-disc list-inside text-[11px]">{content.rapidFireQuestions.map((q, i) => <li key={i}>{q}</li>)}</ul>
           </div>
         )}
@@ -341,7 +395,9 @@ function DocumentReviewPreview({ content }: { content: DocumentReviewContent }) 
       )}
       {content.expectedFindings && content.expectedFindings.length > 0 && (
         <div>
-          <Label className="text-[10px] text-muted-foreground">Embedded issues (reviewer-only)</Label>
+          <Label className="text-[10px] text-muted-foreground flex items-center gap-1">
+            Embedded issues <HrOnlyBadge />
+          </Label>
           <ul className="list-disc list-inside text-[11px] bg-amber-500/5 border border-amber-500/20 rounded p-2">
             {content.expectedFindings.map((f) => (
               <li key={f.id}>
@@ -350,6 +406,127 @@ function DocumentReviewPreview({ content }: { content: DocumentReviewContent }) 
               </li>
             ))}
           </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function RefactoringPreview({ content }: { content: RefactoringContent }) {
+  return (
+    <div className="space-y-3 text-xs">
+      <div className="flex items-center gap-2 flex-wrap">
+        {content.title && <h4 className="font-semibold text-sm">{content.title}</h4>}
+        {content.language && <Badge variant="outline" className="text-[10px]">{content.language}</Badge>}
+        {content.timeLimitSeconds != null && <Badge variant="outline" className="text-[10px]">⏱ {content.timeLimitSeconds}s</Badge>}
+      </div>
+      {content.scenario && (
+        <div>
+          <Label className="text-[10px] text-muted-foreground">Scenario</Label>
+          <p className="whitespace-pre-wrap text-[11px] mt-0.5">{content.scenario}</p>
+        </div>
+      )}
+      {content.startingCode && (
+        <div>
+          <Label className="text-[10px] text-muted-foreground">Starting code (smelly)</Label>
+          <pre className="bg-muted/50 rounded p-2 text-[11px] font-mono whitespace-pre-wrap overflow-x-auto max-h-64">{content.startingCode}</pre>
+        </div>
+      )}
+      <div className="grid grid-cols-2 gap-2">
+        {content.smells && content.smells.length > 0 && (
+          <div>
+            <Label className="text-[10px] text-muted-foreground flex items-center gap-1">
+              Embedded smells <HrOnlyBadge />
+            </Label>
+            <ul className="list-disc list-inside text-[11px]">{content.smells.map((s, i) => <li key={i}>{s}</li>)}</ul>
+          </div>
+        )}
+        {content.refactorGoals && content.refactorGoals.length > 0 && (
+          <div>
+            <Label className="text-[10px] text-muted-foreground">Refactor goals</Label>
+            <ul className="list-disc list-inside text-[11px]">{content.refactorGoals.map((g, i) => <li key={i}>{g}</li>)}</ul>
+          </div>
+        )}
+      </div>
+      {content.behaviorMustPreserve && content.behaviorMustPreserve.length > 0 && (
+        <div>
+          <Label className="text-[10px] text-muted-foreground">Behavior to preserve</Label>
+          <ul className="list-disc list-inside text-[11px]">{content.behaviorMustPreserve.map((b, i) => <li key={i}>{b}</li>)}</ul>
+        </div>
+      )}
+      <div className="grid grid-cols-2 gap-2">
+        {content.publicTestCases && (
+          <div>
+            <Label className="text-[10px] text-muted-foreground">Public tests ({content.publicTestCases.length})</Label>
+            <pre className="bg-muted/30 rounded p-1.5 text-[10px] font-mono whitespace-pre-wrap max-h-32 overflow-y-auto">{content.publicTestCases.map((t, i) => `${i + 1}: ${t.input} → ${t.expected}`).join('\n')}</pre>
+          </div>
+        )}
+        {content.hiddenTestCases && (
+          <div>
+            <Label className="text-[10px] text-muted-foreground flex items-center gap-1">
+              Hidden tests ({content.hiddenTestCases.length}) <HrOnlyBadge label="never shown" />
+            </Label>
+            <pre className="bg-amber-500/5 border border-amber-500/20 rounded p-1.5 text-[10px] font-mono whitespace-pre-wrap max-h-32 overflow-y-auto">{content.hiddenTestCases.map((t, i) => `${i + 1}: ${t.input} → ${t.expected}`).join('\n')}</pre>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function SystemDesignPreview({ content }: { content: SystemDesignContent }) {
+  return (
+    <div className="space-y-3 text-xs">
+      <div className="flex items-center gap-2 flex-wrap">
+        {content.title && <h4 className="font-semibold text-sm">{content.title}</h4>}
+        {content.expectedDurationMinutes != null && <Badge variant="outline" className="text-[10px]">⏱ {content.expectedDurationMinutes}m</Badge>}
+      </div>
+      {content.scenario && (
+        <div>
+          <Label className="text-[10px] text-muted-foreground">Scenario</Label>
+          <p className="whitespace-pre-wrap text-[11px] mt-0.5">{content.scenario}</p>
+        </div>
+      )}
+      {content.scaleHints && content.scaleHints.length > 0 && (
+        <div>
+          <Label className="text-[10px] text-muted-foreground">Scale hints</Label>
+          <ul className="list-disc list-inside text-[11px]">{content.scaleHints.map((h, i) => <li key={i}>{h}</li>)}</ul>
+        </div>
+      )}
+      <div className="grid grid-cols-2 gap-2">
+        {content.functionalRequirements && content.functionalRequirements.length > 0 && (
+          <div>
+            <Label className="text-[10px] text-muted-foreground">Functional</Label>
+            <ul className="list-disc list-inside text-[11px]">{content.functionalRequirements.map((r, i) => <li key={i}>{r}</li>)}</ul>
+          </div>
+        )}
+        {content.nonFunctionalRequirements && content.nonFunctionalRequirements.length > 0 && (
+          <div>
+            <Label className="text-[10px] text-muted-foreground">Non-functional</Label>
+            <ul className="list-disc list-inside text-[11px]">{content.nonFunctionalRequirements.map((r, i) => <li key={i}>{r}</li>)}</ul>
+          </div>
+        )}
+      </div>
+      {content.mustCover && content.mustCover.length > 0 && (
+        <div>
+          <Label className="text-[10px] text-muted-foreground">Must cover</Label>
+          <div className="flex flex-wrap gap-1">
+            {content.mustCover.map((m, i) => <Badge key={i} variant="outline" className="text-[10px]">{m}</Badge>)}
+          </div>
+        </div>
+      )}
+      {content.outOfScope && content.outOfScope.length > 0 && (
+        <div>
+          <Label className="text-[10px] text-muted-foreground">Out of scope</Label>
+          <p className="text-[11px]">{content.outOfScope.join(' · ')}</p>
+        </div>
+      )}
+      {content.referenceArchitectureNotes && (
+        <div>
+          <Label className="text-[10px] text-muted-foreground flex items-center gap-1">
+            Reference architecture notes <HrOnlyBadge label="never shown to candidate" />
+          </Label>
+          <pre className="bg-amber-500/5 border border-amber-500/20 rounded p-2 text-[11px] whitespace-pre-wrap max-h-48 overflow-y-auto">{content.referenceArchitectureNotes}</pre>
         </div>
       )}
     </div>

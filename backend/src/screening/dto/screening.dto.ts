@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsIn, MinLength, IsEmail, IsNumber, IsBoolean, IsArray, IsDateString, IsInt, Min, ValidateNested } from 'class-validator';
+import { IsString, IsOptional, IsIn, MinLength, MaxLength, IsNotEmpty, IsEmail, IsNumber, IsBoolean, IsArray, IsDateString, IsInt, Min, ValidateNested, ArrayMaxSize, ArrayMinSize } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class CreateBlueprintDto {
@@ -23,6 +23,14 @@ export class CreateBlueprintDto {
   @IsOptional()
   @IsIn(['QUIZ', 'CHAT', 'QUIZ_THEN_CHAT'])
   screeningMode?: string;
+
+  @IsOptional()
+  @IsString()
+  trackId?: string;
+
+  @IsOptional()
+  @IsString()
+  trackKey?: string;
 }
 
 export class AddCandidateDto {
@@ -88,6 +96,20 @@ export class ManualActionDto {
   notes?: string;
 }
 
+export class UpdateCandidateStatusDto {
+  @IsIn([
+    'PENDING', 'CV_SCREENING', 'CV_REJECTED', 'INVITED',
+    'IN_PROGRESS', 'QUIZ_COMPLETED', 'CHAT_IN_PROGRESS',
+    'COMPLETED', 'SCORED', 'PASSED', 'REJECTED',
+    'HUMAN_REVIEW', 'REVIEWED', 'HIRED',
+  ])
+  status: string;
+
+  @IsOptional()
+  @IsString()
+  notes?: string;
+}
+
 export class ManualEmailDto {
   @IsOptional()
   @IsString()
@@ -113,9 +135,32 @@ export class UpdateCompanyStandardsDto {
   cultureValues?: string[];
 
   @IsOptional()
-  @IsArray()
-  @IsString({ each: true })
-  techStack?: string[];
+  @IsString()
+  experienceRange?: string;
+
+  @IsOptional()
+  @IsString()
+  educationPreference?: string;
+
+  @IsOptional()
+  @IsString()
+  workStyle?: string;
+}
+
+// ─── Track Standards ─────────────────────────────────────────────
+
+export class CreateTrackDto {
+  @IsString()
+  @MinLength(1)
+  key: string;
+
+  @IsString()
+  @MinLength(1)
+  label: string;
+
+  @IsOptional()
+  @IsString()
+  description?: string;
 
   @IsOptional()
   @IsArray()
@@ -128,16 +173,51 @@ export class UpdateCompanyStandardsDto {
   niceToHaveSkills?: string[];
 
   @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  techStack?: string[];
+}
+
+export class UpdateTrackDto {
+  @IsOptional()
   @IsString()
-  experienceRange?: string;
+  label?: string;
 
   @IsOptional()
   @IsString()
-  educationPreference?: string;
+  description?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  mustHaveSkills?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  niceToHaveSkills?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  techStack?: string[];
+}
+
+export class GenerateTrackStandardsDto {
+  @IsString()
+  trackKey: string;
+
+  @IsString()
+  trackLabel: string;
 
   @IsOptional()
   @IsString()
-  workStyle?: string;
+  trackDescription?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  primaryTech?: string[];
 }
 
 export class GenerateStandardsDto {
@@ -205,7 +285,7 @@ export class CreateBlueprintStepDto {
   @MinLength(2)
   name: string;
 
-  @IsIn(['QUIZ', 'CHAT', 'CODING', 'DOCUMENT_REVIEW', 'CUSTOM'])
+  @IsIn(['QUIZ', 'CHAT', 'CODING', 'REFACTORING', 'SYSTEM_DESIGN', 'DOCUMENT_REVIEW', 'CUSTOM'])
   type: string;
 
   @IsInt()
@@ -228,7 +308,7 @@ export class UpdateBlueprintStepDto {
   name?: string;
 
   @IsOptional()
-  @IsIn(['QUIZ', 'CHAT', 'CODING', 'DOCUMENT_REVIEW', 'CUSTOM'])
+  @IsIn(['QUIZ', 'CHAT', 'CODING', 'REFACTORING', 'SYSTEM_DESIGN', 'DOCUMENT_REVIEW', 'CUSTOM'])
   type?: string;
 
   @IsOptional()
@@ -272,4 +352,29 @@ export class UpdateStepContentDto {
 
   @IsOptional()
   aiAppendedContent?: unknown;
+}
+
+export class AiEditStepDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(2000)
+  instruction: string;
+}
+
+export class WizardMessageDto {
+  @IsIn(['user', 'assistant'])
+  role: 'user' | 'assistant';
+
+  @IsString()
+  @MaxLength(4096)
+  content: string;
+}
+
+export class WizardChatDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(30)
+  @ValidateNested({ each: true })
+  @Type(() => WizardMessageDto)
+  messages: WizardMessageDto[];
 }

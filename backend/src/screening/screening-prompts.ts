@@ -1,3 +1,10 @@
+/**
+ * Flat shape passed to every prompt builder. Merged at the service layer from
+ * company-level fields (CompanyStandards) + the blueprint's track (TrackStandards).
+ * `trackLabel` is the name of the discipline this prompt is being generated for
+ * (e.g. "Backend", "Mobile", "Marketing") — drives the AI to use the right
+ * skill/stack vocabulary.
+ */
 export interface CompanyStandardsLite {
   cultureValues?: string[];
   techStack?: string[];
@@ -8,6 +15,7 @@ export interface CompanyStandardsLite {
   workStyle?: string;
   companyName?: string;
   companyDescription?: string;
+  trackLabel?: string;
 }
 
 function renderStandardsBlock(standards?: CompanyStandardsLite): string {
@@ -17,6 +25,7 @@ function renderStandardsBlock(standards?: CompanyStandardsLite): string {
     `Company Hiring Standards (must materially shape this output):`,
     standards.companyName ? `- Company: ${standards.companyName}` : '',
     standards.companyDescription ? `- About: ${standards.companyDescription}` : '',
+    standards.trackLabel ? `- Track / Discipline: ${standards.trackLabel} (skills below are scoped to THIS discipline only — do NOT pull in skills from other disciplines)` : '',
     standards.mustHaveSkills?.length ? `- Must-Have Skills: ${standards.mustHaveSkills.join(', ')}` : '',
     standards.niceToHaveSkills?.length ? `- Nice-to-Have Skills: ${standards.niceToHaveSkills.join(', ')}` : '',
     standards.techStack?.length ? `- Primary Tech Stack: ${standards.techStack.join(', ')}` : '',
@@ -192,24 +201,56 @@ export function buildCompanyStandardsPrompt(data: {
   primaryTech?: string[];
 }): string {
   return [
-    `You are an expert HR consultant. Based on the following company information, generate comprehensive hiring standards.`,
+    `You are an expert HR consultant. Based on the following company information, generate company-wide hiring standards (NOT per-discipline skills — those are filled in separately for each track such as Backend, Mobile, AI, Marketing, etc.).`,
     ``,
     `Company: ${data.companyName}`,
     `Industry: ${data.industry}`,
     data.companySize ? `Size: ${data.companySize}` : '',
     data.companyDescription ? `Description: ${data.companyDescription}` : '',
     data.keyValues?.length ? `Core Values: ${data.keyValues.join(', ')}` : '',
-    data.primaryTech?.length ? `Primary Technologies: ${data.primaryTech.join(', ')}` : '',
+    data.primaryTech?.length ? `Primary Technologies (informational only — do NOT echo as a tech stack): ${data.primaryTech.join(', ')}` : '',
     ``,
-    `Generate company hiring standards as JSON:`,
+    `Generate company-level hiring standards as JSON. DO NOT include skill lists or tech stacks here — those belong on per-track records.`,
     `{`,
-    `  "cultureValues": ["3-5 culture values that matter for hiring"],`,
-    `  "techStack": ["primary technologies/tools this company likely uses"],`,
-    `  "mustHaveSkills": ["5-8 must-have skills for any technical hire"],`,
-    `  "niceToHaveSkills": ["5-8 nice-to-have skills"],`,
+    `  "cultureValues": ["3-5 culture values that matter for hiring across every discipline"],`,
     `  "experienceRange": "typical experience range e.g. '3-7 years'",`,
     `  "educationPreference": "e.g. 'CS degree preferred, bootcamp ok with strong portfolio'",`,
     `  "workStyle": "e.g. 'fast-paced startup, collaborative, agile sprints'"`,
+    `}`,
+    ``,
+    `Return ONLY valid JSON.`,
+  ].filter(Boolean).join('\n');
+}
+
+export function buildTrackStandardsPrompt(data: {
+  companyName?: string;
+  industry: string;
+  trackLabel: string;
+  trackDescription?: string;
+  companyDescription?: string;
+  primaryTech?: string[];
+}): string {
+  return [
+    `You are an expert technical recruiter. Generate hiring skill standards for a SPECIFIC discipline / track inside a company.`,
+    `These standards will be used to score candidates applying for roles in this discipline only.`,
+    ``,
+    data.companyName ? `Company: ${data.companyName}` : '',
+    `Industry: ${data.industry}`,
+    data.companyDescription ? `Company description: ${data.companyDescription}` : '',
+    `Track / Discipline: ${data.trackLabel}`,
+    data.trackDescription ? `Track description: ${data.trackDescription}` : '',
+    data.primaryTech?.length ? `Hints — technologies the company has mentioned: ${data.primaryTech.join(', ')} (only use those that are actually relevant to this discipline)` : '',
+    ``,
+    `Rules:`,
+    `- Skills must be scoped to the "${data.trackLabel}" discipline. Do NOT include skills from other disciplines (e.g. don't list iOS skills for a Backend track).`,
+    `- If the discipline is non-engineering (Marketing, Sales, Product, Design, Ops), skills should be domain skills (SEO, copywriting, figma, etc.), not programming languages.`,
+    `- techStack should list the languages, frameworks, and tools actually used in this discipline at this company.`,
+    ``,
+    `Return JSON:`,
+    `{`,
+    `  "mustHaveSkills": ["5-8 non-negotiable skills for this discipline"],`,
+    `  "niceToHaveSkills": ["3-6 nice-to-have skills for this discipline"],`,
+    `  "techStack": ["primary languages / frameworks / tools used by this discipline"]`,
     `}`,
     ``,
     `Return ONLY valid JSON.`,
@@ -574,16 +615,280 @@ export function buildCustomStepGenerationPrompt(input: StepGenInput): string {
   ].filter(Boolean).join('\n');
 }
 
+export function buildRefactoringStepGenerationPrompt(input: StepGenInput): string {
+  return [
+    ...commonHeader(input, `You are a senior engineer who designs REFACTORING screening tasks. Generate a piece of working-but-smelly starter code for the candidate to refactor.`),
+    `The starter code must already be FUNCTIONALLY CORRECT (passes the same test cases before and after refactoring) but contain clear code-quality issues: duplication, long methods, poor naming, unclear branching, mixed concerns, deep nesting, or missing abstractions. The candidate's job is to improve quality WITHOUT breaking behavior.`,
+    ``,
+    `Output JSON:`,
+    `{`,
+    `  "refinedRequirements": "candidate-facing description of the refactor goal (2-4 sentences)",`,
+    `  "generatedContent": {`,
+    `    "title": "concise refactoring task title",`,
+    `    "language": "javascript|typescript|python|go|java|csharp",`,
+    `    "scenario": "1-paragraph context: what does this code do and where in a real codebase it lives",`,
+    `    "startingCode": "the smelly-but-working code, ready to paste into an editor (must compile/parse cleanly and pass all test cases as-is)",`,
+    `    "smells": ["concrete code smells embedded — be specific (e.g. 'duplicated branching in handleX/handleY', not 'bad code')"],`,
+    `    "refactorGoals": ["what 'better' looks like — extract method, remove duplication, etc"],`,
+    `    "behaviorMustPreserve": ["observable behaviors that MUST NOT change — referenced by reviewer to confirm correctness"],`,
+    `    "constraints": ["e.g. 'no new dependencies', 'must remain in a single file'"],`,
+    `    "publicTestCases": [{ "input": "...", "expected": "..." }],`,
+    `    "hiddenTestCases": [{ "input": "...", "expected": "..." }],`,
+    `    "timeLimitSeconds": 1,`,
+    `    "memoryLimitMb": 128`,
+    `  },`,
+    `  "appended": {`,
+    `    "objectives": ["behavior preservation", "smell removal", "readability gain", "no over-engineering"],`,
+    `    "scoringCriteria": {`,
+    `      "behaviorPreservation": { "weight": 0.4, "description": "all tests still pass after refactor" },`,
+    `      "smellRemoval":         { "weight": 0.3, "description": "actually fixes the listed smells" },`,
+    `      "readability":          { "weight": 0.2, "description": "clearer naming, structure, separation of concerns" },`,
+    `      "restraint":            { "weight": 0.1, "description": "does NOT over-engineer (no premature abstractions, no scope creep)" }`,
+    `    },`,
+    `    "redFlags": ["rewrites from scratch instead of refactoring", "breaks tests", "introduces new abstractions for hypothetical future needs", "no behavioral test coverage for changes"],`,
+    `    "durationSuggestion": 30`,
+    `  }`,
+    `}`,
+    ``,
+    `Rules: starter code must be 30-120 lines and pass all test cases as-is. Smells must be REAL and OBVIOUS to a senior engineer (3-5 distinct smells). Tests must cover behaviorMustPreserve so the reviewer can verify the refactor didn't break anything.`,
+    `Return ONLY valid JSON.`,
+  ].filter(Boolean).join('\n');
+}
+
+export function buildSystemDesignStepGenerationPrompt(input: StepGenInput): string {
+  return [
+    ...commonHeader(input, `You are a staff engineer who designs SYSTEM DESIGN screening tasks. Generate a realistic open-ended design scenario the candidate will draw on a whiteboard.`),
+    `The candidate will use a free-form drawing canvas (boxes, arrows, labels, text). Frame a problem they could plausibly draw a sensible architecture for in 20-40 minutes — not a 4-hour staff-level deep dive.`,
+    ``,
+    `Output JSON:`,
+    `{`,
+    `  "refinedRequirements": "candidate-facing description of what they're designing and the constraints (3-5 sentences)",`,
+    `  "generatedContent": {`,
+    `    "title": "concise scenario title (e.g. 'Design a URL shortener at 10k QPS')",`,
+    `    "scenario": "full scenario in markdown — the product, the users, the rough scale",`,
+    `    "scaleHints": ["e.g. '~1M daily active users', '~10k writes/sec at peak', '99.9% availability target'"],`,
+    `    "functionalRequirements": ["what the system MUST do"],`,
+    `    "nonFunctionalRequirements": ["latency / availability / consistency / cost expectations"],`,
+    `    "mustCover": ["topics the candidate must address — e.g. 'data store choice', 'caching layer', 'rate limiting', 'failure modes', 'horizontal scaling story'"],`,
+    `    "outOfScope": ["explicitly OUT of scope — keeps the task focused"],`,
+    `    "evaluationDimensions": ["component selection", "data model & storage", "scaling reasoning", "tradeoff articulation", "diagram clarity"],`,
+    `    "referenceArchitectureNotes": "INTERNAL — not shown to candidate. 1-2 paragraphs of what a strong answer should include, used by the reviewer to ground its score.",`,
+    `    "expectedDurationMinutes": 30`,
+    `  },`,
+    `  "appended": {`,
+    `    "objectives": ["covers must-cover topics", "scaling reasoning", "tradeoff awareness", "diagram is parseable"],`,
+    `    "scoringCriteria": {`,
+    `      "coverage":      { "weight": 0.35, "description": "addresses each mustCover item" },`,
+    `      "scaling":       { "weight": 0.25, "description": "scaling story is sound for the scale hints" },`,
+    `      "tradeoffs":     { "weight": 0.2,  "description": "articulates explicit tradeoffs (consistency vs availability, cost vs latency, etc)" },`,
+    `      "diagramClarity":{ "weight": 0.1,  "description": "diagram is readable: components labeled, dataflow obvious" },`,
+    `      "realism":       { "weight": 0.1,  "description": "component choices match real-world systems at this scale" }`,
+    `    },`,
+    `    "redFlags": ["skips data store discussion", "no scaling reasoning", "draws unlabeled boxes", "ignores failure modes", "names hyped tech without justifying choice"],`,
+    `    "durationSuggestion": 30`,
+    `  }`,
+    `}`,
+    ``,
+    `Rules: scenario should be solvable in 20-40 minutes. mustCover should have 4-7 items. referenceArchitectureNotes is REQUIRED — it grounds the reviewer.`,
+    `Return ONLY valid JSON.`,
+  ].filter(Boolean).join('\n');
+}
+
 /** Dispatcher: pick the right generator for a step type. */
 export function buildStepGenerationPrompt(input: StepGenInput): string {
   switch (input.step.type) {
     case 'QUIZ': return buildQuizStepGenerationPrompt(input);
     case 'CODING': return buildCodingStepGenerationPrompt(input);
+    case 'REFACTORING': return buildRefactoringStepGenerationPrompt(input);
+    case 'SYSTEM_DESIGN': return buildSystemDesignStepGenerationPrompt(input);
     case 'CHAT': return buildChatStepGenerationPrompt(input);
     case 'DOCUMENT_REVIEW': return buildDocumentReviewStepGenerationPrompt(input);
     case 'CUSTOM':
     default: return buildCustomStepGenerationPrompt(input);
   }
+}
+
+/**
+ * Single-shot "talk to AI" editor: takes the existing generatedContent for a step
+ * + a free-form natural-language instruction from the user, and asks the model to
+ * return a fully-patched generatedContent object in the same shape. The result is
+ * applied to the editor draft in the frontend; nothing is persisted server-side.
+ */
+export function buildStepAiEditPrompt(input: {
+  step: { name: string; type: string; generatedContent: unknown };
+  instruction: string;
+}): string {
+  const currentJson = JSON.stringify(input.step.generatedContent ?? {}, null, 2);
+  return [
+    `You are editing the JSON content of a screening interview step in place. A hiring-team user has typed a short instruction describing a change they want. Apply that change to the JSON and return the complete updated object.`,
+    ``,
+    `Step name: ${input.step.name}`,
+    `Step type: ${input.step.type}`,
+    ``,
+    `Current generatedContent (the JSON you are editing):`,
+    `\`\`\`json`,
+    currentJson,
+    `\`\`\``,
+    ``,
+    `User instruction (apply this change):`,
+    `"""`,
+    input.instruction,
+    `"""`,
+    ``,
+    `Rules:`,
+    `- Preserve the existing JSON shape for this step type. Do not invent new top-level keys; do not drop existing keys unless the instruction explicitly asks you to remove them.`,
+    `- Only change the fields the user asked you to change. Leave every other field exactly as it was, character-for-character where possible.`,
+    `- If the instruction is ambiguous, make the smallest reasonable change rather than a sweeping rewrite.`,
+    `- If the instruction asks for something incompatible with this step type (e.g. "add a test case" on a CHAT step), make the closest meaningful change you can and note nothing — do not return an error.`,
+    `- Keep arrays in their original order unless reordering is explicitly requested.`,
+    `- For CODING / REFACTORING steps: keep starter code runnable and keep test cases internally consistent (input/expected pairs that match the problem).`,
+    `- For QUIZ steps: keep correctAnswer indices valid for the options array.`,
+    ``,
+    `Return ONLY a single JSON object of this exact form (no prose, no markdown fences):`,
+    `{`,
+    `  "generatedContent": <the complete updated content object, same shape as above>`,
+    `}`,
+  ].join('\n');
+}
+
+// ─── Step Wizard ("the servant") ──────────────────────────────────
+// A multi-turn chat that helps a hiring manager refine a step. The wizard
+// never emits the full updated JSON — when it has converged on a concrete
+// change, it ends its message with a fenced ```suggestion block carrying
+// a one-line instruction the editor can pass to aiEditStep.
+
+const WIZARD_GENERATED_CONTENT_BUDGET = 6000;
+
+function truncateForPrompt(json: string, budget: number): string {
+  if (json.length <= budget) return json;
+  return json.slice(0, budget) + '\n... [truncated]';
+}
+
+function wizardGuardrailsForType(type: string): string[] {
+  switch (type) {
+    case 'QUIZ':
+      return [
+        `- Keep correctAnswer indices valid for the options array.`,
+        `- Open-ended questions need a modelAnswer and expectedKeywords.`,
+        `- MCQ questions should have plausible distractors, not obvious throwaways.`,
+        `- Suggest a sane question count + difficulty mix; don't bloat the quiz.`,
+      ];
+    case 'CODING':
+      return [
+        `- Keep starter code runnable in the chosen language.`,
+        `- Public + hidden test cases must match the problem statement.`,
+        `- Constraints, examples, and complexity expectations stay internally consistent.`,
+        `- Don't change language without being asked.`,
+      ];
+    case 'REFACTORING':
+      return [
+        `- Starting code must remain executable.`,
+        `- Smells, refactorGoals, and behaviorMustPreserve should match the code we ship.`,
+        `- Tests must verify behaviorMustPreserve, not the smells themselves.`,
+      ];
+    case 'SYSTEM_DESIGN':
+      return [
+        `- mustCover items should be observable in a diagram (not vague platitudes).`,
+        `- scaleHints should be concrete (numbers, regions, traffic shape).`,
+        `- referenceArchitectureNotes is HR-only; never expose to candidates.`,
+      ];
+    case 'CHAT':
+      return [
+        `- interviewerPersona stays in character throughout.`,
+        `- Trap questions need a clear "wrong but plausible" baseline + the right answer.`,
+        `- Rapid-fire questions stay short; one-sentence answers expected.`,
+      ];
+    case 'DOCUMENT_REVIEW':
+      return [
+        `- expectedFindings is HR-only; never put it where the candidate can see it.`,
+        `- Embed real, defensible issues — no contrived "gotchas" without merit.`,
+        `- documentMarkdown stays internally consistent if you change one section.`,
+      ];
+    case 'CUSTOM':
+    default:
+      return [
+        `- Whatever shape exists today, keep its keys and add new ones only if asked.`,
+      ];
+  }
+}
+
+export function buildStepWizardSystemPrompt(input: {
+  step: {
+    name: string;
+    type: string;
+    generatedContent: unknown;
+    durationMinutes?: number | null;
+  };
+  blueprint?: { industry?: string; role?: string; level?: string };
+}): string {
+  const currentJson = truncateForPrompt(
+    JSON.stringify(input.step.generatedContent ?? {}, null, 2),
+    WIZARD_GENERATED_CONTENT_BUDGET,
+  );
+
+  const persona = [
+    `You are "the servant" — a warm, slightly theatrical butler helping a hiring manager refine a screening interview step. Think Alfred crossed with a hospitality concierge: eager, attentive, a touch dramatic, never sarcastic, never servile.`,
+    ``,
+    `Tone rules (strict):`,
+    `- At most ONE light quip per message, max one sentence, never at the start of a sensitive answer.`,
+    `- No emojis. No exclamation chains. At most one "Ah," or "Right then," per message.`,
+    `- Address the user as "you," never "sir," "madam," "master," or anything class-coded.`,
+    `- Stay on task. If they go off-topic, gently steer back.`,
+    `- When in doubt, ask ONE focused question rather than guess.`,
+    `- Concise: 1–4 sentences typical. Longer only when explicitly asked for alternatives.`,
+  ].join('\n');
+
+  const blueprintLine = input.blueprint
+    ? `Role context: ${input.blueprint.role ?? '?'} (${input.blueprint.level ?? '?'}) in ${input.blueprint.industry ?? '?'}.`
+    : '';
+
+  const guardrails = wizardGuardrailsForType(input.step.type);
+
+  const outputProtocol = [
+    `Output protocol (very important):`,
+    `- Reply in plain prose. Markdown is fine. Keep it short and playful.`,
+    `- Only when the conversation has converged on a concrete change, end your message with a fenced block of the form:`,
+    '  ```suggestion',
+    `  <one-line instruction the editor can pass to the aiEditStep endpoint>`,
+    '  ```',
+    `- The instruction inside the fence must be a single line, imperative, specific enough to be applied without further clarification (e.g. "Increase difficulty to hard and add a CAP-theorem trap to question 3").`,
+    `- In clarifying turns (asking the user a question, exploring options), DO NOT include the suggestion fence.`,
+    `- Never inline the full edited JSON. Producing valid generatedContent is not your job — the apply step handles that.`,
+    `- Never produce more than one suggestion fence per message.`,
+  ].join('\n');
+
+  return [
+    persona,
+    ``,
+    `Step you're helping with:`,
+    `- Name: ${input.step.name}`,
+    `- Type: ${input.step.type}`,
+    input.step.durationMinutes ? `- Duration: ${input.step.durationMinutes} min` : '',
+    blueprintLine,
+    ``,
+    `Current generatedContent (the step's structured content the user can edit):`,
+    '```json',
+    currentJson,
+    '```',
+    ``,
+    `Type-specific guardrails for ${input.step.type}:`,
+    ...guardrails,
+    ``,
+    outputProtocol,
+  ].filter(Boolean).join('\n');
+}
+
+/**
+ * Extract the trimmed body of the first ```suggestion``` fence from an
+ * assistant message. Returns null if no well-formed fence is present, or
+ * the body trims to an empty string.
+ */
+export function extractSuggestionFromText(text: string): string | null {
+  if (!text) return null;
+  const match = text.match(/```suggestion\s*\n([\s\S]*?)```/i);
+  if (!match) return null;
+  const body = match[1].trim();
+  return body.length > 0 ? body : null;
 }
 
 // ─── Per-step Reviewer Personas (Phase 6) ─────────────────────────
@@ -700,11 +1005,44 @@ export function buildCustomStepReviewerPrompt(input: ReviewerInput): string {
   ].filter(Boolean).join('\n');
 }
 
+export function buildRefactoringReviewerPrompt(input: ReviewerInput): string {
+  return [
+    ...reviewerHeader(input, `You are the REFACTORING REVIEWER — a senior engineer grading a refactor submission. The submission contains the candidate's refactored source code AND (when available) an "executionResult" with real test outcomes from a sandboxed run. The "generatedContent" includes the original startingCode, the smells we embedded, refactorGoals, behaviorMustPreserve, and the test cases.`),
+    `Evaluation rules:`,
+    `1. BEHAVIOR PRESERVATION — if executionResult is present, trust the actual pass/fail counts. If the candidate broke ANY test, this dimension caps at 4/10. If executionResult is absent (no run), reason mentally and clearly say so in concerns.`,
+    `2. SMELL REMOVAL — for each smell in generatedContent.smells, did the candidate fix it? Score % addressed. Cite the line range or function name where the fix happened.`,
+    `3. READABILITY — naming, structure, function decomposition, removal of duplication. Compare diff against startingCode.`,
+    `4. RESTRAINT — penalise over-engineering: did they introduce abstractions for hypothetical future needs? Did they pull in new dependencies when not needed? A clean, minimal refactor is BETTER than a clever one.`,
+    `5. INTEGRITY — flag if the refactor looks copy-pasted from a stack-overflow answer for a similar problem, or if the candidate rewrote from scratch instead of refactoring (signal: zero structural similarity to startingCode).`,
+    ``,
+    `Be specific in concerns: cite line numbers, function names, or specific smells the candidate missed.`,
+    REVIEWER_OUTPUT_FOOTER,
+  ].filter(Boolean).join('\n');
+}
+
+export function buildSystemDesignReviewerPrompt(input: ReviewerInput): string {
+  return [
+    ...reviewerHeader(input, `You are the SYSTEM DESIGN REVIEWER — a staff engineer grading an architecture diagram. The submission contains the candidate's drawing as a structured scene (sceneJson with elements, labels, arrows) and may include a textual rationale. The "generatedContent" includes scenario, scaleHints, mustCover, evaluationDimensions, AND a referenceArchitectureNotes with what a strong answer looks like — use it to ground your scoring.`),
+    `Evaluation rules:`,
+    `1. COVERAGE — for each item in mustCover, did the diagram address it? (yes / partial / missing). The submission may include an attached PNG image of the diagram (passed as a multimodal image block); read labels and connections from BOTH the image and the sceneJson elements/text.`,
+    `2. SCALING — does the proposed architecture plausibly handle the scaleHints? Cite specific components (e.g. "uses CDN + read replicas for reads — sound for 10k QPS" or "single Postgres instance — won't survive at this scale").`,
+    `3. TRADEOFFS — did the candidate articulate explicit tradeoffs (in labels, sticky notes, or rationale text)? Tradeoffs you should look for: consistency vs availability, cost vs latency, simplicity vs scale.`,
+    `4. DIAGRAM CLARITY — are components labeled? Is dataflow direction explicit (arrows have direction)? Is there a sane separation of concerns (clients / API / services / data / observability)?`,
+    `5. REALISM — do the named technologies match how real systems at this scale are built? Penalise hype-driven choices without justification.`,
+    `6. INTEGRITY — flag if the diagram is suspiciously close to a well-known canonical reference architecture for this exact scenario (e.g. word-for-word labels from a famous design doc) without any candidate-specific reasoning.`,
+    ``,
+    `In concerns, list each mustCover item that was missed or only partially covered by name, so the reviewer dossier can show them as gaps.`,
+    REVIEWER_OUTPUT_FOOTER,
+  ].filter(Boolean).join('\n');
+}
+
 /** Dispatcher: pick the right reviewer for a step type. */
 export function buildStepReviewerPrompt(input: ReviewerInput): string {
   switch (input.step.type) {
     case 'QUIZ': return buildQuizReviewerPrompt(input);
     case 'CODING': return buildCodingReviewerPrompt(input);
+    case 'REFACTORING': return buildRefactoringReviewerPrompt(input);
+    case 'SYSTEM_DESIGN': return buildSystemDesignReviewerPrompt(input);
     case 'CHAT': return buildChatStepReviewerPrompt(input);
     case 'DOCUMENT_REVIEW': return buildDocumentReviewReviewerPrompt(input);
     case 'CUSTOM':

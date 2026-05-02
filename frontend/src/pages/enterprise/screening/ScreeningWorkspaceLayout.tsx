@@ -156,6 +156,7 @@ export default function ScreeningWorkspaceLayout() {
           open={showBlueprintDlg}
           onOpenChange={setShowBlueprintDlg}
           teamId={ctx.teamId}
+          tracks={ctx.tracks}
           onCreated={(bp) => ctx.setBlueprints((prev) => [bp, ...prev])}
         />
         <NewCandidateDialog

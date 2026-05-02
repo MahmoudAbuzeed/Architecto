@@ -8,121 +8,122 @@ datasource db {
 }
 
 model User {
-  id                      String              @id @default(uuid())
-  email                   String              @unique
-  password                String
-  name                    String
-  avatarUrl               String?
-  credits                 Int                 @default(100000)
-  totalCreditsUsed        Int                 @default(0)
-  isAdmin                 Boolean             @default(false)
-  isEmailVerified         Boolean             @default(false)
-  emailVerificationToken  String?
-  emailVerificationExpiry DateTime?
-  passwordResetToken      String?
-  passwordResetExpiry     DateTime?
-  failedLoginAttempts     Int                 @default(0)
-  lockedUntil             DateTime?
-  twoFactorSecret         String?
-  twoFactorEnabled        Boolean             @default(false)
-  role                    UserRole            @default(USER)
-  accountType             AccountType         @default(SOLO)
-  primaryTrack            LearningTrack       @default(SYSTEM_DESIGN)
-  additionalTracks        LearningTrack[]     @default([])
-  companyName             String?
-  isBanned                Boolean             @default(false)
-  banReason               String?
-  bannedAt                DateTime?
-  sessions                DesignSession[]
-  apiKeys                 ApiKey[]
-  auditLogs               AuditLog[]
-  webhookEndpoints        WebhookEndpoint[]
-  templates               Template[]
-  publishedDesigns        PublishedDesign[]
-  designLikes             DesignLike[]
-  subscription            Subscription?
-  creditTransactions      CreditTransaction[]
-  learnerProfiles         LearnerProfile[]
-  interviewResults        InterviewResult[]
-  interviewRankings       InterviewLeaderboard[]
-  teamMemberships         TeamMember[]
-  ownedTeams              Team[]
-  designComments          DesignComment[]
-  activityLogs            TeamActivityLog[]
-  repositories            Repository[]
-  codeSubmissions         CodeSubmission[]
-  generatedTopics         GeneratedTopic[]
+  id                        String                         @id @default(uuid())
+  email                     String                         @unique
+  password                  String
+  name                      String
+  avatarUrl                 String?
+  credits                   Int                            @default(100000)
+  totalCreditsUsed          Int                            @default(0)
+  isAdmin                   Boolean                        @default(false)
+  isEmailVerified           Boolean                        @default(false)
+  emailVerificationToken    String?
+  emailVerificationExpiry   DateTime?
+  passwordResetToken        String?
+  passwordResetExpiry       DateTime?
+  failedLoginAttempts       Int                            @default(0)
+  lockedUntil               DateTime?
+  twoFactorSecret           String?
+  twoFactorEnabled          Boolean                        @default(false)
+  role                      UserRole                       @default(USER)
+  accountType               AccountType                    @default(SOLO)
+  primaryTrack              LearningTrack                  @default(SYSTEM_DESIGN)
+  additionalTracks          LearningTrack[]                @default([])
+  companyName               String?
+  isBanned                  Boolean                        @default(false)
+  banReason                 String?
+  bannedAt                  DateTime?
+  sessions                  DesignSession[]
+  apiKeys                   ApiKey[]
+  auditLogs                 AuditLog[]
+  webhookEndpoints          WebhookEndpoint[]
+  templates                 Template[]
+  publishedDesigns          PublishedDesign[]
+  designLikes               DesignLike[]
+  subscription              Subscription?
+  creditTransactions        CreditTransaction[]
+  learnerProfiles           LearnerProfile[]
+  interviewResults          InterviewResult[]
+  interviewRankings         InterviewLeaderboard[]
+  teamMemberships           TeamMember[]
+  ownedTeams                Team[]
+  designComments            DesignComment[]
+  activityLogs              TeamActivityLog[]
+  repositories              Repository[]
+  codeSubmissions           CodeSubmission[]
+  generatedTopics           GeneratedTopic[]
   learnChallengeSubmissions LearnChallengeSubmission[]
-  learnQuizAttempts       LearnQuizAttempt[]
-  topicMasteries          TopicMastery[]
-  learnSchedules          LearnSchedule[]
-  learnLeaderboards       LearnLeaderboard[]
-  achievementUnlocks      AchievementUnlock[]
+  learnQuizAttempts         LearnQuizAttempt[]
+  topicMasteries            TopicMastery[]
+  learnSchedules            LearnSchedule[]
+  learnLeaderboards         LearnLeaderboard[]
+  achievementUnlocks        AchievementUnlock[]
   // learning reminders
-  timezone                    String   @default("UTC")
-  reminderHour                Int      @default(9)
-  learningRemindersEnabled    Boolean  @default(true)
-  emailUnsubscribeToken       String   @unique @default(uuid())
-  lastReminderSentAt          DateTime?
-  createdCareerPaths      CareerPath[]        @relation("CareerPathCreator")
-  careerPathAssignments   CareerPathAssignment[]
-  feedbackInquiries       ContactInquiry[]
-  certificates            Certificate[]
-  learnFeedbacks          LearnFeedback[]
-  walkthroughAttempts     WalkthroughCheckpointAttempt[]
-  walkthroughAskLogs      WalkthroughAskLog[]
-  mockInterviews          MockInterview[]
-  companyPrepProfiles     CompanyPrepProfile[]
-  gender                  String?             // "male" | "female"
-  referralCode            String?             @unique
-  referredById            String?
-  referredBy              User?               @relation("UserReferrals", fields: [referredById], references: [id], onDelete: SetNull)
-  referrals               User[]              @relation("UserReferrals")
-  createdAt               DateTime            @default(now())
-  updatedAt               DateTime            @updatedAt
+  timezone                  String                         @default("UTC")
+  reminderHour              Int                            @default(9)
+  learningRemindersEnabled  Boolean                        @default(true)
+  emailUnsubscribeToken     String                         @unique @default(uuid())
+  lastReminderSentAt        DateTime?
+  createdCareerPaths        CareerPath[]                   @relation("CareerPathCreator")
+  careerPathAssignments     CareerPathAssignment[]
+  feedbackInquiries         ContactInquiry[]
+  certificates              Certificate[]
+  learnFeedbacks            LearnFeedback[]
+  walkthroughAttempts       WalkthroughCheckpointAttempt[]
+  walkthroughAskLogs        WalkthroughAskLog[]
+  mockInterviews            MockInterview[]
+  companyPrepProfiles       CompanyPrepProfile[]
+  gender                    String? // "male" | "female"
+  referralCode              String?                        @unique
+  referredById              String?
+  referredBy                User?                          @relation("UserReferrals", fields: [referredById], references: [id], onDelete: SetNull)
+  referrals                 User[]                         @relation("UserReferrals")
+  createdAt                 DateTime                       @default(now())
+  updatedAt                 DateTime                       @updatedAt
 }
 
 // ─── Teams & Collaboration ──────────────────────────────────────────
 
 model Team {
-  id          String       @id @default(uuid())
-  name        String
-  slug        String       @unique
-  description String?
-  logoUrl     String?
-  ownerId     String
-  owner       User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  parentId    String?
-  parent      Team?        @relation("TeamHierarchy", fields: [parentId], references: [id])
-  children    Team[]       @relation("TeamHierarchy")
-  inviteCode  String       @unique @default(uuid())
-  settings    Json?
-  members     TeamMember[]
-  sessions    TeamSession[]
-  decisions   ArchitectureDecision[]
-  activities  TeamActivityLog[]
-  careerPaths CareerPath[]
-  enterprise           EnterpriseAccount?
-  interviewBlueprints  InterviewBlueprint[]
-  candidateScreenings  CandidateScreening[]
-  companyStandards     CompanyStandards?
-  screeningBatches     ScreeningBatch[]
-  whiteboards          TeamWhiteboard[]
-  imports     TeamImport[]
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  id                  String                 @id @default(uuid())
+  name                String
+  slug                String                 @unique
+  description         String?
+  logoUrl             String?
+  ownerId             String
+  owner               User                   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  parentId            String?
+  parent              Team?                  @relation("TeamHierarchy", fields: [parentId], references: [id])
+  children            Team[]                 @relation("TeamHierarchy")
+  inviteCode          String                 @unique @default(uuid())
+  settings            Json?
+  members             TeamMember[]
+  sessions            TeamSession[]
+  decisions           ArchitectureDecision[]
+  activities          TeamActivityLog[]
+  careerPaths         CareerPath[]
+  enterprise          EnterpriseAccount?
+  interviewBlueprints InterviewBlueprint[]
+  candidateScreenings CandidateScreening[]
+  companyStandards    CompanyStandards?
+  trackStandards      TrackStandards[]
+  screeningBatches    ScreeningBatch[]
+  whiteboards         TeamWhiteboard[]
+  imports             TeamImport[]
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
 
   @@index([parentId])
 }
 
 model TeamMember {
-  id        String   @id @default(uuid())
-  teamId    String
-  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  role      TeamRole @default(MEMBER)
-  joinedAt  DateTime @default(now())
+  id       String   @id @default(uuid())
+  teamId   String
+  team     Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role     TeamRole @default(MEMBER)
+  joinedAt DateTime @default(now())
 
   @@unique([teamId, userId])
 }
@@ -161,44 +162,44 @@ model TeamActivityLog {
   team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  action    String   // "shared_design", "commented", "review_requested", "approved", "changes_requested", "adr_created", "adr_status_changed", "member_joined"
-  targetId  String?  // sessionId, decisionId, etc.
-  metadata  Json?    // { title, status, etc. }
+  action    String // "shared_design", "commented", "review_requested", "approved", "changes_requested", "adr_created", "adr_status_changed", "member_joined"
+  targetId  String? // sessionId, decisionId, etc.
+  metadata  Json? // { title, status, etc. }
   createdAt DateTime @default(now())
 
   @@index([teamId, createdAt])
 }
 
 model DesignComment {
-  id        String        @id @default(uuid())
+  id        String          @id @default(uuid())
   sessionId String
-  session   DesignSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  session   DesignSession   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   userId    String
-  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   content   String
   parentId  String?
   parent    DesignComment?  @relation("CommentReplies", fields: [parentId], references: [id])
   replies   DesignComment[] @relation("CommentReplies")
-  createdAt DateTime      @default(now())
-  updatedAt DateTime      @updatedAt
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
 
   @@index([sessionId, createdAt])
 }
 
 model ArchitectureDecision {
-  id          String   @id @default(uuid())
-  teamId      String
-  team        Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  title       String
-  context     String
-  decision    String
+  id           String         @id @default(uuid())
+  teamId       String
+  team         Team           @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  title        String
+  context      String
+  decision     String
   alternatives String[]
   consequences String[]
-  status      DecisionStatus @default(PROPOSED)
-  authorId    String
-  sessionId   String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  status       DecisionStatus @default(PROPOSED)
+  authorId     String
+  sessionId    String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
 
   @@index([teamId, createdAt])
 }
@@ -213,33 +214,33 @@ enum DecisionStatus {
 // ─── Architecture Intelligence (Anonymized) ────────────────────────
 
 model ArchitecturePattern {
-  id              String   @id @default(uuid())
-  category        String   // e.g., "caching", "messaging", "database", "auth"
-  pattern         String   // e.g., "redis-cache-aside", "kafka-event-sourcing"
-  techStack       Json     // anonymized tech stack snapshot
-  scale           String?  // e.g., "small", "medium", "large", "enterprise"
-  industry        String?  // e.g., "e-commerce", "fintech", "social"
-  score           Float?   // associated score for this pattern usage
-  scoreDimension  String?  // which score dimension (overall, scalability, etc.)
-  sourceType      String   // "analyze" | "design"
-  createdAt       DateTime @default(now())
+  id             String   @id @default(uuid())
+  category       String // e.g., "caching", "messaging", "database", "auth"
+  pattern        String // e.g., "redis-cache-aside", "kafka-event-sourcing"
+  techStack      Json // anonymized tech stack snapshot
+  scale          String? // e.g., "small", "medium", "large", "enterprise"
+  industry       String? // e.g., "e-commerce", "fintech", "social"
+  score          Float? // associated score for this pattern usage
+  scoreDimension String? // which score dimension (overall, scalability, etc.)
+  sourceType     String // "analyze" | "design"
+  createdAt      DateTime @default(now())
 
   @@index([category, pattern])
   @@index([scale, createdAt])
 }
 
 model ArchitectureBenchmark {
-  id              String   @id @default(uuid())
-  dimension       String   // "overall", "scalability", "security", etc.
-  scale           String   // "small", "medium", "large", "enterprise"
-  sampleCount     Int      @default(0)
-  avgScore        Float    @default(0)
-  medianScore     Float    @default(0)
-  p25Score        Float    @default(0)
-  p75Score        Float    @default(0)
-  topPatterns     Json     // most common patterns at this scale/dimension
-  updatedAt       DateTime @updatedAt
-  createdAt       DateTime @default(now())
+  id          String   @id @default(uuid())
+  dimension   String // "overall", "scalability", "security", etc.
+  scale       String // "small", "medium", "large", "enterprise"
+  sampleCount Int      @default(0)
+  avgScore    Float    @default(0)
+  medianScore Float    @default(0)
+  p25Score    Float    @default(0)
+  p75Score    Float    @default(0)
+  topPatterns Json // most common patterns at this scale/dimension
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
 
   @@unique([dimension, scale])
 }
@@ -247,22 +248,22 @@ model ArchitectureBenchmark {
 // ─── Subscriptions & Credits ────────────────────────────────────────
 
 model Subscription {
-  id                          String             @id @default(uuid())
-  userId                      String             @unique
-  user                        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  planSlug                    String
-  status                      SubscriptionStatus @default(ACTIVE)
-  lemonSqueezySubscriptionId  String             @unique
-  lemonSqueezyCustomerId      String
-  lemonSqueezyOrderId         String?
-  billingCycle                BillingCycle       @default(MONTHLY)
-  creditsPerPeriod            Int
-  currentPeriodStart          DateTime
-  currentPeriodEnd            DateTime
-  lastCreditResetAt           DateTime?
-  cancelledAt                 DateTime?
-  createdAt                   DateTime           @default(now())
-  updatedAt                   DateTime           @updatedAt
+  id                         String             @id @default(uuid())
+  userId                     String             @unique
+  user                       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planSlug                   String
+  status                     SubscriptionStatus @default(ACTIVE)
+  lemonSqueezySubscriptionId String             @unique
+  lemonSqueezyCustomerId     String
+  lemonSqueezyOrderId        String?
+  billingCycle               BillingCycle       @default(MONTHLY)
+  creditsPerPeriod           Int
+  currentPeriodStart         DateTime
+  currentPeriodEnd           DateTime
+  lastCreditResetAt          DateTime?
+  cancelledAt                DateTime?
+  createdAt                  DateTime           @default(now())
+  updatedAt                  DateTime           @updatedAt
 }
 
 enum BillingCycle {
@@ -302,20 +303,20 @@ enum CreditTransactionType {
 }
 
 model DesignSession {
-  id                 String          @id @default(uuid())
+  id                 String              @id @default(uuid())
   title              String
   description        String?
-  status             SessionStatus   @default(INTERVIEWING)
-  mode               SessionMode     @default(DESIGN)
+  status             SessionStatus       @default(INTERVIEWING)
+  mode               SessionMode         @default(DESIGN)
   topicSlug          String?
-  exercisesCompleted Int             @default(0)
-  exercisesCorrect   Int             @default(0)
-  exerciseXpAwarded  Int             @default(0)
-  language           String          @default("en")
-  difficultyTier     String?                          // learn | challenge | expert
-  isDeepDive         Boolean         @default(false)
+  exercisesCompleted Int                 @default(0)
+  exercisesCorrect   Int                 @default(0)
+  exerciseXpAwarded  Int                 @default(0)
+  language           String              @default("en")
+  difficultyTier     String? // learn | challenge | expert
+  isDeepDive         Boolean             @default(false)
   userId             String
-  user               User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   messages           Message[]
   design             Design?
   publishedDesign    PublishedDesign?
@@ -326,8 +327,8 @@ model DesignSession {
   codeSubmissions    CodeSubmission[]
   teamSessions       TeamSession[]
   comments           DesignComment[]
-  createdAt          DateTime        @default(now())
-  updatedAt          DateTime        @updatedAt
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
 }
 
 enum SessionStatus {
@@ -405,23 +406,23 @@ model WalkthroughCheckpointAttempt {
 // ─── Learn Mode ─────────────────────────────────────────────────────
 
 model LearnerProfile {
-  id                  String        @id @default(uuid())
-  userId              String
-  user                User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  category            LearnCategory @default(SYSTEM_DESIGN)
-  level               LearnerLevel  @default(BEGINNER)
-  assessmentCompleted Boolean       @default(false)
-  assessmentSummary   Json?
-  completedTopics     String[]      @default([])
-  currentTopicSlug    String?
-  customTopicOrder    String[]      @default([])
-  xp                  Int           @default(0)
-  deepDiveCompletedTopics String[]  @default([])
-  currentStreak       Int           @default(0)
-  longestStreak       Int           @default(0)
-  lastActivityAt      DateTime?
-  createdAt           DateTime      @default(now())
-  updatedAt           DateTime      @updatedAt
+  id                      String        @id @default(uuid())
+  userId                  String
+  user                    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category                LearnCategory @default(SYSTEM_DESIGN)
+  level                   LearnerLevel  @default(BEGINNER)
+  assessmentCompleted     Boolean       @default(false)
+  assessmentSummary       Json?
+  completedTopics         String[]      @default([])
+  currentTopicSlug        String?
+  customTopicOrder        String[]      @default([])
+  xp                      Int           @default(0)
+  deepDiveCompletedTopics String[]      @default([])
+  currentStreak           Int           @default(0)
+  longestStreak           Int           @default(0)
+  lastActivityAt          DateTime?
+  createdAt               DateTime      @default(now())
+  updatedAt               DateTime      @updatedAt
 
   @@unique([userId, category])
 }
@@ -433,18 +434,18 @@ enum LearnerLevel {
 }
 
 model LearnTopic {
-  id                  String        @id @default(uuid())
-  slug                String        @unique
-  title               String
-  description         String
-  category            LearnCategory @default(SYSTEM_DESIGN)
-  level               LearnerLevel  @default(BEGINNER)
-  order               Int           @default(0)
-  estimatedMinutes    Int           @default(30)
-  learningObjectives  String[]
-  isActive            Boolean       @default(true)
-  createdAt           DateTime      @default(now())
-  updatedAt           DateTime      @updatedAt
+  id                 String        @id @default(uuid())
+  slug               String        @unique
+  title              String
+  description        String
+  category           LearnCategory @default(SYSTEM_DESIGN)
+  level              LearnerLevel  @default(BEGINNER)
+  order              Int           @default(0)
+  estimatedMinutes   Int           @default(30)
+  learningObjectives String[]
+  isActive           Boolean       @default(true)
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
 
   @@index([category, level, order])
   @@index([category, isActive])
@@ -585,19 +586,19 @@ enum LearnCategory {
 }
 
 model GeneratedTopic {
-  id                  String        @id @default(uuid())
-  slug                String        @unique
-  title               String
-  description         String
-  category            LearnCategory @default(SYSTEM_DESIGN)
-  level               LearnerLevel  @default(INTERMEDIATE)
-  estimatedMinutes    Int           @default(30)
-  learningObjectives  String[]
-  createdById         String
-  createdBy           User          @relation(fields: [createdById], references: [id], onDelete: Cascade)
-  isActive            Boolean       @default(true)
-  createdAt           DateTime      @default(now())
-  updatedAt           DateTime      @updatedAt
+  id                 String        @id @default(uuid())
+  slug               String        @unique
+  title              String
+  description        String
+  category           LearnCategory @default(SYSTEM_DESIGN)
+  level              LearnerLevel  @default(INTERMEDIATE)
+  estimatedMinutes   Int           @default(30)
+  learningObjectives String[]
+  createdById        String
+  createdBy          User          @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  isActive           Boolean       @default(true)
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
 
   @@index([createdById])
 }
@@ -605,25 +606,25 @@ model GeneratedTopic {
 // ─── Learn Challenges ────────────────────────────────────────────────
 
 model LearnChallenge {
-  id                String                    @id @default(uuid())
-  slug              String                    @unique
+  id                String                     @id @default(uuid())
+  slug              String                     @unique
   topicSlug         String
   title             String
   description       String
-  difficulty        String                    @default("easy") // easy | medium | hard
-  starterCode       Json                      // { javascript: "...", python: "...", ... }
+  difficulty        String                     @default("easy") // easy | medium | hard
+  starterCode       Json // { javascript: "...", python: "...", ... }
   solutionCode      Json?
   hints             String[]
-  order             Int                       @default(0)
-  isActive          Boolean                   @default(true)
-  part              Int                       @default(1) // part number in multi-part challenges
-  parentChallengeId String?                               // self-ref FK for multi-part challenges
-  parentChallenge   LearnChallenge?           @relation("ChallengeParts", fields: [parentChallengeId], references: [id], onDelete: SetNull)
-  childParts        LearnChallenge[]          @relation("ChallengeParts")
+  order             Int                        @default(0)
+  isActive          Boolean                    @default(true)
+  part              Int                        @default(1) // part number in multi-part challenges
+  parentChallengeId String? // self-ref FK for multi-part challenges
+  parentChallenge   LearnChallenge?            @relation("ChallengeParts", fields: [parentChallengeId], references: [id], onDelete: SetNull)
+  childParts        LearnChallenge[]           @relation("ChallengeParts")
   testCases         LearnTestCase[]
   submissions       LearnChallengeSubmission[]
-  createdAt         DateTime                  @default(now())
-  updatedAt         DateTime                  @updatedAt
+  createdAt         DateTime                   @default(now())
+  updatedAt         DateTime                   @updatedAt
 
   @@index([topicSlug, order])
   @@index([topicSlug, isActive])
@@ -631,33 +632,33 @@ model LearnChallenge {
 }
 
 model LearnTestCase {
-  id              String         @id @default(uuid())
-  challengeId     String
-  challenge       LearnChallenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
-  input           String
-  expectedOutput  String
-  isHidden        Boolean        @default(false)
-  order           Int            @default(0)
-  explanation     String?
+  id             String         @id @default(uuid())
+  challengeId    String
+  challenge      LearnChallenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  input          String
+  expectedOutput String
+  isHidden       Boolean        @default(false)
+  order          Int            @default(0)
+  explanation    String?
 
   @@index([challengeId, isHidden, order])
 }
 
 model LearnChallengeSubmission {
-  id              String         @id @default(uuid())
+  id              String           @id @default(uuid())
   userId          String
-  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   challengeId     String
-  challenge       LearnChallenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  challenge       LearnChallenge   @relation(fields: [challengeId], references: [id], onDelete: Cascade)
   language        String
   code            String
   status          SubmissionStatus @default(PENDING)
-  testCasesPassed Int            @default(0)
-  totalTestCases  Int            @default(0)
+  testCasesPassed Int              @default(0)
+  totalTestCases  Int              @default(0)
   results         Json?
-  isSubmission    Boolean        @default(false)
-  xpAwarded       Int            @default(0)
-  createdAt       DateTime       @default(now())
+  isSubmission    Boolean          @default(false)
+  xpAwarded       Int              @default(0)
+  createdAt       DateTime         @default(now())
 
   @@index([userId, challengeId, createdAt])
 }
@@ -665,44 +666,44 @@ model LearnChallengeSubmission {
 // ─── Learn Quizzes ───────────────────────────────────────────────────
 
 model LearnQuiz {
-  id        String             @id @default(uuid())
+  id        String              @id @default(uuid())
   topicSlug String
-  phase     Int                @default(2) // after which phase (1-4)
-  order     Int                @default(0)
-  isActive  Boolean            @default(true)
+  phase     Int                 @default(2) // after which phase (1-4)
+  order     Int                 @default(0)
+  isActive  Boolean             @default(true)
   questions LearnQuizQuestion[]
   attempts  LearnQuizAttempt[]
-  createdAt DateTime           @default(now())
+  createdAt DateTime            @default(now())
 
   @@index([topicSlug, phase])
 }
 
 model LearnQuizQuestion {
-  id            String       @id @default(uuid())
+  id            String    @id @default(uuid())
   quizId        String
-  quiz          LearnQuiz    @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  quiz          LearnQuiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
   question      String
-  type          String       @default("MCQ") // MCQ | TRUE_FALSE | CODE_OUTPUT | FILL_BLANK
-  options       Json         // ["option A", "option B", ...]
-  correctAnswer String       // the correct option text
+  type          String    @default("MCQ") // MCQ | TRUE_FALSE | CODE_OUTPUT | FILL_BLANK
+  options       Json // ["option A", "option B", ...]
+  correctAnswer String // the correct option text
   explanation   String
-  codeSnippet   String?      // optional code to display
-  order         Int          @default(0)
+  codeSnippet   String? // optional code to display
+  order         Int       @default(0)
 
   @@index([quizId, order])
 }
 
 model LearnQuizAttempt {
-  id         String    @id @default(uuid())
-  userId     String
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  quizId     String
-  quiz       LearnQuiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
-  answers    Json      // { questionId: selectedAnswer }
-  score      Int       @default(0) // correct answers count
-  total      Int       @default(0)
-  xpAwarded  Int       @default(0)
-  completedAt DateTime @default(now())
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quizId      String
+  quiz        LearnQuiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  answers     Json // { questionId: selectedAnswer }
+  score       Int       @default(0) // correct answers count
+  total       Int       @default(0)
+  xpAwarded   Int       @default(0)
+  completedAt DateTime  @default(now())
 
   @@index([userId, quizId])
 }
@@ -710,19 +711,19 @@ model LearnQuizAttempt {
 // ─── Topic Mastery (Spaced Repetition) ──────────────────────────────
 
 model TopicMastery {
-  id             String   @id @default(uuid())
+  id             String    @id @default(uuid())
   userId         String
-  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   topicSlug      String
-  masteryLevel   String   @default("LEARNED") // LEARNED | REVIEWED | MASTERED
-  easeFactor     Float    @default(2.5)  // SM-2
-  interval       Int      @default(1)    // days until next review
-  reviewCount    Int      @default(0)
-  correctCount   Int      @default(0)
+  masteryLevel   String    @default("LEARNED") // LEARNED | REVIEWED | MASTERED
+  easeFactor     Float     @default(2.5) // SM-2
+  interval       Int       @default(1) // days until next review
+  reviewCount    Int       @default(0)
+  correctCount   Int       @default(0)
   lastReviewedAt DateTime?
   nextReviewAt   DateTime?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   @@unique([userId, topicSlug])
   @@index([userId, nextReviewAt])
@@ -787,7 +788,7 @@ model Achievement {
   slug        String              @unique
   title       String
   description String
-  icon        String              // lucide icon name or emoji
+  icon        String // lucide icon name or emoji
   category    String              @default("LEARNING") // LEARNING | CODING | STREAK | MASTERY | SPECIAL
   xpReward    Int                 @default(0)
   unlocks     AchievementUnlock[]
@@ -872,28 +873,28 @@ model CareerPathAssignment {
 // ─── Interview Mode ─────────────────────────────────────────────────
 
 model InterviewQuestion {
-  id                  String        @id @default(uuid())
-  slug                String        @unique
-  title               String
-  description         String
-  difficulty          String        // 'easy' | 'medium' | 'hard'
-  category            String
-  interviewCategory   LearnCategory @default(SYSTEM_DESIGN)
-  estimatedMinutes    Int
-  keyTopics           String[]
-  interviewerNotes    String
-  isActive            Boolean       @default(true)
-  usageCount          Int           @default(0)
-  isCodingQuestion    Boolean       @default(false)
-  starterCode         Json?
-  solutionCode        Json?
-  functionSignature   String?
-  constraints         String?
-  examples            Json?
-  testCases           TestCase[]
-  codeSubmissions     CodeSubmission[]
-  createdAt           DateTime      @default(now())
-  updatedAt           DateTime      @updatedAt
+  id                String           @id @default(uuid())
+  slug              String           @unique
+  title             String
+  description       String
+  difficulty        String // 'easy' | 'medium' | 'hard'
+  category          String
+  interviewCategory LearnCategory    @default(SYSTEM_DESIGN)
+  estimatedMinutes  Int
+  keyTopics         String[]
+  interviewerNotes  String
+  isActive          Boolean          @default(true)
+  usageCount        Int              @default(0)
+  isCodingQuestion  Boolean          @default(false)
+  starterCode       Json?
+  solutionCode      Json?
+  functionSignature String?
+  constraints       String?
+  examples          Json?
+  testCases         TestCase[]
+  codeSubmissions   CodeSubmission[]
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
 
   @@index([difficulty, isActive])
   @@index([category, isActive])
@@ -902,39 +903,39 @@ model InterviewQuestion {
 }
 
 model TestCase {
-  id              String            @id @default(uuid())
-  questionId      String
-  question        InterviewQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
-  input           String
-  expectedOutput  String
-  isHidden        Boolean           @default(false)
-  order           Int               @default(0)
-  explanation     String?
-  timeLimit       Int               @default(5000)
-  memoryLimit     Int               @default(256)
-  createdAt       DateTime          @default(now())
+  id             String            @id @default(uuid())
+  questionId     String
+  question       InterviewQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  input          String
+  expectedOutput String
+  isHidden       Boolean           @default(false)
+  order          Int               @default(0)
+  explanation    String?
+  timeLimit      Int               @default(5000)
+  memoryLimit    Int               @default(256)
+  createdAt      DateTime          @default(now())
 
   @@index([questionId, isHidden, order])
 }
 
 model CodeSubmission {
-  id              String              @id @default(uuid())
+  id              String            @id @default(uuid())
   userId          String
-  user            User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   questionId      String
-  question        InterviewQuestion   @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  question        InterviewQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
   sessionId       String?
-  session         DesignSession?      @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  session         DesignSession?    @relation(fields: [sessionId], references: [id], onDelete: SetNull)
   language        String
   code            String
-  status          SubmissionStatus    @default(PENDING)
-  testCasesPassed Int                 @default(0)
-  totalTestCases  Int                 @default(0)
+  status          SubmissionStatus  @default(PENDING)
+  testCasesPassed Int               @default(0)
+  totalTestCases  Int               @default(0)
   results         Json?
   runtime         Int?
   memory          Int?
-  isSubmission    Boolean             @default(false)
-  createdAt       DateTime            @default(now())
+  isSubmission    Boolean           @default(false)
+  createdAt       DateTime          @default(now())
 
   @@index([userId, questionId, createdAt])
   @@index([userId, status])
@@ -951,28 +952,28 @@ enum SubmissionStatus {
 }
 
 model InterviewResult {
-  id                  String        @id @default(uuid())
-  sessionId           String        @unique
-  session             DesignSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  userId              String
-  user                User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  questionSlug        String
-  interviewCategory   LearnCategory @default(SYSTEM_DESIGN)
-  overallScore        Float?
-  requirements        Float?
-  highLevelDesign     Float?
-  deepDive            Float?
-  tradeoffs           Float?
-  communication       Float?
-  diagramQuality      Float?
-  feedback            Json?
-  strengths           String[]
-  improvements        String[]
-  durationSeconds     Int?
-  whiteboardData      Json?
-  completedAt         DateTime?
-  createdAt           DateTime      @default(now())
-  updatedAt           DateTime      @updatedAt
+  id                String        @id @default(uuid())
+  sessionId         String        @unique
+  session           DesignSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  userId            String
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  questionSlug      String
+  interviewCategory LearnCategory @default(SYSTEM_DESIGN)
+  overallScore      Float?
+  requirements      Float?
+  highLevelDesign   Float?
+  deepDive          Float?
+  tradeoffs         Float?
+  communication     Float?
+  diagramQuality    Float?
+  feedback          Json?
+  strengths         String[]
+  improvements      String[]
+  durationSeconds   Int?
+  whiteboardData    Json?
+  completedAt       DateTime?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
 
   @@index([userId, createdAt])
   @@index([questionSlug])
@@ -1188,12 +1189,12 @@ model PublishedDesign {
 }
 
 model DesignLike {
-  id          String         @id @default(uuid())
+  id          String          @id @default(uuid())
   userId      String
-  user        User           @relation(fields: [userId], references: [id])
+  user        User            @relation(fields: [userId], references: [id])
   publishedId String
   published   PublishedDesign @relation(fields: [publishedId], references: [id], onDelete: Cascade)
-  createdAt   DateTime       @default(now())
+  createdAt   DateTime        @default(now())
 
   @@unique([userId, publishedId])
 }
@@ -1315,9 +1316,6 @@ model CompanyStandards {
   companyDescription  String?
   logoUrl             String?
   cultureValues       String[] @default([])
-  techStack           String[] @default([])
-  mustHaveSkills      String[] @default([])
-  niceToHaveSkills    String[] @default([])
   experienceRange     String?
   educationPreference String?
   workStyle           String?
@@ -1326,6 +1324,25 @@ model CompanyStandards {
   questionnaireData   Json?
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
+}
+
+model TrackStandards {
+  id               String               @id @default(uuid())
+  teamId           String
+  team             Team                 @relation(fields: [teamId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  key              String
+  label            String
+  description      String?
+  mustHaveSkills   String[]             @default([])
+  niceToHaveSkills String[]             @default([])
+  techStack        String[]             @default([])
+  isPreset         Boolean              @default(false)
+  blueprints       InterviewBlueprint[]
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  @@unique([teamId, key])
+  @@index([teamId])
 }
 
 enum BatchStatus {
@@ -1337,19 +1354,19 @@ enum BatchStatus {
 }
 
 model ScreeningBatch {
-  id              String      @id @default(uuid())
-  teamId          String
-  team            Team        @relation(fields: [teamId], references: [id], onDelete: Cascade, onUpdate: Cascade)
-  blueprintId     String
-  blueprint       InterviewBlueprint @relation(fields: [blueprintId], references: [id], onDelete: Cascade, onUpdate: Cascade)
-  title           String
-  status          BatchStatus @default(DRAFT)
-  deadline        DateTime?
-  evaluatedAt     DateTime?
-  createdBy       String
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
-  candidates      CandidateScreening[]
+  id          String               @id @default(uuid())
+  teamId      String
+  team        Team                 @relation(fields: [teamId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  blueprintId String
+  blueprint   InterviewBlueprint   @relation(fields: [blueprintId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  title       String
+  status      BatchStatus          @default(DRAFT)
+  deadline    DateTime?
+  evaluatedAt DateTime?
+  createdBy   String
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  candidates  CandidateScreening[]
 
   @@index([teamId, status])
   @@index([blueprintId])
@@ -1362,111 +1379,116 @@ enum ScreeningMode {
 }
 
 model InterviewBlueprint {
-  id              String         @id @default(uuid())
-  teamId          String
-  team            Team           @relation(fields: [teamId], references: [id], onDelete: Cascade, onUpdate: Cascade)
-  title           String
-  industry        Industry
-  role            String
-  level           String
-  screeningMode   ScreeningMode  @default(QUIZ)
-  focusAreas      String[]       @default([])
-  phases          Json
+  id               String               @id @default(uuid())
+  teamId           String
+  team             Team                 @relation(fields: [teamId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  title            String
+  industry         Industry
+  role             String
+  level            String
+  screeningMode    ScreeningMode        @default(QUIZ)
+  focusAreas       String[]             @default([])
+  phases           Json
   chatSystemPrompt String?
-  scoringCriteria Json?
-  redFlags        Json?
-  jobDescription  String?
-  isActive        Boolean        @default(true)
-  createdBy       String
-  screenings      CandidateScreening[]
-  batches         ScreeningBatch[]
-  pipelineConfig  PipelineConfig?
-  steps           BlueprintStep[]
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
+  scoringCriteria  Json?
+  redFlags         Json?
+  jobDescription   String?
+  isActive         Boolean              @default(true)
+  createdBy        String
+  trackId          String?
+  track            TrackStandards?      @relation(fields: [trackId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  screenings       CandidateScreening[]
+  batches          ScreeningBatch[]
+  pipelineConfig   PipelineConfig?
+  steps            BlueprintStep[]
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
 
   @@index([teamId, isActive])
+  @@index([trackId])
 }
 
 enum StepType {
   QUIZ
   CHAT
   CODING
+  REFACTORING
+  SYSTEM_DESIGN
   DOCUMENT_REVIEW
   CUSTOM
 }
 
 model BlueprintStep {
-  id                    String              @id @default(uuid())
+  id                    String             @id @default(uuid())
   blueprintId           String
-  blueprint             InterviewBlueprint  @relation(fields: [blueprintId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  blueprint             InterviewBlueprint @relation(fields: [blueprintId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   order                 Int
   name                  String
-  type                  StepType            @default(CUSTOM)
-  durationMinutes       Int                 @default(10)
+  type                  StepType           @default(CUSTOM)
+  durationMinutes       Int                @default(10)
   companyRequirements   String?
   aiRefinedRequirements String?
   aiAppendedContent     Json?
   generatedContent      Json?
-  isActive              Boolean             @default(true)
-  createdAt             DateTime            @default(now())
-  updatedAt             DateTime            @updatedAt
+  isActive              Boolean            @default(true)
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
 
   @@index([blueprintId, order])
 }
 
 model PipelineConfig {
-  id                        String   @id @default(uuid())
-  blueprintId               String   @unique
-  blueprint                 InterviewBlueprint @relation(fields: [blueprintId], references: [id], onDelete: Cascade, onUpdate: Cascade)
-  cvScoreThreshold          Float    @default(60)
-  quizScoreThreshold        Float    @default(60)
-  interviewScoreThreshold   Float    @default(70)
-  autoInvite                Boolean  @default(false)
-  autoScore                 Boolean  @default(false)
-  autoRejectBelowCv         Boolean  @default(false)
-  autoRejectBelowQuiz       Boolean  @default(false)
-  autoRejectBelowInterview  Boolean  @default(false)
-  autoNotifyOnPass          Boolean  @default(false)
-  reminderEnabled           Boolean  @default(false)
-  createdAt                 DateTime @default(now())
-  updatedAt                 DateTime @updatedAt
+  id                       String             @id @default(uuid())
+  blueprintId              String             @unique
+  blueprint                InterviewBlueprint @relation(fields: [blueprintId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  cvScoreThreshold         Float              @default(60)
+  quizScoreThreshold       Float              @default(60)
+  interviewScoreThreshold  Float              @default(70)
+  autoInvite               Boolean            @default(false)
+  autoScore                Boolean            @default(false)
+  autoRejectBelowCv        Boolean            @default(false)
+  autoRejectBelowQuiz      Boolean            @default(false)
+  autoRejectBelowInterview Boolean            @default(false)
+  autoNotifyOnPass         Boolean            @default(false)
+  reminderEnabled          Boolean            @default(false)
+  createdAt                DateTime           @default(now())
+  updatedAt                DateTime           @updatedAt
 }
 
 model CandidateScreening {
-  id              String          @id @default(uuid())
-  blueprintId     String
-  blueprint       InterviewBlueprint @relation(fields: [blueprintId], references: [id], onDelete: Cascade, onUpdate: Cascade)
-  teamId          String
-  team            Team            @relation(fields: [teamId], references: [id], onDelete: Cascade, onUpdate: Cascade)
-  batchId         String?
-  batch           ScreeningBatch? @relation(fields: [batchId], references: [id], onDelete: SetNull, onUpdate: Cascade)
-  candidateName   String
-  candidateEmail  String
-  cvUrl           String?
-  cvAnalysis      Json?
-  cvFitScore      Float?
-  interviewToken  String          @unique @default(uuid())
-  interviewData   Json?
-  chatTranscript  Json?
-  quizScore       Float?
-  currentStep     String?
-  currentStepIndex Int?
-  stepResults    Json?
-  status          ScreeningStatus @default(PENDING)
-  overallScore    Float?
-  report          Json?
-  recommendation  String?
-  teamDecision    String?
-  teamNotes       String?
-  invitedAt       DateTime?
-  startedAt       DateTime?
-  completedAt     DateTime?
-  expiresAt       DateTime?
+  id                    String             @id @default(uuid())
+  blueprintId           String
+  blueprint             InterviewBlueprint @relation(fields: [blueprintId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  teamId                String
+  team                  Team               @relation(fields: [teamId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  batchId               String?
+  batch                 ScreeningBatch?    @relation(fields: [batchId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  candidateName         String
+  candidateEmail        String
+  cvUrl                 String?
+  cvAnalysis            Json?
+  cvFitScore            Float?
+  interviewToken        String             @unique @default(uuid())
+  interviewData         Json?
+  chatTranscript        Json?
+  quizScore             Float?
+  currentStep           String?
+  currentStepIndex      Int?
+  stepResults           Json?
+  status                ScreeningStatus    @default(PENDING)
+  overallScore          Float?
+  report                Json?
+  recommendation        String?
+  teamDecision          String?
+  teamNotes             String?
+  invitedAt             DateTime?
+  startedAt             DateTime?
+  completedAt           DateTime?
+  expiresAt             DateTime?
   acceptanceEmailSentAt DateTime?
   rejectionEmailSentAt  DateTime?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
 
   @@index([teamId, status])
   @@index([blueprintId])
@@ -1495,16 +1517,16 @@ model CompanyPrepProfile {
 // ─── Audit Logs ─────────────────────────────────────────────────────
 
 model AuditLog {
-  id          String   @id @default(uuid())
-  userId      String?
-  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
-  action      String   // e.g. "user.login", "user.register", "admin.update_subscription"
-  resource    String?  // e.g. "user", "subscription", "team"
-  resourceId  String?
-  metadata    Json?    // Additional context
-  ipAddress   String?
-  userAgent   String?
-  createdAt   DateTime @default(now())
+  id         String   @id @default(uuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action     String // e.g. "user.login", "user.register", "admin.update_subscription"
+  resource   String? // e.g. "user", "subscription", "team"
+  resourceId String?
+  metadata   Json? // Additional context
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
 
   @@index([userId, createdAt])
   @@index([action, createdAt])
@@ -1514,17 +1536,17 @@ model AuditLog {
 // ─── API Keys ───────────────────────────────────────────────────────
 
 model ApiKey {
-  id          String    @id @default(uuid())
-  userId      String
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name        String
-  keyHash     String    @unique
-  keyPrefix   String    // First 8 chars for identification (e.g. "arc_1234")
-  scopes      String[]  // e.g. ["designs:read", "designs:write", "learn:read"]
-  lastUsedAt  DateTime?
-  expiresAt   DateTime?
-  isActive    Boolean   @default(true)
-  createdAt   DateTime  @default(now())
+  id         String    @id @default(uuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  keyHash    String    @unique
+  keyPrefix  String // First 8 chars for identification (e.g. "arc_1234")
+  scopes     String[] // e.g. ["designs:read", "designs:write", "learn:read"]
+  lastUsedAt DateTime?
+  expiresAt  DateTime?
+  isActive   Boolean   @default(true)
+  createdAt  DateTime  @default(now())
 
   @@index([userId])
   @@index([keyPrefix])
@@ -1533,16 +1555,16 @@ model ApiKey {
 // ─── Webhook Endpoints ──────────────────────────────────────────────
 
 model WebhookEndpoint {
-  id          String            @id @default(uuid())
-  userId      String
-  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  url         String
-  secret      String
-  events      String[]          // e.g. ["design.created", "design.scored", "interview.completed"]
-  isActive    Boolean           @default(true)
-  createdAt   DateTime          @default(now())
-  updatedAt   DateTime          @updatedAt
-  deliveries  WebhookDelivery[]
+  id         String            @id @default(uuid())
+  userId     String
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  url        String
+  secret     String
+  events     String[] // e.g. ["design.created", "design.scored", "interview.completed"]
+  isActive   Boolean           @default(true)
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+  deliveries WebhookDelivery[]
 
   @@index([userId])
 }
@@ -1565,12 +1587,12 @@ model WebhookDelivery {
 // ─── RBAC Permissions ───────────────────────────────────────────────
 
 model Permission {
-  id          String               @id @default(uuid())
-  name        String               @unique // e.g. "designs.create", "team.manage_members"
+  id          String           @id @default(uuid())
+  name        String           @unique // e.g. "designs.create", "team.manage_members"
   description String?
-  category    String               // e.g. "designs", "team", "learn", "admin"
+  category    String // e.g. "designs", "team", "learn", "admin"
   roles       RolePermission[]
-  createdAt   DateTime             @default(now())
+  createdAt   DateTime         @default(now())
 }
 
 model RolePermission {
@@ -1803,26 +1825,26 @@ model MockInterview {
 }
 
 model MockInterviewPhase {
-  id                String                 @id @default(uuid())
-  mockInterviewId   String
-  mockInterview     MockInterview          @relation(fields: [mockInterviewId], references: [id], onDelete: Cascade, onUpdate: Cascade)
-  phaseType         MockInterviewPhaseType
-  phaseOrder        Int
-  title             String?
-  topicFocus        String?
-  durationMinutes   Int                    @default(15)
-  sessionId         String?                @unique
-  session           DesignSession?         @relation(fields: [sessionId], references: [id], onDelete: SetNull, onUpdate: Cascade)
-  status            MockInterviewStatus    @default(IN_PROGRESS)
-  score             Float?
-  feedback          Json?
-  strengths         String[]               @default([])
-  improvements      String[]               @default([])
-  durationSeconds   Int?
-  startedAt         DateTime?
-  completedAt       DateTime?
-  createdAt         DateTime               @default(now())
-  updatedAt         DateTime               @updatedAt
+  id              String                 @id @default(uuid())
+  mockInterviewId String
+  mockInterview   MockInterview          @relation(fields: [mockInterviewId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  phaseType       MockInterviewPhaseType
+  phaseOrder      Int
+  title           String?
+  topicFocus      String?
+  durationMinutes Int                    @default(15)
+  sessionId       String?                @unique
+  session         DesignSession?         @relation(fields: [sessionId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  status          MockInterviewStatus    @default(IN_PROGRESS)
+  score           Float?
+  feedback        Json?
+  strengths       String[]               @default([])
+  improvements    String[]               @default([])
+  durationSeconds Int?
+  startedAt       DateTime?
+  completedAt     DateTime?
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
 
   @@index([mockInterviewId, phaseOrder])
 }

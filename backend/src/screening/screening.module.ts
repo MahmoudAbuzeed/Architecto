@@ -7,9 +7,10 @@ import { MailModule } from '../mail/mail.module';
 import { UploadModule } from '../upload/upload.module';
 import { CreditsModule } from '../credits/credits.module';
 import { SubscriptionModule } from '../subscription/subscription.module';
+import { CodeExecutionModule } from '../code-execution/code-execution.module';
 
 @Module({
-  imports: [PrismaModule, AiModule, MailModule, UploadModule, CreditsModule, SubscriptionModule],
+  imports: [PrismaModule, AiModule, MailModule, UploadModule, CreditsModule, SubscriptionModule, CodeExecutionModule],
   controllers: [ScreeningController],
   providers: [ScreeningService],
 })

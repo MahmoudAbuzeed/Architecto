@@ -2,6 +2,8 @@ import {
   Controller,
   Get,
   Post,
+  Patch,
+  Delete,
   Param,
   Body,
   Query,
@@ -13,7 +15,8 @@ import { SkipThrottle } from '@nestjs/throttler';
 import { ScreeningService } from './screening.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
-import { CreateBlueprintDto, AddCandidateDto, UpdatePipelineConfigDto, ManualActionDto, ManualEmailDto, UpdateCompanyStandardsDto, GenerateStandardsDto, CreateBatchDto, AddBatchCandidatesDto, CreateBlueprintStepDto, UpdateBlueprintStepDto, ReorderStepsDto, UpdateStepContentDto, UpdateJobDescriptionDto } from './dto/screening.dto';
+import { CreateBlueprintDto, AddCandidateDto, UpdatePipelineConfigDto, ManualActionDto, ManualEmailDto, UpdateCandidateStatusDto, UpdateCompanyStandardsDto, GenerateStandardsDto, CreateBatchDto, AddBatchCandidatesDto, CreateBlueprintStepDto, UpdateBlueprintStepDto, ReorderStepsDto, UpdateStepContentDto, UpdateJobDescriptionDto, CreateTrackDto, UpdateTrackDto, GenerateTrackStandardsDto, AiEditStepDto, WizardChatDto } from './dto/screening.dto';
+import { ScreeningStatus } from '@prisma/client';
 
 @Controller('screening')
 export class ScreeningController {
@@ -31,6 +34,7 @@ export class ScreeningController {
     return this.screeningService.createBlueprint(userId, teamId, dto);
   }
 
+  @SkipThrottle()
   @Get('blueprints')
   @UseGuards(JwtAuthGuard)
   listBlueprints(
@@ -40,6 +44,7 @@ export class ScreeningController {
     return this.screeningService.listBlueprints(userId, teamId);
   }
 
+  @SkipThrottle()
   @Get('blueprints/:id')
   @UseGuards(JwtAuthGuard)
   getBlueprint(
@@ -86,6 +91,7 @@ export class ScreeningController {
     return this.screeningService.addCandidate(userId, teamId, dto);
   }
 
+  @SkipThrottle()
   @Get('candidates')
   @UseGuards(JwtAuthGuard)
   listCandidates(
@@ -98,6 +104,7 @@ export class ScreeningController {
     return this.screeningService.listCandidates(userId, teamId, status, page ? Number(page) : 1, limit ? Number(limit) : 20);
   }
 
+  @SkipThrottle()
   @Get('candidates/:id')
   @UseGuards(JwtAuthGuard)
   getCandidate(
@@ -151,6 +158,17 @@ export class ScreeningController {
     return this.screeningService.rejectCandidate(userId, teamId, id, dto.notes);
   }
 
+  @Patch('candidates/:id/status')
+  @UseGuards(JwtAuthGuard)
+  updateCandidateStatus(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+    @Param('id') id: string,
+    @Body() dto: UpdateCandidateStatusDto,
+  ) {
+    return this.screeningService.updateCandidateStatus(userId, teamId, id, dto.status as ScreeningStatus, dto.notes);
+  }
+
   // ─── Manual Emails ────────────────────────────────────────────
 
   @Post('candidates/:id/email/acceptance')
@@ -187,6 +205,7 @@ export class ScreeningController {
     return this.screeningService.reanalyzeCv(userId, teamId, id);
   }
 
+  @SkipThrottle()
   @Get('candidates/:id/full-report')
   @UseGuards(JwtAuthGuard)
   getFullReport(
@@ -210,6 +229,7 @@ export class ScreeningController {
     return this.screeningService.createOrUpdatePipelineConfig(userId, teamId, blueprintId, dto);
   }
 
+  @SkipThrottle()
   @Get('blueprints/:id/config')
   @UseGuards(JwtAuthGuard)
   getConfig(
@@ -222,6 +242,7 @@ export class ScreeningController {
 
   // ─── Company Standards ───────────────────────────────────────
 
+  @SkipThrottle()
   @Get('standards')
   @UseGuards(JwtAuthGuard)
   getStandards(
@@ -251,6 +272,68 @@ export class ScreeningController {
     return this.screeningService.generateCompanyStandards(userId, teamId, dto);
   }
 
+  // ─── Track Standards ────────────────────────────────────────
+
+  @SkipThrottle()
+  @Get('tracks')
+  @UseGuards(JwtAuthGuard)
+  listTracks(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+  ) {
+    return this.screeningService.listTracks(userId, teamId);
+  }
+
+  @Post('tracks')
+  @UseGuards(JwtAuthGuard)
+  createTrack(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+    @Body() dto: CreateTrackDto,
+  ) {
+    return this.screeningService.createTrack(userId, teamId, dto);
+  }
+
+  @Patch('tracks/:trackId')
+  @UseGuards(JwtAuthGuard)
+  updateTrack(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+    @Param('trackId') trackId: string,
+    @Body() dto: UpdateTrackDto,
+  ) {
+    return this.screeningService.updateTrack(userId, teamId, trackId, dto);
+  }
+
+  @Delete('tracks/:trackId')
+  @UseGuards(JwtAuthGuard)
+  deleteTrack(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+    @Param('trackId') trackId: string,
+  ) {
+    return this.screeningService.deleteTrack(userId, teamId, trackId);
+  }
+
+  @Post('tracks/seed-defaults')
+  @UseGuards(JwtAuthGuard)
+  seedDefaultTracks(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+  ) {
+    return this.screeningService.seedDefaultTracks(userId, teamId);
+  }
+
+  @Post('tracks/generate')
+  @UseGuards(JwtAuthGuard)
+  generateTrackStandards(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+    @Body() dto: GenerateTrackStandardsDto,
+  ) {
+    return this.screeningService.generateTrackStandards(userId, teamId, dto);
+  }
+
   // ─── Screening Batches ──────────────────────────────────────
 
   @Post('batches')
@@ -263,6 +346,7 @@ export class ScreeningController {
     return this.screeningService.createBatch(userId, teamId, dto);
   }
 
+  @SkipThrottle()
   @Get('batches')
   @UseGuards(JwtAuthGuard)
   listBatches(
@@ -272,6 +356,7 @@ export class ScreeningController {
     return this.screeningService.listBatches(userId, teamId);
   }
 
+  @SkipThrottle()
   @Get('batches/:id')
   @UseGuards(JwtAuthGuard)
   getBatch(
@@ -380,8 +465,20 @@ export class ScreeningController {
     return this.screeningService.submitStepResult(token, stepId, body.submission);
   }
 
+  // Candidate "Run" button on coding/refactoring steps — runs against
+  // public test cases only, never persists, never triggers AI review.
+  @Post('interview/:token/steps/:stepId/run-code')
+  runStepCode(
+    @Param('token') token: string,
+    @Param('stepId') stepId: string,
+    @Body() body: { code: string; language?: string },
+  ) {
+    return this.screeningService.runStepCodePublic(token, stepId, body.code, body.language);
+  }
+
   // ─── Blueprint Steps (Protected) ───────────────────────────
 
+  @SkipThrottle()
   @Get('blueprints/:id/steps')
   @UseGuards(JwtAuthGuard)
   listBlueprintSteps(
@@ -436,6 +533,70 @@ export class ScreeningController {
     @Param('stepId') stepId: string,
   ) {
     return this.screeningService.refineBlueprintStep(userId, teamId, blueprintId, stepId);
+  }
+
+  @Post('blueprints/:id/steps/:stepId/ai-edit')
+  @SkipThrottle()
+  @UseGuards(JwtAuthGuard)
+  aiEditBlueprintStep(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+    @Param('id') blueprintId: string,
+    @Param('stepId') stepId: string,
+    @Body() dto: AiEditStepDto,
+  ) {
+    return this.screeningService.aiEditBlueprintStep(userId, teamId, blueprintId, stepId, dto.instruction);
+  }
+
+  @Post('blueprints/:id/steps/:stepId/wizard-chat')
+  @SkipThrottle()
+  @UseGuards(JwtAuthGuard)
+  async wizardChatBlueprintStep(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+    @Param('id') blueprintId: string,
+    @Param('stepId') stepId: string,
+    @Body() dto: WizardChatDto,
+    @Res() res: Response,
+  ) {
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+
+    try {
+      for await (const event of this.screeningService.streamStepWizardChat(
+        userId,
+        teamId,
+        blueprintId,
+        stepId,
+        dto.messages,
+      )) {
+        if (event.type === 'chunk') {
+          res.write(`data: ${JSON.stringify({ content: event.text })}\n\n`);
+        } else if (event.type === 'done') {
+          res.write(
+            `data: ${JSON.stringify({
+              done: true,
+              suggestedInstruction: event.suggestedInstruction,
+              usage: event.usage
+                ? {
+                    inputTokens: event.usage.inputTokens,
+                    outputTokens: event.usage.outputTokens,
+                    creditsUsed: event.usage.creditsUsed,
+                    model: event.usage.model,
+                  }
+                : undefined,
+            })}\n\n`,
+          );
+        }
+      }
+    } catch (error) {
+      const message = (error as Error)?.message || 'Wizard chat failed';
+      res.write(`data: ${JSON.stringify({ error: message })}\n\n`);
+    } finally {
+      res.end();
+    }
   }
 
   @Post('blueprints/:id/steps/:stepId/content')

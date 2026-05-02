@@ -26,13 +26,24 @@ export interface CompanyStandards {
   companyDescription?: string | null;
   logoUrl?: string | null;
   cultureValues: string[];
-  techStack: string[];
-  mustHaveSkills: string[];
-  niceToHaveSkills: string[];
   experienceRange?: string | null;
   educationPreference?: string | null;
   workStyle?: string | null;
   aiGenerated: boolean;
+}
+
+export interface TrackStandards {
+  id: string;
+  teamId: string;
+  key: string;
+  label: string;
+  description?: string | null;
+  mustHaveSkills: string[];
+  niceToHaveSkills: string[];
+  techStack: string[];
+  isPreset: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface ScreeningBatch {
@@ -49,7 +60,7 @@ export interface ScreeningBatch {
   candidates?: CandidateScreening[];
 }
 
-export type StepType = 'QUIZ' | 'CHAT' | 'CODING' | 'DOCUMENT_REVIEW' | 'CUSTOM';
+export type StepType = 'QUIZ' | 'CHAT' | 'CODING' | 'REFACTORING' | 'SYSTEM_DESIGN' | 'DOCUMENT_REVIEW' | 'CUSTOM';
 
 export interface BlueprintStep {
   id: string;
@@ -83,6 +94,8 @@ export interface InterviewBlueprint {
   jobDescription?: string | null;
   isActive: boolean;
   createdAt: string;
+  trackId?: string | null;
+  track?: TrackStandards | null;
   _count?: { screenings: number };
   pipelineConfig?: PipelineConfig | null;
   steps?: BlueprintStep[];
@@ -154,7 +167,7 @@ export interface FullReport {
 
 export const screeningService = {
   // Blueprints
-  async createBlueprint(teamId: string, data: { title: string; industry: string; role: string; level: string; screeningMode?: string }): Promise<InterviewBlueprint> {
+  async createBlueprint(teamId: string, data: { title: string; industry: string; role: string; level: string; screeningMode?: string; trackId?: string; trackKey?: string }): Promise<InterviewBlueprint> {
     const { data: result } = await api.post<InterviewBlueprint>(`/screening/blueprints?teamId=${teamId}`, data);
     return result;
   },
@@ -210,6 +223,81 @@ export const screeningService = {
     return data;
   },
 
+  async aiEditStep(teamId: string, blueprintId: string, stepId: string, instruction: string): Promise<{ generatedContent: unknown }> {
+    const { data } = await api.post<{ generatedContent: unknown }>(`/screening/blueprints/${blueprintId}/steps/${stepId}/ai-edit?teamId=${teamId}`, { instruction });
+    return data;
+  },
+
+  streamWizardChat(
+    teamId: string,
+    blueprintId: string,
+    stepId: string,
+    messages: { role: 'user' | 'assistant'; content: string }[],
+    onChunk: (text: string) => void,
+    onDone: (data: { suggestedInstruction: string | null; usage?: { creditsUsed: number; model: string } }) => void,
+    onError: (error: string) => void,
+  ): AbortController {
+    const controller = new AbortController();
+    const token = localStorage.getItem('accessToken');
+
+    fetch(`/api/screening/blueprints/${blueprintId}/steps/${stepId}/wizard-chat?teamId=${teamId}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ messages }),
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) {
+          const text = await response.text().catch(() => '');
+          onError(text || `Request failed (${response.status})`);
+          return;
+        }
+        const reader = response.body?.getReader();
+        if (!reader) return;
+
+        const decoder = new TextDecoder();
+        let buffer = '';
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop() || '';
+
+          for (const line of lines) {
+            if (!line.startsWith('data: ')) continue;
+            try {
+              const data = JSON.parse(line.slice(6));
+              if (typeof data.content === 'string') {
+                onChunk(data.content);
+              } else if (data.done) {
+                onDone({
+                  suggestedInstruction: data.suggestedInstruction ?? null,
+                  usage: data.usage,
+                });
+              } else if (data.error) {
+                onError(data.error);
+              }
+            } catch {
+              // ignore parse errors on partial frames
+            }
+          }
+        }
+      })
+      .catch((err) => {
+        if (err?.name !== 'AbortError') {
+          onError(err?.message ?? 'Wizard stream failed');
+        }
+      });
+
+    return controller;
+  },
+
   async updateStepContent(teamId: string, blueprintId: string, stepId: string, patch: { generatedContent?: unknown; aiRefinedRequirements?: string; aiAppendedContent?: unknown }): Promise<BlueprintStep> {
     const { data } = await api.post<BlueprintStep>(`/screening/blueprints/${blueprintId}/steps/${stepId}/content?teamId=${teamId}`, patch);
     return data;
@@ -263,6 +351,16 @@ export const screeningService = {
     return data;
   },
 
+  async updateCandidateStatus(
+    teamId: string, id: string, status: string, notes?: string,
+  ): Promise<CandidateScreening> {
+    const { data } = await api.patch<CandidateScreening>(
+      `/screening/candidates/${id}/status?teamId=${teamId}`,
+      { status, ...(notes ? { notes } : {}) },
+    );
+    return data;
+  },
+
   // Manual emails (Phase 3)
   async sendAcceptanceEmail(teamId: string, id: string, customMessage?: string): Promise<CandidateScreening> {
     const { data } = await api.post<CandidateScreening>(`/screening/candidates/${id}/email/acceptance?teamId=${teamId}`, { customMessage });
@@ -298,6 +396,37 @@ export const screeningService = {
 
   async generateStandards(teamId: string, input: { companyName: string; industry: string; companySize?: string; companyDescription?: string; keyValues?: string[]; primaryTech?: string[] }): Promise<CompanyStandards> {
     const { data } = await api.post<CompanyStandards>(`/screening/standards/generate?teamId=${teamId}`, input);
+    return data;
+  },
+
+  // Track Standards
+  async listTracks(teamId: string): Promise<TrackStandards[]> {
+    const { data } = await api.get<TrackStandards[]>(`/screening/tracks?teamId=${teamId}`);
+    return data;
+  },
+
+  async createTrack(teamId: string, input: { key: string; label: string; description?: string; mustHaveSkills?: string[]; niceToHaveSkills?: string[]; techStack?: string[] }): Promise<TrackStandards> {
+    const { data } = await api.post<TrackStandards>(`/screening/tracks?teamId=${teamId}`, input);
+    return data;
+  },
+
+  async updateTrack(teamId: string, trackId: string, patch: Partial<Pick<TrackStandards, 'label' | 'description' | 'mustHaveSkills' | 'niceToHaveSkills' | 'techStack'>>): Promise<TrackStandards> {
+    const { data } = await api.patch<TrackStandards>(`/screening/tracks/${trackId}?teamId=${teamId}`, patch);
+    return data;
+  },
+
+  async deleteTrack(teamId: string, trackId: string): Promise<{ ok: true }> {
+    const { data } = await api.delete<{ ok: true }>(`/screening/tracks/${trackId}?teamId=${teamId}`);
+    return data;
+  },
+
+  async seedDefaultTracks(teamId: string): Promise<TrackStandards[]> {
+    const { data } = await api.post<TrackStandards[]>(`/screening/tracks/seed-defaults?teamId=${teamId}`);
+    return data;
+  },
+
+  async generateTrackStandards(teamId: string, input: { trackKey: string; trackLabel: string; trackDescription?: string; primaryTech?: string[] }): Promise<TrackStandards> {
+    const { data } = await api.post<TrackStandards>(`/screening/tracks/generate?teamId=${teamId}`, input);
     return data;
   },
 
@@ -350,6 +479,25 @@ export const screeningService = {
 
   async submitStep(token: string, stepId: string, submission: unknown) {
     const { data } = await publicApi.post(`/screening/interview/${token}/steps/${stepId}/submit`, { submission });
+    return data;
+  },
+
+  async runStepCode(token: string, stepId: string, code: string, language?: string): Promise<{
+    results: Array<{
+      order: number;
+      input: string;
+      expectedOutput: string;
+      actualOutput: string;
+      passed: boolean;
+      isHidden: boolean;
+      runtime: number;
+      error?: string;
+    }>;
+    passed: number;
+    total: number;
+    runtime: number;
+  }> {
+    const { data } = await publicApi.post(`/screening/interview/${token}/steps/${stepId}/run-code`, { code, language });
     return data;
   },
 
