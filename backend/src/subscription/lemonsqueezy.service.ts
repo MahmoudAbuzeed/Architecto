@@ -146,6 +146,38 @@ export class LemonSqueezyService {
   }
 
   /**
+   * Change the variant (plan) of an existing subscription. Used for plan
+   * upgrades/downgrades so we don't create a second concurrent subscription
+   * — which would cause the customer to be billed twice on the next renewal.
+   *
+   * `invoice_immediately: true` charges the new plan price now instead of
+   * waiting for the renewal date. `disable_prorations: true` charges the full
+   * new-plan price (matching the existing credit-grant logic which assumes
+   * the user paid full price for the new plan).
+   */
+  async updateSubscriptionVariant(
+    lsSubscriptionId: string,
+    variantId: string,
+  ): Promise<void> {
+    await axios.patch(
+      `${this.apiBase}/subscriptions/${lsSubscriptionId}`,
+      {
+        data: {
+          type: 'subscriptions',
+          id: String(lsSubscriptionId),
+          attributes: {
+            variant_id: Number(variantId),
+            invoice_immediately: true,
+            disable_prorations: true,
+          },
+        },
+      },
+      { headers: this.headers },
+    );
+    this.logger.log(`Subscription ${lsSubscriptionId} variant changed to ${variantId}`);
+  }
+
+  /**
    * Verify that a webhook request came from Lemon Squeezy.
    * LS signs the raw request body with HMAC-SHA256 using the webhook secret.
    * The signature is in the X-Signature header.

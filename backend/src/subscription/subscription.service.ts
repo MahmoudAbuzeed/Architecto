@@ -97,6 +97,53 @@ export class SubscriptionService {
     const frontendUrl = this.configService.get('FRONTEND_URL', 'http://localhost:5173');
     const redirectUrl = `${frontendUrl}/subscription/callback`;
 
+    // If the user already has a renewing LS-managed subscription, treat this as
+    // a plan change: update the existing LS subscription's variant rather than
+    // creating a new checkout. Creating a new checkout leaves the old
+    // subscription active in Lemon Squeezy, causing the customer to be billed
+    // twice on the next renewal (one for each variant).
+    const existing = await this.prisma.subscription.findUnique({
+      where: { userId },
+    });
+
+    const willKeepRenewing =
+      !!existing &&
+      (existing.status === SubscriptionStatus.ACTIVE ||
+        existing.status === SubscriptionStatus.PAUSED ||
+        existing.status === SubscriptionStatus.PAST_DUE);
+
+    if (existing && willKeepRenewing && existing.lemonSqueezySubscriptionId) {
+      const lsSubId = existing.lemonSqueezySubscriptionId;
+      const isInternallyManaged =
+        lsSubId.startsWith('admin-') ||
+        lsSubId.startsWith('manual-') ||
+        lsSubId.startsWith('ent_');
+
+      if (!isInternallyManaged) {
+        const targetCycle = billing === 'annual' ? BillingCycle.ANNUAL : BillingCycle.MONTHLY;
+        const samePlan =
+          existing.planSlug === planSlug && existing.billingCycle === targetCycle;
+
+        if (samePlan) {
+          throw new BadRequestException(
+            `You are already subscribed to the ${plan.name} plan (${billing}).`,
+          );
+        }
+
+        await this.lemonSqueezyService.updateSubscriptionVariant(lsSubId, variantId);
+        this.logger.log(
+          `Plan change initiated: user=${userId} ${existing.planSlug}/${existing.billingCycle} → ${planSlug}/${targetCycle} (lsSub=${lsSubId})`,
+        );
+
+        // No checkout flow is needed — LS charges the customer's saved payment
+        // method immediately and fires `subscription_updated` (and
+        // `subscription_payment_success`) webhooks, which the existing
+        // handlers use to update the DB and grant credits. Send the user
+        // straight to the callback page so the UI reloads their profile.
+        return `${redirectUrl}?upgraded=1`;
+      }
+    }
+
     const result = await this.lemonSqueezyService.createCheckout({
       storeId,
       variantId,

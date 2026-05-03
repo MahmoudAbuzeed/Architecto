@@ -56,6 +56,7 @@ describe('SubscriptionService', () => {
     lemonSqueezyService = {
       createCheckout: jest.fn(),
       cancelSubscription: jest.fn(),
+      updateSubscriptionVariant: jest.fn(),
       extractCustomData: jest.fn(),
     };
 
@@ -199,6 +200,110 @@ describe('SubscriptionService', () => {
           billing: 'annual',
         }),
       );
+    });
+
+    it('should update existing LS subscription variant instead of creating new checkout (plan upgrade)', async () => {
+      configService.get.mockImplementation((key: string) => {
+        if (key === 'LS_PROPLUS_MONTHLY_VARIANT_ID') return 'variant-pro-plus';
+        if (key === 'LEMONSQUEEZY_STORE_ID') return 'store-1';
+        if (key === 'FRONTEND_URL') return 'http://app.example.com';
+        return '';
+      });
+      prisma.user.findUnique.mockResolvedValue({
+        email: 'test@example.com',
+        name: 'Test User',
+      });
+      prisma.subscription.findUnique.mockResolvedValue({
+        userId: 'user-1',
+        planSlug: 'pro',
+        status: SubscriptionStatus.ACTIVE,
+        billingCycle: BillingCycle.MONTHLY,
+        lemonSqueezySubscriptionId: 'ls-sub-abc',
+      });
+
+      const url = await service.createCheckoutUrl('user-1', 'pro-plus', 'monthly');
+
+      expect(lemonSqueezyService.updateSubscriptionVariant).toHaveBeenCalledWith(
+        'ls-sub-abc',
+        'variant-pro-plus',
+      );
+      expect(lemonSqueezyService.createCheckout).not.toHaveBeenCalled();
+      expect(url).toBe('http://app.example.com/subscription/callback?upgraded=1');
+    });
+
+    it('should reject upgrade when user is already on the same plan and billing', async () => {
+      configService.get.mockImplementation((key: string) => {
+        if (key === 'LS_PRO_MONTHLY_VARIANT_ID') return 'variant-pro';
+        if (key === 'LEMONSQUEEZY_STORE_ID') return 'store-1';
+        if (key === 'FRONTEND_URL') return 'http://app.example.com';
+        return '';
+      });
+      prisma.user.findUnique.mockResolvedValue({ email: 't@e.com', name: 'T' });
+      prisma.subscription.findUnique.mockResolvedValue({
+        userId: 'user-1',
+        planSlug: 'pro',
+        status: SubscriptionStatus.ACTIVE,
+        billingCycle: BillingCycle.MONTHLY,
+        lemonSqueezySubscriptionId: 'ls-sub-abc',
+      });
+
+      await expect(
+        service.createCheckoutUrl('user-1', 'pro', 'monthly'),
+      ).rejects.toThrow(BadRequestException);
+      expect(lemonSqueezyService.updateSubscriptionVariant).not.toHaveBeenCalled();
+      expect(lemonSqueezyService.createCheckout).not.toHaveBeenCalled();
+    });
+
+    it('should create new checkout when existing subscription is cancelled (no double-bill risk)', async () => {
+      configService.get.mockImplementation((key: string) => {
+        if (key === 'LS_PROPLUS_MONTHLY_VARIANT_ID') return 'variant-pro-plus';
+        if (key === 'LEMONSQUEEZY_STORE_ID') return 'store-1';
+        if (key === 'FRONTEND_URL') return 'http://app.example.com';
+        return '';
+      });
+      prisma.user.findUnique.mockResolvedValue({ email: 't@e.com', name: 'T' });
+      prisma.subscription.findUnique.mockResolvedValue({
+        userId: 'user-1',
+        planSlug: 'pro',
+        status: SubscriptionStatus.CANCELLED,
+        billingCycle: BillingCycle.MONTHLY,
+        lemonSqueezySubscriptionId: 'ls-sub-abc',
+      });
+      lemonSqueezyService.createCheckout.mockResolvedValue({
+        url: 'https://checkout.lemonsqueezy.com/checkout/new',
+      });
+
+      const url = await service.createCheckoutUrl('user-1', 'pro-plus', 'monthly');
+
+      expect(lemonSqueezyService.createCheckout).toHaveBeenCalled();
+      expect(lemonSqueezyService.updateSubscriptionVariant).not.toHaveBeenCalled();
+      expect(url).toBe('https://checkout.lemonsqueezy.com/checkout/new');
+    });
+
+    it('should create new checkout for admin-managed subscriptions instead of LS update', async () => {
+      configService.get.mockImplementation((key: string) => {
+        if (key === 'LS_PROPLUS_MONTHLY_VARIANT_ID') return 'variant-pro-plus';
+        if (key === 'LEMONSQUEEZY_STORE_ID') return 'store-1';
+        if (key === 'FRONTEND_URL') return 'http://app.example.com';
+        return '';
+      });
+      prisma.user.findUnique.mockResolvedValue({ email: 't@e.com', name: 'T' });
+      prisma.subscription.findUnique.mockResolvedValue({
+        userId: 'user-1',
+        planSlug: 'pro',
+        status: SubscriptionStatus.ACTIVE,
+        billingCycle: BillingCycle.MONTHLY,
+        lemonSqueezySubscriptionId: 'admin-grant-1',
+      });
+      lemonSqueezyService.createCheckout.mockResolvedValue({
+        url: 'https://checkout.lemonsqueezy.com/checkout/new',
+      });
+
+      const url = await service.createCheckoutUrl('user-1', 'pro-plus', 'monthly');
+
+      expect(lemonSqueezyService.updateSubscriptionVariant).not.toHaveBeenCalled();
+      expect(lemonSqueezyService.createCheckout).toHaveBeenCalled();
+      expect(url).toBe('https://checkout.lemonsqueezy.com/checkout/new');
     });
 
     it('should use email as name when user has no name', async () => {
