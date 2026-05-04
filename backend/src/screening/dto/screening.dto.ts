@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsIn, MinLength, MaxLength, IsNotEmpty, IsEmail, IsNumber, IsBoolean, IsArray, IsDateString, IsInt, Min, ValidateNested, ArrayMaxSize, ArrayMinSize } from 'class-validator';
+import { IsString, IsOptional, IsIn, MinLength, MaxLength, IsNotEmpty, IsEmail, IsNumber, IsBoolean, IsArray, IsDateString, IsInt, Min, ValidateNested, ValidateIf, ArrayMaxSize, ArrayMinSize } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class CreateBlueprintDto {
@@ -264,8 +264,10 @@ class BatchCandidateEntryDto {
   @MinLength(2)
   candidateName: string;
 
+  @IsOptional()
+  @ValidateIf((o: BatchCandidateEntryDto) => !!o.candidateEmail)
   @IsEmail()
-  candidateEmail: string;
+  candidateEmail?: string;
 
   @IsString()
   cvUrl: string;

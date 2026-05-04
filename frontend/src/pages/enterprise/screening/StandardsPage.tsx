@@ -8,6 +8,19 @@ import { Textarea } from '@/components/ui/textarea';
 import { StringListWizard, StringFieldWizard } from '@/components/screening/wizard/StringListWizard';
 import type { WizardTargetType } from '@/components/screening/wizard/wizardTypes';
 
+const EMPTY_STANDARDS: CompanyStandards = {
+  id: '',
+  teamId: '',
+  companyName: null,
+  companyDescription: null,
+  logoUrl: null,
+  cultureValues: [],
+  experienceRange: null,
+  educationPreference: null,
+  workStyle: null,
+  aiGenerated: false,
+};
+
 /**
  * Map a TrackStandards list field to its wizard target type. Single source
  * of truth so the wizard launchers stay in sync with the form fields.
@@ -44,7 +57,7 @@ function friendlyUploadError(rawMsg: string): string {
 
 export default function StandardsPage() {
   const ctx = useScreening();
-  const std = ctx.standards;
+  const std = ctx.standards ?? EMPTY_STANDARDS;
   const tracks = ctx.tracks;
   const [editingField, setEditingField] = useState<keyof CompanyStandards | null>(null);
   const [draft, setDraft] = useState('');
@@ -100,7 +113,7 @@ export default function StandardsPage() {
   }
 
   async function commitEdit() {
-    if (!editingField || !std) return;
+    if (!editingField) return;
     const current = (std as unknown as Record<string, unknown>)[editingField];
     if ((current ?? '') === draft) {
       cancelEdit();
@@ -112,7 +125,7 @@ export default function StandardsPage() {
 
   async function addCompanyItem(field: CompanyListField) {
     const value = (newCompanyItem[field] ?? '').trim();
-    if (!value || !std) return;
+    if (!value) return;
     if (std[field].includes(value)) {
       setNewCompanyItem((p) => ({ ...p, [field]: '' }));
       return;
@@ -122,7 +135,6 @@ export default function StandardsPage() {
   }
 
   async function removeCompanyItem(field: CompanyListField, value: string) {
-    if (!std) return;
     await saveCompany({ [field]: std[field].filter((s) => s !== value) } as Partial<CompanyStandards>);
   }
 
@@ -216,14 +228,6 @@ export default function StandardsPage() {
     } catch (err) {
       setError((err as Error).message || 'Failed to delete track');
     }
-  }
-
-  if (!std) {
-    return (
-      <div className="text-center py-16">
-        <Loader2 className="h-5 w-5 animate-spin mx-auto" style={{ color: 'var(--atelier-ochre)' }} />
-      </div>
-    );
   }
 
   return (

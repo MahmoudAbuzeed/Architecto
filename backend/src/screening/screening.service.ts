@@ -26,15 +26,18 @@ interface CompanyBranding {
  * flat shape every prompt builder consumes. Either or both can be null.
  */
 /**
- * Extract the first balanced JSON object from arbitrary AI text. Handles
- * markdown fences, leading/trailing prose, and nested braces inside string
- * literals. Returns the parsed object or an error string — used by the step
- * refine / AI-edit endpoints which sometimes get prose-prefixed JSON.
+ * Extract a JSON object from arbitrary AI text. Handles markdown fences,
+ * leading/trailing prose, nested braces inside string literals, and prose
+ * that itself contains pseudo-JSON like "{ key: value }". Walks every
+ * top-level balanced `{...}` candidate, prefers the largest one that parses,
+ * and as a last resort attempts to repair a truncated tail by closing
+ * dangling strings/braces.
  */
 function extractJsonObject(text: string): { parsed: Record<string, unknown> | null; error: string | null } {
   if (!text) return { parsed: null, error: 'Empty AI response' };
   const cleaned = text.replace(/```(?:json)?\s*/gi, '').replace(/```/g, '');
 
+  const candidates: string[] = [];
   let depth = 0;
   let start = -1;
   let inString = false;
@@ -52,16 +55,39 @@ function extractJsonObject(text: string): { parsed: Record<string, unknown> | nu
     } else if (ch === '}') {
       depth--;
       if (depth === 0 && start !== -1) {
-        const slice = cleaned.slice(start, i + 1);
-        try {
-          const parsed = JSON.parse(slice) as Record<string, unknown>;
-          return { parsed, error: null };
-        } catch (err) {
-          return { parsed: null, error: (err as Error).message };
-        }
+        candidates.push(cleaned.slice(start, i + 1));
+        start = -1;
       }
     }
   }
+
+  // Prefer the largest balanced candidate that parses — small prose-embedded
+  // {...} blocks like "{key: value}" should not shadow the real payload.
+  candidates.sort((a, b) => b.length - a.length);
+  let lastError: string | null = null;
+  for (const slice of candidates) {
+    try {
+      return { parsed: JSON.parse(slice) as Record<string, unknown>, error: null };
+    } catch (err) {
+      lastError = (err as Error).message;
+    }
+  }
+
+  // Truncation repair: response cut off mid-output → close any open string and
+  // remaining braces, drop dangling trailing comma, and try once more.
+  if (depth > 0 && start !== -1) {
+    let tail = cleaned.slice(start);
+    if (inString) tail += '"';
+    tail = tail.replace(/,\s*$/, '');
+    tail += '}'.repeat(depth);
+    try {
+      return { parsed: JSON.parse(tail) as Record<string, unknown>, error: null };
+    } catch (err) {
+      lastError = (err as Error).message;
+    }
+  }
+
+  if (lastError) return { parsed: null, error: lastError };
   return { parsed: null, error: depth !== 0 ? 'Unbalanced braces in AI response' : 'No JSON object found in AI response' };
 }
 
@@ -1072,7 +1098,7 @@ export class ScreeningService {
           blueprintId: batch.blueprintId,
           batchId,
           candidateName: cand.candidateName,
-          candidateEmail: cand.candidateEmail,
+          candidateEmail: cand.candidateEmail ?? '',
           cvUrl: cand.cvUrl,
           stepResults: initialStepResults.length > 0 ? (initialStepResults as object) : undefined,
           currentStepIndex: initialStepResults.length > 0 ? 0 : null,
@@ -1666,38 +1692,59 @@ export class ScreeningService {
       standards,
     });
 
-    // Coding tasks and document-review docs need more tokens than quizzes.
-    const maxTokens = step.type === 'CODING' || step.type === 'DOCUMENT_REVIEW' ? 4000 : 3500;
-    const { text, usage } = await this.aiService.generateText(prompt, { maxTokens });
-    if (usage) {
-      await this.creditsService.deductCredits(userId, usage.creditsUsed, {
-        feature: 'screening_step_refine', sessionId: stepId,
-        inputTokens: usage.inputTokens, outputTokens: usage.outputTokens,
-        model: usage.model, creditMultiplier: usage.creditMultiplier,
-      });
-    }
-
-    const extracted = extractJsonObject(text);
-    const parsed: {
+    // Coding tasks and document-review docs serialize a lot of structured
+    // content (full problem + starter code + 7-13 test cases + edge cases for
+    // CODING; ~250-600 word document + findings for DOCUMENT_REVIEW). 4000 was
+    // borderline and frequently truncated → unparseable JSON → 502.
+    const maxTokens = step.type === 'CODING' || step.type === 'DOCUMENT_REVIEW' ? 6500 : 3500;
+    const refineHasUseful = (p: {
       refinedRequirements?: string;
       generatedContent?: unknown;
-      appended?: { durationSuggestion?: number; [k: string]: unknown };
-    } = (extracted.parsed ?? {}) as {
+      appended?: unknown;
+    }): boolean =>
+      typeof p.refinedRequirements === 'string' ||
+      (!!p.generatedContent && typeof p.generatedContent === 'object') ||
+      (!!p.appended && typeof p.appended === 'object');
+
+    const callOnce = async (overridePrompt?: string) => {
+      const result = await this.aiService.generateText(overridePrompt ?? prompt, { maxTokens });
+      if (result.usage) {
+        await this.creditsService.deductCredits(userId, result.usage.creditsUsed, {
+          feature: 'screening_step_refine', sessionId: stepId,
+          inputTokens: result.usage.inputTokens, outputTokens: result.usage.outputTokens,
+          model: result.usage.model, creditMultiplier: result.usage.creditMultiplier,
+        });
+      }
+      return result.text;
+    };
+
+    let text = await callOnce();
+    let extracted = extractJsonObject(text);
+    let parsed = (extracted.parsed ?? {}) as {
       refinedRequirements?: string;
       generatedContent?: unknown;
       appended?: { durationSuggestion?: number; [k: string]: unknown };
     };
-    const parseError: string | null = extracted.error;
 
-    const hasUsefulContent =
-      typeof parsed.refinedRequirements === 'string' ||
-      (parsed.generatedContent && typeof parsed.generatedContent === 'object') ||
-      (parsed.appended && typeof parsed.appended === 'object');
+    // One retry on parse failure: AI sometimes prefixes prose or emits an
+    // invalid trailing comma. Re-prompt with a strict reminder before failing.
+    if (extracted.error || !refineHasUseful(parsed)) {
+      this.logger.warn(
+        `Step refinement parse failed (step=${stepId} type=${step.type}); retrying once. ` +
+        `First-attempt error: ${extracted.error ?? 'no usable fields'}`,
+      );
+      const retryPrompt =
+        prompt +
+        `\n\nIMPORTANT: Your previous response could not be parsed. Return ONLY a single valid JSON object (no prose before or after, no markdown fences). Do not include trailing commas. Ensure every string is properly closed.`;
+      text = await callOnce(retryPrompt);
+      extracted = extractJsonObject(text);
+      parsed = (extracted.parsed ?? {}) as typeof parsed;
+    }
 
-    if (parseError || !hasUsefulContent) {
+    if (extracted.error || !refineHasUseful(parsed)) {
       this.logger.error(
         `Step refinement failed for step ${stepId} (type=${step.type}). ` +
-        `Parse error: ${parseError ?? 'no usable fields'}. ` +
+        `Parse error: ${extracted.error ?? 'no usable fields'}. ` +
         `Raw AI text (first 500 chars): ${text.slice(0, 500)}`,
       );
       throw new BadGatewayException(
