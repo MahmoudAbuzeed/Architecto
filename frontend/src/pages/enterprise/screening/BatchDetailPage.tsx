@@ -10,6 +10,7 @@ import { ChevronLeft, Upload, Loader2, Play, Sparkles, Calendar } from 'lucide-r
 export default function BatchDetailPage() {
   const { id } = useParams<{ id: string }>();
   const ctx = useScreening();
+  const { setCandidates: setCtxCandidates, candidates: ctxCandidates } = ctx;
   const [batch, setBatch] = useState<ScreeningBatch | null>(null);
   const [loading, setLoading] = useState(true);
   const [files, setFiles] = useState<FileList | null>(null);
@@ -30,6 +31,30 @@ export default function BatchDetailPage() {
     })();
     return () => { cancelled = true; };
   }, [ctx.teamId, id]);
+
+  // Mirror batch candidates into the workspace ctx so the dossier drawer
+  // (which resolves candidates from ctx.candidates) can find them.
+  useEffect(() => {
+    const list = batch?.candidates;
+    if (!list) return;
+    const ids = new Set(list.map((c) => c.id));
+    setCtxCandidates((prev) => [...prev.filter((c) => !ids.has(c.id)), ...list]);
+  }, [batch?.candidates, setCtxCandidates]);
+
+  // Reflect drawer-induced updates (which only touch ctx.candidates) back
+  // into local batch state so the card list stays in sync.
+  useEffect(() => {
+    setBatch((b) => {
+      if (!b?.candidates) return b;
+      let changed = false;
+      const next = b.candidates.map((c) => {
+        const fromCtx = ctxCandidates.find((x) => x.id === c.id);
+        if (fromCtx && fromCtx !== c) { changed = true; return fromCtx; }
+        return c;
+      });
+      return changed ? { ...b, candidates: next } : b;
+    });
+  }, [ctxCandidates]);
 
   async function handleUpload() {
     if (!ctx.teamId || !batch || !files) return;

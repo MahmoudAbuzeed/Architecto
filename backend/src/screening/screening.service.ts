@@ -110,6 +110,25 @@ function toStandardsLite(
   };
 }
 
+// Wire-format guarantee: array columns are always arrays. Prisma + the schema
+// already enforce this at the DB layer, but rows created before a column was
+// added (or by a stale client) can leak `undefined`/`null` through and crash
+// the frontend. Normalize at every return boundary.
+function normalizeCompanyStandards<T extends CompanyStandards | null>(row: T): T {
+  if (!row) return row;
+  return { ...row, cultureValues: row.cultureValues ?? [] };
+}
+
+function normalizeTrack<T extends TrackStandards | null>(row: T): T {
+  if (!row) return row;
+  return {
+    ...row,
+    mustHaveSkills: row.mustHaveSkills ?? [],
+    niceToHaveSkills: row.niceToHaveSkills ?? [],
+    techStack: row.techStack ?? [],
+  };
+}
+
 @Injectable()
 export class ScreeningService {
   private readonly logger = new Logger(ScreeningService.name);
@@ -852,16 +871,18 @@ export class ScreeningService {
 
   async getCompanyStandards(userId: string, teamId: string) {
     await this.ensureTeamMember(userId, teamId);
-    return this.prisma.companyStandards.findUnique({ where: { teamId } });
+    const row = await this.prisma.companyStandards.findUnique({ where: { teamId } });
+    return normalizeCompanyStandards(row);
   }
 
   async updateCompanyStandards(userId: string, teamId: string, dto: UpdateCompanyStandardsDto) {
     await this.ensureTeamMember(userId, teamId);
-    return this.prisma.companyStandards.upsert({
+    const row = await this.prisma.companyStandards.upsert({
       where: { teamId },
       create: { teamId, ...dto },
       update: dto,
     });
+    return normalizeCompanyStandards(row);
   }
 
   async generateCompanyStandards(userId: string, teamId: string, dto: GenerateStandardsDto) {
@@ -885,7 +906,7 @@ export class ScreeningService {
       standards = {};
     }
 
-    return this.prisma.companyStandards.upsert({
+    const row = await this.prisma.companyStandards.upsert({
       where: { teamId },
       create: {
         teamId,
@@ -909,23 +930,25 @@ export class ScreeningService {
         questionnaireData: dto as object,
       },
     });
+    return normalizeCompanyStandards(row);
   }
 
   // ─── Track Standards ─────────────────────────────────────────
 
   async listTracks(userId: string, teamId: string) {
     await this.ensureTeamMember(userId, teamId);
-    return this.prisma.trackStandards.findMany({
+    const rows = await this.prisma.trackStandards.findMany({
       where: { teamId },
       orderBy: [{ isPreset: 'desc' }, { label: 'asc' }],
     });
+    return rows.map((r) => normalizeTrack(r));
   }
 
   async createTrack(userId: string, teamId: string, dto: CreateTrackDto) {
     await this.ensureTeamMember(userId, teamId);
     const existing = await this.prisma.trackStandards.findUnique({ where: { teamId_key: { teamId, key: dto.key } } });
     if (existing) throw new BadRequestException(`Track with key "${dto.key}" already exists`);
-    return this.prisma.trackStandards.create({
+    const row = await this.prisma.trackStandards.create({
       data: {
         teamId,
         key: dto.key,
@@ -937,13 +960,15 @@ export class ScreeningService {
         isPreset: false,
       },
     });
+    return normalizeTrack(row);
   }
 
   async updateTrack(userId: string, teamId: string, trackId: string, dto: UpdateTrackDto) {
     await this.ensureTeamMember(userId, teamId);
     const track = await this.prisma.trackStandards.findUnique({ where: { id: trackId } });
     if (!track || track.teamId !== teamId) throw new NotFoundException('Track not found');
-    return this.prisma.trackStandards.update({ where: { id: trackId }, data: dto });
+    const row = await this.prisma.trackStandards.update({ where: { id: trackId }, data: dto });
+    return normalizeTrack(row);
   }
 
   async deleteTrack(userId: string, teamId: string, trackId: string) {
@@ -1005,7 +1030,7 @@ export class ScreeningService {
       parsed = {};
     }
 
-    return this.prisma.trackStandards.upsert({
+    const row = await this.prisma.trackStandards.upsert({
       where: { teamId_key: { teamId, key: dto.trackKey } },
       create: {
         teamId,
@@ -1025,6 +1050,7 @@ export class ScreeningService {
         techStack: (parsed.techStack as string[]) ?? dto.primaryTech ?? [],
       },
     });
+    return normalizeTrack(row);
   }
 
   // ─── Screening Batches ──────────────────────────────────────
