@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { ErrorDialog } from '@/components/ui/error-dialog';
 import { Loader2, FileCheck2 } from 'lucide-react';
 import { screeningService, type CandidateScreening, type InterviewBlueprint } from '@/services/screening.service';
 
@@ -29,12 +30,16 @@ export function NewCandidateDialog({ open, onOpenChange, teamId, blueprints, def
   const [cvFile, setCvFile] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [errorDialog, setErrorDialog] = useState<{ title: string; message: string } | null>(null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!name || !email || !blueprintId) return;
     if (!cvFile) {
-      alert('Please attach a CV — required so we can score before sending the task.');
+      setErrorDialog({
+        title: 'CV required',
+        message: 'Please attach a CV — required so we can score before sending the task.',
+      });
       return;
     }
     setSubmitting(true);
@@ -61,7 +66,7 @@ export function NewCandidateDialog({ open, onOpenChange, teamId, blueprints, def
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
         || (err as Error).message
         || 'Failed to add candidate';
-      alert(friendlyUploadError(msg));
+      setErrorDialog({ title: 'Could not add candidate', message: friendlyUploadError(msg) });
     } finally {
       setSubmitting(false);
       setUploading(false);
@@ -69,6 +74,13 @@ export function NewCandidateDialog({ open, onOpenChange, teamId, blueprints, def
   }
 
   return (
+    <>
+    <ErrorDialog
+      open={!!errorDialog}
+      onOpenChange={(o) => { if (!o) setErrorDialog(null); }}
+      title={errorDialog?.title}
+      message={errorDialog?.message ?? ''}
+    />
     <Dialog
       open={open}
       onOpenChange={(o) => { onOpenChange(o); if (!o) setCvFile(null); }}
@@ -132,5 +144,6 @@ export function NewCandidateDialog({ open, onOpenChange, teamId, blueprints, def
         </form>
       </DialogContent>
     </Dialog>
+    </>
   );
 }

@@ -9,6 +9,7 @@ import { ScoreBadge } from './atoms/ScoreBadge';
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
+import { ErrorDialog } from '@/components/ui/error-dialog';
 import {
   MoreHorizontal, Send, Loader2, Sparkles, ThumbsUp, ThumbsDown, Mail,
   RefreshCw, FileCheck2, ChevronRight,
@@ -29,6 +30,7 @@ export function CandidateDossierCard({ candidate: cand, index, cvThreshold = 60,
   const setScoringId = useTriageStore((s) => s.setScoringId);
 
   const [pending, setPending] = useState<null | 'invite' | 'score' | 'promote' | 'reject' | 'accept-email' | 'reject-email' | 'reanalyze'>(null);
+  const [errorDialog, setErrorDialog] = useState<{ title: string; message: string } | null>(null);
 
   const summary = (cand.cvAnalysis as { summary?: string } | null)?.summary ?? null;
   const reportData = cand.report as { integrityScore?: number; integrityVerdict?: string } | null;
@@ -48,7 +50,7 @@ export function CandidateDossierCard({ candidate: cand, index, cvThreshold = 60,
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
         || (err as Error).message
         || 'Action failed';
-      alert(msg);
+      setErrorDialog({ title: 'Action failed', message: msg });
       return null;
     } finally {
       setPending(null);
@@ -76,7 +78,8 @@ export function CandidateDossierCard({ candidate: cand, index, cvThreshold = 60,
       const updated = await screeningService.scoreCandidate(teamId, cand.id);
       onUpdate(updated);
     } catch (err) {
-      alert((err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Scoring failed.');
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Scoring failed.';
+      setErrorDialog({ title: 'Scoring failed', message: msg });
     } finally {
       setPending(null);
       setScoringId(null);
@@ -114,6 +117,13 @@ export function CandidateDossierCard({ candidate: cand, index, cvThreshold = 60,
   }
 
   return (
+    <>
+    <ErrorDialog
+      open={!!errorDialog}
+      onOpenChange={(o) => { if (!o) setErrorDialog(null); }}
+      title={errorDialog?.title}
+      message={errorDialog?.message ?? ''}
+    />
     <article
       className="atelier-lift atelier-rise rounded-sm overflow-hidden"
       style={{ animationDelay: `${Math.min(index * 30, 480)}ms` }}
@@ -302,6 +312,7 @@ export function CandidateDossierCard({ candidate: cand, index, cvThreshold = 60,
         </div>
       </button>
     </article>
+    </>
   );
 }
 

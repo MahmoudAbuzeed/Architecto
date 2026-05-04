@@ -28,7 +28,6 @@ export function NewBlueprintDialog({ open, onOpenChange, teamId, tracks, onCreat
   const [industry, setIndustry] = useState('');
   const [role, setRole] = useState('');
   const [level, setLevel] = useState('senior');
-  const [mode, setMode] = useState<'QUIZ' | 'CHAT' | 'QUIZ_THEN_CHAT'>('QUIZ');
   const [trackId, setTrackId] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -38,12 +37,12 @@ export function NewBlueprintDialog({ open, onOpenChange, teamId, tracks, onCreat
     setSubmitting(true);
     try {
       const bp = await screeningService.createBlueprint(teamId, {
-        title, industry, role, level, screeningMode: mode,
+        title, industry, role, level,
         trackId: trackId || undefined,
       });
       onCreated(bp);
       onOpenChange(false);
-      setTitle(''); setIndustry(''); setRole(''); setMode('QUIZ'); setTrackId('');
+      setTitle(''); setIndustry(''); setRole(''); setTrackId('');
     } finally {
       setSubmitting(false);
     }
@@ -108,32 +107,6 @@ export function NewBlueprintDialog({ open, onOpenChange, teamId, tracks, onCreat
               <option value="staff">Staff</option>
               <option value="lead">Lead</option>
             </select>
-          </div>
-          <div className="space-y-2 sm:col-span-2">
-            <Label className="atelier-smallcaps text-[10.5px]">Screening mode</Label>
-            <div className="grid grid-cols-3 gap-2">
-              {([
-                { value: 'QUIZ' as const, label: 'Quiz', desc: 'MCQ + short-answer' },
-                { value: 'CHAT' as const, label: 'Live chat', desc: 'Voice interview with AI' },
-                { value: 'QUIZ_THEN_CHAT' as const, label: 'Quiz → Chat', desc: 'Voice for those who pass' },
-              ]).map((m) => (
-                <button
-                  key={m.value}
-                  type="button"
-                  onClick={() => setMode(m.value)}
-                  className="rounded-sm p-3 text-left transition-all"
-                  style={{
-                    border: `1px solid ${mode === m.value ? 'var(--atelier-ochre)' : 'var(--atelier-rule-strong)'}`,
-                    background: mode === m.value ? 'var(--atelier-ochre-soft)' : 'transparent',
-                  }}
-                >
-                  <p className="atelier-display text-base" style={{ fontWeight: 500 }}>{m.label}</p>
-                  <p className="text-[11px] mt-0.5 italic" style={{ color: 'var(--atelier-ink-soft)', fontFamily: 'var(--font-display)' }}>
-                    {m.desc}
-                  </p>
-                </button>
-              ))}
-            </div>
           </div>
           <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>

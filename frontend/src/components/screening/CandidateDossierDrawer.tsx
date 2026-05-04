@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
+import { ErrorDialog } from '@/components/ui/error-dialog';
 import { useTriageStore } from '@/store/screening-triage.store';
 import { useScreening } from '@/pages/enterprise/screening/screening-context';
 import { screeningService, type FullReport, type CandidateScreening } from '@/services/screening.service';
@@ -79,6 +80,7 @@ function DossierContent({
 }) {
   const ctx = useScreening();
   const [pending, setPending] = useState<string | null>(null);
+  const [errorDialog, setErrorDialog] = useState<{ title: string; message: string } | null>(null);
 
   const cv = (cand.cvAnalysis as {
     summary?: string; strengths?: string[]; concerns?: string[];
@@ -111,7 +113,7 @@ function DossierContent({
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
         || (err as Error).message
         || 'Action failed';
-      alert(msg);
+      setErrorDialog({ title: 'Action failed', message: msg });
     } finally {
       setPending(null);
     }
@@ -119,6 +121,12 @@ function DossierContent({
 
   return (
     <div className="h-full flex flex-col">
+      <ErrorDialog
+        open={!!errorDialog}
+        onOpenChange={(o) => { if (!o) setErrorDialog(null); }}
+        title={errorDialog?.title}
+        message={errorDialog?.message ?? ''}
+      />
       {/* Header */}
       <header className="px-7 pt-7 pb-5 flex items-start gap-5 atelier-rise">
         <div
