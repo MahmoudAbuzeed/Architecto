@@ -200,6 +200,7 @@ export default function BatchDetailPage() {
                   index={idx}
                   variant="compact"
                   onUpdate={(updated) => setBatch((b) => b ? { ...b, candidates: b.candidates?.map((c) => c.id === updated.id ? { ...c, ...updated } : c) } : b)}
+                  onDelete={(id) => setBatch((b) => b ? { ...b, candidates: b.candidates?.filter((c) => c.id !== id) } : b)}
                 />
               </li>
             ))}

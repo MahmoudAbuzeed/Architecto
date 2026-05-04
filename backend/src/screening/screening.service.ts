@@ -387,6 +387,17 @@ export class ScreeningService {
     return candidate;
   }
 
+  async deleteCandidate(userId: string, teamId: string, candidateId: string) {
+    await this.ensureTeamMember(userId, teamId);
+    const candidate = await this.prisma.candidateScreening.findFirst({
+      where: { id: candidateId, teamId },
+      select: { id: true },
+    });
+    if (!candidate) throw new NotFoundException('Candidate not found');
+    await this.prisma.candidateScreening.delete({ where: { id: candidateId } });
+    return { ok: true };
+  }
+
   async inviteCandidate(userId: string, teamId: string, candidateId: string) {
     const candidate = await this.getCandidate(userId, teamId, candidateId);
     const frontendUrl = this.configService.get('FRONTEND_URL') || 'http://localhost:5173';

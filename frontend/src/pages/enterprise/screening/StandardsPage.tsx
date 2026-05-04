@@ -126,33 +126,37 @@ export default function StandardsPage() {
   async function addCompanyItem(field: CompanyListField) {
     const value = (newCompanyItem[field] ?? '').trim();
     if (!value) return;
-    if (std[field].includes(value)) {
+    const current = std[field] ?? [];
+    if (current.includes(value)) {
       setNewCompanyItem((p) => ({ ...p, [field]: '' }));
       return;
     }
-    await saveCompany({ [field]: [...std[field], value] } as Partial<CompanyStandards>);
+    await saveCompany({ [field]: [...current, value] } as Partial<CompanyStandards>);
     setNewCompanyItem((p) => ({ ...p, [field]: '' }));
   }
 
   async function removeCompanyItem(field: CompanyListField, value: string) {
-    await saveCompany({ [field]: std[field].filter((s) => s !== value) } as Partial<CompanyStandards>);
+    const current = std[field] ?? [];
+    await saveCompany({ [field]: current.filter((s) => s !== value) } as Partial<CompanyStandards>);
   }
 
   async function addTrackItem(field: TrackListField) {
     if (!activeTrack) return;
     const value = (newTrackItem[field] ?? '').trim();
     if (!value) return;
-    if (activeTrack[field].includes(value)) {
+    const current = activeTrack[field] ?? [];
+    if (current.includes(value)) {
       setNewTrackItem((p) => ({ ...p, [field]: '' }));
       return;
     }
-    await saveTrack(activeTrack.id, { [field]: [...activeTrack[field], value] } as Partial<TrackStandards>);
+    await saveTrack(activeTrack.id, { [field]: [...current, value] } as Partial<TrackStandards>);
     setNewTrackItem((p) => ({ ...p, [field]: '' }));
   }
 
   async function removeTrackItem(field: TrackListField, value: string) {
     if (!activeTrack) return;
-    await saveTrack(activeTrack.id, { [field]: activeTrack[field].filter((s) => s !== value) } as Partial<TrackStandards>);
+    const current = activeTrack[field] ?? [];
+    await saveTrack(activeTrack.id, { [field]: current.filter((s) => s !== value) } as Partial<TrackStandards>);
   }
 
   async function uploadLogo() {
@@ -348,7 +352,9 @@ export default function StandardsPage() {
       <HairlineRule />
 
       {/* Company-level list fields */}
-      {COMPANY_LIST_FIELDS.map(({ key, title, subtitle }) => (
+      {COMPANY_LIST_FIELDS.map(({ key, title, subtitle }) => {
+        const items = std[key] ?? [];
+        return (
         <section key={key}>
           <div className="flex items-baseline justify-between mb-1">
             <h3 className="atelier-display text-xl" style={{ fontWeight: 500, color: 'var(--atelier-ink)' }}>
@@ -359,7 +365,7 @@ export default function StandardsPage() {
                 teamId={ctx.teamId}
                 targetType={COMPANY_FIELD_WIZARD_TARGETS[key]}
                 targetId={ctx.teamId}
-                items={std[key]}
+                items={items}
                 onChange={(next) => saveCompany({ [key]: next } as Partial<CompanyStandards>)}
                 title={`Refine ${title.toLowerCase()}`}
                 compact
@@ -370,7 +376,7 @@ export default function StandardsPage() {
             {subtitle}
           </p>
           <div className="flex gap-1.5 flex-wrap">
-            {std[key].map((item) => (
+            {items.map((item) => (
               <span
                 key={item}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 atelier-tint-ink rounded-sm text-[11.5px]"
@@ -408,7 +414,8 @@ export default function StandardsPage() {
             </div>
           </div>
         </section>
-      ))}
+        );
+      })}
 
       <HairlineRule />
 
@@ -519,7 +526,9 @@ export default function StandardsPage() {
               </div>
             </div>
 
-            {TRACK_LIST_FIELDS.map(({ key, title, subtitle }) => (
+            {TRACK_LIST_FIELDS.map(({ key, title, subtitle }) => {
+              const items = activeTrack[key] ?? [];
+              return (
               <div key={key}>
                 <div className="flex items-baseline justify-between mb-1">
                   <h4 className="atelier-display text-base" style={{ fontWeight: 500, color: 'var(--atelier-ink)' }}>
@@ -530,7 +539,7 @@ export default function StandardsPage() {
                       teamId={ctx.teamId}
                       targetType={TRACK_FIELD_WIZARD_TARGETS[key]}
                       targetId={activeTrack.id}
-                      items={activeTrack[key]}
+                      items={items}
                       onChange={(next) => saveTrack(activeTrack.id, { [key]: next } as Partial<TrackStandards>)}
                       title={`Refine ${activeTrack.label} ${title.toLowerCase()}`}
                       compact
@@ -541,7 +550,7 @@ export default function StandardsPage() {
                   {subtitle}
                 </p>
                 <div className="flex gap-1.5 flex-wrap">
-                  {activeTrack[key].map((item) => (
+                  {items.map((item) => (
                     <span
                       key={item}
                       className="inline-flex items-center gap-1.5 px-2.5 py-1 atelier-tint-ink rounded-sm text-[11.5px]"
@@ -579,7 +588,8 @@ export default function StandardsPage() {
                   </div>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         ) : (
           <p className="text-sm italic" style={{ color: 'var(--atelier-ink-soft)' }}>

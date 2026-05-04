@@ -115,6 +115,9 @@ export default function TriagePage() {
                   onUpdate={(updated) =>
                     ctx.setCandidates((prev) => prev.map((c) => (c.id === updated.id ? { ...c, ...updated } : c)))
                   }
+                  onDelete={(id) =>
+                    ctx.setCandidates((prev) => prev.filter((c) => c.id !== id))
+                  }
                 />
               </li>
             );

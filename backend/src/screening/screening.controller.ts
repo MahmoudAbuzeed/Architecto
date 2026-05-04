@@ -116,6 +116,16 @@ export class ScreeningController {
     return this.screeningService.getCandidate(userId, teamId, id);
   }
 
+  @Delete('candidates/:id')
+  @UseGuards(JwtAuthGuard)
+  deleteCandidate(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+    @Param('id') id: string,
+  ) {
+    return this.screeningService.deleteCandidate(userId, teamId, id);
+  }
+
   @Post('candidates/:id/invite')
   @UseGuards(JwtAuthGuard)
   inviteCandidate(

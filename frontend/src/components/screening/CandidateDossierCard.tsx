@@ -12,7 +12,7 @@ import {
 import { ErrorDialog } from '@/components/ui/error-dialog';
 import {
   MoreHorizontal, Send, Loader2, Sparkles, ThumbsUp, ThumbsDown, Mail,
-  RefreshCw, FileCheck2, ChevronRight,
+  RefreshCw, FileCheck2, ChevronRight, Trash2,
 } from 'lucide-react';
 
 type Props = {
@@ -20,16 +20,17 @@ type Props = {
   index: number;
   cvThreshold?: number;
   onUpdate: (c: CandidateScreening) => void;
+  onDelete?: (id: string) => void;
   variant?: 'default' | 'compact';
 };
 
-export function CandidateDossierCard({ candidate: cand, index, cvThreshold = 60, onUpdate, variant = 'default' }: Props) {
+export function CandidateDossierCard({ candidate: cand, index, cvThreshold = 60, onUpdate, onDelete, variant = 'default' }: Props) {
   const teamId = useScreeningTeamId();
   const openDrawer = useTriageStore((s) => s.openDrawer);
   const scoringId = useTriageStore((s) => s.scoringId);
   const setScoringId = useTriageStore((s) => s.setScoringId);
 
-  const [pending, setPending] = useState<null | 'invite' | 'score' | 'promote' | 'reject' | 'accept-email' | 'reject-email' | 'reanalyze'>(null);
+  const [pending, setPending] = useState<null | 'invite' | 'score' | 'promote' | 'reject' | 'accept-email' | 'reject-email' | 'reanalyze' | 'delete'>(null);
   const [errorDialog, setErrorDialog] = useState<{ title: string; message: string } | null>(null);
 
   const summary = (cand.cvAnalysis as { summary?: string } | null)?.summary ?? null;
@@ -114,6 +115,14 @@ export function CandidateDossierCard({ candidate: cand, index, cvThreshold = 60,
     e.stopPropagation();
     const updated = await run('reanalyze', () => screeningService.reanalyzeCv(teamId!, cand.id));
     if (updated) onUpdate(updated);
+  }
+
+  async function handleDelete(e: React.MouseEvent) {
+    e.stopPropagation();
+    if (!teamId) return;
+    if (!window.confirm(`Permanently delete ${cand.candidateName}? This cannot be undone — their interview, scores, and reports will be removed.`)) return;
+    const result = await run('delete', () => screeningService.deleteCandidate(teamId, cand.id));
+    if (result) onDelete?.(cand.id);
   }
 
   return (
@@ -307,6 +316,19 @@ export function CandidateDossierCard({ candidate: cand, index, cvThreshold = 60,
                   Send rejection email
                 </DropdownMenuItem>
               )}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={handleDelete}
+                disabled={pending === 'delete'}
+                style={{ color: 'var(--atelier-rust)' }}
+              >
+                {pending === 'delete' ? (
+                  <Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />
+                ) : (
+                  <Trash2 className="h-3.5 w-3.5 mr-2" />
+                )}
+                Delete candidate
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -262,6 +262,7 @@ function isMcqQuestion(q: Question): q is McqQuestion {
 
 export function CandidateInterviewPage() {
   const { token } = useParams<{ token: string }>();
+  const navigate = useNavigate();
   const [pageState, setPageState] = useState<PageState>('loading');
   const [interview, setInterview] = useState<InterviewData | null>(null);
   const [error, setError] = useState('');
@@ -331,6 +332,14 @@ export function CandidateInterviewPage() {
     screeningService
       .getInterview(token)
       .then((data) => {
+        // Steps-based blueprints are handled by the v2 page. Redirect there
+        // so candidates with new-format invitations don't crash on the legacy
+        // phases-based renderer.
+        const phasesArray = Array.isArray(data.phases) ? data.phases : [];
+        if ((data.steps?.length ?? 0) > 0 && phasesArray.length === 0) {
+          navigate(`/screening/v2/interview/${token}`, { replace: true });
+          return;
+        }
         setInterview(data);
         const doneStatuses = ['COMPLETED', 'SCORED', 'PASSED', 'REJECTED', 'HUMAN_REVIEW', 'REVIEWED', 'HIRED'];
         if (doneStatuses.includes(data.status)) {
@@ -355,7 +364,7 @@ export function CandidateInterviewPage() {
         setError(msg);
         setPageState('error');
       });
-  }, [token]);
+  }, [token, navigate]);
 
   const phases = interview?.phases || [];
   const totalQuestions = phases.reduce((sum, p) => sum + p.questions.length, 0);
@@ -855,8 +864,27 @@ export function CandidateInterviewPage() {
 
   // ─── Interview Questions ────────────────────────────────────
   const phase = phases[currentPhase];
-  const question = phase?.questions[currentQuestion];
+  const question = phase?.questions?.[currentQuestion];
   const key = answerKey(currentPhase, currentQuestion);
+
+  if (!phase || !question) {
+    return (
+      <div className="container mx-auto max-w-2xl px-4 py-20">
+        <Card><CardContent className="py-16 text-center">
+          <div className="flex justify-center mb-4">
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10">
+              <AlertTriangle className="h-8 w-8 text-destructive" />
+            </div>
+          </div>
+          <h2 className="text-xl font-semibold mb-2">No Questions Available</h2>
+          <p className="text-muted-foreground">
+            This interview has no questions configured. Please contact the recruiter.
+          </p>
+        </CardContent></Card>
+      </div>
+    );
+  }
+
   const questionText = getQuestionText(question);
   const isMcq = isMcqQuestion(question);
   const isOpen = isOpenQuestion(question);
