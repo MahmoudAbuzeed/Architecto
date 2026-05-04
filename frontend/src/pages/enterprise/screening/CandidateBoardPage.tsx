@@ -11,6 +11,7 @@ import { CandidateDossierDrawer } from '@/components/screening/CandidateDossierD
 import { BoardColumn } from '@/components/screening/board/BoardColumn';
 import { BoardCard } from '@/components/screening/board/BoardCard';
 import { RejectConfirmDialog } from '@/components/screening/board/RejectConfirmDialog';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 import {
   BOARD_COLUMNS, columnForStatus, findColumn,
   type BoardColumnKey,
@@ -34,6 +35,7 @@ export default function CandidateBoardPage() {
   const [pendingReject, setPendingReject] = useState<{ candidate: CandidateScreening; previousStatus: string } | null>(null);
   const [toast, setToast] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const toastTimer = useRef<number | null>(null);
+  const { confirm, dialog: confirmDialog } = useConfirm();
 
   const showToast = useCallback((kind: 'ok' | 'err', text: string) => {
     setToast({ kind, text });
@@ -156,9 +158,11 @@ export default function CandidateBoardPage() {
     }
 
     if (target.terminal) {
-      const ok = window.confirm(
-        `Move ${candidate.candidateName} to ${target.label}? This is a terminal stage.`,
-      );
+      const ok = await confirm({
+        title: `Move to ${target.label}?`,
+        description: `${candidate.candidateName} will be moved to ${target.label}. This is a terminal stage.`,
+        confirmLabel: `Move to ${target.label}`,
+      });
       if (!ok) return;
     }
 
@@ -262,6 +266,8 @@ export default function CandidateBoardPage() {
 
       {/* Reuses the same dossier drawer as the list view */}
       <CandidateDossierDrawer />
+
+      {confirmDialog}
     </>
   );
 }

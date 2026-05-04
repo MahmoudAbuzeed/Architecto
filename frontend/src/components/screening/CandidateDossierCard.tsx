@@ -10,6 +10,7 @@ import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { ErrorDialog } from '@/components/ui/error-dialog';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 import {
   MoreHorizontal, Send, Loader2, Sparkles, ThumbsUp, ThumbsDown, Mail,
   RefreshCw, FileCheck2, ChevronRight, Trash2,
@@ -32,6 +33,7 @@ export function CandidateDossierCard({ candidate: cand, index, cvThreshold = 60,
 
   const [pending, setPending] = useState<null | 'invite' | 'score' | 'promote' | 'reject' | 'accept-email' | 'reject-email' | 'reanalyze' | 'delete'>(null);
   const [errorDialog, setErrorDialog] = useState<{ title: string; message: string } | null>(null);
+  const { confirm, dialog: confirmDialog } = useConfirm();
 
   const summary = (cand.cvAnalysis as { summary?: string } | null)?.summary ?? null;
   const reportData = cand.report as { integrityScore?: number; integrityVerdict?: string } | null;
@@ -62,9 +64,19 @@ export function CandidateDossierCard({ candidate: cand, index, cvThreshold = 60,
     e.stopPropagation();
     if (!teamId) return;
     if (cand.cvFitScore == null) {
-      if (!window.confirm('No CV score yet. Send the task anyway?')) return;
+      const ok = await confirm({
+        title: 'No CV score yet',
+        description: 'This candidate has not been scored against your CV threshold. Send the task anyway?',
+        confirmLabel: 'Send task',
+      });
+      if (!ok) return;
     } else if (cand.cvFitScore < cvThreshold) {
-      if (!window.confirm(`CV scored ${cand.cvFitScore}/100, below your ${cvThreshold} threshold. Send anyway?`)) return;
+      const ok = await confirm({
+        title: 'CV below threshold',
+        description: `CV scored ${cand.cvFitScore}/100, below your ${cvThreshold} threshold. Send the task anyway?`,
+        confirmLabel: 'Send task',
+      });
+      if (!ok) return;
     }
     const updated = await run('invite', () => screeningService.inviteCandidate(teamId, cand.id));
     if (updated) onUpdate(updated);
@@ -120,7 +132,13 @@ export function CandidateDossierCard({ candidate: cand, index, cvThreshold = 60,
   async function handleDelete(e: React.MouseEvent) {
     e.stopPropagation();
     if (!teamId) return;
-    if (!window.confirm(`Permanently delete ${cand.candidateName}? This cannot be undone — their interview, scores, and reports will be removed.`)) return;
+    const ok = await confirm({
+      title: `Delete ${cand.candidateName}?`,
+      description: 'This cannot be undone — their interview, scores, and reports will be permanently removed.',
+      confirmLabel: 'Delete candidate',
+      variant: 'destructive',
+    });
+    if (!ok) return;
     const result = await run('delete', () => screeningService.deleteCandidate(teamId, cand.id));
     if (result) onDelete?.(cand.id);
   }
@@ -133,6 +151,7 @@ export function CandidateDossierCard({ candidate: cand, index, cvThreshold = 60,
       title={errorDialog?.title}
       message={errorDialog?.message ?? ''}
     />
+    {confirmDialog}
     <article
       className="atelier-lift atelier-rise rounded-sm overflow-hidden"
       style={{ animationDelay: `${Math.min(index * 30, 480)}ms` }}

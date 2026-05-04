@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { StringFieldWizard } from '@/components/screening/wizard/StringListWizard';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 
 const STEP_TYPES: StepType[] = ['QUIZ', 'CHAT', 'CODING', 'REFACTORING', 'SYSTEM_DESIGN', 'DOCUMENT_REVIEW', 'CUSTOM'];
 
@@ -32,6 +33,7 @@ export default function BlueprintStepDetailPage() {
   const [type, setType] = useState<StepType>('CUSTOM');
   const [durationMinutes, setDurationMinutes] = useState(10);
   const [companyRequirements, setCompanyRequirements] = useState('');
+  const { confirm, dialog: confirmDialog } = useConfirm();
 
   useEffect(() => {
     if (!ctx.teamId || !id || !stepId) return;
@@ -96,7 +98,13 @@ export default function BlueprintStepDetailPage() {
 
   async function handleDelete() {
     if (!ctx.teamId || !id || !stepId) return;
-    if (!window.confirm('Delete this step?')) return;
+    const ok = await confirm({
+      title: 'Delete this step?',
+      description: 'The step and any generated content will be permanently removed from this blueprint.',
+      confirmLabel: 'Delete step',
+      variant: 'destructive',
+    });
+    if (!ok) return;
     await screeningService.deleteStep(ctx.teamId, id, stepId);
     navigate(`/enterprise/screening/blueprints/${id}`);
   }
@@ -177,6 +185,7 @@ export default function BlueprintStepDetailPage() {
     || companyRequirements !== (step.companyRequirements ?? '');
 
   return (
+    <>
     <article className="space-y-10">
       <Link
         to={`/enterprise/screening/blueprints/${id}`}
@@ -357,5 +366,7 @@ export default function BlueprintStepDetailPage() {
         />
       </section>
     </article>
+    {confirmDialog}
+    </>
   );
 }

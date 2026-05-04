@@ -215,6 +215,17 @@ export class ScreeningService {
    * Resolve which TrackStandards a blueprint should attach to.
    * Priority: explicit trackId → trackKey lookup (auto-create from preset if missing) → null.
    */
+  private assertSendableEmail(email: string | null | undefined, candidateName?: string | null): string {
+    const trimmed = email?.trim();
+    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      const who = candidateName?.trim() || 'candidate';
+      throw new BadRequestException(
+        `${who} has no valid email on file. Re-run CV analysis or set the email manually before sending.`,
+      );
+    }
+    return trimmed;
+  }
+
   private async resolveTrackForBlueprint(
     teamId: string,
     trackId?: string,
@@ -419,6 +430,44 @@ export class ScreeningService {
 
   async inviteCandidate(userId: string, teamId: string, candidateId: string) {
     const candidate = await this.getCandidate(userId, teamId, candidateId);
+    const recipient = this.assertSendableEmail(candidate.candidateEmail, candidate.candidateName);
+    const frontendUrl = this.configService.get('FRONTEND_URL') || 'http://localhost:5173';
+    const interviewLink = `${frontendUrl}/screening/interview/${candidate.interviewToken}`;
+    const branding = await this.getCompanyBranding(teamId);
+
+    await this.mailService.sendScreeningInviteEmail(
+      recipient,
+      candidate.candidateName,
+      candidate.blueprint.role,
+      interviewLink,
+      branding.companyName,
+      branding.logoUrl,
+      candidate.blueprint.jobDescription,
+    );
+
+    return this.prisma.candidateScreening.update({
+      where: { id: candidateId },
+      data: { status: ScreeningStatus.INVITED, invitedAt: new Date() },
+    });
+  }
+
+  async resendInvite(userId: string, teamId: string, candidateId: string) {
+    const candidate = await this.getCandidate(userId, teamId, candidateId);
+
+    const resendableStatuses: ScreeningStatus[] = [
+      ScreeningStatus.INVITED,
+      ScreeningStatus.IN_PROGRESS,
+      ScreeningStatus.QUIZ_COMPLETED,
+      ScreeningStatus.CHAT_IN_PROGRESS,
+    ];
+    if (!resendableStatuses.includes(candidate.status)) {
+      throw new BadRequestException(
+        candidate.status === ScreeningStatus.PENDING
+          ? 'Candidate has not been invited yet — use Send task instead.'
+          : `Cannot resend task while candidate is ${candidate.status}.`,
+      );
+    }
+
     const frontendUrl = this.configService.get('FRONTEND_URL') || 'http://localhost:5173';
     const interviewLink = `${frontendUrl}/screening/interview/${candidate.interviewToken}`;
     const branding = await this.getCompanyBranding(teamId);
@@ -435,7 +484,7 @@ export class ScreeningService {
 
     return this.prisma.candidateScreening.update({
       where: { id: candidateId },
-      data: { status: ScreeningStatus.INVITED, invitedAt: new Date() },
+      data: { expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) },
     });
   }
 
@@ -1186,11 +1235,16 @@ export class ScreeningService {
 
       if (fitScore >= cvThreshold) {
         // Pass CV - invite to interview
+        const recipient = cand.candidateEmail?.trim();
+        if (!recipient || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) {
+          this.logger.warn(`Skipping invite for candidate ${cand.id} (${cand.candidateName || 'unnamed'}) — no valid email on file.`);
+          continue;
+        }
         const interviewLink = `${frontendUrl}/screening/interview/${cand.interviewToken}`;
         await this.mailService.sendScreeningInviteEmail(
-          cand.candidateEmail, cand.candidateName, batch.blueprint.role, interviewLink,
+          recipient, cand.candidateName, batch.blueprint.role, interviewLink,
           branding.companyName, branding.logoUrl, batch.blueprint.jobDescription,
-        ).catch(() => {});
+        );
         await this.prisma.candidateScreening.update({
           where: { id: cand.id },
           data: { status: ScreeningStatus.INVITED, invitedAt: new Date() },
@@ -1302,7 +1356,13 @@ export class ScreeningService {
       });
     }
 
-    let analysis: { fitScore?: number; strengths?: string[]; concerns?: string[]; summary?: string } = {};
+    let analysis: {
+      fitScore?: number;
+      strengths?: string[];
+      concerns?: string[];
+      summary?: string;
+      contact?: { fullName?: string | null; email?: string | null; phone?: string | null };
+    } = {};
     try {
       const jsonMatch = text.match(/\{[\s\S]*\}/);
       analysis = jsonMatch ? JSON.parse(jsonMatch[0]) : {};
@@ -1310,15 +1370,32 @@ export class ScreeningService {
       analysis = { fitScore: 0, summary: 'Could not analyze CV' };
     }
 
+    // Only fill contact fields the recruiter hasn't already provided — never overwrite manual edits.
+    const update: {
+      cvAnalysis: object;
+      cvFitScore: number | null;
+      candidateEmail?: string;
+      candidateName?: string;
+    } = {
+      cvAnalysis: analysis as object,
+      cvFitScore: analysis.fitScore ?? null,
+    };
+
+    const extractedEmail = analysis.contact?.email?.trim().toLowerCase();
+    if (extractedEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(extractedEmail) && !candidate.candidateEmail?.trim()) {
+      update.candidateEmail = extractedEmail;
+    }
+    const extractedName = analysis.contact?.fullName?.trim();
+    if (extractedName && !candidate.candidateName?.trim()) {
+      update.candidateName = extractedName;
+    }
+
     await this.prisma.candidateScreening.update({
       where: { id: candidateId },
-      data: {
-        cvAnalysis: analysis as object,
-        cvFitScore: analysis.fitScore ?? null,
-      },
+      data: update,
     });
 
-    this.logger.log(`CV analyzed (with standards) for candidate ${candidateId}: fitScore=${analysis.fitScore}`);
+    this.logger.log(`CV analyzed (with standards) for candidate ${candidateId}: fitScore=${analysis.fitScore}, emailExtracted=${!!update.candidateEmail}`);
 
     await this.runPostCvAutomation(candidateId);
   }
@@ -1412,9 +1489,10 @@ export class ScreeningService {
 
   async sendAcceptanceEmail(userId: string, teamId: string, candidateId: string, customMessage?: string) {
     const candidate = await this.getCandidate(userId, teamId, candidateId);
+    const recipient = this.assertSendableEmail(candidate.candidateEmail, candidate.candidateName);
     const branding = await this.getCompanyBranding(teamId);
     await this.mailService.sendScreeningPassedEmail(
-      candidate.candidateEmail, candidate.candidateName, candidate.blueprint.role,
+      recipient, candidate.candidateName, candidate.blueprint.role,
       branding.companyName, branding.logoUrl, customMessage,
     );
     return this.prisma.candidateScreening.update({
@@ -1425,9 +1503,10 @@ export class ScreeningService {
 
   async sendRejectionEmail(userId: string, teamId: string, candidateId: string, customMessage?: string) {
     const candidate = await this.getCandidate(userId, teamId, candidateId);
+    const recipient = this.assertSendableEmail(candidate.candidateEmail, candidate.candidateName);
     const branding = await this.getCompanyBranding(teamId);
     await this.mailService.sendScreeningRejectedEmail(
-      candidate.candidateEmail, candidate.candidateName, candidate.blueprint.role,
+      recipient, candidate.candidateName, candidate.blueprint.role,
       branding.companyName, branding.logoUrl, customMessage,
     );
     return this.prisma.candidateScreening.update({

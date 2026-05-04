@@ -342,6 +342,11 @@ export const screeningService = {
     return data;
   },
 
+  async resendInvite(teamId: string, id: string): Promise<CandidateScreening> {
+    const { data } = await api.post<CandidateScreening>(`/screening/candidates/${id}/resend-invite?teamId=${teamId}`);
+    return data;
+  },
+
   async deleteCandidate(teamId: string, id: string): Promise<{ ok: true }> {
     const { data } = await api.delete<{ ok: true }>(`/screening/candidates/${id}?teamId=${teamId}`);
     return data;

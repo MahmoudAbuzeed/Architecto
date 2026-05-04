@@ -169,6 +169,16 @@ function DossierContent({
             Send task
           </button>
         )}
+        {(cand.status === 'INVITED' || cand.status === 'IN_PROGRESS' || cand.status === 'QUIZ_COMPLETED' || cand.status === 'CHAT_IN_PROGRESS') && (
+          <button
+            disabled={pending === 'resend'}
+            onClick={() => action('resend', () => screeningService.resendInvite(ctx.teamId!, cand.id))}
+            className="px-3 py-1.5 atelier-btn-ghost rounded-sm text-[12px] inline-flex items-center gap-1.5"
+          >
+            {pending === 'resend' ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
+            Resend task
+          </button>
+        )}
         {(cand.status === 'COMPLETED' || cand.status === 'QUIZ_COMPLETED') && (
           <button
             disabled={pending === 'score'}

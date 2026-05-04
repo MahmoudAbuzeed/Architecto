@@ -136,6 +136,16 @@ export class ScreeningController {
     return this.screeningService.inviteCandidate(userId, teamId, id);
   }
 
+  @Post('candidates/:id/resend-invite')
+  @UseGuards(JwtAuthGuard)
+  resendInvite(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+    @Param('id') id: string,
+  ) {
+    return this.screeningService.resendInvite(userId, teamId, id);
+  }
+
   @SkipThrottle()
   @Post('candidates/:id/score')
   @UseGuards(JwtAuthGuard)

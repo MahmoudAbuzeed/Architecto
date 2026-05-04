@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { StringListWizard, StringFieldWizard } from '@/components/screening/wizard/StringListWizard';
 import type { WizardTargetType } from '@/components/screening/wizard/wizardTypes';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 
 const EMPTY_STANDARDS: CompanyStandards = {
   id: '',
@@ -70,6 +71,7 @@ export default function StandardsPage() {
   const [newTrackLabel, setNewTrackLabel] = useState('');
   const [creatingTrack, setCreatingTrack] = useState(false);
   const [seeding, setSeeding] = useState(false);
+  const { confirm, dialog: confirmDialog } = useConfirm();
 
   const activeTrack = useMemo(
     () => tracks.find((t) => t.id === activeTrackId) ?? tracks[0] ?? null,
@@ -223,7 +225,13 @@ export default function StandardsPage() {
 
   async function deleteTrack(trackId: string) {
     if (!ctx.teamId) return;
-    if (!confirm('Delete this track? Blueprints linked to it will lose their track scoping.')) return;
+    const ok = await confirm({
+      title: 'Delete this track?',
+      description: 'Blueprints linked to this track will lose their track scoping. This cannot be undone.',
+      confirmLabel: 'Delete track',
+      variant: 'destructive',
+    });
+    if (!ok) return;
     setError(null);
     try {
       await screeningService.deleteTrack(ctx.teamId, trackId);
@@ -235,6 +243,7 @@ export default function StandardsPage() {
   }
 
   return (
+    <>
     <article className="max-w-3xl mx-auto space-y-10 atelier-rise">
       <header>
         <h1 className="text-2xl font-bold tracking-tight">Company standards</h1>
@@ -598,5 +607,7 @@ export default function StandardsPage() {
         )}
       </section>
     </article>
+    {confirmDialog}
+    </>
   );
 }

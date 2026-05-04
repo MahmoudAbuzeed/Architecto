@@ -6,6 +6,7 @@ import {
 } from '@/services/screening.service';
 import { JobDescriptionEditor } from '@/components/screening/JobDescriptionEditor';
 import { HairlineRule } from '@/components/screening/atoms/HairlineRule';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 import {
   Loader2, ChevronLeft, Trash2, Plus, Save, GripVertical, ChevronRight,
   ChevronDown, X, ListChecks, MessagesSquare, Code2, Wrench, Network,
@@ -54,6 +55,7 @@ export default function BlueprintDetailPage() {
     name: '', type: 'CUSTOM' as StepType, durationMinutes: 30, companyRequirements: '',
   });
   const [jdCollapsed, setJdCollapsed] = useState<boolean>(!!bp?.jobDescription);
+  const { confirm, dialog: confirmDialog } = useConfirm();
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -136,7 +138,13 @@ export default function BlueprintDetailPage() {
 
   async function handleDeleteStep(stepId: string) {
     if (!ctx.teamId || !id) return;
-    if (!window.confirm('Delete this step?')) return;
+    const ok = await confirm({
+      title: 'Delete this step?',
+      description: 'The step and any generated content will be permanently removed from this blueprint.',
+      confirmLabel: 'Delete step',
+      variant: 'destructive',
+    });
+    if (!ok) return;
     await screeningService.deleteStep(ctx.teamId, id, stepId);
     setSteps((prev) => prev.filter((s) => s.id !== stepId));
   }
@@ -199,6 +207,7 @@ export default function BlueprintDetailPage() {
   }
 
   return (
+    <>
     <article className="space-y-10">
       <Link
         to="/enterprise/screening/blueprints"
@@ -577,6 +586,8 @@ export default function BlueprintDetailPage() {
         )}
       </section>
     </article>
+    {confirmDialog}
+    </>
   );
 }
 
