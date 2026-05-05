@@ -209,6 +209,7 @@ export class AiService {
       const response = await this.client.messages.create({
         model,
         max_tokens: options?.maxTokens ?? 1500,
+        temperature: 0,
         messages: [{
           role: 'user',
           content: [
