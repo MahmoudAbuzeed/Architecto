@@ -5,9 +5,10 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { CreditsModule } from '../credits/credits.module';
 import { ContactModule } from '../contact/contact.module';
 import { MailModule } from '../mail/mail.module';
+import { LearnModule } from '../learn/learn.module';
 
 @Module({
-  imports: [PrismaModule, CreditsModule, ContactModule, MailModule],
+  imports: [PrismaModule, CreditsModule, ContactModule, MailModule, LearnModule],
   controllers: [AdminController],
   providers: [AdminService],
 })

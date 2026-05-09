@@ -7,6 +7,8 @@ import { LearnGamificationService } from './learn-gamification.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
 import { MailService } from '../mail/mail.service';
 import { LearnerLevel, LearnCategory, SessionMode } from '@prisma/client';
+import { LearnScheduleService } from '../learn-schedule/learn-schedule.service';
+import { LearnCacheService } from './learn-cache.service';
 
 describe('LearnService', () => {
   let service: LearnService;
@@ -131,6 +133,18 @@ describe('LearnService', () => {
       sendFeedbackEmail: jest.fn().mockResolvedValue(undefined),
     };
 
+    const learnSchedule = {
+      generateForUser: jest.fn().mockResolvedValue(undefined),
+      getUpcoming: jest.fn().mockResolvedValue([]),
+      markCompletedByTopic: jest.fn().mockResolvedValue(undefined),
+    };
+
+    const cacheService = {
+      resolveContext: jest.fn().mockResolvedValue({ id: 'ctx-mock' }),
+      ensureSessionState: jest.fn().mockResolvedValue({}),
+      getSessionState: jest.fn().mockResolvedValue(null),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         LearnService,
@@ -140,6 +154,8 @@ describe('LearnService', () => {
         { provide: LearnGamificationService, useValue: gamification },
         { provide: PlanLimitService, useValue: planLimitService },
         { provide: MailService, useValue: mailService },
+        { provide: LearnScheduleService, useValue: learnSchedule },
+        { provide: LearnCacheService, useValue: cacheService },
       ],
     }).compile();
 
@@ -764,25 +780,18 @@ describe('LearnService', () => {
   // ─── getFlashcardsForTopic ─────────────────────────────────────────────────
 
   describe('getFlashcardsForTopic', () => {
-    it('should return flashcards for a valid topic', async () => {
+    it('returns static flashcards built from the topic learning objectives', async () => {
       prisma.learnTopic.findUnique.mockResolvedValue(mockTopics[0]);
-      const mockFlashcards = [
-        { front: 'What is system design?', back: 'The process of designing system architecture.', difficulty: 'easy' },
-        { front: 'What is scalability?', back: 'Ability to handle growing demands.', difficulty: 'medium' },
-      ];
-      aiService.generateText.mockResolvedValue({
-        text: '```json\n' + JSON.stringify(mockFlashcards) + '\n```',
-        usage: { creditsUsed: 1, inputTokens: 100, outputTokens: 200, model: 'claude', creditMultiplier: 1 },
-      });
 
       const result = await service.getFlashcardsForTopic(mockUserId, 'intro-to-system-design');
 
-      expect(result).toHaveLength(2);
-      expect(result[0].front).toBe('What is system design?');
-      expect(result[0].id).toBe('intro-to-system-design-0');
+      expect(result.length).toBeGreaterThan(0);
+      expect(result[0].id).toBe('static-0');
+      expect(result[0].front).toContain('?');
+      expect(result[0].back).toContain('Introduction to System Design');
     });
 
-    it('should return empty array when topic is not found', async () => {
+    it('returns empty array when topic is not found', async () => {
       prisma.learnTopic.findUnique.mockResolvedValue(null);
 
       const result = await service.getFlashcardsForTopic(mockUserId, 'nonexistent');
@@ -790,35 +799,13 @@ describe('LearnService', () => {
       expect(result).toEqual([]);
     });
 
-    it('should fall back to static flashcards when AI fails', async () => {
+    it('does not call AI or deduct credits (static-only implementation)', async () => {
       prisma.learnTopic.findUnique.mockResolvedValue(mockTopics[0]);
-      aiService.generateText.mockRejectedValue(new Error('AI service unavailable'));
-
-      const result = await service.getFlashcardsForTopic(mockUserId, 'intro-to-system-design');
-
-      // Static flashcards are built from learning objectives
-      expect(result.length).toBeGreaterThan(0);
-      expect(result[0].id).toContain('static-');
-    });
-
-    it('should deduct credits after successful flashcard generation', async () => {
-      prisma.learnTopic.findUnique.mockResolvedValue(mockTopics[0]);
-      const mockUsage = { creditsUsed: 1, inputTokens: 100, outputTokens: 200, model: 'claude', creditMultiplier: 1 };
-      aiService.generateText.mockResolvedValue({
-        text: '```json\n[{"front":"Q","back":"A","difficulty":"easy"}]\n```',
-        usage: mockUsage,
-      });
 
       await service.getFlashcardsForTopic(mockUserId, 'intro-to-system-design');
 
-      expect(creditsService.deductCredits).toHaveBeenCalledWith(
-        mockUserId,
-        mockUsage.creditsUsed,
-        expect.objectContaining({
-          feature: 'flashcard_generation',
-          sessionId: 'intro-to-system-design',
-        }),
-      );
+      expect(aiService.generateText).not.toHaveBeenCalled();
+      expect(creditsService.deductCredits).not.toHaveBeenCalled();
     });
   });
 

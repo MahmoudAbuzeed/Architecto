@@ -1,7 +1,8 @@
 import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { LearnerLevel, LearnCategory, SessionMode, SessionStatus, LearnTopic } from '@prisma/client';
-import { getAssessmentPrompt, buildTeachingPrompt, buildDeepDivePrompt, buildTopicGenerationPrompt, buildGeneratedTopicTeachingPrompt, CATEGORY_META, CATEGORY_BRANCHES } from './learn-prompts';
+import { getAssessmentPrompt, buildTeachingPrompt, buildDeepDivePrompt, buildTopicGenerationPrompt, buildGeneratedTopicTeachingPrompt, CATEGORY_META, CATEGORY_BRANCHES, LEARN_PROMPT_VERSIONS } from './learn-prompts';
+import { LearnCacheService } from './learn-cache.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
 import { AiService } from '../ai/ai.service';
 import { CreditsService } from '../credits/credits.service';
@@ -111,6 +112,7 @@ export class LearnService {
     private planLimitService: PlanLimitService,
     private mailService: MailService,
     private learnSchedule: LearnScheduleService,
+    private cacheService: LearnCacheService,
   ) {}
 
   private async getTopicsByCategory(category: LearnCategory): Promise<LearnTopic[]> {
@@ -425,6 +427,24 @@ export class LearnService {
       where: { userId_category: { userId, category: cat } },
       data: { currentTopicSlug: topicSlug },
     });
+
+    // Wire up the DB-side conversation cache: register a context and a
+    // session pointer so chat.service can do hit/miss lookups on each turn.
+    try {
+      const ctx = await this.cacheService.resolveContext({
+        promptVersion: isDeepDive ? LEARN_PROMPT_VERSIONS.DEEP_DIVE : LEARN_PROMPT_VERSIONS.TEACHING,
+        category: cat,
+        topicSlug,
+        level: String(profile.level),
+        language: lang,
+        difficulty: difficultyTier ?? null,
+        isDeepDive: isDeepDive ?? false,
+        isGeneratedTopic: false,
+      });
+      await this.cacheService.ensureSessionState(session.id, ctx.id);
+    } catch (err) {
+      this.logger.warn(`Cache context setup failed for session ${session.id}: ${(err as Error).message}`);
+    }
 
     this.logger.log(`Started topic "${topicSlug}" session ${session.id} for user ${userId} / ${cat} / lang=${lang}`);
     return { sessionId: session.id, topic, category: cat, resumed: false };
@@ -957,6 +977,22 @@ The platform has interactive exercise widgets (MCQ, fill-in-the-blank, drag-to-o
         sessionId: session.id,
       },
     });
+
+    try {
+      const ctx = await this.cacheService.resolveContext({
+        promptVersion: LEARN_PROMPT_VERSIONS.GENERATED,
+        category: cat,
+        topicSlug: slug,
+        level: String(profile.level),
+        language: lang,
+        difficulty: null,
+        isDeepDive: false,
+        isGeneratedTopic: true,
+      });
+      await this.cacheService.ensureSessionState(session.id, ctx.id);
+    } catch (err) {
+      this.logger.warn(`Cache context setup failed for generated topic session ${session.id}: ${(err as Error).message}`);
+    }
 
     this.logger.log(`Started generated topic "${slug}" session ${session.id} for user ${userId}`);
 

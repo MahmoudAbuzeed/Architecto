@@ -29,6 +29,15 @@ export type StreamEvent =
   | { type: 'chunk'; text: string }
   | { type: 'usage'; usage: TokenUsage };
 
+/**
+ * System prompt input for streamWithCustomPrompt / chatWithCustomPrompt.
+ * - string: legacy form, sent as a single cache block.
+ * - { static, dynamic }: split form, sent as two cache_control blocks at 1h TTL.
+ *   Used by LEARN-mode so the static skeleton stays warm across users while
+ *   the dynamic per-session block reuses across turns within a session.
+ */
+export type SystemPromptInput = string | { static: string; dynamic: string };
+
 // Sonnet — fast and cost-effective for conversation / Q&A
 const AI_MODEL_CHAT = 'claude-sonnet-4-20250514';
 const CHAT_CREDIT_MULTIPLIER = 1;
@@ -77,7 +86,7 @@ export class AiService {
    * Yields text chunks, then a final usage event.
    */
   async *streamWithCustomPrompt(
-    systemPrompt: string,
+    systemPrompt: SystemPromptInput,
     messages: ChatMessage[],
     options?: { maxTokens?: number; useLight?: boolean },
   ): AsyncGenerator<StreamEvent> {
@@ -93,29 +102,47 @@ export class AiService {
   }
 
   /**
-   * Wrap the system prompt in the structured-block form so Anthropic prompt
-   * caching can kick in. The minimum cacheable size is ~1024 tokens for
-   * Sonnet/Opus and ~2048 for Haiku; below that, Anthropic silently skips
-   * caching so this is always safe to apply.
+   * Wrap the system prompt in the structured-block form for Anthropic prompt
+   * caching. Minimum cacheable size is ~1024 tokens (Sonnet/Opus) or ~2048
+   * (Haiku); below that Anthropic silently skips caching.
    *
-   * Prompt caching has a 5-minute TTL, so repeat requests within the same
-   * session (or across sessions within 5 min) only pay the full input token
-   * cost on the first call.
+   * - String input: single ephemeral block (5-minute TTL — legacy behavior
+   *   for non-LEARN callers).
+   * - Structured input: two blocks at 1-hour TTL. The static skeleton is
+   *   shared across users learning the same category, and the dynamic block
+   *   stays constant within a session — both benefit from longer cache life.
    */
-  private buildCachedSystem(systemPrompt: string) {
-    return [
+  private buildCachedSystem(systemPrompt: SystemPromptInput) {
+    if (typeof systemPrompt === 'string') {
+      return [
+        {
+          type: 'text' as const,
+          text: systemPrompt,
+          cache_control: { type: 'ephemeral' as const },
+        },
+      ];
+    }
+    const blocks: Array<{ type: 'text'; text: string; cache_control?: { type: 'ephemeral'; ttl?: '5m' | '1h' } }> = [
       {
         type: 'text' as const,
-        text: systemPrompt,
-        cache_control: { type: 'ephemeral' as const },
+        text: systemPrompt.static,
+        cache_control: { type: 'ephemeral' as const, ttl: '1h' as const },
       },
     ];
+    if (systemPrompt.dynamic && systemPrompt.dynamic.length > 0) {
+      blocks.push({
+        type: 'text' as const,
+        text: systemPrompt.dynamic,
+        cache_control: { type: 'ephemeral' as const, ttl: '1h' as const },
+      });
+    }
+    return blocks;
   }
 
   private async *streamWithModel(
     model: string,
     creditMultiplier: number,
-    systemPrompt: string,
+    systemPrompt: SystemPromptInput,
     messages: ChatMessage[],
     maxTokensOverride?: number,
   ): AsyncGenerator<StreamEvent> {

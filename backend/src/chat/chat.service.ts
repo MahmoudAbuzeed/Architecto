@@ -9,6 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AiService, ChatMessage, TokenUsage, StreamEvent } from '../ai/ai.service';
 import { CreditsService } from '../credits/credits.service';
 import { LearnService } from '../learn/learn.service';
+import { LearnCacheService, EMPTY_USER_MESSAGE_HASH } from '../learn/learn-cache.service';
 import { InterviewService } from '../interview/interview.service';
 import { MockInterviewService } from '../interview/mock-interview.service';
 import { UploadService } from '../upload/upload.service';
@@ -113,6 +114,7 @@ export class ChatService {
     private aiService: AiService,
     private creditsService: CreditsService,
     private learnService: LearnService,
+    private learnCache: LearnCacheService,
     private interviewService: InterviewService,
     private mockInterviewService: MockInterviewService,
     private uploadService: UploadService,
@@ -435,11 +437,13 @@ export class ChatService {
         stream = this.aiService.streamChat(chatMessages);
       }
     } else if (session.mode === SessionMode.LEARN) {
-      // LEARN mode: always use Sonnet with the learn system prompt
+      // LEARN mode: always use Sonnet with the learn system prompt.
+      // Wrap the live Claude call with the DB-side conversation cache so
+      // repeat learners on the same path serve from DB instead of Claude.
       const learnPrompt = await this.learnService.getLearnSystemPrompt(sessionId);
       if (learnPrompt) {
         this.logger.debug(`Learn prompt found for session ${sessionId} (${learnPrompt.length} chars)`);
-        stream = this.aiService.streamWithCustomPrompt(withLang(learnPrompt), chatMessages);
+        stream = this.learnStreamWithCache(sessionId, withLang(learnPrompt), chatMessages);
       } else {
         this.logger.warn(`No learn system prompt found for session ${sessionId}, falling back to default`);
         stream = this.aiService.streamChat(chatMessages);
@@ -563,6 +567,110 @@ export class ChatService {
       usage: tokenUsage,
       creditsRemaining,
     };
+  }
+
+  /**
+   * Stream LEARN-mode AI response, transparently routed through the
+   * DB-side conversation cache. On cache hit, replays a stored response
+   * (no Claude call) and emits a usage event with stored token counts so
+   * the user is charged the same credits as a live call. On miss, calls
+   * Claude as today and writes the result back to the cache.
+   *
+   * Disable globally by setting env LEARN_CACHE_ENABLED=false.
+   */
+  private async *learnStreamWithCache(
+    sessionId: string,
+    systemPrompt: string,
+    chatMessages: ChatMessage[],
+  ): AsyncGenerator<StreamEvent> {
+    const cacheEnabled = process.env.LEARN_CACHE_ENABLED !== 'false';
+    if (!cacheEnabled) {
+      yield* this.aiService.streamWithCustomPrompt(systemPrompt, chatMessages);
+      return;
+    }
+
+    let state;
+    try {
+      state = await this.learnCache.getSessionState(sessionId);
+    } catch (err) {
+      this.logger.warn(`Cache state lookup failed for session ${sessionId}: ${(err as Error).message}`);
+      yield* this.aiService.streamWithCustomPrompt(systemPrompt, chatMessages);
+      return;
+    }
+    if (!state) {
+      // Session was started before the cache feature was wired up — fall through.
+      yield* this.aiService.streamWithCustomPrompt(systemPrompt, chatMessages);
+      return;
+    }
+
+    const isFirstTurn = state.currentNodeId === null;
+    let parentNodeId: string | null = null;
+    let userMessageHash: string;
+    let userMessageSample: string | null = null;
+    let parentTurnIndex = -1;
+
+    if (isFirstTurn) {
+      parentNodeId = null;
+      userMessageHash = EMPTY_USER_MESSAGE_HASH;
+    } else {
+      const lastUser = [...chatMessages].reverse().find((m) => m.role === 'user');
+      if (!lastUser || !lastUser.content) {
+        yield* this.aiService.streamWithCustomPrompt(systemPrompt, chatMessages);
+        return;
+      }
+      parentNodeId = state.currentNodeId;
+      userMessageHash = this.learnCache.computeUserMessageHash(lastUser.content);
+      userMessageSample = lastUser.content;
+      const parent = await this.prisma.learnConversationNode.findUnique({
+        where: { id: parentNodeId! },
+        select: { turnIndex: true },
+      });
+      parentTurnIndex = parent?.turnIndex ?? -1;
+    }
+
+    const cached = await this.learnCache.lookupNode(state.contextId, parentNodeId, userMessageHash);
+    if (cached) {
+      this.logger.log(`Cache HIT: session=${sessionId} ctx=${state.contextId} node=${cached.id} turn=${cached.turnIndex}`);
+      yield* this.learnCache.streamFromNode(cached);
+      try {
+        await this.learnCache.bumpSessionState(sessionId, cached.id, true);
+        await this.learnCache.incrementHit(cached.id, state.contextId);
+      } catch (err) {
+        this.logger.warn(`Cache stat update failed: ${(err as Error).message}`);
+      }
+      return;
+    }
+
+    // Cache MISS — stream from Claude, buffer, write node on completion.
+    this.logger.log(`Cache MISS: session=${sessionId} ctx=${state.contextId} parent=${parentNodeId ?? 'ROOT'}`);
+    let buffered = '';
+    let usage: TokenUsage | undefined;
+    for await (const ev of this.aiService.streamWithCustomPrompt(systemPrompt, chatMessages)) {
+      if (ev.type === 'chunk') buffered += ev.text;
+      else if (ev.type === 'usage') usage = ev.usage;
+      yield ev;
+    }
+    if (usage && buffered.trim().length > 0) {
+      try {
+        const newNode = await this.learnCache.recordMiss({
+          contextId: state.contextId,
+          parentNodeId,
+          userMessageHash,
+          userMessageSample,
+          assistantContent: buffered,
+          turnIndex: parentTurnIndex + 1,
+          inputTokens: usage.inputTokens,
+          outputTokens: usage.outputTokens,
+          totalTokens: usage.totalTokens,
+          modelUsed: usage.model,
+        });
+        if (newNode) {
+          await this.learnCache.bumpSessionState(sessionId, newNode.id, false);
+        }
+      } catch (err) {
+        this.logger.warn(`Cache miss recording failed: ${(err as Error).message}`);
+      }
+    }
   }
 
   /**

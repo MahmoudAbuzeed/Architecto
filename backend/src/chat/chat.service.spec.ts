@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AiService } from '../ai/ai.service';
 import { CreditsService } from '../credits/credits.service';
 import { LearnService } from '../learn/learn.service';
+import { LearnCacheService } from '../learn/learn-cache.service';
 import { InterviewService } from '../interview/interview.service';
 import { MockInterviewService } from '../interview/mock-interview.service';
 import { UploadService } from '../upload/upload.service';
@@ -46,6 +47,16 @@ describe('ChatService', () => {
     completeTopic: jest.fn(),
   };
 
+  const mockLearnCacheService = {
+    getSessionState: jest.fn().mockResolvedValue(null),
+    lookupNode: jest.fn(),
+    streamFromNode: jest.fn(),
+    recordMiss: jest.fn(),
+    bumpSessionState: jest.fn(),
+    incrementHit: jest.fn(),
+    computeUserMessageHash: jest.fn(),
+  };
+
   const mockInterviewService = {
     getInterviewSystemPrompt: jest.fn(),
     completeInterview: jest.fn(),
@@ -70,6 +81,7 @@ describe('ChatService', () => {
         { provide: AiService, useValue: mockAiService },
         { provide: CreditsService, useValue: mockCreditsService },
         { provide: LearnService, useValue: mockLearnService },
+        { provide: LearnCacheService, useValue: mockLearnCacheService },
         { provide: InterviewService, useValue: mockInterviewService },
         { provide: MockInterviewService, useValue: mockMockInterviewService },
         { provide: UploadService, useValue: mockUploadService },

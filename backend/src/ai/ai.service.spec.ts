@@ -114,7 +114,11 @@ describe('AiService', () => {
 
       expect(result.text).toBe('custom response');
       expect(mockCreate).toHaveBeenCalledWith(
-        expect.objectContaining({ system: 'Custom prompt' }),
+        expect.objectContaining({
+          system: [
+            expect.objectContaining({ type: 'text', text: 'Custom prompt' }),
+          ],
+        }),
       );
     });
   });
@@ -280,7 +284,12 @@ describe('AiService', () => {
 
       expect(mockStreamFn).toHaveBeenCalledWith(
         expect.objectContaining({
-          system: expect.stringContaining('Extra instruction'),
+          system: [
+            expect.objectContaining({
+              type: 'text',
+              text: expect.stringContaining('Extra instruction'),
+            }),
+          ],
         }),
       );
     });
@@ -340,7 +349,11 @@ describe('AiService', () => {
       ])) { /* drain */ }
 
       expect(mockStreamFn).toHaveBeenCalledWith(
-        expect.objectContaining({ system: 'My custom prompt' }),
+        expect.objectContaining({
+          system: [
+            expect.objectContaining({ type: 'text', text: 'My custom prompt' }),
+          ],
+        }),
       );
     });
   });

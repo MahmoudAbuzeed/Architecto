@@ -13,6 +13,7 @@ import {
   Upload,
   ToggleLeft,
   Flame,
+  Database,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -24,6 +25,7 @@ const navItems = [
   { to: '/admin/enterprise', icon: Building2, label: 'Enterprise' },
   { to: '/admin/ai-cost', icon: Brain, label: 'AI Cost' },
   { to: '/admin/ai-usage', icon: Flame, label: 'AI Usage' },
+  { to: '/admin/learn-cache', icon: Database, label: 'Learn Cache' },
   { to: '/admin/content', icon: FileText, label: 'Content' },
   { to: '/admin/activity', icon: Activity, label: 'Activity' },
   { to: '/admin/feature-flags', icon: ToggleLeft, label: 'Features' },

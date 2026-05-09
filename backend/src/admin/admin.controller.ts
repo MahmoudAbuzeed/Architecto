@@ -13,6 +13,8 @@ import { ContactService } from '../contact/contact.service';
 import { AdminGuard } from '../common/guards/admin.guard';
 import { AdminService } from './admin.service';
 import { FeatureFlagService } from '../feature-flag/feature-flag.service';
+import { LearnCacheService, CacheInvalidationScope } from '../learn/learn-cache.service';
+import { PrismaService } from '../prisma/prisma.service';
 
 @Controller('admin')
 @UseGuards(AdminGuard)
@@ -21,6 +23,8 @@ export class AdminController {
     private readonly adminService: AdminService,
     private readonly contactService: ContactService,
     private readonly featureFlagService: FeatureFlagService,
+    private readonly learnCache: LearnCacheService,
+    private readonly prisma: PrismaService,
   ) {}
 
   // ─── Dashboard ────────────────────────────────────────────────────
@@ -393,5 +397,60 @@ export class AdminController {
     @Body() body: { isBanned: boolean; reason?: string },
   ) {
     return this.adminService.toggleBan(id, body.isBanned, body.reason);
+  }
+
+  // ─── Learn AI Cache ──────────────────────────────────────────────────
+
+  @Get('learn-cache/stats')
+  async getLearnCacheStats() {
+    const overall = await this.learnCache.getOverallStats();
+    // Top topics by hits
+    const topContexts = await this.prisma.learnConversationContext.findMany({
+      orderBy: { totalHits: 'desc' },
+      take: 20,
+      select: {
+        id: true, topicSlug: true, level: true, language: true, difficulty: true,
+        isDeepDive: true, isGeneratedTopic: true, totalNodes: true, totalHits: true, createdAt: true,
+      },
+    });
+    return { ...overall, topContexts };
+  }
+
+  @Get('learn-cache/topic/:slug')
+  async getLearnCacheTopicStats(@Param('slug') slug: string) {
+    return this.learnCache.getStatsForTopic(slug);
+  }
+
+  @Get('learn-cache/nodes/:id')
+  async getLearnCacheNode(@Param('id') id: string) {
+    const node = await this.prisma.learnConversationNode.findUnique({
+      where: { id },
+      include: { context: true },
+    });
+    return node;
+  }
+
+  @Post('learn-cache/invalidate')
+  async invalidateLearnCache(
+    @Body() body: { scope: CacheInvalidationScope; value?: string; reason?: string; invalidatedBy?: string },
+  ) {
+    const rows = await this.learnCache.invalidate({
+      scope: body.scope,
+      value: body.value,
+      reason: body.reason,
+      invalidatedBy: body.invalidatedBy ?? 'admin',
+    });
+    return { rowsAffected: rows };
+  }
+
+  @Delete('learn-cache/nodes/:id')
+  async deleteLearnCacheNode(@Param('id') id: string) {
+    const rows = await this.learnCache.invalidate({
+      scope: 'NODE',
+      value: id,
+      reason: 'manual node delete via admin',
+      invalidatedBy: 'admin',
+    });
+    return { rowsAffected: rows };
   }
 }

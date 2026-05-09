@@ -142,4 +142,16 @@ export const adminService = {
   // User Ban
   toggleUserBan: (id: string, isBanned: boolean, reason?: string) =>
     api.patch(`/admin/users/${id}/ban`, { isBanned, reason }).then((r) => r.data),
+
+  // Learn AI Cache
+  getLearnCacheStats: () =>
+    api.get('/admin/learn-cache/stats').then((r) => r.data),
+  getLearnCacheTopicStats: (slug: string) =>
+    api.get(`/admin/learn-cache/topic/${encodeURIComponent(slug)}`).then((r) => r.data),
+  getLearnCacheNode: (id: string) =>
+    api.get(`/admin/learn-cache/nodes/${id}`).then((r) => r.data),
+  invalidateLearnCache: (data: { scope: string; value?: string; reason?: string; invalidatedBy?: string }) =>
+    api.post('/admin/learn-cache/invalidate', data).then((r) => r.data),
+  deleteLearnCacheNode: (id: string) =>
+    api.delete(`/admin/learn-cache/nodes/${id}`).then((r) => r.data),
 };

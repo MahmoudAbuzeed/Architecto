@@ -4218,3 +4218,56 @@ When the learner has demonstrated understanding of at least 2 exercises, output:
 7. **CRITICAL: NEVER write MCQs or quizzes as plain text (like "A) ... B) ... C) ... D) ..." or "Please select your answer"). ALWAYS use the \`\`\`exercise:mcq JSON code block format shown above. The platform renders interactive widgets from JSON code blocks — plain text questions cannot be answered.**
 ` + RICHNESS_REQUIREMENTS + ANTI_BYPASS_RULES;
 }
+
+// ═══════════════════════════════════════════════════════════════════════
+// STRUCTURED LEARN PROMPT — for two-block prompt caching + DB-side cache
+// ═══════════════════════════════════════════════════════════════════════
+
+// Bump these when the corresponding skeleton content changes substantively.
+// Bumping invalidates the DB-side conversation cache for that flow because
+// new sessions resolve a different contextKey.
+export const LEARN_PROMPT_VERSIONS = {
+  TEACHING: 'teaching-v1',
+  DEEP_DIVE: 'deep-dive-v1',
+  GENERATED: 'generated-v1',
+} as const;
+
+export interface BuiltLearnPrompt {
+  staticSkeleton: string;
+  dynamicBlock: string;
+  version: string;
+}
+
+export function buildLearnPromptStructured(args: {
+  topic: TopicConfig;
+  learnerLevel: string;
+  category?: LearnCategorySlug;
+  difficultyTier?: string;
+  isDeepDive?: boolean;
+}): BuiltLearnPrompt {
+  const cat = args.category ?? 'SYSTEM_DESIGN';
+  if (args.isDeepDive) {
+    return {
+      staticSkeleton: buildDeepDivePrompt(args.topic, args.learnerLevel, cat),
+      dynamicBlock: '',
+      version: LEARN_PROMPT_VERSIONS.DEEP_DIVE,
+    };
+  }
+  return {
+    staticSkeleton: buildTeachingPrompt(args.topic, args.learnerLevel, cat, args.difficultyTier),
+    dynamicBlock: '',
+    version: LEARN_PROMPT_VERSIONS.TEACHING,
+  };
+}
+
+export function buildLearnPromptStructuredForGenerated(args: {
+  topic: { title: string; description: string; level: string; estimatedMinutes: number; learningObjectives: string[] };
+  learnerLevel: string;
+  category: LearnCategorySlug;
+}): BuiltLearnPrompt {
+  return {
+    staticSkeleton: buildGeneratedTopicTeachingPrompt(args.topic, args.learnerLevel, args.category),
+    dynamicBlock: '',
+    version: LEARN_PROMPT_VERSIONS.GENERATED,
+  };
+}

@@ -327,6 +327,7 @@ model DesignSession {
   codeSubmissions    CodeSubmission[]
   teamSessions       TeamSession[]
   comments           DesignComment[]
+  cacheState         LearnSessionCacheState?
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
 }
@@ -1869,4 +1870,108 @@ model FeatureFlag {
   updatedAt   DateTime @updatedAt
 
   @@index([category])
+}
+
+// ─── Learn AI Cache ─────────────────────────────────────────────────
+// DB-side cache of Claude responses for Learn-mode topics. Stored as a
+// tree of conversation nodes so that learners following identical paths
+// share storage and serve from cache; learners who diverge create new
+// branches that future learners can also hit. Adaptive learning is
+// preserved structurally — different replies → different cache branches.
+
+model LearnPromptVersion {
+  id        String   @id @default(cuid())
+  version   String   @unique
+  category  String
+  isActive  Boolean  @default(true)
+  notes     String?
+  createdAt DateTime @default(now())
+
+  contexts LearnConversationContext[]
+
+  @@index([category, isActive])
+}
+
+model LearnConversationContext {
+  id               String   @id @default(cuid())
+  contextKey       String   @unique
+  promptVersionId  String
+  category         String
+  topicSlug        String
+  level            String
+  language         String   @default("en")
+  difficulty       String?
+  isDeepDive       Boolean  @default(false)
+  isGeneratedTopic Boolean  @default(false)
+  totalNodes       Int      @default(0)
+  totalHits        Int      @default(0)
+  createdAt        DateTime @default(now())
+
+  promptVersion LearnPromptVersion       @relation(fields: [promptVersionId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  nodes         LearnConversationNode[]
+  sessionStates LearnSessionCacheState[]
+
+  @@index([topicSlug, level, language])
+  @@index([category, topicSlug])
+  @@index([promptVersionId])
+}
+
+model LearnConversationNode {
+  id                String    @id @default(cuid())
+  contextId         String
+  parentNodeId      String? // null only for root nodes
+  // Deterministic uniqueness key. Computed by the application as:
+  //   root  → "ROOT:" + EMPTY_HASH
+  //   child → parentNodeId + ":" + userMessageHash
+  // Keeps a single unique index working even though parentNodeId is nullable.
+  lookupKey         String
+  userMessageHash   String
+  userMessageSample String?
+  assistantContent  String    @db.Text
+  turnIndex         Int
+  inputTokens       Int
+  outputTokens      Int
+  totalTokens       Int
+  modelUsed         String
+  hitCount          Int       @default(0)
+  lastHitAt         DateTime?
+  createdAt         DateTime  @default(now())
+
+  context       LearnConversationContext @relation(fields: [contextId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  parent        LearnConversationNode?   @relation("NodeChildren", fields: [parentNodeId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  children      LearnConversationNode[]  @relation("NodeChildren")
+  sessionStates LearnSessionCacheState[]
+
+  @@unique([contextId, lookupKey])
+  @@index([contextId, turnIndex])
+  @@index([parentNodeId])
+}
+
+model LearnSessionCacheState {
+  id                String   @id @default(cuid())
+  sessionId         String   @unique
+  contextId         String
+  currentNodeId     String?
+  hitsThisSession   Int      @default(0)
+  missesThisSession Int      @default(0)
+  updatedAt         DateTime @updatedAt
+
+  session     DesignSession            @relation(fields: [sessionId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  context     LearnConversationContext @relation(fields: [contextId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  currentNode LearnConversationNode?   @relation(fields: [currentNodeId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@index([contextId])
+  @@index([currentNodeId])
+}
+
+model LearnCacheInvalidation {
+  id            String   @id @default(cuid())
+  scope         String
+  scopeValue    String?
+  invalidatedBy String?
+  reason        String?
+  rowsAffected  Int
+  createdAt     DateTime @default(now())
+
+  @@index([scope, createdAt])
 }
