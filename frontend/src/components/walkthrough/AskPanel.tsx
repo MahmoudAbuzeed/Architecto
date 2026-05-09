@@ -31,6 +31,7 @@ export function AskPanel() {
     interimTranscript,
     transcript,
     isSupported: isSpeechSupported,
+    error: speechError,
     start: startListening,
     stop: stopListening,
   } = useSpeechToText({ lang: language, continuous: true, interimResults: true });
@@ -245,6 +246,11 @@ export function AskPanel() {
               </button>
             )}
           </div>
+          {speechError && (
+            <p className="text-[11px] text-destructive">
+              {speechError}
+            </p>
+          )}
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] text-muted-foreground">
               {ask.draft.length}/500

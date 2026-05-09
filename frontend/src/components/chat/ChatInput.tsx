@@ -50,7 +50,7 @@ export function ChatInput({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const autoSendTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const { isListening, transcript, interimTranscript, isSupported, start: startListening, stop: stopListening, toggle } = useSpeechToText({
+  const { isListening, transcript, interimTranscript, isSupported, error: speechError, start: startListening, stop: stopListening, toggle } = useSpeechToText({
     lang: speechLang,
   });
 
@@ -268,6 +268,11 @@ export function ChatInput({
           ? 'Speak your answer — auto-sends after you pause'
           : 'Press Enter to send, Shift+Enter for new line'}
       </p>
+      {speechError && (
+        <p className="text-xs text-destructive text-center mt-1">
+          {speechError}
+        </p>
+      )}
     </div>
   );
 }

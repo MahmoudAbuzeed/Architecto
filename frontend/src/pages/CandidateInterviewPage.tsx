@@ -855,6 +855,12 @@ export function CandidateInterviewPage() {
                   Your browser does not support speech recognition. Please switch to Google Chrome for the best experience.
                 </p>
               )}
+
+              {stt.error && (
+                <p className="text-xs text-destructive text-center max-w-md">
+                  {stt.error}
+                </p>
+              )}
             </div>
           </div>
         </Card>

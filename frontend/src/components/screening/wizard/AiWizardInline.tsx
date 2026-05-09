@@ -83,6 +83,11 @@ export function AiWizardInline<T>({ wizard, placeholder, label, compact, classNa
           ? 'Form has servant edits — submit again or undo to revert.'
           : `Tell the servant what to change in the ${friendlyName}.`;
 
+  // Surface speech errors in the same status line — wizard error takes priority
+  // since it relates to the actual submitted instruction.
+  const statusMessage = error ?? speech.error ?? idleHelp;
+  const isErrorState = Boolean(error || speech.error);
+
   return (
     <div
       className={cn(
@@ -162,9 +167,9 @@ export function AiWizardInline<T>({ wizard, placeholder, label, compact, classNa
           {streaming && <Loader2 className="h-3 w-3 animate-spin text-amber-700 dark:text-amber-400 shrink-0" />}
           {saving && <Loader2 className="h-3 w-3 animate-spin text-amber-700 dark:text-amber-400 shrink-0" />}
           {showSaved && <Check className="h-3 w-3 text-emerald-600 shrink-0" />}
-          {error && <AlertTriangle className="h-3 w-3 text-destructive shrink-0" />}
-          <span className={cn('truncate', error && 'text-destructive')}>
-            {error ?? idleHelp}
+          {isErrorState && <AlertTriangle className="h-3 w-3 text-destructive shrink-0" />}
+          <span className={cn('truncate', isErrorState && 'text-destructive')}>
+            {statusMessage}
           </span>
         </div>
 

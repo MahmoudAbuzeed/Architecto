@@ -11,9 +11,35 @@ interface UseSpeechToTextReturn {
   transcript: string;
   interimTranscript: string;
   isSupported: boolean;
+  /** Human-readable message when the browser refuses to start or aborts dictation. Null while healthy. */
+  error: string | null;
   start: () => void;
   stop: () => void;
   toggle: () => void;
+  /** Dismiss the current error without changing recording state. */
+  clearError: () => void;
+}
+
+// The Web Speech API error codes are short strings — translate the ones users
+// can actually act on. `no-speech` / `aborted` are normal lifecycle events and
+// should stay silent.
+function describeSpeechError(code: string): string | null {
+  switch (code) {
+    case 'no-speech':
+    case 'aborted':
+      return null;
+    case 'not-allowed':
+    case 'service-not-allowed':
+      return 'Microphone blocked. Click the lock icon in the address bar and allow microphone access, then try again.';
+    case 'audio-capture':
+      return 'No microphone detected. Plug one in or check your system audio settings.';
+    case 'network':
+      return 'Speech recognition needs an internet connection.';
+    case 'language-not-supported':
+      return 'This language is not supported for speech recognition in your browser.';
+    default:
+      return `Speech recognition failed (${code}).`;
+  }
 }
 
 export function useSpeechToText(options: UseSpeechToTextOptions = {}): UseSpeechToTextReturn {
@@ -21,13 +47,20 @@ export function useSpeechToText(options: UseSpeechToTextOptions = {}): UseSpeech
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState('');
   const [interimTranscript, setInterimTranscript] = useState('');
+  const [error, setError] = useState<string | null>(null);
   const recognitionRef = useRef<SpeechRecognition | null>(null);
 
   const isSupported = typeof window !== 'undefined' &&
     ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window);
 
+  const clearError = useCallback(() => setError(null), []);
+
   const start = useCallback(() => {
-    if (!isSupported) return;
+    if (!isSupported) {
+      setError('Speech recognition is not supported in this browser. Try Chrome.');
+      return;
+    }
+    setError(null);
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     const recognition = new SpeechRecognition();
@@ -54,7 +87,8 @@ export function useSpeechToText(options: UseSpeechToTextOptions = {}): UseSpeech
     };
 
     recognition.onerror = (event) => {
-      console.error('Speech recognition error:', event.error);
+      const message = describeSpeechError(event.error);
+      if (message) setError(message);
       if (event.error !== 'no-speech') {
         setIsListening(false);
       }
@@ -99,5 +133,5 @@ export function useSpeechToText(options: UseSpeechToTextOptions = {}): UseSpeech
     };
   }, []);
 
-  return { isListening, transcript, interimTranscript, isSupported, start, stop, toggle };
+  return { isListening, transcript, interimTranscript, isSupported, error, start, stop, toggle, clearError };
 }

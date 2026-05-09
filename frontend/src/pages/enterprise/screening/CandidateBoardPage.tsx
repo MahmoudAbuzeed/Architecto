@@ -43,28 +43,33 @@ export default function CandidateBoardPage() {
     toastTimer.current = window.setTimeout(() => setToast(null), 3500);
   }, []);
 
+  // The workspace hook returns a fresh object literal each render, so depending on
+  // the whole `ctx` would recreate fetchAll every render and re-fire the effect.
+  // teamId is the only meaningful dep; useState setters are reference-stable.
+  const { teamId, setCandidates: setCtxCandidates } = ctx;
+
   // Fetch every candidate (paginated, capped) so the board can show the whole funnel.
   const fetchAll = useCallback(
     async (silent = false) => {
-      if (!ctx.teamId) return;
+      if (!teamId) return;
       if (silent) setRefreshing(true); else setLoading(true);
       try {
         const acc: CandidateScreening[] = [];
         let page = 1;
         while (acc.length < MAX_TOTAL) {
-          const res = await screeningService.listCandidates(ctx.teamId, undefined, page, FETCH_PAGE_SIZE);
+          const res = await screeningService.listCandidates(teamId, undefined, page, FETCH_PAGE_SIZE);
           acc.push(...res.data);
           if (page >= res.totalPages || res.data.length === 0) break;
           page += 1;
         }
         setAllCandidates(acc);
         // Mirror into workspace ctx so the dossier drawer can resolve any candidate by id.
-        ctx.setCandidates(acc);
+        setCtxCandidates(acc);
       } finally {
         if (silent) setRefreshing(false); else setLoading(false);
       }
     },
-    [ctx],
+    [teamId, setCtxCandidates],
   );
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
