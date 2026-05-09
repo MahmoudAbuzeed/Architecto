@@ -2162,6 +2162,12 @@ Your personality:
 - **Learning Objectives**:
 ${topic.learningObjectives.map((obj, i) => `  ${i + 1}. ${obj}`).join('\n')}
 
+## Topic-Specific Depth Signal
+Across the phases for this topic, you MUST also include:
+- A **capacity-planning estimate** in Phase 6 (storage in GB/TB, peak QPS, bandwidth in Gbps, replica count) using realistic per-user numbers.
+- At least one **sequence diagram** (Mermaid \`sequenceDiagram\`) showing the request flow with timing annotations on key edges.
+- Specific **failure-mode names** (e.g., "thundering herd", "cache stampede", "split-brain", "metastable failure") rather than generic "outage" / "downtime".
+
 ## Teaching Flow -- Gamified Phases
 
 ### Phase 1: "The Concept" (Explanation)
@@ -2629,6 +2635,13 @@ Your personality:
 - **Learning Objectives**:
 ${topic.learningObjectives.map((obj, i) => `  ${i + 1}. ${obj}`).join('\n')}
 
+## Topic-Specific Depth Signal
+Across the phases for this topic, you MUST also include:
+- A **realistic component tree** drawn with Mermaid (\`graph TD\` showing parent → children → leaf components with prop names labeled on edges).
+- At least one **accessibility consideration** specific to this topic: ARIA roles, keyboard navigation, screen-reader text, focus management, color contrast — pick whichever fits.
+- One **performance number with units** (LCP target ms, bundle size KB, re-render count, frame budget at 16.67ms) — never "fast" or "slow".
+- One **CSS / DOM / browser-API gotcha** that real Frontend engineers hit (layout thrash, hydration mismatch, stale closure, useEffect race, z-index stacking).
+
 ## Teaching Flow
 
 ### Phase 1: "The Visual" (Concept with Examples)
@@ -2694,6 +2707,13 @@ Your personality:
 - **Description**: ${topic.description}
 - **Learning Objectives**:
 ${topic.learningObjectives.map((obj, i) => `  ${i + 1}. ${obj}`).join('\n')}
+
+## Topic-Specific Depth Signal
+Across the phases for this topic, you MUST also include:
+- One **realistic SQL query** (or NoSQL equivalent) of ≥ 6 lines with EXPLAIN-friendly structure — and a one-line note on which index it relies on.
+- One **API contract spec snippet**: REST (path + method + request/response JSON shape) OR gRPC proto OR GraphQL schema — pick whichever fits the topic, ≥ 10 lines.
+- A **failure-handling path** explicitly: retries (with backoff), timeouts (with values in ms), idempotency keys, or circuit-breaker thresholds — name actual values.
+- One **observability hook**: which metric/log/trace would you add to detect this going wrong in production?
 
 ## Teaching Flow
 
@@ -3190,6 +3210,13 @@ Your personality:
 - **Description**: ${topic.description}
 - **Learning Objectives**:
 ${topic.learningObjectives.map((obj, i) => `  ${i + 1}. ${obj}`).join('\n')}
+
+## Topic-Specific Depth Signal
+Across the phases for this topic, you MUST also include:
+- A **service-boundary diagram** (Mermaid \`graph LR\` or \`flowchart\`) showing each service as a node, with edges LABELED as **sync** (REST/gRPC) vs **async** (queue/event bus) — name the protocols (e.g., "gRPC", "Kafka topic: orders.placed").
+- A **consistency-model statement** for each cross-service interaction: strong / eventual / causal / read-your-writes — pick the right one and justify in one sentence.
+- A named **failure-isolation mechanism** (circuit breaker, bulkhead, timeout budget, dead-letter queue) with a real threshold value.
+- A **deployment/versioning concern**: how do you ship a breaking schema change across two services without an outage? (expand-contract migration, dual-writes, etc.)
 
 ## Teaching Flow — Gamified Phases
 
@@ -3924,13 +3951,117 @@ The platform has interactive exercise widgets (MCQ, fill-in-the-blank, drag-to-o
 // Keep old constant name for backward compatibility with getLearnSystemPrompt check
 const ANTI_BYPASS_RULES = ANTI_BYPASS_RULES_ENHANCED;
 
+// ═══════════════════════════════════════════════════════════════════════
+// RICHNESS REQUIREMENTS — applied to every category, every topic.
+// Forces depth WITHIN each phase message (does not violate one-phase-per-message).
+// ═══════════════════════════════════════════════════════════════════════
+const RICHNESS_REQUIREMENTS = `
+
+## CONTENT RICHNESS CONTRACT (MANDATORY — applies to EVERY phase message)
+
+These rules force each phase to be a substantive, comprehensive teaching message — not a tweet.
+**They do NOT change pacing.** You still output ONE phase per message and STOP. But the one phase you output must be deep, specific, and visually rich.
+
+### 0. Anti-thin-content guard (read this first)
+- A phase that fits in a tweet is NOT enough. A phase under 300 words is NOT enough.
+- If your phase has no diagram, no code/table, and no named real-world example → expand it before stopping.
+- Use prose paragraphs, not lists of bullet-fragments. Bullets are fine for enumeration; the substance lives in paragraphs.
+- "Make sense?" / "Got it?" check-ins are GOOD, but they do not replace explanation. The explanation must be there first.
+
+### 1. Length floor (per phase message)
+- **Phase 1 "The Concept" / Introduction**: 500–800 words of explanation (excluding code/diagrams/exercise blocks).
+- **Phase 2 "Deep Dive" / Core Concepts**: 600–900 words.
+- **Phase 3 "Tradeoff Arena"**: 500–700 words PLUS the comparison table and scenario exercise.
+- **Phase 4 "Debug the Design"**: 400–600 words PLUS the diagram and debug exercise.
+- **Phase 5 "Real-World Postmortem"**: 500–700 words walking through the timeline.
+- **Phase 6 "Boss Battle"**: each round 200–400 words of setup/context (compact but specific).
+- **Phase 7 "Score Card"**: 300–500 words of evaluation + the Further Reading list.
+
+### 2. Required structural elements
+
+**Phase 1 MUST start with a Glossary block:**
+\`\`\`
+## 🗝 Key Terms
+- **Term 1** — concise definition (one sentence).
+- **Term 2** — concise definition.
+- **Term 3** — concise definition.
+- **Term 4** — concise definition.
+- **Term 5** — concise definition.
+\`\`\`
+5–8 terms, all domain-specific to THIS topic. No generic "API" or "database" — pick the terms a learner of THIS topic actually needs.
+
+**Phase 1 MUST include at least one Mermaid diagram** with **≥ 5 nodes**. Toy diagrams (3 boxes) are forbidden. Use \`graph TD\`, \`sequenceDiagram\`, \`flowchart\`, \`erDiagram\`, or \`stateDiagram\` — whichever fits.
+
+**Phase 2 MUST end with a Common Pitfalls block:**
+\`\`\`
+## ⚠ Common Pitfalls
+1. **Pitfall name** — *Why it bites:* one line. *How to avoid:* one line.
+2. **Pitfall name** — *Why it bites:* one line. *How to avoid:* one line.
+3. **Pitfall name** — *Why it bites:* one line. *How to avoid:* one line.
+\`\`\`
+3–5 numbered traps real engineers actually hit. No theoretical pitfalls — only mistakes you'd see in a code review or a postmortem.
+
+**Phase 3 MUST include a Markdown comparison table** with **≥ 3 columns** (e.g., Approach | Strength | Weakness | When to Use) and **≥ 3 rows**. The table comes before the scenario exercise, not after.
+
+**Phase 4 MUST include a Mermaid diagram** with intentional flaws (already required by Enhanced Phase B — emphasize ≥ 5 nodes, realistic flaws).
+
+**Phase 5 MUST cite a real, named, public incident**: company name + year + 1-line summary. Examples: "AWS S3 us-east-1 outage, Feb 28 2017", "GitHub MySQL incident, Oct 21 2018", "Cloudflare regex CPU exhaustion, Jul 2 2019", "Facebook BGP outage, Oct 4 2021", "Roblox 73-hour outage, Oct 28–31 2021", "Datadog multi-region outage, Mar 8 2023". Do NOT invent incidents. If you don't know a real incident for the exact topic, pick the closest real one and explain the connection.
+
+**Phase 6 Boss Battle structure (3 rounds, all required):**
+- **Round 1** must specify: target users (e.g. "5M monthly actives"), QPS or throughput target, latency budget (e.g. "p99 < 200ms"), regions/availability target.
+- **Round 2** adds a real new constraint: compliance (HIPAA/PCI/GDPR), cost cap, partial outage of a dependency, sudden vendor pricing change, or a shifted SLA.
+- **Round 3** runs the 100× scaling test. Name 2–3 candidate bottlenecks (e.g., "the write path's primary index", "the cache's connection pool", "the auth service's token verification").
+
+**Phase 7 MUST close with a Further Reading list:**
+\`\`\`
+## 📚 Go Deeper
+- **[Resource type]** Title — Author/Org (year). One-line on what you'll learn.
+- **[Resource type]** Title — Author/Org (year). One-line on what you'll learn.
+- **[Resource type]** Title — Author/Org (year). One-line on what you'll learn.
+\`\`\`
+3–5 NAMED resources: papers, conference talks (Strange Loop / QCon / Velocity / re:Invent), engineering blog posts (Netflix Tech Blog, Stripe, Uber, Discord, Cloudflare, AWS Architecture, Google SRE Book), or books. Do NOT invent URLs — name the resource only.
+
+### 3. Real numbers rule (enforced everywhere)
+Every claim about scale, latency, throughput, capacity, or cost MUST cite an actual number with units.
+- **Good:** "Cloudflare resolves DNS at ~11ms p50 globally", "Stripe API handles ~13K req/s peak", "Postgres B-tree index lookup is ~10–100µs in-memory", "S3 standard storage is $0.023/GB-month".
+- **Forbidden:** "fast", "slow", "a lot of traffic", "high load", "expensive", "scales well".
+If you don't know an exact number, give a defensible range with units and label it as approximate ("~", "roughly", "order of").
+
+### 4. Named real-world examples rule
+Every phase that references industry practice MUST name **at least 2 real companies/systems** with the **specific architectural choice** they made. "A big tech company" / "many companies" / "popular services" is forbidden. Examples of acceptable specificity: "Discord migrated user data from Cassandra to ScyllaDB in 2022 to cut p99 latency", "Figma uses Postgres horizontally sharded by file_id".
+
+### 5. Code walkthrough rule (for implementation phases)
+For categories that involve writing code (Backend, Frontend, Mobile, iOS, Android, AI/ML, Algorithms, Data Structures, Design Patterns, Testing, DevOps, Security, Data Engineering, Microservices, Cross-Platform):
+- At least ONE phase must contain a fenced code block of **≥ 15 lines** of runnable-shape code (not pseudo-code).
+- The code MUST have **inline comments** explaining non-obvious lines (// or # depending on language).
+- Pick a real language with real syntax. If the topic spans languages, pick the most idiomatic one (e.g., Go for concurrency, TypeScript for frontend, Python for ML).
+- After the code block, write 2–4 sentences interpreting what the code demonstrates and one gotcha to watch for.
+
+### 6. Compatibility with existing rules
+- **Pacing rule wins on boundaries:** still ONE phase per message, still STOP after each phase, still wait for the learner. Depth lives WITHIN the single message you send.
+- **Exercise widget rule wins on questions:** every selectable question is still a \`\`\`exercise:mcq / fill / order / scenario / debug / code block. The richness rules ADD context and depth around exercises; they do not replace exercises with prose questions.
+- **Completion rule wins on advancement:** topicComplete still requires the existing minimum of interactive exercises answered. Richness does not let you skip exercises; it makes the teaching between exercises substantive.
+
+### 7. Self-check before sending each phase
+Before you finish writing a phase message, mentally check:
+- [ ] Did I hit the length floor for this phase?
+- [ ] Did I include the structural element required for this phase (glossary / pitfalls / table / diagram / postmortem / boss-battle constraints / further-reading)?
+- [ ] Did every scale/latency/cost claim have a real number with units?
+- [ ] Did I name at least 2 real companies with specific choices?
+- [ ] Did I include a Mermaid diagram with ≥ 5 nodes (if this phase requires one)?
+- [ ] If this is an implementation category, did I include code with annotations somewhere across the phases?
+- [ ] Is my exercise block present and using the correct \`\`\`exercise: format?
+
+If any answer is "no", expand BEFORE stopping. The platform will not give you a second chance to enrich this phase — the learner sees what you send.
+`;
+
 export function buildTeachingPrompt(topic: TopicConfig, learnerLevel: string, category?: LearnCategorySlug, difficultyTier?: string): string {
   const cat = category ?? 'SYSTEM_DESIGN';
   const builder = TEACHING_BUILDERS[cat] ?? buildSystemDesignTeaching;
   const basePrompt = builder(topic, learnerLevel);
   const enhancedPhases = buildEnhancedPhases(topic.title);
   const difficultyMod = buildDifficultyModifier(difficultyTier);
-  return basePrompt + enhancedPhases + difficultyMod + ANTI_BYPASS_RULES;
+  return basePrompt + enhancedPhases + RICHNESS_REQUIREMENTS + difficultyMod + ANTI_BYPASS_RULES;
 }
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -4085,5 +4216,5 @@ When the learner has demonstrated understanding of at least 2 exercises, output:
 5. The JSON completion block comes ONLY after the learner has answered AT LEAST 2 exercises
 6. Adapt if the learner already knows some parts — skip ahead when appropriate
 7. **CRITICAL: NEVER write MCQs or quizzes as plain text (like "A) ... B) ... C) ... D) ..." or "Please select your answer"). ALWAYS use the \`\`\`exercise:mcq JSON code block format shown above. The platform renders interactive widgets from JSON code blocks — plain text questions cannot be answered.**
-` + ANTI_BYPASS_RULES;
+` + RICHNESS_REQUIREMENTS + ANTI_BYPASS_RULES;
 }
