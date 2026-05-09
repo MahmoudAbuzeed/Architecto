@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AdminController } from './admin.controller';
 import { AdminService } from './admin.service';
+import { AdminAnalyticsService } from './admin-analytics.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { CreditsModule } from '../credits/credits.module';
 import { ContactModule } from '../contact/contact.module';
@@ -10,6 +11,6 @@ import { LearnModule } from '../learn/learn.module';
 @Module({
   imports: [PrismaModule, CreditsModule, ContactModule, MailModule, LearnModule],
   controllers: [AdminController],
-  providers: [AdminService],
+  providers: [AdminService, AdminAnalyticsService],
 })
 export class AdminModule {}

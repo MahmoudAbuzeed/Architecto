@@ -143,6 +143,59 @@ export const adminService = {
   toggleUserBan: (id: string, isBanned: boolean, reason?: string) =>
     api.patch(`/admin/users/${id}/ban`, { isBanned, reason }).then((r) => r.data),
 
+  // ─── New analytics endpoints ──────────────────────────────────────
+
+  // Dashboard
+  getDashboardSeries: (params?: { period?: string }) =>
+    api.get('/admin/dashboard/series', { params }).then((r) => r.data),
+  getDashboardMovers: (params?: { period?: string; limit?: number }) =>
+    api.get('/admin/dashboard/movers', { params }).then((r) => r.data),
+  getRecentAdminActions: (limit = 10) =>
+    api.get('/admin/dashboard/recent-actions', { params: { limit } }).then((r) => r.data),
+
+  // Sessions
+  getSessionsAnalytics: (params?: { period?: string }) =>
+    api.get('/admin/sessions/analytics', { params }).then((r) => r.data),
+  listSessions: (params?: {
+    page?: number;
+    limit?: number;
+    mode?: string;
+    status?: string;
+    userId?: string;
+    search?: string;
+  }) => api.get('/admin/sessions', { params }).then((r) => r.data),
+
+  // Learn analytics
+  getLearnAnalytics: (params?: { period?: string }) =>
+    api.get('/admin/learn/analytics', { params }).then((r) => r.data),
+
+  // Interview analytics
+  getInterviewAnalytics: (params?: { period?: string }) =>
+    api.get('/admin/interview/analytics', { params }).then((r) => r.data),
+
+  // Teams
+  listTeams: (params?: { page?: number; limit?: number; search?: string }) =>
+    api.get('/admin/teams', { params }).then((r) => r.data),
+  getTeamDetail: (id: string) =>
+    api.get(`/admin/teams/${id}`).then((r) => r.data),
+
+  // Screening
+  getScreeningOverview: (params?: { period?: string }) =>
+    api.get('/admin/screening/overview', { params }).then((r) => r.data),
+  getScreeningBatch: (id: string) =>
+    api.get(`/admin/screening/batches/${id}`).then((r) => r.data),
+
+  // Integrations
+  getWebhooks: () => api.get('/admin/integrations/webhooks').then((r) => r.data),
+  toggleWebhook: (id: string, isActive: boolean) =>
+    api.patch(`/admin/integrations/webhooks/${id}`, { isActive }).then((r) => r.data),
+  getApiKeys: () => api.get('/admin/integrations/api-keys').then((r) => r.data),
+  revokeApiKey: (id: string) =>
+    api.patch(`/admin/integrations/api-keys/${id}/revoke`, {}).then((r) => r.data),
+
+  // System Health
+  getSystemHealth: () => api.get('/admin/health').then((r) => r.data),
+
   // Learn AI Cache
   getLearnCacheStats: () =>
     api.get('/admin/learn-cache/stats').then((r) => r.data),

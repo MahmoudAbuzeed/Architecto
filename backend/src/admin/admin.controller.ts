@@ -12,15 +12,24 @@ import {
 import { ContactService } from '../contact/contact.service';
 import { AdminGuard } from '../common/guards/admin.guard';
 import { AdminService } from './admin.service';
+import { AdminAnalyticsService } from './admin-analytics.service';
 import { FeatureFlagService } from '../feature-flag/feature-flag.service';
 import { LearnCacheService, CacheInvalidationScope } from '../learn/learn-cache.service';
 import { PrismaService } from '../prisma/prisma.service';
+
+type Period = '7d' | '30d' | '90d' | 'all';
+
+function parsePeriod(p: string | undefined, fallback: Period = '30d'): Period {
+  if (p === '7d' || p === '30d' || p === '90d' || p === 'all') return p;
+  return fallback;
+}
 
 @Controller('admin')
 @UseGuards(AdminGuard)
 export class AdminController {
   constructor(
     private readonly adminService: AdminService,
+    private readonly analytics: AdminAnalyticsService,
     private readonly contactService: ContactService,
     private readonly featureFlagService: FeatureFlagService,
     private readonly learnCache: LearnCacheService,
@@ -452,5 +461,123 @@ export class AdminController {
       invalidatedBy: 'admin',
     });
     return { rowsAffected: rows };
+  }
+
+  // ─── Dashboard (timeseries + movers) ─────────────────────────────────
+
+  @Get('dashboard/series')
+  dashboardSeries(@Query('period') period?: string) {
+    return this.analytics.dashboardSeries(parsePeriod(period));
+  }
+
+  @Get('dashboard/movers')
+  dashboardMovers(@Query('period') period?: string, @Query('limit') limit?: string) {
+    return this.analytics.dashboardMovers(parsePeriod(period), limit ? +limit : 5);
+  }
+
+  @Get('dashboard/recent-actions')
+  recentAdminActions(@Query('limit') limit?: string) {
+    return this.analytics.recentAdminActions(limit ? +limit : 10);
+  }
+
+  // ─── Sessions Analytics ──────────────────────────────────────────────
+
+  @Get('sessions/analytics')
+  sessionsAnalytics(@Query('period') period?: string) {
+    return this.analytics.sessionsAnalytics(parsePeriod(period));
+  }
+
+  @Get('sessions')
+  listSessions(
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+    @Query('mode') mode?: string,
+    @Query('status') status?: string,
+    @Query('userId') userId?: string,
+    @Query('search') search?: string,
+  ) {
+    return this.analytics.listSessions({
+      page: page ? +page : undefined,
+      limit: limit ? +limit : undefined,
+      mode,
+      status,
+      userId,
+      search,
+    });
+  }
+
+  // ─── Learn Analytics ─────────────────────────────────────────────────
+
+  @Get('learn/analytics')
+  learnAnalytics(@Query('period') period?: string) {
+    return this.analytics.learnAnalytics(parsePeriod(period));
+  }
+
+  // ─── Interview Analytics ─────────────────────────────────────────────
+
+  @Get('interview/analytics')
+  interviewAnalytics(@Query('period') period?: string) {
+    return this.analytics.interviewAnalytics(parsePeriod(period));
+  }
+
+  // ─── Teams ────────────────────────────────────────────────────────────
+
+  @Get('teams')
+  listTeams(
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+    @Query('search') search?: string,
+  ) {
+    return this.analytics.listTeams({
+      page: page ? +page : undefined,
+      limit: limit ? +limit : undefined,
+      search,
+    });
+  }
+
+  @Get('teams/:id')
+  getTeamDetail(@Param('id') id: string) {
+    return this.analytics.getTeamDetail(id);
+  }
+
+  // ─── Screening Pipeline ─────────────────────────────────────────────
+
+  @Get('screening/overview')
+  screeningOverview(@Query('period') period?: string) {
+    return this.analytics.screeningOverview(parsePeriod(period));
+  }
+
+  @Get('screening/batches/:id')
+  getScreeningBatch(@Param('id') id: string) {
+    return this.analytics.getScreeningBatchDetail(id);
+  }
+
+  // ─── Integrations: Webhooks & API Keys ─────────────────────────────
+
+  @Get('integrations/webhooks')
+  webhooks() {
+    return this.analytics.webhooksOverview();
+  }
+
+  @Patch('integrations/webhooks/:id')
+  toggleWebhook(@Param('id') id: string, @Body('isActive') isActive: boolean) {
+    return this.analytics.toggleWebhookEndpoint(id, isActive);
+  }
+
+  @Get('integrations/api-keys')
+  apiKeys() {
+    return this.analytics.apiKeysOverview();
+  }
+
+  @Patch('integrations/api-keys/:id/revoke')
+  revokeApiKey(@Param('id') id: string) {
+    return this.analytics.revokeApiKey(id);
+  }
+
+  // ─── System Health ──────────────────────────────────────────────────
+
+  @Get('health')
+  health() {
+    return this.analytics.health();
   }
 }

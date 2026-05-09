@@ -2,7 +2,6 @@ import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import {
   Dialog,
@@ -12,8 +11,16 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { adminService } from '@/services/admin.service';
+import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2, Search, ChevronLeft, ChevronRight, Shield, Coins, ArrowUpDown, Ban } from 'lucide-react';
+import { Loader2, ChevronLeft, ChevronRight, Shield, Coins, ArrowUpDown, Ban } from 'lucide-react';
+import {
+  PageHeader,
+  StatusChip,
+  TableSkeleton,
+} from '@/components/admin/primitives';
+import { FilterBar, FilterPills } from '@/components/admin/primitives/FilterBar';
+
 
 interface UserRow {
   id: string;
@@ -124,55 +131,64 @@ export function AdminUsersPage() {
     }
   };
 
-  return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">Users</h1>
-        <p className="text-muted-foreground">{total} total users</p>
-      </div>
+  const planOptions = [
+    { value: '', label: 'All' },
+    { value: 'free', label: 'Free' },
+    { value: 'pro', label: 'Pro' },
+    { value: 'pro-plus', label: 'Pro+' },
+    { value: 'team', label: 'Team' },
+  ];
 
-      <div className="flex flex-wrap gap-2">
-        <div className="relative flex-1 min-w-[200px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Search by name or email..."
-            className="pl-9"
-            value={search}
-            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-          />
-        </div>
-        <select
-          className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+  return (
+    <div className="space-y-6 pb-12">
+      <PageHeader
+        eyebrow="People & Money · Users"
+        title="Users"
+        description={`${total.toLocaleString()} total users on the platform.`}
+      />
+
+      <FilterBar
+        search={search}
+        onSearchChange={(v) => {
+          setSearch(v);
+          setPage(1);
+        }}
+        searchPlaceholder="Search by name or email…"
+      >
+        <FilterPills
+          label="Plan"
           value={planFilter}
-          onChange={(e) => { setPlanFilter(e.target.value); setPage(1); }}
-        >
-          <option value="">All Plans</option>
-          {PLANS.map((p) => (
-            <option key={p} value={p}>{p === 'pro-plus' ? 'Pro+' : p.charAt(0).toUpperCase() + p.slice(1)}</option>
-          ))}
-        </select>
-      </div>
+          options={planOptions}
+          onChange={(v) => {
+            setPlanFilter(v);
+            setPage(1);
+          }}
+        />
+      </FilterBar>
 
       <Card>
         <CardContent className="p-0">
           {loading ? (
-            <div className="flex justify-center p-8">
-              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            <div className="p-4">
+              <TableSkeleton rows={10} />
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b bg-muted/50">
-                    <th className="text-left p-3 font-medium">Name</th>
-                    <th className="text-left p-3 font-medium">Email</th>
-                    <th className="text-left p-3 font-medium">Plan</th>
-                    <th className="text-right p-3 font-medium">Credits</th>
-                    <th className="text-right p-3 font-medium">Sessions</th>
-                    <th className="text-left p-3 font-medium">Period Start</th>
-                    <th className="text-left p-3 font-medium">Period End</th>
-                    <th className="text-left p-3 font-medium">Joined</th>
-                    <th className="text-right p-3 font-medium">Actions</th>
+                  <tr
+                    className="border-b bg-muted/30 text-xs font-medium text-muted-foreground"
+
+                  >
+                    <th className="text-left p-3 font-normal">Name</th>
+                    <th className="text-left p-3 font-normal">Email</th>
+                    <th className="text-left p-3 font-normal">Plan</th>
+                    <th className="text-right p-3 font-normal">Credits</th>
+                    <th className="text-right p-3 font-normal">Sessions</th>
+                    <th className="text-left p-3 font-normal">Period Start</th>
+                    <th className="text-left p-3 font-normal">Period End</th>
+                    <th className="text-left p-3 font-normal">Joined</th>
+                    <th className="text-right p-3 font-normal">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -185,22 +201,38 @@ export function AdminUsersPage() {
                       <td className="p-3">
                         <div className="flex items-center gap-2">
                           {u.name}
-                          {u.isAdmin && (
-                            <Badge variant="outline" className="text-xs">Admin</Badge>
-                          )}
-                          {u.isBanned && (
-                            <Badge variant="destructive" className="text-xs">Banned</Badge>
-                          )}
+                          {u.isAdmin && <StatusChip tone="purple">Admin</StatusChip>}
+                          {u.isBanned && <StatusChip tone="red">Banned</StatusChip>}
                         </div>
                       </td>
                       <td className="p-3 text-muted-foreground">{u.email}</td>
                       <td className="p-3">
-                        <Badge variant={u.subscription ? 'default' : 'secondary'}>
+                        <StatusChip
+                          tone={
+                            u.subscription?.planSlug === 'team'
+                              ? 'orange'
+                              : u.subscription?.planSlug === 'pro-plus'
+                              ? 'purple'
+                              : u.subscription?.planSlug === 'pro'
+                              ? 'blue'
+                              : 'neutral'
+                          }
+                        >
                           {u.subscription?.planSlug?.replace('-', ' ') || 'Free'}
-                        </Badge>
+                        </StatusChip>
                       </td>
-                      <td className="p-3 text-right font-mono">{u.credits.toLocaleString()}</td>
-                      <td className="p-3 text-right">{u._count.sessions}</td>
+                      <td
+                        className="p-3 text-right tabular-nums"
+
+                      >
+                        {u.credits.toLocaleString()}
+                      </td>
+                      <td
+                        className="p-3 text-right tabular-nums text-muted-foreground"
+
+                      >
+                        {u._count.sessions}
+                      </td>
                       <td className="p-3 text-muted-foreground text-xs">
                         {u.subscription?.currentPeriodStart
                           ? new Date(u.subscription.currentPeriodStart).toLocaleDateString()

@@ -58,6 +58,14 @@ import { AdminAuditLogsPage } from '@/pages/admin/AdminAuditLogsPage';
 import { AdminBulkOpsPage } from '@/pages/admin/AdminBulkOpsPage';
 import { AdminFeatureFlagsPage } from '@/pages/admin/AdminFeatureFlagsPage';
 import { AdminLearnCachePage } from '@/pages/admin/AdminLearnCachePage';
+import { AdminSessionsPage } from '@/pages/admin/AdminSessionsPage';
+import { AdminLearnAnalyticsPage } from '@/pages/admin/AdminLearnAnalyticsPage';
+import { AdminInterviewAnalyticsPage } from '@/pages/admin/AdminInterviewAnalyticsPage';
+import { AdminTeamsPage } from '@/pages/admin/AdminTeamsPage';
+import { AdminTeamDetailPage } from '@/pages/admin/AdminTeamDetailPage';
+import { AdminScreeningPage } from '@/pages/admin/AdminScreeningPage';
+import { AdminIntegrationsPage } from '@/pages/admin/AdminIntegrationsPage';
+import { AdminHealthPage } from '@/pages/admin/AdminHealthPage';
 import { CareerPathsPage } from '@/pages/CareerPathsPage';
 import { CompanyPrepPage } from '@/pages/CompanyPrepPage';
 import { CompanyPrepDetailPage } from '@/pages/CompanyPrepDetailPage';
@@ -472,6 +480,14 @@ function App() {
             <Route path="activity" element={<AdminActivityPage />} />
             <Route path="feature-flags" element={<AdminFeatureFlagsPage />} />
             <Route path="learn-cache" element={<AdminLearnCachePage />} />
+            <Route path="sessions" element={<AdminSessionsPage />} />
+            <Route path="learn" element={<AdminLearnAnalyticsPage />} />
+            <Route path="interview" element={<AdminInterviewAnalyticsPage />} />
+            <Route path="teams" element={<AdminTeamsPage />} />
+            <Route path="teams/:id" element={<AdminTeamDetailPage />} />
+            <Route path="screening" element={<AdminScreeningPage />} />
+            <Route path="integrations" element={<AdminIntegrationsPage />} />
+            <Route path="health" element={<AdminHealthPage />} />
             <Route path="audit-logs" element={<AdminAuditLogsPage />} />
             <Route path="bulk-ops" element={<AdminBulkOpsPage />} />
           </Route>
