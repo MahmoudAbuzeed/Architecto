@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { useAiWizard } from './useAiWizard';
-import { AiWizardSheet } from './AiWizardSheet';
-import { WizardLauncher } from './WizardLauncher';
+import { AiWizardInline } from './AiWizardInline';
 import type { WizardTargetType } from './wizardTypes';
 
 interface ListProps {
@@ -10,20 +9,31 @@ interface ListProps {
   targetId: string;
   /** Current list of strings (from the page state). */
   items: string[];
-  /** Called every time the wizard streams a patch. Persist immediately. */
+  /**
+   * Called for each streaming patch. Use this to update local UI state.
+   * If `onAutoSave` is omitted, this is also used to persist the AI's edits
+   * (matches the StandardsPage pattern where onChange already saves per-item).
+   */
   onChange: (next: string[]) => Promise<void> | void;
-  title?: string;
+  /**
+   * Optional. If provided, called once after the AI run completes to persist
+   * the result to the DB. Use when `onChange` only updates local state and
+   * a separate save method is needed.
+   */
+  onAutoSave?: (next: string[]) => Promise<void> | void;
+  placeholder?: string;
+  label?: string;
   compact?: boolean;
+  className?: string;
 }
 
 /**
- * Drop-in wizard launcher for any list-of-strings field on the Standards page.
- * Internally wraps the list as `{items}` so the JSON-Patch protocol can target
- * `/items/-` etc. Persists each patch via `onChange` (the page already
- * auto-saves per-item, so streaming patches naturally hit the same path).
+ * Drop-in inline wizard for any list-of-strings field on the Standards page.
+ * Wraps the list as `{items}` so JSON-Patch can target `/items/-` etc. The
+ * `onChange` prop already auto-saves per-item, so we re-use it as `onAutoSave`.
  */
 export function StringListWizard({
-  teamId, targetType, targetId, items, onChange, title, compact,
+  teamId, targetType, targetId, items, onChange, onAutoSave, placeholder, label, compact, className,
 }: ListProps) {
   type Wrapped = { items: string[] };
   const currentValue = useMemo<Wrapped>(() => ({ items }), [items]);
@@ -36,20 +46,21 @@ export function StringListWizard({
     onDraftChange: (next) => {
       void onChange(next.items ?? []);
     },
+    onAutoSave: async (next) => {
+      await (onAutoSave ?? onChange)(next.items ?? []);
+    },
   });
 
   if (!teamId) return null;
 
   return (
-    <>
-      <WizardLauncher
-        onClick={() => wizard.setOpen(true)}
-        active={wizard.open || wizard.draftDirty}
-        compact={compact}
-        title={title}
-      />
-      <AiWizardSheet wizard={wizard} title={title} />
-    </>
+    <AiWizardInline
+      wizard={wizard}
+      placeholder={placeholder ?? 'e.g. add an item about ownership · tighten the wording · drop the last item'}
+      label={label}
+      compact={compact}
+      className={className}
+    />
   );
 }
 
@@ -59,15 +70,19 @@ interface StringFieldProps {
   targetId: string;
   value: string;
   onChange: (next: string) => Promise<void> | void;
-  title?: string;
+  /** Optional persist-to-DB callback. Defaults to onChange. */
+  onAutoSave?: (next: string) => Promise<void> | void;
+  placeholder?: string;
+  label?: string;
   compact?: boolean;
+  className?: string;
 }
 
 /**
  * Sister component for single-string fields (e.g. track description).
  */
 export function StringFieldWizard({
-  teamId, targetType, targetId, value, onChange, title, compact,
+  teamId, targetType, targetId, value, onChange, onAutoSave, placeholder, label, compact, className,
 }: StringFieldProps) {
   type Wrapped = { value: string };
   const currentValue = useMemo<Wrapped>(() => ({ value }), [value]);
@@ -80,19 +95,20 @@ export function StringFieldWizard({
     onDraftChange: (next) => {
       void onChange(next.value ?? '');
     },
+    onAutoSave: async (next) => {
+      await (onAutoSave ?? onChange)(next.value ?? '');
+    },
   });
 
   if (!teamId) return null;
 
   return (
-    <>
-      <WizardLauncher
-        onClick={() => wizard.setOpen(true)}
-        active={wizard.open || wizard.draftDirty}
-        compact={compact}
-        title={title}
-      />
-      <AiWizardSheet wizard={wizard} title={title} />
-    </>
+    <AiWizardInline
+      wizard={wizard}
+      placeholder={placeholder ?? 'e.g. make it crisper · expand on what this discipline owns'}
+      label={label}
+      compact={compact}
+      className={className}
+    />
   );
 }

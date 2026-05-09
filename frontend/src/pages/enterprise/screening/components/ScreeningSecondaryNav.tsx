@@ -11,7 +11,7 @@ const TABS = [
 
 export function ScreeningSecondaryNav() {
   return (
-    <nav aria-label="Screening sections" className="flex items-center gap-1 flex-wrap">
+    <nav aria-label="Hiring sections" className="flex items-center gap-1 flex-wrap">
       {TABS.map(({ to, label, Icon, end }) => (
         <NavLink
           key={to}

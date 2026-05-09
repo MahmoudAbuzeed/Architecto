@@ -89,7 +89,7 @@ export function CandidateStepInterviewPage() {
       .then((d: InterviewPayload) => {
         setData(d);
         if (!d.steps || d.steps.length === 0) {
-          setError('This screening has no steps configured. Please contact the recruiter.');
+          setError('This interview has no steps configured. Please contact the recruiter.');
           setState('error');
           return;
         }
@@ -176,7 +176,7 @@ export function CandidateStepInterviewPage() {
         <CheckCircle className="h-10 w-10 text-emerald-600 mx-auto mb-4" strokeWidth={1.4} />
         <h1 className="atelier-display text-xl font-bold mb-1.5 tracking-tight">Already submitted</h1>
         <p className="text-sm text-muted-foreground">
-          You've already completed this screening. The hiring team will be in touch.
+          You've already completed this interview. The hiring team will be in touch.
         </p>
       </ScreenWrap>
     );
@@ -193,7 +193,7 @@ export function CandidateStepInterviewPage() {
         </span>
         <h1 className="atelier-display text-2xl font-bold tracking-tight mb-2">Thank you.</h1>
         <p className="text-sm text-muted-foreground leading-relaxed max-w-md mx-auto">
-          Your screening has been recorded. The hiring team will review your responses and reach out
+          Your interview has been recorded. The hiring team will review your responses and reach out
           with next steps.
         </p>
       </ScreenWrap>
@@ -407,7 +407,7 @@ function WelcomeScreen({ data, onStart }: { data: InterviewPayload; onStart: () 
             <div className="atelier-dropcap size-9 grid place-items-center text-lg">A</div>
           )}
           <div className="flex-1 h-px bg-border" />
-          <span className="atelier-smallcaps text-[10px] text-muted-foreground">Screening · v2</span>
+          <span className="atelier-smallcaps text-[10px] text-muted-foreground">Interview · v2</span>
         </div>
 
         {/* Heading */}
@@ -422,7 +422,7 @@ function WelcomeScreen({ data, onStart }: { data: InterviewPayload; onStart: () 
           <p className="text-base text-muted-foreground leading-relaxed max-w-xl">
             You've been invited to interview for{' '}
             <strong className="text-foreground font-semibold">{data.role}</strong> · {data.industry}.
-            What follows is a <strong className="text-foreground font-semibold">{stepCount}-step</strong> screening,
+            What follows is a <strong className="text-foreground font-semibold">{stepCount}-step</strong> interview,
             roughly <strong className="text-foreground font-semibold">{totalDuration} minutes</strong>.
             Take your time, think out loud — your reasoning matters as much as your answers.
           </p>
@@ -468,7 +468,7 @@ function WelcomeScreen({ data, onStart }: { data: InterviewPayload; onStart: () 
                 A note on integrity.
               </h3>
               <p className="text-sm leading-relaxed mb-3 opacity-90">
-                Using AI assistants, copy-paste, or external help during this screening is detected and
+                Using AI assistants, copy-paste, or external help during this interview is detected and
                 results in disqualification. We track tab activity, paste events, typing cadence, and
                 burst injections. Your camera and audio are not recorded.
               </p>
@@ -501,7 +501,7 @@ function WelcomeScreen({ data, onStart }: { data: InterviewPayload; onStart: () 
             size="lg"
             className="gap-3 rounded-full"
           >
-            <span>Begin screening</span>
+            <span>Begin interview</span>
             <ChevronRight className="h-4 w-4" />
           </Button>
           <span className="atelier-smallcaps text-[10px] text-muted-foreground">

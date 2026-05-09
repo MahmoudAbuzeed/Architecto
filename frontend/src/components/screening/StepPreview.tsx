@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import type { BlueprintStep } from '@/services/screening.service';
 import { Save, AlertTriangle, FileCode, ListChecks, MessagesSquare, FileText, Wrench, Eye, Pencil } from 'lucide-react';
 import { StageEditor } from './editors/StageEditor';
-import type { WizardStreamFn } from './editors/StepWizardChat';
 import { HrOnlyBadge } from './editors/HrOnlyBadge';
 import type {
   QuizContent, CodingContent, ChatContent, DocumentReviewContent, CustomContent,
@@ -17,11 +16,7 @@ import { cn } from '@/lib/utils';
 interface Props {
   step: BlueprintStep;
   onSave: (patch: { generatedContent: unknown }) => Promise<void>;
-  /** Optional: forwarded to StageEditor to enable the "Ask AI to edit" textbox. */
-  onAiEdit?: (instruction: string) => Promise<{ generatedContent: unknown }>;
-  /** Optional: forwarded to StageEditor to enable the multi-turn "servant" wizard chat. */
-  onWizardStream?: WizardStreamFn;
-  /** Active team id — required for the live AI wizard sheet. */
+  /** Active team id — required for the live AI wizard. */
   teamId?: string | null;
   /** Blueprint id — required so the wizard can scope the step under it. */
   blueprintId?: string;
@@ -33,7 +28,7 @@ type Mode = 'view' | 'edit' | 'json';
  * Type-specific preview + edit for a step's AI-generated content.
  * Three modes: View (HR-friendly preview), Edit (structured form), Advanced JSON (raw payload).
  */
-export function StepPreview({ step, onSave, onAiEdit, onWizardStream, teamId, blueprintId }: Props) {
+export function StepPreview({ step, onSave, teamId, blueprintId }: Props) {
   const [mode, setMode] = useState<Mode>('view');
   const [draft, setDraft] = useState(() => JSON.stringify(step.generatedContent ?? {}, null, 2));
   const [saving, setSaving] = useState(false);
@@ -134,8 +129,6 @@ export function StepPreview({ step, onSave, onAiEdit, onWizardStream, teamId, bl
             step={step}
             onSave={handleSaveForm}
             onCancel={() => setMode('view')}
-            onAiEdit={onAiEdit}
-            onWizardStream={onWizardStream}
             teamId={teamId}
             blueprintId={blueprintId}
           />

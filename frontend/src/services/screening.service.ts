@@ -62,6 +62,8 @@ export interface ScreeningBatch {
 
 export type StepType = 'QUIZ' | 'CHAT' | 'CODING' | 'REFACTORING' | 'SYSTEM_DESIGN' | 'DOCUMENT_REVIEW' | 'CUSTOM';
 
+export type StepDifficulty = 'EASY' | 'MEDIUM' | 'HARD';
+
 export interface BlueprintStep {
   id: string;
   blueprintId: string;
@@ -73,6 +75,7 @@ export interface BlueprintStep {
   aiRefinedRequirements?: string | null;
   aiAppendedContent?: Record<string, unknown> | null;
   generatedContent?: unknown;
+  difficulty?: StepDifficulty | null;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -198,12 +201,12 @@ export const screeningService = {
     return data;
   },
 
-  async createStep(teamId: string, blueprintId: string, data: { name: string; type: StepType; order: number; durationMinutes?: number; companyRequirements?: string }): Promise<BlueprintStep> {
+  async createStep(teamId: string, blueprintId: string, data: { name: string; type: StepType; order: number; durationMinutes?: number; companyRequirements?: string; difficulty?: StepDifficulty }): Promise<BlueprintStep> {
     const { data: result } = await api.post<BlueprintStep>(`/screening/blueprints/${blueprintId}/steps?teamId=${teamId}`, data);
     return result;
   },
 
-  async updateStep(teamId: string, blueprintId: string, stepId: string, patch: Partial<{ name: string; type: StepType; order: number; durationMinutes: number; companyRequirements: string; isActive: boolean }>): Promise<BlueprintStep> {
+  async updateStep(teamId: string, blueprintId: string, stepId: string, patch: Partial<{ name: string; type: StepType; order: number; durationMinutes: number; companyRequirements: string; isActive: boolean; difficulty: StepDifficulty }>): Promise<BlueprintStep> {
     const { data } = await api.post<BlueprintStep>(`/screening/blueprints/${blueprintId}/steps/${stepId}?teamId=${teamId}`, patch);
     return data;
   },
@@ -221,87 +224,6 @@ export const screeningService = {
   async refineStep(teamId: string, blueprintId: string, stepId: string): Promise<BlueprintStep> {
     const { data } = await api.post<BlueprintStep>(`/screening/blueprints/${blueprintId}/steps/${stepId}/refine?teamId=${teamId}`);
     return data;
-  },
-
-  async aiEditStep(teamId: string, blueprintId: string, stepId: string, instruction: string): Promise<{ generatedContent: unknown }> {
-    const { data } = await api.post<{ generatedContent: unknown }>(`/screening/blueprints/${blueprintId}/steps/${stepId}/ai-edit?teamId=${teamId}`, { instruction });
-    return data;
-  },
-
-  /**
-   * @deprecated Superseded by `streamWizardChat()` in
-   * `@/components/screening/wizard/wizardStream` (the universal wizard).
-   * This client-side method only powers the legacy in-place "Chat with the
-   * servant" tab in StageEditor; new surfaces use the live-patches Sheet.
-   */
-  streamWizardChat(
-    teamId: string,
-    blueprintId: string,
-    stepId: string,
-    messages: { role: 'user' | 'assistant'; content: string }[],
-    onChunk: (text: string) => void,
-    onDone: (data: { suggestedInstruction: string | null; usage?: { creditsUsed: number; model: string } }) => void,
-    onError: (error: string) => void,
-  ): AbortController {
-    const controller = new AbortController();
-    const token = localStorage.getItem('accessToken');
-
-    fetch(`/api/screening/blueprints/${blueprintId}/steps/${stepId}/wizard-chat?teamId=${teamId}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ messages }),
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        if (!response.ok) {
-          const text = await response.text().catch(() => '');
-          onError(text || `Request failed (${response.status})`);
-          return;
-        }
-        const reader = response.body?.getReader();
-        if (!reader) return;
-
-        const decoder = new TextDecoder();
-        let buffer = '';
-
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split('\n');
-          buffer = lines.pop() || '';
-
-          for (const line of lines) {
-            if (!line.startsWith('data: ')) continue;
-            try {
-              const data = JSON.parse(line.slice(6));
-              if (typeof data.content === 'string') {
-                onChunk(data.content);
-              } else if (data.done) {
-                onDone({
-                  suggestedInstruction: data.suggestedInstruction ?? null,
-                  usage: data.usage,
-                });
-              } else if (data.error) {
-                onError(data.error);
-              }
-            } catch {
-              // ignore parse errors on partial frames
-            }
-          }
-        }
-      })
-      .catch((err) => {
-        if (err?.name !== 'AbortError') {
-          onError(err?.message ?? 'Wizard stream failed');
-        }
-      });
-
-    return controller;
   },
 
   async updateStepContent(teamId: string, blueprintId: string, stepId: string, patch: { generatedContent?: unknown; aiRefinedRequirements?: string; aiAppendedContent?: unknown }): Promise<BlueprintStep> {

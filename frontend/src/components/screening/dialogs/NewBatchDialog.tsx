@@ -40,7 +40,7 @@ export function NewBatchDialog({ open, onOpenChange, teamId, blueprints, onCreat
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[480px] screening-revamp">
         <DialogHeader>
-          <DialogTitle>New Screening Batch</DialogTitle>
+          <DialogTitle>New Hiring Batch</DialogTitle>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4 pt-2">
           <div className="space-y-1.5">

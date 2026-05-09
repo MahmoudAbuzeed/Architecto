@@ -15,7 +15,7 @@ import { SkipThrottle } from '@nestjs/throttler';
 import { ScreeningService } from './screening.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
-import { CreateBlueprintDto, AddCandidateDto, UpdatePipelineConfigDto, ManualActionDto, ManualEmailDto, UpdateCandidateStatusDto, UpdateCompanyStandardsDto, GenerateStandardsDto, CreateBatchDto, AddBatchCandidatesDto, CreateBlueprintStepDto, UpdateBlueprintStepDto, ReorderStepsDto, UpdateStepContentDto, UpdateJobDescriptionDto, CreateTrackDto, UpdateTrackDto, GenerateTrackStandardsDto, AiEditStepDto, WizardChatDto, GenericWizardChatDto } from './dto/screening.dto';
+import { CreateBlueprintDto, AddCandidateDto, UpdatePipelineConfigDto, ManualActionDto, ManualEmailDto, UpdateCandidateStatusDto, UpdateCompanyStandardsDto, GenerateStandardsDto, CreateBatchDto, AddBatchCandidatesDto, CreateBlueprintStepDto, UpdateBlueprintStepDto, ReorderStepsDto, UpdateStepContentDto, UpdateJobDescriptionDto, CreateTrackDto, UpdateTrackDto, GenerateTrackStandardsDto, AiEditStepDto, GenericWizardChatDto } from './dto/screening.dto';
 import type { WizardTargetType } from './wizard-targets';
 import { ScreeningStatus } from '@prisma/client';
 
@@ -567,64 +567,6 @@ export class ScreeningController {
     @Body() dto: AiEditStepDto,
   ) {
     return this.screeningService.aiEditBlueprintStep(userId, teamId, blueprintId, stepId, dto.instruction);
-  }
-
-  /**
-   * @deprecated Use POST /api/screening/wizard/{targetType}/{blueprintId:stepId}/chat
-   * (the universal wizard endpoint, where targetType is e.g. STEP_QUIZ).
-   * This route remains for backwards compatibility with the legacy in-place
-   * "Chat with the servant" panel and will be removed once telemetry confirms
-   * no callers.
-   */
-  @Post('blueprints/:id/steps/:stepId/wizard-chat')
-  @SkipThrottle()
-  @UseGuards(JwtAuthGuard)
-  async wizardChatBlueprintStep(
-    @CurrentUser('id') userId: string,
-    @Query('teamId') teamId: string,
-    @Param('id') blueprintId: string,
-    @Param('stepId') stepId: string,
-    @Body() dto: WizardChatDto,
-    @Res() res: Response,
-  ) {
-    res.setHeader('Content-Type', 'text/event-stream');
-    res.setHeader('Cache-Control', 'no-cache');
-    res.setHeader('Connection', 'keep-alive');
-    res.setHeader('X-Accel-Buffering', 'no');
-
-    try {
-      for await (const event of this.screeningService.streamStepWizardChat(
-        userId,
-        teamId,
-        blueprintId,
-        stepId,
-        dto.messages,
-      )) {
-        if (event.type === 'chunk') {
-          res.write(`data: ${JSON.stringify({ content: event.text })}\n\n`);
-        } else if (event.type === 'done') {
-          res.write(
-            `data: ${JSON.stringify({
-              done: true,
-              suggestedInstruction: event.suggestedInstruction,
-              usage: event.usage
-                ? {
-                    inputTokens: event.usage.inputTokens,
-                    outputTokens: event.usage.outputTokens,
-                    creditsUsed: event.usage.creditsUsed,
-                    model: event.usage.model,
-                  }
-                : undefined,
-            })}\n\n`,
-          );
-        }
-      }
-    } catch (error) {
-      const message = (error as Error)?.message || 'Wizard chat failed';
-      res.write(`data: ${JSON.stringify({ error: message })}\n\n`);
-    } finally {
-      res.end();
-    }
   }
 
   // ─── Universal AI Wizard ──────────────────────────────────────────

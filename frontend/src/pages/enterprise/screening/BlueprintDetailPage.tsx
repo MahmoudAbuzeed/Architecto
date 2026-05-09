@@ -27,6 +27,9 @@ import { CSS } from '@dnd-kit/utilities';
 
 const STEP_TYPES: StepType[] = ['QUIZ', 'CHAT', 'CODING', 'REFACTORING', 'SYSTEM_DESIGN', 'DOCUMENT_REVIEW', 'CUSTOM'];
 
+type StepDifficulty = 'EASY' | 'MEDIUM' | 'HARD';
+const DIFFICULTIES: StepDifficulty[] = ['EASY', 'MEDIUM', 'HARD'];
+
 const STEP_TYPE_META: Record<StepType, {
   icon: typeof ListChecks; label: string; description: string; placeholder: string;
 }> = {
@@ -53,6 +56,7 @@ export default function BlueprintDetailPage() {
   const [composerOpen, setComposerOpen] = useState(false);
   const [stepDraft, setStepDraft] = useState({
     name: '', type: 'CUSTOM' as StepType, durationMinutes: 30, companyRequirements: '',
+    difficulty: 'MEDIUM' as StepDifficulty,
   });
   const [jdCollapsed, setJdCollapsed] = useState<boolean>(!!bp?.jobDescription);
   const { confirm, dialog: confirmDialog } = useConfirm();
@@ -122,7 +126,10 @@ export default function BlueprintDetailPage() {
 
   function resetComposer() {
     setComposerOpen(false);
-    setStepDraft({ name: '', type: 'CUSTOM', durationMinutes: 30, companyRequirements: '' });
+    setStepDraft({
+      name: '', type: 'CUSTOM', durationMinutes: 30, companyRequirements: '',
+      difficulty: 'MEDIUM',
+    });
   }
 
   async function handleCreateStep() {
@@ -131,6 +138,7 @@ export default function BlueprintDetailPage() {
       name: stepDraft.name, type: stepDraft.type, order: steps.length,
       durationMinutes: stepDraft.durationMinutes,
       companyRequirements: stepDraft.companyRequirements || undefined,
+      difficulty: stepDraft.difficulty,
     });
     setSteps((prev) => [...prev, created]);
     resetComposer();
@@ -284,7 +292,7 @@ export default function BlueprintDetailPage() {
       {/* Steps */}
       <section className="atelier-rise" style={{ animationDelay: '120ms' }}>
         <h2 className="text-lg font-semibold mb-4">
-          Screening steps
+          Interview steps
         </h2>
         {stepsLoading ? (
           <Loader2 className="h-5 w-5 animate-spin" style={{ color: 'var(--atelier-ochre)' }} />
@@ -340,7 +348,7 @@ export default function BlueprintDetailPage() {
                 e.currentTarget.style.color = 'var(--atelier-ink-soft)';
               }}
             >
-              <Plus className="h-3.5 w-3.5" /> Add screening step
+              <Plus className="h-3.5 w-3.5" /> Add interview step
             </button>
           </div>
         ) : (
@@ -456,6 +464,35 @@ export default function BlueprintDetailPage() {
                       className="w-20 h-10 atelier-numeric"
                     />
                   </div>
+                </div>
+              </div>
+
+              {/* Difficulty */}
+              <div>
+                <Label className="atelier-smallcaps text-[10px] mb-1.5 block">Difficulty</Label>
+                <div className="flex items-center gap-1">
+                  {DIFFICULTIES.map((d) => {
+                    const active = stepDraft.difficulty === d;
+                    return (
+                      <button
+                        key={d}
+                        type="button"
+                        onClick={() => setStepDraft({ ...stepDraft, difficulty: d })}
+                        className="flex-1 h-10 rounded-sm text-[11.5px] uppercase tracking-wider transition-colors"
+                        style={{
+                          background: active ? 'var(--atelier-ochre-soft)' : 'var(--atelier-parchment)',
+                          border: active
+                            ? '1px solid var(--atelier-ochre)'
+                            : '1px solid var(--atelier-rule)',
+                          color: active ? 'var(--atelier-ochre)' : 'var(--atelier-ink)',
+                          fontWeight: active ? 600 : 400,
+                          letterSpacing: '0.12em',
+                        }}
+                      >
+                        {d.toLowerCase()}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 

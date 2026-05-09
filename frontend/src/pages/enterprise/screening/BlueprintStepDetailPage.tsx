@@ -115,36 +115,6 @@ export default function BlueprintStepDetailPage() {
     setStep(updated);
   }
 
-  async function handleAiEdit(instruction: string) {
-    if (!ctx.teamId || !id || !stepId) {
-      throw new Error('Missing context');
-    }
-    return screeningService.aiEditStep(ctx.teamId, id, stepId, instruction);
-  }
-
-  function handleWizardStream(
-    messages: { role: 'user' | 'assistant'; content: string }[],
-    callbacks: {
-      onChunk: (text: string) => void;
-      onDone: (data: { suggestedInstruction: string | null }) => void;
-      onError: (error: string) => void;
-    },
-  ) {
-    if (!ctx.teamId || !id || !stepId) {
-      callbacks.onError('Missing context');
-      return new AbortController();
-    }
-    return screeningService.streamWizardChat(
-      ctx.teamId,
-      id,
-      stepId,
-      messages,
-      callbacks.onChunk,
-      callbacks.onDone,
-      callbacks.onError,
-    );
-  }
-
   if (!bp) {
     return (
       <div className="text-center py-16">
@@ -238,20 +208,7 @@ export default function BlueprintStepDetailPage() {
             </select>
           </div>
           <div className="sm:col-span-3">
-            <div className="flex items-baseline justify-between">
-              <Label className="atelier-smallcaps text-[10px]">Your requirements</Label>
-              {ctx.teamId && id && stepId && (
-                <StringFieldWizard
-                  teamId={ctx.teamId}
-                  targetType="STEP_COMPANY_REQUIREMENTS"
-                  targetId={`${id}:${stepId}`}
-                  value={companyRequirements}
-                  onChange={(next) => { setCompanyRequirements(next); }}
-                  title="Refine the step requirements brief"
-                  compact
-                />
-              )}
-            </div>
+            <Label className="atelier-smallcaps text-[10px]">Your requirements</Label>
             <Textarea
               value={companyRequirements}
               onChange={(e) => setCompanyRequirements(e.target.value)}
@@ -259,6 +216,25 @@ export default function BlueprintStepDetailPage() {
               placeholder="e.g., Test their depth on distributed systems and Postgres internals."
               className="mt-1.5"
             />
+            {ctx.teamId && id && stepId && (
+              <div className="mt-2">
+                <StringFieldWizard
+                  teamId={ctx.teamId}
+                  targetType="STEP_COMPANY_REQUIREMENTS"
+                  targetId={`${id}:${stepId}`}
+                  value={companyRequirements}
+                  onChange={(next) => { setCompanyRequirements(next); }}
+                  onAutoSave={async (next) => {
+                    if (!ctx.teamId || !id || !stepId) return;
+                    setCompanyRequirements(next);
+                    const updated = await screeningService.updateStep(ctx.teamId, id, stepId, { companyRequirements: next });
+                    setStep(updated);
+                  }}
+                  placeholder="Ask the servant to refine the requirements brief…"
+                  compact
+                />
+              </div>
+            )}
           </div>
           <div className="sm:col-span-3 flex items-center gap-3">
             <button
@@ -359,8 +335,6 @@ export default function BlueprintStepDetailPage() {
         <StepPreview
           step={step}
           onSave={handleSaveContent}
-          onAiEdit={handleAiEdit}
-          onWizardStream={handleWizardStream}
           teamId={ctx.teamId}
           blueprintId={id}
         />

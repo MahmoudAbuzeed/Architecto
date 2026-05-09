@@ -365,22 +365,9 @@ export default function StandardsPage() {
         const items = std[key] ?? [];
         return (
         <section key={key}>
-          <div className="flex items-baseline justify-between mb-1">
-            <h3 className="atelier-display text-xl" style={{ fontWeight: 500, color: 'var(--atelier-ink)' }}>
-              {title}
-            </h3>
-            {ctx.teamId && (
-              <StringListWizard
-                teamId={ctx.teamId}
-                targetType={COMPANY_FIELD_WIZARD_TARGETS[key]}
-                targetId={ctx.teamId}
-                items={items}
-                onChange={(next) => saveCompany({ [key]: next } as Partial<CompanyStandards>)}
-                title={`Refine ${title.toLowerCase()}`}
-                compact
-              />
-            )}
-          </div>
+          <h3 className="atelier-display text-xl mb-1" style={{ fontWeight: 500, color: 'var(--atelier-ink)' }}>
+            {title}
+          </h3>
           <p className="text-[12px] italic mb-3" style={{ color: 'var(--atelier-ink-soft)', fontFamily: 'var(--font-display)' }}>
             {subtitle}
           </p>
@@ -422,6 +409,19 @@ export default function StandardsPage() {
               )}
             </div>
           </div>
+          {ctx.teamId && (
+            <div className="mt-3">
+              <StringListWizard
+                teamId={ctx.teamId}
+                targetType={COMPANY_FIELD_WIZARD_TARGETS[key]}
+                targetId={ctx.teamId}
+                items={items}
+                onChange={(next) => saveCompany({ [key]: next } as Partial<CompanyStandards>)}
+                placeholder={`Ask the servant to refine ${title.toLowerCase()}…`}
+                compact
+              />
+            </div>
+          )}
         </section>
         );
       })}
@@ -511,17 +511,6 @@ export default function StandardsPage() {
                 )}
               </div>
               <div className="flex items-center gap-2">
-                {ctx.teamId && (
-                  <StringFieldWizard
-                    teamId={ctx.teamId}
-                    targetType="TRACK_DESCRIPTION"
-                    targetId={activeTrack.id}
-                    value={activeTrack.description ?? ''}
-                    onChange={(next) => saveTrack(activeTrack.id, { description: next })}
-                    title={`Refine ${activeTrack.label} description`}
-                    compact
-                  />
-                )}
                 {!activeTrack.isPreset && (
                   <button
                     onClick={() => deleteTrack(activeTrack.id)}
@@ -535,26 +524,25 @@ export default function StandardsPage() {
               </div>
             </div>
 
+            {ctx.teamId && (
+              <StringFieldWizard
+                teamId={ctx.teamId}
+                targetType="TRACK_DESCRIPTION"
+                targetId={activeTrack.id}
+                value={activeTrack.description ?? ''}
+                onChange={(next) => saveTrack(activeTrack.id, { description: next })}
+                placeholder={`Ask the servant to refine the ${activeTrack.label} description…`}
+                compact
+              />
+            )}
+
             {TRACK_LIST_FIELDS.map(({ key, title, subtitle }) => {
               const items = activeTrack[key] ?? [];
               return (
               <div key={key}>
-                <div className="flex items-baseline justify-between mb-1">
-                  <h4 className="atelier-display text-base" style={{ fontWeight: 500, color: 'var(--atelier-ink)' }}>
-                    {title}
-                  </h4>
-                  {ctx.teamId && (
-                    <StringListWizard
-                      teamId={ctx.teamId}
-                      targetType={TRACK_FIELD_WIZARD_TARGETS[key]}
-                      targetId={activeTrack.id}
-                      items={items}
-                      onChange={(next) => saveTrack(activeTrack.id, { [key]: next } as Partial<TrackStandards>)}
-                      title={`Refine ${activeTrack.label} ${title.toLowerCase()}`}
-                      compact
-                    />
-                  )}
-                </div>
+                <h4 className="atelier-display text-base mb-1" style={{ fontWeight: 500, color: 'var(--atelier-ink)' }}>
+                  {title}
+                </h4>
                 <p className="text-[12px] italic mb-3" style={{ color: 'var(--atelier-ink-soft)', fontFamily: 'var(--font-display)' }}>
                   {subtitle}
                 </p>
@@ -596,6 +584,19 @@ export default function StandardsPage() {
                     )}
                   </div>
                 </div>
+                {ctx.teamId && (
+                  <div className="mt-3">
+                    <StringListWizard
+                      teamId={ctx.teamId}
+                      targetType={TRACK_FIELD_WIZARD_TARGETS[key]}
+                      targetId={activeTrack.id}
+                      items={items}
+                      onChange={(next) => saveTrack(activeTrack.id, { [key]: next } as Partial<TrackStandards>)}
+                      placeholder={`Ask the servant to refine the ${title.toLowerCase()}…`}
+                      compact
+                    />
+                  </div>
+                )}
               </div>
               );
             })}

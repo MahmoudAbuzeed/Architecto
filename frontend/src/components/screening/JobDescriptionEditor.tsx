@@ -4,8 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Loader2, Sparkles, Save, Eye, Pencil } from 'lucide-react';
 import { useAiWizard } from '@/components/screening/wizard/useAiWizard';
-import { AiWizardSheet } from '@/components/screening/wizard/AiWizardSheet';
-import { WizardLauncher } from '@/components/screening/wizard/WizardLauncher';
+import { AiWizardInline } from '@/components/screening/wizard/AiWizardInline';
 import { DraftFieldRing } from '@/components/screening/wizard/DraftPill';
 
 interface Props {
@@ -27,8 +26,7 @@ interface JdDraft {
  * Markdown job description editor.
  * - "Generate with AI" button calls onGenerate (uses blueprint + standards).
  * - Toggle between edit (textarea) and preview (rendered markdown).
- * - Live wizard: chat with the servant; it streams markdown edits into the form.
- * - Saves on demand via onSave.
+ * - Inline AI servant: speak or type a one-liner; the form updates live and the change auto-saves.
  */
 export function JobDescriptionEditor({ jobDescription, onGenerate, onSave, busy, teamId, blueprintId }: Props) {
   const [draft, setDraft] = useState(jobDescription ?? '');
@@ -54,6 +52,9 @@ export function JobDescriptionEditor({ jobDescription, onGenerate, onSave, busy,
       setDraft(next.markdown ?? '');
       setMode('edit');
     },
+    onAutoSave: async (next) => {
+      await onSave(next.markdown ?? '');
+    },
   });
 
   async function handleGenerate() {
@@ -71,14 +72,6 @@ export function JobDescriptionEditor({ jobDescription, onGenerate, onSave, busy,
       <div className="flex items-center justify-between px-3 py-2 border-b">
         <div className="text-xs font-semibold">Job description</div>
         <div className="flex gap-1">
-          {wizardEnabled && (
-            <WizardLauncher
-              onClick={() => wizard.setOpen(true)}
-              label="Wizard"
-              title="Chat with the servant — it edits the job description for you in real time"
-              active={wizard.open || wizard.draftDirty}
-            />
-          )}
           <Button size="sm" variant="outline" className="h-7 text-xs" disabled={generating || busy} onClick={handleGenerate}>
             {generating ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <Sparkles className="h-3 w-3 mr-1" />}
             {jobDescription ? 'Regenerate' : 'Generate with AI'}
@@ -91,10 +84,16 @@ export function JobDescriptionEditor({ jobDescription, onGenerate, onSave, busy,
         </div>
       </div>
 
-      <div className="p-3">
-        {wizardEnabled && <AiWizardSheet wizard={wizard} title="Refine the job description" />}
+      <div className="p-3 space-y-3">
+        {wizardEnabled && (
+          <AiWizardInline
+            wizard={wizard}
+            label="Ask the servant to edit the job description"
+            placeholder="e.g. make it more inclusive · tighten the responsibilities · add a remote-friendly note"
+          />
+        )}
         {!jobDescription && !generating && (
-          <p className="text-xs text-muted-foreground italic">No job description yet. Generate one from the blueprint and company standards, or chat with the wizard to draft one from scratch.</p>
+          <p className="text-xs text-muted-foreground italic">No job description yet. Generate one from the blueprint and company standards, or ask the servant to draft one.</p>
         )}
 
         {mode === 'edit' ? (

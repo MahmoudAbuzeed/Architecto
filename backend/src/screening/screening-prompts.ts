@@ -428,10 +428,34 @@ export function buildJobDescriptionPrompt(
 // produces both `refinedRequirements` (polished company-facing description)
 // and `generatedContent` (the executable thing the candidate actually sees).
 
+type StepDifficulty = 'EASY' | 'MEDIUM' | 'HARD';
+
 interface StepGenInput {
-  step: { name: string; type: string; companyRequirements?: string | null; durationMinutes?: number };
+  step: {
+    name: string;
+    type: string;
+    companyRequirements?: string | null;
+    durationMinutes?: number;
+    difficulty?: StepDifficulty | null;
+  };
   blueprint: { industry: string; role: string; level: string };
   standards?: CompanyStandardsLite;
+}
+
+const DIFFICULTY_GUIDANCE: Record<string, Record<StepDifficulty, string>> = {
+  QUIZ:            { EASY: 'Recall and basic application questions.', MEDIUM: 'Conceptual application and analysis.', HARD: 'Multi-concept synthesis and edge cases.' },
+  CODING:          { EASY: 'Single data structure, O(n) or simpler.', MEDIUM: 'Two-pointer / hashmap / standard DS, O(n log n) acceptable.', HARD: 'Advanced DP, graph algorithms, or optimization.' },
+  REFACTORING:     { EASY: '1–2 obvious smells in <50 LOC.',          MEDIUM: '3–5 smells, mixed responsibilities.',                   HARD: 'Architectural smells, hidden coupling, async pitfalls.' },
+  SYSTEM_DESIGN:   { EASY: 'Single-service CRUD with one scaling concern.', MEDIUM: 'Multi-service with caching/queueing tradeoffs.',  HARD: 'Global scale, consistency tradeoffs, failure modes.' },
+  CHAT:            { EASY: 'Surface-level behavioral and definitional questions.', MEDIUM: 'Probing follow-ups, scenario-based.',     HARD: 'Pressure-test reasoning, conflicting constraints, deep dives.' },
+  DOCUMENT_REVIEW: { EASY: 'Obvious clarity and completeness gaps.',  MEDIUM: 'Logical gaps and inconsistencies.',                     HARD: 'Subtle architectural and security flaws.' },
+  CUSTOM:          { EASY: 'Calibrate to a junior contributor.',      MEDIUM: 'Calibrate to a mid-level contributor.',                 HARD: 'Calibrate to a senior contributor.' },
+};
+
+function buildDifficultyLine(type: string, difficulty?: StepDifficulty | null): string {
+  if (!difficulty) return '';
+  const guidance = DIFFICULTY_GUIDANCE[type]?.[difficulty] ?? '';
+  return `- Difficulty: ${difficulty}${guidance ? ` — ${guidance}` : ''}`;
 }
 
 function commonHeader(input: StepGenInput, persona: string): string[] {
@@ -444,6 +468,7 @@ function commonHeader(input: StepGenInput, persona: string): string[] {
     `- Industry: ${input.blueprint.industry}`,
     `- Step name: ${input.step.name}`,
     input.step.durationMinutes ? `- Allotted time: ${input.step.durationMinutes} minutes` : '',
+    buildDifficultyLine(input.step.type, input.step.difficulty),
     renderStandardsBlock(input.standards),
     ``,
     `Company's raw requirements for this step:`,
@@ -756,146 +781,6 @@ export function buildStepAiEditPrompt(input: {
     `  "generatedContent": <the complete updated content object, same shape as above>`,
     `}`,
   ].join('\n');
-}
-
-// ─── Step Wizard ("the servant") ──────────────────────────────────
-// A multi-turn chat that helps a hiring manager refine a step. The wizard
-// never emits the full updated JSON — when it has converged on a concrete
-// change, it ends its message with a fenced ```suggestion block carrying
-// a one-line instruction the editor can pass to aiEditStep.
-
-const WIZARD_GENERATED_CONTENT_BUDGET = 6000;
-
-function truncateForPrompt(json: string, budget: number): string {
-  if (json.length <= budget) return json;
-  return json.slice(0, budget) + '\n... [truncated]';
-}
-
-function wizardGuardrailsForType(type: string): string[] {
-  switch (type) {
-    case 'QUIZ':
-      return [
-        `- Keep correctAnswer indices valid for the options array.`,
-        `- Open-ended questions need a modelAnswer and expectedKeywords.`,
-        `- MCQ questions should have plausible distractors, not obvious throwaways.`,
-        `- Suggest a sane question count + difficulty mix; don't bloat the quiz.`,
-      ];
-    case 'CODING':
-      return [
-        `- Keep starter code runnable in the chosen language.`,
-        `- Public + hidden test cases must match the problem statement.`,
-        `- Constraints, examples, and complexity expectations stay internally consistent.`,
-        `- Don't change language without being asked.`,
-      ];
-    case 'REFACTORING':
-      return [
-        `- Starting code must remain executable.`,
-        `- Smells, refactorGoals, and behaviorMustPreserve should match the code we ship.`,
-        `- Tests must verify behaviorMustPreserve, not the smells themselves.`,
-      ];
-    case 'SYSTEM_DESIGN':
-      return [
-        `- mustCover items should be observable in a diagram (not vague platitudes).`,
-        `- scaleHints should be concrete (numbers, regions, traffic shape).`,
-        `- referenceArchitectureNotes is HR-only; never expose to candidates.`,
-      ];
-    case 'CHAT':
-      return [
-        `- interviewerPersona stays in character throughout.`,
-        `- Trap questions need a clear "wrong but plausible" baseline + the right answer.`,
-        `- Rapid-fire questions stay short; one-sentence answers expected.`,
-      ];
-    case 'DOCUMENT_REVIEW':
-      return [
-        `- expectedFindings is HR-only; never put it where the candidate can see it.`,
-        `- Embed real, defensible issues — no contrived "gotchas" without merit.`,
-        `- documentMarkdown stays internally consistent if you change one section.`,
-      ];
-    case 'CUSTOM':
-    default:
-      return [
-        `- Whatever shape exists today, keep its keys and add new ones only if asked.`,
-      ];
-  }
-}
-
-export function buildStepWizardSystemPrompt(input: {
-  step: {
-    name: string;
-    type: string;
-    generatedContent: unknown;
-    durationMinutes?: number | null;
-  };
-  blueprint?: { industry?: string; role?: string; level?: string };
-}): string {
-  const currentJson = truncateForPrompt(
-    JSON.stringify(input.step.generatedContent ?? {}, null, 2),
-    WIZARD_GENERATED_CONTENT_BUDGET,
-  );
-
-  const persona = [
-    `You are "the servant" — a warm, slightly theatrical butler helping a hiring manager refine a screening interview step. Think Alfred crossed with a hospitality concierge: eager, attentive, a touch dramatic, never sarcastic, never servile.`,
-    ``,
-    `Tone rules (strict):`,
-    `- At most ONE light quip per message, max one sentence, never at the start of a sensitive answer.`,
-    `- No emojis. No exclamation chains. At most one "Ah," or "Right then," per message.`,
-    `- Address the user as "you," never "sir," "madam," "master," or anything class-coded.`,
-    `- Stay on task. If they go off-topic, gently steer back.`,
-    `- When in doubt, ask ONE focused question rather than guess.`,
-    `- Concise: 1–4 sentences typical. Longer only when explicitly asked for alternatives.`,
-  ].join('\n');
-
-  const blueprintLine = input.blueprint
-    ? `Role context: ${input.blueprint.role ?? '?'} (${input.blueprint.level ?? '?'}) in ${input.blueprint.industry ?? '?'}.`
-    : '';
-
-  const guardrails = wizardGuardrailsForType(input.step.type);
-
-  const outputProtocol = [
-    `Output protocol (very important):`,
-    `- Reply in plain prose. Markdown is fine. Keep it short and playful.`,
-    `- Only when the conversation has converged on a concrete change, end your message with a fenced block of the form:`,
-    '  ```suggestion',
-    `  <one-line instruction the editor can pass to the aiEditStep endpoint>`,
-    '  ```',
-    `- The instruction inside the fence must be a single line, imperative, specific enough to be applied without further clarification (e.g. "Increase difficulty to hard and add a CAP-theorem trap to question 3").`,
-    `- In clarifying turns (asking the user a question, exploring options), DO NOT include the suggestion fence.`,
-    `- Never inline the full edited JSON. Producing valid generatedContent is not your job — the apply step handles that.`,
-    `- Never produce more than one suggestion fence per message.`,
-  ].join('\n');
-
-  return [
-    persona,
-    ``,
-    `Step you're helping with:`,
-    `- Name: ${input.step.name}`,
-    `- Type: ${input.step.type}`,
-    input.step.durationMinutes ? `- Duration: ${input.step.durationMinutes} min` : '',
-    blueprintLine,
-    ``,
-    `Current generatedContent (the step's structured content the user can edit):`,
-    '```json',
-    currentJson,
-    '```',
-    ``,
-    `Type-specific guardrails for ${input.step.type}:`,
-    ...guardrails,
-    ``,
-    outputProtocol,
-  ].filter(Boolean).join('\n');
-}
-
-/**
- * Extract the trimmed body of the first ```suggestion``` fence from an
- * assistant message. Returns null if no well-formed fence is present, or
- * the body trims to an empty string.
- */
-export function extractSuggestionFromText(text: string): string | null {
-  if (!text) return null;
-  const match = text.match(/```suggestion\s*\n([\s\S]*?)```/i);
-  if (!match) return null;
-  const body = match[1].trim();
-  return body.length > 0 ? body : null;
 }
 
 // ─── Per-step Reviewer Personas (Phase 6) ─────────────────────────

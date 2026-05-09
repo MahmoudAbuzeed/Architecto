@@ -302,6 +302,10 @@ export class CreateBlueprintStepDto {
   @IsOptional()
   @IsString()
   companyRequirements?: string;
+
+  @IsOptional()
+  @IsIn(['EASY', 'MEDIUM', 'HARD'])
+  difficulty?: 'EASY' | 'MEDIUM' | 'HARD';
 }
 
 export class UpdateBlueprintStepDto {
@@ -330,6 +334,10 @@ export class UpdateBlueprintStepDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
+  @IsOptional()
+  @IsIn(['EASY', 'MEDIUM', 'HARD'])
+  difficulty?: 'EASY' | 'MEDIUM' | 'HARD';
 }
 
 export class ReorderStepsDto {
@@ -370,15 +378,6 @@ export class WizardMessageDto {
   @IsString()
   @MaxLength(4096)
   content: string;
-}
-
-export class WizardChatDto {
-  @IsArray()
-  @ArrayMinSize(1)
-  @ArrayMaxSize(30)
-  @ValidateNested({ each: true })
-  @Type(() => WizardMessageDto)
-  messages: WizardMessageDto[];
 }
 
 // ─── Generic AI Wizard (any free-text surface) ───────────────────────

@@ -8,8 +8,8 @@ import { MailService } from '../mail/mail.service';
 import { UploadService } from '../upload/upload.service';
 import { CodeExecutionService } from '../code-execution/code-execution.service';
 import { CreateBlueprintDto, AddCandidateDto, UpdatePipelineConfigDto, UpdateCompanyStandardsDto, GenerateStandardsDto, CreateBatchDto, AddBatchCandidatesDto, CreateBlueprintStepDto, UpdateBlueprintStepDto, ReorderStepsDto, CreateTrackDto, UpdateTrackDto, GenerateTrackStandardsDto } from './dto/screening.dto';
-import { buildBlueprintPrompt, buildScoringPrompt, buildCompanyStandardsPrompt, buildTrackStandardsPrompt, buildCvAnalysisWithStandardsPrompt, buildChatScreeningSystemPrompt, buildChatScoringPrompt, buildStepGenerationPrompt, buildStepAiEditPrompt, buildStepReviewerPrompt, buildJobDescriptionPrompt, buildStepWizardSystemPrompt, extractSuggestionFromText, CompanyStandardsLite } from './screening-prompts';
-import { Industry, ScreeningStatus, ScreeningMode, BatchStatus, StepType, CompanyStandards, TrackStandards } from '@prisma/client';
+import { buildBlueprintPrompt, buildScoringPrompt, buildCompanyStandardsPrompt, buildTrackStandardsPrompt, buildCvAnalysisWithStandardsPrompt, buildChatScreeningSystemPrompt, buildChatScoringPrompt, buildStepGenerationPrompt, buildStepAiEditPrompt, buildStepReviewerPrompt, buildJobDescriptionPrompt, CompanyStandardsLite } from './screening-prompts';
+import { Industry, ScreeningStatus, ScreeningMode, BatchStatus, StepType, StepDifficulty, CompanyStandards, TrackStandards } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
 import { ENGINEERING_TRACK_PRESETS } from './track-presets';
 import { buildWizardTargetRegistry } from './wizard-targets';
@@ -1395,7 +1395,9 @@ export class ScreeningService {
       analysis = { fitScore: 0, summary: 'Could not analyze CV' };
     }
 
-    // Only fill contact fields the recruiter hasn't already provided — never overwrite manual edits.
+    // Email is only filled when the recruiter hasn't provided one. Name is always overwritten
+    // by the CV-extracted name when present — the initial value comes from the uploaded
+    // file's name (e.g. "john_doe_cv.pdf"), not a recruiter-entered value.
     const update: {
       cvAnalysis: object;
       cvFitScore: number | null;
@@ -1411,7 +1413,7 @@ export class ScreeningService {
       update.candidateEmail = extractedEmail;
     }
     const extractedName = analysis.contact?.fullName?.trim();
-    if (extractedName && !candidate.candidateName?.trim()) {
+    if (extractedName) {
       update.candidateName = extractedName;
     }
 
@@ -1762,6 +1764,7 @@ export class ScreeningService {
         order: dto.order,
         durationMinutes: dto.durationMinutes ?? 10,
         companyRequirements: dto.companyRequirements ?? null,
+        difficulty: (dto.difficulty as StepDifficulty | undefined) ?? null,
       },
     });
   }
@@ -1781,6 +1784,7 @@ export class ScreeningService {
         ...(dto.durationMinutes !== undefined && { durationMinutes: dto.durationMinutes }),
         ...(dto.companyRequirements !== undefined && { companyRequirements: dto.companyRequirements }),
         ...(dto.isActive !== undefined && { isActive: dto.isActive }),
+        ...(dto.difficulty !== undefined && { difficulty: dto.difficulty as StepDifficulty }),
       },
     });
   }
@@ -1828,7 +1832,13 @@ export class ScreeningService {
 
     const standards = await this.loadStandardsForBlueprint(teamId, step.blueprint.trackId);
     const prompt = buildStepGenerationPrompt({
-      step: { name: step.name, type: step.type, companyRequirements: step.companyRequirements, durationMinutes: step.durationMinutes },
+      step: {
+        name: step.name,
+        type: step.type,
+        companyRequirements: step.companyRequirements,
+        durationMinutes: step.durationMinutes,
+        difficulty: step.difficulty,
+      },
       blueprint: { industry: step.blueprint.industry, role: step.blueprint.role, level: step.blueprint.level },
       standards,
     });
@@ -1961,86 +1971,6 @@ export class ScreeningService {
     }
 
     return { generatedContent: parsed.generatedContent };
-  }
-
-  /**
-   * @deprecated Superseded by `streamWizardChat()` (the universal wizard).
-   * This method only exists to keep the legacy in-place "Chat with the
-   * servant" panel functional for users who haven't reloaded yet. New code
-   * should use the generic wizard target registry.
-   *
-   * Multi-turn "servant" wizard for refining a step. Emits text chunks as the
-   * AI replies; ends with a final event carrying the extracted suggestion fence
-   * (one-line instruction the editor can pass back to aiEditStep). Stateless —
-   * the frontend keeps the message history and replays it each turn.
-   */
-  async *streamStepWizardChat(
-    userId: string,
-    teamId: string,
-    blueprintId: string,
-    stepId: string,
-    messages: { role: 'user' | 'assistant'; content: string }[],
-  ): AsyncGenerator<
-    | { type: 'chunk'; text: string }
-    | { type: 'done'; suggestedInstruction: string | null; usage: import('../ai/ai.service').TokenUsage | null }
-  > {
-    await this.planLimitService.checkFeatureAccess(userId, 'candidateScreening');
-    await this.ensureTeamMember(userId, teamId);
-
-    if (!Array.isArray(messages) || messages.length === 0) {
-      throw new BadRequestException('messages is required');
-    }
-
-    const step = await this.prisma.blueprintStep.findFirst({
-      where: { id: stepId, blueprint: { id: blueprintId, teamId } },
-      include: { blueprint: true },
-    });
-    if (!step) throw new NotFoundException('Step not found');
-
-    const systemPrompt = buildStepWizardSystemPrompt({
-      step: {
-        name: step.name,
-        type: step.type,
-        generatedContent: step.generatedContent,
-        durationMinutes: step.durationMinutes,
-      },
-      blueprint: {
-        industry: step.blueprint.industry,
-        role: step.blueprint.role,
-        level: step.blueprint.level,
-      },
-    });
-
-    const aiMessages = messages.map((m) => ({ role: m.role, content: m.content }));
-
-    let accumulated = '';
-    let finalUsage: import('../ai/ai.service').TokenUsage | null = null;
-
-    for await (const event of this.aiService.streamWithCustomPrompt(systemPrompt, aiMessages, {
-      useLight: true,
-      maxTokens: 1500,
-    })) {
-      if (event.type === 'chunk') {
-        accumulated += event.text;
-        yield { type: 'chunk', text: event.text };
-      } else if (event.type === 'usage') {
-        finalUsage = event.usage;
-      }
-    }
-
-    if (finalUsage) {
-      await this.creditsService.deductCredits(userId, finalUsage.creditsUsed, {
-        feature: 'screening_step_wizard_chat',
-        sessionId: stepId,
-        inputTokens: finalUsage.inputTokens,
-        outputTokens: finalUsage.outputTokens,
-        model: finalUsage.model,
-        creditMultiplier: finalUsage.creditMultiplier,
-      });
-    }
-
-    const suggestedInstruction = extractSuggestionFromText(accumulated);
-    yield { type: 'done', suggestedInstruction, usage: finalUsage };
   }
 
   /**

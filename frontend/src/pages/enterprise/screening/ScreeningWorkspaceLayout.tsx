@@ -38,7 +38,7 @@ export default function ScreeningWorkspaceLayout() {
       <div className="screening-revamp container mx-auto max-w-2xl px-4 py-16 text-center">
         <h1 className="text-2xl font-bold mb-2">No team yet</h1>
         <p className="text-sm text-muted-foreground">
-          Create a team to begin screening candidates.
+          Create a team to begin hiring candidates.
         </p>
       </div>
     );
@@ -58,10 +58,10 @@ export default function ScreeningWorkspaceLayout() {
           <header className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <h1 className="text-2xl font-bold tracking-tight">
-                AI Candidate Screening
+                AI Hiring Pipeline
               </h1>
               <p className="text-sm text-muted-foreground mt-1">
-                Automated pipeline: CV filtering, AI interviews, and scoring.
+                Automated hiring: CV filtering, AI interviews, and scoring.
               </p>
             </div>
 
