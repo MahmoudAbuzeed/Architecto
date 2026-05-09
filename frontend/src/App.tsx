@@ -132,6 +132,10 @@ function App() {
     <BrowserRouter>
       <WebMCPRegistrar />
       <Routes>
+        {/* Candidate-facing screening routes — standalone, no app navbar */}
+        <Route path="/screening/interview/:token" element={<CandidateInterviewPage />} />
+        <Route path="/screening/v2/interview/:token" element={<CandidateStepInterviewPage />} />
+
         <Route element={<Layout />}>
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<AuthPage />} />
@@ -151,8 +155,6 @@ function App() {
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/verify-otp" element={<VerifyOtpPage />} />
           <Route path="/verify-email" element={<VerifyEmailPage />} />
-          <Route path="/screening/interview/:token" element={<CandidateInterviewPage />} />
-          <Route path="/screening/v2/interview/:token" element={<CandidateStepInterviewPage />} />
           <Route path="/cli-auth" element={<CliAuthPage />} />
           <Route path="/auth/callback" element={<AuthCallbackPage />} />
           <Route

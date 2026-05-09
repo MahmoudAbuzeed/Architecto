@@ -1346,9 +1346,34 @@ export class ScreeningService {
       return;
     }
 
+    if (document.mediaType !== 'application/pdf') {
+      throw new BadRequestException('Only PDF CVs can be analyzed — please re-upload the CV as PDF.');
+    }
+
     const prompt = buildCvAnalysisWithStandardsPrompt(industry, role, standards);
 
-    const { text, usage } = await this.aiService.generateTextWithDocument(prompt, document, { maxTokens: 1500 });
+    let text: string;
+    let usage: Awaited<ReturnType<AiService['generateTextWithDocument']>>['usage'] | undefined;
+    try {
+      const result = await this.aiService.generateTextWithDocument(prompt, document, { maxTokens: 1500 });
+      text = result.text;
+      usage = result.usage;
+    } catch (err) {
+      this.logger.warn(`CV analysis failed for candidate ${candidateId}: ${err}`);
+      await this.prisma.candidateScreening.update({
+        where: { id: candidateId },
+        data: {
+          cvAnalysis: {
+            fitScore: 0,
+            summary: 'Could not analyze this document. It may not be a valid CV — please verify the file and re-upload if needed.',
+            strengths: [],
+            concerns: [],
+          } as object,
+          cvFitScore: null,
+        },
+      });
+      return;
+    }
 
     if (usage) {
       await this.creditsService.deductCredits(userId, usage.creditsUsed, {

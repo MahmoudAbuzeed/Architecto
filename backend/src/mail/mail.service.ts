@@ -1439,14 +1439,31 @@ ${this.preheader(preheaderText)}
    * Logos render at 56px height, centered, with company name beneath.
    */
   private companyHeader(companyName?: string | null, logoUrl?: string | null): string {
-    if (!companyName && !logoUrl) return '';
-    const logoImg = logoUrl
-      ? `<img src="${logoUrl}" alt="${companyName || 'Company'}" style="max-height:56px;max-width:200px;display:inline-block;border-radius:8px" />`
+    const safeLogoUrl = (() => {
+      if (!logoUrl) return null;
+      try {
+        const u = new URL(logoUrl);
+        return u.protocol === 'http:' || u.protocol === 'https:' ? u.toString() : null;
+      } catch {
+        return null;
+      }
+    })();
+    if (!companyName && !safeLogoUrl) return '';
+    const logoImg = safeLogoUrl
+      ? `<img src="${this.escapeAttr(safeLogoUrl)}" alt="" style="max-height:56px;max-width:200px;display:inline-block;border-radius:8px" />`
       : '';
     const nameEl = companyName
-      ? `<p style="margin:${logoUrl ? '8px' : '0'} 0 0;font-size:14px;font-weight:600;color:#475569;letter-spacing:0.3px" class="text-sub">${companyName}</p>`
+      ? `<p style="margin:${safeLogoUrl ? '8px' : '0'} 0 0;font-size:14px;font-weight:600;color:#475569;letter-spacing:0.3px" class="text-sub">${this.escapeHtml(companyName)}</p>`
       : '';
     return `<div style="text-align:center;margin:0 0 20px;padding:8px 0">${logoImg}${nameEl}</div>`;
+  }
+
+  private escapeHtml(s: string): string {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  private escapeAttr(s: string): string {
+    return s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 
   async sendScreeningInviteEmail(
