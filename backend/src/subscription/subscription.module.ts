@@ -9,7 +9,12 @@ import { CreditsModule } from '../credits/credits.module';
 @Module({
   imports: [CreditsModule],
   controllers: [SubscriptionController],
-  providers: [SubscriptionService, LemonSqueezyService, PlanLimitService, SubscriptionCronService],
+  providers: [
+    SubscriptionService,
+    LemonSqueezyService,
+    PlanLimitService,
+    SubscriptionCronService,
+  ],
   exports: [SubscriptionService, LemonSqueezyService, PlanLimitService],
 })
 export class SubscriptionModule {}

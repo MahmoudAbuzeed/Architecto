@@ -1,4 +1,12 @@
-import { Controller, Get, Post, Param, Body, Query, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Param,
+  Body,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { LearnGamificationService } from './learn-gamification.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -28,7 +36,12 @@ export class LearnGamificationController {
     @Param('id') challengeId: string,
     @Body() body?: { language?: string; code?: string },
   ) {
-    return this.gamification.runChallengeCode(userId, challengeId, body?.language ?? 'javascript', body?.code ?? '');
+    return this.gamification.runChallengeCode(
+      userId,
+      challengeId,
+      body?.language ?? 'javascript',
+      body?.code ?? '',
+    );
   }
 
   @Post('challenges/:id/submit')
@@ -37,7 +50,12 @@ export class LearnGamificationController {
     @Param('id') challengeId: string,
     @Body() body?: { language?: string; code?: string },
   ) {
-    return this.gamification.submitChallengeCode(userId, challengeId, body?.language ?? 'javascript', body?.code ?? '');
+    return this.gamification.submitChallengeCode(
+      userId,
+      challengeId,
+      body?.language ?? 'javascript',
+      body?.code ?? '',
+    );
   }
 
   // ─── Quizzes ───────────────────────────────────────────────────────
@@ -48,7 +66,11 @@ export class LearnGamificationController {
     @Query('topicSlug') topicSlug: string,
     @Query('phase') phase: string,
   ) {
-    return this.gamification.getQuizForTopic(topicSlug, parseInt(phase ?? '2', 10), userId);
+    return this.gamification.getQuizForTopic(
+      topicSlug,
+      parseInt(phase ?? '2', 10),
+      userId,
+    );
   }
 
   @Post('quiz/:id/submit')
@@ -125,7 +147,10 @@ export class LearnGamificationController {
     @CurrentUser('id') userId: string,
     @Body() body: { category: string },
   ) {
-    return this.gamification.updateStreak(userId, body.category ?? 'SYSTEM_DESIGN');
+    return this.gamification.updateStreak(
+      userId,
+      body.category ?? 'SYSTEM_DESIGN',
+    );
   }
 
   // ─── Team Leaderboard ──────────────────────────────────────────────

@@ -51,7 +51,10 @@ export interface WizardTargetConfig<TValue = unknown> {
   /** Authorize the request and load any extra context (role, level, etc) used to shape the prompt. */
   loadContext: (ctx: WizardLoadContext) => Promise<WizardLoadedContext>;
   /** Build the system prompt. Receives the client-side draft (what the user is editing now). */
-  buildSystemPrompt: (currentValue: TValue, loaded: WizardLoadedContext) => string;
+  buildSystemPrompt: (
+    currentValue: TValue,
+    loaded: WizardLoadedContext,
+  ) => string;
   /** First message the servant says when the wizard opens. */
   opener: (currentValue: TValue) => string;
 }

@@ -5,7 +5,8 @@ export const CLEAN_CODE_TOPICS: TopicConfig[] = [
   {
     slug: 'clean-code-naming',
     title: 'Meaningful Names',
-    description: 'Write code that reads like prose — master naming variables, functions, and classes to reveal intent.',
+    description:
+      'Write code that reads like prose — master naming variables, functions, and classes to reveal intent.',
     level: 'BEGINNER',
     order: 1,
     estimatedMinutes: 20,
@@ -20,7 +21,8 @@ export const CLEAN_CODE_TOPICS: TopicConfig[] = [
   {
     slug: 'clean-code-functions',
     title: 'Clean Functions',
-    description: 'Write small, focused functions that do one thing well — the fundamental unit of clean code.',
+    description:
+      'Write small, focused functions that do one thing well — the fundamental unit of clean code.',
     level: 'BEGINNER',
     order: 2,
     estimatedMinutes: 25,
@@ -35,7 +37,8 @@ export const CLEAN_CODE_TOPICS: TopicConfig[] = [
   {
     slug: 'clean-code-comments',
     title: 'Comments & Code Documentation',
-    description: 'Write comments that add value — know when to comment, when not to, and how to write self-documenting code.',
+    description:
+      'Write comments that add value — know when to comment, when not to, and how to write self-documenting code.',
     level: 'BEGINNER',
     order: 3,
     estimatedMinutes: 20,
@@ -50,7 +53,8 @@ export const CLEAN_CODE_TOPICS: TopicConfig[] = [
   {
     slug: 'clean-code-formatting',
     title: 'Code Formatting & Structure',
-    description: 'Format code consistently so the structure communicates intent — vertical formatting, horizontal limits, and team standards.',
+    description:
+      'Format code consistently so the structure communicates intent — vertical formatting, horizontal limits, and team standards.',
     level: 'BEGINNER',
     order: 4,
     estimatedMinutes: 15,
@@ -65,7 +69,8 @@ export const CLEAN_CODE_TOPICS: TopicConfig[] = [
   {
     slug: 'clean-code-error-handling',
     title: 'Clean Error Handling',
-    description: 'Handle errors in a way that does not obscure logic — use exceptions, not error codes.',
+    description:
+      'Handle errors in a way that does not obscure logic — use exceptions, not error codes.',
     level: 'BEGINNER',
     order: 5,
     estimatedMinutes: 20,
@@ -81,7 +86,8 @@ export const CLEAN_CODE_TOPICS: TopicConfig[] = [
   {
     slug: 'clean-code-solid-srp',
     title: 'Single Responsibility & Cohesion',
-    description: 'Design classes and modules with one reason to change — maximizing cohesion and minimizing coupling.',
+    description:
+      'Design classes and modules with one reason to change — maximizing cohesion and minimizing coupling.',
     level: 'INTERMEDIATE',
     order: 6,
     estimatedMinutes: 25,
@@ -96,7 +102,8 @@ export const CLEAN_CODE_TOPICS: TopicConfig[] = [
   {
     slug: 'clean-code-refactoring-techniques',
     title: 'Refactoring Techniques',
-    description: 'Safely transform messy code into clean code using Martin Fowler\'s refactoring catalog.',
+    description:
+      "Safely transform messy code into clean code using Martin Fowler's refactoring catalog.",
     level: 'INTERMEDIATE',
     order: 7,
     estimatedMinutes: 30,
@@ -111,7 +118,8 @@ export const CLEAN_CODE_TOPICS: TopicConfig[] = [
   {
     slug: 'clean-code-smells',
     title: 'Code Smells',
-    description: 'Recognize the 20+ most common code smells and know how to fix each one.',
+    description:
+      'Recognize the 20+ most common code smells and know how to fix each one.',
     level: 'INTERMEDIATE',
     order: 8,
     estimatedMinutes: 30,
@@ -126,7 +134,8 @@ export const CLEAN_CODE_TOPICS: TopicConfig[] = [
   {
     slug: 'clean-code-dry-kiss-yagni',
     title: 'DRY, KISS & YAGNI Principles',
-    description: 'Apply the three most impactful design principles — Don\'t Repeat Yourself, Keep It Simple, and You Aren\'t Gonna Need It.',
+    description:
+      "Apply the three most impactful design principles — Don't Repeat Yourself, Keep It Simple, and You Aren't Gonna Need It.",
     level: 'INTERMEDIATE',
     order: 9,
     estimatedMinutes: 20,
@@ -141,7 +150,8 @@ export const CLEAN_CODE_TOPICS: TopicConfig[] = [
   {
     slug: 'clean-code-tests',
     title: 'Clean Tests',
-    description: 'Write tests that are readable, fast, independent, and trust-building — tests that document behavior.',
+    description:
+      'Write tests that are readable, fast, independent, and trust-building — tests that document behavior.',
     level: 'INTERMEDIATE',
     order: 10,
     estimatedMinutes: 25,
@@ -157,7 +167,8 @@ export const CLEAN_CODE_TOPICS: TopicConfig[] = [
   {
     slug: 'clean-code-architecture-boundaries',
     title: 'Clean Architecture Boundaries',
-    description: 'Apply Clean Architecture to enforce dependency rules that keep business logic independent of frameworks and databases.',
+    description:
+      'Apply Clean Architecture to enforce dependency rules that keep business logic independent of frameworks and databases.',
     level: 'ADVANCED',
     order: 11,
     estimatedMinutes: 35,
@@ -172,7 +183,8 @@ export const CLEAN_CODE_TOPICS: TopicConfig[] = [
   {
     slug: 'clean-code-legacy-code',
     title: 'Working with Legacy Code',
-    description: 'Apply Michael Feathers\' techniques for safely making changes to legacy code that has no tests.',
+    description:
+      "Apply Michael Feathers' techniques for safely making changes to legacy code that has no tests.",
     level: 'ADVANCED',
     order: 12,
     estimatedMinutes: 35,
@@ -187,7 +199,8 @@ export const CLEAN_CODE_TOPICS: TopicConfig[] = [
   {
     slug: 'clean-code-code-reviews',
     title: 'Effective Code Reviews',
-    description: 'Give and receive code reviews that improve code quality and grow the team — review for correctness, design, and readability.',
+    description:
+      'Give and receive code reviews that improve code quality and grow the team — review for correctness, design, and readability.',
     level: 'ADVANCED',
     order: 13,
     estimatedMinutes: 25,

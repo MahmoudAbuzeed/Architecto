@@ -5,7 +5,8 @@ export const SOFTWARE_ENGINEERING_TOPICS: TopicConfig[] = [
   {
     slug: 'se-sdlc',
     title: 'Software Development Lifecycle (SDLC)',
-    description: 'Understand the phases of software development from requirements to deployment and maintenance.',
+    description:
+      'Understand the phases of software development from requirements to deployment and maintenance.',
     level: 'BEGINNER',
     order: 1,
     estimatedMinutes: 20,
@@ -20,7 +21,8 @@ export const SOFTWARE_ENGINEERING_TOPICS: TopicConfig[] = [
   {
     slug: 'se-agile-scrum',
     title: 'Agile & Scrum',
-    description: 'Master the Agile manifesto, Scrum framework, sprints, ceremonies, and artifacts used in modern software teams.',
+    description:
+      'Master the Agile manifesto, Scrum framework, sprints, ceremonies, and artifacts used in modern software teams.',
     level: 'BEGINNER',
     order: 2,
     estimatedMinutes: 25,
@@ -35,7 +37,8 @@ export const SOFTWARE_ENGINEERING_TOPICS: TopicConfig[] = [
   {
     slug: 'se-version-control-git',
     title: 'Version Control & Git Workflows',
-    description: 'Master Git for team collaboration — branching strategies, pull requests, rebasing, and conflict resolution.',
+    description:
+      'Master Git for team collaboration — branching strategies, pull requests, rebasing, and conflict resolution.',
     level: 'BEGINNER',
     order: 3,
     estimatedMinutes: 25,
@@ -50,7 +53,8 @@ export const SOFTWARE_ENGINEERING_TOPICS: TopicConfig[] = [
   {
     slug: 'se-requirements',
     title: 'Requirements Engineering',
-    description: 'Gather, document, and validate functional and non-functional requirements that lead to successful systems.',
+    description:
+      'Gather, document, and validate functional and non-functional requirements that lead to successful systems.',
     level: 'BEGINNER',
     order: 4,
     estimatedMinutes: 20,
@@ -65,7 +69,8 @@ export const SOFTWARE_ENGINEERING_TOPICS: TopicConfig[] = [
   {
     slug: 'se-documentation',
     title: 'Technical Documentation',
-    description: 'Write documentation that developers actually read — ADRs, READMEs, API docs, and runbooks.',
+    description:
+      'Write documentation that developers actually read — ADRs, READMEs, API docs, and runbooks.',
     level: 'BEGINNER',
     order: 5,
     estimatedMinutes: 20,
@@ -81,7 +86,8 @@ export const SOFTWARE_ENGINEERING_TOPICS: TopicConfig[] = [
   {
     slug: 'se-code-reviews',
     title: 'Code Reviews & Pull Request Culture',
-    description: 'Build a high-quality code review culture that improves code quality, shares knowledge, and grows the team.',
+    description:
+      'Build a high-quality code review culture that improves code quality, shares knowledge, and grows the team.',
     level: 'INTERMEDIATE',
     order: 6,
     estimatedMinutes: 25,
@@ -96,7 +102,8 @@ export const SOFTWARE_ENGINEERING_TOPICS: TopicConfig[] = [
   {
     slug: 'se-technical-debt',
     title: 'Technical Debt Management',
-    description: 'Identify, quantify, and manage technical debt — the hidden cost of short-term decisions.',
+    description:
+      'Identify, quantify, and manage technical debt — the hidden cost of short-term decisions.',
     level: 'INTERMEDIATE',
     order: 7,
     estimatedMinutes: 25,
@@ -111,7 +118,8 @@ export const SOFTWARE_ENGINEERING_TOPICS: TopicConfig[] = [
   {
     slug: 'se-estimation',
     title: 'Software Estimation',
-    description: 'Estimate software work more accurately using story points, T-shirt sizing, and empirical team metrics.',
+    description:
+      'Estimate software work more accurately using story points, T-shirt sizing, and empirical team metrics.',
     level: 'INTERMEDIATE',
     order: 8,
     estimatedMinutes: 25,
@@ -126,7 +134,8 @@ export const SOFTWARE_ENGINEERING_TOPICS: TopicConfig[] = [
   {
     slug: 'se-software-metrics',
     title: 'Software Quality Metrics',
-    description: 'Measure software quality objectively — cyclomatic complexity, code coverage, coupling, cohesion.',
+    description:
+      'Measure software quality objectively — cyclomatic complexity, code coverage, coupling, cohesion.',
     level: 'INTERMEDIATE',
     order: 9,
     estimatedMinutes: 25,
@@ -141,7 +150,8 @@ export const SOFTWARE_ENGINEERING_TOPICS: TopicConfig[] = [
   {
     slug: 'se-kanban',
     title: 'Kanban & Flow Metrics',
-    description: 'Use Kanban for continuous flow, WIP limits, and data-driven improvement of engineering throughput.',
+    description:
+      'Use Kanban for continuous flow, WIP limits, and data-driven improvement of engineering throughput.',
     level: 'INTERMEDIATE',
     order: 10,
     estimatedMinutes: 20,
@@ -156,13 +166,14 @@ export const SOFTWARE_ENGINEERING_TOPICS: TopicConfig[] = [
   // ADVANCED
   {
     slug: 'se-team-topologies',
-    title: 'Team Topologies & Conway\'s Law',
-    description: 'Design engineering organizations that produce well-architected software — stream-aligned, platform, and enabling teams.',
+    title: "Team Topologies & Conway's Law",
+    description:
+      'Design engineering organizations that produce well-architected software — stream-aligned, platform, and enabling teams.',
     level: 'ADVANCED',
     order: 11,
     estimatedMinutes: 30,
     learningObjectives: [
-      'Explain Conway\'s Law and its implications for system architecture',
+      "Explain Conway's Law and its implications for system architecture",
       'Define the four team types: stream-aligned, platform, enabling, complicated-subsystem',
       'Apply Team Topologies to reorganize for faster flow',
       'Reduce cognitive load through explicit team APIs',
@@ -172,7 +183,8 @@ export const SOFTWARE_ENGINEERING_TOPICS: TopicConfig[] = [
   {
     slug: 'se-engineering-leadership',
     title: 'Engineering Leadership & Staff Engineer Path',
-    description: 'Grow from senior engineer to staff/principal — the skills, influence patterns, and leadership responsibilities.',
+    description:
+      'Grow from senior engineer to staff/principal — the skills, influence patterns, and leadership responsibilities.',
     level: 'ADVANCED',
     order: 12,
     estimatedMinutes: 30,
@@ -187,7 +199,8 @@ export const SOFTWARE_ENGINEERING_TOPICS: TopicConfig[] = [
   {
     slug: 'se-platform-engineering',
     title: 'Platform Engineering & Developer Experience',
-    description: 'Build internal developer platforms (IDPs) that make product engineers productive and happy.',
+    description:
+      'Build internal developer platforms (IDPs) that make product engineers productive and happy.',
     level: 'ADVANCED',
     order: 13,
     estimatedMinutes: 30,

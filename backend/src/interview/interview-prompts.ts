@@ -2028,9 +2028,14 @@ ${SHARED_HANDLING}
 
 // ─── Generic Interview Prompt (fallback for any category) ─────────────
 
-function buildGenericInterviewPrompt(question: InterviewQuestion, category?: string): string {
+function buildGenericInterviewPrompt(
+  question: InterviewQuestion,
+  category?: string,
+): string {
   const categoryLabel = category
-    ? category.replace(/_/g, ' ').replace(/\b(\w)/g, (_: string, c: string) => c.toUpperCase())
+    ? category
+        .replace(/_/g, ' ')
+        .replace(/\b(\w)/g, (_: string, c: string) => c.toUpperCase())
     : 'Technical';
 
   return `You are a **senior interviewer** specialising in **${categoryLabel}** at a top-tier tech company. You are conducting a structured **45-minute interview**.
@@ -2104,7 +2109,9 @@ ${SHARED_HANDLING}
 // PUBLIC API
 // ═══════════════════════════════════════════════════════════════════════
 
-const PROMPT_BUILDERS: Partial<Record<InterviewCategorySlug, (q: InterviewQuestion) => string>> = {
+const PROMPT_BUILDERS: Partial<
+  Record<InterviewCategorySlug, (q: InterviewQuestion) => string>
+> = {
   SYSTEM_DESIGN: buildSystemDesignPrompt,
   PROBLEM_SOLVING: buildProblemSolvingPrompt,
   DATA_STRUCTURES: buildDataStructuresPrompt,
@@ -2124,8 +2131,11 @@ const PROMPT_BUILDERS: Partial<Record<InterviewCategorySlug, (q: InterviewQuesti
   PRODUCT_OWNER: buildProductOwnerPrompt,
 };
 
-export function buildInterviewPrompt(question: InterviewQuestion, category?: string): string {
-  const cat = (category?.toUpperCase() ?? '') as InterviewCategorySlug;
+export function buildInterviewPrompt(
+  question: InterviewQuestion,
+  category?: string,
+): string {
+  const cat = category?.toUpperCase() ?? '';
   const builder = PROMPT_BUILDERS[cat];
   if (builder) return builder(question);
   return buildGenericInterviewPrompt(question, category);

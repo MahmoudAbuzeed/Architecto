@@ -9,7 +9,13 @@ import { MailModule } from '../mail/mail.module';
 import { LearnModule } from '../learn/learn.module';
 
 @Module({
-  imports: [PrismaModule, CreditsModule, ContactModule, MailModule, LearnModule],
+  imports: [
+    PrismaModule,
+    CreditsModule,
+    ContactModule,
+    MailModule,
+    LearnModule,
+  ],
   controllers: [AdminController],
   providers: [AdminService, AdminAnalyticsService],
 })

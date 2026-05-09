@@ -1,6 +1,14 @@
 const CATEGORIES = [
-  'E-Commerce', 'Fintech', 'Infrastructure', 'IoT', 'ML/AI',
-  'Marketplace', 'Media', 'Real-Time', 'SaaS', 'Social',
+  'E-Commerce',
+  'Fintech',
+  'Infrastructure',
+  'IoT',
+  'ML/AI',
+  'Marketplace',
+  'Media',
+  'Real-Time',
+  'SaaS',
+  'Social',
 ];
 
 export function buildTemplateGenerationPrompt(description: string): string {

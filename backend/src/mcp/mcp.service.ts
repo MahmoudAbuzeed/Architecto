@@ -8,7 +8,12 @@ import { PrismaService } from '../prisma/prisma.service';
 // The @modelcontextprotocol/sdk package is ESM-only; the backend is CommonJS.
 // Dynamic import is the only way to load it — it's cached by Node after first call.
 type McpServer = {
-  tool: (name: string, desc: string, schema: Record<string, unknown>, handler: (args: any) => Promise<any>) => void;
+  tool: (
+    name: string,
+    desc: string,
+    schema: Record<string, unknown>,
+    handler: (args: any) => Promise<any>,
+  ) => void;
   connect: (transport: unknown) => Promise<void>;
   close: () => void;
 };
@@ -24,10 +29,31 @@ async function loadMcpServerCtor() {
 }
 
 const PRICING_TIERS = [
-  { id: 'free',     name: 'Free',     priceUsd: 0,  description: '50,000 credits, 3 design sessions, basic learning access.' },
-  { id: 'pro',      name: 'PRO',      priceUsd: 19, description: 'Unlimited learning, unlimited mock interviews, priority AI.' },
-  { id: 'pro_plus', name: 'PRO+',     priceUsd: 39, description: 'PRO plus advanced analytics and extended credit pools.' },
-  { id: 'team',     name: 'Team',     priceUsd: 79, description: 'PRO+ plus team collaboration, shared whiteboards, admin controls. Per-seat.' },
+  {
+    id: 'free',
+    name: 'Free',
+    priceUsd: 0,
+    description: '50,000 credits, 3 design sessions, basic learning access.',
+  },
+  {
+    id: 'pro',
+    name: 'PRO',
+    priceUsd: 19,
+    description: 'Unlimited learning, unlimited mock interviews, priority AI.',
+  },
+  {
+    id: 'pro_plus',
+    name: 'PRO+',
+    priceUsd: 39,
+    description: 'PRO plus advanced analytics and extended credit pools.',
+  },
+  {
+    id: 'team',
+    name: 'Team',
+    priceUsd: 79,
+    description:
+      'PRO+ plus team collaboration, shared whiteboards, admin controls. Per-seat.',
+  },
 ];
 
 @Injectable()
@@ -100,7 +126,11 @@ export class McpService {
           content: [
             {
               type: 'text',
-              text: JSON.stringify({ status, database: dbStatus, timestamp: new Date().toISOString() }),
+              text: JSON.stringify({
+                status,
+                database: dbStatus,
+                timestamp: new Date().toISOString(),
+              }),
             },
           ],
         };

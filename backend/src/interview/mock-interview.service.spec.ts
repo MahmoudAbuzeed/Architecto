@@ -48,7 +48,8 @@ jest.mock('./mock-tracks.config', () => ({
     return null;
   }),
   isValidRoleLevel: jest.fn((role: string, level: string) => {
-    if (role === 'BACKEND_ENGINEER') return ['JUNIOR', 'MID', 'SENIOR'].includes(level);
+    if (role === 'BACKEND_ENGINEER')
+      return ['JUNIOR', 'MID', 'SENIOR'].includes(level);
     return false;
   }),
   getPhaseLabel: jest.fn((phaseType: string) => phaseType.replace(/_/g, ' ')),
@@ -172,7 +173,10 @@ describe('MockInterviewService', () => {
     });
 
     it('should reject titles longer than 100 characters', async () => {
-      const result = await service.validateCustomRole('user-1', 'x'.repeat(101));
+      const result = await service.validateCustomRole(
+        'user-1',
+        'x'.repeat(101),
+      );
 
       expect(result.valid).toBe(false);
     });
@@ -181,11 +185,20 @@ describe('MockInterviewService', () => {
       mockCreditsService.checkBalance.mockResolvedValue(undefined);
       mockAiService.chatWithCustomPrompt.mockResolvedValue({
         text: '```json\n{"valid":true,"label":"DevRel Engineer","category":"engineering","description":"Developer relations","validLevels":["JUNIOR","MID","SENIOR"],"phases":[{"phaseType":"BEHAVIORAL","durationMinutes":15,"weight":1},{"phaseType":"SYSTEM_DESIGN","durationMinutes":20,"weight":2}]}\n```',
-        usage: { creditsUsed: 1, inputTokens: 100, outputTokens: 200, model: 'claude', creditMultiplier: 1 },
+        usage: {
+          creditsUsed: 1,
+          inputTokens: 100,
+          outputTokens: 200,
+          model: 'claude',
+          creditMultiplier: 1,
+        },
       });
       mockCreditsService.deductCredits.mockResolvedValue(undefined);
 
-      const result = await service.validateCustomRole('user-1', 'DevRel Engineer');
+      const result = await service.validateCustomRole(
+        'user-1',
+        'DevRel Engineer',
+      );
 
       expect(result.valid).toBe(true);
       expect(result.track).toBeDefined();
@@ -231,9 +244,14 @@ describe('MockInterviewService', () => {
     });
 
     it('should handle API errors gracefully', async () => {
-      mockCreditsService.checkBalance.mockRejectedValue(new Error('No balance'));
+      mockCreditsService.checkBalance.mockRejectedValue(
+        new Error('No balance'),
+      );
 
-      const result = await service.validateCustomRole('user-1', 'DevRel Engineer');
+      const result = await service.validateCustomRole(
+        'user-1',
+        'DevRel Engineer',
+      );
 
       expect(result.valid).toBe(false);
       expect(result.reason).toContain('Validation failed');
@@ -251,8 +269,20 @@ describe('MockInterviewService', () => {
         level: 'SENIOR' as MockInterviewLevel,
         attemptNumber: 1,
         phases: [
-          { id: 'p1', phaseType: 'BEHAVIORAL', phaseOrder: 1, durationMinutes: 18, status: 'IN_PROGRESS' },
-          { id: 'p2', phaseType: 'SYSTEM_DESIGN', phaseOrder: 2, durationMinutes: 30, status: 'IN_PROGRESS' },
+          {
+            id: 'p1',
+            phaseType: 'BEHAVIORAL',
+            phaseOrder: 1,
+            durationMinutes: 18,
+            status: 'IN_PROGRESS',
+          },
+          {
+            id: 'p2',
+            phaseType: 'SYSTEM_DESIGN',
+            phaseOrder: 2,
+            durationMinutes: 30,
+            status: 'IN_PROGRESS',
+          },
         ],
       });
 
@@ -295,7 +325,13 @@ describe('MockInterviewService', () => {
         level: 'MID' as MockInterviewLevel,
         attemptNumber: 1,
         phases: [
-          { id: 'p1', phaseType: 'BEHAVIORAL', phaseOrder: 1, durationMinutes: 15, status: 'IN_PROGRESS' },
+          {
+            id: 'p1',
+            phaseType: 'BEHAVIORAL',
+            phaseOrder: 1,
+            durationMinutes: 15,
+            status: 'IN_PROGRESS',
+          },
         ],
       });
 
@@ -309,7 +345,13 @@ describe('MockInterviewService', () => {
           label: 'DevRel Engineer',
           category: 'engineering',
           description: 'Developer relations',
-          phases: [{ phaseType: 'BEHAVIORAL' as MockInterviewPhaseType, durationMinutes: 15, weight: 1 }],
+          phases: [
+            {
+              phaseType: 'BEHAVIORAL' as MockInterviewPhaseType,
+              durationMinutes: 15,
+              weight: 1,
+            },
+          ],
         },
       );
 
@@ -332,7 +374,14 @@ describe('MockInterviewService', () => {
         customRoleDesc: null,
         topicsUsed: [],
         phases: [
-          { id: 'p1', phaseType: 'BEHAVIORAL', phaseOrder: 1, sessionId: null, status: MockInterviewStatus.IN_PROGRESS, durationMinutes: 15 },
+          {
+            id: 'p1',
+            phaseType: 'BEHAVIORAL',
+            phaseOrder: 1,
+            sessionId: null,
+            status: MockInterviewStatus.IN_PROGRESS,
+            durationMinutes: 15,
+          },
         ],
       });
       mockPrisma.mockInterview.findMany.mockResolvedValue([]);
@@ -353,7 +402,13 @@ describe('MockInterviewService', () => {
         userId: 'user-1',
         status: MockInterviewStatus.IN_PROGRESS,
         phases: [
-          { id: 'p1', phaseType: 'BEHAVIORAL', phaseOrder: 1, sessionId: 'existing-session', status: MockInterviewStatus.IN_PROGRESS },
+          {
+            id: 'p1',
+            phaseType: 'BEHAVIORAL',
+            phaseOrder: 1,
+            sessionId: 'existing-session',
+            status: MockInterviewStatus.IN_PROGRESS,
+          },
         ],
       });
 
@@ -365,7 +420,9 @@ describe('MockInterviewService', () => {
     it('should throw NotFoundException if mock interview not found', async () => {
       mockPrisma.mockInterview.findUnique.mockResolvedValue(null);
 
-      await expect(service.startPhase('user-1', 'bad', 1)).rejects.toThrow(NotFoundException);
+      await expect(service.startPhase('user-1', 'bad', 1)).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw NotFoundException if wrong user', async () => {
@@ -376,7 +433,9 @@ describe('MockInterviewService', () => {
         phases: [],
       });
 
-      await expect(service.startPhase('user-1', 'mi-1', 1)).rejects.toThrow(NotFoundException);
+      await expect(service.startPhase('user-1', 'mi-1', 1)).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw BadRequestException if interview is not in progress', async () => {
@@ -387,7 +446,9 @@ describe('MockInterviewService', () => {
         phases: [],
       });
 
-      await expect(service.startPhase('user-1', 'mi-1', 1)).rejects.toThrow(BadRequestException);
+      await expect(service.startPhase('user-1', 'mi-1', 1)).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('should throw NotFoundException if phase not found', async () => {
@@ -398,7 +459,9 @@ describe('MockInterviewService', () => {
         phases: [{ id: 'p1', phaseOrder: 1, sessionId: null }],
       });
 
-      await expect(service.startPhase('user-1', 'mi-1', 5)).rejects.toThrow(NotFoundException);
+      await expect(service.startPhase('user-1', 'mi-1', 5)).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw BadRequestException if previous phase not completed', async () => {
@@ -407,12 +470,24 @@ describe('MockInterviewService', () => {
         userId: 'user-1',
         status: MockInterviewStatus.IN_PROGRESS,
         phases: [
-          { id: 'p1', phaseOrder: 1, sessionId: 's1', status: MockInterviewStatus.IN_PROGRESS },
-          { id: 'p2', phaseOrder: 2, sessionId: null, status: MockInterviewStatus.IN_PROGRESS },
+          {
+            id: 'p1',
+            phaseOrder: 1,
+            sessionId: 's1',
+            status: MockInterviewStatus.IN_PROGRESS,
+          },
+          {
+            id: 'p2',
+            phaseOrder: 2,
+            sessionId: null,
+            status: MockInterviewStatus.IN_PROGRESS,
+          },
         ],
       });
 
-      await expect(service.startPhase('user-1', 'mi-1', 2)).rejects.toThrow(BadRequestException);
+      await expect(service.startPhase('user-1', 'mi-1', 2)).rejects.toThrow(
+        BadRequestException,
+      );
     });
   });
 
@@ -435,9 +510,7 @@ describe('MockInterviewService', () => {
         startedAt: new Date(Date.now() - 600000),
         mockInterviewId: 'mi-1',
         mockInterview: {
-          phases: [
-            { id: 'p1', status: MockInterviewStatus.IN_PROGRESS },
-          ],
+          phases: [{ id: 'p1', status: MockInterviewStatus.IN_PROGRESS }],
         },
       });
       mockPrisma.mockInterviewPhase.update.mockResolvedValue({});
@@ -485,7 +558,14 @@ describe('MockInterviewService', () => {
           createdAt: new Date(),
           customRoleTitle: null,
           phases: [
-            { id: 'p1', phaseType: 'BEHAVIORAL', phaseOrder: 1, status: MockInterviewStatus.COMPLETED, score: 8, durationMinutes: 15 },
+            {
+              id: 'p1',
+              phaseType: 'BEHAVIORAL',
+              phaseOrder: 1,
+              status: MockInterviewStatus.COMPLETED,
+              score: 8,
+              durationMinutes: 15,
+            },
           ],
         },
       ]);
@@ -557,7 +637,9 @@ describe('MockInterviewService', () => {
     it('should throw NotFoundException if not found', async () => {
       mockPrisma.mockInterview.findUnique.mockResolvedValue(null);
 
-      await expect(service.getMockInterviewDetail('bad', 'user-1')).rejects.toThrow(NotFoundException);
+      await expect(
+        service.getMockInterviewDetail('bad', 'user-1'),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should throw NotFoundException if wrong user', async () => {
@@ -566,7 +648,9 @@ describe('MockInterviewService', () => {
         userId: 'other',
       });
 
-      await expect(service.getMockInterviewDetail('mi-1', 'user-1')).rejects.toThrow(NotFoundException);
+      await expect(
+        service.getMockInterviewDetail('mi-1', 'user-1'),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
@@ -585,8 +669,18 @@ describe('MockInterviewService', () => {
 
     it('should compute stats correctly', async () => {
       mockPrisma.mockInterview.findMany.mockResolvedValue([
-        { role: 'BACKEND_ENGINEER', level: 'SENIOR', overallScore: 8, completedAt: new Date() },
-        { role: 'BACKEND_ENGINEER', level: 'SENIOR', overallScore: 6, completedAt: new Date() },
+        {
+          role: 'BACKEND_ENGINEER',
+          level: 'SENIOR',
+          overallScore: 8,
+          completedAt: new Date(),
+        },
+        {
+          role: 'BACKEND_ENGINEER',
+          level: 'SENIOR',
+          overallScore: 6,
+          completedAt: new Date(),
+        },
       ]);
 
       const result = await service.getMockInterviewStats('user-1');
@@ -621,7 +715,9 @@ describe('MockInterviewService', () => {
     it('should throw NotFoundException if not found', async () => {
       mockPrisma.mockInterview.findUnique.mockResolvedValue(null);
 
-      await expect(service.abandonMockInterview('user-1', 'bad')).rejects.toThrow(NotFoundException);
+      await expect(
+        service.abandonMockInterview('user-1', 'bad'),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should throw NotFoundException if wrong user', async () => {
@@ -631,7 +727,9 @@ describe('MockInterviewService', () => {
         status: MockInterviewStatus.IN_PROGRESS,
       });
 
-      await expect(service.abandonMockInterview('user-1', 'mi-1')).rejects.toThrow(NotFoundException);
+      await expect(
+        service.abandonMockInterview('user-1', 'mi-1'),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should throw BadRequestException if not in progress', async () => {
@@ -641,7 +739,9 @@ describe('MockInterviewService', () => {
         status: MockInterviewStatus.COMPLETED,
       });
 
-      await expect(service.abandonMockInterview('user-1', 'mi-1')).rejects.toThrow(BadRequestException);
+      await expect(
+        service.abandonMockInterview('user-1', 'mi-1'),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 
@@ -669,7 +769,9 @@ describe('MockInterviewService', () => {
 
   describe('getMockPhaseSystemPrompt', () => {
     it('should return the system prompt content', async () => {
-      mockPrisma.message.findFirst.mockResolvedValue({ content: 'You are a mock interviewer.' });
+      mockPrisma.message.findFirst.mockResolvedValue({
+        content: 'You are a mock interviewer.',
+      });
 
       const result = await service.getMockPhaseSystemPrompt('session-1');
 

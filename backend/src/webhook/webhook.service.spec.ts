@@ -27,10 +27,7 @@ describe('WebhookService', () => {
     };
 
     const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        WebhookService,
-        { provide: PrismaService, useValue: prisma },
-      ],
+      providers: [WebhookService, { provide: PrismaService, useValue: prisma }],
     }).compile();
 
     service = module.get<WebhookService>(WebhookService);
@@ -86,7 +83,11 @@ describe('WebhookService', () => {
         });
       });
 
-      const result = await service.createEndpoint('user-1', 'https://example.com', ['event']);
+      const result = await service.createEndpoint(
+        'user-1',
+        'https://example.com',
+        ['event'],
+      );
 
       // 32 bytes = 64 hex characters
       expect(result.secret).toHaveLength(64);
@@ -175,8 +176,18 @@ describe('WebhookService', () => {
   describe('dispatchEvent', () => {
     it('should deliver to all matching active endpoints', async () => {
       const endpoints = [
-        { id: 'ep-1', url: 'https://example.com/hook1', secret: 'secret1', events: ['design.created'] },
-        { id: 'ep-2', url: 'https://example.com/hook2', secret: 'secret2', events: ['design.created'] },
+        {
+          id: 'ep-1',
+          url: 'https://example.com/hook1',
+          secret: 'secret1',
+          events: ['design.created'],
+        },
+        {
+          id: 'ep-2',
+          url: 'https://example.com/hook2',
+          secret: 'secret2',
+          events: ['design.created'],
+        },
       ];
       prisma.webhookEndpoint.findMany.mockResolvedValue(endpoints);
       prisma.webhookDelivery.create.mockResolvedValue({ id: 'del-1' });
@@ -192,7 +203,12 @@ describe('WebhookService', () => {
 
     it('should send correct headers including signature', async () => {
       const endpoints = [
-        { id: 'ep-1', url: 'https://example.com/hook', secret: 'mysecret', events: ['test'] },
+        {
+          id: 'ep-1',
+          url: 'https://example.com/hook',
+          secret: 'mysecret',
+          events: ['test'],
+        },
       ];
       prisma.webhookEndpoint.findMany.mockResolvedValue(endpoints);
       prisma.webhookDelivery.create.mockResolvedValue({ id: 'del-1' });
@@ -213,7 +229,12 @@ describe('WebhookService', () => {
 
     it('should record successful delivery with status code and response', async () => {
       const endpoints = [
-        { id: 'ep-1', url: 'https://example.com/hook', secret: 'sec', events: ['ev'] },
+        {
+          id: 'ep-1',
+          url: 'https://example.com/hook',
+          secret: 'sec',
+          events: ['ev'],
+        },
       ];
       prisma.webhookEndpoint.findMany.mockResolvedValue(endpoints);
       prisma.webhookDelivery.create.mockResolvedValue({ id: 'del-1' });
@@ -238,7 +259,12 @@ describe('WebhookService', () => {
 
     it('should record failed delivery with error details', async () => {
       const endpoints = [
-        { id: 'ep-1', url: 'https://example.com/hook', secret: 'sec', events: ['ev'] },
+        {
+          id: 'ep-1',
+          url: 'https://example.com/hook',
+          secret: 'sec',
+          events: ['ev'],
+        },
       ];
       prisma.webhookEndpoint.findMany.mockResolvedValue(endpoints);
       prisma.webhookDelivery.create.mockResolvedValue({ id: 'del-1' });
@@ -261,7 +287,12 @@ describe('WebhookService', () => {
 
     it('should record null statusCode when no response is available', async () => {
       const endpoints = [
-        { id: 'ep-1', url: 'https://example.com/hook', secret: 'sec', events: ['ev'] },
+        {
+          id: 'ep-1',
+          url: 'https://example.com/hook',
+          secret: 'sec',
+          events: ['ev'],
+        },
       ];
       prisma.webhookEndpoint.findMany.mockResolvedValue(endpoints);
       prisma.webhookDelivery.create.mockResolvedValue({ id: 'del-1' });
@@ -293,7 +324,12 @@ describe('WebhookService', () => {
 
     it('should truncate response to 1000 characters', async () => {
       const endpoints = [
-        { id: 'ep-1', url: 'https://example.com/hook', secret: 'sec', events: ['ev'] },
+        {
+          id: 'ep-1',
+          url: 'https://example.com/hook',
+          secret: 'sec',
+          events: ['ev'],
+        },
       ];
       prisma.webhookEndpoint.findMany.mockResolvedValue(endpoints);
       prisma.webhookDelivery.create.mockResolvedValue({ id: 'del-1' });
@@ -313,7 +349,12 @@ describe('WebhookService', () => {
 
     it('should use 10 second timeout for HTTP requests', async () => {
       const endpoints = [
-        { id: 'ep-1', url: 'https://example.com/hook', secret: 'sec', events: ['ev'] },
+        {
+          id: 'ep-1',
+          url: 'https://example.com/hook',
+          secret: 'sec',
+          events: ['ev'],
+        },
       ];
       prisma.webhookEndpoint.findMany.mockResolvedValue(endpoints);
       prisma.webhookDelivery.create.mockResolvedValue({ id: 'del-1' });

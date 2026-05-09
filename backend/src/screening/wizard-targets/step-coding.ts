@@ -1,32 +1,43 @@
 import { z } from 'zod';
 import { NotFoundException } from '@nestjs/common';
 import type { WizardTargetConfig } from './types';
-import { WIZARD_PERSONA_BLOCK, buildOutputProtocolBlock, buildDraftBlock, truncateDraftJson } from './persona';
+import {
+  WIZARD_PERSONA_BLOCK,
+  buildOutputProtocolBlock,
+  buildDraftBlock,
+  truncateDraftJson,
+} from './persona';
 import type { PrismaService } from '../../prisma/prisma.service';
 
 const TestCase = z.object({ input: z.string(), expected: z.string() });
 
-export const CodingContentSchema = z.object({
-  title: z.string().optional(),
-  language: z.string().optional(),
-  problemStatement: z.string().optional(),
-  inputFormat: z.string().optional(),
-  outputFormat: z.string().optional(),
-  constraints: z.array(z.string()).optional(),
-  examples: z.array(z.object({
-    input: z.string(),
-    output: z.string(),
-    explanation: z.string().optional(),
-  })).optional(),
-  starterCode: z.string().optional(),
-  publicTestCases: z.array(TestCase).optional(),
-  hiddenTestCases: z.array(TestCase).optional(),
-  edgeCases: z.array(z.string()).optional(),
-  timeLimitSeconds: z.number().optional(),
-  memoryLimitMb: z.number().optional(),
-  expectedTimeComplexity: z.string().optional(),
-  allowedLibraries: z.array(z.string()).optional(),
-}).passthrough();
+export const CodingContentSchema = z
+  .object({
+    title: z.string().optional(),
+    language: z.string().optional(),
+    problemStatement: z.string().optional(),
+    inputFormat: z.string().optional(),
+    outputFormat: z.string().optional(),
+    constraints: z.array(z.string()).optional(),
+    examples: z
+      .array(
+        z.object({
+          input: z.string(),
+          output: z.string(),
+          explanation: z.string().optional(),
+        }),
+      )
+      .optional(),
+    starterCode: z.string().optional(),
+    publicTestCases: z.array(TestCase).optional(),
+    hiddenTestCases: z.array(TestCase).optional(),
+    edgeCases: z.array(z.string()).optional(),
+    timeLimitSeconds: z.number().optional(),
+    memoryLimitMb: z.number().optional(),
+    expectedTimeComplexity: z.string().optional(),
+    allowedLibraries: z.array(z.string()).optional(),
+  })
+  .passthrough();
 
 const SCHEMA_DESCRIPTION = [
   '```ts',
@@ -61,21 +72,32 @@ const PATH_HINTS = [
   '`/expectedTimeComplexity` — Big-O string.',
 ];
 
-export function makeStepCodingTarget(prisma: PrismaService): WizardTargetConfig {
+export function makeStepCodingTarget(
+  prisma: PrismaService,
+): WizardTargetConfig {
   return {
     type: 'STEP_CODING',
     friendlyName: 'coding challenge',
     schema: CodingContentSchema,
     loadContext: async ({ teamId, targetId }) => {
       const [blueprintId, stepId] = targetId.split(':');
-      if (!blueprintId || !stepId) throw new NotFoundException('Invalid coding step target id');
+      if (!blueprintId || !stepId)
+        throw new NotFoundException('Invalid coding step target id');
       const step = await prisma.blueprintStep.findFirst({
-        where: { id: stepId, type: 'CODING', blueprint: { id: blueprintId, teamId } },
-        include: { blueprint: { select: { industry: true, role: true, level: true } } },
+        where: {
+          id: stepId,
+          type: 'CODING',
+          blueprint: { id: blueprintId, teamId },
+        },
+        include: {
+          blueprint: { select: { industry: true, role: true, level: true } },
+        },
       });
       if (!step) throw new NotFoundException('Coding step not found');
       const bp = step.blueprint;
-      return { contextSummary: `Coding step "${step.name}" for ${bp.role} (${bp.level}) in ${bp.industry}.` };
+      return {
+        contextSummary: `Coding step "${step.name}" for ${bp.role} (${bp.level}) in ${bp.industry}.`,
+      };
     },
     buildSystemPrompt: (currentValue, loaded) => {
       const draft = truncateDraftJson(currentValue);
@@ -96,9 +118,13 @@ export function makeStepCodingTarget(prisma: PrismaService): WizardTargetConfig 
         `Type-specific guardrails:`,
         guardrails,
         ``,
-        buildOutputProtocolBlock({ schemaDescription: SCHEMA_DESCRIPTION, patchPathHints: PATH_HINTS }),
+        buildOutputProtocolBlock({
+          schemaDescription: SCHEMA_DESCRIPTION,
+          patchPathHints: PATH_HINTS,
+        }),
       ].join('\n');
     },
-    opener: () => `Ready when you are. We can twist the difficulty, swap languages, or sneak in a devious edge case. Your call.`,
+    opener: () =>
+      `Ready when you are. We can twist the difficulty, swap languages, or sneak in a devious edge case. Your call.`,
   };
 }

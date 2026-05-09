@@ -105,13 +105,26 @@ describe('LearnGamificationService', () => {
           hints: ['hint1'],
           order: 1,
           testCases: [
-            { id: 'tc1', input: '[1,2]', expectedOutput: '3', isHidden: false, order: 1, explanation: null },
+            {
+              id: 'tc1',
+              input: '[1,2]',
+              expectedOutput: '3',
+              isHidden: false,
+              order: 1,
+              explanation: null,
+            },
           ],
         },
       ];
       prisma.learnChallenge.findMany.mockResolvedValue(challenges);
       prisma.learnChallengeSubmission.findMany.mockResolvedValue([
-        { challengeId: 'ch1', status: 'ACCEPTED', testCasesPassed: 1, totalTestCases: 1, xpAwarded: 30 },
+        {
+          challengeId: 'ch1',
+          status: 'ACCEPTED',
+          testCasesPassed: 1,
+          totalTestCases: 1,
+          xpAwarded: 30,
+        },
       ]);
 
       const result = await service.getChallengesForTopic('arrays', 'user1');
@@ -128,8 +141,16 @@ describe('LearnGamificationService', () => {
     it('should return challenges with null userSubmission when none exist', async () => {
       prisma.learnChallenge.findMany.mockResolvedValue([
         {
-          id: 'ch1', slug: 's', topicSlug: 't', title: 'T', description: 'D',
-          difficulty: 'easy', starterCode: {}, hints: [], order: 1, testCases: [],
+          id: 'ch1',
+          slug: 's',
+          topicSlug: 't',
+          title: 'T',
+          description: 'D',
+          difficulty: 'easy',
+          starterCode: {},
+          hints: [],
+          order: 1,
+          testCases: [],
         },
       ]);
       prisma.learnChallengeSubmission.findMany.mockResolvedValue([]);
@@ -140,7 +161,10 @@ describe('LearnGamificationService', () => {
 
     it('should return empty array when no challenges exist', async () => {
       prisma.learnChallenge.findMany.mockResolvedValue([]);
-      const result = await service.getChallengesForTopic('nonexistent', 'user1');
+      const result = await service.getChallengesForTopic(
+        'nonexistent',
+        'user1',
+      );
       expect(result).toEqual([]);
     });
   });
@@ -150,9 +174,9 @@ describe('LearnGamificationService', () => {
   describe('runChallengeCode', () => {
     it('should throw NotFoundException when challenge does not exist', async () => {
       prisma.learnChallenge.findUnique.mockResolvedValue(null);
-      await expect(service.runChallengeCode('user1', 'bad-id', 'javascript', 'code')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.runChallengeCode('user1', 'bad-id', 'javascript', 'code'),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
@@ -161,9 +185,9 @@ describe('LearnGamificationService', () => {
   describe('submitChallengeCode', () => {
     it('should throw NotFoundException when challenge does not exist', async () => {
       prisma.learnChallenge.findUnique.mockResolvedValue(null);
-      await expect(service.submitChallengeCode('user1', 'bad-id', 'javascript', 'code')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.submitChallengeCode('user1', 'bad-id', 'javascript', 'code'),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
@@ -182,7 +206,14 @@ describe('LearnGamificationService', () => {
         topicSlug: 'arrays',
         phase: 1,
         questions: [
-          { id: 'qq1', question: 'What?', type: 'MCQ', options: ['A', 'B'], codeSnippet: null, order: 1 },
+          {
+            id: 'qq1',
+            question: 'What?',
+            type: 'MCQ',
+            options: ['A', 'B'],
+            codeSnippet: null,
+            order: 1,
+          },
         ],
       });
       prisma.learnQuizAttempt.findFirst.mockResolvedValue({
@@ -194,12 +225,18 @@ describe('LearnGamificationService', () => {
       const result = await service.getQuizForTopic('arrays', 1, 'user1');
       expect(result).not.toBeNull();
       expect(result!.id).toBe('q1');
-      expect(result!.userAttempt).toEqual({ score: 1, total: 1, answers: { qq1: 'A' } });
+      expect(result!.userAttempt).toEqual({
+        score: 1,
+        total: 1,
+        answers: { qq1: 'A' },
+      });
     });
 
     it('should return quiz with null userAttempt when no attempt exists', async () => {
       prisma.learnQuiz.findFirst.mockResolvedValue({
-        id: 'q1', topicSlug: 'arrays', phase: 1,
+        id: 'q1',
+        topicSlug: 'arrays',
+        phase: 1,
         questions: [],
       });
       prisma.learnQuizAttempt.findFirst.mockResolvedValue(null);
@@ -214,7 +251,9 @@ describe('LearnGamificationService', () => {
   describe('submitQuizAnswers', () => {
     it('should throw NotFoundException when quiz does not exist', async () => {
       prisma.learnQuiz.findUnique.mockResolvedValue(null);
-      await expect(service.submitQuizAnswers('user1', 'bad-id', {})).rejects.toThrow(NotFoundException);
+      await expect(
+        service.submitQuizAnswers('user1', 'bad-id', {}),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should score answers correctly and award XP', async () => {
@@ -222,12 +261,28 @@ describe('LearnGamificationService', () => {
         id: 'q1',
         topicSlug: 'arrays',
         questions: [
-          { id: 'qq1', question: 'Q1?', correctAnswer: 'A', explanation: 'Because A', type: 'MCQ', options: ['A', 'B'] },
-          { id: 'qq2', question: 'Q2?', correctAnswer: 'B', explanation: 'Because B', type: 'MCQ', options: ['A', 'B'] },
+          {
+            id: 'qq1',
+            question: 'Q1?',
+            correctAnswer: 'A',
+            explanation: 'Because A',
+            type: 'MCQ',
+            options: ['A', 'B'],
+          },
+          {
+            id: 'qq2',
+            question: 'Q2?',
+            correctAnswer: 'B',
+            explanation: 'Because B',
+            type: 'MCQ',
+            options: ['A', 'B'],
+          },
         ],
       });
       prisma.learnQuizAttempt.create.mockResolvedValue({});
-      prisma.learnTopic.findUnique.mockResolvedValue({ category: 'SYSTEM_DESIGN' });
+      prisma.learnTopic.findUnique.mockResolvedValue({
+        category: 'SYSTEM_DESIGN',
+      });
       prisma.learnerProfile.updateMany.mockResolvedValue({ count: 1 });
       prisma.learnLeaderboard.findUnique.mockResolvedValue(null);
       prisma.learnLeaderboard.upsert.mockResolvedValue({});
@@ -240,7 +295,10 @@ describe('LearnGamificationService', () => {
       prisma.topicMastery.findMany.mockResolvedValue([]);
       prisma.achievement.findMany.mockResolvedValue([]);
 
-      const result = await service.submitQuizAnswers('user1', 'q1', { qq1: 'A', qq2: 'C' });
+      const result = await service.submitQuizAnswers('user1', 'q1', {
+        qq1: 'A',
+        qq2: 'C',
+      });
 
       expect(result.score).toBe(1);
       expect(result.total).toBe(2);
@@ -256,7 +314,11 @@ describe('LearnGamificationService', () => {
     it('should return due reviews sorted by nextReviewAt', async () => {
       const pastDate = new Date(Date.now() - 86400000);
       prisma.topicMastery.findMany.mockResolvedValue([
-        { topicSlug: 'arrays', masteryLevel: 'LEARNED', nextReviewAt: pastDate },
+        {
+          topicSlug: 'arrays',
+          masteryLevel: 'LEARNED',
+          nextReviewAt: pastDate,
+        },
       ]);
 
       const result = await service.getDueReviews('user1');
@@ -273,8 +335,16 @@ describe('LearnGamificationService', () => {
     it('should filter by category when provided', async () => {
       const pastDate = new Date(Date.now() - 86400000);
       prisma.topicMastery.findMany.mockResolvedValue([
-        { topicSlug: 'arrays', masteryLevel: 'LEARNED', nextReviewAt: pastDate },
-        { topicSlug: 'trees', masteryLevel: 'REVIEWED', nextReviewAt: pastDate },
+        {
+          topicSlug: 'arrays',
+          masteryLevel: 'LEARNED',
+          nextReviewAt: pastDate,
+        },
+        {
+          topicSlug: 'trees',
+          masteryLevel: 'REVIEWED',
+          nextReviewAt: pastDate,
+        },
       ]);
       prisma.learnTopic.findUnique
         .mockResolvedValueOnce({ category: 'SYSTEM_DESIGN' })
@@ -292,7 +362,9 @@ describe('LearnGamificationService', () => {
     beforeEach(() => {
       // defaults for side effects
       prisma.topicMastery.upsert.mockResolvedValue({});
-      prisma.learnTopic.findUnique.mockResolvedValue({ category: 'SYSTEM_DESIGN' });
+      prisma.learnTopic.findUnique.mockResolvedValue({
+        category: 'SYSTEM_DESIGN',
+      });
       prisma.learnerProfile.updateMany.mockResolvedValue({ count: 1 });
       // checkAchievements stubs
       prisma.learnerProfile.findMany.mockResolvedValue([]);
@@ -348,11 +420,20 @@ describe('LearnGamificationService', () => {
     it('should return mastery map keyed by topicSlug', async () => {
       const nextReview = new Date();
       prisma.topicMastery.findMany.mockResolvedValue([
-        { topicSlug: 'arrays', masteryLevel: 'LEARNED', nextReviewAt: nextReview, reviewCount: 1 },
+        {
+          topicSlug: 'arrays',
+          masteryLevel: 'LEARNED',
+          nextReviewAt: nextReview,
+          reviewCount: 1,
+        },
       ]);
 
       const result = await service.getTopicMasteries('user1');
-      expect(result['arrays']).toEqual({ masteryLevel: 'LEARNED', nextReviewAt: nextReview, reviewCount: 1 });
+      expect(result['arrays']).toEqual({
+        masteryLevel: 'LEARNED',
+        nextReviewAt: nextReview,
+        reviewCount: 1,
+      });
     });
 
     it('should return empty object when no masteries exist', async () => {
@@ -368,12 +449,22 @@ describe('LearnGamificationService', () => {
     it('should return ranked leaderboard entries', async () => {
       prisma.learnLeaderboard.findMany.mockResolvedValue([
         {
-          userId: 'u1', totalXp: 500, topicsCompleted: 10, challengesSolved: 5,
-          currentStreak: 3, quizAccuracy: 80, user: { name: 'Alice' },
+          userId: 'u1',
+          totalXp: 500,
+          topicsCompleted: 10,
+          challengesSolved: 5,
+          currentStreak: 3,
+          quizAccuracy: 80,
+          user: { name: 'Alice' },
         },
         {
-          userId: 'u2', totalXp: 300, topicsCompleted: 5, challengesSolved: 2,
-          currentStreak: 1, quizAccuracy: 60, user: { name: 'Bob' },
+          userId: 'u2',
+          totalXp: 300,
+          topicsCompleted: 5,
+          challengesSolved: 2,
+          currentStreak: 1,
+          quizAccuracy: 60,
+          user: { name: 'Bob' },
         },
       ]);
 
@@ -409,15 +500,25 @@ describe('LearnGamificationService', () => {
     });
 
     it('should return entry with rank', async () => {
-      prisma.learnLeaderboard.findUnique.mockResolvedValue({ userId: 'u1', totalXp: 100 });
+      prisma.learnLeaderboard.findUnique.mockResolvedValue({
+        userId: 'u1',
+        totalXp: 100,
+      });
       prisma.learnLeaderboard.count.mockResolvedValue(2); // 2 people have more XP
 
-      const result = await service.getUserLeaderboardEntry('u1', 'SYSTEM_DESIGN');
-      expect(result).toEqual(expect.objectContaining({ userId: 'u1', rank: 3 }));
+      const result = await service.getUserLeaderboardEntry(
+        'u1',
+        'SYSTEM_DESIGN',
+      );
+      expect(result).toEqual(
+        expect.objectContaining({ userId: 'u1', rank: 3 }),
+      );
     });
 
     it('should return null on error', async () => {
-      prisma.learnLeaderboard.findUnique.mockRejectedValue(new Error('DB error'));
+      prisma.learnLeaderboard.findUnique.mockRejectedValue(
+        new Error('DB error'),
+      );
       const result = await service.getUserLeaderboardEntry('u1');
       expect(result).toBeNull();
     });
@@ -429,11 +530,31 @@ describe('LearnGamificationService', () => {
     it('should return all achievements with unlock status', async () => {
       const now = new Date();
       prisma.achievement.findMany.mockResolvedValue([
-        { id: 'a1', slug: 'first-steps', title: 'First Steps', description: 'D', icon: 'I', category: 'topics', xpReward: 50 },
-        { id: 'a2', slug: 'topic-5', title: 'Five Topics', description: 'D', icon: 'I', category: 'topics', xpReward: 100 },
+        {
+          id: 'a1',
+          slug: 'first-steps',
+          title: 'First Steps',
+          description: 'D',
+          icon: 'I',
+          category: 'topics',
+          xpReward: 50,
+        },
+        {
+          id: 'a2',
+          slug: 'topic-5',
+          title: 'Five Topics',
+          description: 'D',
+          icon: 'I',
+          category: 'topics',
+          xpReward: 100,
+        },
       ]);
       prisma.achievementUnlock.findMany.mockResolvedValue([
-        { achievementId: 'a1', unlockedAt: now, achievement: { slug: 'first-steps' } },
+        {
+          achievementId: 'a1',
+          unlockedAt: now,
+          achievement: { slug: 'first-steps' },
+        },
       ]);
 
       const result = await service.getAchievements('user1');
@@ -467,7 +588,11 @@ describe('LearnGamificationService', () => {
     it('should return zeros when profile does not exist', async () => {
       prisma.learnerProfile.findUnique.mockResolvedValue(null);
       const result = await service.updateStreak('user1', 'SYSTEM_DESIGN');
-      expect(result).toEqual({ currentStreak: 0, longestStreak: 0, isNewDay: false });
+      expect(result).toEqual({
+        currentStreak: 0,
+        longestStreak: 0,
+        isNewDay: false,
+      });
     });
 
     it('should increment streak on consecutive day', async () => {
@@ -533,16 +658,38 @@ describe('LearnGamificationService', () => {
   describe('getAnalytics', () => {
     it('should return analytics with correct totals', async () => {
       prisma.learnerProfile.findMany.mockResolvedValue([
-        { xp: 100, completedTopics: ['t1', 't2'], category: 'SYSTEM_DESIGN', currentStreak: 2, longestStreak: 5 },
+        {
+          xp: 100,
+          completedTopics: ['t1', 't2'],
+          category: 'SYSTEM_DESIGN',
+          currentStreak: 2,
+          longestStreak: 5,
+        },
       ]);
-      prisma.learnChallengeSubmission.findMany.mockResolvedValue([{ challengeId: 'c1' }]);
-      prisma.learnQuizAttempt.findMany.mockResolvedValue([{ score: 8, total: 10 }]);
+      prisma.learnChallengeSubmission.findMany.mockResolvedValue([
+        { challengeId: 'c1' },
+      ]);
+      prisma.learnQuizAttempt.findMany.mockResolvedValue([
+        { score: 8, total: 10 },
+      ]);
       prisma.topicMastery.findMany.mockResolvedValue([
-        { topicSlug: 't1', masteryLevel: 'MASTERED', nextReviewAt: new Date(Date.now() - 86400000), reviewCount: 3 },
-        { topicSlug: 't2', masteryLevel: 'LEARNED', nextReviewAt: new Date(Date.now() - 86400000), reviewCount: 1 },
+        {
+          topicSlug: 't1',
+          masteryLevel: 'MASTERED',
+          nextReviewAt: new Date(Date.now() - 86400000),
+          reviewCount: 3,
+        },
+        {
+          topicSlug: 't2',
+          masteryLevel: 'LEARNED',
+          nextReviewAt: new Date(Date.now() - 86400000),
+          reviewCount: 1,
+        },
       ]);
       prisma.learnTopic.count.mockResolvedValue(10);
-      prisma.learnTopic.findUnique.mockResolvedValue({ category: 'SYSTEM_DESIGN' });
+      prisma.learnTopic.findUnique.mockResolvedValue({
+        category: 'SYSTEM_DESIGN',
+      });
 
       const result = await service.getAnalytics('user1');
 

@@ -5,7 +5,8 @@ export const ALGORITHMS_TOPICS: TopicConfig[] = [
   {
     slug: 'algo-big-o-notation',
     title: 'Big-O Notation & Complexity Analysis',
-    description: 'Understand how to measure algorithm efficiency with Big-O, Big-Theta, and Big-Omega notation and analyze time/space complexity.',
+    description:
+      'Understand how to measure algorithm efficiency with Big-O, Big-Theta, and Big-Omega notation and analyze time/space complexity.',
     level: 'BEGINNER',
     order: 1,
     estimatedMinutes: 25,
@@ -20,7 +21,8 @@ export const ALGORITHMS_TOPICS: TopicConfig[] = [
   {
     slug: 'algo-sorting-basics',
     title: 'Sorting Algorithms: Bubble, Selection & Insertion',
-    description: 'Learn the foundational sorting algorithms, understand their trade-offs, and know when to use each.',
+    description:
+      'Learn the foundational sorting algorithms, understand their trade-offs, and know when to use each.',
     level: 'BEGINNER',
     order: 2,
     estimatedMinutes: 25,
@@ -35,7 +37,8 @@ export const ALGORITHMS_TOPICS: TopicConfig[] = [
   {
     slug: 'algo-binary-search',
     title: 'Binary Search',
-    description: 'Master binary search — the O(log n) algorithm that halves the search space at each step.',
+    description:
+      'Master binary search — the O(log n) algorithm that halves the search space at each step.',
     level: 'BEGINNER',
     order: 3,
     estimatedMinutes: 20,
@@ -50,7 +53,8 @@ export const ALGORITHMS_TOPICS: TopicConfig[] = [
   {
     slug: 'algo-two-pointers',
     title: 'Two Pointers Technique',
-    description: 'Use two pointers to solve array and string problems efficiently — a fundamental technique for coding interviews.',
+    description:
+      'Use two pointers to solve array and string problems efficiently — a fundamental technique for coding interviews.',
     level: 'BEGINNER',
     order: 4,
     estimatedMinutes: 20,
@@ -65,7 +69,8 @@ export const ALGORITHMS_TOPICS: TopicConfig[] = [
   {
     slug: 'algo-sliding-window',
     title: 'Sliding Window Pattern',
-    description: 'Solve subarray and substring problems efficiently with the sliding window technique.',
+    description:
+      'Solve subarray and substring problems efficiently with the sliding window technique.',
     level: 'BEGINNER',
     order: 5,
     estimatedMinutes: 25,
@@ -81,7 +86,8 @@ export const ALGORITHMS_TOPICS: TopicConfig[] = [
   {
     slug: 'algo-merge-quick-sort',
     title: 'Merge Sort & Quick Sort',
-    description: 'Master the two most important O(n log n) sorting algorithms — their divide-and-conquer strategies, trade-offs, and real-world use.',
+    description:
+      'Master the two most important O(n log n) sorting algorithms — their divide-and-conquer strategies, trade-offs, and real-world use.',
     level: 'INTERMEDIATE',
     order: 6,
     estimatedMinutes: 30,
@@ -96,7 +102,8 @@ export const ALGORITHMS_TOPICS: TopicConfig[] = [
   {
     slug: 'algo-recursion-backtracking',
     title: 'Recursion & Backtracking',
-    description: 'Master recursion, understand the call stack, and use backtracking to solve constraint-satisfaction problems.',
+    description:
+      'Master recursion, understand the call stack, and use backtracking to solve constraint-satisfaction problems.',
     level: 'INTERMEDIATE',
     order: 7,
     estimatedMinutes: 35,
@@ -111,7 +118,8 @@ export const ALGORITHMS_TOPICS: TopicConfig[] = [
   {
     slug: 'algo-graph-bfs-dfs',
     title: 'Graph Traversal: BFS & DFS',
-    description: 'Learn breadth-first and depth-first search — the foundation for solving most graph problems.',
+    description:
+      'Learn breadth-first and depth-first search — the foundation for solving most graph problems.',
     level: 'INTERMEDIATE',
     order: 8,
     estimatedMinutes: 30,
@@ -126,7 +134,8 @@ export const ALGORITHMS_TOPICS: TopicConfig[] = [
   {
     slug: 'algo-dynamic-programming-intro',
     title: 'Dynamic Programming: Introduction',
-    description: 'Understand memoization, tabulation, and the overlapping subproblems / optimal substructure conditions for DP.',
+    description:
+      'Understand memoization, tabulation, and the overlapping subproblems / optimal substructure conditions for DP.',
     level: 'INTERMEDIATE',
     order: 9,
     estimatedMinutes: 35,
@@ -141,7 +150,8 @@ export const ALGORITHMS_TOPICS: TopicConfig[] = [
   {
     slug: 'algo-greedy',
     title: 'Greedy Algorithms',
-    description: 'Master the greedy paradigm — make locally optimal choices to achieve globally optimal results.',
+    description:
+      'Master the greedy paradigm — make locally optimal choices to achieve globally optimal results.',
     level: 'INTERMEDIATE',
     order: 10,
     estimatedMinutes: 25,
@@ -157,7 +167,8 @@ export const ALGORITHMS_TOPICS: TopicConfig[] = [
   {
     slug: 'algo-advanced-dp',
     title: 'Advanced Dynamic Programming',
-    description: 'Tackle hard DP problems — 2D DP, DP on trees, interval DP, and bitmask DP.',
+    description:
+      'Tackle hard DP problems — 2D DP, DP on trees, interval DP, and bitmask DP.',
     level: 'ADVANCED',
     order: 11,
     estimatedMinutes: 40,
@@ -172,12 +183,13 @@ export const ALGORITHMS_TOPICS: TopicConfig[] = [
   {
     slug: 'algo-shortest-paths',
     title: 'Shortest Path Algorithms',
-    description: 'Master Dijkstra, Bellman-Ford, and Floyd-Warshall for weighted graph shortest path problems.',
+    description:
+      'Master Dijkstra, Bellman-Ford, and Floyd-Warshall for weighted graph shortest path problems.',
     level: 'ADVANCED',
     order: 12,
     estimatedMinutes: 35,
     learningObjectives: [
-      'Implement Dijkstra\'s algorithm with a priority queue',
+      "Implement Dijkstra's algorithm with a priority queue",
       'Explain why Dijkstra fails with negative edges and when Bellman-Ford is needed',
       'Use Floyd-Warshall for all-pairs shortest paths',
       'Apply SPFA (Bellman-Ford optimization) for dense graphs',
@@ -187,7 +199,8 @@ export const ALGORITHMS_TOPICS: TopicConfig[] = [
   {
     slug: 'algo-advanced-data-structures',
     title: 'Advanced Algorithm Techniques',
-    description: 'Master segment trees, union-find, tries, and other advanced structures used in competitive programming and production systems.',
+    description:
+      'Master segment trees, union-find, tries, and other advanced structures used in competitive programming and production systems.',
     level: 'ADVANCED',
     order: 13,
     estimatedMinutes: 40,

@@ -4,7 +4,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-swift-fundamentals',
     title: 'Swift Language Fundamentals',
-    description: 'Core Swift syntax, types, optionals, closures, and protocols — the foundation of all iOS development.',
+    description:
+      'Core Swift syntax, types, optionals, closures, and protocols — the foundation of all iOS development.',
     level: 'BEGINNER',
     order: 1,
     estimatedMinutes: 30,
@@ -19,7 +20,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-xcode-project-setup',
     title: 'Xcode & Project Setup',
-    description: 'Navigate Xcode, set up a new iOS project, understand the project structure, and configure signing and capabilities.',
+    description:
+      'Navigate Xcode, set up a new iOS project, understand the project structure, and configure signing and capabilities.',
     level: 'BEGINNER',
     order: 2,
     estimatedMinutes: 20,
@@ -33,7 +35,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-swiftui-basics',
     title: 'SwiftUI Basics',
-    description: 'Build declarative UIs with SwiftUI. Views, modifiers, stacks, and state — the modern way to build iOS apps.',
+    description:
+      'Build declarative UIs with SwiftUI. Views, modifiers, stacks, and state — the modern way to build iOS apps.',
     level: 'BEGINNER',
     order: 3,
     estimatedMinutes: 30,
@@ -47,7 +50,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-navigation-swiftui',
     title: 'Navigation in SwiftUI',
-    description: 'NavigationStack, NavigationLink, sheet presentations, tab bars, and deep link handling in SwiftUI apps.',
+    description:
+      'NavigationStack, NavigationLink, sheet presentations, tab bars, and deep link handling in SwiftUI apps.',
     level: 'BEGINNER',
     order: 4,
     estimatedMinutes: 25,
@@ -61,7 +65,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-state-management',
     title: 'State & Data Flow in SwiftUI',
-    description: '@State, @Binding, @ObservedObject, @EnvironmentObject — understanding when to use each data flow mechanism.',
+    description:
+      '@State, @Binding, @ObservedObject, @EnvironmentObject — understanding when to use each data flow mechanism.',
     level: 'BEGINNER',
     order: 5,
     estimatedMinutes: 30,
@@ -75,7 +80,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-lists-collections',
     title: 'Lists & Collections',
-    description: 'List, ForEach, LazyVGrid, and dynamic content. Building data-driven UIs with scroll, sections, and swipe actions.',
+    description:
+      'List, ForEach, LazyVGrid, and dynamic content. Building data-driven UIs with scroll, sections, and swipe actions.',
     level: 'BEGINNER',
     order: 6,
     estimatedMinutes: 25,
@@ -89,7 +95,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-networking-urlsession',
     title: 'Networking with URLSession',
-    description: 'Fetch data from REST APIs using URLSession, decode JSON with Codable, and handle errors gracefully.',
+    description:
+      'Fetch data from REST APIs using URLSession, decode JSON with Codable, and handle errors gracefully.',
     level: 'BEGINNER',
     order: 7,
     estimatedMinutes: 30,
@@ -103,7 +110,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-async-await',
     title: 'Concurrency with async/await',
-    description: 'Swift concurrency model: async/await, Task, actors, and the main actor. Replace callbacks with structured concurrency.',
+    description:
+      'Swift concurrency model: async/await, Task, actors, and the main actor. Replace callbacks with structured concurrency.',
     level: 'BEGINNER',
     order: 8,
     estimatedMinutes: 30,
@@ -117,7 +125,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-persistence-userdefaults',
     title: 'Data Persistence: UserDefaults & Files',
-    description: 'Store simple preferences with UserDefaults, read/write files to disk, and understand the iOS sandbox.',
+    description:
+      'Store simple preferences with UserDefaults, read/write files to disk, and understand the iOS sandbox.',
     level: 'BEGINNER',
     order: 9,
     estimatedMinutes: 20,
@@ -131,7 +140,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-image-handling',
     title: 'Images & Media',
-    description: 'Load images from assets, URLs, and the photo library. Use AsyncImage, PhotosPicker, and image caching.',
+    description:
+      'Load images from assets, URLs, and the photo library. Use AsyncImage, PhotosPicker, and image caching.',
     level: 'BEGINNER',
     order: 10,
     estimatedMinutes: 20,
@@ -145,7 +155,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-forms-input',
     title: 'Forms & User Input',
-    description: 'TextField, SecureField, Picker, Toggle, Slider — building robust forms and validating user input in SwiftUI.',
+    description:
+      'TextField, SecureField, Picker, Toggle, Slider — building robust forms and validating user input in SwiftUI.',
     level: 'BEGINNER',
     order: 11,
     estimatedMinutes: 25,
@@ -159,7 +170,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-debugging-basics',
     title: 'Debugging & Testing Basics',
-    description: 'Use Xcode debugger, breakpoints, LLDB commands, and write your first unit tests with XCTest.',
+    description:
+      'Use Xcode debugger, breakpoints, LLDB commands, and write your first unit tests with XCTest.',
     level: 'BEGINNER',
     order: 12,
     estimatedMinutes: 20,
@@ -176,7 +188,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-core-data',
     title: 'Core Data & SwiftData',
-    description: 'Persist structured data with Core Data and the newer SwiftData framework. Model, fetch, and migrate.',
+    description:
+      'Persist structured data with Core Data and the newer SwiftData framework. Model, fetch, and migrate.',
     level: 'INTERMEDIATE',
     order: 13,
     estimatedMinutes: 40,
@@ -190,7 +203,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-combine-framework',
     title: 'Combine & Reactive Programming',
-    description: 'Compose asynchronous data streams with Combine. Publishers, subscribers, operators, and integration with SwiftUI.',
+    description:
+      'Compose asynchronous data streams with Combine. Publishers, subscribers, operators, and integration with SwiftUI.',
     level: 'INTERMEDIATE',
     order: 14,
     estimatedMinutes: 35,
@@ -204,7 +218,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-animations',
     title: 'Animations & Transitions',
-    description: 'SwiftUI implicit animations, explicit animations, matched geometry effects, and custom transitions.',
+    description:
+      'SwiftUI implicit animations, explicit animations, matched geometry effects, and custom transitions.',
     level: 'INTERMEDIATE',
     order: 15,
     estimatedMinutes: 35,
@@ -218,7 +233,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-gestures-haptics',
     title: 'Gestures & Haptics',
-    description: 'Tap, drag, swipe, long press, pinch, and rotation gestures in SwiftUI. Add haptic feedback for native feel.',
+    description:
+      'Tap, drag, swipe, long press, pinch, and rotation gestures in SwiftUI. Add haptic feedback for native feel.',
     level: 'INTERMEDIATE',
     order: 16,
     estimatedMinutes: 25,
@@ -232,7 +248,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-push-notifications',
     title: 'Push Notifications',
-    description: 'Register for APNs, handle foreground and background notifications, rich notifications, and notification actions.',
+    description:
+      'Register for APNs, handle foreground and background notifications, rich notifications, and notification actions.',
     level: 'INTERMEDIATE',
     order: 17,
     estimatedMinutes: 30,
@@ -246,7 +263,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-background-tasks',
     title: 'Background Tasks & App Lifecycle',
-    description: 'BGAppRefreshTask, BGProcessingTask, background fetch, silent push, and the iOS app lifecycle model.',
+    description:
+      'BGAppRefreshTask, BGProcessingTask, background fetch, silent push, and the iOS app lifecycle model.',
     level: 'INTERMEDIATE',
     order: 18,
     estimatedMinutes: 30,
@@ -260,7 +278,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-dependency-injection',
     title: 'Architecture: MVVM & Dependency Injection',
-    description: 'Separate concerns with MVVM. Inject dependencies for testability and use environment-based DI in SwiftUI.',
+    description:
+      'Separate concerns with MVVM. Inject dependencies for testability and use environment-based DI in SwiftUI.',
     level: 'INTERMEDIATE',
     order: 19,
     estimatedMinutes: 35,
@@ -274,7 +293,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-deep-links-universal-links',
     title: 'Deep Links & Universal Links',
-    description: 'Handle URL schemes, Universal Links, and Handoff. Route deep links through a coordinator or navigation path.',
+    description:
+      'Handle URL schemes, Universal Links, and Handoff. Route deep links through a coordinator or navigation path.',
     level: 'INTERMEDIATE',
     order: 20,
     estimatedMinutes: 25,
@@ -288,7 +308,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-accessibility',
     title: 'Accessibility',
-    description: 'VoiceOver, Dynamic Type, color contrast, and accessibility modifiers. Build apps that work for everyone.',
+    description:
+      'VoiceOver, Dynamic Type, color contrast, and accessibility modifiers. Build apps that work for everyone.',
     level: 'INTERMEDIATE',
     order: 21,
     estimatedMinutes: 25,
@@ -302,7 +323,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-maps-location',
     title: 'Maps & Location Services',
-    description: 'MapKit, CoreLocation, requesting permissions, displaying annotations, and building location-aware features.',
+    description:
+      'MapKit, CoreLocation, requesting permissions, displaying annotations, and building location-aware features.',
     level: 'INTERMEDIATE',
     order: 22,
     estimatedMinutes: 30,
@@ -316,7 +338,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-camera-photos',
     title: 'Camera & Photos',
-    description: 'Capture photos and videos with AVFoundation, access the photo library, and use the new Camera API.',
+    description:
+      'Capture photos and videos with AVFoundation, access the photo library, and use the new Camera API.',
     level: 'INTERMEDIATE',
     order: 23,
     estimatedMinutes: 30,
@@ -330,7 +353,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-testing-xctest',
     title: 'Unit & UI Testing',
-    description: 'Write comprehensive unit and UI tests with XCTest. Test ViewModels, network layers, and UI flows.',
+    description:
+      'Write comprehensive unit and UI tests with XCTest. Test ViewModels, network layers, and UI flows.',
     level: 'INTERMEDIATE',
     order: 24,
     estimatedMinutes: 30,
@@ -347,7 +371,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-performance-profiling',
     title: 'Performance Profiling with Instruments',
-    description: 'Use Xcode Instruments to profile CPU, memory, rendering, and I/O. Find and fix hangs, leaks, and jank.',
+    description:
+      'Use Xcode Instruments to profile CPU, memory, rendering, and I/O. Find and fix hangs, leaks, and jank.',
     level: 'ADVANCED',
     order: 25,
     estimatedMinutes: 40,
@@ -361,7 +386,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-metal-rendering',
     title: 'Metal & Custom Rendering',
-    description: 'Leverage the GPU with Metal for custom shaders, particle systems, and high-performance graphics in iOS apps.',
+    description:
+      'Leverage the GPU with Metal for custom shaders, particle systems, and high-performance graphics in iOS apps.',
     level: 'ADVANCED',
     order: 26,
     estimatedMinutes: 45,
@@ -375,7 +401,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-widgets-app-intents',
     title: 'Widgets & App Intents',
-    description: 'Build WidgetKit home-screen widgets, Siri Shortcuts, and interactive widgets with App Intents.',
+    description:
+      'Build WidgetKit home-screen widgets, Siri Shortcuts, and interactive widgets with App Intents.',
     level: 'ADVANCED',
     order: 27,
     estimatedMinutes: 35,
@@ -389,7 +416,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-app-clips',
     title: 'App Clips',
-    description: 'Build lightweight App Clips for instant experiences. Design the clip, share data with the main app, and test.',
+    description:
+      'Build lightweight App Clips for instant experiences. Design the clip, share data with the main app, and test.',
     level: 'ADVANCED',
     order: 28,
     estimatedMinutes: 30,
@@ -403,7 +431,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-mlcore-ml',
     title: 'On-Device ML with Core ML',
-    description: 'Integrate ML models with Core ML, build Vision-based features, and use Create ML to train custom models.',
+    description:
+      'Integrate ML models with Core ML, build Vision-based features, and use Create ML to train custom models.',
     level: 'ADVANCED',
     order: 29,
     estimatedMinutes: 40,
@@ -417,7 +446,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-security-keychain',
     title: 'iOS Security: Keychain & Data Protection',
-    description: 'Store sensitive data in the Keychain, use data protection classes, prevent reverse engineering, and implement App Transport Security.',
+    description:
+      'Store sensitive data in the Keychain, use data protection classes, prevent reverse engineering, and implement App Transport Security.',
     level: 'ADVANCED',
     order: 30,
     estimatedMinutes: 35,
@@ -431,7 +461,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-app-store-deployment',
     title: 'App Store Deployment & CI/CD',
-    description: 'Code signing, provisioning, TestFlight, App Store Connect, Fastlane automation, and App Review guidelines.',
+    description:
+      'Code signing, provisioning, TestFlight, App Store Connect, Fastlane automation, and App Review guidelines.',
     level: 'ADVANCED',
     order: 31,
     estimatedMinutes: 40,
@@ -445,7 +476,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-large-app-architecture',
     title: 'Scalable iOS Architecture',
-    description: 'The Composable Architecture (TCA), modular apps, feature flags, and structuring large teams around iOS codebases.',
+    description:
+      'The Composable Architecture (TCA), modular apps, feature flags, and structuring large teams around iOS codebases.',
     level: 'ADVANCED',
     order: 32,
     estimatedMinutes: 45,
@@ -459,7 +491,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-interoperability-uikit',
     title: 'SwiftUI & UIKit Interoperability',
-    description: 'Use UIViewRepresentable and UIViewControllerRepresentable to embed UIKit views in SwiftUI and vice versa.',
+    description:
+      'Use UIViewRepresentable and UIViewControllerRepresentable to embed UIKit views in SwiftUI and vice versa.',
     level: 'ADVANCED',
     order: 33,
     estimatedMinutes: 30,
@@ -473,7 +506,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-networking-advanced',
     title: 'Advanced Networking & Offline Sync',
-    description: 'Request retries, exponential backoff, conflict resolution, optimistic UI, and offline-first data sync.',
+    description:
+      'Request retries, exponential backoff, conflict resolution, optimistic UI, and offline-first data sync.',
     level: 'ADVANCED',
     order: 34,
     estimatedMinutes: 35,
@@ -487,7 +521,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-crash-reporting-analytics',
     title: 'Crash Reporting, Analytics & A/B Testing',
-    description: 'Integrate Crashlytics, custom analytics events, A/B testing frameworks, and monitor KPIs in production.',
+    description:
+      'Integrate Crashlytics, custom analytics events, A/B testing frameworks, and monitor KPIs in production.',
     level: 'ADVANCED',
     order: 35,
     estimatedMinutes: 30,
@@ -501,7 +536,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'ios-case-study',
     title: 'iOS Architecture Case Study',
-    description: 'Design a complete iOS app from scratch: architecture decisions, offline support, CI/CD, and App Store launch.',
+    description:
+      'Design a complete iOS app from scratch: architecture decisions, offline support, CI/CD, and App Store launch.',
     level: 'ADVANCED',
     order: 36,
     estimatedMinutes: 50,

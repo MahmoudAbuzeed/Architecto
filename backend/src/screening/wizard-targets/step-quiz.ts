@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import type { WizardTargetConfig } from './types';
-import { WIZARD_PERSONA_BLOCK, buildOutputProtocolBlock, buildDraftBlock, truncateDraftJson } from './persona';
+import {
+  WIZARD_PERSONA_BLOCK,
+  buildOutputProtocolBlock,
+  buildDraftBlock,
+  truncateDraftJson,
+} from './persona';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { NotFoundException } from '@nestjs/common';
 
@@ -23,7 +28,10 @@ const QuizQuestionOpen = z.object({
   weight: z.number().optional(),
 });
 
-const QuizQuestion = z.discriminatedUnion('type', [QuizQuestionMcq, QuizQuestionOpen]);
+const QuizQuestion = z.discriminatedUnion('type', [
+  QuizQuestionMcq,
+  QuizQuestionOpen,
+]);
 
 export const QuizContentSchema = z.object({
   instructions: z.string().optional().default(''),
@@ -58,7 +66,9 @@ const PATH_HINTS = [
   '`/passingScore` — overall pass threshold 0-100.',
 ];
 
-export function makeStepQuizTarget(prisma: PrismaService): WizardTargetConfig<QuizContent> {
+export function makeStepQuizTarget(
+  prisma: PrismaService,
+): WizardTargetConfig<QuizContent> {
   return {
     type: 'STEP_QUIZ',
     friendlyName: 'quiz',
@@ -70,8 +80,14 @@ export function makeStepQuizTarget(prisma: PrismaService): WizardTargetConfig<Qu
         throw new NotFoundException('Invalid quiz step target id');
       }
       const step = await prisma.blueprintStep.findFirst({
-        where: { id: stepId, type: 'QUIZ', blueprint: { id: blueprintId, teamId } },
-        include: { blueprint: { select: { industry: true, role: true, level: true } } },
+        where: {
+          id: stepId,
+          type: 'QUIZ',
+          blueprint: { id: blueprintId, teamId },
+        },
+        include: {
+          blueprint: { select: { industry: true, role: true, level: true } },
+        },
       });
       if (!step) throw new NotFoundException('Quiz step not found');
       const bp = step.blueprint;
@@ -99,7 +115,10 @@ export function makeStepQuizTarget(prisma: PrismaService): WizardTargetConfig<Qu
         `Type-specific guardrails:`,
         guardrails,
         ``,
-        buildOutputProtocolBlock({ schemaDescription: SCHEMA_DESCRIPTION, patchPathHints: PATH_HINTS }),
+        buildOutputProtocolBlock({
+          schemaDescription: SCHEMA_DESCRIPTION,
+          patchPathHints: PATH_HINTS,
+        }),
       ].join('\n');
     },
     opener: () =>

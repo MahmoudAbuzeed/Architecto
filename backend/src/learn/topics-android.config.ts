@@ -4,7 +4,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'android-kotlin-fundamentals',
     title: 'Kotlin Language Fundamentals',
-    description: 'Kotlin syntax, null safety, data classes, extension functions, lambdas, and coroutines basics — the language of modern Android.',
+    description:
+      'Kotlin syntax, null safety, data classes, extension functions, lambdas, and coroutines basics — the language of modern Android.',
     level: 'BEGINNER',
     order: 1,
     estimatedMinutes: 30,
@@ -19,7 +20,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'android-project-structure',
     title: 'Android Studio & Project Structure',
-    description: 'Navigate Android Studio, understand the Gradle build system, project structure, and configure your first app.',
+    description:
+      'Navigate Android Studio, understand the Gradle build system, project structure, and configure your first app.',
     level: 'BEGINNER',
     order: 2,
     estimatedMinutes: 20,
@@ -33,7 +35,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'android-jetpack-compose-basics',
     title: 'Jetpack Compose Basics',
-    description: 'Build declarative Android UIs with Jetpack Compose. Composable functions, modifiers, and the Compose mental model.',
+    description:
+      'Build declarative Android UIs with Jetpack Compose. Composable functions, modifiers, and the Compose mental model.',
     level: 'BEGINNER',
     order: 3,
     estimatedMinutes: 30,
@@ -47,7 +50,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'android-navigation-compose',
     title: 'Navigation in Compose',
-    description: 'NavController, NavHost, routes, arguments, and back stack management in Jetpack Compose navigation.',
+    description:
+      'NavController, NavHost, routes, arguments, and back stack management in Jetpack Compose navigation.',
     level: 'BEGINNER',
     order: 4,
     estimatedMinutes: 25,
@@ -61,7 +65,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'android-state-viewmodel',
     title: 'State & ViewModel',
-    description: 'Manage UI state with ViewModel, StateFlow, and collectAsState. Survive configuration changes the right way.',
+    description:
+      'Manage UI state with ViewModel, StateFlow, and collectAsState. Survive configuration changes the right way.',
     level: 'BEGINNER',
     order: 5,
     estimatedMinutes: 30,
@@ -75,7 +80,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'android-lists-lazycolumn',
     title: 'Lists with LazyColumn & LazyGrid',
-    description: 'Efficient scrollable lists with LazyColumn, LazyRow, and LazyGrid. Item keys, diffing, and pagination.',
+    description:
+      'Efficient scrollable lists with LazyColumn, LazyRow, and LazyGrid. Item keys, diffing, and pagination.',
     level: 'BEGINNER',
     order: 6,
     estimatedMinutes: 25,
@@ -89,7 +95,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'android-networking-retrofit',
     title: 'Networking with Retrofit & OkHttp',
-    description: 'Make REST API calls with Retrofit, parse JSON with Kotlin serialization or Gson, and handle errors.',
+    description:
+      'Make REST API calls with Retrofit, parse JSON with Kotlin serialization or Gson, and handle errors.',
     level: 'BEGINNER',
     order: 7,
     estimatedMinutes: 30,
@@ -103,7 +110,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'android-coroutines',
     title: 'Kotlin Coroutines',
-    description: 'Launch, async/await, suspend functions, Dispatchers, and structured concurrency in Android apps.',
+    description:
+      'Launch, async/await, suspend functions, Dispatchers, and structured concurrency in Android apps.',
     level: 'BEGINNER',
     order: 8,
     estimatedMinutes: 30,
@@ -117,7 +125,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'android-room-database',
     title: 'Local Database with Room',
-    description: 'Define entities, DAOs, and the Room database. Persist and query data locally with Flow and suspend functions.',
+    description:
+      'Define entities, DAOs, and the Room database. Persist and query data locally with Flow and suspend functions.',
     level: 'BEGINNER',
     order: 9,
     estimatedMinutes: 35,
@@ -131,7 +140,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'android-preferences-datastore',
     title: 'Preferences & DataStore',
-    description: 'Replace SharedPreferences with DataStore. Store preferences and typed objects with Proto DataStore.',
+    description:
+      'Replace SharedPreferences with DataStore. Store preferences and typed objects with Proto DataStore.',
     level: 'BEGINNER',
     order: 10,
     estimatedMinutes: 20,
@@ -145,7 +155,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'android-images-coil',
     title: 'Image Loading with Coil',
-    description: 'Load and cache images efficiently with Coil, handle loading and error states, and use transformations.',
+    description:
+      'Load and cache images efficiently with Coil, handle loading and error states, and use transformations.',
     level: 'BEGINNER',
     order: 11,
     estimatedMinutes: 20,
@@ -153,13 +164,14 @@ const BEGINNER_TOPICS: TopicConfig[] = [
       'Load images from URLs with AsyncImage composable',
       'Add placeholder and error fallback images',
       'Apply circular crop and blur transformations',
-      'Understand Coil\'s memory and disk cache strategy',
+      "Understand Coil's memory and disk cache strategy",
     ],
   },
   {
     slug: 'android-debugging-testing',
     title: 'Debugging & Basic Testing',
-    description: 'Use Android Studio debugger, Logcat, and write first unit tests with JUnit and MockK.',
+    description:
+      'Use Android Studio debugger, Logcat, and write first unit tests with JUnit and MockK.',
     level: 'BEGINNER',
     order: 12,
     estimatedMinutes: 20,
@@ -176,7 +188,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'android-hilt-dependency-injection',
     title: 'Dependency Injection with Hilt',
-    description: 'Inject dependencies throughout your Android app with Hilt. Scopes, modules, ViewModels, and testing.',
+    description:
+      'Inject dependencies throughout your Android app with Hilt. Scopes, modules, ViewModels, and testing.',
     level: 'INTERMEDIATE',
     order: 13,
     estimatedMinutes: 35,
@@ -190,7 +203,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'android-work-manager',
     title: 'Background Work with WorkManager',
-    description: 'Schedule reliable background tasks with WorkManager. Constraints, chaining, expedited work, and observation.',
+    description:
+      'Schedule reliable background tasks with WorkManager. Constraints, chaining, expedited work, and observation.',
     level: 'INTERMEDIATE',
     order: 14,
     estimatedMinutes: 30,
@@ -204,7 +218,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'android-animations-compose',
     title: 'Animations in Compose',
-    description: 'animateAsState, Transition, AnimatedVisibility, AnimatedContent, and custom spring-based animations.',
+    description:
+      'animateAsState, Transition, AnimatedVisibility, AnimatedContent, and custom spring-based animations.',
     level: 'INTERMEDIATE',
     order: 15,
     estimatedMinutes: 35,
@@ -218,7 +233,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'android-paging',
     title: 'Paging 3 Library',
-    description: 'Load and display paged data from network and database with the Paging 3 library.',
+    description:
+      'Load and display paged data from network and database with the Paging 3 library.',
     level: 'INTERMEDIATE',
     order: 16,
     estimatedMinutes: 35,
@@ -232,7 +248,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'android-push-notifications',
     title: 'Push Notifications with FCM',
-    description: 'Integrate Firebase Cloud Messaging, handle foreground and background messages, and create notification channels.',
+    description:
+      'Integrate Firebase Cloud Messaging, handle foreground and background messages, and create notification channels.',
     level: 'INTERMEDIATE',
     order: 17,
     estimatedMinutes: 30,
@@ -246,7 +263,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'android-permissions',
     title: 'Runtime Permissions',
-    description: 'Request dangerous permissions at runtime, handle denial gracefully, and follow Android permission best practices.',
+    description:
+      'Request dangerous permissions at runtime, handle denial gracefully, and follow Android permission best practices.',
     level: 'INTERMEDIATE',
     order: 18,
     estimatedMinutes: 20,
@@ -260,7 +278,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'android-architecture-clean',
     title: 'Clean Architecture on Android',
-    description: 'Separate your Android app into domain, data, and presentation layers. Use cases, repositories, and mappers.',
+    description:
+      'Separate your Android app into domain, data, and presentation layers. Use cases, repositories, and mappers.',
     level: 'INTERMEDIATE',
     order: 19,
     estimatedMinutes: 40,
@@ -274,7 +293,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'android-testing-compose',
     title: 'Testing Compose UIs',
-    description: 'Write Compose UI tests with composeTestRule. Find nodes, perform actions, and assert on state.',
+    description:
+      'Write Compose UI tests with composeTestRule. Find nodes, perform actions, and assert on state.',
     level: 'INTERMEDIATE',
     order: 20,
     estimatedMinutes: 30,
@@ -288,7 +308,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'android-sensors-bluetooth',
     title: 'Sensors & Bluetooth',
-    description: 'Access device sensors, implement BLE scanning and connection, and use the Bluetooth companion device API.',
+    description:
+      'Access device sensors, implement BLE scanning and connection, and use the Bluetooth companion device API.',
     level: 'INTERMEDIATE',
     order: 21,
     estimatedMinutes: 30,
@@ -302,7 +323,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'android-biometrics-security',
     title: 'Biometrics & App Security',
-    description: 'Fingerprint and face auth with BiometricPrompt, EncryptedSharedPreferences, root detection, and anti-tampering.',
+    description:
+      'Fingerprint and face auth with BiometricPrompt, EncryptedSharedPreferences, root detection, and anti-tampering.',
     level: 'INTERMEDIATE',
     order: 22,
     estimatedMinutes: 30,
@@ -316,7 +338,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'android-deep-links-app-links',
     title: 'Deep Links & App Links',
-    description: 'Handle intent filters, verified App Links, in-app navigation from deep links, and link testing tools.',
+    description:
+      'Handle intent filters, verified App Links, in-app navigation from deep links, and link testing tools.',
     level: 'INTERMEDIATE',
     order: 23,
     estimatedMinutes: 25,
@@ -330,7 +353,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'android-offline-first',
     title: 'Offline-First Architecture',
-    description: 'Design Android apps that work without connectivity. Single source of truth, sync strategies, and conflict resolution.',
+    description:
+      'Design Android apps that work without connectivity. Single source of truth, sync strategies, and conflict resolution.',
     level: 'INTERMEDIATE',
     order: 24,
     estimatedMinutes: 35,
@@ -347,7 +371,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'android-compose-performance',
     title: 'Compose Performance Optimization',
-    description: 'Understand recomposition, stability, derivedStateOf, Compose compiler metrics, and baseline profiles.',
+    description:
+      'Understand recomposition, stability, derivedStateOf, Compose compiler metrics, and baseline profiles.',
     level: 'ADVANCED',
     order: 25,
     estimatedMinutes: 40,
@@ -361,7 +386,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'android-modular-architecture',
     title: 'Modular App Architecture',
-    description: 'Split an Android app into Gradle modules: core, feature, and navigation modules. Enforce boundaries and enable parallel builds.',
+    description:
+      'Split an Android app into Gradle modules: core, feature, and navigation modules. Enforce boundaries and enable parallel builds.',
     level: 'ADVANCED',
     order: 26,
     estimatedMinutes: 45,
@@ -375,7 +401,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'android-custom-views-canvas',
     title: 'Custom Views & Canvas Drawing',
-    description: 'Draw custom graphics with Canvas API, build custom view components, and integrate them into Compose.',
+    description:
+      'Draw custom graphics with Canvas API, build custom view components, and integrate them into Compose.',
     level: 'ADVANCED',
     order: 27,
     estimatedMinutes: 40,
@@ -389,7 +416,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'android-ml-tflite',
     title: 'On-Device ML with TensorFlow Lite',
-    description: 'Deploy ML models with TFLite and ML Kit. Image classification, object detection, and text analysis on-device.',
+    description:
+      'Deploy ML models with TFLite and ML Kit. Image classification, object detection, and text analysis on-device.',
     level: 'ADVANCED',
     order: 28,
     estimatedMinutes: 40,
@@ -403,7 +431,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'android-dynamic-delivery',
     title: 'App Bundles & Dynamic Delivery',
-    description: 'Reduce APK size with App Bundles, dynamic feature modules, on-demand delivery, and instant apps.',
+    description:
+      'Reduce APK size with App Bundles, dynamic feature modules, on-demand delivery, and instant apps.',
     level: 'ADVANCED',
     order: 29,
     estimatedMinutes: 35,
@@ -417,7 +446,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'android-crashlytics-observability',
     title: 'Observability: Crashlytics & Analytics',
-    description: 'Integrate Firebase Crashlytics, custom events, performance monitoring, and remote config for production apps.',
+    description:
+      'Integrate Firebase Crashlytics, custom events, performance monitoring, and remote config for production apps.',
     level: 'ADVANCED',
     order: 30,
     estimatedMinutes: 30,
@@ -431,7 +461,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'android-ci-cd-play-store',
     title: 'CI/CD & Play Store Deployment',
-    description: 'Automate builds, tests, and Play Store deployments with GitHub Actions, Fastlane, and the Play Developer API.',
+    description:
+      'Automate builds, tests, and Play Store deployments with GitHub Actions, Fastlane, and the Play Developer API.',
     level: 'ADVANCED',
     order: 31,
     estimatedMinutes: 40,
@@ -439,13 +470,14 @@ const ADVANCED_TOPICS: TopicConfig[] = [
       'Set up a GitHub Actions workflow for Android builds',
       'Automate Play Store deployment with Fastlane Supply',
       'Manage signing keys securely in CI',
-      'Use Play\'s staged rollout and release tracks',
+      "Use Play's staged rollout and release tracks",
     ],
   },
   {
     slug: 'android-accessibility-advanced',
     title: 'Advanced Accessibility & Internationalization',
-    description: 'TalkBack, custom accessibility actions, semantic trees in Compose, RTL layouts, and i18n best practices.',
+    description:
+      'TalkBack, custom accessibility actions, semantic trees in Compose, RTL layouts, and i18n best practices.',
     level: 'ADVANCED',
     order: 32,
     estimatedMinutes: 35,
@@ -459,7 +491,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'android-security-advanced',
     title: 'Advanced Android Security',
-    description: 'Code obfuscation with R8, certificate pinning, JNI/NDK security, and penetration testing Android apps.',
+    description:
+      'Code obfuscation with R8, certificate pinning, JNI/NDK security, and penetration testing Android apps.',
     level: 'ADVANCED',
     order: 33,
     estimatedMinutes: 35,
@@ -473,7 +506,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'android-compose-multiplatform',
     title: 'Compose Multiplatform',
-    description: 'Share UI code between Android and Desktop (and iOS preview) with Compose Multiplatform and KMP.',
+    description:
+      'Share UI code between Android and Desktop (and iOS preview) with Compose Multiplatform and KMP.',
     level: 'ADVANCED',
     order: 34,
     estimatedMinutes: 40,
@@ -487,7 +521,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'android-large-screen-foldables',
     title: 'Large Screens & Foldables',
-    description: 'Adapt your app for tablets, foldables, and ChromeOS. WindowSizeClass, multi-pane layouts, and hinge awareness.',
+    description:
+      'Adapt your app for tablets, foldables, and ChromeOS. WindowSizeClass, multi-pane layouts, and hinge awareness.',
     level: 'ADVANCED',
     order: 35,
     estimatedMinutes: 30,
@@ -501,7 +536,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'android-case-study',
     title: 'Android Architecture Case Study',
-    description: 'Design a production-quality Android app end-to-end: architecture, offline sync, CI/CD, and Play Store launch.',
+    description:
+      'Design a production-quality Android app end-to-end: architecture, offline sync, CI/CD, and Play Store launch.',
     level: 'ADVANCED',
     order: 36,
     estimatedMinutes: 50,

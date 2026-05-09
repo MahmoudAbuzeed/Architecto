@@ -4,7 +4,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'test-why-test',
     title: 'Why Testing Matters',
-    description: 'The value of automated testing: confidence in deployments, faster debugging, and living documentation. ROI of tests vs bugs.',
+    description:
+      'The value of automated testing: confidence in deployments, faster debugging, and living documentation. ROI of tests vs bugs.',
     level: 'BEGINNER',
     order: 1,
     estimatedMinutes: 15,
@@ -18,7 +19,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'test-testing-pyramid',
     title: 'The Testing Pyramid',
-    description: 'Unit, integration, and E2E tests — the three layers and why you need the right balance. The testing trophy model.',
+    description:
+      'Unit, integration, and E2E tests — the three layers and why you need the right balance. The testing trophy model.',
     level: 'BEGINNER',
     order: 2,
     estimatedMinutes: 20,
@@ -32,7 +34,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'test-unit-testing-fundamentals',
     title: 'Unit Testing Fundamentals',
-    description: 'Write your first unit tests. Arrange-Act-Assert, test isolation, pure functions, and fast feedback cycles.',
+    description:
+      'Write your first unit tests. Arrange-Act-Assert, test isolation, pure functions, and fast feedback cycles.',
     level: 'BEGINNER',
     order: 3,
     estimatedMinutes: 25,
@@ -46,7 +49,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'test-test-doubles',
     title: 'Test Doubles: Mocks, Stubs & Spies',
-    description: 'Replace real dependencies with test doubles. Understand fakes, stubs, mocks, spies, and when to use each.',
+    description:
+      'Replace real dependencies with test doubles. Understand fakes, stubs, mocks, spies, and when to use each.',
     level: 'BEGINNER',
     order: 4,
     estimatedMinutes: 25,
@@ -60,7 +64,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'test-assertions',
     title: 'Assertions & Matchers',
-    description: 'Write expressive assertions with expect/assert APIs. Custom matchers, asymmetric matchers, and snapshot assertions.',
+    description:
+      'Write expressive assertions with expect/assert APIs. Custom matchers, asymmetric matchers, and snapshot assertions.',
     level: 'BEGINNER',
     order: 5,
     estimatedMinutes: 20,
@@ -74,7 +79,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'test-tdd-introduction',
     title: 'Test-Driven Development (TDD)',
-    description: 'Red-Green-Refactor cycle, TDD benefits and limitations, and practical kata exercises to build the habit.',
+    description:
+      'Red-Green-Refactor cycle, TDD benefits and limitations, and practical kata exercises to build the habit.',
     level: 'BEGINNER',
     order: 6,
     estimatedMinutes: 30,
@@ -88,7 +94,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'test-integration-testing',
     title: 'Integration Testing',
-    description: 'Test how multiple components work together. Database integration, HTTP integration, and test data management.',
+    description:
+      'Test how multiple components work together. Database integration, HTTP integration, and test data management.',
     level: 'BEGINNER',
     order: 7,
     estimatedMinutes: 30,
@@ -102,7 +109,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'test-api-testing',
     title: 'API Testing',
-    description: 'Test REST APIs with tools like Supertest, Postman, and Newman. Status codes, response body validation, and auth testing.',
+    description:
+      'Test REST APIs with tools like Supertest, Postman, and Newman. Status codes, response body validation, and auth testing.',
     level: 'BEGINNER',
     order: 8,
     estimatedMinutes: 25,
@@ -116,7 +124,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'test-code-coverage',
     title: 'Code Coverage',
-    description: 'Measure and interpret code coverage. Line, branch, and statement coverage — and why 100% coverage can still miss bugs.',
+    description:
+      'Measure and interpret code coverage. Line, branch, and statement coverage — and why 100% coverage can still miss bugs.',
     level: 'BEGINNER',
     order: 9,
     estimatedMinutes: 20,
@@ -130,7 +139,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'test-ci-automation',
     title: 'Running Tests in CI',
-    description: 'Integrate your test suite into CI/CD. GitHub Actions, test parallelization, test caching, and failing builds on test failure.',
+    description:
+      'Integrate your test suite into CI/CD. GitHub Actions, test parallelization, test caching, and failing builds on test failure.',
     level: 'BEGINNER',
     order: 10,
     estimatedMinutes: 20,
@@ -144,7 +154,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'test-testing-tools-ecosystem',
     title: 'Testing Tools & Ecosystem Overview',
-    description: 'A tour of popular testing tools: Jest, Vitest, Pytest, JUnit, Mocha, Jasmine, and when to choose each.',
+    description:
+      'A tour of popular testing tools: Jest, Vitest, Pytest, JUnit, Mocha, Jasmine, and when to choose each.',
     level: 'BEGINNER',
     order: 11,
     estimatedMinutes: 20,
@@ -158,7 +169,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'test-naming-organization',
     title: 'Test Naming & Organization',
-    description: 'Write tests that read like documentation. Naming patterns, file organization, and the "given-when-then" structure.',
+    description:
+      'Write tests that read like documentation. Naming patterns, file organization, and the "given-when-then" structure.',
     level: 'BEGINNER',
     order: 12,
     estimatedMinutes: 15,
@@ -175,7 +187,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'test-bdd-behavior-driven',
     title: 'Behavior-Driven Development (BDD)',
-    description: 'Bridge dev and business with Gherkin scenarios, Cucumber/SpecFlow, and acceptance tests as shared language.',
+    description:
+      'Bridge dev and business with Gherkin scenarios, Cucumber/SpecFlow, and acceptance tests as shared language.',
     level: 'INTERMEDIATE',
     order: 13,
     estimatedMinutes: 30,
@@ -189,7 +202,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'test-contract-testing-pact',
     title: 'Contract Testing with Pact',
-    description: 'Verify API contracts between consumers and providers without running the full stack. Pact workflow and consumer-driven contracts.',
+    description:
+      'Verify API contracts between consumers and providers without running the full stack. Pact workflow and consumer-driven contracts.',
     level: 'INTERMEDIATE',
     order: 14,
     estimatedMinutes: 35,
@@ -203,7 +217,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'test-property-based-testing',
     title: 'Property-Based Testing',
-    description: 'Generate hundreds of test cases automatically. FastCheck, Hypothesis, QuickCheck — find edge cases you never thought of.',
+    description:
+      'Generate hundreds of test cases automatically. FastCheck, Hypothesis, QuickCheck — find edge cases you never thought of.',
     level: 'INTERMEDIATE',
     order: 15,
     estimatedMinutes: 35,
@@ -217,21 +232,23 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'test-e2e-playwright',
     title: 'End-to-End Testing with Playwright',
-    description: 'Browser automation with Playwright. Page Object Model, waiting strategies, visual regression, and CI integration.',
+    description:
+      'Browser automation with Playwright. Page Object Model, waiting strategies, visual regression, and CI integration.',
     level: 'INTERMEDIATE',
     order: 16,
     estimatedMinutes: 40,
     learningObjectives: [
       'Write Playwright tests that interact with a real browser',
       'Implement the Page Object Model for maintainable tests',
-      'Handle dynamic content with Playwright\'s auto-waiting',
+      "Handle dynamic content with Playwright's auto-waiting",
       'Run E2E tests in CI with headless Chrome',
     ],
   },
   {
     slug: 'test-visual-regression',
     title: 'Visual Regression Testing',
-    description: 'Catch unintended UI changes with screenshot comparison. Percy, Chromatic, and baseline management.',
+    description:
+      'Catch unintended UI changes with screenshot comparison. Percy, Chromatic, and baseline management.',
     level: 'INTERMEDIATE',
     order: 17,
     estimatedMinutes: 25,
@@ -245,7 +262,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'test-performance-testing-basics',
     title: 'Performance Testing Basics',
-    description: 'Load testing with k6 or Locust. Define performance goals, run load scenarios, and interpret results.',
+    description:
+      'Load testing with k6 or Locust. Define performance goals, run load scenarios, and interpret results.',
     level: 'INTERMEDIATE',
     order: 18,
     estimatedMinutes: 35,
@@ -259,7 +277,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'test-mutation-testing',
     title: 'Mutation Testing',
-    description: 'Verify test quality by introducing bugs (mutants) and checking that tests catch them. Stryker and PIT.',
+    description:
+      'Verify test quality by introducing bugs (mutants) and checking that tests catch them. Stryker and PIT.',
     level: 'INTERMEDIATE',
     order: 19,
     estimatedMinutes: 30,
@@ -273,7 +292,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'test-test-data-management',
     title: 'Test Data Management',
-    description: 'Factories, fixtures, seeding, data anonymization, and managing test data across environments.',
+    description:
+      'Factories, fixtures, seeding, data anonymization, and managing test data across environments.',
     level: 'INTERMEDIATE',
     order: 20,
     estimatedMinutes: 25,
@@ -287,7 +307,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'test-testing-microservices',
     title: 'Testing Microservices',
-    description: 'Strategies for testing distributed systems: component tests, contract tests, and targeted integration tests.',
+    description:
+      'Strategies for testing distributed systems: component tests, contract tests, and targeted integration tests.',
     level: 'INTERMEDIATE',
     order: 21,
     estimatedMinutes: 35,
@@ -301,7 +322,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'test-flaky-tests',
     title: 'Dealing with Flaky Tests',
-    description: 'Identify, quarantine, and fix flaky tests. Root causes: timing, shared state, network, and test order dependencies.',
+    description:
+      'Identify, quarantine, and fix flaky tests. Root causes: timing, shared state, network, and test order dependencies.',
     level: 'INTERMEDIATE',
     order: 22,
     estimatedMinutes: 25,
@@ -315,7 +337,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'test-shift-left-quality',
     title: 'Shift-Left Quality & Developer Testing',
-    description: 'Embed quality earlier in the development cycle: pre-commit hooks, linting, static analysis, and developer ownership.',
+    description:
+      'Embed quality earlier in the development cycle: pre-commit hooks, linting, static analysis, and developer ownership.',
     level: 'INTERMEDIATE',
     order: 23,
     estimatedMinutes: 25,
@@ -329,7 +352,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'test-accessibility-testing',
     title: 'Accessibility Testing',
-    description: 'Automated and manual accessibility testing. Axe, screen readers, WCAG compliance, and building accessible-by-default.',
+    description:
+      'Automated and manual accessibility testing. Axe, screen readers, WCAG compliance, and building accessible-by-default.',
     level: 'INTERMEDIATE',
     order: 24,
     estimatedMinutes: 25,
@@ -346,12 +370,13 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'test-stress-soak-spike',
     title: 'Advanced Performance Testing: Stress, Soak & Spike',
-    description: 'Stress test to find breaking points, soak test for memory leaks, and spike test for sudden traffic bursts.',
+    description:
+      'Stress test to find breaking points, soak test for memory leaks, and spike test for sudden traffic bursts.',
     level: 'ADVANCED',
     order: 25,
     estimatedMinutes: 40,
     learningObjectives: [
-      'Design a stress test to find the system\'s breaking point',
+      "Design a stress test to find the system's breaking point",
       'Run a 24-hour soak test to detect memory leaks',
       'Execute a spike test to validate auto-scaling behavior',
       'Correlate performance test results with infrastructure metrics',
@@ -360,7 +385,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'test-security-testing',
     title: 'Security Testing (DAST & SAST)',
-    description: 'Dynamic and static application security testing. OWASP ZAP, CodeQL, Semgrep, and shifting security left.',
+    description:
+      'Dynamic and static application security testing. OWASP ZAP, CodeQL, Semgrep, and shifting security left.',
     level: 'ADVANCED',
     order: 26,
     estimatedMinutes: 40,
@@ -374,7 +400,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'test-chaos-testing',
     title: 'Chaos & Resilience Testing',
-    description: 'Deliberately inject failures to verify system resilience. Chaos Monkey, network partitions, and fault injection frameworks.',
+    description:
+      'Deliberately inject failures to verify system resilience. Chaos Monkey, network partitions, and fault injection frameworks.',
     level: 'ADVANCED',
     order: 27,
     estimatedMinutes: 40,
@@ -388,7 +415,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'test-ai-ml-testing',
     title: 'Testing ML Models & AI Systems',
-    description: 'Unit test ML pipelines, validate model outputs, detect data drift, and evaluate model fairness.',
+    description:
+      'Unit test ML pipelines, validate model outputs, detect data drift, and evaluate model fairness.',
     level: 'ADVANCED',
     order: 28,
     estimatedMinutes: 40,
@@ -402,7 +430,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'test-testcontainers',
     title: 'Testcontainers for Integration Tests',
-    description: 'Spin up real databases, message brokers, and services in Docker containers during tests with Testcontainers.',
+    description:
+      'Spin up real databases, message brokers, and services in Docker containers during tests with Testcontainers.',
     level: 'ADVANCED',
     order: 29,
     estimatedMinutes: 35,
@@ -416,7 +445,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'test-observability-testing',
     title: 'Testing Observability & Telemetry',
-    description: 'Verify that your services emit the right logs, metrics, and traces. Test for observability, not just functionality.',
+    description:
+      'Verify that your services emit the right logs, metrics, and traces. Test for observability, not just functionality.',
     level: 'ADVANCED',
     order: 30,
     estimatedMinutes: 30,
@@ -430,7 +460,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'test-golden-path-testing',
     title: 'Golden Path & Journey Testing',
-    description: 'Map critical user journeys and test them end-to-end. Synthetic monitoring, canary testing, and production verification.',
+    description:
+      'Map critical user journeys and test them end-to-end. Synthetic monitoring, canary testing, and production verification.',
     level: 'ADVANCED',
     order: 31,
     estimatedMinutes: 35,
@@ -444,7 +475,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'test-quality-metrics-dora',
     title: 'Quality Metrics & DORA',
-    description: 'Measure software quality with DORA metrics, test health score, cycle time, and change failure rate. Drive improvement with data.',
+    description:
+      'Measure software quality with DORA metrics, test health score, cycle time, and change failure rate. Drive improvement with data.',
     level: 'ADVANCED',
     order: 32,
     estimatedMinutes: 30,
@@ -458,7 +490,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'test-test-architecture',
     title: 'Test Architecture & Test Suite Design',
-    description: 'Design a test suite that scales with the codebase: test abstraction layers, shared utilities, and test code quality.',
+    description:
+      'Design a test suite that scales with the codebase: test abstraction layers, shared utilities, and test code quality.',
     level: 'ADVANCED',
     order: 33,
     estimatedMinutes: 35,
@@ -472,7 +505,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'test-mobile-testing',
     title: 'Mobile Testing Strategies',
-    description: 'Test iOS and Android apps with XCTest, Espresso, Appium, and real device farms. CI for mobile.',
+    description:
+      'Test iOS and Android apps with XCTest, Espresso, Appium, and real device farms. CI for mobile.',
     level: 'ADVANCED',
     order: 34,
     estimatedMinutes: 35,
@@ -486,7 +520,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'test-continuous-testing',
     title: 'Continuous Testing in Production',
-    description: 'Progressive delivery with feature flags, automated canary analysis, blue-green testing, and production testing patterns.',
+    description:
+      'Progressive delivery with feature flags, automated canary analysis, blue-green testing, and production testing patterns.',
     level: 'ADVANCED',
     order: 35,
     estimatedMinutes: 35,
@@ -500,7 +535,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'test-case-study',
     title: 'Testing Strategy Case Study',
-    description: 'Design the end-to-end testing strategy for a new product: from unit tests through chaos engineering and production monitoring.',
+    description:
+      'Design the end-to-end testing strategy for a new product: from unit tests through chaos engineering and production monitoring.',
     level: 'ADVANCED',
     order: 36,
     estimatedMinutes: 50,

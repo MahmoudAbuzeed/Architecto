@@ -235,7 +235,7 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
     slug: 'ds-heaps-priority-queues',
     title: 'Heaps & Priority Queues',
     description:
-      'Understand the min-heap and max-heap properties that enable O(1) access to the extremal element and O(log n) insertion and extraction. Priority queues built on heaps power scheduling, Dijkstra\'s algorithm, and event-driven simulations.',
+      "Understand the min-heap and max-heap properties that enable O(1) access to the extremal element and O(log n) insertion and extraction. Priority queues built on heaps power scheduling, Dijkstra's algorithm, and event-driven simulations.",
     level: 'INTERMEDIATE',
     order: 15,
     estimatedMinutes: 25,
@@ -288,7 +288,7 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
     learningObjectives: [
       'Implement Union-Find with path compression and union by rank optimizations',
       'Analyze the inverse Ackermann amortized time complexity',
-      'Apply Union-Find to Kruskal\'s MST algorithm and dynamic connectivity queries',
+      "Apply Union-Find to Kruskal's MST algorithm and dynamic connectivity queries",
       'Detect cycles in undirected graphs using disjoint sets',
     ],
   },
@@ -464,7 +464,7 @@ const ADVANCED_TOPICS: TopicConfig[] = [
     learningObjectives: [
       'Construct a suffix array using the O(n log n) prefix-doubling algorithm',
       'Build an LCP (Longest Common Prefix) array from a suffix array',
-      'Explain Ukkonen\'s algorithm for online suffix tree construction',
+      "Explain Ukkonen's algorithm for online suffix tree construction",
       'Apply suffix structures to substring search, longest repeated substring, and genome analysis',
     ],
   },

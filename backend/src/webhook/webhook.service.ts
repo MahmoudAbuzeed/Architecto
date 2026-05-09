@@ -107,10 +107,9 @@ export class WebhookService {
         });
       } catch (error: any) {
         const statusCode = error.response?.status ?? null;
-        const responseText =
-          error.response?.data
-            ? JSON.stringify(error.response.data).slice(0, 1000)
-            : error.message;
+        const responseText = error.response?.data
+          ? JSON.stringify(error.response.data).slice(0, 1000)
+          : error.message;
 
         await this.prisma.webhookDelivery.update({
           where: { id: delivery.id },

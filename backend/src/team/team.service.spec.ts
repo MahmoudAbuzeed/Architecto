@@ -180,14 +180,22 @@ describe('TeamService', () => {
         name: teamName,
         slug: 'my-team',
         inviteCode: 'abc123',
-        members: [{ userId, user: { id: userId, name: 'User', email: 'user@test.com' } }],
+        members: [
+          {
+            userId,
+            user: { id: userId, name: 'User', email: 'user@test.com' },
+          },
+        ],
       };
       mockPrisma.team.create.mockResolvedValue(createdTeam);
 
       const result = await service.createTeam(userId, teamName);
 
       expect(result).toEqual(createdTeam);
-      expect(mockPlanLimitService.checkFeatureAccess).toHaveBeenCalledWith(userId, 'sharedWorkspace');
+      expect(mockPlanLimitService.checkFeatureAccess).toHaveBeenCalledWith(
+        userId,
+        'sharedWorkspace',
+      );
       expect(mockPrisma.team.create).toHaveBeenCalled();
     });
 
@@ -213,7 +221,9 @@ describe('TeamService', () => {
         new ForbiddenException('Feature not available'),
       );
 
-      await expect(service.createTeam(userId, teamName)).rejects.toThrow(ForbiddenException);
+      await expect(service.createTeam(userId, teamName)).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 
@@ -236,7 +246,10 @@ describe('TeamService', () => {
     it('should return team details if user is a member', async () => {
       const team = { id: 'team-1', name: 'Team A', members: [] };
       mockPrisma.team.findUnique.mockResolvedValue(team);
-      mockPrisma.teamMember.findUnique.mockResolvedValue({ userId: 'user-1', role: TeamRole.MEMBER });
+      mockPrisma.teamMember.findUnique.mockResolvedValue({
+        userId: 'user-1',
+        role: TeamRole.MEMBER,
+      });
 
       const result = await service.getTeam('team-1', 'user-1');
 
@@ -246,14 +259,18 @@ describe('TeamService', () => {
     it('should throw NotFoundException if team does not exist', async () => {
       mockPrisma.team.findUnique.mockResolvedValue(null);
 
-      await expect(service.getTeam('nonexistent', 'user-1')).rejects.toThrow(NotFoundException);
+      await expect(service.getTeam('nonexistent', 'user-1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw ForbiddenException if user is not a member', async () => {
       mockPrisma.team.findUnique.mockResolvedValue({ id: 'team-1' });
       mockPrisma.teamMember.findUnique.mockResolvedValue(null);
 
-      await expect(service.getTeam('team-1', 'non-member')).rejects.toThrow(ForbiddenException);
+      await expect(service.getTeam('team-1', 'non-member')).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 
@@ -261,7 +278,10 @@ describe('TeamService', () => {
 
   describe('deleteTeam', () => {
     it('should delete team if requester is the owner', async () => {
-      mockPrisma.team.findUnique.mockResolvedValue({ id: 'team-1', ownerId: 'user-1' });
+      mockPrisma.team.findUnique.mockResolvedValue({
+        id: 'team-1',
+        ownerId: 'user-1',
+      });
       mockPrisma.team.delete.mockResolvedValue(undefined);
 
       const result = await service.deleteTeam('team-1', 'user-1');
@@ -272,13 +292,20 @@ describe('TeamService', () => {
     it('should throw NotFoundException if team not found', async () => {
       mockPrisma.team.findUnique.mockResolvedValue(null);
 
-      await expect(service.deleteTeam('team-1', 'user-1')).rejects.toThrow(NotFoundException);
+      await expect(service.deleteTeam('team-1', 'user-1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw ForbiddenException if requester is not the owner', async () => {
-      mockPrisma.team.findUnique.mockResolvedValue({ id: 'team-1', ownerId: 'other-user' });
+      mockPrisma.team.findUnique.mockResolvedValue({
+        id: 'team-1',
+        ownerId: 'other-user',
+      });
 
-      await expect(service.deleteTeam('team-1', 'user-1')).rejects.toThrow(ForbiddenException);
+      await expect(service.deleteTeam('team-1', 'user-1')).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 
@@ -286,13 +313,20 @@ describe('TeamService', () => {
 
   describe('joinByInvite', () => {
     it('should allow a user to join via invite code', async () => {
-      mockPrisma.team.findUnique.mockResolvedValue({ id: 'team-1', name: 'Team A', ownerId: 'owner-1' });
+      mockPrisma.team.findUnique.mockResolvedValue({
+        id: 'team-1',
+        name: 'Team A',
+        ownerId: 'owner-1',
+      });
       mockPrisma.teamMember.findUnique.mockResolvedValue(null);
       mockPlanLimitService.checkTeamSeatLimit.mockResolvedValue(undefined);
       mockPrisma.teamMember.create.mockResolvedValue({});
       mockPrisma.teamActivityLog.create.mockResolvedValue({});
       mockPrisma.enterpriseAccount.findUnique.mockResolvedValue(null);
-      mockPrisma.user.findUnique.mockResolvedValue({ name: 'New User', email: 'new@test.com' });
+      mockPrisma.user.findUnique.mockResolvedValue({
+        name: 'New User',
+        email: 'new@test.com',
+      });
 
       const result = await service.joinByInvite('invite-code', 'user-2');
 
@@ -302,14 +336,22 @@ describe('TeamService', () => {
     it('should throw NotFoundException for invalid invite code', async () => {
       mockPrisma.team.findUnique.mockResolvedValue(null);
 
-      await expect(service.joinByInvite('bad-code', 'user-1')).rejects.toThrow(NotFoundException);
+      await expect(service.joinByInvite('bad-code', 'user-1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw ConflictException if already a member', async () => {
-      mockPrisma.team.findUnique.mockResolvedValue({ id: 'team-1', name: 'Team', ownerId: 'owner' });
+      mockPrisma.team.findUnique.mockResolvedValue({
+        id: 'team-1',
+        name: 'Team',
+        ownerId: 'owner',
+      });
       mockPrisma.teamMember.findUnique.mockResolvedValue({ userId: 'user-1' });
 
-      await expect(service.joinByInvite('code', 'user-1')).rejects.toThrow(ConflictException);
+      await expect(service.joinByInvite('code', 'user-1')).rejects.toThrow(
+        ConflictException,
+      );
     });
   });
 
@@ -317,18 +359,29 @@ describe('TeamService', () => {
 
   describe('removeMember', () => {
     it('should remove a member if requester has permission', async () => {
-      mockPrisma.teamMember.findUnique.mockResolvedValue({ role: TeamRole.OWNER });
+      mockPrisma.teamMember.findUnique.mockResolvedValue({
+        role: TeamRole.OWNER,
+      });
       mockPrisma.team.findUnique.mockResolvedValue({ ownerId: 'owner-1' });
       mockPrisma.teamMember.delete.mockResolvedValue({});
-      mockPrisma.user.findUnique.mockResolvedValue({ email: 'removed@test.com', name: 'Removed' });
+      mockPrisma.user.findUnique.mockResolvedValue({
+        email: 'removed@test.com',
+        name: 'Removed',
+      });
 
-      const result = await service.removeMember('team-1', 'target-user', 'owner-1');
+      const result = await service.removeMember(
+        'team-1',
+        'target-user',
+        'owner-1',
+      );
 
       expect(result).toEqual({ message: 'Member removed' });
     });
 
     it('should throw ForbiddenException when trying to remove the owner', async () => {
-      mockPrisma.teamMember.findUnique.mockResolvedValue({ role: TeamRole.OWNER });
+      mockPrisma.teamMember.findUnique.mockResolvedValue({
+        role: TeamRole.OWNER,
+      });
       mockPrisma.team.findUnique.mockResolvedValue({ ownerId: 'owner-1' });
 
       await expect(
@@ -341,9 +394,15 @@ describe('TeamService', () => {
 
   describe('shareSession', () => {
     it('should share a session with the team', async () => {
-      mockPrisma.teamMember.findUnique.mockResolvedValue({ role: TeamRole.MEMBER });
+      mockPrisma.teamMember.findUnique.mockResolvedValue({
+        role: TeamRole.MEMBER,
+      });
       mockPlanLimitService.checkFeatureAccess.mockResolvedValue(undefined);
-      mockPrisma.designSession.findUnique.mockResolvedValue({ id: 'session-1', userId: 'user-1', title: 'Design' });
+      mockPrisma.designSession.findUnique.mockResolvedValue({
+        id: 'session-1',
+        userId: 'user-1',
+        title: 'Design',
+      });
       mockPrisma.teamSession.findUnique.mockResolvedValue(null);
       mockPrisma.teamSession.create.mockResolvedValue({});
       mockPrisma.teamActivityLog.create.mockResolvedValue({});
@@ -351,26 +410,44 @@ describe('TeamService', () => {
       mockPrisma.teamMember.findMany.mockResolvedValue([]);
       mockPrisma.team.findUnique.mockResolvedValue({ name: 'Team' });
 
-      const result = await service.shareSession('team-1', 'session-1', 'user-1');
+      const result = await service.shareSession(
+        'team-1',
+        'session-1',
+        'user-1',
+      );
 
       expect(result).toEqual({ message: 'Session shared with team' });
     });
 
     it('should throw ForbiddenException if user does not own the session', async () => {
-      mockPrisma.teamMember.findUnique.mockResolvedValue({ role: TeamRole.MEMBER });
+      mockPrisma.teamMember.findUnique.mockResolvedValue({
+        role: TeamRole.MEMBER,
+      });
       mockPlanLimitService.checkFeatureAccess.mockResolvedValue(undefined);
-      mockPrisma.designSession.findUnique.mockResolvedValue({ id: 'session-1', userId: 'other-user' });
+      mockPrisma.designSession.findUnique.mockResolvedValue({
+        id: 'session-1',
+        userId: 'other-user',
+      });
 
-      await expect(service.shareSession('team-1', 'session-1', 'user-1')).rejects.toThrow(ForbiddenException);
+      await expect(
+        service.shareSession('team-1', 'session-1', 'user-1'),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('should throw ConflictException if session already shared', async () => {
-      mockPrisma.teamMember.findUnique.mockResolvedValue({ role: TeamRole.MEMBER });
+      mockPrisma.teamMember.findUnique.mockResolvedValue({
+        role: TeamRole.MEMBER,
+      });
       mockPlanLimitService.checkFeatureAccess.mockResolvedValue(undefined);
-      mockPrisma.designSession.findUnique.mockResolvedValue({ id: 'session-1', userId: 'user-1' });
+      mockPrisma.designSession.findUnique.mockResolvedValue({
+        id: 'session-1',
+        userId: 'user-1',
+      });
       mockPrisma.teamSession.findUnique.mockResolvedValue({ id: 'existing' });
 
-      await expect(service.shareSession('team-1', 'session-1', 'user-1')).rejects.toThrow(ConflictException);
+      await expect(
+        service.shareSession('team-1', 'session-1', 'user-1'),
+      ).rejects.toThrow(ConflictException);
     });
   });
 
@@ -381,7 +458,11 @@ describe('TeamService', () => {
       mockPrisma.designSession.findUnique
         .mockResolvedValueOnce({ userId: 'user-1' })
         .mockResolvedValueOnce({ userId: 'user-1', title: 'Design' });
-      const comment = { id: 'comment-1', content: 'Nice!', user: { id: 'user-1', name: 'User' } };
+      const comment = {
+        id: 'comment-1',
+        content: 'Nice!',
+        user: { id: 'user-1', name: 'User' },
+      };
       mockPrisma.designComment.create.mockResolvedValue(comment);
 
       const result = await service.addComment('session-1', 'user-1', 'Nice!');
@@ -390,10 +471,14 @@ describe('TeamService', () => {
     });
 
     it('should throw ForbiddenException if user cannot access session', async () => {
-      mockPrisma.designSession.findUnique.mockResolvedValue({ userId: 'other-user' });
+      mockPrisma.designSession.findUnique.mockResolvedValue({
+        userId: 'other-user',
+      });
       mockPrisma.teamSession.findFirst.mockResolvedValue(null);
 
-      await expect(service.addComment('session-1', 'user-1', 'Test')).rejects.toThrow(ForbiddenException);
+      await expect(
+        service.addComment('session-1', 'user-1', 'Test'),
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 
@@ -401,7 +486,10 @@ describe('TeamService', () => {
 
   describe('deleteComment', () => {
     it('should delete a comment if user owns it', async () => {
-      mockPrisma.designComment.findUnique.mockResolvedValue({ id: 'c-1', userId: 'user-1' });
+      mockPrisma.designComment.findUnique.mockResolvedValue({
+        id: 'c-1',
+        userId: 'user-1',
+      });
       mockPrisma.designComment.delete.mockResolvedValue({});
 
       const result = await service.deleteComment('c-1', 'user-1');
@@ -410,9 +498,14 @@ describe('TeamService', () => {
     });
 
     it('should throw ForbiddenException if user does not own comment', async () => {
-      mockPrisma.designComment.findUnique.mockResolvedValue({ id: 'c-1', userId: 'other' });
+      mockPrisma.designComment.findUnique.mockResolvedValue({
+        id: 'c-1',
+        userId: 'other',
+      });
 
-      await expect(service.deleteComment('c-1', 'user-1')).rejects.toThrow(ForbiddenException);
+      await expect(service.deleteComment('c-1', 'user-1')).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 
@@ -420,7 +513,9 @@ describe('TeamService', () => {
 
   describe('createDecision', () => {
     it('should create an architecture decision', async () => {
-      mockPrisma.teamMember.findUnique.mockResolvedValue({ role: TeamRole.MEMBER });
+      mockPrisma.teamMember.findUnique.mockResolvedValue({
+        role: TeamRole.MEMBER,
+      });
       mockPlanLimitService.checkFeatureAccess.mockResolvedValue(undefined);
       const decision = { id: 'dec-1', title: 'Use PostgreSQL' };
       mockPrisma.architectureDecision.create.mockResolvedValue(decision);
@@ -446,10 +541,19 @@ describe('TeamService', () => {
         teamId: 'team-1',
         team: {},
       });
-      mockPrisma.teamMember.findUnique.mockResolvedValue({ role: TeamRole.OWNER });
-      mockPrisma.architectureDecision.update.mockResolvedValue({ id: 'dec-1', status: DecisionStatus.ACCEPTED });
+      mockPrisma.teamMember.findUnique.mockResolvedValue({
+        role: TeamRole.OWNER,
+      });
+      mockPrisma.architectureDecision.update.mockResolvedValue({
+        id: 'dec-1',
+        status: DecisionStatus.ACCEPTED,
+      });
 
-      const result = await service.updateDecisionStatus('dec-1', 'user-1', DecisionStatus.ACCEPTED);
+      const result = await service.updateDecisionStatus(
+        'dec-1',
+        'user-1',
+        DecisionStatus.ACCEPTED,
+      );
 
       expect(result.status).toBe(DecisionStatus.ACCEPTED);
     });
@@ -458,7 +562,11 @@ describe('TeamService', () => {
       mockPrisma.architectureDecision.findUnique.mockResolvedValue(null);
 
       await expect(
-        service.updateDecisionStatus('bad-id', 'user-1', DecisionStatus.ACCEPTED),
+        service.updateDecisionStatus(
+          'bad-id',
+          'user-1',
+          DecisionStatus.ACCEPTED,
+        ),
       ).rejects.toThrow(NotFoundException);
     });
   });
@@ -467,24 +575,39 @@ describe('TeamService', () => {
 
   describe('updateDecision', () => {
     it('should update a decision if user is the author', async () => {
-      mockPrisma.architectureDecision.findUnique.mockResolvedValue({ id: 'dec-1', authorId: 'user-1' });
-      mockPrisma.architectureDecision.update.mockResolvedValue({ id: 'dec-1', title: 'Updated' });
+      mockPrisma.architectureDecision.findUnique.mockResolvedValue({
+        id: 'dec-1',
+        authorId: 'user-1',
+      });
+      mockPrisma.architectureDecision.update.mockResolvedValue({
+        id: 'dec-1',
+        title: 'Updated',
+      });
 
-      const result = await service.updateDecision('dec-1', 'user-1', { title: 'Updated' });
+      const result = await service.updateDecision('dec-1', 'user-1', {
+        title: 'Updated',
+      });
 
       expect(result.title).toBe('Updated');
     });
 
     it('should throw ForbiddenException if user is not the author', async () => {
-      mockPrisma.architectureDecision.findUnique.mockResolvedValue({ id: 'dec-1', authorId: 'other' });
+      mockPrisma.architectureDecision.findUnique.mockResolvedValue({
+        id: 'dec-1',
+        authorId: 'other',
+      });
 
-      await expect(service.updateDecision('dec-1', 'user-1', { title: 'X' })).rejects.toThrow(ForbiddenException);
+      await expect(
+        service.updateDecision('dec-1', 'user-1', { title: 'X' }),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('should throw NotFoundException if decision not found', async () => {
       mockPrisma.architectureDecision.findUnique.mockResolvedValue(null);
 
-      await expect(service.updateDecision('bad', 'user-1', {})).rejects.toThrow(NotFoundException);
+      await expect(service.updateDecision('bad', 'user-1', {})).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -492,26 +615,42 @@ describe('TeamService', () => {
 
   describe('updateMemberRole', () => {
     it('should update a member role if requester is owner', async () => {
-      mockPrisma.teamMember.findUnique.mockResolvedValue({ role: TeamRole.OWNER });
+      mockPrisma.teamMember.findUnique.mockResolvedValue({
+        role: TeamRole.OWNER,
+      });
       mockPrisma.team.findUnique.mockResolvedValue({ ownerId: 'owner-1' });
       mockPrisma.teamMember.update.mockResolvedValue({ role: TeamRole.ADMIN });
 
-      const result = await service.updateMemberRole('team-1', 'target-user', 'owner-1', TeamRole.ADMIN);
+      const result = await service.updateMemberRole(
+        'team-1',
+        'target-user',
+        'owner-1',
+        TeamRole.ADMIN,
+      );
 
       expect(result.role).toBe(TeamRole.ADMIN);
     });
 
     it('should throw ForbiddenException when trying to change owner role', async () => {
-      mockPrisma.teamMember.findUnique.mockResolvedValue({ role: TeamRole.OWNER });
+      mockPrisma.teamMember.findUnique.mockResolvedValue({
+        role: TeamRole.OWNER,
+      });
       mockPrisma.team.findUnique.mockResolvedValue({ ownerId: 'owner-1' });
 
       await expect(
-        service.updateMemberRole('team-1', 'owner-1', 'owner-1', TeamRole.ADMIN),
+        service.updateMemberRole(
+          'team-1',
+          'owner-1',
+          'owner-1',
+          TeamRole.ADMIN,
+        ),
       ).rejects.toThrow(ForbiddenException);
     });
 
     it('should throw ForbiddenException when assigning OWNER role', async () => {
-      mockPrisma.teamMember.findUnique.mockResolvedValue({ role: TeamRole.OWNER });
+      mockPrisma.teamMember.findUnique.mockResolvedValue({
+        role: TeamRole.OWNER,
+      });
       mockPrisma.team.findUnique.mockResolvedValue({ ownerId: 'owner-1' });
 
       await expect(
@@ -524,7 +663,10 @@ describe('TeamService', () => {
 
   describe('leaveTeam', () => {
     it('should let a non-owner leave the team', async () => {
-      mockPrisma.team.findUnique.mockResolvedValue({ id: 'team-1', ownerId: 'owner-1' });
+      mockPrisma.team.findUnique.mockResolvedValue({
+        id: 'team-1',
+        ownerId: 'owner-1',
+      });
       mockPrisma.teamMember.delete.mockResolvedValue({});
 
       const result = await service.leaveTeam('team-1', 'member-1');
@@ -533,15 +675,22 @@ describe('TeamService', () => {
     });
 
     it('should throw ForbiddenException if owner tries to leave', async () => {
-      mockPrisma.team.findUnique.mockResolvedValue({ id: 'team-1', ownerId: 'owner-1' });
+      mockPrisma.team.findUnique.mockResolvedValue({
+        id: 'team-1',
+        ownerId: 'owner-1',
+      });
 
-      await expect(service.leaveTeam('team-1', 'owner-1')).rejects.toThrow(ForbiddenException);
+      await expect(service.leaveTeam('team-1', 'owner-1')).rejects.toThrow(
+        ForbiddenException,
+      );
     });
 
     it('should throw NotFoundException if team not found', async () => {
       mockPrisma.team.findUnique.mockResolvedValue(null);
 
-      await expect(service.leaveTeam('bad', 'user-1')).rejects.toThrow(NotFoundException);
+      await expect(service.leaveTeam('bad', 'user-1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -552,7 +701,10 @@ describe('TeamService', () => {
       mockPrisma.team.findUnique
         .mockResolvedValueOnce({ id: 'child', ownerId: 'user-1' })
         .mockResolvedValueOnce({ parentId: null });
-      mockPrisma.team.update.mockResolvedValue({ id: 'child', parentId: 'parent' });
+      mockPrisma.team.update.mockResolvedValue({
+        id: 'child',
+        parentId: 'parent',
+      });
 
       const result = await service.setParentTeam('child', 'parent', 'user-1');
 
@@ -560,9 +712,14 @@ describe('TeamService', () => {
     });
 
     it('should throw ForbiddenException if not the owner', async () => {
-      mockPrisma.team.findUnique.mockResolvedValue({ id: 'child', ownerId: 'other' });
+      mockPrisma.team.findUnique.mockResolvedValue({
+        id: 'child',
+        ownerId: 'other',
+      });
 
-      await expect(service.setParentTeam('child', 'parent', 'user-1')).rejects.toThrow(ForbiddenException);
+      await expect(
+        service.setParentTeam('child', 'parent', 'user-1'),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('should throw BadRequestException for circular hierarchy', async () => {
@@ -570,7 +727,9 @@ describe('TeamService', () => {
         .mockResolvedValueOnce({ id: 'child', ownerId: 'user-1' })
         .mockResolvedValueOnce({ parentId: 'child' });
 
-      await expect(service.setParentTeam('child', 'parent', 'user-1')).rejects.toThrow(BadRequestException);
+      await expect(
+        service.setParentTeam('child', 'parent', 'user-1'),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 
@@ -578,17 +737,28 @@ describe('TeamService', () => {
 
   describe('syncEnterpriseCredits', () => {
     it('should throw BadRequestException if no active enterprise', async () => {
-      mockPrisma.teamMember.findUnique.mockResolvedValue({ role: TeamRole.OWNER });
+      mockPrisma.teamMember.findUnique.mockResolvedValue({
+        role: TeamRole.OWNER,
+      });
       mockPrisma.enterpriseAccount.findUnique.mockResolvedValue(null);
 
-      await expect(service.syncEnterpriseCredits('team-1', 'user-1')).rejects.toThrow(BadRequestException);
+      await expect(
+        service.syncEnterpriseCredits('team-1', 'user-1'),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('should throw BadRequestException if creditsPerSeat is 0', async () => {
-      mockPrisma.teamMember.findUnique.mockResolvedValue({ role: TeamRole.OWNER });
-      mockPrisma.enterpriseAccount.findUnique.mockResolvedValue({ status: 'active', creditsPerSeat: 0 });
+      mockPrisma.teamMember.findUnique.mockResolvedValue({
+        role: TeamRole.OWNER,
+      });
+      mockPrisma.enterpriseAccount.findUnique.mockResolvedValue({
+        status: 'active',
+        creditsPerSeat: 0,
+      });
 
-      await expect(service.syncEnterpriseCredits('team-1', 'user-1')).rejects.toThrow(BadRequestException);
+      await expect(
+        service.syncEnterpriseCredits('team-1', 'user-1'),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 
@@ -596,7 +766,9 @@ describe('TeamService', () => {
 
   describe('importDiagram', () => {
     it('should create a team import', async () => {
-      mockPrisma.teamMember.findUnique.mockResolvedValue({ role: TeamRole.MEMBER });
+      mockPrisma.teamMember.findUnique.mockResolvedValue({
+        role: TeamRole.MEMBER,
+      });
       const imported = { id: 'imp-1', title: 'Diagram' };
       mockPrisma.teamImport.create.mockResolvedValue(imported);
       mockPrisma.teamActivityLog.create.mockResolvedValue({});
@@ -614,8 +786,13 @@ describe('TeamService', () => {
 
   describe('deleteImport', () => {
     it('should delete an import and its S3 file', async () => {
-      mockPrisma.teamMember.findUnique.mockResolvedValue({ role: TeamRole.OWNER });
-      mockPrisma.teamImport.findFirst.mockResolvedValue({ id: 'imp-1', imageUrl: 'http://s3/file.png' });
+      mockPrisma.teamMember.findUnique.mockResolvedValue({
+        role: TeamRole.OWNER,
+      });
+      mockPrisma.teamImport.findFirst.mockResolvedValue({
+        id: 'imp-1',
+        imageUrl: 'http://s3/file.png',
+      });
       mockUploadService.deleteFile.mockResolvedValue(undefined);
       mockPrisma.teamImport.delete.mockResolvedValue({});
 
@@ -626,10 +803,14 @@ describe('TeamService', () => {
     });
 
     it('should throw NotFoundException if import not found', async () => {
-      mockPrisma.teamMember.findUnique.mockResolvedValue({ role: TeamRole.OWNER });
+      mockPrisma.teamMember.findUnique.mockResolvedValue({
+        role: TeamRole.OWNER,
+      });
       mockPrisma.teamImport.findFirst.mockResolvedValue(null);
 
-      await expect(service.deleteImport('team-1', 'bad', 'user-1')).rejects.toThrow(NotFoundException);
+      await expect(
+        service.deleteImport('team-1', 'bad', 'user-1'),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
@@ -645,9 +826,13 @@ describe('TeamService', () => {
     });
 
     it('should not throw if logging fails', async () => {
-      mockPrisma.teamActivityLog.create.mockRejectedValue(new Error('DB error'));
+      mockPrisma.teamActivityLog.create.mockRejectedValue(
+        new Error('DB error'),
+      );
 
-      await expect(service.logActivity('team-1', 'user-1', 'test_action')).resolves.toBeUndefined();
+      await expect(
+        service.logActivity('team-1', 'user-1', 'test_action'),
+      ).resolves.toBeUndefined();
     });
   });
 
@@ -655,8 +840,12 @@ describe('TeamService', () => {
 
   describe('getTeamSettings', () => {
     it('should return team settings', async () => {
-      mockPrisma.teamMember.findUnique.mockResolvedValue({ role: TeamRole.MEMBER });
-      mockPrisma.team.findUnique.mockResolvedValue({ settings: { theme: 'dark' } });
+      mockPrisma.teamMember.findUnique.mockResolvedValue({
+        role: TeamRole.MEMBER,
+      });
+      mockPrisma.team.findUnique.mockResolvedValue({
+        settings: { theme: 'dark' },
+      });
 
       const result = await service.getTeamSettings('team-1', 'user-1');
 
@@ -664,7 +853,9 @@ describe('TeamService', () => {
     });
 
     it('should return empty object if settings is null', async () => {
-      mockPrisma.teamMember.findUnique.mockResolvedValue({ role: TeamRole.MEMBER });
+      mockPrisma.teamMember.findUnique.mockResolvedValue({
+        role: TeamRole.MEMBER,
+      });
       mockPrisma.team.findUnique.mockResolvedValue({ settings: null });
 
       const result = await service.getTeamSettings('team-1', 'user-1');
@@ -673,10 +864,14 @@ describe('TeamService', () => {
     });
 
     it('should throw NotFoundException if team not found', async () => {
-      mockPrisma.teamMember.findUnique.mockResolvedValue({ role: TeamRole.MEMBER });
+      mockPrisma.teamMember.findUnique.mockResolvedValue({
+        role: TeamRole.MEMBER,
+      });
       mockPrisma.team.findUnique.mockResolvedValue(null);
 
-      await expect(service.getTeamSettings('bad', 'user-1')).rejects.toThrow(NotFoundException);
+      await expect(service.getTeamSettings('bad', 'user-1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 });

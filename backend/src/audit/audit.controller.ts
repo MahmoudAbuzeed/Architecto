@@ -25,10 +25,7 @@ export class AuditController {
   }
 
   @Get('logs/user/:id')
-  getUserAuditTrail(
-    @Param('id') id: string,
-    @Query('limit') limit?: string,
-  ) {
+  getUserAuditTrail(@Param('id') id: string, @Query('limit') limit?: string) {
     return this.auditService.getUserAuditTrail(id, limit ? +limit : undefined);
   }
 }

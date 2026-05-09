@@ -176,7 +176,12 @@ describe('LearnService', () => {
 
       expect(result).toEqual(mockProfile);
       expect(prisma.learnerProfile.upsert).toHaveBeenCalledWith({
-        where: { userId_category: { userId: mockUserId, category: LearnCategory.SYSTEM_DESIGN } },
+        where: {
+          userId_category: {
+            userId: mockUserId,
+            category: LearnCategory.SYSTEM_DESIGN,
+          },
+        },
         create: {
           userId: mockUserId,
           category: LearnCategory.SYSTEM_DESIGN,
@@ -210,7 +215,12 @@ describe('LearnService', () => {
 
       expect(prisma.learnerProfile.upsert).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { userId_category: { userId: mockUserId, category: LearnCategory.SYSTEM_DESIGN } },
+          where: {
+            userId_category: {
+              userId: mockUserId,
+              category: LearnCategory.SYSTEM_DESIGN,
+            },
+          },
         }),
       );
     });
@@ -225,7 +235,12 @@ describe('LearnService', () => {
 
       expect(result).toEqual(mockProfile);
       expect(prisma.learnerProfile.findUnique).toHaveBeenCalledWith({
-        where: { userId_category: { userId: mockUserId, category: LearnCategory.SYSTEM_DESIGN } },
+        where: {
+          userId_category: {
+            userId: mockUserId,
+            category: LearnCategory.SYSTEM_DESIGN,
+          },
+        },
       });
     });
 
@@ -233,9 +248,9 @@ describe('LearnService', () => {
       const genericError = new Error('Database connection lost');
       prisma.learnerProfile.upsert.mockRejectedValue(genericError);
 
-      await expect(service.getOrCreateProfile(mockUserId, mockCategory)).rejects.toThrow(
-        'Database connection lost',
-      );
+      await expect(
+        service.getOrCreateProfile(mockUserId, mockCategory),
+      ).rejects.toThrow('Database connection lost');
     });
   });
 
@@ -391,7 +406,7 @@ describe('LearnService', () => {
       // INTERMEDIATE user with assessment completed: BEGINNER and INTERMEDIATE available, ADVANCED locked
       expect(result[0].status).toBe('available'); // BEGINNER
       expect(result[1].status).toBe('available'); // BEGINNER
-      expect(result[2].status).toBe('locked');    // ADVANCED
+      expect(result[2].status).toBe('locked'); // ADVANCED
     });
   });
 
@@ -472,7 +487,12 @@ describe('LearnService', () => {
 
       expect(prisma.learnerProfile.upsert).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { userId_category: { userId: mockUserId, category: LearnCategory.SYSTEM_DESIGN } },
+          where: {
+            userId_category: {
+              userId: mockUserId,
+              category: LearnCategory.SYSTEM_DESIGN,
+            },
+          },
           create: expect.objectContaining({
             level: LearnerLevel.BEGINNER,
             assessmentCompleted: true,
@@ -503,7 +523,12 @@ describe('LearnService', () => {
       prisma.learnerProfile.update.mockResolvedValue(updatedProfile);
       prisma.learnTopic.findMany.mockResolvedValue(mockTopics);
 
-      const result = await service.completeTopic(mockUserId, 'intro-to-system-design', 50, mockCategory);
+      const result = await service.completeTopic(
+        mockUserId,
+        'intro-to-system-design',
+        50,
+        mockCategory,
+      );
 
       expect(prisma.learnerProfile.update).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -528,7 +553,12 @@ describe('LearnService', () => {
       prisma.learnerProfile.update.mockResolvedValue(updatedProfile);
       prisma.learnTopic.findMany.mockResolvedValue(mockTopics);
 
-      const result = await service.completeTopic(mockUserId, 'intro-to-system-design', 50, mockCategory);
+      const result = await service.completeTopic(
+        mockUserId,
+        'intro-to-system-design',
+        50,
+        mockCategory,
+      );
 
       expect(result.nextTopic).toBeTruthy();
       expect(result.nextTopic?.slug).toBe('scalability-fundamentals');
@@ -548,7 +578,12 @@ describe('LearnService', () => {
       prisma.learnerProfile.update.mockResolvedValue(updatedProfile);
       prisma.learnTopic.findMany.mockResolvedValue(mockTopics);
 
-      const result = await service.completeTopic(mockUserId, 'scalability-fundamentals', 50, mockCategory);
+      const result = await service.completeTopic(
+        mockUserId,
+        'scalability-fundamentals',
+        50,
+        mockCategory,
+      );
 
       expect(result.nextTopic).toBeNull();
     });
@@ -557,7 +592,12 @@ describe('LearnService', () => {
       prisma.learnTopic.findUnique.mockResolvedValue(null);
 
       await expect(
-        service.completeTopic(mockUserId, 'non-existent-topic', 50, mockCategory),
+        service.completeTopic(
+          mockUserId,
+          'non-existent-topic',
+          50,
+          mockCategory,
+        ),
       ).rejects.toThrow('Topic "non-existent-topic" not found');
     });
 
@@ -571,7 +611,12 @@ describe('LearnService', () => {
       prisma.learnerProfile.update.mockResolvedValue(profileWithExisting);
       prisma.learnTopic.findMany.mockResolvedValue(mockTopics);
 
-      await service.completeTopic(mockUserId, 'intro-to-system-design', 50, mockCategory);
+      await service.completeTopic(
+        mockUserId,
+        'intro-to-system-design',
+        50,
+        mockCategory,
+      );
 
       expect(prisma.learnerProfile.update).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -603,7 +648,12 @@ describe('LearnService', () => {
       });
       prisma.learnTopic.findUnique.mockResolvedValue(null);
 
-      const result = await service.recordExerciseResult(mockUserId, 'session-1', false, 0);
+      const result = await service.recordExerciseResult(
+        mockUserId,
+        'session-1',
+        false,
+        0,
+      );
 
       expect(prisma.designSession.update).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -626,7 +676,12 @@ describe('LearnService', () => {
       prisma.learnTopic.findUnique.mockResolvedValue(mockTopics[0]);
       prisma.learnerProfile.updateMany.mockResolvedValue({ count: 1 });
 
-      const result = await service.recordExerciseResult(mockUserId, 'session-1', true, 10);
+      const result = await service.recordExerciseResult(
+        mockUserId,
+        'session-1',
+        true,
+        10,
+      );
 
       expect(prisma.designSession.update).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -649,7 +704,12 @@ describe('LearnService', () => {
       prisma.learnTopic.findUnique.mockResolvedValue(mockTopics[0]);
       prisma.learnerProfile.updateMany.mockResolvedValue({ count: 1 });
 
-      const result = await service.recordExerciseResult(mockUserId, 'session-1', true, 15);
+      const result = await service.recordExerciseResult(
+        mockUserId,
+        'session-1',
+        true,
+        15,
+      );
 
       expect(result.exerciseXpAwarded).toBe(35);
     });
@@ -657,7 +717,12 @@ describe('LearnService', () => {
     it('should return zeros when session is not found', async () => {
       prisma.designSession.findUnique.mockResolvedValue(null);
 
-      const result = await service.recordExerciseResult(mockUserId, 'nonexistent', true, 10);
+      const result = await service.recordExerciseResult(
+        mockUserId,
+        'nonexistent',
+        true,
+        10,
+      );
 
       expect(result).toEqual({
         exercisesCompleted: 0,
@@ -673,7 +738,12 @@ describe('LearnService', () => {
         userId: 'other-user',
       });
 
-      const result = await service.recordExerciseResult(mockUserId, 'session-1', true, 10);
+      const result = await service.recordExerciseResult(
+        mockUserId,
+        'session-1',
+        true,
+        10,
+      );
 
       expect(result).toEqual({
         exercisesCompleted: 0,
@@ -716,7 +786,9 @@ describe('LearnService', () => {
             isActive: true,
             OR: expect.arrayContaining([
               { title: { contains: 'system design', mode: 'insensitive' } },
-              { description: { contains: 'system design', mode: 'insensitive' } },
+              {
+                description: { contains: 'system design', mode: 'insensitive' },
+              },
             ]),
           }),
         }),
@@ -783,7 +855,10 @@ describe('LearnService', () => {
     it('returns static flashcards built from the topic learning objectives', async () => {
       prisma.learnTopic.findUnique.mockResolvedValue(mockTopics[0]);
 
-      const result = await service.getFlashcardsForTopic(mockUserId, 'intro-to-system-design');
+      const result = await service.getFlashcardsForTopic(
+        mockUserId,
+        'intro-to-system-design',
+      );
 
       expect(result.length).toBeGreaterThan(0);
       expect(result[0].id).toBe('static-0');
@@ -794,7 +869,10 @@ describe('LearnService', () => {
     it('returns empty array when topic is not found', async () => {
       prisma.learnTopic.findUnique.mockResolvedValue(null);
 
-      const result = await service.getFlashcardsForTopic(mockUserId, 'nonexistent');
+      const result = await service.getFlashcardsForTopic(
+        mockUserId,
+        'nonexistent',
+      );
 
       expect(result).toEqual([]);
     });
@@ -814,8 +892,18 @@ describe('LearnService', () => {
   describe('getCertificates', () => {
     it('should return user certificates ordered by date descending', async () => {
       const mockCertificates = [
-        { id: 'cert-2', userId: mockUserId, category: 'SYSTEM_DESIGN', createdAt: new Date('2026-03-15') },
-        { id: 'cert-1', userId: mockUserId, category: 'BACKEND', createdAt: new Date('2026-02-10') },
+        {
+          id: 'cert-2',
+          userId: mockUserId,
+          category: 'SYSTEM_DESIGN',
+          createdAt: new Date('2026-03-15'),
+        },
+        {
+          id: 'cert-1',
+          userId: mockUserId,
+          category: 'BACKEND',
+          createdAt: new Date('2026-02-10'),
+        },
       ];
       prisma.certificate.findMany.mockResolvedValue(mockCertificates);
 

@@ -28,16 +28,27 @@ interface ActiveUser {
 }
 
 const CURSOR_COLORS = [
-  '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4',
-  '#FFEAA7', '#DDA0DD', '#98D8C8', '#F7DC6F',
-  '#BB8FCE', '#85C1E9', '#F8C471', '#82E0AA',
+  '#FF6B6B',
+  '#4ECDC4',
+  '#45B7D1',
+  '#96CEB4',
+  '#FFEAA7',
+  '#DDA0DD',
+  '#98D8C8',
+  '#F7DC6F',
+  '#BB8FCE',
+  '#85C1E9',
+  '#F8C471',
+  '#82E0AA',
 ];
 
 @WebSocketGateway({
   namespace: '/whiteboard',
   cors: { origin: true, credentials: true },
 })
-export class WhiteboardGateway implements OnGatewayConnection, OnGatewayDisconnect {
+export class WhiteboardGateway
+  implements OnGatewayConnection, OnGatewayDisconnect
+{
   @WebSocketServer()
   server: Server;
 
@@ -46,10 +57,16 @@ export class WhiteboardGateway implements OnGatewayConnection, OnGatewayDisconne
   private rooms = new Map<string, Map<string, ActiveUser>>();
 
   /** In-memory permission cache to avoid DB hits on every scene/cursor event */
-  private permissionCache = new Map<string, { permission: string; expiresAt: number }>();
+  private permissionCache = new Map<
+    string,
+    { permission: string; expiresAt: number }
+  >();
   private static PERMISSION_CACHE_TTL = 10_000; // 10s
 
-  private getCachedPermission(whiteboardId: string, userId: string): string | null {
+  private getCachedPermission(
+    whiteboardId: string,
+    userId: string,
+  ): string | null {
     const key = `${whiteboardId}:${userId}`;
     const cached = this.permissionCache.get(key);
     if (cached && cached.expiresAt > Date.now()) {
@@ -59,7 +76,11 @@ export class WhiteboardGateway implements OnGatewayConnection, OnGatewayDisconne
     return null;
   }
 
-  private setCachedPermission(whiteboardId: string, userId: string, permission: string) {
+  private setCachedPermission(
+    whiteboardId: string,
+    userId: string,
+    permission: string,
+  ) {
     const key = `${whiteboardId}:${userId}`;
     this.permissionCache.set(key, {
       permission,
@@ -87,7 +108,9 @@ export class WhiteboardGateway implements OnGatewayConnection, OnGatewayDisconne
       }
       const payload = this.jwtService.verify(token);
       client.userId = payload.sub;
-      this.logger.debug(`Client connected: ${client.id} (user: ${client.userId})`);
+      this.logger.debug(
+        `Client connected: ${client.id} (user: ${client.userId})`,
+      );
     } catch {
       client.disconnect();
     }
@@ -169,7 +192,13 @@ export class WhiteboardGateway implements OnGatewayConnection, OnGatewayDisconne
   @SubscribeMessage('scene-update')
   async handleSceneUpdate(
     @ConnectedSocket() client: AuthenticatedSocket,
-    @MessageBody() data: { whiteboardId: string; elements: unknown; files?: unknown; appState?: unknown },
+    @MessageBody()
+    data: {
+      whiteboardId: string;
+      elements: unknown;
+      files?: unknown;
+      appState?: unknown;
+    },
   ) {
     if (!client.userId) return;
 
@@ -198,7 +227,13 @@ export class WhiteboardGateway implements OnGatewayConnection, OnGatewayDisconne
   @SubscribeMessage('save-whiteboard')
   async handleSave(
     @ConnectedSocket() client: AuthenticatedSocket,
-    @MessageBody() data: { whiteboardId: string; elements: unknown; appState?: unknown; files?: unknown },
+    @MessageBody()
+    data: {
+      whiteboardId: string;
+      elements: unknown;
+      appState?: unknown;
+      files?: unknown;
+    },
   ) {
     if (!client.userId) return;
 
@@ -217,7 +252,8 @@ export class WhiteboardGateway implements OnGatewayConnection, OnGatewayDisconne
   @SubscribeMessage('cursor-update')
   handleCursorUpdate(
     @ConnectedSocket() client: AuthenticatedSocket,
-    @MessageBody() data: { whiteboardId: string; cursor: { x: number; y: number } },
+    @MessageBody()
+    data: { whiteboardId: string; cursor: { x: number; y: number } },
   ) {
     if (!client.userId) return;
     const room = `wb:${data.whiteboardId}`;
@@ -237,7 +273,8 @@ export class WhiteboardGateway implements OnGatewayConnection, OnGatewayDisconne
   @SubscribeMessage('permission-changed')
   async handlePermissionChanged(
     @ConnectedSocket() client: AuthenticatedSocket,
-    @MessageBody() data: { whiteboardId: string; targetUserId: string; permission: string },
+    @MessageBody()
+    data: { whiteboardId: string; targetUserId: string; permission: string },
   ) {
     if (!client.userId) return;
 

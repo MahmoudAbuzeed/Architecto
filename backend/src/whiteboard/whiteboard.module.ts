@@ -11,7 +11,10 @@ import { decodePem } from '../auth/jwt-keys.util';
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => {
-        const publicPem = decodePem(configService.get('JWT_PUBLIC_KEY'), 'JWT_PUBLIC_KEY');
+        const publicPem = decodePem(
+          configService.get('JWT_PUBLIC_KEY'),
+          'JWT_PUBLIC_KEY',
+        );
         const issuer = configService.get<string>('OAUTH_ISSUER');
         return {
           publicKey: publicPem,

@@ -23,9 +23,9 @@ export interface LsCheckoutResult {
 
 export interface LsWebhookEvent {
   eventName: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
   data: Record<string, any>;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
   meta: Record<string, any>;
 }
 
@@ -41,7 +41,9 @@ export class LemonSqueezyService {
   }
 
   private get webhookSecret(): string {
-    return (this.configService.get<string>('LEMONSQUEEZY_WEBHOOK_SECRET', '') ?? '').trim();
+    return (
+      this.configService.get<string>('LEMONSQUEEZY_WEBHOOK_SECRET', '') ?? ''
+    ).trim();
   }
 
   private get headers() {
@@ -106,23 +108,32 @@ export class LemonSqueezyService {
     const url: string = response.data?.data?.attributes?.url;
     const checkoutId: string = response.data?.data?.id;
 
-    this.logger.log(`Checkout created: id=${checkoutId} for user ${params.userId}`);
+    this.logger.log(
+      `Checkout created: id=${checkoutId} for user ${params.userId}`,
+    );
     return { checkoutId, url };
   }
 
   /**
    * Fetch a Lemon Squeezy subscription by its LS subscription ID.
    */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  async getSubscription(lsSubscriptionId: string): Promise<Record<string, any> | null> {
+
+  async getSubscription(
+    lsSubscriptionId: string,
+  ): Promise<Record<string, any> | null> {
     try {
-      const response = await axios.get(`${this.apiBase}/subscriptions/${lsSubscriptionId}`, {
-        headers: this.headers,
-      });
+      const response = await axios.get(
+        `${this.apiBase}/subscriptions/${lsSubscriptionId}`,
+        {
+          headers: this.headers,
+        },
+      );
       return response.data?.data?.attributes ?? null;
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Unknown error';
-      this.logger.error(`Failed to fetch subscription ${lsSubscriptionId}: ${message}`);
+      this.logger.error(
+        `Failed to fetch subscription ${lsSubscriptionId}: ${message}`,
+      );
       return null;
     }
   }
@@ -140,7 +151,9 @@ export class LemonSqueezyService {
       return true;
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Unknown error';
-      this.logger.error(`Failed to cancel subscription ${lsSubscriptionId}: ${message}`);
+      this.logger.error(
+        `Failed to cancel subscription ${lsSubscriptionId}: ${message}`,
+      );
       return false;
     }
   }
@@ -174,7 +187,9 @@ export class LemonSqueezyService {
       },
       { headers: this.headers },
     );
-    this.logger.log(`Subscription ${lsSubscriptionId} variant changed to ${variantId}`);
+    this.logger.log(
+      `Subscription ${lsSubscriptionId} variant changed to ${variantId}`,
+    );
   }
 
   /**
@@ -184,7 +199,9 @@ export class LemonSqueezyService {
    */
   verifyWebhookSignature(rawBody: Buffer | string, signature: string): boolean {
     if (!this.webhookSecret) {
-      this.logger.error('LEMONSQUEEZY_WEBHOOK_SECRET is not set — rejecting webhook for security');
+      this.logger.error(
+        'LEMONSQUEEZY_WEBHOOK_SECRET is not set — rejecting webhook for security',
+      );
       return false;
     }
     const digest = crypto
@@ -197,7 +214,7 @@ export class LemonSqueezyService {
   /**
    * Parse a webhook event body and return a structured event object.
    */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
   parseWebhookEvent(body: Record<string, any>): LsWebhookEvent {
     return {
       eventName: body?.meta?.event_name ?? '',
@@ -210,7 +227,7 @@ export class LemonSqueezyService {
    * Extract custom data passed at checkout time from a webhook event.
    * Returns user_id, plan_slug, billing, is_top_up, top_up_slug.
    */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
   extractCustomData(meta: Record<string, any>): {
     userId: string;
     planSlug: string;

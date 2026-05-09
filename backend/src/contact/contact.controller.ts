@@ -1,4 +1,11 @@
-import { Body, Controller, Post, HttpCode, HttpStatus, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Post,
+  HttpCode,
+  HttpStatus,
+  UseGuards,
+} from '@nestjs/common';
 import { ContactService } from './contact.service';
 import { CreateContactInquiryDto, CreateFeedbackDto } from './contact.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';

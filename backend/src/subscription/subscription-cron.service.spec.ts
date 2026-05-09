@@ -94,10 +94,10 @@ describe('SubscriptionCronService', () => {
       // Third call: expirePastDueSubscriptions finds nothing
       // Fourth call: resetAnnualSubscriptionCreditsMonthly finds nothing
       prisma.subscription.findMany
-        .mockResolvedValueOnce([managedSub])  // managed
-        .mockResolvedValueOnce([])             // LS
-        .mockResolvedValueOnce([])             // past due
-        .mockResolvedValueOnce([]);            // annual
+        .mockResolvedValueOnce([managedSub]) // managed
+        .mockResolvedValueOnce([]) // LS
+        .mockResolvedValueOnce([]) // past due
+        .mockResolvedValueOnce([]); // annual
 
       prisma.subscription.update.mockResolvedValue({});
       creditsService.resetCredits.mockResolvedValue(undefined);
@@ -191,10 +191,10 @@ describe('SubscriptionCronService', () => {
       const renewsAt = new Date(Date.now() + 30 * 86400000).toISOString();
 
       prisma.subscription.findMany
-        .mockResolvedValueOnce([])              // managed
-        .mockResolvedValueOnce([makeLsSub()])    // LS
-        .mockResolvedValueOnce([])              // past due
-        .mockResolvedValueOnce([]);             // annual
+        .mockResolvedValueOnce([]) // managed
+        .mockResolvedValueOnce([makeLsSub()]) // LS
+        .mockResolvedValueOnce([]) // past due
+        .mockResolvedValueOnce([]); // annual
       lemonSqueezy.getSubscription.mockResolvedValue({
         status: 'active',
         renews_at: renewsAt,
@@ -385,10 +385,10 @@ describe('SubscriptionCronService', () => {
       };
 
       prisma.subscription.findMany
-        .mockResolvedValueOnce([])              // managed
-        .mockResolvedValueOnce([])              // LS
-        .mockResolvedValueOnce([pastDueSub])    // past due
-        .mockResolvedValueOnce([]);             // annual
+        .mockResolvedValueOnce([]) // managed
+        .mockResolvedValueOnce([]) // LS
+        .mockResolvedValueOnce([pastDueSub]) // past due
+        .mockResolvedValueOnce([]); // annual
       prisma.subscription.update.mockResolvedValue({});
 
       await service.reconcileSubscriptions();
@@ -446,10 +446,10 @@ describe('SubscriptionCronService', () => {
       };
 
       prisma.subscription.findMany
-        .mockResolvedValueOnce([])              // managed
-        .mockResolvedValueOnce([])              // LS
-        .mockResolvedValueOnce([])              // past due
-        .mockResolvedValueOnce([annualSub]);    // annual
+        .mockResolvedValueOnce([]) // managed
+        .mockResolvedValueOnce([]) // LS
+        .mockResolvedValueOnce([]) // past due
+        .mockResolvedValueOnce([annualSub]); // annual
       prisma.subscription.update.mockResolvedValue({});
       creditsService.resetCredits.mockResolvedValue(undefined);
 

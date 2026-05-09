@@ -15,7 +15,10 @@ import {
 import { makeStepDocumentReviewTarget } from './step-document-review';
 import { makeStepRefactoringTarget } from './step-refactoring';
 import { makeStepCustomTarget } from './step-custom';
-import { makeBlueprintNameTaglineTarget, makeStepCompanyRequirementsTarget } from './blueprint-meta';
+import {
+  makeBlueprintNameTaglineTarget,
+  makeStepCompanyRequirementsTarget,
+} from './blueprint-meta';
 
 /**
  * Build the registry. Called once from ScreeningService — every target gets

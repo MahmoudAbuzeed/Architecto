@@ -278,7 +278,11 @@ describe('AuthService', () => {
     });
 
     it('should handle referral codes and grant 100k credits to both users', async () => {
-      const referrer = { id: 'referrer-1', email: 'ref@example.com', name: 'Referrer' };
+      const referrer = {
+        id: 'referrer-1',
+        email: 'ref@example.com',
+        name: 'Referrer',
+      };
       // First call: check if email exists (null). Second call: find referrer by code.
       prisma.user.findUnique
         .mockResolvedValueOnce(null) // email check
@@ -420,9 +424,7 @@ describe('AuthService', () => {
         lockedUntil: new Date(Date.now() + 10 * 60 * 1000), // locked for 10 more minutes
       });
 
-      await expect(service.login(loginDto)).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(service.login(loginDto)).rejects.toThrow(ForbiddenException);
     });
 
     it('should not throw ForbiddenException if lockout has expired', async () => {
@@ -601,7 +603,9 @@ describe('AuthService', () => {
       expect(result).toHaveProperty('accessToken');
       expect(result).toHaveProperty('refreshToken');
       expect((result as { user: { id: string } }).user.id).toBe(mockUser.id);
-      expect((result as { user: { email: string } }).user.email).toBe(mockUser.email);
+      expect((result as { user: { email: string } }).user.email).toBe(
+        mockUser.email,
+      );
     });
 
     it('should include subscription info when user has a subscription', async () => {
@@ -614,7 +618,9 @@ describe('AuthService', () => {
 
       const result = await service.login(loginDto);
 
-      expect((result as { user: { subscription: unknown } }).user.subscription).toEqual({
+      expect(
+        (result as { user: { subscription: unknown } }).user.subscription,
+      ).toEqual({
         planSlug: 'pro-monthly',
         status: 'active',
       });

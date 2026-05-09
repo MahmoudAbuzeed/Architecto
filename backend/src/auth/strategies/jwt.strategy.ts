@@ -1,4 +1,8 @@
-import { Injectable, UnauthorizedException, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  UnauthorizedException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
@@ -16,7 +20,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     configService: ConfigService,
     private prisma: PrismaService,
   ) {
-    const publicPem = decodePem(configService.get<string>('JWT_PUBLIC_KEY'), 'JWT_PUBLIC_KEY');
+    const publicPem = decodePem(
+      configService.get<string>('JWT_PUBLIC_KEY'),
+      'JWT_PUBLIC_KEY',
+    );
     const issuer = configService.get<string>('OAUTH_ISSUER');
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
@@ -30,7 +37,15 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   async validate(payload: JwtPayload) {
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
-      select: { id: true, email: true, name: true, isAdmin: true, isBanned: true, banReason: true, isEmailVerified: true },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        isAdmin: true,
+        isBanned: true,
+        banReason: true,
+        isEmailVerified: true,
+      },
     });
 
     if (!user) {

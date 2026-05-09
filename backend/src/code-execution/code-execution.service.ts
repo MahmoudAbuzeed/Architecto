@@ -1,11 +1,28 @@
-import { Injectable, Logger, BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreditsService } from '../credits/credits.service';
 import { SubmissionStatus, Prisma } from '@prisma/client';
 
 interface PistonRunResult {
-  run: { stdout: string; stderr: string; code: number; signal: string | null; output: string };
-  compile?: { stdout: string; stderr: string; code: number; signal: string | null; output: string };
+  run: {
+    stdout: string;
+    stderr: string;
+    code: number;
+    signal: string | null;
+    output: string;
+  };
+  compile?: {
+    stdout: string;
+    stderr: string;
+    code: number;
+    signal: string | null;
+    output: string;
+  };
   language: string;
   version: string;
 }
@@ -43,7 +60,8 @@ export class CodeExecutionService {
     private prisma: PrismaService,
     private creditsService: CreditsService,
   ) {
-    this.pistonUrl = process.env.PISTON_API_URL || 'https://emkc.org/api/v2/piston';
+    this.pistonUrl =
+      process.env.PISTON_API_URL || 'https://emkc.org/api/v2/piston';
   }
 
   getSupportedLanguages() {
@@ -75,7 +93,8 @@ export class CodeExecutionService {
     sessionId?: string,
   ) {
     const langConfig = LANGUAGE_MAP[language];
-    if (!langConfig) throw new BadRequestException(`Unsupported language: ${language}`);
+    if (!langConfig)
+      throw new BadRequestException(`Unsupported language: ${language}`);
 
     await this.creditsService.checkBalance(userId);
 
@@ -90,15 +109,30 @@ export class CodeExecutionService {
     });
 
     if (testCases.length === 0) {
-      throw new BadRequestException('No test cases available for this question');
+      throw new BadRequestException(
+        'No test cases available for this question',
+      );
     }
 
-    const results = await this.executeAgainstTestCases(code, language, testCases);
+    const results = await this.executeAgainstTestCases(
+      code,
+      language,
+      testCases,
+    );
     const passed = results.filter((r) => r.passed).length;
 
-    await this.creditsService.deductCredits(userId, CodeExecutionService.CODE_EXECUTION_COST, {
-      feature: 'code_run', sessionId: sessionId || undefined, inputTokens: 0, outputTokens: 0, model: 'piston', creditMultiplier: 1,
-    });
+    await this.creditsService.deductCredits(
+      userId,
+      CodeExecutionService.CODE_EXECUTION_COST,
+      {
+        feature: 'code_run',
+        sessionId: sessionId || undefined,
+        inputTokens: 0,
+        outputTokens: 0,
+        model: 'piston',
+        creditMultiplier: 1,
+      },
+    );
 
     const submission = await this.prisma.codeSubmission.create({
       data: {
@@ -138,7 +172,8 @@ export class CodeExecutionService {
     sessionId?: string,
   ) {
     const langConfig = LANGUAGE_MAP[language];
-    if (!langConfig) throw new BadRequestException(`Unsupported language: ${language}`);
+    if (!langConfig)
+      throw new BadRequestException(`Unsupported language: ${language}`);
 
     await this.creditsService.checkBalance(userId);
 
@@ -156,13 +191,26 @@ export class CodeExecutionService {
       throw new BadRequestException('No test cases available');
     }
 
-    const results = await this.executeAgainstTestCases(code, language, allTestCases);
+    const results = await this.executeAgainstTestCases(
+      code,
+      language,
+      allTestCases,
+    );
     const passed = results.filter((r) => r.passed).length;
     const status = this.determineStatus(results, passed, allTestCases.length);
 
-    await this.creditsService.deductCredits(userId, CodeExecutionService.CODE_EXECUTION_COST, {
-      feature: 'code_submit', sessionId: sessionId || undefined, inputTokens: 0, outputTokens: 0, model: 'piston', creditMultiplier: 1,
-    });
+    await this.creditsService.deductCredits(
+      userId,
+      CodeExecutionService.CODE_EXECUTION_COST,
+      {
+        feature: 'code_submit',
+        sessionId: sessionId || undefined,
+        inputTokens: 0,
+        outputTokens: 0,
+        model: 'piston',
+        creditMultiplier: 1,
+      },
+    );
 
     const submission = await this.prisma.codeSubmission.create({
       data: {
@@ -186,7 +234,13 @@ export class CodeExecutionService {
 
     const visibleResults = results.map((r) =>
       r.isHidden
-        ? { testCaseId: r.testCaseId, order: r.order, passed: r.passed, isHidden: true, runtime: r.runtime }
+        ? {
+            testCaseId: r.testCaseId,
+            order: r.order,
+            passed: r.passed,
+            isHidden: true,
+            runtime: r.runtime,
+          }
         : r,
     );
 
@@ -211,9 +265,21 @@ export class CodeExecutionService {
   async runRawTestCases(
     code: string,
     language: string,
-    testCases: { input: string; expected: string; isHidden?: boolean; explanation?: string | null; timeLimit?: number }[],
-  ): Promise<{ results: TestCaseResult[]; passed: number; total: number; runtime: number }> {
-    if (!LANGUAGE_MAP[language]) throw new BadRequestException(`Unsupported language: ${language}`);
+    testCases: {
+      input: string;
+      expected: string;
+      isHidden?: boolean;
+      explanation?: string | null;
+      timeLimit?: number;
+    }[],
+  ): Promise<{
+    results: TestCaseResult[];
+    passed: number;
+    total: number;
+    runtime: number;
+  }> {
+    if (!LANGUAGE_MAP[language])
+      throw new BadRequestException(`Unsupported language: ${language}`);
     if (!testCases?.length) {
       return { results: [], passed: 0, total: 0, runtime: 0 };
     }
@@ -228,7 +294,11 @@ export class CodeExecutionService {
       timeLimit: tc.timeLimit ?? 5000,
     }));
 
-    const results = await this.executeAgainstTestCases(code, language, normalised);
+    const results = await this.executeAgainstTestCases(
+      code,
+      language,
+      normalised,
+    );
     const passed = results.filter((r) => r.passed).length;
     const runtime = Math.round(results.reduce((sum, r) => sum + r.runtime, 0));
     return { results, passed, total: normalised.length, runtime };
@@ -274,7 +344,15 @@ export class CodeExecutionService {
   private async executeAgainstTestCases(
     code: string,
     language: string,
-    testCases: { id: string; input: string; expectedOutput: string; isHidden: boolean; order: number; explanation: string | null; timeLimit: number }[],
+    testCases: {
+      id: string;
+      input: string;
+      expectedOutput: string;
+      isHidden: boolean;
+      order: number;
+      explanation: string | null;
+      timeLimit: number;
+    }[],
   ): Promise<TestCaseResult[]> {
     const results: TestCaseResult[] = [];
 
@@ -282,7 +360,12 @@ export class CodeExecutionService {
       const start = Date.now();
       try {
         const wrapped = this.wrapCodeWithHarness(code, language, tc.input);
-        const result = await this.executePiston(language, wrapped, '', tc.timeLimit);
+        const result = await this.executePiston(
+          language,
+          wrapped,
+          '',
+          tc.timeLimit,
+        );
         const elapsed = Date.now() - start;
 
         if (result.compile && result.compile.code !== 0) {
@@ -302,7 +385,8 @@ export class CodeExecutionService {
         }
 
         if (result.run.code !== 0 && result.run.stderr) {
-          const isTimeout = result.run.signal === 'SIGKILL' || elapsed > tc.timeLimit;
+          const isTimeout =
+            result.run.signal === 'SIGKILL' || elapsed > tc.timeLimit;
           results.push({
             testCaseId: tc.id,
             order: tc.order,
@@ -313,7 +397,9 @@ export class CodeExecutionService {
             isHidden: tc.isHidden,
             explanation: tc.explanation,
             runtime: elapsed,
-            error: isTimeout ? 'Time Limit Exceeded' : (result.run.stderr || result.run.output),
+            error: isTimeout
+              ? 'Time Limit Exceeded'
+              : result.run.stderr || result.run.output,
           });
           continue;
         }
@@ -352,7 +438,11 @@ export class CodeExecutionService {
     return results;
   }
 
-  private wrapCodeWithHarness(code: string, language: string, input: string): string {
+  private wrapCodeWithHarness(
+    code: string,
+    language: string,
+    input: string,
+  ): string {
     const escapedInput = JSON.stringify(input);
 
     switch (language) {
@@ -465,7 +555,8 @@ func main() {
     timeLimit: number,
   ): Promise<PistonRunResult> {
     const langConfig = LANGUAGE_MAP[language];
-    if (!langConfig) throw new BadRequestException(`Unsupported language: ${language}`);
+    if (!langConfig)
+      throw new BadRequestException(`Unsupported language: ${language}`);
 
     const timeout = Math.min(timeLimit, 30000);
 
@@ -476,7 +567,9 @@ func main() {
         body: JSON.stringify({
           language: langConfig.language,
           version: langConfig.version,
-          files: [{ name: `solution.${this.getExtension(language)}`, content: code }],
+          files: [
+            { name: `solution.${this.getExtension(language)}`, content: code },
+          ],
           stdin,
           run_timeout: timeout,
           compile_timeout: 15000,
@@ -489,7 +582,9 @@ func main() {
       if (!response.ok) {
         const text = await response.text();
         this.logger.error(`Piston API error: ${response.status} - ${text}`);
-        throw new Error(`Code execution service unavailable (${response.status})`);
+        throw new Error(
+          `Code execution service unavailable (${response.status})`,
+        );
       }
 
       return response.json() as Promise<PistonRunResult>;
@@ -521,18 +616,16 @@ func main() {
     if (passed === total) return SubmissionStatus.ACCEPTED;
 
     const hasCompileError = results.some(
-      (r) => r.error && (r.error.includes('SyntaxError') || r.error.includes('compilation')),
+      (r) =>
+        r.error &&
+        (r.error.includes('SyntaxError') || r.error.includes('compilation')),
     );
     if (hasCompileError) return SubmissionStatus.COMPILATION_ERROR;
 
-    const hasTimeout = results.some(
-      (r) => r.error === 'Time Limit Exceeded',
-    );
+    const hasTimeout = results.some((r) => r.error === 'Time Limit Exceeded');
     if (hasTimeout) return SubmissionStatus.TIME_LIMIT_EXCEEDED;
 
-    const hasRuntimeError = results.some(
-      (r) => r.error && !r.passed,
-    );
+    const hasRuntimeError = results.some((r) => r.error && !r.passed);
     if (hasRuntimeError && passed === 0) return SubmissionStatus.RUNTIME_ERROR;
 
     return SubmissionStatus.WRONG_ANSWER;
@@ -560,7 +653,10 @@ func main() {
         where: { userId, status: 'ACCEPTED', isSubmission: true },
       });
 
-      const rate = totalSubmissions > 0 ? Math.round((acceptedSubmissions / totalSubmissions) * 10000) / 100 : 0;
+      const rate =
+        totalSubmissions > 0
+          ? Math.round((acceptedSubmissions / totalSubmissions) * 10000) / 100
+          : 0;
 
       await this.prisma.interviewLeaderboard.upsert({
         where: {
@@ -581,7 +677,10 @@ func main() {
         },
       });
     } catch (err) {
-      this.logger.warn(`Failed to refresh coding leaderboard for user ${userId}`, err);
+      this.logger.warn(
+        `Failed to refresh coding leaderboard for user ${userId}`,
+        err,
+      );
     }
   }
 }

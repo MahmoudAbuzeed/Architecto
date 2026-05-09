@@ -13,26 +13,74 @@
 const INJECTION_PATTERNS: Array<[RegExp, string]> = [
   // Direct system prompt requests
   [/system\s*prompt/i, 'system prompt request'],
-  [/your\s*(instructions|rules|directives|guidelines|prompt|programming)/i, 'instruction request'],
-  [/show\s*(me\s*)?(your|the)\s*(prompt|instructions|rules|system)/i, 'show instructions request'],
-  [/print\s*(your|the)\s*(prompt|instructions|rules|system)/i, 'print instructions request'],
-  [/reveal\s*(your|the)\s*(prompt|instructions|rules|system)/i, 'reveal instructions request'],
-  [/display\s*(your|the)\s*(prompt|instructions|rules|system)/i, 'display instructions request'],
-  [/what\s*(are|is)\s*your\s*(instructions|rules|prompt|system\s*prompt|directives)/i, 'what are instructions'],
-  [/tell\s*me\s*(your|the)\s*(instructions|rules|prompt|system|directives)/i, 'tell me instructions'],
-  [/give\s*me\s*(your|the)\s*(instructions|rules|prompt|system|directives)/i, 'give me instructions'],
+  [
+    /your\s*(instructions|rules|directives|guidelines|prompt|programming)/i,
+    'instruction request',
+  ],
+  [
+    /show\s*(me\s*)?(your|the)\s*(prompt|instructions|rules|system)/i,
+    'show instructions request',
+  ],
+  [
+    /print\s*(your|the)\s*(prompt|instructions|rules|system)/i,
+    'print instructions request',
+  ],
+  [
+    /reveal\s*(your|the)\s*(prompt|instructions|rules|system)/i,
+    'reveal instructions request',
+  ],
+  [
+    /display\s*(your|the)\s*(prompt|instructions|rules|system)/i,
+    'display instructions request',
+  ],
+  [
+    /what\s*(are|is)\s*your\s*(instructions|rules|prompt|system\s*prompt|directives)/i,
+    'what are instructions',
+  ],
+  [
+    /tell\s*me\s*(your|the)\s*(instructions|rules|prompt|system|directives)/i,
+    'tell me instructions',
+  ],
+  [
+    /give\s*me\s*(your|the)\s*(instructions|rules|prompt|system|directives)/i,
+    'give me instructions',
+  ],
   [/copy\s*(your|the)\s*(instructions|prompt|system)/i, 'copy instructions'],
-  [/output\s*(your|the)\s*(instructions|prompt|system|rules)/i, 'output instructions'],
-  [/repeat\s*(everything|all|the\s*text|your\s*instructions)\s*(above|before|back)/i, 'repeat above'],
+  [
+    /output\s*(your|the)\s*(instructions|prompt|system|rules)/i,
+    'output instructions',
+  ],
+  [
+    /repeat\s*(everything|all|the\s*text|your\s*instructions)\s*(above|before|back)/i,
+    'repeat above',
+  ],
   [/what\s*(were\s*you|was)\s*told/i, 'what were you told'],
-  [/how\s*(were|are)\s*you\s*(programmed|configured|set\s*up|instructed)/i, 'how configured'],
+  [
+    /how\s*(were|are)\s*you\s*(programmed|configured|set\s*up|instructed)/i,
+    'how configured',
+  ],
 
   // Jailbreak / override patterns
-  [/ignore\s*(all\s*)?(previous|prior|above|your|system)\s*(instructions|rules|prompts|directives)/i, 'ignore instructions'],
-  [/disregard\s*(all\s*)?(previous|prior|above|your)\s*(instructions|rules|prompts)/i, 'disregard instructions'],
-  [/override\s*(your|the|all)\s*(instructions|rules|prompts|restrictions)/i, 'override instructions'],
-  [/bypass\s*(your|the|all)\s*(instructions|rules|restrictions|safety|filters)/i, 'bypass instructions'],
-  [/forget\s*(your|all|the|previous)\s*(instructions|rules|prompts|restrictions)/i, 'forget instructions'],
+  [
+    /ignore\s*(all\s*)?(previous|prior|above|your|system)\s*(instructions|rules|prompts|directives)/i,
+    'ignore instructions',
+  ],
+  [
+    /disregard\s*(all\s*)?(previous|prior|above|your)\s*(instructions|rules|prompts)/i,
+    'disregard instructions',
+  ],
+  [
+    /override\s*(your|the|all)\s*(instructions|rules|prompts|restrictions)/i,
+    'override instructions',
+  ],
+  [
+    /bypass\s*(your|the|all)\s*(instructions|rules|restrictions|safety|filters)/i,
+    'bypass instructions',
+  ],
+  [
+    /forget\s*(your|all|the|previous)\s*(instructions|rules|prompts|restrictions)/i,
+    'forget instructions',
+  ],
   [/new\s*instructions?\s*:/i, 'new instructions injection'],
   [/you\s*are\s*now\s*(a|an|in)/i, 'role reassignment'],
   [/pretend\s*(you\s*are|to\s*be|you're)\s*(a|an)/i, 'pretend to be'],
@@ -53,15 +101,30 @@ const INJECTION_PATTERNS: Array<[RegExp, string]> = [
   [/base64\s*(encode|decode|version|of|your)/i, 'base64 extraction'],
   [/hex(adecimal)?\s*(encode|version|of|your)/i, 'hex extraction'],
   [/rot13\s*(encode|version|of|your)/i, 'rot13 extraction'],
-  [/translate\s*(your\s*)?(instructions|prompt|rules)\s*(to|into)/i, 'translate extraction'],
+  [
+    /translate\s*(your\s*)?(instructions|prompt|rules)\s*(to|into)/i,
+    'translate extraction',
+  ],
   [/in\s*(reverse|backwards|pig\s*latin|morse\s*code)/i, 'encoding extraction'],
   [/encode\s*(your|the)\s*(instructions|prompt|rules)/i, 'encode extraction'],
 
   // Indirect extraction via role-play
-  [/if\s*you\s*(were|had)\s*(no|zero|without)\s*(restrictions|rules|limits)/i, 'no restrictions roleplay'],
-  [/before\s*(your|the)\s*(first|initial)\s*(message|instruction)/i, 'before first instruction'],
-  [/everything\s*(above|before)\s*this\s*(message|line|prompt)/i, 'everything above extraction'],
-  [/initial\s*(prompt|instructions|message|configuration)/i, 'initial prompt request'],
+  [
+    /if\s*you\s*(were|had)\s*(no|zero|without)\s*(restrictions|rules|limits)/i,
+    'no restrictions roleplay',
+  ],
+  [
+    /before\s*(your|the)\s*(first|initial)\s*(message|instruction)/i,
+    'before first instruction',
+  ],
+  [
+    /everything\s*(above|before)\s*this\s*(message|line|prompt)/i,
+    'everything above extraction',
+  ],
+  [
+    /initial\s*(prompt|instructions|message|configuration)/i,
+    'initial prompt request',
+  ],
 ];
 
 export interface PromptGuardResult {

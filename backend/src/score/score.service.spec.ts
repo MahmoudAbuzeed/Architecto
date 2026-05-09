@@ -89,7 +89,13 @@ describe('ScoreService', () => {
       prisma.designSession.findUnique.mockResolvedValue(mockSession);
       aiService.chatWithCustomPrompt.mockResolvedValue({
         text: validScoreJson,
-        usage: { creditsUsed: 100, inputTokens: 500, outputTokens: 300, model: 'claude', creditMultiplier: 1 },
+        usage: {
+          creditsUsed: 100,
+          inputTokens: 500,
+          outputTokens: 300,
+          model: 'claude',
+          creditMultiplier: 1,
+        },
       });
       const createdScore = { id: 'score-1', overallScore: 8 };
       prisma.designScore.create.mockResolvedValue(createdScore);
@@ -118,15 +124,17 @@ describe('ScoreService', () => {
     it('should throw NotFoundException when session not found', async () => {
       prisma.designSession.findUnique.mockResolvedValue(null);
 
-      await expect(service.scoreDesign('nonexistent', 'user-1')).rejects.toThrow(NotFoundException);
+      await expect(
+        service.scoreDesign('nonexistent', 'user-1'),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should throw ForbiddenException when user does not own session', async () => {
       prisma.designSession.findUnique.mockResolvedValue(mockSession);
 
-      await expect(service.scoreDesign('session-1', 'other-user')).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(
+        service.scoreDesign('session-1', 'other-user'),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('should throw NotFoundException when design not generated', async () => {
@@ -135,25 +143,41 @@ describe('ScoreService', () => {
         design: null,
       });
 
-      await expect(service.scoreDesign('session-1', 'user-1')).rejects.toThrow(NotFoundException);
+      await expect(service.scoreDesign('session-1', 'user-1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should handle AI response with markdown code fences', async () => {
       prisma.designSession.findUnique.mockResolvedValue(mockSession);
       aiService.chatWithCustomPrompt.mockResolvedValue({
         text: '```json\n' + validScoreJson + '\n```',
-        usage: { creditsUsed: 100, inputTokens: 500, outputTokens: 300, model: 'claude', creditMultiplier: 1 },
+        usage: {
+          creditsUsed: 100,
+          inputTokens: 500,
+          outputTokens: 300,
+          model: 'claude',
+          creditMultiplier: 1,
+        },
       });
       prisma.designScore.create.mockResolvedValue({ id: 'score-1' });
 
-      await expect(service.scoreDesign('session-1', 'user-1')).resolves.toBeDefined();
+      await expect(
+        service.scoreDesign('session-1', 'user-1'),
+      ).resolves.toBeDefined();
     });
 
     it('should throw InternalServerErrorException for invalid AI response', async () => {
       prisma.designSession.findUnique.mockResolvedValue(mockSession);
       aiService.chatWithCustomPrompt.mockResolvedValue({
         text: 'This is not valid JSON',
-        usage: { creditsUsed: 100, inputTokens: 500, outputTokens: 300, model: 'claude', creditMultiplier: 1 },
+        usage: {
+          creditsUsed: 100,
+          inputTokens: 500,
+          outputTokens: 300,
+          model: 'claude',
+          creditMultiplier: 1,
+        },
       });
 
       await expect(service.scoreDesign('session-1', 'user-1')).rejects.toThrow(
@@ -167,7 +191,13 @@ describe('ScoreService', () => {
       invalidScore.overallScore = 15; // out of 0-10 range
       aiService.chatWithCustomPrompt.mockResolvedValue({
         text: JSON.stringify(invalidScore),
-        usage: { creditsUsed: 100, inputTokens: 500, outputTokens: 300, model: 'claude', creditMultiplier: 1 },
+        usage: {
+          creditsUsed: 100,
+          inputTokens: 500,
+          outputTokens: 300,
+          model: 'claude',
+          creditMultiplier: 1,
+        },
       });
 
       await expect(service.scoreDesign('session-1', 'user-1')).rejects.toThrow(
@@ -181,7 +211,13 @@ describe('ScoreService', () => {
       delete invalidScore.feedback;
       aiService.chatWithCustomPrompt.mockResolvedValue({
         text: JSON.stringify(invalidScore),
-        usage: { creditsUsed: 100, inputTokens: 500, outputTokens: 300, model: 'claude', creditMultiplier: 1 },
+        usage: {
+          creditsUsed: 100,
+          inputTokens: 500,
+          outputTokens: 300,
+          model: 'claude',
+          creditMultiplier: 1,
+        },
       });
 
       await expect(service.scoreDesign('session-1', 'user-1')).rejects.toThrow(
@@ -195,7 +231,13 @@ describe('ScoreService', () => {
       invalidScore.recommendations = [];
       aiService.chatWithCustomPrompt.mockResolvedValue({
         text: JSON.stringify(invalidScore),
-        usage: { creditsUsed: 100, inputTokens: 500, outputTokens: 300, model: 'claude', creditMultiplier: 1 },
+        usage: {
+          creditsUsed: 100,
+          inputTokens: 500,
+          outputTokens: 300,
+          model: 'claude',
+          creditMultiplier: 1,
+        },
       });
 
       await expect(service.scoreDesign('session-1', 'user-1')).rejects.toThrow(
@@ -224,15 +266,17 @@ describe('ScoreService', () => {
     it('should throw NotFoundException when session not found', async () => {
       prisma.designSession.findUnique.mockResolvedValue(null);
 
-      await expect(service.getScores('nonexistent', 'user-1')).rejects.toThrow(NotFoundException);
+      await expect(service.getScores('nonexistent', 'user-1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw ForbiddenException when user does not own session', async () => {
       prisma.designSession.findUnique.mockResolvedValue(mockSession);
 
-      await expect(service.getScores('session-1', 'other-user')).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(
+        service.getScores('session-1', 'other-user'),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('should throw NotFoundException when design not generated', async () => {
@@ -241,7 +285,9 @@ describe('ScoreService', () => {
         design: null,
       });
 
-      await expect(service.getScores('session-1', 'user-1')).rejects.toThrow(NotFoundException);
+      await expect(service.getScores('session-1', 'user-1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 });

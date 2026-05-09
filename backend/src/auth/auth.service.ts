@@ -128,7 +128,9 @@ export class AuthService {
 
     // Generate referral code and handle referral bonus
     const referralCode = generateReferralCode();
-    const updateData: { referralCode: string; referredById?: string } = { referralCode };
+    const updateData: { referralCode: string; referredById?: string } = {
+      referralCode,
+    };
 
     if (dto.referralCode) {
       const referrer = await this.prisma.user.findUnique({
@@ -151,9 +153,16 @@ export class AuthService {
           'Referral bonus: signed up with a referral code',
         );
         await this.prisma.referralReward.create({
-          data: { referrerId: referrer.id, referredId: user.id, referrerAmount: 100000, referredAmount: 100000 },
+          data: {
+            referrerId: referrer.id,
+            referredId: user.id,
+            referrerAmount: 100000,
+            referredAmount: 100000,
+          },
         });
-        this.mailService.sendReferralSuccessEmail(referrer.email, referrer.name, dto.name).catch(() => {});
+        this.mailService
+          .sendReferralSuccessEmail(referrer.email, referrer.name, dto.name)
+          .catch(() => {});
       }
     }
 
@@ -177,8 +186,13 @@ export class AuthService {
 
     // Auto-create Team + EnterpriseAccount for enterprise signups
     if (accountType === AccountType.ENTERPRISE && dto.companyName) {
-      const slug = dto.companyName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-      const existingSlug = await this.prisma.team.findUnique({ where: { slug } });
+      const slug = dto.companyName
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '');
+      const existingSlug = await this.prisma.team.findUnique({
+        where: { slug },
+      });
       const finalSlug = existingSlug ? `${slug}-${Date.now()}` : slug;
 
       const team = await this.prisma.team.create({
@@ -206,11 +220,25 @@ export class AuthService {
     }
 
     // Send OTP email (non-blocking, fire-and-forget)
-    this.mailService.sendOtpEmail(freshUser.email, freshUser.name, otp).catch(() => {});
+    this.mailService
+      .sendOtpEmail(freshUser.email, freshUser.name, otp)
+      .catch(() => {});
 
-    this.auditService.log({ userId: freshUser.id, action: 'user.register', resource: 'user', resourceId: freshUser.id }).catch(() => {});
+    this.auditService
+      .log({
+        userId: freshUser.id,
+        action: 'user.register',
+        resource: 'user',
+        resourceId: freshUser.id,
+      })
+      .catch(() => {});
 
-    return { message: 'Registration successful. Please verify your email with the OTP sent.', email: freshUser.email, requiresVerification: true };
+    return {
+      message:
+        'Registration successful. Please verify your email with the OTP sent.',
+      email: freshUser.email,
+      requiresVerification: true,
+    };
   }
 
   async verifyOtp(email: string, otp: string) {
@@ -238,7 +266,13 @@ export class AuthService {
     // Send welcome email after successful email verification (non-blocking, fire-and-forget)
     this.mailService.sendWelcomeEmail(user.email, user.name).catch(() => {});
     // Notify admin about new user registration
-    this.mailService.sendNewUserNotificationEmail({ name: user.name, email: user.email, method: 'email' }).catch(() => {});
+    this.mailService
+      .sendNewUserNotificationEmail({
+        name: user.name,
+        email: user.email,
+        method: 'email',
+      })
+      .catch(() => {});
 
     // Now issue tokens since the user is verified
     const tokens = await this.generateTokens(user.id, user.email);
@@ -248,7 +282,14 @@ export class AuthService {
       select: { planSlug: true, status: true },
     });
 
-    this.auditService.log({ userId: user.id, action: 'user.email_verified', resource: 'user', resourceId: user.id }).catch(() => {});
+    this.auditService
+      .log({
+        userId: user.id,
+        action: 'user.email_verified',
+        resource: 'user',
+        resourceId: user.id,
+      })
+      .catch(() => {});
 
     return {
       user: {
@@ -261,9 +302,13 @@ export class AuthService {
         isEmailVerified: true,
         isAdmin: user.isAdmin,
         gender: (user as { gender?: string }).gender ?? null,
-        accountType: (user as { accountType?: AccountType }).accountType ?? AccountType.SOLO,
+        accountType:
+          (user as { accountType?: AccountType }).accountType ??
+          AccountType.SOLO,
         companyName: (user as { companyName?: string }).companyName ?? null,
-        subscription: subscription ? { planSlug: subscription.planSlug, status: subscription.status } : null,
+        subscription: subscription
+          ? { planSlug: subscription.planSlug, status: subscription.status }
+          : null,
       },
       ...tokens,
     };
@@ -323,7 +368,13 @@ export class AuthService {
     });
 
     this.mailService.sendWelcomeEmail(user.email, user.name).catch(() => {});
-    this.mailService.sendNewUserNotificationEmail({ name: user.name, email: user.email, method: 'email' }).catch(() => {});
+    this.mailService
+      .sendNewUserNotificationEmail({
+        name: user.name,
+        email: user.email,
+        method: 'email',
+      })
+      .catch(() => {});
 
     return { message: 'Email verified successfully' };
   }
@@ -363,7 +414,10 @@ export class AuthService {
 
     // Always return success to prevent email enumeration
     if (!user) {
-      return { message: 'If an account exists with that email, a reset link has been sent.' };
+      return {
+        message:
+          'If an account exists with that email, a reset link has been sent.',
+      };
     }
 
     const token = crypto.randomBytes(32).toString('hex');
@@ -377,11 +431,23 @@ export class AuthService {
       },
     });
 
-    this.mailService.sendPasswordResetEmail(user.email, user.name, token).catch(() => {});
+    this.mailService
+      .sendPasswordResetEmail(user.email, user.name, token)
+      .catch(() => {});
 
-    this.auditService.log({ userId: user.id, action: 'user.password_reset_requested', resource: 'user', resourceId: user.id }).catch(() => {});
+    this.auditService
+      .log({
+        userId: user.id,
+        action: 'user.password_reset_requested',
+        resource: 'user',
+        resourceId: user.id,
+      })
+      .catch(() => {});
 
-    return { message: 'If an account exists with that email, a reset link has been sent.' };
+    return {
+      message:
+        'If an account exists with that email, a reset link has been sent.',
+    };
   }
 
   async resetPassword(token: string, newPassword: string) {
@@ -407,10 +473,19 @@ export class AuthService {
       },
     });
 
-    this.auditService.log({ userId: user.id, action: 'user.password_reset', resource: 'user', resourceId: user.id }).catch(() => {});
+    this.auditService
+      .log({
+        userId: user.id,
+        action: 'user.password_reset',
+        resource: 'user',
+        resourceId: user.id,
+      })
+      .catch(() => {});
 
     // Notify user that their password was changed
-    this.mailService.sendPasswordChangedEmail(user.email, user.name).catch(() => {});
+    this.mailService
+      .sendPasswordChangedEmail(user.email, user.name)
+      .catch(() => {});
 
     return { message: 'Password reset successfully' };
   }
@@ -428,7 +503,14 @@ export class AuthService {
     if (user.lockedUntil && user.lockedUntil > new Date()) {
       const remainingMs = user.lockedUntil.getTime() - Date.now();
       const remainingMinutes = Math.ceil(remainingMs / 60000);
-      this.auditService.log({ userId: user.id, action: 'user.account_locked', resource: 'user', resourceId: user.id }).catch(() => {});
+      this.auditService
+        .log({
+          userId: user.id,
+          action: 'user.account_locked',
+          resource: 'user',
+          resourceId: user.id,
+        })
+        .catch(() => {});
       throw new ForbiddenException(
         `Account locked. Try again after ${remainingMinutes} minutes.`,
       );
@@ -448,11 +530,27 @@ export class AuthService {
         where: { id: user.id },
         data: updateData,
       });
-      this.auditService.log({ userId: user.id, action: 'user.login_failed', resource: 'user', resourceId: user.id }).catch(() => {});
+      this.auditService
+        .log({
+          userId: user.id,
+          action: 'user.login_failed',
+          resource: 'user',
+          resourceId: user.id,
+        })
+        .catch(() => {});
       if (newAttempts >= 5) {
-        this.auditService.log({ userId: user.id, action: 'user.account_locked', resource: 'user', resourceId: user.id }).catch(() => {});
+        this.auditService
+          .log({
+            userId: user.id,
+            action: 'user.account_locked',
+            resource: 'user',
+            resourceId: user.id,
+          })
+          .catch(() => {});
         // Notify user their account has been locked
-        this.mailService.sendAccountLockedEmail(user.email, user.name).catch(() => {});
+        this.mailService
+          .sendAccountLockedEmail(user.email, user.name)
+          .catch(() => {});
       }
       throw new UnauthorizedException('Invalid credentials');
     }
@@ -474,7 +572,11 @@ export class AuthService {
         data: { emailVerificationToken: otp, emailVerificationExpiry: expiry },
       });
       this.mailService.sendOtpEmail(user.email, user.name, otp).catch(() => {});
-      return { requiresVerification: true, email: user.email, message: 'Email not verified. A new OTP has been sent.' };
+      return {
+        requiresVerification: true,
+        email: user.email,
+        message: 'Email not verified. A new OTP has been sent.',
+      };
     }
 
     // 2FA check
@@ -489,7 +591,14 @@ export class AuthService {
       select: { planSlug: true, status: true },
     });
 
-    this.auditService.log({ userId: user.id, action: 'user.login', resource: 'user', resourceId: user.id }).catch(() => {});
+    this.auditService
+      .log({
+        userId: user.id,
+        action: 'user.login',
+        resource: 'user',
+        resourceId: user.id,
+      })
+      .catch(() => {});
 
     return {
       user: {
@@ -501,9 +610,13 @@ export class AuthService {
         totalCreditsUsed: user.totalCreditsUsed,
         isEmailVerified: user.isEmailVerified,
         isAdmin: user.isAdmin,
-        accountType: (user as { accountType?: AccountType }).accountType ?? AccountType.SOLO,
+        accountType:
+          (user as { accountType?: AccountType }).accountType ??
+          AccountType.SOLO,
         companyName: (user as { companyName?: string }).companyName ?? null,
-        subscription: subscription ? { planSlug: subscription.planSlug, status: subscription.status } : null,
+        subscription: subscription
+          ? { planSlug: subscription.planSlug, status: subscription.status }
+          : null,
       },
       ...tokens,
     };
@@ -573,19 +686,29 @@ export class AuthService {
     return {
       ...user,
       subscription: user.subscription
-        ? { planSlug: user.subscription.planSlug, status: user.subscription.status }
+        ? {
+            planSlug: user.subscription.planSlug,
+            status: user.subscription.status,
+          }
         : null,
     };
   }
 
   async updateProfile(
     userId: string,
-    data: { name?: string; avatarUrl?: string | null; gender?: string; primaryTrack?: string; additionalTracks?: string[] },
+    data: {
+      name?: string;
+      avatarUrl?: string | null;
+      gender?: string;
+      primaryTrack?: string;
+      additionalTracks?: string[];
+    },
   ) {
     const updateData: Record<string, unknown> = {};
     if (data.name !== undefined) updateData.name = data.name.trim();
     if (data.gender !== undefined) updateData.gender = data.gender;
-    if (data.primaryTrack !== undefined) updateData.primaryTrack = data.primaryTrack;
+    if (data.primaryTrack !== undefined)
+      updateData.primaryTrack = data.primaryTrack;
     if (data.additionalTracks !== undefined) {
       updateData.additionalTracks = data.additionalTracks;
     }
@@ -623,7 +746,11 @@ export class AuthService {
     return user;
   }
 
-  async googleLogin(profile: { email: string; name: string; googleId: string }) {
+  async googleLogin(profile: {
+    email: string;
+    name: string;
+    googleId: string;
+  }) {
     if (!profile.email) {
       throw new BadRequestException('Google account has no email');
     }
@@ -685,7 +812,13 @@ export class AuthService {
 
       this.mailService.sendWelcomeEmail(user.email, user.name).catch(() => {});
       // Notify admin about new Google OAuth user
-      this.mailService.sendNewUserNotificationEmail({ name: user.name, email: user.email, method: 'google' }).catch(() => {});
+      this.mailService
+        .sendNewUserNotificationEmail({
+          name: user.name,
+          email: user.email,
+          method: 'google',
+        })
+        .catch(() => {});
     } else if (!user.isEmailVerified) {
       await this.prisma.user.update({
         where: { id: user.id },
@@ -708,7 +841,9 @@ export class AuthService {
 
     if (!user) throw new UnauthorizedException();
     if (user.twoFactorEnabled) {
-      throw new BadRequestException('Two-factor authentication is already enabled');
+      throw new BadRequestException(
+        'Two-factor authentication is already enabled',
+      );
     }
 
     const secret = crypto.randomBytes(20).toString('hex');
@@ -731,10 +866,14 @@ export class AuthService {
 
     if (!user) throw new UnauthorizedException();
     if (user.twoFactorEnabled) {
-      throw new BadRequestException('Two-factor authentication is already enabled');
+      throw new BadRequestException(
+        'Two-factor authentication is already enabled',
+      );
     }
     if (!user.twoFactorSecret) {
-      throw new BadRequestException('Two-factor setup not initiated. Call enable first.');
+      throw new BadRequestException(
+        'Two-factor setup not initiated. Call enable first.',
+      );
     }
 
     if (!verifyTOTP(user.twoFactorSecret, token)) {
@@ -746,12 +885,24 @@ export class AuthService {
       data: { twoFactorEnabled: true },
     });
 
-    this.auditService.log({ userId, action: 'user.2fa_enabled', resource: 'user', resourceId: userId }).catch(() => {});
+    this.auditService
+      .log({
+        userId,
+        action: 'user.2fa_enabled',
+        resource: 'user',
+        resourceId: userId,
+      })
+      .catch(() => {});
 
     // Notify user that 2FA was enabled
-    const twoFaUser = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true, name: true } });
+    const twoFaUser = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { email: true, name: true },
+    });
     if (twoFaUser) {
-      this.mailService.sendTwoFactorEnabledEmail(twoFaUser.email, twoFaUser.name).catch(() => {});
+      this.mailService
+        .sendTwoFactorEnabledEmail(twoFaUser.email, twoFaUser.name)
+        .catch(() => {});
     }
 
     return { message: 'Two-factor authentication enabled successfully' };
@@ -791,7 +942,14 @@ export class AuthService {
       select: { planSlug: true, status: true },
     });
 
-    this.auditService.log({ userId: user.id, action: 'user.2fa_login', resource: 'user', resourceId: user.id }).catch(() => {});
+    this.auditService
+      .log({
+        userId: user.id,
+        action: 'user.2fa_login',
+        resource: 'user',
+        resourceId: user.id,
+      })
+      .catch(() => {});
 
     return {
       user: {
@@ -803,7 +961,9 @@ export class AuthService {
         totalCreditsUsed: user.totalCreditsUsed,
         isEmailVerified: user.isEmailVerified,
         isAdmin: user.isAdmin,
-        subscription: subscription ? { planSlug: subscription.planSlug, status: subscription.status } : null,
+        subscription: subscription
+          ? { planSlug: subscription.planSlug, status: subscription.status }
+          : null,
       },
       ...tokens,
     };
@@ -820,8 +980,12 @@ export class AuthService {
     if (!user) throw new UnauthorizedException();
 
     // Send deletion confirmation email BEFORE deleting user data
-    this.mailService.sendAccountDeletedEmail(user.email, user.name).catch(() => {});
-    this.mailService.sendAdminAccountDeletedEmail({ name: user.name, email: user.email }).catch(() => {});
+    this.mailService
+      .sendAccountDeletedEmail(user.email, user.name)
+      .catch(() => {});
+    this.mailService
+      .sendAdminAccountDeletedEmail({ name: user.name, email: user.email })
+      .catch(() => {});
 
     // Cancel active subscription via Lemon Squeezy if exists
     try {
@@ -848,12 +1012,21 @@ export class AuthService {
 
     // Delete records with RESTRICT FK constraints (must be removed before user deletion)
     await this.prisma.designLike.deleteMany({ where: { userId } });
-    await this.prisma.publishedDesign.deleteMany({ where: { authorId: userId } });
+    await this.prisma.publishedDesign.deleteMany({
+      where: { authorId: userId },
+    });
 
     // Delete user — all CASCADE relations are cleaned up automatically
     await this.prisma.user.delete({ where: { id: userId } });
 
-    this.auditService.log({ userId, action: 'user.account_deleted', resource: 'user', resourceId: userId }).catch(() => {});
+    this.auditService
+      .log({
+        userId,
+        action: 'user.account_deleted',
+        resource: 'user',
+        resourceId: userId,
+      })
+      .catch(() => {});
 
     return { message: 'Account deleted successfully' };
   }
@@ -867,20 +1040,23 @@ export class AuthService {
       select: { referredById: true, name: true },
     });
     if (!user) throw new BadRequestException('User not found');
-    if (user.referredById) throw new BadRequestException('Referral code already applied');
+    if (user.referredById)
+      throw new BadRequestException('Referral code already applied');
 
     const referrer = await this.prisma.user.findUnique({
       where: { referralCode: code },
       select: { id: true, email: true, name: true },
     });
     if (!referrer) throw new BadRequestException('Invalid referral code');
-    if (referrer.id === userId) throw new BadRequestException('Cannot refer yourself');
+    if (referrer.id === userId)
+      throw new BadRequestException('Cannot refer yourself');
 
     // Check if reward already exists
     const existing = await this.prisma.referralReward.findFirst({
       where: { referredId: userId },
     });
-    if (existing) throw new BadRequestException('Referral bonus already claimed');
+    if (existing)
+      throw new BadRequestException('Referral bonus already claimed');
 
     // Grant 100k bonus credits to both
     await this.creditsService.addCredits(
@@ -897,7 +1073,12 @@ export class AuthService {
     );
 
     await this.prisma.referralReward.create({
-      data: { referrerId: referrer.id, referredId: userId, referrerAmount: 100000, referredAmount: 100000 },
+      data: {
+        referrerId: referrer.id,
+        referredId: userId,
+        referrerAmount: 100000,
+        referredAmount: 100000,
+      },
     });
 
     await this.prisma.user.update({
@@ -905,7 +1086,9 @@ export class AuthService {
       data: { referredById: referrer.id },
     });
 
-    this.mailService.sendReferralSuccessEmail(referrer.email, referrer.name, user.name).catch(() => {});
+    this.mailService
+      .sendReferralSuccessEmail(referrer.email, referrer.name, user.name)
+      .catch(() => {});
 
     return { success: true, creditsAwarded: 100000 };
   }
@@ -946,8 +1129,14 @@ export class AuthService {
       }),
     ]);
 
-    const totalCreditsEarned = rewards.reduce((sum, r) => sum + r.referrerAmount, 0);
-    const frontendUrl = this.configService.get('FRONTEND_URL', 'http://localhost:5173');
+    const totalCreditsEarned = rewards.reduce(
+      (sum, r) => sum + r.referrerAmount,
+      0,
+    );
+    const frontendUrl = this.configService.get(
+      'FRONTEND_URL',
+      'http://localhost:5173',
+    );
 
     return {
       referralCode,
@@ -962,9 +1151,23 @@ export class AuthService {
   // Short-lived codes that can be exchanged for tokens exactly once.
   // This prevents leaking JWT tokens in the OAuth callback URL.
 
-  private oauthCodes = new Map<string, { accessToken: string; refreshToken: string; user: object; isNewUser: boolean; expiresAt: number }>();
+  private oauthCodes = new Map<
+    string,
+    {
+      accessToken: string;
+      refreshToken: string;
+      user: object;
+      isNewUser: boolean;
+      expiresAt: number;
+    }
+  >();
 
-  storeOAuthCode(accessToken: string, refreshToken: string, user: object, isNewUser: boolean): string {
+  storeOAuthCode(
+    accessToken: string,
+    refreshToken: string,
+    user: object,
+    isNewUser: boolean,
+  ): string {
     const code = crypto.randomBytes(32).toString('hex');
     this.oauthCodes.set(code, {
       accessToken,
@@ -980,12 +1183,22 @@ export class AuthService {
     return code;
   }
 
-  exchangeOAuthCode(code: string): { accessToken: string; refreshToken: string; user: object; isNewUser: boolean } | null {
+  exchangeOAuthCode(code: string): {
+    accessToken: string;
+    refreshToken: string;
+    user: object;
+    isNewUser: boolean;
+  } | null {
     const entry = this.oauthCodes.get(code);
     if (!entry) return null;
     this.oauthCodes.delete(code); // one-time use
     if (entry.expiresAt < Date.now()) return null;
-    return { accessToken: entry.accessToken, refreshToken: entry.refreshToken, user: entry.user, isNewUser: entry.isNewUser };
+    return {
+      accessToken: entry.accessToken,
+      refreshToken: entry.refreshToken,
+      user: entry.user,
+      isNewUser: entry.isNewUser,
+    };
   }
 
   private async generateTokens(userId: string, email: string) {

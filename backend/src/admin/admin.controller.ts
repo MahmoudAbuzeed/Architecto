@@ -14,7 +14,10 @@ import { AdminGuard } from '../common/guards/admin.guard';
 import { AdminService } from './admin.service';
 import { AdminAnalyticsService } from './admin-analytics.service';
 import { FeatureFlagService } from '../feature-flag/feature-flag.service';
-import { LearnCacheService, CacheInvalidationScope } from '../learn/learn-cache.service';
+import {
+  LearnCacheService,
+  CacheInvalidationScope,
+} from '../learn/learn-cache.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 type Period = '7d' | '30d' | '90d' | 'all';
@@ -87,10 +90,7 @@ export class AdminController {
   }
 
   @Patch('users/:id/admin')
-  toggleAdmin(
-    @Param('id') id: string,
-    @Body('isAdmin') isAdmin: boolean,
-  ) {
+  toggleAdmin(@Param('id') id: string, @Body('isAdmin') isAdmin: boolean) {
     return this.adminService.toggleAdmin(id, isAdmin);
   }
 
@@ -163,7 +163,8 @@ export class AdminController {
   @Patch('templates/:id')
   updateTemplate(
     @Param('id') id: string,
-    @Body() data: { isPublic?: boolean; isFeatured?: boolean; category?: string },
+    @Body()
+    data: { isPublic?: boolean; isFeatured?: boolean; category?: string },
   ) {
     return this.adminService.updateTemplate(id, data);
   }
@@ -202,7 +203,8 @@ export class AdminController {
 
   @Post('learn-topics')
   createLearnTopic(
-    @Body() data: {
+    @Body()
+    data: {
       slug: string;
       title: string;
       description: string;
@@ -219,7 +221,8 @@ export class AdminController {
   @Patch('learn-topics/:id')
   updateLearnTopic(
     @Param('id') id: string,
-    @Body() data: {
+    @Body()
+    data: {
       title?: string;
       description?: string;
       category?: string;
@@ -256,10 +259,7 @@ export class AdminController {
   // ─── Content: Gallery ─────────────────────────────────────────────
 
   @Get('gallery')
-  getGallery(
-    @Query('page') page?: string,
-    @Query('limit') limit?: string,
-  ) {
+  getGallery(@Query('page') page?: string, @Query('limit') limit?: string) {
     return this.adminService.getGallery({
       page: page ? +page : undefined,
       limit: limit ? +limit : undefined,
@@ -274,10 +274,7 @@ export class AdminController {
   // ─── Activity ─────────────────────────────────────────────────────
 
   @Get('activity')
-  getActivity(
-    @Query('page') page?: string,
-    @Query('limit') limit?: string,
-  ) {
+  getActivity(@Query('page') page?: string, @Query('limit') limit?: string) {
     return this.adminService.getActivity({
       page: page ? +page : undefined,
       limit: limit ? +limit : undefined,
@@ -293,7 +290,12 @@ export class AdminController {
     @Query('status') status?: string,
     @Query('source') source?: string,
   ) {
-    return this.contactService.getInquiries(page ? +page : 1, limit ? +limit : 20, status, source);
+    return this.contactService.getInquiries(
+      page ? +page : 1,
+      limit ? +limit : 20,
+      status,
+      source,
+    );
   }
 
   @Patch('contact-inquiries/:id/status')
@@ -331,7 +333,8 @@ export class AdminController {
 
   @Post('enterprises')
   provisionEnterprise(
-    @Body() data: {
+    @Body()
+    data: {
       name: string;
       contactName: string;
       contactEmail: string;
@@ -350,7 +353,8 @@ export class AdminController {
   @Patch('enterprises/:id')
   updateEnterprise(
     @Param('id') id: string,
-    @Body() data: {
+    @Body()
+    data: {
       name?: string;
       maxSeats?: number;
       creditsPerSeat?: number;
@@ -379,8 +383,14 @@ export class AdminController {
   }
 
   @Post('bulk-credits')
-  bulkCredits(@Body() body: { userIds: string[]; amount: number; reason: string }) {
-    return this.adminService.bulkAdjustCredits(body.userIds, body.amount, body.reason);
+  bulkCredits(
+    @Body() body: { userIds: string[]; amount: number; reason: string },
+  ) {
+    return this.adminService.bulkAdjustCredits(
+      body.userIds,
+      body.amount,
+      body.reason,
+    );
   }
 
   // ─── Feature Flags ──────────────────────────────────────────────────
@@ -418,8 +428,16 @@ export class AdminController {
       orderBy: { totalHits: 'desc' },
       take: 20,
       select: {
-        id: true, topicSlug: true, level: true, language: true, difficulty: true,
-        isDeepDive: true, isGeneratedTopic: true, totalNodes: true, totalHits: true, createdAt: true,
+        id: true,
+        topicSlug: true,
+        level: true,
+        language: true,
+        difficulty: true,
+        isDeepDive: true,
+        isGeneratedTopic: true,
+        totalNodes: true,
+        totalHits: true,
+        createdAt: true,
       },
     });
     return { ...overall, topContexts };
@@ -441,7 +459,13 @@ export class AdminController {
 
   @Post('learn-cache/invalidate')
   async invalidateLearnCache(
-    @Body() body: { scope: CacheInvalidationScope; value?: string; reason?: string; invalidatedBy?: string },
+    @Body()
+    body: {
+      scope: CacheInvalidationScope;
+      value?: string;
+      reason?: string;
+      invalidatedBy?: string;
+    },
   ) {
     const rows = await this.learnCache.invalidate({
       scope: body.scope,
@@ -471,8 +495,14 @@ export class AdminController {
   }
 
   @Get('dashboard/movers')
-  dashboardMovers(@Query('period') period?: string, @Query('limit') limit?: string) {
-    return this.analytics.dashboardMovers(parsePeriod(period), limit ? +limit : 5);
+  dashboardMovers(
+    @Query('period') period?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.analytics.dashboardMovers(
+      parsePeriod(period),
+      limit ? +limit : 5,
+    );
   }
 
   @Get('dashboard/recent-actions')

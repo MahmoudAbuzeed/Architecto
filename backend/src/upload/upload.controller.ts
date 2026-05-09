@@ -63,7 +63,11 @@ export class UploadController {
       throw new BadRequestException('Empty body');
     }
 
-    const url = await this.uploadService.uploadFile(buffer, mimeType, 'avatars');
+    const url = await this.uploadService.uploadFile(
+      buffer,
+      mimeType,
+      'avatars',
+    );
     return { url };
   }
 
@@ -87,7 +91,11 @@ export class UploadController {
       throw new BadRequestException('Empty body');
     }
 
-    const url = await this.uploadService.uploadFile(buffer, mimeType, 'certificates');
+    const url = await this.uploadService.uploadFile(
+      buffer,
+      mimeType,
+      'certificates',
+    );
     return { url };
   }
 
@@ -116,7 +124,11 @@ export class UploadController {
       throw new BadRequestException('Empty body');
     }
 
-    const url = await this.uploadService.uploadDocument(buffer, mimeType, 'cvs');
+    const url = await this.uploadService.uploadDocument(
+      buffer,
+      mimeType,
+      'cvs',
+    );
     return { url };
   }
 
@@ -170,7 +182,11 @@ export class UploadController {
       throw new BadRequestException('Empty body');
     }
 
-    const url = await this.uploadService.uploadFile(buffer, mimeType, 'team-imports');
+    const url = await this.uploadService.uploadFile(
+      buffer,
+      mimeType,
+      'team-imports',
+    );
     return { url };
   }
 }

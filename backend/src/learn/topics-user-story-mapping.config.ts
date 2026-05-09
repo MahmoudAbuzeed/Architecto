@@ -5,7 +5,7 @@ export const USER_STORY_MAPPING_TOPICS: TopicConfig[] = [
     slug: 'usm-backbone-and-activities',
     title: 'Story Map Backbone & User Activities',
     description:
-      'Learn the fundamentals of Jeff Patton\'s User Story Mapping technique. Understand how to lay out the narrative backbone of user activities and tasks that form the top-level structure of a story map, providing a shared understanding of the user journey.',
+      "Learn the fundamentals of Jeff Patton's User Story Mapping technique. Understand how to lay out the narrative backbone of user activities and tasks that form the top-level structure of a story map, providing a shared understanding of the user journey.",
     level: 'BEGINNER',
     order: 1,
     estimatedMinutes: 20,

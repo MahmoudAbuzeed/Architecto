@@ -23,7 +23,9 @@ export class ContactService {
       },
     });
 
-    this.logger.log(`New contact inquiry from ${dto.email} (id: ${inquiry.id})`);
+    this.logger.log(
+      `New contact inquiry from ${dto.email} (id: ${inquiry.id})`,
+    );
 
     await this.mail.sendContactInquiryEmail({
       id: inquiry.id,
@@ -59,7 +61,9 @@ export class ContactService {
       },
     });
 
-    this.logger.log(`New feedback (${dto.type}) from ${user.email} (id: ${inquiry.id})`);
+    this.logger.log(
+      `New feedback (${dto.type}) from ${user.email} (id: ${inquiry.id})`,
+    );
 
     await this.mail.sendFeedbackEmail({
       id: inquiry.id,

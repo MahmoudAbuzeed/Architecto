@@ -1,21 +1,28 @@
 import { z } from 'zod';
 import { NotFoundException } from '@nestjs/common';
 import type { WizardTargetConfig } from './types';
-import { WIZARD_PERSONA_BLOCK, buildOutputProtocolBlock, buildDraftBlock, truncateDraftJson } from './persona';
+import {
+  WIZARD_PERSONA_BLOCK,
+  buildOutputProtocolBlock,
+  buildDraftBlock,
+  truncateDraftJson,
+} from './persona';
 import type { PrismaService } from '../../prisma/prisma.service';
 
-export const SystemDesignContentSchema = z.object({
-  title: z.string().optional(),
-  scenario: z.string().optional(),
-  scaleHints: z.array(z.string()).optional(),
-  functionalRequirements: z.array(z.string()).optional(),
-  nonFunctionalRequirements: z.array(z.string()).optional(),
-  mustCover: z.array(z.string()).optional(),
-  outOfScope: z.array(z.string()).optional(),
-  evaluationDimensions: z.array(z.string()).optional(),
-  referenceArchitectureNotes: z.string().optional(),
-  expectedDurationMinutes: z.number().optional(),
-}).passthrough();
+export const SystemDesignContentSchema = z
+  .object({
+    title: z.string().optional(),
+    scenario: z.string().optional(),
+    scaleHints: z.array(z.string()).optional(),
+    functionalRequirements: z.array(z.string()).optional(),
+    nonFunctionalRequirements: z.array(z.string()).optional(),
+    mustCover: z.array(z.string()).optional(),
+    outOfScope: z.array(z.string()).optional(),
+    evaluationDimensions: z.array(z.string()).optional(),
+    referenceArchitectureNotes: z.string().optional(),
+    expectedDurationMinutes: z.number().optional(),
+  })
+  .passthrough();
 
 const SCHEMA_DESCRIPTION = [
   '```ts',
@@ -45,21 +52,32 @@ const PATH_HINTS = [
   '`/referenceArchitectureNotes` — REPLACE the HR-only reference notes (never visible to candidate).',
 ];
 
-export function makeStepSystemDesignTarget(prisma: PrismaService): WizardTargetConfig {
+export function makeStepSystemDesignTarget(
+  prisma: PrismaService,
+): WizardTargetConfig {
   return {
     type: 'STEP_SYSTEM_DESIGN',
     friendlyName: 'system design',
     schema: SystemDesignContentSchema,
     loadContext: async ({ teamId, targetId }) => {
       const [blueprintId, stepId] = targetId.split(':');
-      if (!blueprintId || !stepId) throw new NotFoundException('Invalid system-design step target id');
+      if (!blueprintId || !stepId)
+        throw new NotFoundException('Invalid system-design step target id');
       const step = await prisma.blueprintStep.findFirst({
-        where: { id: stepId, type: 'SYSTEM_DESIGN', blueprint: { id: blueprintId, teamId } },
-        include: { blueprint: { select: { industry: true, role: true, level: true } } },
+        where: {
+          id: stepId,
+          type: 'SYSTEM_DESIGN',
+          blueprint: { id: blueprintId, teamId },
+        },
+        include: {
+          blueprint: { select: { industry: true, role: true, level: true } },
+        },
       });
       if (!step) throw new NotFoundException('System-design step not found');
       const bp = step.blueprint;
-      return { contextSummary: `System-design step "${step.name}" for ${bp.role} (${bp.level}) in ${bp.industry}.` };
+      return {
+        contextSummary: `System-design step "${step.name}" for ${bp.role} (${bp.level}) in ${bp.industry}.`,
+      };
     },
     buildSystemPrompt: (currentValue, loaded) => {
       const draft = truncateDraftJson(currentValue);
@@ -79,9 +97,13 @@ export function makeStepSystemDesignTarget(prisma: PrismaService): WizardTargetC
         `Type-specific guardrails:`,
         guardrails,
         ``,
-        buildOutputProtocolBlock({ schemaDescription: SCHEMA_DESCRIPTION, patchPathHints: PATH_HINTS }),
+        buildOutputProtocolBlock({
+          schemaDescription: SCHEMA_DESCRIPTION,
+          patchPathHints: PATH_HINTS,
+        }),
       ].join('\n');
     },
-    opener: () => `A design step, splendid. Want to push the scale, narrow the scope, or sharpen the constraints?`,
+    opener: () =>
+      `A design step, splendid. Want to push the scale, narrow the scope, or sharpen the constraints?`,
   };
 }

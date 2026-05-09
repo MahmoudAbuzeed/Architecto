@@ -1,4 +1,11 @@
-import { Injectable, NotFoundException, ConflictException, BadRequestException, Logger, InternalServerErrorException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+  BadRequestException,
+  Logger,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import * as crypto from 'crypto';
 import { randomUUID } from 'crypto';
 import * as bcrypt from 'bcrypt';
@@ -24,7 +31,11 @@ export class AdminService {
 
   async getStats() {
     const now = new Date();
-    const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const startOfDay = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate(),
+    );
     const startOfWeek = new Date(startOfDay);
     startOfWeek.setDate(startOfWeek.getDate() - startOfWeek.getDay());
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -49,7 +60,9 @@ export class AdminService {
         _count: true,
       }),
       this.prisma.designSession.count(),
-      this.prisma.designSession.count({ where: { createdAt: { gte: startOfDay } } }),
+      this.prisma.designSession.count({
+        where: { createdAt: { gte: startOfDay } },
+      }),
       this.prisma.user.aggregate({ _sum: { totalCreditsUsed: true } }),
       this.prisma.interviewResult.count(),
     ]);
@@ -58,7 +71,8 @@ export class AdminService {
     let activeSubscriptions = 0;
     for (const s of subscriptions) {
       if (s.status === 'ACTIVE') {
-        subscriptionsByPlan[s.planSlug] = (subscriptionsByPlan[s.planSlug] || 0) + s._count;
+        subscriptionsByPlan[s.planSlug] =
+          (subscriptionsByPlan[s.planSlug] || 0) + s._count;
         activeSubscriptions += s._count;
       }
     }
@@ -87,7 +101,14 @@ export class AdminService {
     sortBy?: string;
     sortOrder?: 'asc' | 'desc';
   }) {
-    const { page = 1, limit = 20, search, planFilter, sortBy = 'createdAt', sortOrder = 'desc' } = params;
+    const {
+      page = 1,
+      limit = 20,
+      search,
+      planFilter,
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+    } = params;
     const skip = (page - 1) * limit;
 
     const where: any = {};
@@ -188,50 +209,57 @@ export class AdminService {
       try {
         learnerProfiles = await this.prisma.learnerProfile.findMany({
           where: { userId },
-          select: { id: true, category: true, level: true, xp: true, currentStreak: true },
+          select: {
+            id: true,
+            category: true,
+            level: true,
+            xp: true,
+            currentStreak: true,
+          },
         });
       } catch {
         // LearnerProfile table may not exist in older deployments
       }
 
-      const [recentSessions, recentTransactions, interviewResults] = await Promise.all([
-      this.prisma.designSession.findMany({
-        where: { userId },
-        orderBy: { createdAt: 'desc' },
-        take: 10,
-        select: {
-          id: true,
-          title: true,
-          status: true,
-          mode: true,
-          createdAt: true,
-        },
-      }),
-      this.prisma.creditTransaction.findMany({
-        where: { userId },
-        orderBy: { createdAt: 'desc' },
-        take: 20,
-        select: {
-          id: true,
-          amount: true,
-          type: true,
-          description: true,
-          createdAt: true,
-        },
-      }),
-      this.prisma.interviewResult.findMany({
-        where: { userId },
-        orderBy: { createdAt: 'desc' },
-        take: 10,
-        select: {
-          id: true,
-          questionSlug: true,
-          overallScore: true,
-          completedAt: true,
-          createdAt: true,
-        },
-      }),
-    ]);
+      const [recentSessions, recentTransactions, interviewResults] =
+        await Promise.all([
+          this.prisma.designSession.findMany({
+            where: { userId },
+            orderBy: { createdAt: 'desc' },
+            take: 10,
+            select: {
+              id: true,
+              title: true,
+              status: true,
+              mode: true,
+              createdAt: true,
+            },
+          }),
+          this.prisma.creditTransaction.findMany({
+            where: { userId },
+            orderBy: { createdAt: 'desc' },
+            take: 20,
+            select: {
+              id: true,
+              amount: true,
+              type: true,
+              description: true,
+              createdAt: true,
+            },
+          }),
+          this.prisma.interviewResult.findMany({
+            where: { userId },
+            orderBy: { createdAt: 'desc' },
+            take: 10,
+            select: {
+              id: true,
+              questionSlug: true,
+              overallScore: true,
+              completedAt: true,
+              createdAt: true,
+            },
+          }),
+        ]);
 
       return {
         ...user,
@@ -274,7 +302,9 @@ export class AdminService {
     periodEnd.setMonth(periodEnd.getMonth() + 1);
 
     try {
-      const existing = await this.prisma.subscription.findUnique({ where: { userId } });
+      const existing = await this.prisma.subscription.findUnique({
+        where: { userId },
+      });
       let subscription;
 
       if (existing) {
@@ -310,12 +340,28 @@ export class AdminService {
         data: { credits },
       });
 
-      this.auditService.log({ action: 'admin.update_subscription', resource: 'user', resourceId: userId, metadata: { planSlug: slug, userId } }).catch(() => {});
+      this.auditService
+        .log({
+          action: 'admin.update_subscription',
+          resource: 'user',
+          resourceId: userId,
+          metadata: { planSlug: slug, userId },
+        })
+        .catch(() => {});
 
       // Notify user about their plan upgrade
-      const planNames: Record<string, string> = { free: 'Free', pro: 'Pro', 'pro-plus': 'Pro Plus', team: 'Team' };
+      const planNames: Record<string, string> = {
+        free: 'Free',
+        pro: 'Pro',
+        'pro-plus': 'Pro Plus',
+        team: 'Team',
+      };
       this.mailService
-        .sendSubscriptionActivatedEmail(user.email, user.name, planNames[slug] ?? slug)
+        .sendSubscriptionActivatedEmail(
+          user.email,
+          user.name,
+          planNames[slug] ?? slug,
+        )
         .catch(() => {});
 
       return subscription;
@@ -333,15 +379,28 @@ export class AdminService {
       userId,
       amount,
       CreditTransactionType.ADMIN_ADJUSTMENT,
-      description || `Admin adjustment: ${amount > 0 ? '+' : ''}${amount} credits`,
+      description ||
+        `Admin adjustment: ${amount > 0 ? '+' : ''}${amount} credits`,
     );
 
-    this.auditService.log({ action: 'admin.adjust_credits', resource: 'user', resourceId: userId, metadata: { amount, userId } }).catch(() => {});
+    this.auditService
+      .log({
+        action: 'admin.adjust_credits',
+        resource: 'user',
+        resourceId: userId,
+        metadata: { amount, userId },
+      })
+      .catch(() => {});
 
     // Notify user when credits are added
     if (amount > 0) {
       this.mailService
-        .sendCreditsGrantedEmail(user.email, user.name, amount, description || 'Admin credit grant')
+        .sendCreditsGrantedEmail(
+          user.email,
+          user.name,
+          amount,
+          description || 'Admin credit grant',
+        )
         .catch(() => {});
     }
 
@@ -358,7 +417,14 @@ export class AdminService {
       select: { id: true, email: true, name: true, isAdmin: true },
     });
 
-    this.auditService.log({ action: 'admin.toggle_admin', resource: 'user', resourceId: userId, metadata: { targetUserId: userId, isAdmin } }).catch(() => {});
+    this.auditService
+      .log({
+        action: 'admin.toggle_admin',
+        resource: 'user',
+        resourceId: userId,
+        metadata: { targetUserId: userId, isAdmin },
+      })
+      .catch(() => {});
 
     return result;
   }
@@ -377,9 +443,20 @@ export class AdminService {
       const take = Math.min(100, Math.max(1, limit));
 
       const where: Record<string, unknown> = {};
-      if (planFilter && typeof planFilter === 'string') where.planSlug = planFilter;
-      const validStatuses = ['ACTIVE', 'CANCELLED', 'PAST_DUE', 'PAUSED', 'EXPIRED'];
-      if (statusFilter && typeof statusFilter === 'string' && validStatuses.includes(statusFilter.toUpperCase())) {
+      if (planFilter && typeof planFilter === 'string')
+        where.planSlug = planFilter;
+      const validStatuses = [
+        'ACTIVE',
+        'CANCELLED',
+        'PAST_DUE',
+        'PAUSED',
+        'EXPIRED',
+      ];
+      if (
+        statusFilter &&
+        typeof statusFilter === 'string' &&
+        validStatuses.includes(statusFilter.toUpperCase())
+      ) {
         where.status = statusFilter.toUpperCase();
       }
 
@@ -405,7 +482,7 @@ export class AdminService {
         team: 149,
         enterprise: 0,
       };
-      let activeByPlan: { planSlug: string; _count: number }[] = [];
+      const activeByPlan: { planSlug: string; _count: number }[] = [];
       let estimatedMRR = 0;
       try {
         const groupResult = await this.prisma.subscription.groupBy({
@@ -416,9 +493,10 @@ export class AdminService {
         for (const g of groupResult) {
           const slug = g.planSlug ?? 'free';
           const price = planPrices[slug] ?? 0;
-          const count = typeof (g._count as { planSlug?: number }).planSlug === 'number'
-            ? (g._count as { planSlug: number }).planSlug
-            : 0;
+          const count =
+            typeof (g._count as { planSlug?: number }).planSlug === 'number'
+              ? (g._count as { planSlug: number }).planSlug
+              : 0;
           estimatedMRR += price * count;
           activeByPlan.push({ planSlug: slug, _count: count });
         }
@@ -446,7 +524,9 @@ export class AdminService {
 
   async getAICost(params: { startDate?: string; endDate?: string }) {
     const now = new Date();
-    const start = params.startDate ? new Date(params.startDate) : new Date(now.getFullYear(), now.getMonth(), 1);
+    const start = params.startDate
+      ? new Date(params.startDate)
+      : new Date(now.getFullYear(), now.getMonth(), 1);
     const end = params.endDate ? new Date(params.endDate) : now;
 
     const transactions = await this.prisma.creditTransaction.findMany({
@@ -465,7 +545,10 @@ export class AdminService {
     let totalInputTokens = 0;
     let totalOutputTokens = 0;
     let totalCreditsUsed = 0;
-    const byModel: Record<string, { inputTokens: number; outputTokens: number; cost: number; count: number }> = {};
+    const byModel: Record<
+      string,
+      { inputTokens: number; outputTokens: number; cost: number; count: number }
+    > = {};
 
     for (const tx of transactions) {
       const meta = tx.metadata as any;
@@ -485,17 +568,28 @@ export class AdminService {
       byModel[model].inputTokens += inputTokens;
       byModel[model].outputTokens += outputTokens;
       byModel[model].count += 1;
-      byModel[model].cost += this.calculateAiCost(inputTokens, outputTokens, model);
+      byModel[model].cost += this.calculateAiCost(
+        inputTokens,
+        outputTokens,
+        model,
+      );
     }
 
-    const totalEstimatedCost = Object.values(byModel).reduce((sum, m) => sum + m.cost, 0);
+    const totalEstimatedCost = Object.values(byModel).reduce(
+      (sum, m) => sum + m.cost,
+      0,
+    );
 
     const activeSubscriptions = await this.prisma.subscription.findMany({
       where: { status: 'ACTIVE' },
       select: { planSlug: true },
     });
 
-    const planPrices: Record<string, number> = { pro: 19, 'pro-plus': 39, team: 79 };
+    const planPrices: Record<string, number> = {
+      pro: 19,
+      'pro-plus': 39,
+      team: 79,
+    };
     const totalRevenue = activeSubscriptions.reduce(
       (sum, s) => sum + (planPrices[s.planSlug] || 0),
       0,
@@ -517,8 +611,15 @@ export class AdminService {
 
   // ─── Per-user AI Usage ─────────────────────────────────────────────
 
-  async getTopAiUsers(params: { startDate?: string; endDate?: string; limit?: number }) {
-    const { start, end } = this.resolveAiDateRange(params.startDate, params.endDate);
+  async getTopAiUsers(params: {
+    startDate?: string;
+    endDate?: string;
+    limit?: number;
+  }) {
+    const { start, end } = this.resolveAiDateRange(
+      params.startDate,
+      params.endDate,
+    );
     const limit = Math.min(Math.max(params.limit ?? 20, 1), 100);
 
     const transactions = await this.prisma.creditTransaction.findMany({
@@ -531,12 +632,26 @@ export class AdminService {
         metadata: true,
         createdAt: true,
         userId: true,
-        user: { select: { id: true, email: true, name: true, credits: true, totalCreditsUsed: true } },
+        user: {
+          select: {
+            id: true,
+            email: true,
+            name: true,
+            credits: true,
+            totalCreditsUsed: true,
+          },
+        },
       },
     });
 
     type PerUser = {
-      user: { id: string; email: string; name: string | null; credits: number; totalCreditsUsed: number };
+      user: {
+        id: string;
+        email: string;
+        name: string | null;
+        credits: number;
+        totalCreditsUsed: number;
+      };
       creditsInPeriod: number;
       inputTokens: number;
       outputTokens: number;
@@ -574,11 +689,21 @@ export class AdminService {
       entry.creditsInPeriod += Math.abs(tx.amount);
       entry.inputTokens += inputTokens;
       entry.outputTokens += outputTokens;
-      entry.estimatedCost += this.calculateAiCost(inputTokens, outputTokens, model);
+      entry.estimatedCost += this.calculateAiCost(
+        inputTokens,
+        outputTokens,
+        model,
+      );
       entry.txCount += 1;
       if (tx.createdAt > entry.lastActivity) entry.lastActivity = tx.createdAt;
-      entry.featureTally.set(feature, (entry.featureTally.get(feature) ?? 0) + Math.abs(tx.amount));
-      entry.modelTally.set(model, (entry.modelTally.get(model) ?? 0) + Math.abs(tx.amount));
+      entry.featureTally.set(
+        feature,
+        (entry.featureTally.get(feature) ?? 0) + Math.abs(tx.amount),
+      );
+      entry.modelTally.set(
+        model,
+        (entry.modelTally.get(model) ?? 0) + Math.abs(tx.amount),
+      );
     }
 
     const topKey = (m: Map<string, number>): string => {
@@ -620,7 +745,10 @@ export class AdminService {
   }
 
   async getAiUsageByFeature(params: { startDate?: string; endDate?: string }) {
-    const { start, end } = this.resolveAiDateRange(params.startDate, params.endDate);
+    const { start, end } = this.resolveAiDateRange(
+      params.startDate,
+      params.endDate,
+    );
 
     const transactions = await this.prisma.creditTransaction.findMany({
       where: {
@@ -632,7 +760,13 @@ export class AdminService {
 
     const byFeature: Record<
       string,
-      { credits: number; inputTokens: number; outputTokens: number; estimatedCost: number; txCount: number }
+      {
+        credits: number;
+        inputTokens: number;
+        outputTokens: number;
+        estimatedCost: number;
+        txCount: number;
+      }
     > = {};
 
     for (const tx of transactions) {
@@ -643,12 +777,22 @@ export class AdminService {
       const model = (meta.model as string) || 'unknown';
 
       if (!byFeature[feature]) {
-        byFeature[feature] = { credits: 0, inputTokens: 0, outputTokens: 0, estimatedCost: 0, txCount: 0 };
+        byFeature[feature] = {
+          credits: 0,
+          inputTokens: 0,
+          outputTokens: 0,
+          estimatedCost: 0,
+          txCount: 0,
+        };
       }
       byFeature[feature].credits += Math.abs(tx.amount);
       byFeature[feature].inputTokens += inputTokens;
       byFeature[feature].outputTokens += outputTokens;
-      byFeature[feature].estimatedCost += this.calculateAiCost(inputTokens, outputTokens, model);
+      byFeature[feature].estimatedCost += this.calculateAiCost(
+        inputTokens,
+        outputTokens,
+        model,
+      );
       byFeature[feature].txCount += 1;
     }
 
@@ -660,17 +804,34 @@ export class AdminService {
       }))
       .sort((a, b) => b.credits - a.credits);
 
-    return { period: { start, end }, features, transactionCount: transactions.length };
+    return {
+      period: { start, end },
+      features,
+      transactionCount: transactions.length,
+    };
   }
 
-  async getUserAiUsage(userId: string, params: { startDate?: string; endDate?: string }) {
+  async getUserAiUsage(
+    userId: string,
+    params: { startDate?: string; endDate?: string },
+  ) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, email: true, name: true, credits: true, totalCreditsUsed: true },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        credits: true,
+        totalCreditsUsed: true,
+      },
     });
     if (!user) throw new NotFoundException('User not found');
 
-    const { start, end } = this.resolveAiDateRange(params.startDate, params.endDate, 30);
+    const { start, end } = this.resolveAiDateRange(
+      params.startDate,
+      params.endDate,
+      30,
+    );
 
     const transactions = await this.prisma.creditTransaction.findMany({
       where: {
@@ -688,10 +849,19 @@ export class AdminService {
       estimatedCost: 0,
       txCount: transactions.length,
     };
-    type Bucket = { credits: number; inputTokens: number; outputTokens: number; estimatedCost: number; txCount: number };
+    type Bucket = {
+      credits: number;
+      inputTokens: number;
+      outputTokens: number;
+      estimatedCost: number;
+      txCount: number;
+    };
     const byFeature: Record<string, Bucket> = {};
     const byModel: Record<string, Bucket> = {};
-    const dailyMap = new Map<string, { credits: number; inputTokens: number; outputTokens: number }>();
+    const dailyMap = new Map<
+      string,
+      { credits: number; inputTokens: number; outputTokens: number }
+    >();
 
     for (const tx of transactions) {
       const meta = (tx.metadata as Record<string, unknown> | null) ?? {};
@@ -708,7 +878,13 @@ export class AdminService {
       totals.estimatedCost += cost;
 
       if (!byFeature[feature]) {
-        byFeature[feature] = { credits: 0, inputTokens: 0, outputTokens: 0, estimatedCost: 0, txCount: 0 };
+        byFeature[feature] = {
+          credits: 0,
+          inputTokens: 0,
+          outputTokens: 0,
+          estimatedCost: 0,
+          txCount: 0,
+        };
       }
       byFeature[feature].credits += credits;
       byFeature[feature].inputTokens += inputTokens;
@@ -717,7 +893,13 @@ export class AdminService {
       byFeature[feature].txCount += 1;
 
       if (!byModel[model]) {
-        byModel[model] = { credits: 0, inputTokens: 0, outputTokens: 0, estimatedCost: 0, txCount: 0 };
+        byModel[model] = {
+          credits: 0,
+          inputTokens: 0,
+          outputTokens: 0,
+          estimatedCost: 0,
+          txCount: 0,
+        };
       }
       byModel[model].credits += credits;
       byModel[model].inputTokens += inputTokens;
@@ -726,7 +908,11 @@ export class AdminService {
       byModel[model].txCount += 1;
 
       const dayKey = tx.createdAt.toISOString().slice(0, 10);
-      const dayEntry = dailyMap.get(dayKey) ?? { credits: 0, inputTokens: 0, outputTokens: 0 };
+      const dayEntry = dailyMap.get(dayKey) ?? {
+        credits: 0,
+        inputTokens: 0,
+        outputTokens: 0,
+      };
       dayEntry.credits += credits;
       dayEntry.inputTokens += inputTokens;
       dayEntry.outputTokens += outputTokens;
@@ -734,14 +920,23 @@ export class AdminService {
     }
 
     // Zero-fill missing days across the range
-    const daily: Array<{ date: string; credits: number; inputTokens: number; outputTokens: number }> = [];
+    const daily: Array<{
+      date: string;
+      credits: number;
+      inputTokens: number;
+      outputTokens: number;
+    }> = [];
     const cursor = new Date(start);
     cursor.setUTCHours(0, 0, 0, 0);
     const last = new Date(end);
     last.setUTCHours(0, 0, 0, 0);
     while (cursor <= last) {
       const key = cursor.toISOString().slice(0, 10);
-      const row = dailyMap.get(key) ?? { credits: 0, inputTokens: 0, outputTokens: 0 };
+      const row = dailyMap.get(key) ?? {
+        credits: 0,
+        inputTokens: 0,
+        outputTokens: 0,
+      };
       daily.push({ date: key, ...row });
       cursor.setUTCDate(cursor.getUTCDate() + 1);
     }
@@ -764,7 +959,10 @@ export class AdminService {
     const round = (n: number) => Math.round(n * 10000) / 10000;
     const normalize = (obj: Record<string, Bucket>): Record<string, Bucket> =>
       Object.fromEntries(
-        Object.entries(obj).map(([k, v]) => [k, { ...v, estimatedCost: round(v.estimatedCost) }]),
+        Object.entries(obj).map(([k, v]) => [
+          k,
+          { ...v, estimatedCost: round(v.estimatedCost) },
+        ]),
       );
 
     return {
@@ -796,19 +994,31 @@ export class AdminService {
     return { start, end };
   }
 
-  private calculateAiCost(inputTokens: number, outputTokens: number, model: string): number {
+  private calculateAiCost(
+    inputTokens: number,
+    outputTokens: number,
+    model: string,
+  ): number {
     const direct = AdminService.AI_PRICING[model];
     let rates = direct;
     if (!rates) {
       const fuzzy = Object.entries(AdminService.AI_PRICING).find(([key]) =>
         model.toLowerCase().includes(key.toLowerCase().replace('claude-', '')),
       );
-      rates = fuzzy ? fuzzy[1] : AdminService.AI_PRICING['claude-sonnet-4-20250514'];
+      rates = fuzzy
+        ? fuzzy[1]
+        : AdminService.AI_PRICING['claude-sonnet-4-20250514'];
     }
-    return (inputTokens / 1_000_000) * rates.input + (outputTokens / 1_000_000) * rates.output;
+    return (
+      (inputTokens / 1_000_000) * rates.input +
+      (outputTokens / 1_000_000) * rates.output
+    );
   }
 
-  private static readonly AI_PRICING: Record<string, { input: number; output: number }> = {
+  private static readonly AI_PRICING: Record<
+    string,
+    { input: number; output: number }
+  > = {
     'claude-sonnet-4-20250514': { input: 3, output: 15 },
     'claude-opus-4-6': { input: 15, output: 75 },
     'claude-haiku-4-5-20251001': { input: 1, output: 5 },
@@ -838,7 +1048,10 @@ export class AdminService {
     });
   }
 
-  async updateTemplate(id: string, data: { isPublic?: boolean; isFeatured?: boolean; category?: string }) {
+  async updateTemplate(
+    id: string,
+    data: { isPublic?: boolean; isFeatured?: boolean; category?: string },
+  ) {
     return this.prisma.template.update({
       where: { id },
       data,
@@ -851,7 +1064,10 @@ export class AdminService {
     });
   }
 
-  async updateQuestion(id: string, data: { isActive?: boolean; difficulty?: string }) {
+  async updateQuestion(
+    id: string,
+    data: { isActive?: boolean; difficulty?: string },
+  ) {
     return this.prisma.interviewQuestion.update({
       where: { id },
       data,
@@ -885,7 +1101,12 @@ export class AdminService {
 
   // ─── Content: Learn Topics ───────────────────────────────────────
 
-  async getLearnTopics(params: { category?: string; level?: string; page?: number; limit?: number }) {
+  async getLearnTopics(params: {
+    category?: string;
+    level?: string;
+    page?: number;
+    limit?: number;
+  }) {
     const { category, level, page = 1, limit = 50 } = params;
     const skip = (page - 1) * limit;
 
@@ -930,24 +1151,29 @@ export class AdminService {
     });
   }
 
-  async updateLearnTopic(id: string, data: {
-    title?: string;
-    description?: string;
-    category?: string;
-    level?: string;
-    order?: number;
-    estimatedMinutes?: number;
-    learningObjectives?: string[];
-    isActive?: boolean;
-  }) {
+  async updateLearnTopic(
+    id: string,
+    data: {
+      title?: string;
+      description?: string;
+      category?: string;
+      level?: string;
+      order?: number;
+      estimatedMinutes?: number;
+      learningObjectives?: string[];
+      isActive?: boolean;
+    },
+  ) {
     const update: any = {};
     if (data.title !== undefined) update.title = data.title;
     if (data.description !== undefined) update.description = data.description;
     if (data.category !== undefined) update.category = data.category;
     if (data.level !== undefined) update.level = data.level;
     if (data.order !== undefined) update.order = data.order;
-    if (data.estimatedMinutes !== undefined) update.estimatedMinutes = data.estimatedMinutes;
-    if (data.learningObjectives !== undefined) update.learningObjectives = data.learningObjectives;
+    if (data.estimatedMinutes !== undefined)
+      update.estimatedMinutes = data.estimatedMinutes;
+    if (data.learningObjectives !== undefined)
+      update.learningObjectives = data.learningObjectives;
     if (data.isActive !== undefined) update.isActive = data.isActive;
 
     return this.prisma.learnTopic.update({ where: { id }, data: update });
@@ -960,7 +1186,9 @@ export class AdminService {
   // ─── Category Config ───────────────────────────────────────────────
 
   async getCategoryConfigs() {
-    const configs = await this.prisma.categoryConfig.findMany({ orderBy: { slug: 'asc' } });
+    const configs = await this.prisma.categoryConfig.findMany({
+      orderBy: { slug: 'asc' },
+    });
     const configMap = new Map(configs.map((c) => [c.slug, c]));
 
     const allSlugs = Object.keys(CATEGORY_META);
@@ -986,7 +1214,10 @@ export class AdminService {
     });
   }
 
-  async updateCategoryConfig(slug: string, data: { isHidden?: boolean; isFree?: boolean; sortOrder?: number }) {
+  async updateCategoryConfig(
+    slug: string,
+    data: { isHidden?: boolean; isFree?: boolean; sortOrder?: number },
+  ) {
     return this.prisma.categoryConfig.upsert({
       where: { slug },
       create: { slug, ...data },
@@ -1000,52 +1231,53 @@ export class AdminService {
     const { page = 1, limit = 50 } = params;
     const skip = (page - 1) * limit;
 
-    const [recentUsers, recentSessions, recentSubscriptions, recentInterviews] = await Promise.all([
-      this.prisma.user.findMany({
-        orderBy: { createdAt: 'desc' },
-        take: limit,
-        skip,
-        select: { id: true, email: true, name: true, createdAt: true },
-      }),
-      this.prisma.designSession.findMany({
-        orderBy: { createdAt: 'desc' },
-        take: limit,
-        skip,
-        select: {
-          id: true,
-          title: true,
-          mode: true,
-          status: true,
-          createdAt: true,
-          user: { select: { id: true, email: true, name: true } },
-        },
-      }),
-      this.prisma.subscription.findMany({
-        orderBy: { createdAt: 'desc' },
-        take: limit,
-        skip,
-        select: {
-          id: true,
-          planSlug: true,
-          status: true,
-          createdAt: true,
-          cancelledAt: true,
-          user: { select: { id: true, email: true, name: true } },
-        },
-      }),
-      this.prisma.interviewResult.findMany({
-        orderBy: { createdAt: 'desc' },
-        take: limit,
-        skip,
-        select: {
-          id: true,
-          questionSlug: true,
-          overallScore: true,
-          createdAt: true,
-          user: { select: { id: true, email: true, name: true } },
-        },
-      }),
-    ]);
+    const [recentUsers, recentSessions, recentSubscriptions, recentInterviews] =
+      await Promise.all([
+        this.prisma.user.findMany({
+          orderBy: { createdAt: 'desc' },
+          take: limit,
+          skip,
+          select: { id: true, email: true, name: true, createdAt: true },
+        }),
+        this.prisma.designSession.findMany({
+          orderBy: { createdAt: 'desc' },
+          take: limit,
+          skip,
+          select: {
+            id: true,
+            title: true,
+            mode: true,
+            status: true,
+            createdAt: true,
+            user: { select: { id: true, email: true, name: true } },
+          },
+        }),
+        this.prisma.subscription.findMany({
+          orderBy: { createdAt: 'desc' },
+          take: limit,
+          skip,
+          select: {
+            id: true,
+            planSlug: true,
+            status: true,
+            createdAt: true,
+            cancelledAt: true,
+            user: { select: { id: true, email: true, name: true } },
+          },
+        }),
+        this.prisma.interviewResult.findMany({
+          orderBy: { createdAt: 'desc' },
+          take: limit,
+          skip,
+          select: {
+            id: true,
+            questionSlug: true,
+            overallScore: true,
+            createdAt: true,
+            user: { select: { id: true, email: true, name: true } },
+          },
+        }),
+      ]);
 
     type ActivityItem = {
       type: string;
@@ -1086,7 +1318,11 @@ export class AdminService {
 
   // ─── Enterprise Accounts ──────────────────────────────────────────────
 
-  async listEnterprises(params: { page?: number; limit?: number; status?: string }) {
+  async listEnterprises(params: {
+    page?: number;
+    limit?: number;
+    status?: string;
+  }) {
     const { page = 1, limit = 20, status } = params;
     const skip = (page - 1) * limit;
 
@@ -1108,7 +1344,9 @@ export class AdminService {
               _count: { select: { members: true } },
             },
           },
-          inquiry: { select: { id: true, name: true, email: true, company: true } },
+          inquiry: {
+            select: { id: true, name: true, email: true, company: true },
+          },
         },
       }),
       this.prisma.enterpriseAccount.count({ where }),
@@ -1125,42 +1363,81 @@ export class AdminService {
           include: {
             members: {
               include: {
-                user: { select: { id: true, name: true, email: true, credits: true, totalCreditsUsed: true } },
+                user: {
+                  select: {
+                    id: true,
+                    name: true,
+                    email: true,
+                    credits: true,
+                    totalCreditsUsed: true,
+                  },
+                },
               },
               orderBy: { joinedAt: 'asc' },
             },
           },
         },
-        inquiry: { select: { id: true, name: true, email: true, company: true, teamSize: true } },
+        inquiry: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            company: true,
+            teamSize: true,
+          },
+        },
       },
     });
 
-    if (!enterprise) throw new NotFoundException('Enterprise account not found');
+    if (!enterprise)
+      throw new NotFoundException('Enterprise account not found');
     return enterprise;
   }
 
   async getEnterpriseUsage(id: string) {
     const enterprise = await this.prisma.enterpriseAccount.findUnique({
       where: { id },
-      include: { team: { include: { members: { select: { userId: true, user: { select: { name: true, email: true } } } } } } },
+      include: {
+        team: {
+          include: {
+            members: {
+              select: {
+                userId: true,
+                user: { select: { name: true, email: true } },
+              },
+            },
+          },
+        },
+      },
     });
 
-    if (!enterprise) throw new NotFoundException('Enterprise account not found');
+    if (!enterprise)
+      throw new NotFoundException('Enterprise account not found');
     if (!enterprise.team) {
-      return { totalSessions: 0, totalInterviews: 0, totalCreditsUsed: 0, perMember: [] };
+      return {
+        totalSessions: 0,
+        totalInterviews: 0,
+        totalCreditsUsed: 0,
+        perMember: [],
+      };
     }
 
     const memberIds = enterprise.team.members.map((m) => m.userId);
 
     const [totalSessions, totalInterviews, perMember] = await Promise.all([
       this.prisma.designSession.count({ where: { userId: { in: memberIds } } }),
-      this.prisma.interviewResult.count({ where: { userId: { in: memberIds } } }),
+      this.prisma.interviewResult.count({
+        where: { userId: { in: memberIds } },
+      }),
       Promise.all(
         enterprise.team.members.map(async (m) => {
           const [sessions, interviews, creditsUsed] = await Promise.all([
             this.prisma.designSession.count({ where: { userId: m.userId } }),
             this.prisma.interviewResult.count({ where: { userId: m.userId } }),
-            this.prisma.user.findUnique({ where: { id: m.userId }, select: { totalCreditsUsed: true, credits: true } }),
+            this.prisma.user.findUnique({
+              where: { id: m.userId },
+              select: { totalCreditsUsed: true, credits: true },
+            }),
           ]);
           const sessionsByMode = await this.prisma.designSession.groupBy({
             by: ['mode'],
@@ -1175,13 +1452,19 @@ export class AdminService {
             interviews,
             creditsUsed: creditsUsed?.totalCreditsUsed ?? 0,
             creditsRemaining: creditsUsed?.credits ?? 0,
-            sessionsByMode: sessionsByMode.reduce((acc, s) => ({ ...acc, [s.mode]: s._count }), {} as Record<string, number>),
+            sessionsByMode: sessionsByMode.reduce(
+              (acc, s) => ({ ...acc, [s.mode]: s._count }),
+              {} as Record<string, number>,
+            ),
           };
         }),
       ),
     ]);
 
-    const totalCreditsUsed = perMember.reduce((sum, m) => sum + m.creditsUsed, 0);
+    const totalCreditsUsed = perMember.reduce(
+      (sum, m) => sum + m.creditsUsed,
+      0,
+    );
 
     return { totalSessions, totalInterviews, totalCreditsUsed, perMember };
   }
@@ -1198,13 +1481,20 @@ export class AdminService {
     notes?: string;
     inquiryId?: string;
   }) {
-    const slug = data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const slug = data.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
 
-    const existingSlug = await this.prisma.enterpriseAccount.findUnique({ where: { slug } });
+    const existingSlug = await this.prisma.enterpriseAccount.findUnique({
+      where: { slug },
+    });
     const finalSlug = existingSlug ? `${slug}-${Date.now()}` : slug;
 
     // Find or create the owner user account
-    let ownerUser = await this.prisma.user.findUnique({ where: { email: data.contactEmail } });
+    let ownerUser = await this.prisma.user.findUnique({
+      where: { email: data.contactEmail },
+    });
     if (!ownerUser) {
       ownerUser = await this.prisma.user.create({
         data: {
@@ -1233,7 +1523,15 @@ export class AdminService {
     const totalCredits = data.maxSeats * data.creditsPerSeat;
     await this.prisma.subscription.upsert({
       where: { userId: ownerUser.id },
-      update: { planSlug: 'enterprise', status: 'ACTIVE', creditsPerPeriod: totalCredits, currentPeriodStart: new Date(data.contractStartDate), currentPeriodEnd: data.contractEndDate ? new Date(data.contractEndDate) : new Date('2099-12-31') },
+      update: {
+        planSlug: 'enterprise',
+        status: 'ACTIVE',
+        creditsPerPeriod: totalCredits,
+        currentPeriodStart: new Date(data.contractStartDate),
+        currentPeriodEnd: data.contractEndDate
+          ? new Date(data.contractEndDate)
+          : new Date('2099-12-31'),
+      },
       create: {
         userId: ownerUser.id,
         planSlug: 'enterprise',
@@ -1243,13 +1541,23 @@ export class AdminService {
         billingCycle: 'ANNUAL',
         creditsPerPeriod: totalCredits,
         currentPeriodStart: new Date(data.contractStartDate),
-        currentPeriodEnd: data.contractEndDate ? new Date(data.contractEndDate) : new Date('2099-12-31'),
+        currentPeriodEnd: data.contractEndDate
+          ? new Date(data.contractEndDate)
+          : new Date('2099-12-31'),
       },
     });
 
     // Grant credits
-    await this.creditsService.addCredits(ownerUser.id, totalCredits, CreditTransactionType.ADMIN_ADJUSTMENT, 'Enterprise account provisioned');
-    await this.prisma.user.update({ where: { id: ownerUser.id }, data: { credits: totalCredits } });
+    await this.creditsService.addCredits(
+      ownerUser.id,
+      totalCredits,
+      CreditTransactionType.ADMIN_ADJUSTMENT,
+      'Enterprise account provisioned',
+    );
+    await this.prisma.user.update({
+      where: { id: ownerUser.id },
+      data: { credits: totalCredits },
+    });
 
     // Create the enterprise account record
     const enterprise = await this.prisma.enterpriseAccount.create({
@@ -1264,7 +1572,9 @@ export class AdminService {
         totalCredits,
         billingCycle: data.billingCycle,
         contractStartDate: new Date(data.contractStartDate),
-        contractEndDate: data.contractEndDate ? new Date(data.contractEndDate) : null,
+        contractEndDate: data.contractEndDate
+          ? new Date(data.contractEndDate)
+          : null,
         notes: data.notes,
         inquiryId: data.inquiryId || null,
       },
@@ -1279,53 +1589,79 @@ export class AdminService {
       });
     }
 
-    this.auditService.log({ action: 'admin.provision_enterprise', resource: 'enterprise', resourceId: enterprise.id, metadata: { name: data.name } }).catch(() => {});
+    this.auditService
+      .log({
+        action: 'admin.provision_enterprise',
+        resource: 'enterprise',
+        resourceId: enterprise.id,
+        metadata: { name: data.name },
+      })
+      .catch(() => {});
 
     return enterprise;
   }
 
-  async updateEnterprise(id: string, data: {
-    name?: string;
-    maxSeats?: number;
-    creditsPerSeat?: number;
-    billingCycle?: string;
-    contractEndDate?: string | null;
-    status?: string;
-    notes?: string;
-  }) {
-    const enterprise = await this.prisma.enterpriseAccount.findUnique({ where: { id } });
-    if (!enterprise) throw new NotFoundException('Enterprise account not found');
+  async updateEnterprise(
+    id: string,
+    data: {
+      name?: string;
+      maxSeats?: number;
+      creditsPerSeat?: number;
+      billingCycle?: string;
+      contractEndDate?: string | null;
+      status?: string;
+      notes?: string;
+    },
+  ) {
+    const enterprise = await this.prisma.enterpriseAccount.findUnique({
+      where: { id },
+    });
+    if (!enterprise)
+      throw new NotFoundException('Enterprise account not found');
 
     const update: any = {};
     if (data.name !== undefined) update.name = data.name;
     if (data.maxSeats !== undefined) update.maxSeats = data.maxSeats;
-    if (data.billingCycle !== undefined) update.billingCycle = data.billingCycle;
-    if (data.contractEndDate !== undefined) update.contractEndDate = data.contractEndDate ? new Date(data.contractEndDate) : null;
+    if (data.billingCycle !== undefined)
+      update.billingCycle = data.billingCycle;
+    if (data.contractEndDate !== undefined)
+      update.contractEndDate = data.contractEndDate
+        ? new Date(data.contractEndDate)
+        : null;
     if (data.status !== undefined) update.status = data.status;
     if (data.notes !== undefined) update.notes = data.notes;
 
     if (data.creditsPerSeat !== undefined) {
       update.creditsPerSeat = data.creditsPerSeat;
-      const newTotal = (data.maxSeats ?? enterprise.maxSeats) * data.creditsPerSeat;
+      const newTotal =
+        (data.maxSeats ?? enterprise.maxSeats) * data.creditsPerSeat;
       update.totalCredits = newTotal;
     } else if (data.maxSeats !== undefined) {
       const newTotal = data.maxSeats * enterprise.creditsPerSeat;
       update.totalCredits = newTotal;
     }
 
-    return this.prisma.enterpriseAccount.update({ where: { id }, data: update });
+    return this.prisma.enterpriseAccount.update({
+      where: { id },
+      data: update,
+    });
   }
 
   // ─── Bulk User Management ──────────────────────────────────────────
 
-  async bulkInviteUsers(emails: string[], teamId?: string): Promise<{ invited: string[]; skipped: string[]; errors: string[] }> {
+  async bulkInviteUsers(
+    emails: string[],
+    teamId?: string,
+  ): Promise<{ invited: string[]; skipped: string[]; errors: string[] }> {
     const invited: string[] = [];
     const skipped: string[] = [];
     const errors: string[] = [];
 
     for (const email of emails) {
       try {
-        const existing = await this.prisma.user.findUnique({ where: { email } });
+        const existing = await this.prisma.user.findUnique({
+          where: { email },
+        });
         if (existing) {
           skipped.push(email);
           continue;
@@ -1353,20 +1689,30 @@ export class AdminService {
         }
 
         // Send verification email to invited user
-        this.mailService.sendVerificationEmail(email, user.name, user.emailVerificationToken!).catch(() => {});
+        this.mailService
+          .sendVerificationEmail(email, user.name, user.emailVerificationToken!)
+          .catch(() => {});
 
         invited.push(email);
       } catch (err) {
-        errors.push(`${email}: ${err instanceof Error ? err.message : 'Unknown error'}`);
+        errors.push(
+          `${email}: ${err instanceof Error ? err.message : 'Unknown error'}`,
+        );
       }
     }
 
-    this.auditService.log({ action: 'admin.bulk_invite', metadata: { count: invited.length } }).catch(() => {});
+    this.auditService
+      .log({ action: 'admin.bulk_invite', metadata: { count: invited.length } })
+      .catch(() => {});
 
     return { invited, skipped, errors };
   }
 
-  async bulkAdjustCredits(userIds: string[], amount: number, reason: string): Promise<{ updated: number }> {
+  async bulkAdjustCredits(
+    userIds: string[],
+    amount: number,
+    reason: string,
+  ): Promise<{ updated: number }> {
     let updated = 0;
     for (const userId of userIds) {
       try {
@@ -1383,27 +1729,45 @@ export class AdminService {
           },
         });
         updated++;
-      } catch { /* skip non-existent users */ }
+      } catch {
+        /* skip non-existent users */
+      }
     }
     return { updated };
   }
 
-  async adjustEnterpriseCredits(id: string, data: { amount: number; description: string; applyToAll: boolean }) {
+  async adjustEnterpriseCredits(
+    id: string,
+    data: { amount: number; description: string; applyToAll: boolean },
+  ) {
     const enterprise = await this.prisma.enterpriseAccount.findUnique({
       where: { id },
       include: { team: { include: { members: { select: { userId: true } } } } },
     });
-    if (!enterprise) throw new NotFoundException('Enterprise account not found');
-    if (!enterprise.team) throw new NotFoundException('No team linked to this enterprise account');
+    if (!enterprise)
+      throw new NotFoundException('Enterprise account not found');
+    if (!enterprise.team)
+      throw new NotFoundException('No team linked to this enterprise account');
 
     const memberIds = data.applyToAll
       ? enterprise.team.members.map((m) => m.userId)
-      : [enterprise.team.members.find((m) => m.userId === enterprise.contactEmail)?.userId ?? enterprise.team.members[0]?.userId];
+      : [
+          enterprise.team.members.find(
+            (m) => m.userId === enterprise.contactEmail,
+          )?.userId ?? enterprise.team.members[0]?.userId,
+        ];
 
     const results = await Promise.all(
-      memberIds.filter(Boolean).map((userId) =>
-        this.creditsService.addCredits(userId!, data.amount, CreditTransactionType.ADMIN_ADJUSTMENT, data.description),
-      ),
+      memberIds
+        .filter(Boolean)
+        .map((userId) =>
+          this.creditsService.addCredits(
+            userId,
+            data.amount,
+            CreditTransactionType.ADMIN_ADJUSTMENT,
+            data.description,
+          ),
+        ),
     );
 
     return { adjusted: results.length };
@@ -1423,20 +1787,24 @@ export class AdminService {
       where: { id: userId },
       data: {
         isBanned,
-        banReason: isBanned ? (reason || null) : null,
+        banReason: isBanned ? reason || null : null,
         bannedAt: isBanned ? new Date() : null,
       },
       select: { id: true, isBanned: true, banReason: true, bannedAt: true },
     });
 
-    this.auditService.log({
-      action: isBanned ? 'admin.ban_user' : 'admin.unban_user',
-      resource: 'user',
-      resourceId: userId,
-      metadata: { reason, userName: user.name, userEmail: user.email },
-    }).catch(() => {});
+    this.auditService
+      .log({
+        action: isBanned ? 'admin.ban_user' : 'admin.unban_user',
+        resource: 'user',
+        resourceId: userId,
+        metadata: { reason, userName: user.name, userEmail: user.email },
+      })
+      .catch(() => {});
 
-    this.logger.log(`User ${user.email} ${isBanned ? 'banned' : 'unbanned'}${reason ? `: ${reason}` : ''}`);
+    this.logger.log(
+      `User ${user.email} ${isBanned ? 'banned' : 'unbanned'}${reason ? `: ${reason}` : ''}`,
+    );
 
     return updated;
   }

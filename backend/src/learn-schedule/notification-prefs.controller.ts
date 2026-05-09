@@ -10,7 +10,15 @@ import {
   Res,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { IsBoolean, IsIn, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import {
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  Min,
+} from 'class-validator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { PrismaService } from '../prisma/prisma.service';
@@ -82,14 +90,18 @@ export class NotificationPrefsController {
       select: { id: true, name: true },
     });
     if (!user) {
-      res.status(404).send(this.unsubPage('We couldn’t find that subscription.', false));
+      res
+        .status(404)
+        .send(this.unsubPage('We couldn’t find that subscription.', false));
       return;
     }
     await this.prisma.user.update({
       where: { id: user.id },
       data: { learningRemindersEnabled: false },
     });
-    res.status(200).send(this.unsubPage(`We’ll miss nudging you, ${user.name}.`, true));
+    res
+      .status(200)
+      .send(this.unsubPage(`We’ll miss nudging you, ${user.name}.`, true));
   }
 
   private isValidTimezone(tz: string): boolean {

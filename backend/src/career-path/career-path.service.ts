@@ -93,7 +93,9 @@ export class CareerPathService {
     }
 
     let slug = buildSlug(data.name);
-    const existing = await this.prisma.careerPath.findUnique({ where: { slug } });
+    const existing = await this.prisma.careerPath.findUnique({
+      where: { slug },
+    });
     if (existing) {
       slug = `${slug}-${Date.now().toString(36)}`;
     }
@@ -137,7 +139,9 @@ export class CareerPathService {
       });
     }
 
-    this.logger.log(`Career path "${careerPath.name}" created by user ${userId}`);
+    this.logger.log(
+      `Career path "${careerPath.name}" created by user ${userId}`,
+    );
     return this.mapCareerPath(careerPath as unknown as PrismaCareerPath);
   }
 
@@ -146,10 +150,7 @@ export class CareerPathService {
   async getMyCareerPaths(userId: string): Promise<CareerPathResult[]> {
     const paths = await this.prisma.careerPath.findMany({
       where: {
-        OR: [
-          { createdById: userId },
-          { assignments: { some: { userId } } },
-        ],
+        OR: [{ createdById: userId }, { assignments: { some: { userId } } }],
       },
       include: {
         topics: { orderBy: { order: 'asc' } },
@@ -160,10 +161,15 @@ export class CareerPathService {
       },
       orderBy: { createdAt: 'desc' },
     });
-    return (paths as unknown as PrismaCareerPath[]).map((p) => this.mapCareerPath(p));
+    return (paths as unknown as PrismaCareerPath[]).map((p) =>
+      this.mapCareerPath(p),
+    );
   }
 
-  async getTeamCareerPaths(teamId: string, userId: string): Promise<CareerPathResult[]> {
+  async getTeamCareerPaths(
+    teamId: string,
+    userId: string,
+  ): Promise<CareerPathResult[]> {
     await this.assertTeamMember(teamId, userId);
 
     const paths = await this.prisma.careerPath.findMany({
@@ -176,10 +182,15 @@ export class CareerPathService {
       },
       orderBy: { createdAt: 'desc' },
     });
-    return (paths as unknown as PrismaCareerPath[]).map((p) => this.mapCareerPath(p));
+    return (paths as unknown as PrismaCareerPath[]).map((p) =>
+      this.mapCareerPath(p),
+    );
   }
 
-  async getCareerPathById(id: string, userId: string): Promise<CareerPathResult> {
+  async getCareerPathById(
+    id: string,
+    userId: string,
+  ): Promise<CareerPathResult> {
     const path = await this.prisma.careerPath.findUnique({
       where: { id },
       include: {
@@ -191,18 +202,31 @@ export class CareerPathService {
     });
 
     if (!path) throw new NotFoundException('Career path not found');
-    await this.assertCanViewPath(path.id, path.createdById, path.teamId, userId);
+    await this.assertCanViewPath(
+      path.id,
+      path.createdById,
+      path.teamId,
+      userId,
+    );
     return this.mapCareerPath(path as unknown as PrismaCareerPath);
   }
 
   // ─── Update Topics ────────────────────────────────────────────────────
 
-  async updateTopics(pathId: string, userId: string, topics: CareerPathTopicInput[]): Promise<CareerPathResult> {
-    const path = await this.prisma.careerPath.findUnique({ where: { id: pathId } });
+  async updateTopics(
+    pathId: string,
+    userId: string,
+    topics: CareerPathTopicInput[],
+  ): Promise<CareerPathResult> {
+    const path = await this.prisma.careerPath.findUnique({
+      where: { id: pathId },
+    });
     if (!path) throw new NotFoundException('Career path not found');
     await this.assertCanEditPath(pathId, path.createdById, path.teamId, userId);
 
-    await this.prisma.careerPathTopic.deleteMany({ where: { careerPathId: pathId } });
+    await this.prisma.careerPathTopic.deleteMany({
+      where: { careerPathId: pathId },
+    });
     if (topics.length > 0) {
       await this.prisma.careerPathTopic.createMany({
         data: topics.map((t) => ({
@@ -220,7 +244,9 @@ export class CareerPathService {
       where: { id: pathId },
       include: {
         topics: { orderBy: { order: 'asc' } },
-        assignments: { include: { user: { select: { id: true, name: true, email: true } } } },
+        assignments: {
+          include: { user: { select: { id: true, name: true, email: true } } },
+        },
       },
     });
     return this.mapCareerPath(updated as unknown as PrismaCareerPath);
@@ -228,12 +254,20 @@ export class CareerPathService {
 
   // ─── Assignments ──────────────────────────────────────────────────────
 
-  async assignUsers(pathId: string, userId: string, userIds: string[]): Promise<{ assigned: number }> {
-    const path = await this.prisma.careerPath.findUnique({ where: { id: pathId } });
+  async assignUsers(
+    pathId: string,
+    userId: string,
+    userIds: string[],
+  ): Promise<{ assigned: number }> {
+    const path = await this.prisma.careerPath.findUnique({
+      where: { id: pathId },
+    });
     if (!path) throw new NotFoundException('Career path not found');
 
     if (!path.teamId) {
-      throw new ForbiddenException('User assignment is only available for team career paths');
+      throw new ForbiddenException(
+        'User assignment is only available for team career paths',
+      );
     }
     await this.assertTeamAdminOrOwner(path.teamId, userId);
 
@@ -247,7 +281,9 @@ export class CareerPathService {
     for (const targetUserId of validUserIds) {
       try {
         await this.prisma.careerPathAssignment.upsert({
-          where: { careerPathId_userId: { careerPathId: pathId, userId: targetUserId } },
+          where: {
+            careerPathId_userId: { careerPathId: pathId, userId: targetUserId },
+          },
           create: {
             careerPathId: pathId,
             userId: targetUserId,
@@ -266,8 +302,14 @@ export class CareerPathService {
     return { assigned };
   }
 
-  async unassignUser(pathId: string, requesterId: string, targetUserId: string): Promise<void> {
-    const path = await this.prisma.careerPath.findUnique({ where: { id: pathId } });
+  async unassignUser(
+    pathId: string,
+    requesterId: string,
+    targetUserId: string,
+  ): Promise<void> {
+    const path = await this.prisma.careerPath.findUnique({
+      where: { id: pathId },
+    });
     if (!path) throw new NotFoundException('Career path not found');
 
     if (path.teamId) {
@@ -283,7 +325,11 @@ export class CareerPathService {
 
   // ─── Progress ─────────────────────────────────────────────────────────
 
-  async updateProgress(pathId: string, userId: string, completedTopicSlug: string): Promise<CareerPathAssignmentResult> {
+  async updateProgress(
+    pathId: string,
+    userId: string,
+    completedTopicSlug: string,
+  ): Promise<CareerPathAssignmentResult> {
     const assignment = await this.prisma.careerPathAssignment.findUnique({
       where: { careerPathId_userId: { careerPathId: pathId, userId } },
     });
@@ -292,8 +338,13 @@ export class CareerPathService {
       throw new NotFoundException('You are not assigned to this career path');
     }
 
-    const raw = assignment.progress as { completedTopics?: string[]; currentTopicSlug?: string } | null;
-    const completedTopics = [...new Set([...(raw?.completedTopics ?? []), completedTopicSlug])];
+    const raw = assignment.progress as {
+      completedTopics?: string[];
+      currentTopicSlug?: string;
+    } | null;
+    const completedTopics = [
+      ...new Set([...(raw?.completedTopics ?? []), completedTopicSlug]),
+    ];
 
     const updated = await this.prisma.careerPathAssignment.update({
       where: { careerPathId_userId: { careerPathId: pathId, userId } },
@@ -307,7 +358,10 @@ export class CareerPathService {
     return this.mapAssignment(updated as unknown as PrismaAssignment);
   }
 
-  async getCareerPathProgress(pathId: string, userId: string): Promise<CareerPathAssignmentResult | null> {
+  async getCareerPathProgress(
+    pathId: string,
+    userId: string,
+  ): Promise<CareerPathAssignmentResult | null> {
     const assignment = await this.prisma.careerPathAssignment.findUnique({
       where: { careerPathId_userId: { careerPathId: pathId, userId } },
       include: { user: { select: { id: true, name: true, email: true } } },
@@ -319,14 +373,18 @@ export class CareerPathService {
   // ─── Delete / Update ─────────────────────────────────────────────────
 
   async deleteCareerPath(pathId: string, userId: string): Promise<void> {
-    const path = await this.prisma.careerPath.findUnique({ where: { id: pathId } });
+    const path = await this.prisma.careerPath.findUnique({
+      where: { id: pathId },
+    });
     if (!path) throw new NotFoundException('Career path not found');
 
     if (path.createdById !== userId) {
       if (path.teamId) {
         await this.assertTeamAdminOrOwner(path.teamId, userId);
       } else {
-        throw new ForbiddenException('Only the creator can delete this career path');
+        throw new ForbiddenException(
+          'Only the creator can delete this career path',
+        );
       }
     }
 
@@ -339,7 +397,9 @@ export class CareerPathService {
     userId: string,
     data: { name?: string; description?: string },
   ): Promise<CareerPathResult> {
-    const path = await this.prisma.careerPath.findUnique({ where: { id: pathId } });
+    const path = await this.prisma.careerPath.findUnique({
+      where: { id: pathId },
+    });
     if (!path) throw new NotFoundException('Career path not found');
     await this.assertCanEditPath(pathId, path.createdById, path.teamId, userId);
 
@@ -347,11 +407,15 @@ export class CareerPathService {
       where: { id: pathId },
       data: {
         ...(data.name && { name: data.name }),
-        ...(data.description !== undefined && { description: data.description }),
+        ...(data.description !== undefined && {
+          description: data.description,
+        }),
       },
       include: {
         topics: { orderBy: { order: 'asc' } },
-        assignments: { include: { user: { select: { id: true, name: true, email: true } } } },
+        assignments: {
+          include: { user: { select: { id: true, name: true, email: true } } },
+        },
       },
     });
     return this.mapCareerPath(updated as unknown as PrismaCareerPath);
@@ -359,24 +423,37 @@ export class CareerPathService {
 
   // ─── Helpers ──────────────────────────────────────────────────────────
 
-  private async assertTeamMember(teamId: string, userId: string): Promise<void> {
+  private async assertTeamMember(
+    teamId: string,
+    userId: string,
+  ): Promise<void> {
     const member = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId, userId } },
     });
     if (!member) throw new ForbiddenException('Not a member of this team');
   }
 
-  private async assertTeamAdminOrOwner(teamId: string, userId: string): Promise<void> {
+  private async assertTeamAdminOrOwner(
+    teamId: string,
+    userId: string,
+  ): Promise<void> {
     const member = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId, userId } },
     });
     if (!member) throw new ForbiddenException('Not a member of this team');
     if (member.role !== 'OWNER' && member.role !== 'ADMIN') {
-      throw new ForbiddenException('Only team admins or owners can manage career paths');
+      throw new ForbiddenException(
+        'Only team admins or owners can manage career paths',
+      );
     }
   }
 
-  private async assertCanViewPath(pathId: string, createdById: string, teamId: string | null, userId: string): Promise<void> {
+  private async assertCanViewPath(
+    pathId: string,
+    createdById: string,
+    teamId: string | null,
+    userId: string,
+  ): Promise<void> {
     if (createdById === userId) return;
     if (teamId) {
       await this.assertTeamMember(teamId, userId);
@@ -388,7 +465,12 @@ export class CareerPathService {
     if (!assignment) throw new ForbiddenException('Access denied');
   }
 
-  private async assertCanEditPath(pathId: string, createdById: string, teamId: string | null, userId: string): Promise<void> {
+  private async assertCanEditPath(
+    pathId: string,
+    createdById: string,
+    teamId: string | null,
+    userId: string,
+  ): Promise<void> {
     if (createdById === userId) return;
     if (teamId) {
       await this.assertTeamAdminOrOwner(teamId, userId);
@@ -432,7 +514,9 @@ export class CareerPathService {
     goal?: string,
   ) {
     if (!isValidLevelProgression(currentLevel, targetLevel)) {
-      throw new BadRequestException('Target level must be higher than current level.');
+      throw new BadRequestException(
+        'Target level must be higher than current level.',
+      );
     }
 
     // Fetch existing topics for this category
@@ -448,7 +532,11 @@ export class CareerPathService {
       track,
       currentLevel,
       targetLevel,
-      existingTopics.map((t) => ({ slug: t.slug, title: t.title, level: t.level })),
+      existingTopics.map((t) => ({
+        slug: t.slug,
+        title: t.title,
+        level: t.level,
+      })),
       goal,
     );
 
@@ -461,22 +549,32 @@ export class CareerPathService {
 
     if (usage) {
       await this.creditsService.deductCredits(userId, usage.creditsUsed, {
-        feature: 'career_path_generation', inputTokens: usage.inputTokens, outputTokens: usage.outputTokens, model: usage.model, creditMultiplier: usage.creditMultiplier,
+        feature: 'career_path_generation',
+        inputTokens: usage.inputTokens,
+        outputTokens: usage.outputTokens,
+        model: usage.model,
+        creditMultiplier: usage.creditMultiplier,
       });
     }
 
     const jsonMatch = text.match(/```json\s*([\s\S]*?)\s*```/);
     if (!jsonMatch) {
-      throw new BadRequestException('Failed to generate path. Please try again.');
+      throw new BadRequestException(
+        'Failed to generate path. Please try again.',
+      );
     }
 
     const pathData = JSON.parse(jsonMatch[1]);
     if (!pathData.phases || !Array.isArray(pathData.phases)) {
-      throw new BadRequestException('Invalid path generated. Please try again.');
+      throw new BadRequestException(
+        'Invalid path generated. Please try again.',
+      );
     }
 
     return {
-      pathName: pathData.pathName || `${getCareerLevelLabel(currentLevel)} to ${getCareerLevelLabel(targetLevel)} ${track}`,
+      pathName:
+        pathData.pathName ||
+        `${getCareerLevelLabel(currentLevel)} to ${getCareerLevelLabel(targetLevel)} ${track}`,
       description: pathData.description || '',
       estimatedWeeks: pathData.estimatedWeeks || 12,
       track,
@@ -524,7 +622,9 @@ export class CareerPathService {
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/-+/g, '-')
       .substring(0, 60);
-    const existing = await this.prisma.careerPath.findUnique({ where: { slug } });
+    const existing = await this.prisma.careerPath.findUnique({
+      where: { slug },
+    });
     if (existing) slug = `${slug}-${Date.now().toString(36)}`;
 
     // Create GeneratedTopic records for new topics
@@ -542,15 +642,23 @@ export class CareerPathService {
       for (const topic of phase.topics) {
         if (!topic.isExisting) {
           // Create GeneratedTopic for AI topics
-          let genSlug = topic.slug.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').substring(0, 60);
-          const existingGen = await this.prisma.generatedTopic.findUnique({ where: { slug: genSlug } });
+          let genSlug = topic.slug
+            .toLowerCase()
+            .replace(/[^a-z0-9-]/g, '-')
+            .replace(/-+/g, '-')
+            .substring(0, 60);
+          const existingGen = await this.prisma.generatedTopic.findUnique({
+            where: { slug: genSlug },
+          });
           if (existingGen) genSlug = `${genSlug}-${Date.now().toString(36)}`;
 
           await this.prisma.generatedTopic.create({
             data: {
               slug: genSlug,
               title: topic.title,
-              description: topic.description || `AI-generated topic for ${pathData.track} career path`,
+              description:
+                topic.description ||
+                `AI-generated topic for ${pathData.track} career path`,
               category: pathData.track,
               level: 'INTERMEDIATE',
               estimatedMinutes: topic.estimatedMinutes || 30,
@@ -578,21 +686,30 @@ export class CareerPathService {
     if (isTeamPath && pathData.assignUserIds?.length) {
       // Validate that assigned users are team members
       const members = await this.prisma.teamMember.findMany({
-        where: { teamId: pathData.teamId!, userId: { in: pathData.assignUserIds } },
+        where: {
+          teamId: pathData.teamId!,
+          userId: { in: pathData.assignUserIds },
+        },
         select: { userId: true },
       });
       const validUserIds = members.map((m) => m.userId);
       for (const uid of validUserIds) {
         assignmentCreates.push({
           userId: uid,
-          progress: { completedTopics: [], currentTopicSlug: topicInputs[0]?.topicSlug },
+          progress: {
+            completedTopics: [],
+            currentTopicSlug: topicInputs[0]?.topicSlug,
+          },
         });
       }
     } else {
       // Personal path — auto-assign the creator
       assignmentCreates.push({
         userId,
-        progress: { completedTopics: [], currentTopicSlug: topicInputs[0]?.topicSlug },
+        progress: {
+          completedTopics: [],
+          currentTopicSlug: topicInputs[0]?.topicSlug,
+        },
       });
     }
 
@@ -636,14 +753,20 @@ export class CareerPathService {
   }
 
   private mapAssignment(a: PrismaAssignment): CareerPathAssignmentResult {
-    const progress = a.progress as { completedTopics?: string[]; currentTopicSlug?: string } | null;
+    const progress = a.progress as {
+      completedTopics?: string[];
+      currentTopicSlug?: string;
+    } | null;
     return {
       id: a.id,
       careerPathId: a.careerPathId,
       userId: a.userId,
       user: a.user,
       progress: progress
-        ? { completedTopics: progress.completedTopics ?? [], currentTopicSlug: progress.currentTopicSlug }
+        ? {
+            completedTopics: progress.completedTopics ?? [],
+            currentTopicSlug: progress.currentTopicSlug,
+          }
         : null,
       assignedAt: a.assignedAt,
       updatedAt: a.updatedAt,

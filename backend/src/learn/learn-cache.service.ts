@@ -4,7 +4,9 @@ import { createHash } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ChatMessage, StreamEvent, TokenUsage } from '../ai/ai.service';
 
-export const EMPTY_USER_MESSAGE_HASH = createHash('sha256').update('').digest('hex');
+export const EMPTY_USER_MESSAGE_HASH = createHash('sha256')
+  .update('')
+  .digest('hex');
 export const ROOT_LOOKUP_KEY = `ROOT:${EMPTY_USER_MESSAGE_HASH}`;
 
 const CHAT_MODEL_FALLBACK = 'claude-sonnet-4-20250514';
@@ -63,7 +65,9 @@ export class LearnCacheService {
   }
 
   computeUserMessageHash(text: string): string {
-    return createHash('sha256').update(this.canonicalizeUserMessage(text)).digest('hex');
+    return createHash('sha256')
+      .update(this.canonicalizeUserMessage(text))
+      .digest('hex');
   }
 
   computeContextKey(inputs: LearnContextInputs): string {
@@ -80,17 +84,27 @@ export class LearnCacheService {
     return createHash('sha256').update(canonical).digest('hex');
   }
 
-  computeLookupKey(parentNodeId: string | null, userMessageHash: string): string {
-    return parentNodeId === null ? ROOT_LOOKUP_KEY : `${parentNodeId}:${userMessageHash}`;
+  computeLookupKey(
+    parentNodeId: string | null,
+    userMessageHash: string,
+  ): string {
+    return parentNodeId === null
+      ? ROOT_LOOKUP_KEY
+      : `${parentNodeId}:${userMessageHash}`;
   }
 
   // ─── Prompt version registry ────────────────────────────────────────
 
-  async getOrCreatePromptVersion(version: string, category: string): Promise<string> {
+  async getOrCreatePromptVersion(
+    version: string,
+    category: string,
+  ): Promise<string> {
     const cached = this.promptVersionCache.get(version);
     if (cached) return cached;
 
-    const existing = await this.prisma.learnPromptVersion.findUnique({ where: { version } });
+    const existing = await this.prisma.learnPromptVersion.findUnique({
+      where: { version },
+    });
     if (existing) {
       this.promptVersionCache.set(version, existing.id);
       return existing.id;
@@ -106,7 +120,10 @@ export class LearnCacheService {
   // ─── Context resolution ─────────────────────────────────────────────
 
   async resolveContext(inputs: LearnContextInputs) {
-    const promptVersionId = await this.getOrCreatePromptVersion(inputs.promptVersion, inputs.category);
+    const promptVersionId = await this.getOrCreatePromptVersion(
+      inputs.promptVersion,
+      inputs.category,
+    );
     const contextKey = this.computeContextKey(inputs);
 
     return this.prisma.learnConversationContext.upsert({
@@ -137,7 +154,9 @@ export class LearnCacheService {
   }
 
   async getSessionState(sessionId: string) {
-    return this.prisma.learnSessionCacheState.findUnique({ where: { sessionId } });
+    return this.prisma.learnSessionCacheState.findUnique({
+      where: { sessionId },
+    });
   }
 
   /**
@@ -167,10 +186,11 @@ export class LearnCacheService {
     for (const msg of userMessages) {
       const hash = this.computeUserMessageHash(msg);
       const lookupKey = this.computeLookupKey(parentNodeId, hash);
-      const next: { id: string } | null = await this.prisma.learnConversationNode.findUnique({
-        where: { contextId_lookupKey: { contextId, lookupKey } },
-        select: { id: true },
-      });
+      const next: { id: string } | null =
+        await this.prisma.learnConversationNode.findUnique({
+          where: { contextId_lookupKey: { contextId, lookupKey } },
+          select: { id: true },
+        });
       if (!next) break;
       lastMatchedNodeId = next.id;
       parentNodeId = next.id;
@@ -185,7 +205,11 @@ export class LearnCacheService {
 
   // ─── Tree lookup ────────────────────────────────────────────────────
 
-  async lookupNode(contextId: string, parentNodeId: string | null, userMessageHash: string) {
+  async lookupNode(
+    contextId: string,
+    parentNodeId: string | null,
+    userMessageHash: string,
+  ) {
     const lookupKey = this.computeLookupKey(parentNodeId, userMessageHash);
     return this.prisma.learnConversationNode.findUnique({
       where: { contextId_lookupKey: { contextId, lookupKey } },
@@ -209,9 +233,14 @@ export class LearnCacheService {
     // Each ```exercise:* / ```visualization:* / ```json block must contain
     // at least one balanced JSON object. Bad JSON in a block means the
     // widget will not render — refuse to cache it.
-    const fencedBlocks = content.match(/```(exercise|visualization|json)[^\n]*\n[\s\S]*?```/g) ?? [];
+    const fencedBlocks =
+      content.match(/```(exercise|visualization|json)[^\n]*\n[\s\S]*?```/g) ??
+      [];
     for (const block of fencedBlocks) {
-      const inner = block.replace(/```(?:exercise|visualization|json)[^\n]*\n/, '').replace(/```$/, '').trim();
+      const inner = block
+        .replace(/```(?:exercise|visualization|json)[^\n]*\n/, '')
+        .replace(/```$/, '')
+        .trim();
       if (!inner) return false;
       // Find the first JSON object — exercise/viz blocks may have surrounding text.
       const firstBrace = inner.indexOf('{');
@@ -224,7 +253,10 @@ export class LearnCacheService {
           if (inner[i] === '{') depth++;
           else if (inner[i] === '}') {
             depth--;
-            if (depth === 0) { end = i; break; }
+            if (depth === 0) {
+              end = i;
+              break;
+            }
           }
         }
         if (end < 0) return false;
@@ -240,17 +272,22 @@ export class LearnCacheService {
     if (!this.validateContent(args.assistantContent)) {
       this.logger.warn(
         `Refusing to cache invalid content (contextId=${args.contextId} turn=${args.turnIndex} ` +
-        `len=${args.assistantContent.length})`,
+          `len=${args.assistantContent.length})`,
       );
       return null;
     }
 
-    const lookupKey = this.computeLookupKey(args.parentNodeId, args.userMessageHash);
+    const lookupKey = this.computeLookupKey(
+      args.parentNodeId,
+      args.userMessageHash,
+    );
 
     try {
       const node = await this.prisma.$transaction(async (tx) => {
         const created = await tx.learnConversationNode.upsert({
-          where: { contextId_lookupKey: { contextId: args.contextId, lookupKey } },
+          where: {
+            contextId_lookupKey: { contextId: args.contextId, lookupKey },
+          },
           create: {
             contextId: args.contextId,
             parentNodeId: args.parentNodeId,
@@ -277,7 +314,9 @@ export class LearnCacheService {
       return node;
     } catch (err) {
       // Not a fatal error — the live user already got their stream from Claude.
-      this.logger.error(`Failed to record cache miss (contextId=${args.contextId}): ${(err as Error).message}`);
+      this.logger.error(
+        `Failed to record cache miss (contextId=${args.contextId}): ${(err as Error).message}`,
+      );
       return null;
     }
   }
@@ -374,9 +413,13 @@ export class LearnCacheService {
         where = { topicSlug: value };
         break;
       case 'TOPIC_LEVEL': {
-        if (!value) throw new Error('TOPIC_LEVEL scope requires value (format: "slug:LEVEL")');
+        if (!value)
+          throw new Error(
+            'TOPIC_LEVEL scope requires value (format: "slug:LEVEL")',
+          );
         const [slug, level] = value.split(':');
-        if (!slug || !level) throw new Error('TOPIC_LEVEL value must be "slug:LEVEL"');
+        if (!slug || !level)
+          throw new Error('TOPIC_LEVEL value must be "slug:LEVEL"');
         where = { topicSlug: slug, level };
         break;
       }
@@ -396,11 +439,15 @@ export class LearnCacheService {
 
     let rowsAffected = 0;
     if (nodeWhere) {
-      const result = await this.prisma.learnConversationNode.deleteMany({ where: nodeWhere });
+      const result = await this.prisma.learnConversationNode.deleteMany({
+        where: nodeWhere,
+      });
       rowsAffected = result.count;
     } else {
       // Delete contexts cascades to nodes and session states.
-      const result = await this.prisma.learnConversationContext.deleteMany({ where });
+      const result = await this.prisma.learnConversationContext.deleteMany({
+        where,
+      });
       rowsAffected = result.count;
     }
 
@@ -418,7 +465,9 @@ export class LearnCacheService {
       this.promptVersionCache.delete(value!);
     }
 
-    this.logger.log(`Cache invalidated scope=${scope} value=${value ?? '-'} rows=${rowsAffected}`);
+    this.logger.log(
+      `Cache invalidated scope=${scope} value=${value ?? '-'} rows=${rowsAffected}`,
+    );
     return rowsAffected;
   }
 
@@ -445,7 +494,9 @@ export class LearnCacheService {
     const [contexts, nodes, totalHits] = await Promise.all([
       this.prisma.learnConversationContext.count(),
       this.prisma.learnConversationNode.count(),
-      this.prisma.learnConversationContext.aggregate({ _sum: { totalHits: true } }),
+      this.prisma.learnConversationContext.aggregate({
+        _sum: { totalHits: true },
+      }),
     ]);
     return {
       contexts,

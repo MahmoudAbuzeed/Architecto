@@ -17,28 +17,32 @@ async function bootstrap() {
   app.useLogger(app.get(Logger));
 
   // Security headers
-  app.use(helmet({
-    contentSecurityPolicy: {
-      directives: {
-        defaultSrc: ["'self'"],
-        scriptSrc: ["'self'"],
-        styleSrc: ["'self'", "'unsafe-inline'"],
-        imgSrc: ["'self'", 'data:', 'https:'],
-        connectSrc: ["'self'"],
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'"],
+          styleSrc: ["'self'", "'unsafe-inline'"],
+          imgSrc: ["'self'", 'data:', 'https:'],
+          connectSrc: ["'self'"],
+        },
       },
-    },
-    crossOriginEmbedderPolicy: false, // Allow embedding for SSE
-  }));
+      crossOriginEmbedderPolicy: false, // Allow embedding for SSE
+    }),
+  );
 
   // Allow large payloads for codebase analysis reports (~2MB).
   // The `verify` callback stores the raw body for webhook signature verification
   // without consuming the stream before the JSON parser can read it.
-  app.use(json({
-    limit: '2mb',
-    verify: (req: Request, _res: Response, buf: Buffer) => {
-      (req as Request & { rawBody: Buffer }).rawBody = buf;
-    },
-  }));
+  app.use(
+    json({
+      limit: '2mb',
+      verify: (req: Request, _res: Response, buf: Buffer) => {
+        (req as Request & { rawBody: Buffer }).rawBody = buf;
+      },
+    }),
+  );
   app.use(urlencoded({ extended: true, limit: '2mb' }));
 
   const configService = app.get(ConfigService);
@@ -47,15 +51,23 @@ async function bootstrap() {
 
   // OpenAPI spec — served at /api/docs (HTML UI) and /api/docs-json (JSON).
   // Referenced by /.well-known/api-catalog (RFC 9727).
-  const issuer = configService.get<string>('OAUTH_ISSUER', 'https://www.archeticto.com');
+  const issuer = configService.get<string>(
+    'OAUTH_ISSUER',
+    'https://www.archeticto.com',
+  );
   const openApiConfig = new DocumentBuilder()
     .setTitle('Architecto API')
-    .setDescription('AI-powered system design learning, interviews, and architecture generation.')
+    .setDescription(
+      'AI-powered system design learning, interviews, and architecture generation.',
+    )
     .setVersion('1.0')
     .setContact('Architecto', `${issuer}/contact`, 'support@archeticto.com')
     .setLicense('Proprietary', `${issuer}/terms`)
     .addServer(`${issuer}/api`, 'Production')
-    .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT' }, 'bearer')
+    .addBearerAuth(
+      { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
+      'bearer',
+    )
     .addOAuth2(
       {
         type: 'oauth2',

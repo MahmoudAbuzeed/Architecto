@@ -7,9 +7,15 @@ import { UploadService } from './upload.service';
 const mockSend = jest.fn();
 jest.mock('@aws-sdk/client-s3', () => ({
   S3Client: jest.fn().mockImplementation(() => ({ send: mockSend })),
-  PutObjectCommand: jest.fn().mockImplementation((params) => ({ ...params, _type: 'PutObject' })),
-  GetObjectCommand: jest.fn().mockImplementation((params) => ({ ...params, _type: 'GetObject' })),
-  DeleteObjectCommand: jest.fn().mockImplementation((params) => ({ ...params, _type: 'DeleteObject' })),
+  PutObjectCommand: jest
+    .fn()
+    .mockImplementation((params) => ({ ...params, _type: 'PutObject' })),
+  GetObjectCommand: jest
+    .fn()
+    .mockImplementation((params) => ({ ...params, _type: 'GetObject' })),
+  DeleteObjectCommand: jest
+    .fn()
+    .mockImplementation((params) => ({ ...params, _type: 'DeleteObject' })),
 }));
 
 jest.mock('crypto', () => ({
@@ -35,7 +41,10 @@ describe('UploadService', () => {
         {
           provide: ConfigService,
           useValue: {
-            get: jest.fn((key: string, defaultVal?: string) => configValues[key] ?? defaultVal),
+            get: jest.fn(
+              (key: string, defaultVal?: string) =>
+                configValues[key] ?? defaultVal,
+            ),
           },
         },
       ],
@@ -73,7 +82,10 @@ describe('UploadService', () => {
           {
             provide: ConfigService,
             useValue: {
-              get: jest.fn((key: string, defaultVal?: string) => configWithCdn[key] ?? defaultVal),
+              get: jest.fn(
+                (key: string, defaultVal?: string) =>
+                  configWithCdn[key] ?? defaultVal,
+              ),
             },
           },
         ],
@@ -97,14 +109,22 @@ describe('UploadService', () => {
 
     it('should throw BadRequestException for unsupported mime type', async () => {
       const buffer = Buffer.from('fake');
-      await expect(service.uploadFile(buffer, 'application/pdf')).rejects.toThrow(BadRequestException);
-      await expect(service.uploadFile(buffer, 'application/pdf')).rejects.toThrow('not allowed');
+      await expect(
+        service.uploadFile(buffer, 'application/pdf'),
+      ).rejects.toThrow(BadRequestException);
+      await expect(
+        service.uploadFile(buffer, 'application/pdf'),
+      ).rejects.toThrow('not allowed');
     });
 
     it('should throw BadRequestException for file too large (>5MB)', async () => {
       const buffer = Buffer.alloc(6 * 1024 * 1024); // 6MB
-      await expect(service.uploadFile(buffer, 'image/png')).rejects.toThrow(BadRequestException);
-      await expect(service.uploadFile(buffer, 'image/png')).rejects.toThrow('too large');
+      await expect(service.uploadFile(buffer, 'image/png')).rejects.toThrow(
+        BadRequestException,
+      );
+      await expect(service.uploadFile(buffer, 'image/png')).rejects.toThrow(
+        'too large',
+      );
     });
 
     it('should throw BadRequestException when bucket not configured', async () => {
@@ -125,7 +145,9 @@ describe('UploadService', () => {
       const svcNoBucket = module.get<UploadService>(UploadService);
 
       const buffer = Buffer.from('data');
-      await expect(svcNoBucket.uploadFile(buffer, 'image/png')).rejects.toThrow('S3 bucket not configured');
+      await expect(svcNoBucket.uploadFile(buffer, 'image/png')).rejects.toThrow(
+        'S3 bucket not configured',
+      );
     });
   });
 
@@ -154,13 +176,19 @@ describe('UploadService', () => {
 
     it('should throw for unsupported document type', async () => {
       const buffer = Buffer.from('data');
-      await expect(service.uploadDocument(buffer, 'image/png')).rejects.toThrow(BadRequestException);
-      await expect(service.uploadDocument(buffer, 'image/png')).rejects.toThrow('not allowed');
+      await expect(service.uploadDocument(buffer, 'image/png')).rejects.toThrow(
+        BadRequestException,
+      );
+      await expect(service.uploadDocument(buffer, 'image/png')).rejects.toThrow(
+        'not allowed',
+      );
     });
 
     it('should throw for document too large (>10MB)', async () => {
       const buffer = Buffer.alloc(11 * 1024 * 1024);
-      await expect(service.uploadDocument(buffer, 'application/pdf')).rejects.toThrow('too large');
+      await expect(
+        service.uploadDocument(buffer, 'application/pdf'),
+      ).rejects.toThrow('too large');
     });
 
     it('should throw when bucket not configured', async () => {
@@ -181,7 +209,9 @@ describe('UploadService', () => {
       const svcNoBucket = module.get<UploadService>(UploadService);
 
       const buffer = Buffer.from('data');
-      await expect(svcNoBucket.uploadDocument(buffer, 'application/pdf')).rejects.toThrow('S3 bucket not configured');
+      await expect(
+        svcNoBucket.uploadDocument(buffer, 'application/pdf'),
+      ).rejects.toThrow('S3 bucket not configured');
     });
   });
 
@@ -196,7 +226,9 @@ describe('UploadService', () => {
         ContentType: 'application/pdf',
       });
 
-      const result = await service.getFileAsBase64('/api/upload/file/cvs/test.pdf');
+      const result = await service.getFileAsBase64(
+        '/api/upload/file/cvs/test.pdf',
+      );
 
       expect(result.base64).toBe(fileBuffer.toString('base64'));
       expect(result.mediaType).toBe('application/pdf');
@@ -212,13 +244,17 @@ describe('UploadService', () => {
         ContentType: undefined,
       });
 
-      const result = await service.getFileAsBase64('/api/upload/file/cvs/test.pdf');
+      const result = await service.getFileAsBase64(
+        '/api/upload/file/cvs/test.pdf',
+      );
 
       expect(result.mediaType).toBe('application/pdf');
     });
 
     it('should throw BadRequestException for invalid URL', async () => {
-      await expect(service.getFileAsBase64('not-a-valid-url')).rejects.toThrow(BadRequestException);
+      await expect(service.getFileAsBase64('not-a-valid-url')).rejects.toThrow(
+        BadRequestException,
+      );
     });
   });
 
@@ -229,7 +265,9 @@ describe('UploadService', () => {
     });
 
     it('should extract key from CloudFront URL', () => {
-      const key = service.extractKeyFromUrl('https://cdn.example.com/avatars/uuid.jpg');
+      const key = service.extractKeyFromUrl(
+        'https://cdn.example.com/avatars/uuid.jpg',
+      );
       expect(key).toBe('avatars/uuid.jpg');
     });
 

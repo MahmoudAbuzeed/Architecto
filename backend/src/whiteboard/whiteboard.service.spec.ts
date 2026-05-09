@@ -69,7 +69,11 @@ describe('WhiteboardService', () => {
       };
       mockPrisma.teamWhiteboard.create.mockResolvedValue(expected);
 
-      const result = await service.createWhiteboard('team-1', 'user-1', 'My Board');
+      const result = await service.createWhiteboard(
+        'team-1',
+        'user-1',
+        'My Board',
+      );
 
       expect(result).toEqual(expected);
       expect(mockPrisma.teamWhiteboard.create).toHaveBeenCalledWith(
@@ -116,7 +120,12 @@ describe('WhiteboardService', () => {
 
   describe('getWhiteboard', () => {
     it('should return a whiteboard by id', async () => {
-      const wb = { id: 'wb-1', teamId: 'team-1', createdBy: 'user-1', access: [] };
+      const wb = {
+        id: 'wb-1',
+        teamId: 'team-1',
+        createdBy: 'user-1',
+        access: [],
+      };
       mockPrisma.teamWhiteboard.findUnique.mockResolvedValue(wb);
       setupTeamMember();
 
@@ -141,29 +150,46 @@ describe('WhiteboardService', () => {
       });
       mockPrisma.teamMember.findUnique.mockResolvedValue(null);
 
-      await expect(
-        service.getWhiteboard('wb-1', 'outsider'),
-      ).rejects.toThrow(ForbiddenException);
+      await expect(service.getWhiteboard('wb-1', 'outsider')).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 
   describe('updateWhiteboard', () => {
     it('should update whiteboard title when user has EDIT permission', async () => {
-      const wb = { id: 'wb-1', teamId: 'team-1', createdBy: 'user-1', access: [] };
+      const wb = {
+        id: 'wb-1',
+        teamId: 'team-1',
+        createdBy: 'user-1',
+        access: [],
+      };
       mockPrisma.teamWhiteboard.findUnique.mockResolvedValue(wb);
       setupTeamMember();
       mockPrisma.whiteboardAccess.findUnique.mockResolvedValue({
         permission: 'EDIT',
       });
-      mockPrisma.teamWhiteboard.update.mockResolvedValue({ ...wb, title: 'Updated' });
+      mockPrisma.teamWhiteboard.update.mockResolvedValue({
+        ...wb,
+        title: 'Updated',
+      });
 
-      const result = await service.updateWhiteboard('wb-1', 'user-1', 'Updated');
+      const result = await service.updateWhiteboard(
+        'wb-1',
+        'user-1',
+        'Updated',
+      );
 
       expect(result.title).toBe('Updated');
     });
 
     it('should throw ForbiddenException when user has VIEW permission only', async () => {
-      const wb = { id: 'wb-1', teamId: 'team-1', createdBy: 'user-1', access: [] };
+      const wb = {
+        id: 'wb-1',
+        teamId: 'team-1',
+        createdBy: 'user-1',
+        access: [],
+      };
       mockPrisma.teamWhiteboard.findUnique.mockResolvedValue(wb);
       setupTeamMember();
       mockPrisma.whiteboardAccess.findUnique.mockResolvedValue({
@@ -181,9 +207,14 @@ describe('WhiteboardService', () => {
       mockPrisma.whiteboardAccess.findUnique.mockResolvedValue({
         permission: 'EDIT',
       });
-      mockPrisma.teamWhiteboard.update.mockResolvedValue({ id: 'wb-1', data: { elements: [] } });
+      mockPrisma.teamWhiteboard.update.mockResolvedValue({
+        id: 'wb-1',
+        data: { elements: [] },
+      });
 
-      const result = await service.saveWhiteboardData('wb-1', 'user-1', { elements: [] });
+      const result = await service.saveWhiteboardData('wb-1', 'user-1', {
+        elements: [],
+      });
 
       expect(mockPrisma.teamWhiteboard.update).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -204,7 +235,10 @@ describe('WhiteboardService', () => {
 
     it('should throw ForbiddenException when no access record exists and not a team member', async () => {
       mockPrisma.whiteboardAccess.findUnique.mockResolvedValue(null);
-      mockPrisma.teamWhiteboard.findUnique.mockResolvedValue({ id: 'wb-1', teamId: 'team-1' });
+      mockPrisma.teamWhiteboard.findUnique.mockResolvedValue({
+        id: 'wb-1',
+        teamId: 'team-1',
+      });
       mockPrisma.teamMember.findUnique.mockResolvedValue(null);
 
       await expect(
@@ -280,9 +314,9 @@ describe('WhiteboardService', () => {
       });
       setupTeamMember('MEMBER');
 
-      await expect(
-        service.deleteWhiteboard('wb-1', 'user-1'),
-      ).rejects.toThrow(ForbiddenException);
+      await expect(service.deleteWhiteboard('wb-1', 'user-1')).rejects.toThrow(
+        ForbiddenException,
+      );
     });
 
     it('should throw ForbiddenException when not a team member', async () => {
@@ -304,7 +338,10 @@ describe('WhiteboardService', () => {
 
     it('should set access for a target user', async () => {
       mockPrisma.teamWhiteboard.findUnique.mockResolvedValue(whiteboard);
-      mockPrisma.teamMember.findUnique.mockResolvedValue({ role: 'OWNER', userId: 'user-1' });
+      mockPrisma.teamMember.findUnique.mockResolvedValue({
+        role: 'OWNER',
+        userId: 'user-1',
+      });
       mockPrisma.whiteboardAccess.findFirst.mockResolvedValue(null);
       mockPrisma.whiteboardAccess.upsert.mockResolvedValue({
         whiteboardId: 'wb-1',
@@ -312,7 +349,12 @@ describe('WhiteboardService', () => {
         permission: 'VIEW',
       });
 
-      const result = await service.setAccess('wb-1', 'user-1', 'target-1', 'VIEW' as any);
+      const result = await service.setAccess(
+        'wb-1',
+        'user-1',
+        'target-1',
+        'VIEW' as any,
+      );
 
       expect(result.access.permission).toBe('VIEW');
       expect(result.demotedUserId).toBeNull();
@@ -320,7 +362,10 @@ describe('WhiteboardService', () => {
 
     it('should demote current editor when granting EDIT to another user', async () => {
       mockPrisma.teamWhiteboard.findUnique.mockResolvedValue(whiteboard);
-      mockPrisma.teamMember.findUnique.mockResolvedValue({ role: 'OWNER', userId: 'user-1' });
+      mockPrisma.teamMember.findUnique.mockResolvedValue({
+        role: 'OWNER',
+        userId: 'user-1',
+      });
       mockPrisma.whiteboardAccess.findFirst.mockResolvedValue({
         id: 'access-old',
         userId: 'old-editor',
@@ -333,7 +378,12 @@ describe('WhiteboardService', () => {
         permission: 'EDIT',
       });
 
-      const result = await service.setAccess('wb-1', 'user-1', 'target-1', 'EDIT' as any);
+      const result = await service.setAccess(
+        'wb-1',
+        'user-1',
+        'target-1',
+        'EDIT' as any,
+      );
 
       expect(result.demotedUserId).toBe('old-editor');
       expect(mockPrisma.whiteboardAccess.update).toHaveBeenCalledWith(
@@ -346,7 +396,10 @@ describe('WhiteboardService', () => {
 
     it('should not demote when current editor is same as target', async () => {
       mockPrisma.teamWhiteboard.findUnique.mockResolvedValue(whiteboard);
-      mockPrisma.teamMember.findUnique.mockResolvedValue({ role: 'OWNER', userId: 'user-1' });
+      mockPrisma.teamMember.findUnique.mockResolvedValue({
+        role: 'OWNER',
+        userId: 'user-1',
+      });
       mockPrisma.whiteboardAccess.findFirst.mockResolvedValue({
         id: 'access-1',
         userId: 'target-1',
@@ -358,7 +411,12 @@ describe('WhiteboardService', () => {
         permission: 'EDIT',
       });
 
-      const result = await service.setAccess('wb-1', 'user-1', 'target-1', 'EDIT' as any);
+      const result = await service.setAccess(
+        'wb-1',
+        'user-1',
+        'target-1',
+        'EDIT' as any,
+      );
 
       expect(result.demotedUserId).toBeNull();
       expect(mockPrisma.whiteboardAccess.update).not.toHaveBeenCalled();
@@ -377,7 +435,10 @@ describe('WhiteboardService', () => {
         ...whiteboard,
         createdBy: 'other-user',
       });
-      mockPrisma.teamMember.findUnique.mockResolvedValue({ role: 'MEMBER', userId: 'user-1' });
+      mockPrisma.teamMember.findUnique.mockResolvedValue({
+        role: 'MEMBER',
+        userId: 'user-1',
+      });
 
       await expect(
         service.setAccess('wb-1', 'user-1', 'target-1', 'VIEW' as any),
@@ -456,7 +517,9 @@ describe('WhiteboardService', () => {
 
     it('should return VIEW for team member without explicit access', async () => {
       mockPrisma.whiteboardAccess.findUnique.mockResolvedValue(null);
-      mockPrisma.teamWhiteboard.findUnique.mockResolvedValue({ teamId: 'team-1' });
+      mockPrisma.teamWhiteboard.findUnique.mockResolvedValue({
+        teamId: 'team-1',
+      });
       mockPrisma.teamMember.findUnique.mockResolvedValue({ userId: 'user-1' });
 
       const result = await service.checkPermission('wb-1', 'user-1');
@@ -475,7 +538,9 @@ describe('WhiteboardService', () => {
 
     it('should return null for non-team member without explicit access', async () => {
       mockPrisma.whiteboardAccess.findUnique.mockResolvedValue(null);
-      mockPrisma.teamWhiteboard.findUnique.mockResolvedValue({ teamId: 'team-1' });
+      mockPrisma.teamWhiteboard.findUnique.mockResolvedValue({
+        teamId: 'team-1',
+      });
       mockPrisma.teamMember.findUnique.mockResolvedValue(null);
 
       const result = await service.checkPermission('wb-1', 'outsider');
@@ -500,7 +565,9 @@ describe('WhiteboardService', () => {
     it('should throw NotFoundException when user not found', async () => {
       mockPrisma.user.findUnique.mockResolvedValue(null);
 
-      await expect(service.getUserBasicInfo('nonexistent')).rejects.toThrow(NotFoundException);
+      await expect(service.getUserBasicInfo('nonexistent')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -575,19 +642,34 @@ describe('WhiteboardService', () => {
 
   describe('getWhiteboardTeamMembers', () => {
     it('should return team members with whiteboard permissions', async () => {
-      const wb = { id: 'wb-1', teamId: 'team-1', createdBy: 'user-1', access: [] };
+      const wb = {
+        id: 'wb-1',
+        teamId: 'team-1',
+        createdBy: 'user-1',
+        access: [],
+      };
       mockPrisma.teamWhiteboard.findUnique.mockResolvedValue(wb);
       setupTeamMember();
       mockPrisma.teamMember.findMany.mockResolvedValue([
         {
           userId: 'user-1',
           role: 'OWNER',
-          user: { id: 'user-1', name: 'Alice', email: 'alice@test.com', avatarUrl: null },
+          user: {
+            id: 'user-1',
+            name: 'Alice',
+            email: 'alice@test.com',
+            avatarUrl: null,
+          },
         },
         {
           userId: 'user-2',
           role: 'MEMBER',
-          user: { id: 'user-2', name: 'Bob', email: 'bob@test.com', avatarUrl: null },
+          user: {
+            id: 'user-2',
+            name: 'Bob',
+            email: 'bob@test.com',
+            avatarUrl: null,
+          },
         },
       ]);
       mockPrisma.whiteboardAccess.findMany.mockResolvedValue([

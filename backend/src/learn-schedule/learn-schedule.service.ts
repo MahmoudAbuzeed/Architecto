@@ -66,7 +66,8 @@ export class LearnScheduleService {
       where: { slug: dto.topicSlug },
       select: { slug: true, category: true },
     });
-    if (!topic) throw new NotFoundException(`Topic "${dto.topicSlug}" not found`);
+    if (!topic)
+      throw new NotFoundException(`Topic "${dto.topicSlug}" not found`);
 
     try {
       return await this.prisma.learnSchedule.create({
@@ -104,7 +105,9 @@ export class LearnScheduleService {
   }
 
   async update(userId: string, id: string, dto: UpdateScheduleDto) {
-    const existing = await this.prisma.learnSchedule.findUnique({ where: { id } });
+    const existing = await this.prisma.learnSchedule.findUnique({
+      where: { id },
+    });
     if (!existing) throw new NotFoundException('Schedule entry not found');
     if (existing.userId !== userId) throw new ForbiddenException();
 
@@ -112,12 +115,14 @@ export class LearnScheduleService {
       return await this.prisma.learnSchedule.update({
         where: { id },
         data: {
-          scheduledFor: dto.scheduledFor ? parseDateOnly(dto.scheduledFor) : undefined,
+          scheduledFor: dto.scheduledFor
+            ? parseDateOnly(dto.scheduledFor)
+            : undefined,
           status: dto.status,
           notes: dto.notes,
           completedAt:
             dto.status === LearnScheduleStatus.COMPLETED
-              ? existing.completedAt ?? new Date()
+              ? (existing.completedAt ?? new Date())
               : dto.status
                 ? null
                 : undefined,
@@ -135,7 +140,9 @@ export class LearnScheduleService {
   }
 
   async remove(userId: string, id: string) {
-    const existing = await this.prisma.learnSchedule.findUnique({ where: { id } });
+    const existing = await this.prisma.learnSchedule.findUnique({
+      where: { id },
+    });
     if (!existing) throw new NotFoundException('Schedule entry not found');
     if (existing.userId !== userId) throw new ForbiddenException();
     await this.prisma.learnSchedule.delete({ where: { id } });
@@ -215,10 +222,17 @@ export class LearnScheduleService {
       string,
       { submissions: number; quizAttempts: number; topicsCompleted: number }
     >();
-    const bump = (d: Date | null, key: 'submissions' | 'quizAttempts' | 'topicsCompleted') => {
+    const bump = (
+      d: Date | null,
+      key: 'submissions' | 'quizAttempts' | 'topicsCompleted',
+    ) => {
       if (!d) return;
       const iso = d.toISOString().slice(0, 10);
-      const row = map.get(iso) ?? { submissions: 0, quizAttempts: 0, topicsCompleted: 0 };
+      const row = map.get(iso) ?? {
+        submissions: 0,
+        quizAttempts: 0,
+        topicsCompleted: 0,
+      };
       row[key] += 1;
       map.set(iso, row);
     };
@@ -226,6 +240,9 @@ export class LearnScheduleService {
     quizzes.forEach((q) => bump(q.completedAt, 'quizAttempts'));
     completed.forEach((c) => bump(c.completedAt, 'topicsCompleted'));
 
-    return Array.from(map.entries()).map(([date, counts]) => ({ date, ...counts }));
+    return Array.from(map.entries()).map(([date, counts]) => ({
+      date,
+      ...counts,
+    }));
   }
 }

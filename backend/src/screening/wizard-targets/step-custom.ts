@@ -1,15 +1,22 @@
 import { z } from 'zod';
 import { NotFoundException } from '@nestjs/common';
 import type { WizardTargetConfig } from './types';
-import { WIZARD_PERSONA_BLOCK, buildOutputProtocolBlock, buildDraftBlock, truncateDraftJson } from './persona';
+import {
+  WIZARD_PERSONA_BLOCK,
+  buildOutputProtocolBlock,
+  buildDraftBlock,
+  truncateDraftJson,
+} from './persona';
 import type { PrismaService } from '../../prisma/prisma.service';
 
-export const CustomContentSchema = z.object({
-  instructions: z.string().optional(),
-  deliverableFormat: z.string().optional(),
-  prompts: z.array(z.string()).optional(),
-  rubricVisibleToCandidate: z.string().optional(),
-}).passthrough();
+export const CustomContentSchema = z
+  .object({
+    instructions: z.string().optional(),
+    deliverableFormat: z.string().optional(),
+    prompts: z.array(z.string()).optional(),
+    rubricVisibleToCandidate: z.string().optional(),
+  })
+  .passthrough();
 
 const SCHEMA_DESCRIPTION = [
   '```ts',
@@ -30,21 +37,32 @@ const PATH_HINTS = [
   '`/rubricVisibleToCandidate` — REPLACE the optional rubric.',
 ];
 
-export function makeStepCustomTarget(prisma: PrismaService): WizardTargetConfig {
+export function makeStepCustomTarget(
+  prisma: PrismaService,
+): WizardTargetConfig {
   return {
     type: 'STEP_CUSTOM',
     friendlyName: 'custom step',
     schema: CustomContentSchema,
     loadContext: async ({ teamId, targetId }) => {
       const [blueprintId, stepId] = targetId.split(':');
-      if (!blueprintId || !stepId) throw new NotFoundException('Invalid custom step target id');
+      if (!blueprintId || !stepId)
+        throw new NotFoundException('Invalid custom step target id');
       const step = await prisma.blueprintStep.findFirst({
-        where: { id: stepId, type: 'CUSTOM', blueprint: { id: blueprintId, teamId } },
-        include: { blueprint: { select: { industry: true, role: true, level: true } } },
+        where: {
+          id: stepId,
+          type: 'CUSTOM',
+          blueprint: { id: blueprintId, teamId },
+        },
+        include: {
+          blueprint: { select: { industry: true, role: true, level: true } },
+        },
       });
       if (!step) throw new NotFoundException('Custom step not found');
       const bp = step.blueprint;
-      return { contextSummary: `Custom step "${step.name}" for ${bp.role} (${bp.level}) in ${bp.industry}.` };
+      return {
+        contextSummary: `Custom step "${step.name}" for ${bp.role} (${bp.level}) in ${bp.industry}.`,
+      };
     },
     buildSystemPrompt: (currentValue, loaded) => {
       const draft = truncateDraftJson(currentValue);
@@ -62,7 +80,10 @@ export function makeStepCustomTarget(prisma: PrismaService): WizardTargetConfig 
         `Type-specific guardrails:`,
         ...guardrails.map((g) => `- ${g}`),
         ``,
-        buildOutputProtocolBlock({ schemaDescription: SCHEMA_DESCRIPTION, patchPathHints: PATH_HINTS }),
+        buildOutputProtocolBlock({
+          schemaDescription: SCHEMA_DESCRIPTION,
+          patchPathHints: PATH_HINTS,
+        }),
       ].join('\n');
     },
     opener: () => `Ready. What shape should this step take?`,

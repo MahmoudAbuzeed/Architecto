@@ -27,7 +27,10 @@ import {
   type MockPhaseConfig,
 } from './mock-tracks.config.js';
 import { buildMockPhasePrompt } from './mock-interview-prompts.js';
-import { buildLanguageInstruction, SUPPORTED_LANGUAGE_CODES } from '../chat/chat.service.js';
+import {
+  buildLanguageInstruction,
+  SUPPORTED_LANGUAGE_CODES,
+} from '../chat/chat.service.js';
 
 export interface CustomRoleValidation {
   valid: boolean;
@@ -37,7 +40,12 @@ export interface CustomRoleValidation {
     category: 'engineering' | 'management' | 'product_agile' | 'design_ux';
     description: string;
     validLevels: { level: MockInterviewLevel; label: string }[];
-    phases: { phaseType: MockInterviewPhaseType; label: string; durationMinutes: number; weight: number }[];
+    phases: {
+      phaseType: MockInterviewPhaseType;
+      label: string;
+      durationMinutes: number;
+      weight: number;
+    }[];
   };
 }
 
@@ -73,10 +81,16 @@ export class MockInterviewService {
 
   // ─── Validate Custom Role ─────────────────────────────────────
 
-  async validateCustomRole(userId: string, title: string): Promise<CustomRoleValidation> {
+  async validateCustomRole(
+    userId: string,
+    title: string,
+  ): Promise<CustomRoleValidation> {
     const trimmed = title.trim();
     if (!trimmed || trimmed.length < 3 || trimmed.length > 100) {
-      return { valid: false, reason: 'Role title must be between 3 and 100 characters.' };
+      return {
+        valid: false,
+        reason: 'Role title must be between 3 and 100 characters.',
+      };
     }
 
     const phaseTypes = Object.values(MockInterviewPhaseType).join(', ');
@@ -125,19 +139,31 @@ If invalid, respond with:
 
       if (usage) {
         await this.creditsService.deductCredits(userId, usage.creditsUsed, {
-          feature: 'mock_role_validation', inputTokens: usage.inputTokens, outputTokens: usage.outputTokens, model: usage.model, creditMultiplier: usage.creditMultiplier,
+          feature: 'mock_role_validation',
+          inputTokens: usage.inputTokens,
+          outputTokens: usage.outputTokens,
+          model: usage.model,
+          creditMultiplier: usage.creditMultiplier,
         });
       }
 
       const jsonMatch = text.match(/```json\s*([\s\S]*?)\s*```/);
       if (!jsonMatch) {
-        return { valid: false, reason: 'Could not validate this role. Please try a different title.' };
+        return {
+          valid: false,
+          reason: 'Could not validate this role. Please try a different title.',
+        };
       }
 
       const data = JSON.parse(jsonMatch[1]);
 
       if (!data.valid) {
-        return { valid: false, reason: data.reason || 'This does not appear to be a valid professional role.' };
+        return {
+          valid: false,
+          reason:
+            data.reason ||
+            'This does not appear to be a valid professional role.',
+        };
       }
 
       // Validate the AI returned proper enum values
@@ -154,7 +180,11 @@ If invalid, respond with:
         }));
 
       if (phases.length < 2) {
-        return { valid: false, reason: 'Could not generate a valid interview structure for this role.' };
+        return {
+          valid: false,
+          reason:
+            'Could not generate a valid interview structure for this role.',
+        };
       }
 
       const filteredLevels = (data.validLevels || [])
@@ -165,16 +195,26 @@ If invalid, respond with:
         }));
 
       if (filteredLevels.length === 0) {
-        return { valid: false, reason: 'Could not determine appropriate levels for this role.' };
+        return {
+          valid: false,
+          reason: 'Could not determine appropriate levels for this role.',
+        };
       }
 
-      this.logger.log(`Custom role validated: "${trimmed}" → ${data.label} (${data.category})`);
+      this.logger.log(
+        `Custom role validated: "${trimmed}" → ${data.label} (${data.category})`,
+      );
 
       return {
         valid: true,
         track: {
           label: data.label || trimmed,
-          category: ['engineering', 'management', 'product_agile', 'design_ux'].includes(data.category)
+          category: [
+            'engineering',
+            'management',
+            'product_agile',
+            'design_ux',
+          ].includes(data.category)
             ? data.category
             : 'engineering',
           description: data.description || `Custom role: ${trimmed}`,
@@ -200,7 +240,11 @@ If invalid, respond with:
       label: string;
       category: string;
       description: string;
-      phases: { phaseType: MockInterviewPhaseType; durationMinutes: number; weight: number }[];
+      phases: {
+        phaseType: MockInterviewPhaseType;
+        durationMinutes: number;
+        weight: number;
+      }[];
     },
   ) {
     // For custom roles, validate we have the custom track config
@@ -229,7 +273,8 @@ If invalid, respond with:
           weight: p.weight,
         }))
       : track!.phases;
-    const lang = language && SUPPORTED_LANGUAGE_CODES.includes(language) ? language : 'en';
+    const lang =
+      language && SUPPORTED_LANGUAGE_CODES.includes(language) ? language : 'en';
 
     // Count previous attempts for this user+role+level
     const where: any = { userId, role, level };
@@ -252,9 +297,7 @@ If invalid, respond with:
             return {
               phaseType: phase.phaseType,
               phaseOrder: index + 1,
-              durationMinutes: Math.round(
-                phase.durationMinutes * multiplier,
-              ),
+              durationMinutes: Math.round(phase.durationMinutes * multiplier),
             };
           }),
         },
@@ -309,9 +352,7 @@ If invalid, respond with:
       throw new BadRequestException('This mock interview is no longer active');
     }
 
-    const phase = mockInterview.phases.find(
-      (p) => p.phaseOrder === phaseOrder,
-    );
+    const phase = mockInterview.phases.find((p) => p.phaseOrder === phaseOrder);
     if (!phase) {
       throw new NotFoundException(`Phase ${phaseOrder} not found`);
     }
@@ -371,7 +412,7 @@ If invalid, respond with:
         phase.durationMinutes,
         allUsedTopics,
         roleLabel,
-        isCustom ? (mockInterview.customRoleDesc || undefined) : undefined,
+        isCustom ? mockInterview.customRoleDesc || undefined : undefined,
       ) + buildLanguageInstruction(lang);
 
     await this.prisma.message.create({
@@ -427,14 +468,14 @@ If invalid, respond with:
     });
 
     if (!phase) {
-      this.logger.warn(`No mock interview phase found for session ${sessionId}`);
+      this.logger.warn(
+        `No mock interview phase found for session ${sessionId}`,
+      );
       return;
     }
 
     const durationSeconds = phase.startedAt
-      ? Math.floor(
-          (Date.now() - new Date(phase.startedAt).getTime()) / 1000,
-        )
+      ? Math.floor((Date.now() - new Date(phase.startedAt).getTime()) / 1000)
       : null;
 
     // Update the phase with scores
@@ -472,11 +513,9 @@ If invalid, respond with:
 
     // Check if all phases are completed
     const allPhases = phase.mockInterview.phases;
-    const completedCount =
-      allPhases.filter(
-        (p) =>
-          p.status === MockInterviewStatus.COMPLETED || p.id === phase.id,
-      ).length;
+    const completedCount = allPhases.filter(
+      (p) => p.status === MockInterviewStatus.COMPLETED || p.id === phase.id,
+    ).length;
 
     if (completedCount >= allPhases.length) {
       await this.completeMockInterview(phase.mockInterviewId);
@@ -513,9 +552,7 @@ If invalid, respond with:
     }
 
     const overallScore =
-      totalWeight > 0
-        ? Math.round((weightedScore / totalWeight) * 10) / 10
-        : 0;
+      totalWeight > 0 ? Math.round((weightedScore / totalWeight) * 10) / 10 : 0;
 
     // Build overall feedback
     const overallFeedback = {
@@ -552,7 +589,11 @@ If invalid, respond with:
 
   async getMockInterviews(
     userId: string,
-    filters?: { role?: MockInterviewRole; level?: MockInterviewLevel; status?: MockInterviewStatus },
+    filters?: {
+      role?: MockInterviewRole;
+      level?: MockInterviewLevel;
+      status?: MockInterviewStatus;
+    },
   ) {
     const where: any = { userId };
     if (filters?.role) where.role = filters.role;
@@ -683,12 +724,10 @@ If invalid, respond with:
       .filter((s): s is number => s !== null);
     const averageScore =
       scores.length > 0
-        ? Math.round(
-            (scores.reduce((a, b) => a + b, 0) / scores.length) * 10,
-          ) / 10
+        ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) /
+          10
         : null;
-    const bestScore =
-      scores.length > 0 ? Math.max(...scores) : null;
+    const bestScore = scores.length > 0 ? Math.max(...scores) : null;
 
     // Stats by role
     const byRole: Record<
@@ -705,8 +744,7 @@ If invalid, respond with:
       const s = interview.overallScore;
       if (s !== null) {
         const existing = byRole[key];
-        const prevTotal =
-          (existing.avgScore ?? 0) * (existing.count - 1);
+        const prevTotal = (existing.avgScore ?? 0) * (existing.count - 1);
         existing.avgScore =
           Math.round(((prevTotal + s) / existing.count) * 10) / 10;
         existing.bestScore = Math.max(existing.bestScore ?? 0, s);
@@ -763,7 +801,9 @@ If invalid, respond with:
       data: { status: MockInterviewStatus.ABANDONED },
     });
 
-    this.logger.log(`Mock interview ${mockInterviewId} abandoned by user ${userId}`);
+    this.logger.log(
+      `Mock interview ${mockInterviewId} abandoned by user ${userId}`,
+    );
   }
 
   // ─── Check if Session Belongs to Mock Interview ───────────────
@@ -777,9 +817,7 @@ If invalid, respond with:
 
   // ─── Get Mock Phase System Prompt ─────────────────────────────
 
-  async getMockPhaseSystemPrompt(
-    sessionId: string,
-  ): Promise<string | null> {
+  async getMockPhaseSystemPrompt(sessionId: string): Promise<string | null> {
     const message = await this.prisma.message.findFirst({
       where: { sessionId, role: 'SYSTEM' },
       orderBy: { createdAt: 'asc' },

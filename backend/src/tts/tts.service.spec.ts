@@ -69,8 +69,14 @@ describe('TtsService', () => {
       const module: TestingModule = await Test.createTestingModule({
         providers: [
           TtsService,
-          { provide: ConfigService, useValue: { get: jest.fn(() => undefined) } },
-          { provide: FeatureFlagService, useValue: { isEnabled: jest.fn(() => true) } },
+          {
+            provide: ConfigService,
+            useValue: { get: jest.fn(() => undefined) },
+          },
+          {
+            provide: FeatureFlagService,
+            useValue: { isEnabled: jest.fn(() => true) },
+          },
         ],
       }).compile();
       const svc = module.get<TtsService>(TtsService);
@@ -156,13 +162,21 @@ describe('TtsService', () => {
       const module: TestingModule = await Test.createTestingModule({
         providers: [
           TtsService,
-          { provide: ConfigService, useValue: { get: jest.fn(() => undefined) } },
-          { provide: FeatureFlagService, useValue: { isEnabled: jest.fn(() => true) } },
+          {
+            provide: ConfigService,
+            useValue: { get: jest.fn(() => undefined) },
+          },
+          {
+            provide: FeatureFlagService,
+            useValue: { isEnabled: jest.fn(() => true) },
+          },
         ],
       }).compile();
       const svc = module.get<TtsService>(TtsService);
 
-      await expect(svc.synthesize('test')).rejects.toThrow('Google TTS API key not configured');
+      await expect(svc.synthesize('test')).rejects.toThrow(
+        'Google TTS API key not configured',
+      );
     });
 
     it('should throw when Google TTS API returns error', async () => {
@@ -172,7 +186,9 @@ describe('TtsService', () => {
         text: jest.fn().mockResolvedValue('Forbidden'),
       });
 
-      await expect(service.synthesize('test')).rejects.toThrow('Google TTS API error: 403');
+      await expect(service.synthesize('test')).rejects.toThrow(
+        'Google TTS API error: 403',
+      );
     });
 
     it('should throw when response has no audioContent', async () => {
@@ -181,7 +197,9 @@ describe('TtsService', () => {
         json: jest.fn().mockResolvedValue({}),
       });
 
-      await expect(service.synthesize('test')).rejects.toThrow('No audio content');
+      await expect(service.synthesize('test')).rejects.toThrow(
+        'No audio content',
+      );
     });
 
     it('should handle fetch throwing an error', async () => {

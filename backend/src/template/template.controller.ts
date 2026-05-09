@@ -19,10 +19,7 @@ export class TemplateController {
 
   @Get()
   @SkipThrottle()
-  findAll(
-    @Query('category') category?: string,
-    @Query('tag') tag?: string,
-  ) {
+  findAll(@Query('category') category?: string, @Query('tag') tag?: string) {
     return this.templateService.findAll(category, tag);
   }
 
@@ -34,7 +31,10 @@ export class TemplateController {
 
   @Post('generate')
   @UseGuards(JwtAuthGuard)
-  generateTemplate(@CurrentUser('id') userId: string, @Body('description') description: string) {
+  generateTemplate(
+    @CurrentUser('id') userId: string,
+    @Body('description') description: string,
+  ) {
     return this.templateService.generateTemplate(userId, description);
   }
 
@@ -42,7 +42,8 @@ export class TemplateController {
   @UseGuards(JwtAuthGuard)
   saveGeneratedTemplate(
     @CurrentUser('id') userId: string,
-    @Body() body: {
+    @Body()
+    body: {
       name: string;
       description: string;
       category: string;
@@ -68,10 +69,7 @@ export class TemplateController {
 
   @Post()
   @UseGuards(JwtAuthGuard)
-  create(
-    @Body() dto: CreateTemplateDto,
-    @CurrentUser('id') userId: string,
-  ) {
+  create(@Body() dto: CreateTemplateDto, @CurrentUser('id') userId: string) {
     return this.templateService.create(dto, userId);
   }
 }

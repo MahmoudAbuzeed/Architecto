@@ -23,13 +23,7 @@ export class GalleryService {
     limit?: number;
     search?: string;
   }) {
-    const {
-      category,
-      sort = 'recent',
-      page = 1,
-      limit = 12,
-      search,
-    } = options;
+    const { category, sort = 'recent', page = 1, limit = 12, search } = options;
 
     const where: Prisma.PublishedDesignWhereInput = {
       isPublic: true,
@@ -179,7 +173,13 @@ export class GalleryService {
 
     // Notify author that their design was published
     if (published.author.email) {
-      this.mailService.sendDesignPublishedEmail(published.author.email, published.author.name, dto.title).catch(() => {});
+      this.mailService
+        .sendDesignPublishedEmail(
+          published.author.email,
+          published.author.name,
+          dto.title,
+        )
+        .catch(() => {});
     }
 
     return published;
@@ -273,11 +273,25 @@ export class GalleryService {
     // Notify design author about the like (don't notify if liking own design)
     if (published.authorId !== userId) {
       const [author, liker] = await Promise.all([
-        this.prisma.user.findUnique({ where: { id: published.authorId }, select: { email: true, name: true } }),
-        this.prisma.user.findUnique({ where: { id: userId }, select: { name: true } }),
+        this.prisma.user.findUnique({
+          where: { id: published.authorId },
+          select: { email: true, name: true },
+        }),
+        this.prisma.user.findUnique({
+          where: { id: userId },
+          select: { name: true },
+        }),
       ]);
       if (author && liker) {
-        this.mailService.sendDesignLikedEmail(author.email, author.name, updatedDesign.title, liker.name, updatedDesign.likeCount).catch(() => {});
+        this.mailService
+          .sendDesignLikedEmail(
+            author.email,
+            author.name,
+            updatedDesign.title,
+            liker.name,
+            updatedDesign.likeCount,
+          )
+          .catch(() => {});
       }
     }
 
@@ -384,7 +398,12 @@ export class GalleryService {
     return { count };
   }
 
-  async addComment(slug: string, userId: string, content: string, parentId?: string) {
+  async addComment(
+    slug: string,
+    userId: string,
+    content: string,
+    parentId?: string,
+  ) {
     const published = await this.prisma.publishedDesign.findUnique({
       where: { slug },
       select: { sessionId: true, authorId: true, title: true },
@@ -411,12 +430,14 @@ export class GalleryService {
         select: { email: true, name: true },
       });
       if (author) {
-        this.mailService.sendCommentNotificationEmail(
-          author.email,
-          comment.user.name,
-          published.title,
-          content.substring(0, 200),
-        ).catch(() => {});
+        this.mailService
+          .sendCommentNotificationEmail(
+            author.email,
+            comment.user.name,
+            published.title,
+            content.substring(0, 200),
+          )
+          .catch(() => {});
       }
     }
 

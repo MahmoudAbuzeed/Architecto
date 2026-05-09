@@ -38,7 +38,11 @@ describe('ExportService', () => {
     design: mockDesign,
     messages: [
       { role: 'USER', content: 'Design a chat app', createdAt: new Date() },
-      { role: 'ASSISTANT', content: 'Here is the design...', createdAt: new Date() },
+      {
+        role: 'ASSISTANT',
+        content: 'Here is the design...',
+        createdAt: new Date(),
+      },
     ],
   };
 
@@ -88,17 +92,17 @@ describe('ExportService', () => {
     it('should throw NotFoundException when session not found', async () => {
       prisma.designSession.findUnique.mockResolvedValue(null);
 
-      await expect(service.generateDesignPdf('nonexistent', 'user-1')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.generateDesignPdf('nonexistent', 'user-1'),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should throw NotFoundException when user does not own session', async () => {
       prisma.designSession.findUnique.mockResolvedValue(mockSession);
 
-      await expect(service.generateDesignPdf('session-1', 'other-user')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.generateDesignPdf('session-1', 'other-user'),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should handle session without design', async () => {
@@ -168,7 +172,11 @@ describe('ExportService', () => {
         createdAt: new Date('2024-06-01'), // after design.updatedAt
       });
 
-      const result = await service.exportDesign('session-1', 'user-1', 'docker-compose');
+      const result = await service.exportDesign(
+        'session-1',
+        'user-1',
+        'docker-compose',
+      );
 
       expect(result).toEqual({
         format: 'docker-compose',
@@ -186,11 +194,21 @@ describe('ExportService', () => {
       });
       aiService.chatWithCustomPrompt.mockResolvedValue({
         text: 'new docker-compose code',
-        usage: { creditsUsed: 50, inputTokens: 100, outputTokens: 200, model: 'claude', creditMultiplier: 1 },
+        usage: {
+          creditsUsed: 50,
+          inputTokens: 100,
+          outputTokens: 200,
+          model: 'claude',
+          creditMultiplier: 1,
+        },
       });
       prisma.designExport.upsert.mockResolvedValue({});
 
-      const result = await service.exportDesign('session-1', 'user-1', 'docker-compose');
+      const result = await service.exportDesign(
+        'session-1',
+        'user-1',
+        'docker-compose',
+      );
 
       expect(result.code).toBe('new docker-compose code');
       expect(creditsService.checkBalance).toHaveBeenCalledWith('user-1');
@@ -202,11 +220,21 @@ describe('ExportService', () => {
       prisma.designExport.findUnique.mockResolvedValue(null);
       aiService.chatWithCustomPrompt.mockResolvedValue({
         text: 'resource "aws_instance" {}',
-        usage: { creditsUsed: 50, inputTokens: 100, outputTokens: 200, model: 'claude', creditMultiplier: 1 },
+        usage: {
+          creditsUsed: 50,
+          inputTokens: 100,
+          outputTokens: 200,
+          model: 'claude',
+          creditMultiplier: 1,
+        },
       });
       prisma.designExport.upsert.mockResolvedValue({});
 
-      const result = await service.exportDesign('session-1', 'user-1', 'terraform');
+      const result = await service.exportDesign(
+        'session-1',
+        'user-1',
+        'terraform',
+      );
 
       expect(result).toEqual({
         format: 'terraform',
@@ -228,11 +256,21 @@ describe('ExportService', () => {
         prisma.designExport.findUnique.mockResolvedValue(null);
         aiService.chatWithCustomPrompt.mockResolvedValue({
           text: 'code',
-          usage: { creditsUsed: 10, inputTokens: 50, outputTokens: 50, model: 'claude', creditMultiplier: 1 },
+          usage: {
+            creditsUsed: 10,
+            inputTokens: 50,
+            outputTokens: 50,
+            model: 'claude',
+            creditMultiplier: 1,
+          },
         });
         prisma.designExport.upsert.mockResolvedValue({});
 
-        const result = await service.exportDesign('session-1', 'user-1', format);
+        const result = await service.exportDesign(
+          'session-1',
+          'user-1',
+          format,
+        );
         expect(result.filename).toBe(filename);
       }
     });

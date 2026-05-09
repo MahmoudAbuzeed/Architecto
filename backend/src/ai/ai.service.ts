@@ -67,18 +67,38 @@ export class AiService {
    * Stream chat response using Sonnet (conversation / Q&A).
    * Yields text chunks, then a final usage event.
    */
-  async *streamChat(messages: ChatMessage[], extraInstruction?: string): AsyncGenerator<StreamEvent> {
-    const prompt = extraInstruction ? ARCHITECT_SYSTEM_PROMPT + extraInstruction : ARCHITECT_SYSTEM_PROMPT;
-    yield* this.streamWithModel(AI_MODEL_CHAT, CHAT_CREDIT_MULTIPLIER, prompt, messages);
+  async *streamChat(
+    messages: ChatMessage[],
+    extraInstruction?: string,
+  ): AsyncGenerator<StreamEvent> {
+    const prompt = extraInstruction
+      ? ARCHITECT_SYSTEM_PROMPT + extraInstruction
+      : ARCHITECT_SYSTEM_PROMPT;
+    yield* this.streamWithModel(
+      AI_MODEL_CHAT,
+      CHAT_CREDIT_MULTIPLIER,
+      prompt,
+      messages,
+    );
   }
 
   /**
    * Stream design generation using Opus (final architecture output).
    * Yields text chunks, then a final usage event.
    */
-  async *streamDesign(messages: ChatMessage[], extraInstruction?: string): AsyncGenerator<StreamEvent> {
-    const prompt = extraInstruction ? ARCHITECT_SYSTEM_PROMPT + extraInstruction : ARCHITECT_SYSTEM_PROMPT;
-    yield* this.streamWithModel(AI_MODEL_DESIGN, DESIGN_CREDIT_MULTIPLIER, prompt, messages);
+  async *streamDesign(
+    messages: ChatMessage[],
+    extraInstruction?: string,
+  ): AsyncGenerator<StreamEvent> {
+    const prompt = extraInstruction
+      ? ARCHITECT_SYSTEM_PROMPT + extraInstruction
+      : ARCHITECT_SYSTEM_PROMPT;
+    yield* this.streamWithModel(
+      AI_MODEL_DESIGN,
+      DESIGN_CREDIT_MULTIPLIER,
+      prompt,
+      messages,
+    );
   }
 
   /**
@@ -91,7 +111,9 @@ export class AiService {
     options?: { maxTokens?: number; useLight?: boolean },
   ): AsyncGenerator<StreamEvent> {
     const model = options?.useLight ? AI_MODEL_LIGHT : AI_MODEL_CHAT;
-    const multiplier = options?.useLight ? LIGHT_CREDIT_MULTIPLIER : CHAT_CREDIT_MULTIPLIER;
+    const multiplier = options?.useLight
+      ? LIGHT_CREDIT_MULTIPLIER
+      : CHAT_CREDIT_MULTIPLIER;
     yield* this.streamWithModel(
       model,
       multiplier,
@@ -122,7 +144,11 @@ export class AiService {
         },
       ];
     }
-    const blocks: Array<{ type: 'text'; text: string; cache_control?: { type: 'ephemeral'; ttl?: '5m' | '1h' } }> = [
+    const blocks: Array<{
+      type: 'text';
+      text: string;
+      cache_control?: { type: 'ephemeral'; ttl?: '5m' | '1h' };
+    }> = [
       {
         type: 'text' as const,
         text: systemPrompt.static,
@@ -168,17 +194,19 @@ export class AiService {
       const finalMessage = await stream.finalMessage();
       const inputTokens = finalMessage.usage?.input_tokens ?? 0;
       const outputTokens = finalMessage.usage?.output_tokens ?? 0;
-      const cacheCreationInputTokens = finalMessage.usage?.cache_creation_input_tokens ?? 0;
-      const cacheReadInputTokens = finalMessage.usage?.cache_read_input_tokens ?? 0;
+      const cacheCreationInputTokens =
+        finalMessage.usage?.cache_creation_input_tokens ?? 0;
+      const cacheReadInputTokens =
+        finalMessage.usage?.cache_read_input_tokens ?? 0;
       const totalTokens = inputTokens + outputTokens;
 
       if (outputTokens <= 5 || !outputText.trim()) {
         this.logger.warn(
           `Near-empty AI response (${model}): stop=${finalMessage.stop_reason}, ` +
-          `in=${inputTokens}, out=${outputTokens}, ` +
-          `content_blocks=${finalMessage.content?.length ?? 0}, ` +
-          `text="${outputText.slice(0, 100)}", ` +
-          `msgs=${messages.length} [${messages.map((m) => m.role).join(',')}]`,
+            `in=${inputTokens}, out=${outputTokens}, ` +
+            `content_blocks=${finalMessage.content?.length ?? 0}, ` +
+            `text="${outputText.slice(0, 100)}", ` +
+            `msgs=${messages.length} [${messages.map((m) => m.role).join(',')}]`,
         );
       }
 
@@ -204,8 +232,15 @@ export class AiService {
   /**
    * Non-streaming chat using Sonnet. Returns text + usage.
    */
-  async chat(messages: ChatMessage[]): Promise<{ text: string; usage: TokenUsage }> {
-    return this.chatWithModel(AI_MODEL_CHAT, CHAT_CREDIT_MULTIPLIER, ARCHITECT_SYSTEM_PROMPT, messages);
+  async chat(
+    messages: ChatMessage[],
+  ): Promise<{ text: string; usage: TokenUsage }> {
+    return this.chatWithModel(
+      AI_MODEL_CHAT,
+      CHAT_CREDIT_MULTIPLIER,
+      ARCHITECT_SYSTEM_PROMPT,
+      messages,
+    );
   }
 
   /**
@@ -215,7 +250,12 @@ export class AiService {
     systemPrompt: string,
     messages: ChatMessage[],
   ): Promise<{ text: string; usage: TokenUsage }> {
-    return this.chatWithModel(AI_MODEL_CHAT, CHAT_CREDIT_MULTIPLIER, systemPrompt, messages);
+    return this.chatWithModel(
+      AI_MODEL_CHAT,
+      CHAT_CREDIT_MULTIPLIER,
+      systemPrompt,
+      messages,
+    );
   }
 
   /**
@@ -237,13 +277,22 @@ export class AiService {
         model,
         max_tokens: options?.maxTokens ?? 1500,
         temperature: 0,
-        messages: [{
-          role: 'user',
-          content: [
-            { type: 'document', source: { type: 'base64', media_type: document.mediaType as 'application/pdf', data: document.base64 } },
-            { type: 'text', text: prompt },
-          ],
-        }],
+        messages: [
+          {
+            role: 'user',
+            content: [
+              {
+                type: 'document',
+                source: {
+                  type: 'base64',
+                  media_type: document.mediaType as 'application/pdf',
+                  data: document.base64,
+                },
+              },
+              { type: 'text', text: prompt },
+            ],
+          },
+        ],
       });
       const textBlock = response.content.find((b) => b.type === 'text');
       const inputTokens = response.usage?.input_tokens ?? 0;
@@ -251,7 +300,14 @@ export class AiService {
       const totalTokens = inputTokens + outputTokens;
       return {
         text: textBlock ? textBlock.text : '',
-        usage: { inputTokens, outputTokens, totalTokens, model, creditMultiplier, creditsUsed: Math.ceil(totalTokens * creditMultiplier) },
+        usage: {
+          inputTokens,
+          outputTokens,
+          totalTokens,
+          model,
+          creditMultiplier,
+          creditsUsed: Math.ceil(totalTokens * creditMultiplier),
+        },
       };
     } catch (error) {
       this.logger.error(`Error calling Claude with document (${model})`, error);
@@ -259,7 +315,10 @@ export class AiService {
     }
   }
 
-  async generateText(prompt: string, options?: { maxTokens?: number }): Promise<{ text: string; usage: TokenUsage }> {
+  async generateText(
+    prompt: string,
+    options?: { maxTokens?: number },
+  ): Promise<{ text: string; usage: TokenUsage }> {
     const model = 'claude-haiku-4-5-20251001';
     const creditMultiplier = 0.5;
     try {
@@ -301,14 +360,13 @@ export class AiService {
         messages: messages.map((m) => this.buildMessage(m)),
       });
 
-      const textBlock = response.content.find(
-        (block) => block.type === 'text',
-      );
+      const textBlock = response.content.find((block) => block.type === 'text');
       const text = textBlock ? textBlock.text : '';
 
       const inputTokens = response.usage?.input_tokens ?? 0;
       const outputTokens = response.usage?.output_tokens ?? 0;
-      const cacheCreationInputTokens = response.usage?.cache_creation_input_tokens ?? 0;
+      const cacheCreationInputTokens =
+        response.usage?.cache_creation_input_tokens ?? 0;
       const cacheReadInputTokens = response.usage?.cache_read_input_tokens ?? 0;
       const totalTokens = inputTokens + outputTokens;
 
@@ -332,14 +390,27 @@ export class AiService {
   }
 
   private buildMessage(m: ChatMessage) {
-    type ImageMediaType = 'image/png' | 'image/jpeg' | 'image/webp' | 'image/gif';
+    type ImageMediaType =
+      | 'image/png'
+      | 'image/jpeg'
+      | 'image/webp'
+      | 'image/gif';
     const hasImages = (m.images && m.images.length > 0) || m.imageBase64;
     if (hasImages) {
-      this.logger.debug(`buildMessage: role=${m.role}, images=${m.images?.length ?? 0}, imageBase64=${!!m.imageBase64}, content=${m.content.substring(0, 80)}...`);
+      this.logger.debug(
+        `buildMessage: role=${m.role}, images=${m.images?.length ?? 0}, imageBase64=${!!m.imageBase64}, content=${m.content.substring(0, 80)}...`,
+      );
     }
     if (hasImages && m.role === 'user') {
       const content: Array<
-        | { type: 'image'; source: { type: 'base64'; media_type: ImageMediaType; data: string } }
+        | {
+            type: 'image';
+            source: {
+              type: 'base64';
+              media_type: ImageMediaType;
+              data: string;
+            };
+          }
         | { type: 'text'; text: string }
       > = [];
 

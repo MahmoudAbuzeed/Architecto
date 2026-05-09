@@ -171,7 +171,7 @@ const BEGINNER_TOPICS: TopicConfig[] = [
     estimatedMinutes: 25,
     learningObjectives: [
       'Reverse a linked list iteratively and recursively',
-      'Detect cycles using Floyd\'s tortoise and hare algorithm',
+      "Detect cycles using Floyd's tortoise and hare algorithm",
       'Merge two sorted linked lists in O(n) time',
       'Find the middle node and the kth-from-end node efficiently',
       'Remove duplicates and handle edge cases in singly linked lists',
@@ -329,7 +329,7 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
     slug: 'union-find',
     title: 'Union-Find (Disjoint Sets)',
     description:
-      'Track connected components efficiently with union-find. This data structure shines in problems involving dynamic connectivity, redundant connections, and Kruskal\'s minimum spanning tree.',
+      "Track connected components efficiently with union-find. This data structure shines in problems involving dynamic connectivity, redundant connections, and Kruskal's minimum spanning tree.",
     level: 'INTERMEDIATE',
     order: 21,
     estimatedMinutes: 25,
@@ -419,10 +419,10 @@ const ADVANCED_TOPICS: TopicConfig[] = [
     order: 26,
     estimatedMinutes: 40,
     learningObjectives: [
-      'Implement Dijkstra\'s algorithm with a priority queue for shortest paths',
+      "Implement Dijkstra's algorithm with a priority queue for shortest paths",
       'Detect negative cycles using Bellman-Ford algorithm',
       'Compute all-pairs shortest paths with Floyd-Warshall',
-      'Build minimum spanning trees using Kruskal\'s and Prim\'s algorithms',
+      "Build minimum spanning trees using Kruskal's and Prim's algorithms",
       'Apply A* search for heuristic-guided pathfinding',
     ],
   },
@@ -465,7 +465,7 @@ const ADVANCED_TOPICS: TopicConfig[] = [
     order: 29,
     estimatedMinutes: 25,
     learningObjectives: [
-      'Implement topological sort using Kahn\'s algorithm (BFS-based)',
+      "Implement topological sort using Kahn's algorithm (BFS-based)",
       'Implement topological sort using DFS with finish-time ordering',
       'Detect cycles in directed graphs during topological sorting',
       'Solve course schedule, alien dictionary, and build order problems',
@@ -510,7 +510,7 @@ const ADVANCED_TOPICS: TopicConfig[] = [
     order: 32,
     estimatedMinutes: 35,
     learningObjectives: [
-      'Compute convex hulls using Graham scan and Andrew\'s monotone chain',
+      "Compute convex hulls using Graham scan and Andrew's monotone chain",
       'Determine line segment intersection using cross products',
       'Find the closest pair of points in O(n log n) time',
       'Calculate polygon area and determine point-in-polygon membership',

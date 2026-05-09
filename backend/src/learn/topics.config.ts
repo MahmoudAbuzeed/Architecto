@@ -471,7 +471,7 @@ const ADVANCED_TOPICS: TopicConfig[] = [
     slug: 'serverless-faas',
     title: 'Serverless & FaaS Architecture',
     description:
-      'AWS Lambda, cold starts, event triggers, step functions, and when serverless is (and isn\'t) the right choice.',
+      "AWS Lambda, cold starts, event triggers, step functions, and when serverless is (and isn't) the right choice.",
     level: 'ADVANCED',
     order: 30,
     estimatedMinutes: 30,
@@ -1080,9 +1080,13 @@ const CATEGORY_TOPICS: Record<LearnCategorySlug, TopicConfig[]> = {
 };
 
 /** All learn category slugs — used for analytics, leaderboard, etc. */
-export const LEARN_CATEGORY_SLUGS: LearnCategorySlug[] = Object.keys(CATEGORY_TOPICS) as LearnCategorySlug[];
+export const LEARN_CATEGORY_SLUGS: LearnCategorySlug[] = Object.keys(
+  CATEGORY_TOPICS,
+) as LearnCategorySlug[];
 
-export function getTopicsByCategory(category: LearnCategorySlug): TopicConfig[] {
+export function getTopicsByCategory(
+  category: LearnCategorySlug,
+): TopicConfig[] {
   return CATEGORY_TOPICS[category] ?? SYSTEM_DESIGN_TOPICS;
 }
 
@@ -1090,11 +1094,15 @@ export function getTopicBySlug(slug: string): TopicConfig | undefined {
   return ALL_TOPICS.find((t) => t.slug === slug);
 }
 
-export function getTopicsByLevel(level: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED'): TopicConfig[] {
+export function getTopicsByLevel(
+  level: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED',
+): TopicConfig[] {
   return ALL_TOPICS.filter((t) => t.level === level);
 }
 
-export function getCategoryForSlug(slug: string): LearnCategorySlug | undefined {
+export function getCategoryForSlug(
+  slug: string,
+): LearnCategorySlug | undefined {
   for (const [cat, topics] of Object.entries(CATEGORY_TOPICS)) {
     if (topics.some((t) => t.slug === slug)) return cat as LearnCategorySlug;
   }

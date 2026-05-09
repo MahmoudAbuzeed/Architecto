@@ -94,7 +94,9 @@ describe('LemonSqueezyService', () => {
         data: {
           data: {
             id: 'checkout-456',
-            attributes: { url: 'https://checkout.lemonsqueezy.com/checkout/456' },
+            attributes: {
+              url: 'https://checkout.lemonsqueezy.com/checkout/456',
+            },
           },
         },
       });
@@ -205,7 +207,10 @@ describe('LemonSqueezyService', () => {
       const callHeaders = mockedAxios.post.mock.calls[0][2]!.headers;
       expect(callHeaders).toHaveProperty('Authorization');
       expect(callHeaders).toHaveProperty('Accept', 'application/vnd.api+json');
-      expect(callHeaders).toHaveProperty('Content-Type', 'application/vnd.api+json');
+      expect(callHeaders).toHaveProperty(
+        'Content-Type',
+        'application/vnd.api+json',
+      );
     });
   });
 
@@ -319,7 +324,10 @@ describe('LemonSqueezyService', () => {
         return '';
       });
 
-      const result = service.verifyWebhookSignature('body', 'invalid-signature');
+      const result = service.verifyWebhookSignature(
+        'body',
+        'invalid-signature',
+      );
 
       expect(result).toBe(false);
     });

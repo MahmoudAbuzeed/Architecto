@@ -53,7 +53,9 @@ describe('LearnCacheService', () => {
 
   describe('canonicalizeUserMessage', () => {
     it('lowercases, trims, and collapses whitespace', () => {
-      expect(service.canonicalizeUserMessage('  Hello   World  ')).toBe('hello world');
+      expect(service.canonicalizeUserMessage('  Hello   World  ')).toBe(
+        'hello world',
+      );
     });
     it('normalizes unicode (NFKC)', () => {
       // Fullwidth A → A
@@ -95,12 +97,17 @@ describe('LearnCacheService', () => {
     };
 
     it('is deterministic for identical inputs', () => {
-      expect(service.computeContextKey(baseInputs)).toBe(service.computeContextKey(baseInputs));
+      expect(service.computeContextKey(baseInputs)).toBe(
+        service.computeContextKey(baseInputs),
+      );
     });
 
     it('changes when promptVersion changes', () => {
       const a = service.computeContextKey(baseInputs);
-      const b = service.computeContextKey({ ...baseInputs, promptVersion: 'teaching-v2' });
+      const b = service.computeContextKey({
+        ...baseInputs,
+        promptVersion: 'teaching-v2',
+      });
       expect(a).not.toBe(b);
     });
 
@@ -112,7 +119,10 @@ describe('LearnCacheService', () => {
 
     it('changes when difficulty tier changes', () => {
       const a = service.computeContextKey(baseInputs);
-      const b = service.computeContextKey({ ...baseInputs, difficulty: 'expert' });
+      const b = service.computeContextKey({
+        ...baseInputs,
+        difficulty: 'expert',
+      });
       expect(a).not.toBe(b);
     });
 
@@ -128,7 +138,9 @@ describe('LearnCacheService', () => {
       expect(service.computeLookupKey(null, 'anyhash')).toBe(ROOT_LOOKUP_KEY);
     });
     it('combines parentNodeId and userMessageHash for child nodes', () => {
-      expect(service.computeLookupKey('parent-id-123', 'hash-xyz')).toBe('parent-id-123:hash-xyz');
+      expect(service.computeLookupKey('parent-id-123', 'hash-xyz')).toBe(
+        'parent-id-123:hash-xyz',
+      );
     });
   });
 
@@ -139,7 +151,8 @@ describe('LearnCacheService', () => {
     });
 
     it('accepts plain prose with no fenced blocks', () => {
-      const text = 'A'.repeat(60) + ' meaningful response with no widgets at all here.';
+      const text =
+        'A'.repeat(60) + ' meaningful response with no widgets at all here.';
       expect(service.validateContent(text)).toBe(true);
     });
 
@@ -246,7 +259,12 @@ Trailing prose.`;
 
       expect(prisma.learnConversationNode.upsert).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { contextId_lookupKey: { contextId: 'ctx-1', lookupKey: ROOT_LOOKUP_KEY } },
+          where: {
+            contextId_lookupKey: {
+              contextId: 'ctx-1',
+              lookupKey: ROOT_LOOKUP_KEY,
+            },
+          },
         }),
       );
     });
@@ -270,7 +288,12 @@ Trailing prose.`;
 
       expect(prisma.learnConversationNode.upsert).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { contextId_lookupKey: { contextId: 'ctx-1', lookupKey: 'node-1:h-abc' } },
+          where: {
+            contextId_lookupKey: {
+              contextId: 'ctx-1',
+              lookupKey: 'node-1:h-abc',
+            },
+          },
         }),
       );
     });
@@ -278,7 +301,9 @@ Trailing prose.`;
 
   describe('invalidate', () => {
     it('deletes by topicSlug for TOPIC scope and writes an audit row', async () => {
-      prisma.learnConversationContext.deleteMany.mockResolvedValue({ count: 3 });
+      prisma.learnConversationContext.deleteMany.mockResolvedValue({
+        count: 3,
+      });
       prisma.learnCacheInvalidation.create.mockResolvedValue({});
 
       const rows = await service.invalidate({
@@ -305,7 +330,10 @@ Trailing prose.`;
       prisma.learnConversationNode.deleteMany.mockResolvedValue({ count: 1 });
       prisma.learnCacheInvalidation.create.mockResolvedValue({});
 
-      const rows = await service.invalidate({ scope: 'NODE', value: 'node-xyz' });
+      const rows = await service.invalidate({
+        scope: 'NODE',
+        value: 'node-xyz',
+      });
 
       expect(rows).toBe(1);
       expect(prisma.learnConversationNode.deleteMany).toHaveBeenCalledWith({
@@ -314,15 +342,24 @@ Trailing prose.`;
     });
 
     it('throws when required value is missing', async () => {
-      await expect(service.invalidate({ scope: 'TOPIC' })).rejects.toThrow(/requires value/);
-      await expect(service.invalidate({ scope: 'PROMPT_VERSION' })).rejects.toThrow(/requires value/);
+      await expect(service.invalidate({ scope: 'TOPIC' })).rejects.toThrow(
+        /requires value/,
+      );
+      await expect(
+        service.invalidate({ scope: 'PROMPT_VERSION' }),
+      ).rejects.toThrow(/requires value/);
     });
 
     it('parses TOPIC_LEVEL value as "slug:LEVEL"', async () => {
-      prisma.learnConversationContext.deleteMany.mockResolvedValue({ count: 2 });
+      prisma.learnConversationContext.deleteMany.mockResolvedValue({
+        count: 2,
+      });
       prisma.learnCacheInvalidation.create.mockResolvedValue({});
 
-      await service.invalidate({ scope: 'TOPIC_LEVEL', value: 'load-balancing:INTERMEDIATE' });
+      await service.invalidate({
+        scope: 'TOPIC_LEVEL',
+        value: 'load-balancing:INTERMEDIATE',
+      });
 
       expect(prisma.learnConversationContext.deleteMany).toHaveBeenCalledWith({
         where: { topicSlug: 'load-balancing', level: 'INTERMEDIATE' },
@@ -332,10 +369,17 @@ Trailing prose.`;
 
   describe('lookupNode', () => {
     it('queries by (contextId, lookupKey) for child nodes', async () => {
-      prisma.learnConversationNode.findUnique.mockResolvedValue({ id: 'node-x' });
+      prisma.learnConversationNode.findUnique.mockResolvedValue({
+        id: 'node-x',
+      });
       const result = await service.lookupNode('ctx-1', 'parent-1', 'hash-1');
       expect(prisma.learnConversationNode.findUnique).toHaveBeenCalledWith({
-        where: { contextId_lookupKey: { contextId: 'ctx-1', lookupKey: 'parent-1:hash-1' } },
+        where: {
+          contextId_lookupKey: {
+            contextId: 'ctx-1',
+            lookupKey: 'parent-1:hash-1',
+          },
+        },
       });
       expect(result).toEqual({ id: 'node-x' });
     });
@@ -344,16 +388,30 @@ Trailing prose.`;
       prisma.learnConversationNode.findUnique.mockResolvedValue(null);
       await service.lookupNode('ctx-1', null, 'irrelevant');
       expect(prisma.learnConversationNode.findUnique).toHaveBeenCalledWith({
-        where: { contextId_lookupKey: { contextId: 'ctx-1', lookupKey: ROOT_LOOKUP_KEY } },
+        where: {
+          contextId_lookupKey: {
+            contextId: 'ctx-1',
+            lookupKey: ROOT_LOOKUP_KEY,
+          },
+        },
       });
     });
   });
 
   describe('getOrCreatePromptVersion', () => {
     it('returns the existing id and caches it', async () => {
-      prisma.learnPromptVersion.findUnique.mockResolvedValue({ id: 'pv-1', version: 'teaching-v1' });
-      const id1 = await service.getOrCreatePromptVersion('teaching-v1', 'SYSTEM_DESIGN');
-      const id2 = await service.getOrCreatePromptVersion('teaching-v1', 'SYSTEM_DESIGN');
+      prisma.learnPromptVersion.findUnique.mockResolvedValue({
+        id: 'pv-1',
+        version: 'teaching-v1',
+      });
+      const id1 = await service.getOrCreatePromptVersion(
+        'teaching-v1',
+        'SYSTEM_DESIGN',
+      );
+      const id2 = await service.getOrCreatePromptVersion(
+        'teaching-v1',
+        'SYSTEM_DESIGN',
+      );
       expect(id1).toBe('pv-1');
       expect(id2).toBe('pv-1');
       expect(prisma.learnPromptVersion.findUnique).toHaveBeenCalledTimes(1);
@@ -361,11 +419,21 @@ Trailing prose.`;
 
     it('creates a new row when the version is unknown', async () => {
       prisma.learnPromptVersion.findUnique.mockResolvedValue(null);
-      prisma.learnPromptVersion.create.mockResolvedValue({ id: 'pv-new', version: 'teaching-v2' });
-      const id = await service.getOrCreatePromptVersion('teaching-v2', 'SYSTEM_DESIGN');
+      prisma.learnPromptVersion.create.mockResolvedValue({
+        id: 'pv-new',
+        version: 'teaching-v2',
+      });
+      const id = await service.getOrCreatePromptVersion(
+        'teaching-v2',
+        'SYSTEM_DESIGN',
+      );
       expect(id).toBe('pv-new');
       expect(prisma.learnPromptVersion.create).toHaveBeenCalledWith({
-        data: { version: 'teaching-v2', category: 'SYSTEM_DESIGN', isActive: true },
+        data: {
+          version: 'teaching-v2',
+          category: 'SYSTEM_DESIGN',
+          isActive: true,
+        },
       });
     });
   });

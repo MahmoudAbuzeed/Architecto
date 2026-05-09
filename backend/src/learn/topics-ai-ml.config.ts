@@ -8,7 +8,8 @@ const AI_ML_BEGINNER: TopicConfig[] = [
   {
     slug: 'ml-what-is-ml',
     title: 'What is Machine Learning?',
-    description: 'Understand machine learning from first principles. Learn the difference between rule-based systems and ML, types of learning, and real-world ML applications.',
+    description:
+      'Understand machine learning from first principles. Learn the difference between rule-based systems and ML, types of learning, and real-world ML applications.',
     level: 'BEGINNER',
     order: 1,
     estimatedMinutes: 20,
@@ -23,14 +24,15 @@ const AI_ML_BEGINNER: TopicConfig[] = [
   {
     slug: 'ml-math-foundations',
     title: 'Math Foundations for ML',
-    description: 'ML is built on mathematics. Learn the essential linear algebra, calculus, and statistics every ML engineer needs: matrices, gradients, probability, and distributions.',
+    description:
+      'ML is built on mathematics. Learn the essential linear algebra, calculus, and statistics every ML engineer needs: matrices, gradients, probability, and distributions.',
     level: 'BEGINNER',
     order: 2,
     estimatedMinutes: 40,
     learningObjectives: [
       'Perform matrix operations: multiplication, transpose, and inverse',
       'Understand gradients and how they enable optimization',
-      'Apply probability concepts: conditional probability, Bayes\' theorem',
+      "Apply probability concepts: conditional probability, Bayes' theorem",
       'Work with probability distributions: normal, binomial, and Poisson',
       'Compute mean, variance, covariance, and correlation for data analysis',
     ],
@@ -38,7 +40,8 @@ const AI_ML_BEGINNER: TopicConfig[] = [
   {
     slug: 'ml-python-numpy-pandas',
     title: 'Python for ML: NumPy & Pandas',
-    description: 'Python is the language of ML. Master NumPy for numerical computing and Pandas for data manipulation — the foundation of all ML workflows.',
+    description:
+      'Python is the language of ML. Master NumPy for numerical computing and Pandas for data manipulation — the foundation of all ML workflows.',
     level: 'BEGINNER',
     order: 3,
     estimatedMinutes: 35,
@@ -53,7 +56,8 @@ const AI_ML_BEGINNER: TopicConfig[] = [
   {
     slug: 'ml-data-exploration',
     title: 'Exploratory Data Analysis',
-    description: 'Data exploration is where ML begins. Learn how to visualize distributions, find correlations, detect outliers, and understand your dataset before modeling.',
+    description:
+      'Data exploration is where ML begins. Learn how to visualize distributions, find correlations, detect outliers, and understand your dataset before modeling.',
     level: 'BEGINNER',
     order: 4,
     estimatedMinutes: 30,
@@ -68,7 +72,8 @@ const AI_ML_BEGINNER: TopicConfig[] = [
   {
     slug: 'ml-linear-regression',
     title: 'Linear & Logistic Regression',
-    description: 'Regression is the gateway to ML. Learn linear regression for prediction and logistic regression for classification — the foundations of supervised learning.',
+    description:
+      'Regression is the gateway to ML. Learn linear regression for prediction and logistic regression for classification — the foundations of supervised learning.',
     level: 'BEGINNER',
     order: 5,
     estimatedMinutes: 35,
@@ -83,7 +88,8 @@ const AI_ML_BEGINNER: TopicConfig[] = [
   {
     slug: 'ml-feature-engineering',
     title: 'Feature Engineering',
-    description: 'Features are the fuel of ML models. Learn encoding, scaling, imputation, and how to create new features that dramatically improve model performance.',
+    description:
+      'Features are the fuel of ML models. Learn encoding, scaling, imputation, and how to create new features that dramatically improve model performance.',
     level: 'BEGINNER',
     order: 6,
     estimatedMinutes: 35,
@@ -98,7 +104,8 @@ const AI_ML_BEGINNER: TopicConfig[] = [
   {
     slug: 'ml-decision-trees',
     title: 'Decision Trees & Ensembles',
-    description: 'Decision trees are interpretable and powerful. Learn how trees work, then extend to Random Forests and Gradient Boosting — often the best models for tabular data.',
+    description:
+      'Decision trees are interpretable and powerful. Learn how trees work, then extend to Random Forests and Gradient Boosting — often the best models for tabular data.',
     level: 'BEGINNER',
     order: 7,
     estimatedMinutes: 35,
@@ -113,7 +120,8 @@ const AI_ML_BEGINNER: TopicConfig[] = [
   {
     slug: 'ml-model-evaluation',
     title: 'Model Evaluation & Validation',
-    description: 'Good evaluation prevents overfitting disasters. Learn train/test split, cross-validation, bias-variance tradeoff, and how to choose the right metric for your problem.',
+    description:
+      'Good evaluation prevents overfitting disasters. Learn train/test split, cross-validation, bias-variance tradeoff, and how to choose the right metric for your problem.',
     level: 'BEGINNER',
     order: 8,
     estimatedMinutes: 30,
@@ -128,7 +136,8 @@ const AI_ML_BEGINNER: TopicConfig[] = [
   {
     slug: 'ml-clustering',
     title: 'Unsupervised Learning & Clustering',
-    description: 'Find structure in unlabeled data. Learn K-Means, hierarchical clustering, DBSCAN, dimensionality reduction with PCA, and t-SNE for visualization.',
+    description:
+      'Find structure in unlabeled data. Learn K-Means, hierarchical clustering, DBSCAN, dimensionality reduction with PCA, and t-SNE for visualization.',
     level: 'BEGINNER',
     order: 9,
     estimatedMinutes: 30,
@@ -143,7 +152,8 @@ const AI_ML_BEGINNER: TopicConfig[] = [
   {
     slug: 'ml-sklearn-workflow',
     title: 'Scikit-Learn ML Workflow',
-    description: 'Scikit-learn is the most widely used ML library. Learn the consistent fit/transform/predict API, Pipelines, GridSearchCV, and how to build production-ready workflows.',
+    description:
+      'Scikit-learn is the most widely used ML library. Learn the consistent fit/transform/predict API, Pipelines, GridSearchCV, and how to build production-ready workflows.',
     level: 'BEGINNER',
     order: 10,
     estimatedMinutes: 30,
@@ -158,7 +168,8 @@ const AI_ML_BEGINNER: TopicConfig[] = [
   {
     slug: 'ml-natural-language-basics',
     title: 'Natural Language Processing Basics',
-    description: 'Make computers understand text. Learn tokenization, TF-IDF, sentiment analysis, and named entity recognition with NLTK, spaCy, and Hugging Face.',
+    description:
+      'Make computers understand text. Learn tokenization, TF-IDF, sentiment analysis, and named entity recognition with NLTK, spaCy, and Hugging Face.',
     level: 'BEGINNER',
     order: 11,
     estimatedMinutes: 30,
@@ -173,7 +184,8 @@ const AI_ML_BEGINNER: TopicConfig[] = [
   {
     slug: 'ml-data-pipeline',
     title: 'Data Pipelines for ML',
-    description: 'ML systems are only as good as their data pipelines. Learn data collection, labeling, versioning with DVC, and building reproducible ML workflows.',
+    description:
+      'ML systems are only as good as their data pipelines. Learn data collection, labeling, versioning with DVC, and building reproducible ML workflows.',
     level: 'BEGINNER',
     order: 12,
     estimatedMinutes: 25,
@@ -195,7 +207,8 @@ const AI_ML_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'ml-neural-networks',
     title: 'Neural Networks & Deep Learning',
-    description: 'Neural networks are the engine of modern AI. Learn feedforward networks, backpropagation, activation functions, and train your first deep learning model with PyTorch.',
+    description:
+      'Neural networks are the engine of modern AI. Learn feedforward networks, backpropagation, activation functions, and train your first deep learning model with PyTorch.',
     level: 'INTERMEDIATE',
     order: 13,
     estimatedMinutes: 45,
@@ -210,7 +223,8 @@ const AI_ML_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'ml-convolutional-networks',
     title: 'Convolutional Neural Networks',
-    description: 'CNNs are the foundation of computer vision. Learn convolutions, pooling, batch normalization, transfer learning with ResNet/EfficientNet, and image classification.',
+    description:
+      'CNNs are the foundation of computer vision. Learn convolutions, pooling, batch normalization, transfer learning with ResNet/EfficientNet, and image classification.',
     level: 'INTERMEDIATE',
     order: 14,
     estimatedMinutes: 45,
@@ -225,7 +239,8 @@ const AI_ML_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'ml-transformers',
     title: 'Transformers & Attention',
-    description: 'Transformers revolutionized AI. Learn the self-attention mechanism, positional encoding, encoder-decoder architecture, and fine-tune BERT for NLP tasks.',
+    description:
+      'Transformers revolutionized AI. Learn the self-attention mechanism, positional encoding, encoder-decoder architecture, and fine-tune BERT for NLP tasks.',
     level: 'INTERMEDIATE',
     order: 15,
     estimatedMinutes: 50,
@@ -233,14 +248,15 @@ const AI_ML_INTERMEDIATE: TopicConfig[] = [
       'Explain the self-attention mechanism and scaled dot-product attention',
       'Describe the transformer architecture: encoder, decoder, and layer normalization',
       'Fine-tune BERT for text classification and question answering',
-      'Understand positional encoding and why it\'s necessary',
+      "Understand positional encoding and why it's necessary",
       'Compare BERT, GPT, and T5 architectures and their use cases',
     ],
   },
   {
     slug: 'ml-llm-prompting',
     title: 'Large Language Models & Prompting',
-    description: 'LLMs are transforming software. Learn how LLMs work, prompt engineering, chain-of-thought, few-shot learning, and how to build applications on top of GPT-4 or Claude.',
+    description:
+      'LLMs are transforming software. Learn how LLMs work, prompt engineering, chain-of-thought, few-shot learning, and how to build applications on top of GPT-4 or Claude.',
     level: 'INTERMEDIATE',
     order: 16,
     estimatedMinutes: 40,
@@ -255,7 +271,8 @@ const AI_ML_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'ml-recommendation-systems',
     title: 'Recommendation Systems',
-    description: 'How Netflix knows what you\'ll watch next. Learn collaborative filtering, content-based filtering, matrix factorization, and two-tower models for large-scale recommendations.',
+    description:
+      "How Netflix knows what you'll watch next. Learn collaborative filtering, content-based filtering, matrix factorization, and two-tower models for large-scale recommendations.",
     level: 'INTERMEDIATE',
     order: 17,
     estimatedMinutes: 40,
@@ -270,7 +287,8 @@ const AI_ML_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'ml-time-series',
     title: 'Time Series Forecasting',
-    description: 'Predict the future from historical data. Learn ARIMA, seasonal decomposition, LSTMs for sequences, and Prophet for business time series forecasting.',
+    description:
+      'Predict the future from historical data. Learn ARIMA, seasonal decomposition, LSTMs for sequences, and Prophet for business time series forecasting.',
     level: 'INTERMEDIATE',
     order: 18,
     estimatedMinutes: 40,
@@ -285,7 +303,8 @@ const AI_ML_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'ml-computer-vision',
     title: 'Computer Vision Applications',
-    description: 'Apply CNNs to real-world vision tasks: object detection with YOLO, semantic segmentation, face detection, and OCR.',
+    description:
+      'Apply CNNs to real-world vision tasks: object detection with YOLO, semantic segmentation, face detection, and OCR.',
     level: 'INTERMEDIATE',
     order: 19,
     estimatedMinutes: 45,
@@ -300,7 +319,8 @@ const AI_ML_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'ml-generative-models',
     title: 'Generative Models (GANs, VAEs)',
-    description: 'Generative AI creates new content. Learn Generative Adversarial Networks, Variational Autoencoders, and Diffusion Models for image and text generation.',
+    description:
+      'Generative AI creates new content. Learn Generative Adversarial Networks, Variational Autoencoders, and Diffusion Models for image and text generation.',
     level: 'INTERMEDIATE',
     order: 20,
     estimatedMinutes: 45,
@@ -315,7 +335,8 @@ const AI_ML_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'ml-reinforcement-learning',
     title: 'Reinforcement Learning',
-    description: 'RL trains agents by reward. Learn Markov Decision Processes, Q-Learning, Deep Q-Networks, and policy gradient methods that power AlphaGo and robotics.',
+    description:
+      'RL trains agents by reward. Learn Markov Decision Processes, Q-Learning, Deep Q-Networks, and policy gradient methods that power AlphaGo and robotics.',
     level: 'INTERMEDIATE',
     order: 21,
     estimatedMinutes: 45,
@@ -330,7 +351,8 @@ const AI_ML_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'ml-rag-embeddings',
     title: 'Embeddings & Retrieval-Augmented Generation',
-    description: 'Give LLMs access to your private data with RAG. Learn text embeddings, vector databases, semantic search, and building a production RAG pipeline.',
+    description:
+      'Give LLMs access to your private data with RAG. Learn text embeddings, vector databases, semantic search, and building a production RAG pipeline.',
     level: 'INTERMEDIATE',
     order: 22,
     estimatedMinutes: 40,
@@ -345,7 +367,8 @@ const AI_ML_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'ml-experiment-tracking',
     title: 'Experiment Tracking & Model Registry',
-    description: 'ML development is experimental. Learn MLflow, Weights & Biases, and how to track experiments, compare runs, version models, and reproduce results.',
+    description:
+      'ML development is experimental. Learn MLflow, Weights & Biases, and how to track experiments, compare runs, version models, and reproduce results.',
     level: 'INTERMEDIATE',
     order: 23,
     estimatedMinutes: 30,
@@ -360,7 +383,8 @@ const AI_ML_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'ml-model-deployment',
     title: 'Model Deployment & Serving',
-    description: 'ML models create value only when deployed. Learn model serving with TorchServe, TF Serving, FastAPI, and how to deploy models to production at scale.',
+    description:
+      'ML models create value only when deployed. Learn model serving with TorchServe, TF Serving, FastAPI, and how to deploy models to production at scale.',
     level: 'INTERMEDIATE',
     order: 24,
     estimatedMinutes: 40,
@@ -382,7 +406,8 @@ const AI_ML_ADVANCED: TopicConfig[] = [
   {
     slug: 'ml-fine-tuning-llms',
     title: 'Fine-Tuning Large Language Models',
-    description: 'Specialize LLMs for your domain. Learn LoRA, QLoRA, PEFT, instruction tuning, and how to fine-tune a 7B model on a consumer GPU.',
+    description:
+      'Specialize LLMs for your domain. Learn LoRA, QLoRA, PEFT, instruction tuning, and how to fine-tune a 7B model on a consumer GPU.',
     level: 'ADVANCED',
     order: 25,
     estimatedMinutes: 55,
@@ -397,7 +422,8 @@ const AI_ML_ADVANCED: TopicConfig[] = [
   {
     slug: 'ml-mlops-platform',
     title: 'MLOps Platform Design',
-    description: 'Design a production MLOps platform. Learn feature stores, training pipelines, model monitoring, automated retraining, and the full ML lifecycle at scale.',
+    description:
+      'Design a production MLOps platform. Learn feature stores, training pipelines, model monitoring, automated retraining, and the full ML lifecycle at scale.',
     level: 'ADVANCED',
     order: 26,
     estimatedMinutes: 55,
@@ -412,7 +438,8 @@ const AI_ML_ADVANCED: TopicConfig[] = [
   {
     slug: 'ml-distributed-training',
     title: 'Distributed ML Training',
-    description: 'Train models that don\'t fit on one GPU. Learn data parallelism, model parallelism, DeepSpeed, and how to train billion-parameter models across hundreds of GPUs.',
+    description:
+      "Train models that don't fit on one GPU. Learn data parallelism, model parallelism, DeepSpeed, and how to train billion-parameter models across hundreds of GPUs.",
     level: 'ADVANCED',
     order: 27,
     estimatedMinutes: 55,
@@ -427,7 +454,8 @@ const AI_ML_ADVANCED: TopicConfig[] = [
   {
     slug: 'ml-model-optimization',
     title: 'Model Optimization & Inference',
-    description: 'Deploy fast models without sacrificing accuracy. Learn quantization, pruning, knowledge distillation, ONNX export, and TensorRT optimization for production.',
+    description:
+      'Deploy fast models without sacrificing accuracy. Learn quantization, pruning, knowledge distillation, ONNX export, and TensorRT optimization for production.',
     level: 'ADVANCED',
     order: 28,
     estimatedMinutes: 50,
@@ -442,7 +470,8 @@ const AI_ML_ADVANCED: TopicConfig[] = [
   {
     slug: 'ml-agents-tools',
     title: 'AI Agents & Tool Use',
-    description: 'Build LLM agents that can take actions in the world. Learn ReAct, tool calling, multi-agent systems, and frameworks like LangGraph and AutoGen.',
+    description:
+      'Build LLM agents that can take actions in the world. Learn ReAct, tool calling, multi-agent systems, and frameworks like LangGraph and AutoGen.',
     level: 'ADVANCED',
     order: 29,
     estimatedMinutes: 50,
@@ -457,7 +486,8 @@ const AI_ML_ADVANCED: TopicConfig[] = [
   {
     slug: 'ml-responsible-ai',
     title: 'Responsible AI & Ethics',
-    description: 'Build AI systems that are fair, interpretable, and safe. Learn bias detection, fairness metrics, model explainability (SHAP, LIME), privacy-preserving ML, and AI governance.',
+    description:
+      'Build AI systems that are fair, interpretable, and safe. Learn bias detection, fairness metrics, model explainability (SHAP, LIME), privacy-preserving ML, and AI governance.',
     level: 'ADVANCED',
     order: 30,
     estimatedMinutes: 45,
@@ -472,7 +502,8 @@ const AI_ML_ADVANCED: TopicConfig[] = [
   {
     slug: 'ml-graph-neural-networks',
     title: 'Graph Neural Networks',
-    description: 'Learn from graph-structured data. GNNs power fraud detection, drug discovery, and social network analysis. Learn GCN, GraphSAGE, and attention-based graph models.',
+    description:
+      'Learn from graph-structured data. GNNs power fraud detection, drug discovery, and social network analysis. Learn GCN, GraphSAGE, and attention-based graph models.',
     level: 'ADVANCED',
     order: 31,
     estimatedMinutes: 50,
@@ -487,7 +518,8 @@ const AI_ML_ADVANCED: TopicConfig[] = [
   {
     slug: 'ml-multimodal',
     title: 'Multimodal AI',
-    description: 'AI that combines vision, language, and audio. Learn CLIP, DALL-E architecture, vision-language models, and how to build multimodal applications.',
+    description:
+      'AI that combines vision, language, and audio. Learn CLIP, DALL-E architecture, vision-language models, and how to build multimodal applications.',
     level: 'ADVANCED',
     order: 32,
     estimatedMinutes: 50,
@@ -502,7 +534,8 @@ const AI_ML_ADVANCED: TopicConfig[] = [
   {
     slug: 'ml-streaming-inference',
     title: 'Real-Time ML & Streaming Inference',
-    description: 'ML models need to respond in milliseconds. Learn streaming feature computation with Kafka + Flink, online learning, and serving models at microsecond latency.',
+    description:
+      'ML models need to respond in milliseconds. Learn streaming feature computation with Kafka + Flink, online learning, and serving models at microsecond latency.',
     level: 'ADVANCED',
     order: 33,
     estimatedMinutes: 50,
@@ -517,7 +550,8 @@ const AI_ML_ADVANCED: TopicConfig[] = [
   {
     slug: 'ml-research-to-production',
     title: 'From Research to Production ML',
-    description: 'Most ML research never ships. Learn how to bridge the gap: reproducibility, code quality, testing ML code, documentation, and production handoff.',
+    description:
+      'Most ML research never ships. Learn how to bridge the gap: reproducibility, code quality, testing ML code, documentation, and production handoff.',
     level: 'ADVANCED',
     order: 34,
     estimatedMinutes: 45,
@@ -532,7 +566,8 @@ const AI_ML_ADVANCED: TopicConfig[] = [
   {
     slug: 'ml-case-study',
     title: 'ML System Design Case Study',
-    description: 'Design a complete ML system from scratch. Synthesize data pipelines, model architecture, training infrastructure, serving, and monitoring into a production-ready system.',
+    description:
+      'Design a complete ML system from scratch. Synthesize data pipelines, model architecture, training infrastructure, serving, and monitoring into a production-ready system.',
     level: 'ADVANCED',
     order: 35,
     estimatedMinutes: 55,
@@ -547,7 +582,8 @@ const AI_ML_ADVANCED: TopicConfig[] = [
   {
     slug: 'ml-future-trends',
     title: 'AI Research Frontiers',
-    description: 'Stay at the cutting edge of AI. Explore foundation models, world models, neurosymbolic AI, AI safety, and what the next decade of AI research might bring.',
+    description:
+      'Stay at the cutting edge of AI. Explore foundation models, world models, neurosymbolic AI, AI safety, and what the next decade of AI research might bring.',
     level: 'ADVANCED',
     order: 36,
     estimatedMinutes: 40,

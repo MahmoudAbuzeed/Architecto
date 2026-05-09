@@ -4,7 +4,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'ms-what-are-microservices',
     title: 'What Are Microservices?',
-    description: 'Understand the microservices architecture style, compare it to monoliths, and learn when it makes sense to adopt it.',
+    description:
+      'Understand the microservices architecture style, compare it to monoliths, and learn when it makes sense to adopt it.',
     level: 'BEGINNER',
     order: 1,
     estimatedMinutes: 25,
@@ -18,7 +19,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'ms-service-boundaries',
     title: 'Defining Service Boundaries',
-    description: 'Use Domain-Driven Design concepts to draw service boundaries. Bounded contexts, aggregates, and the strangler fig pattern.',
+    description:
+      'Use Domain-Driven Design concepts to draw service boundaries. Bounded contexts, aggregates, and the strangler fig pattern.',
     level: 'BEGINNER',
     order: 2,
     estimatedMinutes: 30,
@@ -32,7 +34,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'ms-rest-api-design',
     title: 'REST API Design for Microservices',
-    description: 'Design clean, versioned REST APIs for inter-service and client communication. Richardson Maturity Model, HATEOAS, and best practices.',
+    description:
+      'Design clean, versioned REST APIs for inter-service and client communication. Richardson Maturity Model, HATEOAS, and best practices.',
     level: 'BEGINNER',
     order: 3,
     estimatedMinutes: 25,
@@ -46,7 +49,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'ms-synchronous-communication',
     title: 'Synchronous Communication (HTTP/REST)',
-    description: 'Direct HTTP calls between microservices, service discovery, health checks, and avoiding tight coupling.',
+    description:
+      'Direct HTTP calls between microservices, service discovery, health checks, and avoiding tight coupling.',
     level: 'BEGINNER',
     order: 4,
     estimatedMinutes: 25,
@@ -60,7 +64,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'ms-docker-basics',
     title: 'Containerizing Microservices with Docker',
-    description: 'Package each service as a Docker container, write efficient Dockerfiles, and compose multi-service apps with Docker Compose.',
+    description:
+      'Package each service as a Docker container, write efficient Dockerfiles, and compose multi-service apps with Docker Compose.',
     level: 'BEGINNER',
     order: 5,
     estimatedMinutes: 30,
@@ -74,7 +79,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'ms-api-gateway-intro',
     title: 'API Gateway Pattern',
-    description: 'The API Gateway as the single entry point. Route requests, aggregate responses, and offload cross-cutting concerns.',
+    description:
+      'The API Gateway as the single entry point. Route requests, aggregate responses, and offload cross-cutting concerns.',
     level: 'BEGINNER',
     order: 6,
     estimatedMinutes: 25,
@@ -88,7 +94,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'ms-async-messaging',
     title: 'Asynchronous Messaging Basics',
-    description: 'Decouple services with message queues. Producer-consumer, publish-subscribe, and choosing between RabbitMQ and Kafka.',
+    description:
+      'Decouple services with message queues. Producer-consumer, publish-subscribe, and choosing between RabbitMQ and Kafka.',
     level: 'BEGINNER',
     order: 7,
     estimatedMinutes: 30,
@@ -102,7 +109,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'ms-service-registry-discovery',
     title: 'Service Registry & Discovery',
-    description: 'Register services dynamically, implement client-side and server-side discovery, and use Consul or Kubernetes DNS.',
+    description:
+      'Register services dynamically, implement client-side and server-side discovery, and use Consul or Kubernetes DNS.',
     level: 'BEGINNER',
     order: 8,
     estimatedMinutes: 25,
@@ -116,7 +124,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'ms-data-per-service',
     title: 'Database per Service Pattern',
-    description: 'Each microservice owns its data. Understand why shared databases hurt autonomy and how to isolate data ownership.',
+    description:
+      'Each microservice owns its data. Understand why shared databases hurt autonomy and how to isolate data ownership.',
     level: 'BEGINNER',
     order: 9,
     estimatedMinutes: 25,
@@ -130,7 +139,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'ms-fault-tolerance-basics',
     title: 'Fault Tolerance Basics',
-    description: 'Build resilient services with timeouts, retries, circuit breakers, and bulkhead patterns to contain failure.',
+    description:
+      'Build resilient services with timeouts, retries, circuit breakers, and bulkhead patterns to contain failure.',
     level: 'BEGINNER',
     order: 10,
     estimatedMinutes: 30,
@@ -144,7 +154,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'ms-logging-microservices',
     title: 'Structured Logging in Microservices',
-    description: 'Emit structured JSON logs, correlate logs across services with trace IDs, and centralize logs in ELK or a cloud log aggregator.',
+    description:
+      'Emit structured JSON logs, correlate logs across services with trace IDs, and centralize logs in ELK or a cloud log aggregator.',
     level: 'BEGINNER',
     order: 11,
     estimatedMinutes: 20,
@@ -158,7 +169,8 @@ const BEGINNER_TOPICS: TopicConfig[] = [
   {
     slug: 'ms-12factor-app',
     title: 'The 12-Factor App',
-    description: 'Apply the 12-factor methodology to microservices: config via env vars, stateless processes, disposability, and more.',
+    description:
+      'Apply the 12-factor methodology to microservices: config via env vars, stateless processes, disposability, and more.',
     level: 'BEGINNER',
     order: 12,
     estimatedMinutes: 20,
@@ -175,7 +187,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'ms-grpc-protobuf',
     title: 'gRPC & Protocol Buffers',
-    description: 'High-performance inter-service communication with gRPC. Define services in Protobuf, implement streaming, and compare with REST.',
+    description:
+      'High-performance inter-service communication with gRPC. Define services in Protobuf, implement streaming, and compare with REST.',
     level: 'INTERMEDIATE',
     order: 13,
     estimatedMinutes: 35,
@@ -189,7 +202,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'ms-event-driven-architecture',
     title: 'Event-Driven Microservices',
-    description: 'Domain events, event sourcing, CQRS, event schema versioning, and the event-driven choreography pattern.',
+    description:
+      'Domain events, event sourcing, CQRS, event schema versioning, and the event-driven choreography pattern.',
     level: 'INTERMEDIATE',
     order: 14,
     estimatedMinutes: 40,
@@ -203,7 +217,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'ms-saga-pattern',
     title: 'Saga Pattern (Orchestration vs Choreography)',
-    description: 'Manage distributed transactions without 2PC. Design sagas with orchestrators and choreography, and implement compensations.',
+    description:
+      'Manage distributed transactions without 2PC. Design sagas with orchestrators and choreography, and implement compensations.',
     level: 'INTERMEDIATE',
     order: 15,
     estimatedMinutes: 40,
@@ -217,7 +232,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'ms-kubernetes-deployment',
     title: 'Deploying Microservices on Kubernetes',
-    description: 'Pods, Deployments, Services, ConfigMaps, Secrets, Ingress, and rolling deployments for microservice workloads.',
+    description:
+      'Pods, Deployments, Services, ConfigMaps, Secrets, Ingress, and rolling deployments for microservice workloads.',
     level: 'INTERMEDIATE',
     order: 16,
     estimatedMinutes: 40,
@@ -231,7 +247,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'ms-distributed-tracing',
     title: 'Distributed Tracing with OpenTelemetry',
-    description: 'Propagate trace context across services with OpenTelemetry. Visualize request flows in Jaeger or Zipkin.',
+    description:
+      'Propagate trace context across services with OpenTelemetry. Visualize request flows in Jaeger or Zipkin.',
     level: 'INTERMEDIATE',
     order: 17,
     estimatedMinutes: 35,
@@ -245,7 +262,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'ms-rate-limiting-throttling',
     title: 'Rate Limiting & Throttling',
-    description: 'Protect services from overload with rate limiting algorithms, quotas, and prioritized traffic shedding.',
+    description:
+      'Protect services from overload with rate limiting algorithms, quotas, and prioritized traffic shedding.',
     level: 'INTERMEDIATE',
     order: 18,
     estimatedMinutes: 30,
@@ -259,7 +277,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'ms-api-versioning-contracts',
     title: 'API Versioning & Consumer-Driven Contracts',
-    description: 'Version APIs safely and verify compatibility with contract testing (Pact). Avoid breaking consumer integrations.',
+    description:
+      'Version APIs safely and verify compatibility with contract testing (Pact). Avoid breaking consumer integrations.',
     level: 'INTERMEDIATE',
     order: 19,
     estimatedMinutes: 30,
@@ -267,13 +286,14 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
       'Choose between URI, header, and parameter versioning',
       'Write a Pact consumer test to define API expectations',
       'Verify the provider satisfies contracts in CI',
-      'Apply the Tolerant Reader and Postel\'s Law principles',
+      "Apply the Tolerant Reader and Postel's Law principles",
     ],
   },
   {
     slug: 'ms-caching-strategies',
     title: 'Caching in Microservices',
-    description: 'Local cache, distributed cache (Redis), cache-aside, write-through, and cache invalidation in distributed systems.',
+    description:
+      'Local cache, distributed cache (Redis), cache-aside, write-through, and cache invalidation in distributed systems.',
     level: 'INTERMEDIATE',
     order: 20,
     estimatedMinutes: 30,
@@ -287,7 +307,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'ms-security-oauth2',
     title: 'Security: OAuth 2.0 & JWT in Microservices',
-    description: 'Secure service-to-service and client-to-service calls with OAuth 2.0 flows, JWT validation, and mTLS.',
+    description:
+      'Secure service-to-service and client-to-service calls with OAuth 2.0 flows, JWT validation, and mTLS.',
     level: 'INTERMEDIATE',
     order: 21,
     estimatedMinutes: 35,
@@ -301,7 +322,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'ms-kafka-event-streaming',
     title: 'Kafka for Event Streaming',
-    description: 'Use Apache Kafka as the backbone for event-driven microservices. Topics, partitions, consumer groups, and exactly-once semantics.',
+    description:
+      'Use Apache Kafka as the backbone for event-driven microservices. Topics, partitions, consumer groups, and exactly-once semantics.',
     level: 'INTERMEDIATE',
     order: 22,
     estimatedMinutes: 40,
@@ -315,7 +337,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'ms-graphql-federation',
     title: 'GraphQL & Federation',
-    description: 'Build a unified GraphQL API over multiple microservices using Apollo Federation. Subgraphs, supergraph, and resolvers.',
+    description:
+      'Build a unified GraphQL API over multiple microservices using Apollo Federation. Subgraphs, supergraph, and resolvers.',
     level: 'INTERMEDIATE',
     order: 23,
     estimatedMinutes: 35,
@@ -329,7 +352,8 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
   {
     slug: 'ms-health-checks-readiness',
     title: 'Health Checks, Readiness & Liveness Probes',
-    description: 'Implement Kubernetes liveness and readiness probes. Differentiate health, readiness, and startup checks.',
+    description:
+      'Implement Kubernetes liveness and readiness probes. Differentiate health, readiness, and startup checks.',
     level: 'INTERMEDIATE',
     order: 24,
     estimatedMinutes: 25,
@@ -346,7 +370,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'ms-service-mesh',
     title: 'Service Mesh with Istio & Envoy',
-    description: 'Offload traffic management, observability, and security to a service mesh. Istio architecture, sidecar proxies, and traffic policies.',
+    description:
+      'Offload traffic management, observability, and security to a service mesh. Istio architecture, sidecar proxies, and traffic policies.',
     level: 'ADVANCED',
     order: 25,
     estimatedMinutes: 45,
@@ -360,7 +385,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'ms-zero-downtime-deployments',
     title: 'Zero-Downtime Deployments',
-    description: 'Blue-green, canary, and shadow deployments for microservices. Feature flags, database migrations, and rollback strategies.',
+    description:
+      'Blue-green, canary, and shadow deployments for microservices. Feature flags, database migrations, and rollback strategies.',
     level: 'ADVANCED',
     order: 26,
     estimatedMinutes: 35,
@@ -374,7 +400,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'ms-event-sourcing',
     title: 'Event Sourcing',
-    description: 'Persist state as an immutable sequence of events. Projections, snapshots, event store design, and rebuilding read models.',
+    description:
+      'Persist state as an immutable sequence of events. Projections, snapshots, event store design, and rebuilding read models.',
     level: 'ADVANCED',
     order: 27,
     estimatedMinutes: 45,
@@ -388,7 +415,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'ms-cqrs-advanced',
     title: 'CQRS at Scale',
-    description: 'Separate commands and queries across independent services. Eventual consistency, read model synchronization, and consistency guarantees.',
+    description:
+      'Separate commands and queries across independent services. Eventual consistency, read model synchronization, and consistency guarantees.',
     level: 'ADVANCED',
     order: 28,
     estimatedMinutes: 40,
@@ -402,7 +430,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'ms-outbox-pattern',
     title: 'Transactional Outbox & Inbox Patterns',
-    description: 'Guarantee at-least-once message delivery using the transactional outbox pattern and idempotent consumers.',
+    description:
+      'Guarantee at-least-once message delivery using the transactional outbox pattern and idempotent consumers.',
     level: 'ADVANCED',
     order: 29,
     estimatedMinutes: 35,
@@ -416,7 +445,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'ms-chaos-engineering',
     title: 'Chaos Engineering for Microservices',
-    description: 'Inject faults into microservice systems to verify resilience. Chaos Monkey, network partitions, and game days.',
+    description:
+      'Inject faults into microservice systems to verify resilience. Chaos Monkey, network partitions, and game days.',
     level: 'ADVANCED',
     order: 30,
     estimatedMinutes: 35,
@@ -430,7 +460,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'ms-multi-region',
     title: 'Multi-Region Microservices',
-    description: 'Deploy microservices across regions. Active-active, geo-routing, data replication, and conflict resolution at global scale.',
+    description:
+      'Deploy microservices across regions. Active-active, geo-routing, data replication, and conflict resolution at global scale.',
     level: 'ADVANCED',
     order: 31,
     estimatedMinutes: 45,
@@ -444,7 +475,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'ms-slo-error-budgets',
     title: 'SLOs, Error Budgets & Reliability Engineering',
-    description: 'Define SLIs, SLOs, and error budgets for microservices. Alert on burn rate, automate SLO dashboards, and use error budgets for release decisions.',
+    description:
+      'Define SLIs, SLOs, and error budgets for microservices. Alert on burn rate, automate SLO dashboards, and use error budgets for release decisions.',
     level: 'ADVANCED',
     order: 32,
     estimatedMinutes: 35,
@@ -458,7 +490,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'ms-api-design-patterns',
     title: 'Advanced API Design Patterns',
-    description: 'BFF, request aggregation, partial responses, idempotency keys, long-polling, and webhooks in microservice APIs.',
+    description:
+      'BFF, request aggregation, partial responses, idempotency keys, long-polling, and webhooks in microservice APIs.',
     level: 'ADVANCED',
     order: 33,
     estimatedMinutes: 35,
@@ -472,7 +505,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'ms-platform-engineering',
     title: 'Platform Engineering & Internal Developer Platform',
-    description: 'Build a golden path for microservice teams: service templates, self-service infrastructure, and developer portals.',
+    description:
+      'Build a golden path for microservice teams: service templates, self-service infrastructure, and developer portals.',
     level: 'ADVANCED',
     order: 34,
     estimatedMinutes: 40,
@@ -486,7 +520,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'ms-cost-optimization',
     title: 'Cost Optimization in Microservices',
-    description: 'Right-size services, use spot instances, optimize inter-service traffic, and reduce storage costs in a microservice fleet.',
+    description:
+      'Right-size services, use spot instances, optimize inter-service traffic, and reduce storage costs in a microservice fleet.',
     level: 'ADVANCED',
     order: 35,
     estimatedMinutes: 30,
@@ -500,7 +535,8 @@ const ADVANCED_TOPICS: TopicConfig[] = [
   {
     slug: 'ms-case-study',
     title: 'Microservices Architecture Case Study',
-    description: 'Design a complete microservices system end-to-end: e-commerce, ride-sharing, or streaming platform with all the hard problems.',
+    description:
+      'Design a complete microservices system end-to-end: e-commerce, ride-sharing, or streaming platform with all the hard problems.',
     level: 'ADVANCED',
     order: 36,
     estimatedMinutes: 55,

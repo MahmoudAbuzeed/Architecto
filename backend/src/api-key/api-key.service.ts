@@ -10,7 +10,13 @@ export class ApiKeyService {
     userId: string,
     name: string,
     scopes: string[],
-  ): Promise<{ id: string; name: string; key: string; scopes: string[]; createdAt: Date }> {
+  ): Promise<{
+    id: string;
+    name: string;
+    key: string;
+    scopes: string[];
+    createdAt: Date;
+  }> {
     const rawKey = `arc_${randomBytes(32).toString('hex')}`;
     const keyHash = createHash('sha256').update(rawKey).digest('hex');
     const keyPrefix = rawKey.slice(0, 12);

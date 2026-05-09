@@ -1,16 +1,23 @@
 import { z } from 'zod';
 import { NotFoundException } from '@nestjs/common';
 import type { WizardTargetConfig } from './types';
-import { WIZARD_PERSONA_BLOCK, buildOutputProtocolBlock, buildDraftBlock, truncateDraftJson } from './persona';
+import {
+  WIZARD_PERSONA_BLOCK,
+  buildOutputProtocolBlock,
+  buildDraftBlock,
+  truncateDraftJson,
+} from './persona';
 import type { PrismaService } from '../../prisma/prisma.service';
 
 /**
  * Job description is a single markdown string. We model it as `{ markdown: string }`
  * so the JSON-Patch protocol has a path to target.
  */
-export const JobDescriptionSchema = z.object({
-  markdown: z.string(),
-}).passthrough();
+export const JobDescriptionSchema = z
+  .object({
+    markdown: z.string(),
+  })
+  .passthrough();
 
 const SCHEMA_DESCRIPTION = [
   '```ts',
@@ -25,7 +32,9 @@ const PATH_HINTS = [
   '  Tip: when making a small change, you can re-emit the FULL markdown body — patches are atomic.',
 ];
 
-export function makeBlueprintJobDescriptionTarget(prisma: PrismaService): WizardTargetConfig {
+export function makeBlueprintJobDescriptionTarget(
+  prisma: PrismaService,
+): WizardTargetConfig {
   return {
     type: 'BLUEPRINT_JOB_DESCRIPTION',
     friendlyName: 'job description',
@@ -60,9 +69,13 @@ export function makeBlueprintJobDescriptionTarget(prisma: PrismaService): Wizard
         `Type-specific guardrails:`,
         guardrails,
         ``,
-        buildOutputProtocolBlock({ schemaDescription: SCHEMA_DESCRIPTION, patchPathHints: PATH_HINTS }),
+        buildOutputProtocolBlock({
+          schemaDescription: SCHEMA_DESCRIPTION,
+          patchPathHints: PATH_HINTS,
+        }),
       ].join('\n');
     },
-    opener: () => `Shall we make it sing? Tell me the angle — talent magnet, plain-spoken, or something else.`,
+    opener: () =>
+      `Shall we make it sing? Tell me the angle — talent magnet, plain-spoken, or something else.`,
   };
 }

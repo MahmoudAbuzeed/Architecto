@@ -62,7 +62,12 @@ export class InterviewService {
     difficulty?: 'easy' | 'medium' | 'hard',
     page = 1,
     limit = 100,
-    sortBy: 'difficulty' | 'title' | 'category' | 'estimatedMinutes' | 'usageCount' = 'difficulty',
+    sortBy:
+      | 'difficulty'
+      | 'title'
+      | 'category'
+      | 'estimatedMinutes'
+      | 'usageCount' = 'difficulty',
   ): Promise<{
     questions: InterviewQuestionWithStatus[];
     total: number;
@@ -77,7 +82,10 @@ export class InterviewService {
     if (cat) where.interviewCategory = cat;
     if (difficulty) where.difficulty = difficulty;
 
-    const orderByMap: Record<string, Prisma.InterviewQuestionOrderByWithRelationInput[]> = {
+    const orderByMap: Record<
+      string,
+      Prisma.InterviewQuestionOrderByWithRelationInput[]
+    > = {
       difficulty: [{ difficulty: 'asc' }, { category: 'asc' }],
       title: [{ title: 'asc' }],
       category: [{ category: 'asc' }, { difficulty: 'asc' }],
@@ -86,19 +94,29 @@ export class InterviewService {
     };
     const orderBy = orderByMap[sortBy] ?? orderByMap.difficulty;
 
-    const baseWhere = { isActive: true, ...(cat ? { interviewCategory: cat } : {}) };
-    const [questions, total, easyCount, mediumCount, hardCount] = await Promise.all([
-      this.prisma.interviewQuestion.findMany({
-        where,
-        orderBy,
-        skip: (page - 1) * limit,
-        take: limit,
-      }),
-      this.prisma.interviewQuestion.count({ where }),
-      this.prisma.interviewQuestion.count({ where: { ...baseWhere, difficulty: 'easy' } }),
-      this.prisma.interviewQuestion.count({ where: { ...baseWhere, difficulty: 'medium' } }),
-      this.prisma.interviewQuestion.count({ where: { ...baseWhere, difficulty: 'hard' } }),
-    ]);
+    const baseWhere = {
+      isActive: true,
+      ...(cat ? { interviewCategory: cat } : {}),
+    };
+    const [questions, total, easyCount, mediumCount, hardCount] =
+      await Promise.all([
+        this.prisma.interviewQuestion.findMany({
+          where,
+          orderBy,
+          skip: (page - 1) * limit,
+          take: limit,
+        }),
+        this.prisma.interviewQuestion.count({ where }),
+        this.prisma.interviewQuestion.count({
+          where: { ...baseWhere, difficulty: 'easy' },
+        }),
+        this.prisma.interviewQuestion.count({
+          where: { ...baseWhere, difficulty: 'medium' },
+        }),
+        this.prisma.interviewQuestion.count({
+          where: { ...baseWhere, difficulty: 'hard' },
+        }),
+      ]);
 
     const resultWhere: Prisma.InterviewResultWhereInput = { userId };
     if (cat) resultWhere.interviewCategory = cat;
@@ -109,14 +127,24 @@ export class InterviewService {
       orderBy: { createdAt: 'desc' },
     });
 
-    const resultsBySlug = new Map<string, { count: number; bestScore: number | null; lastAttempt: string | null }>();
+    const resultsBySlug = new Map<
+      string,
+      { count: number; bestScore: number | null; lastAttempt: string | null }
+    >();
     for (const r of results) {
       const existing = resultsBySlug.get(r.questionSlug);
       if (!existing) {
-        resultsBySlug.set(r.questionSlug, { count: 1, bestScore: r.overallScore, lastAttempt: r.createdAt.toISOString() });
+        resultsBySlug.set(r.questionSlug, {
+          count: 1,
+          bestScore: r.overallScore,
+          lastAttempt: r.createdAt.toISOString(),
+        });
       } else {
         existing.count++;
-        if (r.overallScore !== null && (existing.bestScore === null || r.overallScore > existing.bestScore)) {
+        if (
+          r.overallScore !== null &&
+          (existing.bestScore === null || r.overallScore > existing.bestScore)
+        ) {
           existing.bestScore = r.overallScore;
         }
       }
@@ -152,7 +180,11 @@ export class InterviewService {
       page,
       limit,
       totalPages,
-      countsByDifficulty: { easy: easyCount, medium: mediumCount, hard: hardCount },
+      countsByDifficulty: {
+        easy: easyCount,
+        medium: mediumCount,
+        hard: hardCount,
+      },
     };
   }
 
@@ -166,7 +198,9 @@ export class InterviewService {
     });
 
     if (!dbQuestion) {
-      throw new NotFoundException(`Interview question "${questionSlug}" not found`);
+      throw new NotFoundException(
+        `Interview question "${questionSlug}" not found`,
+      );
     }
 
     const question: InterviewQuestion = {
@@ -197,7 +231,9 @@ export class InterviewService {
       },
     });
 
-    const systemPrompt = buildInterviewPrompt(question, dbQuestion.interviewCategory) + buildLanguageInstruction(lang);
+    const systemPrompt =
+      buildInterviewPrompt(question, dbQuestion.interviewCategory) +
+      buildLanguageInstruction(lang);
     await this.prisma.message.create({
       data: {
         role: 'SYSTEM',
@@ -275,14 +311,19 @@ export class InterviewService {
       data: { status: 'COMPLETED' },
     });
 
-    this.logger.log(`Interview completed for session ${sessionId}, score: ${scores.overallScore}/10`);
+    this.logger.log(
+      `Interview completed for session ${sessionId}, score: ${scores.overallScore}/10`,
+    );
 
     const result = await this.prisma.interviewResult.findUnique({
       where: { sessionId },
       select: { userId: true, questionSlug: true, interviewCategory: true },
     });
     if (result) {
-      this.refreshLeaderboardEntry(result.userId, result.interviewCategory).catch(() => {});
+      this.refreshLeaderboardEntry(
+        result.userId,
+        result.interviewCategory,
+      ).catch(() => {});
 
       const user = await this.prisma.user.findUnique({
         where: { id: result.userId },
@@ -293,19 +334,24 @@ export class InterviewService {
         select: { title: true },
       });
       if (user && question) {
-        this.mailService.sendInterviewCompleteEmail(user.email, user.name, {
-          questionTitle: question.title,
-          overallScore: scores.overallScore,
-          strengths: scores.strengths,
-          improvements: scores.improvements,
-          sessionId,
-        }).catch(() => {});
+        this.mailService
+          .sendInterviewCompleteEmail(user.email, user.name, {
+            questionTitle: question.title,
+            overallScore: scores.overallScore,
+            strengths: scores.strengths,
+            improvements: scores.improvements,
+            sessionId,
+          })
+          .catch(() => {});
       }
     }
   }
 
   /** Return the question info for any interview session (in-progress or completed). */
-  async getSessionQuestion(sessionId: string, userId: string): Promise<InterviewQuestion | null> {
+  async getSessionQuestion(
+    sessionId: string,
+    userId: string,
+  ): Promise<InterviewQuestion | null> {
     const result = await this.prisma.interviewResult.findFirst({
       where: { sessionId, userId },
       select: { questionSlug: true },
@@ -337,7 +383,10 @@ export class InterviewService {
 
   async getResults(userId: string, category?: string) {
     const cat = toLearnCategory(category);
-    const where: Prisma.InterviewResultWhereInput = { userId, completedAt: { not: null } };
+    const where: Prisma.InterviewResultWhereInput = {
+      userId,
+      completedAt: { not: null },
+    };
     if (cat) where.interviewCategory = cat;
 
     return this.prisma.interviewResult.findMany({
@@ -351,7 +400,13 @@ export class InterviewService {
     const result = await this.prisma.interviewResult.findUnique({
       where: { id: resultId },
       include: {
-        session: { select: { id: true, title: true, messages: { orderBy: { createdAt: 'asc' } } } },
+        session: {
+          select: {
+            id: true,
+            title: true,
+            messages: { orderBy: { createdAt: 'asc' } },
+          },
+        },
       },
     });
 
@@ -364,7 +419,10 @@ export class InterviewService {
 
   async getStats(userId: string, category?: string): Promise<InterviewStats> {
     const cat = toLearnCategory(category);
-    const where: Prisma.InterviewResultWhereInput = { userId, completedAt: { not: null } };
+    const where: Prisma.InterviewResultWhereInput = {
+      userId,
+      completedAt: { not: null },
+    };
     if (cat) where.interviewCategory = cat;
 
     const completedResults = await this.prisma.interviewResult.findMany({
@@ -374,9 +432,14 @@ export class InterviewService {
     });
 
     const total = completedResults.length;
-    const scores = completedResults.map((r) => r.overallScore).filter((s): s is number => s !== null);
+    const scores = completedResults
+      .map((r) => r.overallScore)
+      .filter((s): s is number => s !== null);
 
-    const avg = scores.length > 0 ? scores.reduce((a, b) => a + b, 0) / scores.length : null;
+    const avg =
+      scores.length > 0
+        ? scores.reduce((a, b) => a + b, 0) / scores.length
+        : null;
     const best = scores.length > 0 ? Math.max(...scores) : null;
 
     const qWhere: Prisma.InterviewQuestionWhereInput = { isActive: true };
@@ -389,13 +452,20 @@ export class InterviewService {
 
     const byDifficulty = (['easy', 'medium', 'hard'] as const).reduce(
       (acc, diff) => {
-        const slugs = questions.filter((q) => q.difficulty === diff).map((q) => q.slug);
+        const slugs = questions
+          .filter((q) => q.difficulty === diff)
+          .map((q) => q.slug);
         const diffScores = completedResults
-          .filter((r) => slugs.includes(r.questionSlug) && r.overallScore !== null)
+          .filter(
+            (r) => slugs.includes(r.questionSlug) && r.overallScore !== null,
+          )
           .map((r) => r.overallScore as number);
         acc[diff] = {
           count: diffScores.length,
-          avgScore: diffScores.length > 0 ? diffScores.reduce((a, b) => a + b, 0) / diffScores.length : null,
+          avgScore:
+            diffScores.length > 0
+              ? diffScores.reduce((a, b) => a + b, 0) / diffScores.length
+              : null,
         };
         return acc;
       },
@@ -417,7 +487,11 @@ export class InterviewService {
 
   // ─── Whiteboard persistence ─────────────────────────────────────
 
-  async saveWhiteboard(sessionId: string, userId: string, data: Record<string, unknown> = {}) {
+  async saveWhiteboard(
+    sessionId: string,
+    userId: string,
+    data: Record<string, unknown> = {},
+  ) {
     // Check session ownership
     const session = await this.prisma.designSession.findUnique({
       where: { id: sessionId },
@@ -434,7 +508,8 @@ export class InterviewService {
 
     // Only save if InterviewResult exists (created when interview is scored)
     if (result) {
-      const payload = data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+      const payload =
+        data && typeof data === 'object' && !Array.isArray(data) ? data : {};
       await this.prisma.interviewResult.update({
         where: { sessionId },
         data: { whiteboardData: payload as unknown as Prisma.InputJsonValue },
@@ -479,7 +554,12 @@ export class InterviewService {
       const cat = category ?? LearnCategory.SYSTEM_DESIGN;
 
       const completedResults = await this.prisma.interviewResult.findMany({
-        where: { userId, completedAt: { not: null }, overallScore: { not: null }, interviewCategory: cat },
+        where: {
+          userId,
+          completedAt: { not: null },
+          overallScore: { not: null },
+          interviewCategory: cat,
+        },
         orderBy: { completedAt: 'desc' },
         select: { overallScore: true, questionSlug: true, completedAt: true },
       });
@@ -497,7 +577,9 @@ export class InterviewService {
       });
       const diffMap = new Map(questions.map((q) => [q.slug, q.difficulty]));
 
-      let easyCount = 0, mediumCount = 0, hardCount = 0;
+      let easyCount = 0,
+        mediumCount = 0,
+        hardCount = 0;
       for (const r of completedResults) {
         const diff = diffMap.get(r.questionSlug);
         if (diff === 'easy') easyCount++;
@@ -514,7 +596,9 @@ export class InterviewService {
       let tempStreak = 1;
 
       for (let i = 1; i < dates.length; i++) {
-        const dayDiff = Math.floor((dates[i - 1].getTime() - dates[i].getTime()) / (1000 * 60 * 60 * 24));
+        const dayDiff = Math.floor(
+          (dates[i - 1].getTime() - dates[i].getTime()) / (1000 * 60 * 60 * 24),
+        );
         if (dayDiff <= 1) {
           tempStreak++;
           if (i === 1) currentStreak = tempStreak;
@@ -525,7 +609,8 @@ export class InterviewService {
         longestStreak = Math.max(longestStreak, tempStreak);
       }
 
-      const hoursSinceLast = (Date.now() - dates[0].getTime()) / (1000 * 60 * 60);
+      const hoursSinceLast =
+        (Date.now() - dates[0].getTime()) / (1000 * 60 * 60);
       if (hoursSinceLast > 48) currentStreak = 0;
 
       const data = {
@@ -551,7 +636,10 @@ export class InterviewService {
         `Leaderboard (${cat}) updated for user ${userId}: avg=${avg.toFixed(1)}, best=${best}, total=${completedResults.length}`,
       );
     } catch (error) {
-      this.logger.warn(`Failed to refresh leaderboard for user ${userId}`, error);
+      this.logger.warn(
+        `Failed to refresh leaderboard for user ${userId}`,
+        error,
+      );
     }
   }
 
@@ -564,7 +652,9 @@ export class InterviewService {
     const cat = toLearnCategory(category);
     const orderBy: Record<string, 'desc'> = { [sortBy]: 'desc' };
 
-    const where: Prisma.InterviewLeaderboardWhereInput = { totalInterviews: { gte: 1 } };
+    const where: Prisma.InterviewLeaderboardWhereInput = {
+      totalInterviews: { gte: 1 },
+    };
     if (cat) {
       where.interviewCategory = cat;
     }
@@ -621,7 +711,11 @@ export class InterviewService {
       if (!entry) return null;
 
       const higherCount = await this.prisma.interviewLeaderboard.count({
-        where: { averageScore: { gt: entry.averageScore }, totalInterviews: { gte: 1 }, interviewCategory: cat },
+        where: {
+          averageScore: { gt: entry.averageScore },
+          totalInterviews: { gte: 1 },
+          interviewCategory: cat,
+        },
       });
       const totalParticipants = await this.prisma.interviewLeaderboard.count({
         where: { totalInterviews: { gte: 1 }, interviewCategory: cat },
@@ -658,7 +752,10 @@ export class InterviewService {
 
     const totalInterviews = entries.reduce((s, e) => s + e.totalInterviews, 0);
     const totalScore = entries.reduce((s, e) => s + e.totalScore, 0);
-    const averageScore = totalInterviews > 0 ? Math.round((totalScore / totalInterviews) * 100) / 100 : 0;
+    const averageScore =
+      totalInterviews > 0
+        ? Math.round((totalScore / totalInterviews) * 100) / 100
+        : 0;
     const bestScore = Math.max(...entries.map((e) => e.bestScore));
 
     const totalParticipants = await this.prisma.interviewLeaderboard.groupBy({
@@ -682,7 +779,14 @@ export class InterviewService {
       currentStreak: Math.max(...entries.map((e) => e.currentStreak)),
       longestStreak: Math.max(...entries.map((e) => e.longestStreak)),
       problemsSolved: entries.reduce((s, e) => s + e.problemsSolved, 0),
-      acceptanceRate: entries.length > 0 ? Math.round(entries.reduce((s, e) => s + e.acceptanceRate, 0) / entries.length * 100) / 100 : 0,
+      acceptanceRate:
+        entries.length > 0
+          ? Math.round(
+              (entries.reduce((s, e) => s + e.acceptanceRate, 0) /
+                entries.length) *
+                100,
+            ) / 100
+          : 0,
       lastInterviewAt: entries[0].lastInterviewAt?.toISOString() ?? null,
     };
   }

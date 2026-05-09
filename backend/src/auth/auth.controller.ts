@@ -63,7 +63,10 @@ export class AuthController {
 
   @UseGuards(JwtAuthGuard)
   @Patch('profile')
-  updateProfile(@CurrentUser('id') userId: string, @Body() dto: UpdateProfileDto) {
+  updateProfile(
+    @CurrentUser('id') userId: string,
+    @Body() dto: UpdateProfileDto,
+  ) {
     return this.authService.updateProfile(userId, {
       name: dto.name,
       avatarUrl: dto.avatarUrl,
@@ -187,9 +190,16 @@ export class AuthController {
   @Get('google/callback')
   @UseGuards(AuthGuard('google'))
   async googleCallback(@Req() req: Request, @Res() res: Response) {
-    const profile = req.user as { email: string; name: string; googleId: string };
+    const profile = req.user as {
+      email: string;
+      name: string;
+      googleId: string;
+    };
     const result = await this.authService.googleLogin(profile);
-    const frontendUrl = this.configService.get<string>('FRONTEND_URL', 'http://localhost:5173');
+    const frontendUrl = this.configService.get<string>(
+      'FRONTEND_URL',
+      'http://localhost:5173',
+    );
     // Use a short-lived, one-time code instead of putting tokens in the URL
     const code = this.authService.storeOAuthCode(
       result.accessToken,

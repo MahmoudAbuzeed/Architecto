@@ -1,7 +1,13 @@
 // Utilities for loading RS256 keys from env and deriving a JWK for the JWKS endpoint.
 // Keys are base64-encoded PEMs in env to survive docker/k8s env handling.
 
-import { exportJWK, importSPKI, importPKCS8, type JWK, type KeyLike } from 'jose';
+import {
+  exportJWK,
+  importSPKI,
+  importPKCS8,
+  type JWK,
+  type KeyLike,
+} from 'jose';
 
 export function decodePem(envValue: string | undefined, label: string): string {
   if (!envValue) {
@@ -17,7 +23,10 @@ export function decodePem(envValue: string | undefined, label: string): string {
 
 let cachedJwk: JWK | null = null;
 
-export async function getPublicJwk(publicPem: string, kid: string): Promise<JWK> {
+export async function getPublicJwk(
+  publicPem: string,
+  kid: string,
+): Promise<JWK> {
   if (cachedJwk && cachedJwk.kid === kid) return cachedJwk;
   const key = await importSPKI(publicPem, 'RS256', { extractable: true });
   const jwk = await exportJWK(key);

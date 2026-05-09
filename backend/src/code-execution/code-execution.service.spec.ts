@@ -140,7 +140,13 @@ describe('CodeExecutionService', () => {
       mockFetch.mockResolvedValue({
         ok: true,
         json: jest.fn().mockResolvedValue({
-          run: { stdout: '4\n', stderr: '', code: 0, signal: null, output: '4\n' },
+          run: {
+            stdout: '4\n',
+            stderr: '',
+            code: 0,
+            signal: null,
+            output: '4\n',
+          },
           language: 'javascript',
           version: '18.15.0',
         }),
@@ -183,7 +189,13 @@ describe('CodeExecutionService', () => {
       mockFetch.mockResolvedValue({
         ok: true,
         json: jest.fn().mockResolvedValue({
-          run: { stdout: '4\n', stderr: '', code: 0, signal: null, output: '4\n' },
+          run: {
+            stdout: '4\n',
+            stderr: '',
+            code: 0,
+            signal: null,
+            output: '4\n',
+          },
           language: 'javascript',
           version: '18.15.0',
         }),
@@ -203,7 +215,13 @@ describe('CodeExecutionService', () => {
       mockFetch.mockResolvedValue({
         ok: true,
         json: jest.fn().mockResolvedValue({
-          run: { stdout: '4\n', stderr: '', code: 0, signal: null, output: '4\n' },
+          run: {
+            stdout: '4\n',
+            stderr: '',
+            code: 0,
+            signal: null,
+            output: '4\n',
+          },
           language: 'javascript',
           version: '18.15.0',
         }),
@@ -226,7 +244,13 @@ describe('CodeExecutionService', () => {
       mockFetch.mockResolvedValue({
         ok: true,
         json: jest.fn().mockResolvedValue({
-          run: { stdout: '4\n', stderr: '', code: 0, signal: null, output: '4\n' },
+          run: {
+            stdout: '4\n',
+            stderr: '',
+            code: 0,
+            signal: null,
+            output: '4\n',
+          },
           language: 'javascript',
           version: '18.15.0',
         }),
@@ -255,7 +279,13 @@ describe('CodeExecutionService', () => {
       mockFetch.mockResolvedValue({
         ok: true,
         json: jest.fn().mockResolvedValue({
-          compile: { stdout: '', stderr: 'SyntaxError: unexpected token', code: 1, signal: null, output: 'SyntaxError' },
+          compile: {
+            stdout: '',
+            stderr: 'SyntaxError: unexpected token',
+            code: 1,
+            signal: null,
+            output: 'SyntaxError',
+          },
           run: { stdout: '', stderr: '', code: 0, signal: null, output: '' },
           language: 'javascript',
           version: '18.15.0',
@@ -282,8 +312,24 @@ describe('CodeExecutionService', () => {
     };
 
     const mockAllTestCases = [
-      { id: 'tc-1', input: '2', expectedOutput: '4', isHidden: false, order: 1, explanation: null, timeLimit: 5000 },
-      { id: 'tc-2', input: '5', expectedOutput: '10', isHidden: true, order: 2, explanation: null, timeLimit: 5000 },
+      {
+        id: 'tc-1',
+        input: '2',
+        expectedOutput: '4',
+        isHidden: false,
+        order: 1,
+        explanation: null,
+        timeLimit: 5000,
+      },
+      {
+        id: 'tc-2',
+        input: '5',
+        expectedOutput: '10',
+        isHidden: true,
+        order: 2,
+        explanation: null,
+        timeLimit: 5000,
+      },
     ];
 
     beforeEach(() => {
@@ -311,7 +357,13 @@ describe('CodeExecutionService', () => {
       mockFetch.mockResolvedValue({
         ok: true,
         json: jest.fn().mockResolvedValue({
-          run: { stdout: '4\n', stderr: '', code: 0, signal: null, output: '4\n' },
+          run: {
+            stdout: '4\n',
+            stderr: '',
+            code: 0,
+            signal: null,
+            output: '4\n',
+          },
           language: 'javascript',
           version: '18.15.0',
         }),
@@ -331,13 +383,24 @@ describe('CodeExecutionService', () => {
       mockFetch.mockResolvedValue({
         ok: true,
         json: jest.fn().mockResolvedValue({
-          run: { stdout: '10\n', stderr: '', code: 0, signal: null, output: '10\n' },
+          run: {
+            stdout: '10\n',
+            stderr: '',
+            code: 0,
+            signal: null,
+            output: '10\n',
+          },
           language: 'javascript',
           version: '18.15.0',
         }),
       });
 
-      const result = await service.submitCode(userId, questionId, code, language);
+      const result = await service.submitCode(
+        userId,
+        questionId,
+        code,
+        language,
+      );
 
       const hiddenResult = result.results.find((r: any) => r.isHidden);
       if (hiddenResult) {
@@ -351,7 +414,13 @@ describe('CodeExecutionService', () => {
       mockFetch.mockResolvedValue({
         ok: true,
         json: jest.fn().mockResolvedValue({
-          run: { stdout: '4\n', stderr: '', code: 0, signal: null, output: '4\n' },
+          run: {
+            stdout: '4\n',
+            stderr: '',
+            code: 0,
+            signal: null,
+            output: '4\n',
+          },
           language: 'javascript',
           version: '18.15.0',
         }),
@@ -387,7 +456,15 @@ describe('CodeExecutionService', () => {
     it('should return submissions for a question', async () => {
       mockPrisma.interviewQuestion.findUnique.mockResolvedValue({ id: 'q-1' });
       mockPrisma.codeSubmission.findMany.mockResolvedValue([
-        { id: 'sub-1', language: 'python', status: 'ACCEPTED', testCasesPassed: 5, totalTestCases: 5, runtime: 120, createdAt: new Date() },
+        {
+          id: 'sub-1',
+          language: 'python',
+          status: 'ACCEPTED',
+          testCasesPassed: 5,
+          totalTestCases: 5,
+          runtime: 120,
+          createdAt: new Date(),
+        },
       ]);
 
       const result = await service.getSubmissions('user-1', 'q-1');
@@ -425,7 +502,13 @@ describe('CodeExecutionService', () => {
     it('should return visible test cases for a question', async () => {
       mockPrisma.interviewQuestion.findUnique.mockResolvedValue({ id: 'q-1' });
       mockPrisma.testCase.findMany.mockResolvedValue([
-        { id: 'tc-1', input: '1', expectedOutput: '2', order: 1, explanation: null },
+        {
+          id: 'tc-1',
+          input: '1',
+          expectedOutput: '2',
+          order: 1,
+          explanation: null,
+        },
       ]);
 
       const result = await service.getQuestionTestCases('q-1');

@@ -1,16 +1,23 @@
 import { z } from 'zod';
 import { NotFoundException } from '@nestjs/common';
 import type { WizardTargetConfig } from './types';
-import { WIZARD_PERSONA_BLOCK, buildOutputProtocolBlock, buildDraftBlock, truncateDraftJson } from './persona';
+import {
+  WIZARD_PERSONA_BLOCK,
+  buildOutputProtocolBlock,
+  buildDraftBlock,
+  truncateDraftJson,
+} from './persona';
 import type { PrismaService } from '../../prisma/prisma.service';
 
 // ─── Blueprint name + tagline ─────────────────────────────────────────
 
-export const BlueprintNameTaglineSchema = z.object({
-  title: z.string(),
-  role: z.string().optional(),
-  level: z.string().optional(),
-}).passthrough();
+export const BlueprintNameTaglineSchema = z
+  .object({
+    title: z.string(),
+    role: z.string().optional(),
+    level: z.string().optional(),
+  })
+  .passthrough();
 
 const NAME_SCHEMA_DESC = [
   '```ts',
@@ -24,7 +31,9 @@ const NAME_PATH_HINTS = [
   '`/level` — REPLACE the level (junior|mid|senior|staff|lead).',
 ];
 
-export function makeBlueprintNameTaglineTarget(prisma: PrismaService): WizardTargetConfig {
+export function makeBlueprintNameTaglineTarget(
+  prisma: PrismaService,
+): WizardTargetConfig {
   return {
     type: 'BLUEPRINT_NAME_TAGLINE',
     friendlyName: 'blueprint title',
@@ -55,18 +64,24 @@ export function makeBlueprintNameTaglineTarget(prisma: PrismaService): WizardTar
         `Type-specific guardrails:`,
         ...guardrails.map((g) => `- ${g}`),
         ``,
-        buildOutputProtocolBlock({ schemaDescription: NAME_SCHEMA_DESC, patchPathHints: NAME_PATH_HINTS }),
+        buildOutputProtocolBlock({
+          schemaDescription: NAME_SCHEMA_DESC,
+          patchPathHints: NAME_PATH_HINTS,
+        }),
       ].join('\n');
     },
-    opener: () => `A name and a tagline can do a lot of work. What should this blueprint feel like?`,
+    opener: () =>
+      `A name and a tagline can do a lot of work. What should this blueprint feel like?`,
   };
 }
 
 // ─── Step "company requirements" prose ────────────────────────────────
 
-export const StepCompanyRequirementsSchema = z.object({
-  companyRequirements: z.string(),
-}).passthrough();
+export const StepCompanyRequirementsSchema = z
+  .object({
+    companyRequirements: z.string(),
+  })
+  .passthrough();
 
 const REQS_SCHEMA_DESC = [
   '```ts',
@@ -78,17 +93,22 @@ const REQS_PATH_HINTS = [
   '`/companyRequirements` — REPLACE the prose brief that drives downstream generation.',
 ];
 
-export function makeStepCompanyRequirementsTarget(prisma: PrismaService): WizardTargetConfig {
+export function makeStepCompanyRequirementsTarget(
+  prisma: PrismaService,
+): WizardTargetConfig {
   return {
     type: 'STEP_COMPANY_REQUIREMENTS',
     friendlyName: 'step requirements',
     schema: StepCompanyRequirementsSchema,
     loadContext: async ({ teamId, targetId }) => {
       const [blueprintId, stepId] = targetId.split(':');
-      if (!blueprintId || !stepId) throw new NotFoundException('Invalid step target id');
+      if (!blueprintId || !stepId)
+        throw new NotFoundException('Invalid step target id');
       const step = await prisma.blueprintStep.findFirst({
         where: { id: stepId, blueprint: { id: blueprintId, teamId } },
-        include: { blueprint: { select: { industry: true, role: true, level: true } } },
+        include: {
+          blueprint: { select: { industry: true, role: true, level: true } },
+        },
       });
       if (!step) throw new NotFoundException('Step not found');
       const bp = step.blueprint;
@@ -113,9 +133,13 @@ export function makeStepCompanyRequirementsTarget(prisma: PrismaService): Wizard
         `Type-specific guardrails:`,
         ...guardrails.map((g) => `- ${g}`),
         ``,
-        buildOutputProtocolBlock({ schemaDescription: REQS_SCHEMA_DESC, patchPathHints: REQS_PATH_HINTS }),
+        buildOutputProtocolBlock({
+          schemaDescription: REQS_SCHEMA_DESC,
+          patchPathHints: REQS_PATH_HINTS,
+        }),
       ].join('\n');
     },
-    opener: () => `Tell me what this step is meant to test and I will sharpen the brief.`,
+    opener: () =>
+      `Tell me what this step is meant to test and I will sharpen the brief.`,
   };
 }

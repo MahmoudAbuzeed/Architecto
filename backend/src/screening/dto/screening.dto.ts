@@ -1,4 +1,22 @@
-import { IsString, IsOptional, IsIn, MinLength, MaxLength, IsNotEmpty, IsEmail, IsNumber, IsBoolean, IsArray, IsDateString, IsInt, Min, ValidateNested, ValidateIf, ArrayMaxSize, ArrayMinSize } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsIn,
+  MinLength,
+  MaxLength,
+  IsNotEmpty,
+  IsEmail,
+  IsNumber,
+  IsBoolean,
+  IsArray,
+  IsDateString,
+  IsInt,
+  Min,
+  ValidateNested,
+  ValidateIf,
+  ArrayMaxSize,
+  ArrayMinSize,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class CreateBlueprintDto {
@@ -7,8 +25,18 @@ export class CreateBlueprintDto {
   title: string;
 
   @IsIn([
-    'FINTECH', 'PROPTECH', 'ECOMMERCE', 'HEALTHCARE', 'SAAS',
-    'LOGISTICS', 'EDTECH', 'MEDIA', 'GAMING', 'SOCIAL', 'MARKETPLACE', 'OTHER',
+    'FINTECH',
+    'PROPTECH',
+    'ECOMMERCE',
+    'HEALTHCARE',
+    'SAAS',
+    'LOGISTICS',
+    'EDTECH',
+    'MEDIA',
+    'GAMING',
+    'SOCIAL',
+    'MARKETPLACE',
+    'OTHER',
   ])
   industry: string;
 
@@ -98,10 +126,20 @@ export class ManualActionDto {
 
 export class UpdateCandidateStatusDto {
   @IsIn([
-    'PENDING', 'CV_SCREENING', 'CV_REJECTED', 'INVITED',
-    'IN_PROGRESS', 'QUIZ_COMPLETED', 'CHAT_IN_PROGRESS',
-    'COMPLETED', 'SCORED', 'PASSED', 'REJECTED',
-    'HUMAN_REVIEW', 'REVIEWED', 'HIRED',
+    'PENDING',
+    'CV_SCREENING',
+    'CV_REJECTED',
+    'INVITED',
+    'IN_PROGRESS',
+    'QUIZ_COMPLETED',
+    'CHAT_IN_PROGRESS',
+    'COMPLETED',
+    'SCORED',
+    'PASSED',
+    'REJECTED',
+    'HUMAN_REVIEW',
+    'REVIEWED',
+    'HIRED',
   ])
   status: string;
 
@@ -287,7 +325,15 @@ export class CreateBlueprintStepDto {
   @MinLength(2)
   name: string;
 
-  @IsIn(['QUIZ', 'CHAT', 'CODING', 'REFACTORING', 'SYSTEM_DESIGN', 'DOCUMENT_REVIEW', 'CUSTOM'])
+  @IsIn([
+    'QUIZ',
+    'CHAT',
+    'CODING',
+    'REFACTORING',
+    'SYSTEM_DESIGN',
+    'DOCUMENT_REVIEW',
+    'CUSTOM',
+  ])
   type: string;
 
   @IsInt()
@@ -314,7 +360,15 @@ export class UpdateBlueprintStepDto {
   name?: string;
 
   @IsOptional()
-  @IsIn(['QUIZ', 'CHAT', 'CODING', 'REFACTORING', 'SYSTEM_DESIGN', 'DOCUMENT_REVIEW', 'CUSTOM'])
+  @IsIn([
+    'QUIZ',
+    'CHAT',
+    'CODING',
+    'REFACTORING',
+    'SYSTEM_DESIGN',
+    'DOCUMENT_REVIEW',
+    'CUSTOM',
+  ])
   type?: string;
 
   @IsOptional()

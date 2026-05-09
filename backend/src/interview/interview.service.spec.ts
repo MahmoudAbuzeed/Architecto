@@ -145,7 +145,8 @@ describe('InterviewService', () => {
 
       await service.getQuestions('user-1', 'SYSTEM_DESIGN', 'hard', 1, 10);
 
-      const findManyCall = mockPrisma.interviewQuestion.findMany.mock.calls[0][0];
+      const findManyCall =
+        mockPrisma.interviewQuestion.findMany.mock.calls[0][0];
       expect(findManyCall.where.difficulty).toBe('hard');
     });
   });
@@ -189,7 +190,9 @@ describe('InterviewService', () => {
     it('should throw NotFoundException if question not found', async () => {
       mockPrisma.interviewQuestion.findUnique.mockResolvedValue(null);
 
-      await expect(service.startInterview('user-1', 'nonexistent')).rejects.toThrow(NotFoundException);
+      await expect(
+        service.startInterview('user-1', 'nonexistent'),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should pass language to session creation', async () => {
@@ -223,7 +226,9 @@ describe('InterviewService', () => {
     };
 
     it('should update result and session status', async () => {
-      mockPrisma.designSession.findUnique.mockResolvedValue({ createdAt: new Date(Date.now() - 3600000) });
+      mockPrisma.designSession.findUnique.mockResolvedValue({
+        createdAt: new Date(Date.now() - 3600000),
+      });
       mockPrisma.interviewResult.update.mockResolvedValue({});
       mockPrisma.designSession.update.mockResolvedValue({});
       mockPrisma.interviewResult.findUnique.mockResolvedValue({
@@ -231,8 +236,13 @@ describe('InterviewService', () => {
         questionSlug: 'q1',
         interviewCategory: 'SYSTEM_DESIGN',
       });
-      mockPrisma.user.findUnique.mockResolvedValue({ email: 'test@test.com', name: 'User' });
-      mockPrisma.interviewQuestion.findUnique.mockResolvedValue({ title: 'Q1' });
+      mockPrisma.user.findUnique.mockResolvedValue({
+        email: 'test@test.com',
+        name: 'User',
+      });
+      mockPrisma.interviewQuestion.findUnique.mockResolvedValue({
+        title: 'Q1',
+      });
       // Mock leaderboard refresh chain
       mockPrisma.interviewResult.findMany.mockResolvedValue([]);
 
@@ -268,7 +278,9 @@ describe('InterviewService', () => {
 
   describe('getSessionQuestion', () => {
     it('should return the question for a session', async () => {
-      mockPrisma.interviewResult.findFirst.mockResolvedValue({ questionSlug: 'q1' });
+      mockPrisma.interviewResult.findFirst.mockResolvedValue({
+        questionSlug: 'q1',
+      });
       mockPrisma.interviewQuestion.findUnique.mockResolvedValue({
         slug: 'q1',
         title: 'Q1',
@@ -301,7 +313,9 @@ describe('InterviewService', () => {
     });
 
     it('should return null if question not found', async () => {
-      mockPrisma.interviewResult.findFirst.mockResolvedValue({ questionSlug: 'q1' });
+      mockPrisma.interviewResult.findFirst.mockResolvedValue({
+        questionSlug: 'q1',
+      });
       mockPrisma.interviewQuestion.findUnique.mockResolvedValue(null);
 
       const result = await service.getSessionQuestion('session-1', 'user-1');
@@ -347,13 +361,20 @@ describe('InterviewService', () => {
     it('should throw NotFoundException if result not found', async () => {
       mockPrisma.interviewResult.findUnique.mockResolvedValue(null);
 
-      await expect(service.getResult('bad', 'user-1')).rejects.toThrow(NotFoundException);
+      await expect(service.getResult('bad', 'user-1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw NotFoundException if userId does not match', async () => {
-      mockPrisma.interviewResult.findUnique.mockResolvedValue({ id: 'r1', userId: 'other' });
+      mockPrisma.interviewResult.findUnique.mockResolvedValue({
+        id: 'r1',
+        userId: 'other',
+      });
 
-      await expect(service.getResult('r1', 'user-1')).rejects.toThrow(NotFoundException);
+      await expect(service.getResult('r1', 'user-1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -396,11 +417,15 @@ describe('InterviewService', () => {
 
   describe('saveWhiteboard', () => {
     it('should save whiteboard data', async () => {
-      mockPrisma.designSession.findUnique.mockResolvedValue({ userId: 'user-1' });
+      mockPrisma.designSession.findUnique.mockResolvedValue({
+        userId: 'user-1',
+      });
       mockPrisma.interviewResult.findUnique.mockResolvedValue({ id: 'r1' });
       mockPrisma.interviewResult.update.mockResolvedValue({});
 
-      const result = await service.saveWhiteboard('session-1', 'user-1', { nodes: [] });
+      const result = await service.saveWhiteboard('session-1', 'user-1', {
+        nodes: [],
+      });
 
       expect(result).toEqual({ ok: true });
     });
@@ -408,20 +433,30 @@ describe('InterviewService', () => {
     it('should throw NotFoundException if session not found or wrong user', async () => {
       mockPrisma.designSession.findUnique.mockResolvedValue(null);
 
-      await expect(service.saveWhiteboard('bad', 'user-1')).rejects.toThrow(NotFoundException);
+      await expect(service.saveWhiteboard('bad', 'user-1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw NotFoundException if userId does not match session', async () => {
-      mockPrisma.designSession.findUnique.mockResolvedValue({ userId: 'other' });
+      mockPrisma.designSession.findUnique.mockResolvedValue({
+        userId: 'other',
+      });
 
-      await expect(service.saveWhiteboard('session-1', 'user-1')).rejects.toThrow(NotFoundException);
+      await expect(
+        service.saveWhiteboard('session-1', 'user-1'),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should return ok without update if no interview result exists', async () => {
-      mockPrisma.designSession.findUnique.mockResolvedValue({ userId: 'user-1' });
+      mockPrisma.designSession.findUnique.mockResolvedValue({
+        userId: 'user-1',
+      });
       mockPrisma.interviewResult.findUnique.mockResolvedValue(null);
 
-      const result = await service.saveWhiteboard('session-1', 'user-1', { data: 1 });
+      const result = await service.saveWhiteboard('session-1', 'user-1', {
+        data: 1,
+      });
 
       expect(result).toEqual({ ok: true });
       expect(mockPrisma.interviewResult.update).not.toHaveBeenCalled();
@@ -432,8 +467,12 @@ describe('InterviewService', () => {
 
   describe('loadWhiteboard', () => {
     it('should load whiteboard data', async () => {
-      mockPrisma.designSession.findUnique.mockResolvedValue({ userId: 'user-1' });
-      mockPrisma.interviewResult.findUnique.mockResolvedValue({ whiteboardData: { nodes: [1] } });
+      mockPrisma.designSession.findUnique.mockResolvedValue({
+        userId: 'user-1',
+      });
+      mockPrisma.interviewResult.findUnique.mockResolvedValue({
+        whiteboardData: { nodes: [1] },
+      });
 
       const result = await service.loadWhiteboard('session-1', 'user-1');
 
@@ -441,7 +480,9 @@ describe('InterviewService', () => {
     });
 
     it('should return null whiteboard if no result', async () => {
-      mockPrisma.designSession.findUnique.mockResolvedValue({ userId: 'user-1' });
+      mockPrisma.designSession.findUnique.mockResolvedValue({
+        userId: 'user-1',
+      });
       mockPrisma.interviewResult.findUnique.mockResolvedValue(null);
 
       const result = await service.loadWhiteboard('session-1', 'user-1');
@@ -450,9 +491,13 @@ describe('InterviewService', () => {
     });
 
     it('should throw NotFoundException for wrong user', async () => {
-      mockPrisma.designSession.findUnique.mockResolvedValue({ userId: 'other' });
+      mockPrisma.designSession.findUnique.mockResolvedValue({
+        userId: 'other',
+      });
 
-      await expect(service.loadWhiteboard('session-1', 'user-1')).rejects.toThrow(NotFoundException);
+      await expect(
+        service.loadWhiteboard('session-1', 'user-1'),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
@@ -460,7 +505,9 @@ describe('InterviewService', () => {
 
   describe('getInterviewSystemPrompt', () => {
     it('should return the system prompt', async () => {
-      mockPrisma.message.findFirst.mockResolvedValue({ content: 'You are an interviewer.' });
+      mockPrisma.message.findFirst.mockResolvedValue({
+        content: 'You are an interviewer.',
+      });
 
       const result = await service.getInterviewSystemPrompt('session-1');
 
@@ -540,7 +587,7 @@ describe('InterviewService', () => {
       };
       mockPrisma.interviewLeaderboard.findUnique.mockResolvedValue(entry);
       mockPrisma.interviewLeaderboard.count
-        .mockResolvedValueOnce(2)  // higherCount
+        .mockResolvedValueOnce(2) // higherCount
         .mockResolvedValueOnce(10); // totalParticipants
 
       const result = await service.getUserRank('user-1', 'SYSTEM_DESIGN');
@@ -570,7 +617,10 @@ describe('InterviewService', () => {
         },
       ];
       mockPrisma.interviewLeaderboard.findMany.mockResolvedValue(entries);
-      mockPrisma.interviewLeaderboard.groupBy.mockResolvedValue([{ userId: 'u1' }, { userId: 'u2' }]);
+      mockPrisma.interviewLeaderboard.groupBy.mockResolvedValue([
+        { userId: 'u1' },
+        { userId: 'u2' },
+      ]);
 
       const result = await service.getUserRank('user-1');
 

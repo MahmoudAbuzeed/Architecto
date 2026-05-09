@@ -8,17 +8,20 @@ export const ENGINEERING_TRACK_PRESETS: TrackPreset[] = [
   {
     key: 'backend',
     label: 'Backend',
-    description: 'Server-side engineers building APIs, services, and data layers.',
+    description:
+      'Server-side engineers building APIs, services, and data layers.',
   },
   {
     key: 'frontend',
     label: 'Frontend',
-    description: 'Engineers building web UIs, design systems, and client-side state.',
+    description:
+      'Engineers building web UIs, design systems, and client-side state.',
   },
   {
     key: 'fullstack',
     label: 'Full-Stack',
-    description: 'Engineers comfortable across the full request path, frontend to database.',
+    description:
+      'Engineers comfortable across the full request path, frontend to database.',
   },
   {
     key: 'mobile',
@@ -28,7 +31,8 @@ export const ENGINEERING_TRACK_PRESETS: TrackPreset[] = [
   {
     key: 'ai-ml',
     label: 'AI / ML',
-    description: 'Applied ML, LLM systems, model evaluation, and inference engineering.',
+    description:
+      'Applied ML, LLM systems, model evaluation, and inference engineering.',
   },
   {
     key: 'data',

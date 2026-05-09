@@ -18,10 +18,7 @@ export class ApiKeyController {
   constructor(private apiKeyService: ApiKeyService) {}
 
   @Post()
-  create(
-    @CurrentUser('id') userId: string,
-    @Body() dto: CreateApiKeyDto,
-  ) {
+  create(@CurrentUser('id') userId: string, @Body() dto: CreateApiKeyDto) {
     return this.apiKeyService.createKey(userId, dto.name, dto.scopes);
   }
 
@@ -31,10 +28,7 @@ export class ApiKeyController {
   }
 
   @Delete(':id')
-  revoke(
-    @CurrentUser('id') userId: string,
-    @Param('id') keyId: string,
-  ) {
+  revoke(@CurrentUser('id') userId: string, @Param('id') keyId: string) {
     return this.apiKeyService.revokeKey(userId, keyId);
   }
 }

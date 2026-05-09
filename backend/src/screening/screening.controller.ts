@@ -15,7 +15,28 @@ import { SkipThrottle } from '@nestjs/throttler';
 import { ScreeningService } from './screening.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
-import { CreateBlueprintDto, AddCandidateDto, UpdatePipelineConfigDto, ManualActionDto, ManualEmailDto, UpdateCandidateStatusDto, UpdateCompanyStandardsDto, GenerateStandardsDto, CreateBatchDto, AddBatchCandidatesDto, CreateBlueprintStepDto, UpdateBlueprintStepDto, ReorderStepsDto, UpdateStepContentDto, UpdateJobDescriptionDto, CreateTrackDto, UpdateTrackDto, GenerateTrackStandardsDto, AiEditStepDto, GenericWizardChatDto } from './dto/screening.dto';
+import {
+  CreateBlueprintDto,
+  AddCandidateDto,
+  UpdatePipelineConfigDto,
+  ManualActionDto,
+  ManualEmailDto,
+  UpdateCandidateStatusDto,
+  UpdateCompanyStandardsDto,
+  GenerateStandardsDto,
+  CreateBatchDto,
+  AddBatchCandidatesDto,
+  CreateBlueprintStepDto,
+  UpdateBlueprintStepDto,
+  ReorderStepsDto,
+  UpdateStepContentDto,
+  UpdateJobDescriptionDto,
+  CreateTrackDto,
+  UpdateTrackDto,
+  GenerateTrackStandardsDto,
+  AiEditStepDto,
+  GenericWizardChatDto,
+} from './dto/screening.dto';
 import type { WizardTargetType } from './wizard-targets';
 import { ScreeningStatus } from '@prisma/client';
 
@@ -77,7 +98,12 @@ export class ScreeningController {
     @Param('id') id: string,
     @Body() dto: UpdateJobDescriptionDto,
   ) {
-    return this.screeningService.updateJobDescription(userId, teamId, id, dto.jobDescription ?? null);
+    return this.screeningService.updateJobDescription(
+      userId,
+      teamId,
+      id,
+      dto.jobDescription ?? null,
+    );
   }
 
   // ─── Candidates (Protected) ─────────────────────────────────
@@ -102,7 +128,13 @@ export class ScreeningController {
     @Query('page') page?: string,
     @Query('limit') limit?: string,
   ) {
-    return this.screeningService.listCandidates(userId, teamId, status, page ? Number(page) : 1, limit ? Number(limit) : 20);
+    return this.screeningService.listCandidates(
+      userId,
+      teamId,
+      status,
+      page ? Number(page) : 1,
+      limit ? Number(limit) : 20,
+    );
   }
 
   @SkipThrottle()
@@ -165,7 +197,12 @@ export class ScreeningController {
     @Param('id') id: string,
     @Body() dto: ManualActionDto,
   ) {
-    return this.screeningService.promoteCandidate(userId, teamId, id, dto.notes);
+    return this.screeningService.promoteCandidate(
+      userId,
+      teamId,
+      id,
+      dto.notes,
+    );
   }
 
   @Post('candidates/:id/reject')
@@ -187,7 +224,13 @@ export class ScreeningController {
     @Param('id') id: string,
     @Body() dto: UpdateCandidateStatusDto,
   ) {
-    return this.screeningService.updateCandidateStatus(userId, teamId, id, dto.status as ScreeningStatus, dto.notes);
+    return this.screeningService.updateCandidateStatus(
+      userId,
+      teamId,
+      id,
+      dto.status as ScreeningStatus,
+      dto.notes,
+    );
   }
 
   // ─── Manual Emails ────────────────────────────────────────────
@@ -200,7 +243,12 @@ export class ScreeningController {
     @Param('id') id: string,
     @Body() dto: ManualEmailDto,
   ) {
-    return this.screeningService.sendAcceptanceEmail(userId, teamId, id, dto.customMessage);
+    return this.screeningService.sendAcceptanceEmail(
+      userId,
+      teamId,
+      id,
+      dto.customMessage,
+    );
   }
 
   @Post('candidates/:id/email/rejection')
@@ -211,7 +259,12 @@ export class ScreeningController {
     @Param('id') id: string,
     @Body() dto: ManualEmailDto,
   ) {
-    return this.screeningService.sendRejectionEmail(userId, teamId, id, dto.customMessage);
+    return this.screeningService.sendRejectionEmail(
+      userId,
+      teamId,
+      id,
+      dto.customMessage,
+    );
   }
 
   // ─── CV (re-)analysis + full report ───────────────────────────
@@ -247,7 +300,12 @@ export class ScreeningController {
     @Param('id') blueprintId: string,
     @Body() dto: UpdatePipelineConfigDto,
   ) {
-    return this.screeningService.createOrUpdatePipelineConfig(userId, teamId, blueprintId, dto);
+    return this.screeningService.createOrUpdatePipelineConfig(
+      userId,
+      teamId,
+      blueprintId,
+      dto,
+    );
   }
 
   @SkipThrottle()
@@ -454,10 +512,15 @@ export class ScreeningController {
     res.setHeader('X-Accel-Buffering', 'no');
 
     try {
-      const stream = this.screeningService.streamChatMessage(token, body.message);
+      const stream = this.screeningService.streamChatMessage(
+        token,
+        body.message,
+      );
       for await (const event of stream) {
         if (event.type === 'chunk') {
-          res.write(`data: ${JSON.stringify({ type: 'chunk', text: event.text })}\n\n`);
+          res.write(
+            `data: ${JSON.stringify({ type: 'chunk', text: event.text })}\n\n`,
+          );
         } else if (event.type === 'usage') {
           res.write(`data: ${JSON.stringify({ type: 'done' })}\n\n`);
         }
@@ -483,7 +546,11 @@ export class ScreeningController {
     @Param('stepId') stepId: string,
     @Body() body: { submission: unknown },
   ) {
-    return this.screeningService.submitStepResult(token, stepId, body.submission);
+    return this.screeningService.submitStepResult(
+      token,
+      stepId,
+      body.submission,
+    );
   }
 
   // Candidate "Run" button on coding/refactoring steps — runs against
@@ -494,7 +561,12 @@ export class ScreeningController {
     @Param('stepId') stepId: string,
     @Body() body: { code: string; language?: string },
   ) {
-    return this.screeningService.runStepCodePublic(token, stepId, body.code, body.language);
+    return this.screeningService.runStepCodePublic(
+      token,
+      stepId,
+      body.code,
+      body.language,
+    );
   }
 
   // ─── Blueprint Steps (Protected) ───────────────────────────
@@ -507,7 +579,11 @@ export class ScreeningController {
     @Query('teamId') teamId: string,
     @Param('id') blueprintId: string,
   ) {
-    return this.screeningService.listBlueprintSteps(userId, teamId, blueprintId);
+    return this.screeningService.listBlueprintSteps(
+      userId,
+      teamId,
+      blueprintId,
+    );
   }
 
   @Post('blueprints/:id/steps')
@@ -518,7 +594,12 @@ export class ScreeningController {
     @Param('id') blueprintId: string,
     @Body() dto: CreateBlueprintStepDto,
   ) {
-    return this.screeningService.createBlueprintStep(userId, teamId, blueprintId, dto);
+    return this.screeningService.createBlueprintStep(
+      userId,
+      teamId,
+      blueprintId,
+      dto,
+    );
   }
 
   @Post('blueprints/:id/steps/reorder')
@@ -529,7 +610,12 @@ export class ScreeningController {
     @Param('id') blueprintId: string,
     @Body() dto: ReorderStepsDto,
   ) {
-    return this.screeningService.reorderBlueprintSteps(userId, teamId, blueprintId, dto);
+    return this.screeningService.reorderBlueprintSteps(
+      userId,
+      teamId,
+      blueprintId,
+      dto,
+    );
   }
 
   @Post('blueprints/:id/steps/:stepId')
@@ -541,7 +627,13 @@ export class ScreeningController {
     @Param('stepId') stepId: string,
     @Body() dto: UpdateBlueprintStepDto,
   ) {
-    return this.screeningService.updateBlueprintStep(userId, teamId, blueprintId, stepId, dto);
+    return this.screeningService.updateBlueprintStep(
+      userId,
+      teamId,
+      blueprintId,
+      stepId,
+      dto,
+    );
   }
 
   @Post('blueprints/:id/steps/:stepId/refine')
@@ -553,7 +645,12 @@ export class ScreeningController {
     @Param('id') blueprintId: string,
     @Param('stepId') stepId: string,
   ) {
-    return this.screeningService.refineBlueprintStep(userId, teamId, blueprintId, stepId);
+    return this.screeningService.refineBlueprintStep(
+      userId,
+      teamId,
+      blueprintId,
+      stepId,
+    );
   }
 
   @Post('blueprints/:id/steps/:stepId/ai-edit')
@@ -566,7 +663,13 @@ export class ScreeningController {
     @Param('stepId') stepId: string,
     @Body() dto: AiEditStepDto,
   ) {
-    return this.screeningService.aiEditBlueprintStep(userId, teamId, blueprintId, stepId, dto.instruction);
+    return this.screeningService.aiEditBlueprintStep(
+      userId,
+      teamId,
+      blueprintId,
+      stepId,
+      dto.instruction,
+    );
   }
 
   // ─── Universal AI Wizard ──────────────────────────────────────────
@@ -636,7 +739,13 @@ export class ScreeningController {
     @Param('stepId') stepId: string,
     @Body() dto: UpdateStepContentDto,
   ) {
-    return this.screeningService.updateBlueprintStepContent(userId, teamId, blueprintId, stepId, dto);
+    return this.screeningService.updateBlueprintStepContent(
+      userId,
+      teamId,
+      blueprintId,
+      stepId,
+      dto,
+    );
   }
 
   @Post('blueprints/:id/steps/:stepId/delete')
@@ -647,6 +756,11 @@ export class ScreeningController {
     @Param('id') blueprintId: string,
     @Param('stepId') stepId: string,
   ) {
-    return this.screeningService.deleteBlueprintStep(userId, teamId, blueprintId, stepId);
+    return this.screeningService.deleteBlueprintStep(
+      userId,
+      teamId,
+      blueprintId,
+      stepId,
+    );
   }
 }

@@ -52,7 +52,10 @@ export class CompanyPrepService {
       profile.companyUrl ?? undefined,
     );
 
-    const { text: response, usage } = await this.aiService.generateText(prompt, { maxTokens: 4096 });
+    const { text: response, usage } = await this.aiService.generateText(
+      prompt,
+      { maxTokens: 4096 },
+    );
 
     if (usage) {
       await this.creditsService.deductCredits(userId, usage.creditsUsed, {
@@ -68,7 +71,9 @@ export class CompanyPrepService {
     let prepPlan: object;
     try {
       // Strip markdown code fences if present
-      const cleaned = response.replace(/^```(?:json)?\s*/m, '').replace(/\s*```\s*$/m, '');
+      const cleaned = response
+        .replace(/^```(?:json)?\s*/m, '')
+        .replace(/\s*```\s*$/m, '');
       // Extract the outermost JSON object
       const start = cleaned.indexOf('{');
       const lastBrace = cleaned.lastIndexOf('}');
@@ -78,8 +83,12 @@ export class CompanyPrepService {
       prepPlan = { raw: response };
     }
 
-    const focusAreas = Array.isArray((prepPlan as { focusAreas?: { topic: string }[] }).focusAreas)
-      ? (prepPlan as { focusAreas: { topic: string }[] }).focusAreas.map((a) => a.topic)
+    const focusAreas = Array.isArray(
+      (prepPlan as { focusAreas?: { topic: string }[] }).focusAreas,
+    )
+      ? (prepPlan as { focusAreas: { topic: string }[] }).focusAreas.map(
+          (a) => a.topic,
+        )
       : [];
 
     return this.prisma.companyPrepProfile.update({

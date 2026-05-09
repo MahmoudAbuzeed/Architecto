@@ -59,10 +59,7 @@ export class CareerPathController {
   }
 
   @Post('generate/save')
-  saveGeneratedPath(
-    @CurrentUser('id') userId: string,
-    @Body() pathData: any,
-  ) {
+  saveGeneratedPath(@CurrentUser('id') userId: string, @Body() pathData: any) {
     return this.careerPathService.saveGeneratedPath(userId, pathData);
   }
 
@@ -119,10 +116,7 @@ export class CareerPathController {
   }
 
   @Get(':id/progress')
-  getProgress(
-    @CurrentUser('id') userId: string,
-    @Param('id') id: string,
-  ) {
+  getProgress(@CurrentUser('id') userId: string, @Param('id') id: string) {
     return this.careerPathService.getCareerPathProgress(id, userId);
   }
 
@@ -132,14 +126,15 @@ export class CareerPathController {
     @Param('id') id: string,
     @Body() body: { completedTopicSlug: string },
   ) {
-    return this.careerPathService.updateProgress(id, userId, body.completedTopicSlug);
+    return this.careerPathService.updateProgress(
+      id,
+      userId,
+      body.completedTopicSlug,
+    );
   }
 
   @Delete(':id')
-  deleteCareerPath(
-    @CurrentUser('id') userId: string,
-    @Param('id') id: string,
-  ) {
+  deleteCareerPath(@CurrentUser('id') userId: string, @Param('id') id: string) {
     return this.careerPathService.deleteCareerPath(id, userId);
   }
 }

@@ -15,7 +15,9 @@ export class CreditsService {
     private mailService: MailService,
   ) {}
 
-  async getBalance(userId: string): Promise<{ credits: number; totalCreditsUsed: number }> {
+  async getBalance(
+    userId: string,
+  ): Promise<{ credits: number; totalCreditsUsed: number }> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { credits: true, totalCreditsUsed: true },
@@ -71,7 +73,9 @@ export class CreditsService {
       return newCredits;
     });
 
-    this.logger.log(`Deducted ${amount} credits from user ${userId}. Remaining: ${result}`);
+    this.logger.log(
+      `Deducted ${amount} credits from user ${userId}. Remaining: ${result}`,
+    );
 
     // Send credits depleted email when balance hits zero
     if (result === 0) {
@@ -80,19 +84,27 @@ export class CreditsService {
         select: { email: true, name: true },
       });
       if (depletedUser) {
-        this.mailService.sendCreditsDepletedEmail(depletedUser.email, depletedUser.name).catch(() => {});
+        this.mailService
+          .sendCreditsDepletedEmail(depletedUser.email, depletedUser.name)
+          .catch(() => {});
       }
     }
 
     // Send low-credit warning once per session (avoid spamming)
-    if (result > 0 && result <= LOW_CREDIT_THRESHOLD && !this.lowCreditNotified.has(userId)) {
+    if (
+      result > 0 &&
+      result <= LOW_CREDIT_THRESHOLD &&
+      !this.lowCreditNotified.has(userId)
+    ) {
       this.lowCreditNotified.add(userId);
       const user = await this.prisma.user.findUnique({
         where: { id: userId },
         select: { email: true, name: true },
       });
       if (user) {
-        this.mailService.sendLowCreditsEmail(user.email, user.name, result).catch(() => {});
+        this.mailService
+          .sendLowCreditsEmail(user.email, user.name, result)
+          .catch(() => {});
       }
     }
 
@@ -126,7 +138,9 @@ export class CreditsService {
       return user.credits;
     });
 
-    this.logger.log(`Added ${amount} credits (${type}) to user ${userId}. New balance: ${result}`);
+    this.logger.log(
+      `Added ${amount} credits (${type}) to user ${userId}. New balance: ${result}`,
+    );
     return result;
   }
 
@@ -170,15 +184,29 @@ export class CreditsService {
 
       await tx.creditTransaction.createMany({
         data: [
-          { userId: fromUserId, amount: -amount, type: CreditTransactionType.ADMIN_ADJUSTMENT, description: desc, metadata: meta },
-          { userId: toUserId, amount, type: CreditTransactionType.ADMIN_ADJUSTMENT, description: desc, metadata: meta },
+          {
+            userId: fromUserId,
+            amount: -amount,
+            type: CreditTransactionType.ADMIN_ADJUSTMENT,
+            description: desc,
+            metadata: meta,
+          },
+          {
+            userId: toUserId,
+            amount,
+            type: CreditTransactionType.ADMIN_ADJUSTMENT,
+            description: desc,
+            metadata: meta,
+          },
         ],
       });
 
       return { fromBalance: updatedFrom.credits, toBalance: updatedTo.credits };
     });
 
-    this.logger.log(`Transferred ${amount} credits from ${fromUserId} to ${toUserId}. Balances: ${result.fromBalance} / ${result.toBalance}`);
+    this.logger.log(
+      `Transferred ${amount} credits from ${fromUserId} to ${toUserId}. Balances: ${result.fromBalance} / ${result.toBalance}`,
+    );
     return result;
   }
 
@@ -209,11 +237,7 @@ export class CreditsService {
     return result;
   }
 
-  async getTransactionHistory(
-    userId: string,
-    page = 1,
-    limit = 20,
-  ) {
+  async getTransactionHistory(userId: string, page = 1, limit = 20) {
     const skip = (page - 1) * limit;
 
     const [transactions, total] = await Promise.all([

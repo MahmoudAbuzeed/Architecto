@@ -8,7 +8,11 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreditsService } from '../credits/credits.service';
-import { CreditTransactionType, SubscriptionStatus, BillingCycle } from '@prisma/client';
+import {
+  CreditTransactionType,
+  SubscriptionStatus,
+  BillingCycle,
+} from '@prisma/client';
 import {
   PLANS,
   TOP_UPS,
@@ -72,7 +76,10 @@ export class SubscriptionService {
       throw new BadRequestException(`Invalid plan: ${planSlug}`);
     }
 
-    const envKey = billing === 'annual' ? plan.lsAnnualVariantIdEnvKey : plan.lsMonthlyVariantIdEnvKey;
+    const envKey =
+      billing === 'annual'
+        ? plan.lsAnnualVariantIdEnvKey
+        : plan.lsMonthlyVariantIdEnvKey;
     const variantId = this.getLsVariantId(envKey);
     if (!variantId) {
       throw new BadRequestException(
@@ -94,7 +101,10 @@ export class SubscriptionService {
       throw new NotFoundException('User not found');
     }
 
-    const frontendUrl = this.configService.get('FRONTEND_URL', 'http://localhost:5173');
+    const frontendUrl = this.configService.get(
+      'FRONTEND_URL',
+      'http://localhost:5173',
+    );
     const redirectUrl = `${frontendUrl}/subscription/callback`;
 
     // If the user already has a renewing LS-managed subscription, treat this as
@@ -120,9 +130,11 @@ export class SubscriptionService {
         lsSubId.startsWith('ent_');
 
       if (!isInternallyManaged) {
-        const targetCycle = billing === 'annual' ? BillingCycle.ANNUAL : BillingCycle.MONTHLY;
+        const targetCycle =
+          billing === 'annual' ? BillingCycle.ANNUAL : BillingCycle.MONTHLY;
         const samePlan =
-          existing.planSlug === planSlug && existing.billingCycle === targetCycle;
+          existing.planSlug === planSlug &&
+          existing.billingCycle === targetCycle;
 
         if (samePlan) {
           throw new BadRequestException(
@@ -130,7 +142,10 @@ export class SubscriptionService {
           );
         }
 
-        await this.lemonSqueezyService.updateSubscriptionVariant(lsSubId, variantId);
+        await this.lemonSqueezyService.updateSubscriptionVariant(
+          lsSubId,
+          variantId,
+        );
         this.logger.log(
           `Plan change initiated: user=${userId} ${existing.planSlug}/${existing.billingCycle} → ${planSlug}/${targetCycle} (lsSub=${lsSubId})`,
         );
@@ -159,7 +174,10 @@ export class SubscriptionService {
     return result.url;
   }
 
-  async createTopUpCheckout(userId: string, topUpSlug: string): Promise<string> {
+  async createTopUpCheckout(
+    userId: string,
+    topUpSlug: string,
+  ): Promise<string> {
     const topUp = getTopUpBySlug(topUpSlug);
     if (!topUp) {
       throw new BadRequestException(`Invalid top-up: ${topUpSlug}`);
@@ -186,7 +204,10 @@ export class SubscriptionService {
       throw new NotFoundException('User not found');
     }
 
-    const frontendUrl = this.configService.get('FRONTEND_URL', 'http://localhost:5173');
+    const frontendUrl = this.configService.get(
+      'FRONTEND_URL',
+      'http://localhost:5173',
+    );
     const redirectUrl = `${frontendUrl}/subscription/callback?topup=1`;
 
     const result = await this.lemonSqueezyService.createCheckout({
@@ -252,7 +273,10 @@ export class SubscriptionService {
     }
 
     const lsSubId = subscription.lemonSqueezySubscriptionId;
-    const isManaged = lsSubId.startsWith('admin-') || lsSubId.startsWith('manual-') || lsSubId.startsWith('ent_');
+    const isManaged =
+      lsSubId.startsWith('admin-') ||
+      lsSubId.startsWith('manual-') ||
+      lsSubId.startsWith('ent_');
 
     if (!isManaged) {
       // Cancel via Lemon Squeezy API (stays active until period end)
@@ -269,18 +293,24 @@ export class SubscriptionService {
 
     // Notify user about cancellation
     const plan = getPlanBySlug(subscription.planSlug);
-    const cancelUser = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true, name: true } });
+    const cancelUser = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { email: true, name: true },
+    });
     if (cancelUser && plan) {
-      this.mailService.sendCancellationConfirmEmail(
-        cancelUser.email,
-        cancelUser.name,
-        plan.name,
-        subscription.currentPeriodEnd,
-      ).catch(() => {});
+      this.mailService
+        .sendCancellationConfirmEmail(
+          cancelUser.email,
+          cancelUser.name,
+          plan.name,
+          subscription.currentPeriodEnd,
+        )
+        .catch(() => {});
     }
 
     return {
-      message: 'Subscription cancelled. You will retain access until the end of the current billing period.',
+      message:
+        'Subscription cancelled. You will retain access until the end of the current billing period.',
     };
   }
 
@@ -315,10 +345,13 @@ export class SubscriptionService {
     }
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private async handleSubscriptionCreated(data: Record<string, any>, meta: Record<string, any>): Promise<void> {
+  private async handleSubscriptionCreated(
+    data: Record<string, any>,
+    meta: Record<string, any>,
+  ): Promise<void> {
     const attrs = data?.attributes ?? {};
-    const { userId, planSlug, billing } = this.lemonSqueezyService.extractCustomData(meta);
+    const { userId, planSlug, billing } =
+      this.lemonSqueezyService.extractCustomData(meta);
 
     if (!userId) {
       this.logger.error('subscription_created: no user_id in custom_data');
@@ -327,18 +360,25 @@ export class SubscriptionService {
 
     const plan = getPlanBySlug(planSlug);
     if (!plan) {
-      this.logger.error(`subscription_created: unknown plan slug "${planSlug}"`);
+      this.logger.error(
+        `subscription_created: unknown plan slug "${planSlug}"`,
+      );
       return;
     }
 
     const lsSubscriptionId = String(data?.id ?? '');
     const lsCustomerId = String(attrs.customer_id ?? '');
     const lsOrderId = String(attrs.order_id ?? '');
-    const status = attrs.status === 'active' ? SubscriptionStatus.ACTIVE : SubscriptionStatus.PAUSED;
+    const status =
+      attrs.status === 'active'
+        ? SubscriptionStatus.ACTIVE
+        : SubscriptionStatus.PAUSED;
 
     const renewsAt: string | null = attrs.renews_at ?? null;
     const periodStart = new Date();
-    const periodEnd = renewsAt ? new Date(renewsAt) : this.calcPeriodEnd(billing);
+    const periodEnd = renewsAt
+      ? new Date(renewsAt)
+      : this.calcPeriodEnd(billing);
 
     const userCredits = plan.creditsPerSeat ?? plan.credits;
 
@@ -351,7 +391,8 @@ export class SubscriptionService {
         lemonSqueezySubscriptionId: lsSubscriptionId,
         lemonSqueezyCustomerId: lsCustomerId,
         lemonSqueezyOrderId: lsOrderId,
-        billingCycle: billing === 'annual' ? BillingCycle.ANNUAL : BillingCycle.MONTHLY,
+        billingCycle:
+          billing === 'annual' ? BillingCycle.ANNUAL : BillingCycle.MONTHLY,
         creditsPerPeriod: userCredits,
         currentPeriodStart: periodStart,
         currentPeriodEnd: periodEnd,
@@ -364,7 +405,8 @@ export class SubscriptionService {
         lemonSqueezySubscriptionId: lsSubscriptionId,
         lemonSqueezyCustomerId: lsCustomerId,
         lemonSqueezyOrderId: lsOrderId,
-        billingCycle: billing === 'annual' ? BillingCycle.ANNUAL : BillingCycle.MONTHLY,
+        billingCycle:
+          billing === 'annual' ? BillingCycle.ANNUAL : BillingCycle.MONTHLY,
         creditsPerPeriod: userCredits,
         currentPeriodStart: periodStart,
         currentPeriodEnd: periodEnd,
@@ -382,7 +424,9 @@ export class SubscriptionService {
         `Subscribed to ${plan.name} plan`,
       );
 
-      this.logger.log(`Subscription activated: user=${userId} plan=${planSlug} credits=${userCredits}`);
+      this.logger.log(
+        `Subscription activated: user=${userId} plan=${planSlug} credits=${userCredits}`,
+      );
 
       const user = await this.prisma.user.findUnique({
         where: { id: userId },
@@ -393,14 +437,20 @@ export class SubscriptionService {
           .sendSubscriptionActivatedEmail(user.email, user.name, plan.name)
           .catch(() => {});
         this.mailService
-          .sendAdminNewSubscriptionEmail({ name: user.name, email: user.email }, plan.name, userCredits)
+          .sendAdminNewSubscriptionEmail(
+            { name: user.name, email: user.email },
+            plan.name,
+            userCredits,
+          )
           .catch(() => {});
       }
     }
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private async handleSubscriptionUpdated(data: Record<string, any>, meta: Record<string, any>): Promise<void> {
+  private async handleSubscriptionUpdated(
+    data: Record<string, any>,
+    meta: Record<string, any>,
+  ): Promise<void> {
     const attrs = data?.attributes ?? {};
     const lsSubscriptionId = String(data?.id ?? '');
 
@@ -412,7 +462,9 @@ export class SubscriptionService {
       // Could be a new subscription not yet seen — try via custom data
       const { userId } = this.lemonSqueezyService.extractCustomData(meta);
       if (!userId) {
-        this.logger.warn(`subscription_updated: no subscription found for LS id=${lsSubscriptionId}`);
+        this.logger.warn(
+          `subscription_updated: no subscription found for LS id=${lsSubscriptionId}`,
+        );
         return;
       }
       // Fall through to created handler logic
@@ -439,13 +491,18 @@ export class SubscriptionService {
     let newBillingCycle = subscription.billingCycle;
 
     if (lsVariantId) {
-      const match = getPlanByVariantId(lsVariantId, (key) => this.configService.get<string>(key));
+      const match = getPlanByVariantId(lsVariantId, (key) =>
+        this.configService.get<string>(key),
+      );
       if (match && match.plan.slug !== subscription.planSlug) {
         const newPlanCredits = match.plan.creditsPerSeat ?? match.plan.credits;
 
         newPlanSlug = match.plan.slug;
         newCreditsPerPeriod = newPlanCredits;
-        newBillingCycle = match.billing === 'annual' ? BillingCycle.ANNUAL : BillingCycle.MONTHLY;
+        newBillingCycle =
+          match.billing === 'annual'
+            ? BillingCycle.ANNUAL
+            : BillingCycle.MONTHLY;
 
         // Grant full new plan credits — user paid full price for the new plan
         await this.creditsService.addCredits(
@@ -473,15 +530,20 @@ export class SubscriptionService {
           : endsAt
             ? new Date(endsAt)
             : subscription.currentPeriodEnd,
-        cancelledAt: attrs.cancelled ? (subscription.cancelledAt ?? new Date()) : null,
+        cancelledAt: attrs.cancelled
+          ? (subscription.cancelledAt ?? new Date())
+          : null,
       },
     });
 
-    this.logger.log(`Subscription updated: lsId=${lsSubscriptionId} status=${newStatus} plan=${newPlanSlug}`);
+    this.logger.log(
+      `Subscription updated: lsId=${lsSubscriptionId} status=${newStatus} plan=${newPlanSlug}`,
+    );
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private async handleSubscriptionPaymentSuccess(data: Record<string, any>): Promise<void> {
+  private async handleSubscriptionPaymentSuccess(
+    data: Record<string, any>,
+  ): Promise<void> {
     const attrs = data?.attributes ?? {};
     const lsSubscriptionId = String(attrs.subscription_id ?? data?.id ?? '');
 
@@ -491,15 +553,22 @@ export class SubscriptionService {
     });
 
     if (!subscription) {
-      this.logger.warn(`subscription_payment_success: no subscription for LS id=${lsSubscriptionId}`);
+      this.logger.warn(
+        `subscription_payment_success: no subscription for LS id=${lsSubscriptionId}`,
+      );
       return;
     }
 
     const billing = subscription.billingCycle;
     const newStart = new Date();
-    const newEnd = this.calcPeriodEnd(billing === BillingCycle.ANNUAL ? 'annual' : 'monthly');
+    const newEnd = this.calcPeriodEnd(
+      billing === BillingCycle.ANNUAL ? 'annual' : 'monthly',
+    );
 
-    await this.creditsService.resetCredits(subscription.userId, subscription.creditsPerPeriod);
+    await this.creditsService.resetCredits(
+      subscription.userId,
+      subscription.creditsPerPeriod,
+    );
 
     await this.prisma.subscription.update({
       where: { id: subscription.id },
@@ -528,8 +597,9 @@ export class SubscriptionService {
     );
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private async handleSubscriptionPaymentFailed(data: Record<string, any>): Promise<void> {
+  private async handleSubscriptionPaymentFailed(
+    data: Record<string, any>,
+  ): Promise<void> {
     const attrs = data?.attributes ?? {};
     const lsSubscriptionId = String(attrs.subscription_id ?? data?.id ?? '');
 
@@ -538,7 +608,9 @@ export class SubscriptionService {
     });
 
     if (!subscription) {
-      this.logger.warn(`subscription_payment_failed: no subscription for LS id=${lsSubscriptionId}`);
+      this.logger.warn(
+        `subscription_payment_failed: no subscription for LS id=${lsSubscriptionId}`,
+      );
       return;
     }
 
@@ -554,15 +626,25 @@ export class SubscriptionService {
       select: { email: true, name: true },
     });
     if (failedUser && plan) {
-      this.mailService.sendPaymentFailedEmail(failedUser.email, failedUser.name, plan.name).catch(() => {});
-      this.mailService.sendAdminPaymentFailedEmail({ name: failedUser.name, email: failedUser.email }, plan.name).catch(() => {});
+      this.mailService
+        .sendPaymentFailedEmail(failedUser.email, failedUser.name, plan.name)
+        .catch(() => {});
+      this.mailService
+        .sendAdminPaymentFailedEmail(
+          { name: failedUser.name, email: failedUser.email },
+          plan.name,
+        )
+        .catch(() => {});
     }
 
-    this.logger.warn(`Subscription payment failed: user=${subscription.userId} marked PAST_DUE`);
+    this.logger.warn(
+      `Subscription payment failed: user=${subscription.userId} marked PAST_DUE`,
+    );
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private async handleSubscriptionExpired(data: Record<string, any>): Promise<void> {
+  private async handleSubscriptionExpired(
+    data: Record<string, any>,
+  ): Promise<void> {
     const lsSubscriptionId = String(data?.id ?? '');
 
     const subscription = await this.prisma.subscription.findFirst({
@@ -571,7 +653,9 @@ export class SubscriptionService {
     });
 
     if (!subscription) {
-      this.logger.warn(`subscription_expired: no subscription for LS id=${lsSubscriptionId}`);
+      this.logger.warn(
+        `subscription_expired: no subscription for LS id=${lsSubscriptionId}`,
+      );
       return;
     }
 
@@ -598,9 +682,13 @@ export class SubscriptionService {
    * Handle one-time order_created events (top-up purchases).
    * Only processed when is_top_up=true is passed in custom_data.
    */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private async handleOrderCreated(data: Record<string, any>, meta: Record<string, any>): Promise<void> {
-    const { userId, isTopUp, topUpSlug } = this.lemonSqueezyService.extractCustomData(meta);
+
+  private async handleOrderCreated(
+    data: Record<string, any>,
+    meta: Record<string, any>,
+  ): Promise<void> {
+    const { userId, isTopUp, topUpSlug } =
+      this.lemonSqueezyService.extractCustomData(meta);
 
     if (!isTopUp) {
       // Regular subscription orders are handled by subscription_created
@@ -608,7 +696,9 @@ export class SubscriptionService {
     }
 
     if (!userId || !topUpSlug) {
-      this.logger.error('order_created (top-up): missing user_id or top_up_slug in custom_data');
+      this.logger.error(
+        'order_created (top-up): missing user_id or top_up_slug in custom_data',
+      );
       return;
     }
 
@@ -620,7 +710,9 @@ export class SubscriptionService {
 
     const orderStatus = data?.attributes?.status ?? '';
     if (orderStatus !== 'paid') {
-      this.logger.log(`order_created: order not paid yet (status=${orderStatus}), skipping credit grant`);
+      this.logger.log(
+        `order_created: order not paid yet (status=${orderStatus}), skipping credit grant`,
+      );
       return;
     }
 
@@ -637,10 +729,19 @@ export class SubscriptionService {
       select: { email: true, name: true },
     });
     if (topUpUser) {
-      this.mailService.sendTopUpConfirmEmail(topUpUser.email, topUpUser.name, topUp.credits, topUp.name).catch(() => {});
+      this.mailService
+        .sendTopUpConfirmEmail(
+          topUpUser.email,
+          topUpUser.name,
+          topUp.credits,
+          topUp.name,
+        )
+        .catch(() => {});
     }
 
-    this.logger.log(`Top-up applied: user=${userId} slug=${topUpSlug} +${topUp.credits} credits`);
+    this.logger.log(
+      `Top-up applied: user=${userId} slug=${topUpSlug} +${topUp.credits} credits`,
+    );
   }
 
   private calcPeriodEnd(billing: 'monthly' | 'annual'): Date {

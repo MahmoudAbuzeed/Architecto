@@ -8,7 +8,8 @@ const FRONTEND_BEGINNER: TopicConfig[] = [
   {
     slug: 'fe-html-semantics',
     title: 'HTML Semantics & Structure',
-    description: 'HTML is the skeleton of the web. Learn semantic HTML5 elements, document structure, accessibility roles, and why choosing the right elements matters for SEO and assistive technologies.',
+    description:
+      'HTML is the skeleton of the web. Learn semantic HTML5 elements, document structure, accessibility roles, and why choosing the right elements matters for SEO and assistive technologies.',
     level: 'BEGINNER',
     order: 1,
     estimatedMinutes: 25,
@@ -23,7 +24,8 @@ const FRONTEND_BEGINNER: TopicConfig[] = [
   {
     slug: 'fe-css-fundamentals',
     title: 'CSS Fundamentals',
-    description: 'CSS makes the web beautiful. Master the box model, specificity, selectors, cascade, and layout fundamentals that every frontend engineer needs to know cold.',
+    description:
+      'CSS makes the web beautiful. Master the box model, specificity, selectors, cascade, and layout fundamentals that every frontend engineer needs to know cold.',
     level: 'BEGINNER',
     order: 2,
     estimatedMinutes: 35,
@@ -38,7 +40,8 @@ const FRONTEND_BEGINNER: TopicConfig[] = [
   {
     slug: 'fe-flexbox-grid',
     title: 'Flexbox & CSS Grid',
-    description: 'Modern CSS layouts with Flexbox and Grid. Learn when to use each, their core properties, and how to build complex, responsive layouts without hacks.',
+    description:
+      'Modern CSS layouts with Flexbox and Grid. Learn when to use each, their core properties, and how to build complex, responsive layouts without hacks.',
     level: 'BEGINNER',
     order: 3,
     estimatedMinutes: 30,
@@ -53,7 +56,8 @@ const FRONTEND_BEGINNER: TopicConfig[] = [
   {
     slug: 'fe-responsive-design',
     title: 'Responsive Design',
-    description: 'Build UIs that look great on any device. Learn media queries, mobile-first design, fluid typography, responsive images, and viewport best practices.',
+    description:
+      'Build UIs that look great on any device. Learn media queries, mobile-first design, fluid typography, responsive images, and viewport best practices.',
     level: 'BEGINNER',
     order: 4,
     estimatedMinutes: 30,
@@ -68,7 +72,8 @@ const FRONTEND_BEGINNER: TopicConfig[] = [
   {
     slug: 'fe-javascript-essentials',
     title: 'JavaScript Essentials',
-    description: 'JavaScript powers interactive web experiences. Master the core language: data types, functions, scope, closures, the event loop, and DOM manipulation.',
+    description:
+      'JavaScript powers interactive web experiences. Master the core language: data types, functions, scope, closures, the event loop, and DOM manipulation.',
     level: 'BEGINNER',
     order: 5,
     estimatedMinutes: 40,
@@ -83,7 +88,8 @@ const FRONTEND_BEGINNER: TopicConfig[] = [
   {
     slug: 'fe-es6-modern-javascript',
     title: 'Modern JavaScript (ES6+)',
-    description: 'ES6+ transformed JavaScript into a modern language. Learn arrow functions, destructuring, spread, modules, template literals, optional chaining, and nullish coalescing.',
+    description:
+      'ES6+ transformed JavaScript into a modern language. Learn arrow functions, destructuring, spread, modules, template literals, optional chaining, and nullish coalescing.',
     level: 'BEGINNER',
     order: 6,
     estimatedMinutes: 35,
@@ -98,7 +104,8 @@ const FRONTEND_BEGINNER: TopicConfig[] = [
   {
     slug: 'fe-typescript-basics',
     title: 'TypeScript Basics',
-    description: 'TypeScript adds static typing to JavaScript. Learn type annotations, interfaces, generics, union types, and how TypeScript prevents entire classes of runtime errors.',
+    description:
+      'TypeScript adds static typing to JavaScript. Learn type annotations, interfaces, generics, union types, and how TypeScript prevents entire classes of runtime errors.',
     level: 'BEGINNER',
     order: 7,
     estimatedMinutes: 35,
@@ -113,7 +120,8 @@ const FRONTEND_BEGINNER: TopicConfig[] = [
   {
     slug: 'fe-react-fundamentals',
     title: 'React Fundamentals',
-    description: 'React is the most widely used frontend library. Learn components, props, state, JSX, and the mental model of declarative UI development.',
+    description:
+      'React is the most widely used frontend library. Learn components, props, state, JSX, and the mental model of declarative UI development.',
     level: 'BEGINNER',
     order: 8,
     estimatedMinutes: 35,
@@ -128,7 +136,8 @@ const FRONTEND_BEGINNER: TopicConfig[] = [
   {
     slug: 'fe-react-hooks',
     title: 'React Hooks',
-    description: 'Hooks are the foundation of modern React. Master useState, useEffect, useRef, useMemo, useCallback, and useContext to build powerful, efficient components.',
+    description:
+      'Hooks are the foundation of modern React. Master useState, useEffect, useRef, useMemo, useCallback, and useContext to build powerful, efficient components.',
     level: 'BEGINNER',
     order: 9,
     estimatedMinutes: 35,
@@ -143,7 +152,8 @@ const FRONTEND_BEGINNER: TopicConfig[] = [
   {
     slug: 'fe-api-integration',
     title: 'API Integration & Data Fetching',
-    description: 'Frontend apps live or die by their API integration. Learn fetch, Axios, error handling, loading states, and modern data fetching patterns with React Query or SWR.',
+    description:
+      'Frontend apps live or die by their API integration. Learn fetch, Axios, error handling, loading states, and modern data fetching patterns with React Query or SWR.',
     level: 'BEGINNER',
     order: 10,
     estimatedMinutes: 30,
@@ -158,7 +168,8 @@ const FRONTEND_BEGINNER: TopicConfig[] = [
   {
     slug: 'fe-css-components-tailwind',
     title: 'CSS-in-JS & Tailwind',
-    description: 'Modern CSS architecture: Tailwind utility-first, CSS Modules, styled-components, and when to use each. Learn to build scalable component styling systems.',
+    description:
+      'Modern CSS architecture: Tailwind utility-first, CSS Modules, styled-components, and when to use each. Learn to build scalable component styling systems.',
     level: 'BEGINNER',
     order: 11,
     estimatedMinutes: 30,
@@ -173,7 +184,8 @@ const FRONTEND_BEGINNER: TopicConfig[] = [
   {
     slug: 'fe-routing-navigation',
     title: 'Client-Side Routing',
-    description: 'Single-page applications need client-side routing. Learn React Router, URL params, nested routes, route guards, code splitting, and lazy loading.',
+    description:
+      'Single-page applications need client-side routing. Learn React Router, URL params, nested routes, route guards, code splitting, and lazy loading.',
     level: 'BEGINNER',
     order: 12,
     estimatedMinutes: 25,
@@ -195,7 +207,8 @@ const FRONTEND_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'fe-state-management',
     title: 'State Management Patterns',
-    description: 'As applications grow, state management becomes critical. Compare Redux, Zustand, Jotai, and Recoil. Understand when local state is enough vs when you need global state.',
+    description:
+      'As applications grow, state management becomes critical. Compare Redux, Zustand, Jotai, and Recoil. Understand when local state is enough vs when you need global state.',
     level: 'INTERMEDIATE',
     order: 13,
     estimatedMinutes: 40,
@@ -210,7 +223,8 @@ const FRONTEND_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'fe-performance-optimization',
     title: 'Frontend Performance Optimization',
-    description: 'Performance is a feature. Learn Core Web Vitals, bundle optimization, image optimization, code splitting, memoization, and runtime performance with the Chrome DevTools profiler.',
+    description:
+      'Performance is a feature. Learn Core Web Vitals, bundle optimization, image optimization, code splitting, memoization, and runtime performance with the Chrome DevTools profiler.',
     level: 'INTERMEDIATE',
     order: 14,
     estimatedMinutes: 40,
@@ -225,7 +239,8 @@ const FRONTEND_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'fe-testing',
     title: 'Frontend Testing',
-    description: 'Test-driven frontend development. Learn unit testing with Vitest, component testing with Testing Library, and end-to-end testing with Playwright or Cypress.',
+    description:
+      'Test-driven frontend development. Learn unit testing with Vitest, component testing with Testing Library, and end-to-end testing with Playwright or Cypress.',
     level: 'INTERMEDIATE',
     order: 15,
     estimatedMinutes: 40,
@@ -240,7 +255,8 @@ const FRONTEND_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'fe-accessibility',
     title: 'Web Accessibility (a11y)',
-    description: 'Build web apps that everyone can use. Learn WCAG guidelines, keyboard navigation, screen reader compatibility, ARIA patterns, and automated accessibility auditing.',
+    description:
+      'Build web apps that everyone can use. Learn WCAG guidelines, keyboard navigation, screen reader compatibility, ARIA patterns, and automated accessibility auditing.',
     level: 'INTERMEDIATE',
     order: 16,
     estimatedMinutes: 35,
@@ -255,7 +271,8 @@ const FRONTEND_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'fe-design-systems',
     title: 'Design Systems & Component Libraries',
-    description: 'Design systems create consistency at scale. Learn how to build, document, and maintain a component library with Storybook, design tokens, and accessibility built in.',
+    description:
+      'Design systems create consistency at scale. Learn how to build, document, and maintain a component library with Storybook, design tokens, and accessibility built in.',
     level: 'INTERMEDIATE',
     order: 17,
     estimatedMinutes: 40,
@@ -270,7 +287,8 @@ const FRONTEND_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'fe-ssr-ssg',
     title: 'SSR & SSG with Next.js',
-    description: 'Server-Side Rendering and Static Site Generation unlock performance and SEO. Learn Next.js rendering strategies: SSR, SSG, ISR, and the App Router.',
+    description:
+      'Server-Side Rendering and Static Site Generation unlock performance and SEO. Learn Next.js rendering strategies: SSR, SSG, ISR, and the App Router.',
     level: 'INTERMEDIATE',
     order: 18,
     estimatedMinutes: 40,
@@ -285,7 +303,8 @@ const FRONTEND_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'fe-web-security',
     title: 'Frontend Security',
-    description: 'Frontend applications are attack surfaces. Learn XSS, CSRF, clickjacking, secure cookies, CSP headers, and how to build secure authentication flows.',
+    description:
+      'Frontend applications are attack surfaces. Learn XSS, CSRF, clickjacking, secure cookies, CSP headers, and how to build secure authentication flows.',
     level: 'INTERMEDIATE',
     order: 19,
     estimatedMinutes: 35,
@@ -300,7 +319,8 @@ const FRONTEND_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'fe-animations',
     title: 'Web Animations & Motion Design',
-    description: 'Animations make UIs feel alive. Learn CSS transitions, Web Animations API, Framer Motion, and how to use animation to guide user attention and communicate state.',
+    description:
+      'Animations make UIs feel alive. Learn CSS transitions, Web Animations API, Framer Motion, and how to use animation to guide user attention and communicate state.',
     level: 'INTERMEDIATE',
     order: 20,
     estimatedMinutes: 30,
@@ -315,7 +335,8 @@ const FRONTEND_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'fe-forms-validation',
     title: 'Forms & Validation',
-    description: 'Forms are the primary way users interact with apps. Learn React Hook Form, Zod schema validation, error UX, accessibility, and handling complex multi-step forms.',
+    description:
+      'Forms are the primary way users interact with apps. Learn React Hook Form, Zod schema validation, error UX, accessibility, and handling complex multi-step forms.',
     level: 'INTERMEDIATE',
     order: 21,
     estimatedMinutes: 30,
@@ -330,7 +351,8 @@ const FRONTEND_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'fe-micro-frontends',
     title: 'Micro-Frontend Architecture',
-    description: 'Scale frontend development across multiple teams. Learn micro-frontend patterns: Module Federation, iframe isolation, Web Components, and when to use micro-frontends.',
+    description:
+      'Scale frontend development across multiple teams. Learn micro-frontend patterns: Module Federation, iframe isolation, Web Components, and when to use micro-frontends.',
     level: 'INTERMEDIATE',
     order: 22,
     estimatedMinutes: 35,
@@ -345,7 +367,8 @@ const FRONTEND_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'fe-real-time-uis',
     title: 'Real-Time UIs',
-    description: 'Modern apps need live data. Learn WebSockets, Server-Sent Events, and WebRTC. Build chat interfaces, live dashboards, and collaborative editing features.',
+    description:
+      'Modern apps need live data. Learn WebSockets, Server-Sent Events, and WebRTC. Build chat interfaces, live dashboards, and collaborative editing features.',
     level: 'INTERMEDIATE',
     order: 23,
     estimatedMinutes: 35,
@@ -360,7 +383,8 @@ const FRONTEND_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'fe-build-tooling',
     title: 'Build Tools & Bundlers',
-    description: 'Understand the tools that build modern frontend apps. Learn Vite, Webpack, esbuild, and how to configure them for development efficiency and production optimization.',
+    description:
+      'Understand the tools that build modern frontend apps. Learn Vite, Webpack, esbuild, and how to configure them for development efficiency and production optimization.',
     level: 'INTERMEDIATE',
     order: 24,
     estimatedMinutes: 30,
@@ -382,7 +406,8 @@ const FRONTEND_ADVANCED: TopicConfig[] = [
   {
     slug: 'fe-react-architecture',
     title: 'React Application Architecture',
-    description: 'Architect large-scale React applications. Learn feature-based folder structure, clean architecture, dependency inversion, and patterns that scale to millions of users.',
+    description:
+      'Architect large-scale React applications. Learn feature-based folder structure, clean architecture, dependency inversion, and patterns that scale to millions of users.',
     level: 'ADVANCED',
     order: 25,
     estimatedMinutes: 45,
@@ -397,7 +422,8 @@ const FRONTEND_ADVANCED: TopicConfig[] = [
   {
     slug: 'fe-rendering-optimization',
     title: 'Advanced Rendering Optimization',
-    description: 'Push React rendering performance to its limits. Learn concurrent rendering, Suspense, Transitions, and how to use React DevTools Profiler to eliminate jank.',
+    description:
+      'Push React rendering performance to its limits. Learn concurrent rendering, Suspense, Transitions, and how to use React DevTools Profiler to eliminate jank.',
     level: 'ADVANCED',
     order: 26,
     estimatedMinutes: 45,
@@ -412,7 +438,8 @@ const FRONTEND_ADVANCED: TopicConfig[] = [
   {
     slug: 'fe-webgl-canvas',
     title: 'WebGL & Canvas',
-    description: 'Harness GPU power in the browser. Learn Canvas 2D, WebGL fundamentals, Three.js for 3D graphics, and when to use GPU acceleration for data visualizations.',
+    description:
+      'Harness GPU power in the browser. Learn Canvas 2D, WebGL fundamentals, Three.js for 3D graphics, and when to use GPU acceleration for data visualizations.',
     level: 'ADVANCED',
     order: 27,
     estimatedMinutes: 50,
@@ -427,7 +454,8 @@ const FRONTEND_ADVANCED: TopicConfig[] = [
   {
     slug: 'fe-pwa',
     title: 'Progressive Web Apps',
-    description: 'Build installable, offline-capable web applications. Learn Service Workers, Cache API, Web Push, Background Sync, and the principles of Progressive Enhancement.',
+    description:
+      'Build installable, offline-capable web applications. Learn Service Workers, Cache API, Web Push, Background Sync, and the principles of Progressive Enhancement.',
     level: 'ADVANCED',
     order: 28,
     estimatedMinutes: 40,
@@ -442,7 +470,8 @@ const FRONTEND_ADVANCED: TopicConfig[] = [
   {
     slug: 'fe-monorepo',
     title: 'Frontend Monorepos',
-    description: 'Manage large frontend codebases with monorepos. Learn Turborepo or Nx for build caching, task orchestration, shared packages, and CI/CD optimization.',
+    description:
+      'Manage large frontend codebases with monorepos. Learn Turborepo or Nx for build caching, task orchestration, shared packages, and CI/CD optimization.',
     level: 'ADVANCED',
     order: 29,
     estimatedMinutes: 40,
@@ -457,7 +486,8 @@ const FRONTEND_ADVANCED: TopicConfig[] = [
   {
     slug: 'fe-custom-hooks-libraries',
     title: 'Custom Hooks & Library Design',
-    description: 'Design reusable hooks and frontend libraries. Learn API design, composability, testing strategies, and how to publish hooks as open source or internal packages.',
+    description:
+      'Design reusable hooks and frontend libraries. Learn API design, composability, testing strategies, and how to publish hooks as open source or internal packages.',
     level: 'ADVANCED',
     order: 30,
     estimatedMinutes: 35,
@@ -472,7 +502,8 @@ const FRONTEND_ADVANCED: TopicConfig[] = [
   {
     slug: 'fe-i18n-l10n',
     title: 'Internationalization & Localization',
-    description: 'Build global apps that speak every language. Learn i18next, React-intl, RTL support, date/number formatting, and managing translation workflows.',
+    description:
+      'Build global apps that speak every language. Learn i18next, React-intl, RTL support, date/number formatting, and managing translation workflows.',
     level: 'ADVANCED',
     order: 31,
     estimatedMinutes: 35,
@@ -487,7 +518,8 @@ const FRONTEND_ADVANCED: TopicConfig[] = [
   {
     slug: 'fe-observability',
     title: 'Frontend Observability',
-    description: 'Understand what\'s happening in your users\' browsers. Learn error tracking (Sentry), performance monitoring (Real User Monitoring), analytics, and session replay.',
+    description:
+      "Understand what's happening in your users' browsers. Learn error tracking (Sentry), performance monitoring (Real User Monitoring), analytics, and session replay.",
     level: 'ADVANCED',
     order: 32,
     estimatedMinutes: 35,
@@ -502,7 +534,8 @@ const FRONTEND_ADVANCED: TopicConfig[] = [
   {
     slug: 'fe-security-advanced',
     title: 'Advanced Frontend Security',
-    description: 'Harden your frontend against sophisticated attacks. Learn supply chain attacks, Subresource Integrity, Trusted Types, and advanced CSP configurations.',
+    description:
+      'Harden your frontend against sophisticated attacks. Learn supply chain attacks, Subresource Integrity, Trusted Types, and advanced CSP configurations.',
     level: 'ADVANCED',
     order: 33,
     estimatedMinutes: 40,
@@ -517,7 +550,8 @@ const FRONTEND_ADVANCED: TopicConfig[] = [
   {
     slug: 'fe-data-visualization',
     title: 'Advanced Data Visualization',
-    description: 'Transform data into insight. Learn D3.js, Recharts, Victory, and how to build interactive, accessible, and performant charts and dashboards.',
+    description:
+      'Transform data into insight. Learn D3.js, Recharts, Victory, and how to build interactive, accessible, and performant charts and dashboards.',
     level: 'ADVANCED',
     order: 34,
     estimatedMinutes: 45,
@@ -532,7 +566,8 @@ const FRONTEND_ADVANCED: TopicConfig[] = [
   {
     slug: 'fe-ai-integration',
     title: 'AI-Powered Frontend Features',
-    description: 'Integrate AI capabilities into web apps. Learn streaming LLM responses, AI-assisted search, image generation, and the UX patterns for AI features.',
+    description:
+      'Integrate AI capabilities into web apps. Learn streaming LLM responses, AI-assisted search, image generation, and the UX patterns for AI features.',
     level: 'ADVANCED',
     order: 35,
     estimatedMinutes: 40,
@@ -547,7 +582,8 @@ const FRONTEND_ADVANCED: TopicConfig[] = [
   {
     slug: 'fe-architecture-case-study',
     title: 'Frontend Architecture Case Study',
-    description: 'Design a production-grade frontend architecture from scratch. Synthesize performance, security, scalability, testing, and DX into a coherent system.',
+    description:
+      'Design a production-grade frontend architecture from scratch. Synthesize performance, security, scalability, testing, and DX into a coherent system.',
     level: 'ADVANCED',
     order: 36,
     estimatedMinutes: 50,

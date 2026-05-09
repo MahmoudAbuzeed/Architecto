@@ -86,11 +86,17 @@ describe('ContactService', () => {
         message: dto.message,
         createdAt: created.createdAt,
       });
-      expect(mail.sendContactAutoReplyEmail).toHaveBeenCalledWith(dto.email, dto.name);
+      expect(mail.sendContactAutoReplyEmail).toHaveBeenCalledWith(
+        dto.email,
+        dto.name,
+      );
     });
 
     it('should not fail if auto-reply email fails', async () => {
-      prisma.contactInquiry.create.mockResolvedValue({ id: 'inq-2', createdAt: new Date() });
+      prisma.contactInquiry.create.mockResolvedValue({
+        id: 'inq-2',
+        createdAt: new Date(),
+      });
       mail.sendContactAutoReplyEmail.mockRejectedValue(new Error('SMTP error'));
 
       const result = await service.submitInquiry(dto);
@@ -148,11 +154,13 @@ describe('ContactService', () => {
     });
 
     it('should throw when user is not found', async () => {
-      prisma.user.findUniqueOrThrow.mockRejectedValue(new Error('No User found'));
-
-      await expect(service.submitFeedback('nonexistent', feedbackDto)).rejects.toThrow(
-        'No User found',
+      prisma.user.findUniqueOrThrow.mockRejectedValue(
+        new Error('No User found'),
       );
+
+      await expect(
+        service.submitFeedback('nonexistent', feedbackDto),
+      ).rejects.toThrow('No User found');
     });
   });
 
@@ -229,11 +237,13 @@ describe('ContactService', () => {
     });
 
     it('should propagate error when inquiry not found', async () => {
-      prisma.contactInquiry.update.mockRejectedValue(new Error('Record not found'));
-
-      await expect(service.updateStatus('nonexistent', 'resolved')).rejects.toThrow(
-        'Record not found',
+      prisma.contactInquiry.update.mockRejectedValue(
+        new Error('Record not found'),
       );
+
+      await expect(
+        service.updateStatus('nonexistent', 'resolved'),
+      ).rejects.toThrow('Record not found');
     });
   });
 });

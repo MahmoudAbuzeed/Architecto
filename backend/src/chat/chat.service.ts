@@ -6,10 +6,18 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { AiService, ChatMessage, TokenUsage, StreamEvent } from '../ai/ai.service';
+import {
+  AiService,
+  ChatMessage,
+  TokenUsage,
+  StreamEvent,
+} from '../ai/ai.service';
 import { CreditsService } from '../credits/credits.service';
 import { LearnService } from '../learn/learn.service';
-import { LearnCacheService, EMPTY_USER_MESSAGE_HASH } from '../learn/learn-cache.service';
+import {
+  LearnCacheService,
+  EMPTY_USER_MESSAGE_HASH,
+} from '../learn/learn-cache.service';
 import { InterviewService } from '../interview/interview.service';
 import { MockInterviewService } from '../interview/mock-interview.service';
 import { UploadService } from '../upload/upload.service';
@@ -20,9 +28,16 @@ import {
   PROMPT_GUARD_REFUSAL,
 } from '../common/guards/prompt-guard';
 
-const SUPPORTED_LANGUAGES: Record<string, { name: string; nativeName: string; dir: 'ltr' | 'rtl' }> = {
+const SUPPORTED_LANGUAGES: Record<
+  string,
+  { name: string; nativeName: string; dir: 'ltr' | 'rtl' }
+> = {
   en: { name: 'English', nativeName: 'English', dir: 'ltr' },
-  ar: { name: 'Modern Standard Arabic', nativeName: 'العربية الفصحى', dir: 'rtl' },
+  ar: {
+    name: 'Modern Standard Arabic',
+    nativeName: 'العربية الفصحى',
+    dir: 'rtl',
+  },
   'ar-eg': { name: 'Egyptian Arabic', nativeName: 'مصري', dir: 'rtl' },
   'ar-sa': { name: 'Saudi Arabic', nativeName: 'سعودي', dir: 'rtl' },
   'ar-lb': { name: 'Lebanese Arabic', nativeName: 'لبناني', dir: 'rtl' },
@@ -206,13 +221,20 @@ export class ChatService {
     return session;
   }
 
-  async updateSessionLanguage(sessionId: string, userId: string, language: string) {
+  async updateSessionLanguage(
+    sessionId: string,
+    userId: string,
+    language: string,
+  ) {
     if (!SUPPORTED_LANGUAGES[language]) {
       throw new BadRequestException(`Unsupported language: ${language}`);
     }
-    const session = await this.prisma.designSession.findUnique({ where: { id: sessionId } });
+    const session = await this.prisma.designSession.findUnique({
+      where: { id: sessionId },
+    });
     if (!session) throw new NotFoundException('Session not found');
-    if (session.userId !== userId) throw new ForbiddenException('Access denied');
+    if (session.userId !== userId)
+      throw new ForbiddenException('Access denied');
     await this.prisma.designSession.update({
       where: { id: sessionId },
       data: { language },
@@ -275,7 +297,8 @@ export class ChatService {
 
     // Design/Analyze require a non-empty message OR existing messages (template case);
     // Learn/Interview allow empty (we inject "Begin")
-    const hasContent = typeof userMessage === 'string' && userMessage.trim().length > 0;
+    const hasContent =
+      typeof userMessage === 'string' && userMessage.trim().length > 0;
     const hasExistingMessages = session.messages.length > 0;
     if (
       session.mode === SessionMode.DESIGN &&
@@ -310,9 +333,13 @@ export class ChatService {
       });
 
       // Save attachments if provided
-      this.logger.log(`attachmentUrls received: ${JSON.stringify(attachmentUrls)}`);
+      this.logger.log(
+        `attachmentUrls received: ${JSON.stringify(attachmentUrls)}`,
+      );
       if (attachmentUrls && attachmentUrls.length > 0) {
-        this.logger.log(`Saving ${attachmentUrls.length} attachment(s) for message ${savedMsg.id}`);
+        this.logger.log(
+          `Saving ${attachmentUrls.length} attachment(s) for message ${savedMsg.id}`,
+        );
         await this.prisma.messageAttachment.createMany({
           data: attachmentUrls.map((url) => ({
             messageId: savedMsg.id,
@@ -338,15 +365,27 @@ export class ChatService {
         role: m.role.toLowerCase() as 'user' | 'assistant',
         content: m.content,
         _attachments: m.attachments || [],
-      })) as (ChatMessage & { _attachments: Array<{ url: string; mimeType: string }> })[];
+      })) as (ChatMessage & {
+      _attachments: Array<{ url: string; mimeType: string }>;
+    })[];
 
     // Convert attachments to base64 images for AI
-    for (const msg of chatMessages as (ChatMessage & { _attachments: Array<{ url: string; mimeType: string }> })[]) {
-      if (msg._attachments && msg._attachments.length > 0 && msg.role === 'user') {
-        this.logger.log(`Processing ${msg._attachments.length} attachment(s) for user message`);
+    for (const msg of chatMessages as (ChatMessage & {
+      _attachments: Array<{ url: string; mimeType: string }>;
+    })[]) {
+      if (
+        msg._attachments &&
+        msg._attachments.length > 0 &&
+        msg.role === 'user'
+      ) {
+        this.logger.log(
+          `Processing ${msg._attachments.length} attachment(s) for user message`,
+        );
         const images: Array<{ base64: string; mediaType: string }> = [];
         for (const att of msg._attachments) {
-          this.logger.log(`Attachment: url=${att.url}, mimeType=${att.mimeType}`);
+          this.logger.log(
+            `Attachment: url=${att.url}, mimeType=${att.mimeType}`,
+          );
           if (att.mimeType.startsWith('image/')) {
             try {
               const key = this.extractS3Key(att.url);
@@ -354,7 +393,10 @@ export class ChatService {
               if (key) {
                 const { buffer } = await this.uploadService.getFile(key);
                 this.logger.log(`Loaded image from S3: ${buffer.length} bytes`);
-                images.push({ base64: buffer.toString('base64'), mediaType: att.mimeType });
+                images.push({
+                  base64: buffer.toString('base64'),
+                  mediaType: att.mimeType,
+                });
               }
             } catch (e) {
               this.logger.warn(`Failed to load attachment ${att.url}: ${e}`);
@@ -364,7 +406,11 @@ export class ChatService {
         if (images.length > 0) {
           this.logger.log(`Adding ${images.length} image(s) to AI message`);
           msg.images = images;
-          msg.content = msg.content + '\n\n[The user has attached ' + images.length + ' image(s). Please analyze them and incorporate your observations into your response.]';
+          msg.content =
+            msg.content +
+            '\n\n[The user has attached ' +
+            images.length +
+            ' image(s). Please analyze them and incorporate your observations into your response.]';
         }
       }
       delete (msg as unknown as Record<string, unknown>)._attachments;
@@ -373,7 +419,10 @@ export class ChatService {
     // For Learn/Interview mode: the first request has no saved user message, so the
     // history can start with an ASSISTANT message — which the Anthropic API rejects.
     // Fix: always ensure the conversation starts with a user "Begin" message.
-    if (session.mode === SessionMode.LEARN || session.mode === SessionMode.INTERVIEW) {
+    if (
+      session.mode === SessionMode.LEARN ||
+      session.mode === SessionMode.INTERVIEW
+    ) {
       // Remove empty assistant messages (saved from failed/empty AI responses)
       chatMessages = chatMessages.filter(
         (m) => !(m.role === 'assistant' && !m.content.trim()),
@@ -391,15 +440,22 @@ export class ChatService {
     chatMessages = this.mergeConsecutiveMessages(chatMessages);
 
     // Ensure the last message is always from the user (Anthropic requirement)
-    if (chatMessages.length > 0 && chatMessages[chatMessages.length - 1].role !== 'user') {
+    if (
+      chatMessages.length > 0 &&
+      chatMessages[chatMessages.length - 1].role !== 'user'
+    ) {
       chatMessages.push({ role: 'user', content: 'Continue' });
     }
 
-    const msgsWithImages = chatMessages.filter((m) => m.images && m.images.length > 0);
+    const msgsWithImages = chatMessages.filter(
+      (m) => m.images && m.images.length > 0,
+    );
     this.logger.debug(
       `Session ${sessionId} [${session.mode}]: sending ${chatMessages.length} messages ` +
-      `[${chatMessages.map((m) => `${m.role}(${m.content.length}c${m.images ? `,${m.images.length}img` : ''})`).join(', ')}]` +
-      (msgsWithImages.length > 0 ? ` — ${msgsWithImages.length} message(s) have images` : ''),
+        `[${chatMessages.map((m) => `${m.role}(${m.content.length}c${m.images ? `,${m.images.length}img` : ''})`).join(', ')}]` +
+        (msgsWithImages.length > 0
+          ? ` — ${msgsWithImages.length} message(s) have images`
+          : ''),
     );
 
     // Attach the whiteboard screenshot to the LAST user message (interview mode)
@@ -412,7 +468,8 @@ export class ChatService {
       if (chatMessages[lastIdx].role === 'user') {
         chatMessages[lastIdx] = {
           ...chatMessages[lastIdx],
-          content: chatMessages[lastIdx].content +
+          content:
+            chatMessages[lastIdx].content +
             '\n\n[The candidate has attached their current whiteboard diagram. Please review it and incorporate it into your evaluation.]',
           imageBase64: whiteboardImage,
           imageMediaType: 'image/png',
@@ -432,7 +489,10 @@ export class ChatService {
       const interviewPrompt =
         await this.interviewService.getInterviewSystemPrompt(sessionId);
       if (interviewPrompt) {
-        stream = this.aiService.streamWithCustomPrompt(withLang(interviewPrompt), chatMessages);
+        stream = this.aiService.streamWithCustomPrompt(
+          withLang(interviewPrompt),
+          chatMessages,
+        );
       } else {
         stream = this.aiService.streamChat(chatMessages);
       }
@@ -440,12 +500,21 @@ export class ChatService {
       // LEARN mode: always use Sonnet with the learn system prompt.
       // Wrap the live Claude call with the DB-side conversation cache so
       // repeat learners on the same path serve from DB instead of Claude.
-      const learnPrompt = await this.learnService.getLearnSystemPrompt(sessionId);
+      const learnPrompt =
+        await this.learnService.getLearnSystemPrompt(sessionId);
       if (learnPrompt) {
-        this.logger.debug(`Learn prompt found for session ${sessionId} (${learnPrompt.length} chars)`);
-        stream = this.learnStreamWithCache(sessionId, withLang(learnPrompt), chatMessages);
+        this.logger.debug(
+          `Learn prompt found for session ${sessionId} (${learnPrompt.length} chars)`,
+        );
+        stream = this.learnStreamWithCache(
+          sessionId,
+          withLang(learnPrompt),
+          chatMessages,
+        );
       } else {
-        this.logger.warn(`No learn system prompt found for session ${sessionId}, falling back to default`);
+        this.logger.warn(
+          `No learn system prompt found for session ${sessionId}, falling back to default`,
+        );
         stream = this.aiService.streamChat(chatMessages);
       }
     } else {
@@ -476,29 +545,44 @@ export class ChatService {
     }
 
     // Retry once if AI returned empty (transient API issue or conversation format glitch)
-    if (!fullResponse.trim() && (session.mode === SessionMode.LEARN || session.mode === SessionMode.INTERVIEW)) {
-      this.logger.warn(`Empty AI response in session ${sessionId}, retrying with nudge...`);
+    if (
+      !fullResponse.trim() &&
+      (session.mode === SessionMode.LEARN ||
+        session.mode === SessionMode.INTERVIEW)
+    ) {
+      this.logger.warn(
+        `Empty AI response in session ${sessionId}, retrying with nudge...`,
+      );
 
       // Add a nudge to the last user message so the AI knows to continue
       const retryMessages = [...chatMessages];
-      if (retryMessages.length > 0 && retryMessages[retryMessages.length - 1].role === 'user') {
+      if (
+        retryMessages.length > 0 &&
+        retryMessages[retryMessages.length - 1].role === 'user'
+      ) {
         retryMessages[retryMessages.length - 1] = {
           ...retryMessages[retryMessages.length - 1],
-          content: retryMessages[retryMessages.length - 1].content +
-            '\n\n[Please continue the lesson. Respond with the next phase of teaching based on the learner\'s message above.]',
+          content:
+            retryMessages[retryMessages.length - 1].content +
+            "\n\n[Please continue the lesson. Respond with the next phase of teaching based on the learner's message above.]",
         };
       }
 
       let retryStream: AsyncGenerator<StreamEvent>;
       if (session.mode === SessionMode.LEARN) {
-        const learnPrompt = await this.learnService.getLearnSystemPrompt(sessionId);
+        const learnPrompt =
+          await this.learnService.getLearnSystemPrompt(sessionId);
         retryStream = learnPrompt
           ? this.aiService.streamWithCustomPrompt(learnPrompt, retryMessages)
           : this.aiService.streamChat(retryMessages);
       } else {
-        const interviewPrompt = await this.interviewService.getInterviewSystemPrompt(sessionId);
+        const interviewPrompt =
+          await this.interviewService.getInterviewSystemPrompt(sessionId);
         retryStream = interviewPrompt
-          ? this.aiService.streamWithCustomPrompt(interviewPrompt, retryMessages)
+          ? this.aiService.streamWithCustomPrompt(
+              interviewPrompt,
+              retryMessages,
+            )
           : this.aiService.streamChat(retryMessages);
       }
 
@@ -522,7 +606,9 @@ export class ChatService {
         },
       });
     } else {
-      this.logger.warn(`Empty AI response in session ${sessionId} after retry, not saving to DB`);
+      this.logger.warn(
+        `Empty AI response in session ${sessionId} after retry, not saving to DB`,
+      );
     }
 
     // Deduct credits based on token usage (skip if response was empty — don't charge for failed responses)
@@ -593,7 +679,9 @@ export class ChatService {
     try {
       state = await this.learnCache.getSessionState(sessionId);
     } catch (err) {
-      this.logger.warn(`Cache state lookup failed for session ${sessionId}: ${(err as Error).message}`);
+      this.logger.warn(
+        `Cache state lookup failed for session ${sessionId}: ${(err as Error).message}`,
+      );
       yield* this.aiService.streamWithCustomPrompt(systemPrompt, chatMessages);
       return;
     }
@@ -613,13 +701,20 @@ export class ChatService {
       parentNodeId = null;
       userMessageHash = EMPTY_USER_MESSAGE_HASH;
     } else {
-      const lastUser = [...chatMessages].reverse().find((m) => m.role === 'user');
+      const lastUser = [...chatMessages]
+        .reverse()
+        .find((m) => m.role === 'user');
       if (!lastUser || !lastUser.content) {
-        yield* this.aiService.streamWithCustomPrompt(systemPrompt, chatMessages);
+        yield* this.aiService.streamWithCustomPrompt(
+          systemPrompt,
+          chatMessages,
+        );
         return;
       }
       parentNodeId = state.currentNodeId;
-      userMessageHash = this.learnCache.computeUserMessageHash(lastUser.content);
+      userMessageHash = this.learnCache.computeUserMessageHash(
+        lastUser.content,
+      );
       userMessageSample = lastUser.content;
       const parent = await this.prisma.learnConversationNode.findUnique({
         where: { id: parentNodeId! },
@@ -628,9 +723,15 @@ export class ChatService {
       parentTurnIndex = parent?.turnIndex ?? -1;
     }
 
-    const cached = await this.learnCache.lookupNode(state.contextId, parentNodeId, userMessageHash);
+    const cached = await this.learnCache.lookupNode(
+      state.contextId,
+      parentNodeId,
+      userMessageHash,
+    );
     if (cached) {
-      this.logger.log(`Cache HIT: session=${sessionId} ctx=${state.contextId} node=${cached.id} turn=${cached.turnIndex}`);
+      this.logger.log(
+        `Cache HIT: session=${sessionId} ctx=${state.contextId} node=${cached.id} turn=${cached.turnIndex}`,
+      );
       yield* this.learnCache.streamFromNode(cached);
       try {
         await this.learnCache.bumpSessionState(sessionId, cached.id, true);
@@ -642,10 +743,15 @@ export class ChatService {
     }
 
     // Cache MISS — stream from Claude, buffer, write node on completion.
-    this.logger.log(`Cache MISS: session=${sessionId} ctx=${state.contextId} parent=${parentNodeId ?? 'ROOT'}`);
+    this.logger.log(
+      `Cache MISS: session=${sessionId} ctx=${state.contextId} parent=${parentNodeId ?? 'ROOT'}`,
+    );
     let buffered = '';
     let usage: TokenUsage | undefined;
-    for await (const ev of this.aiService.streamWithCustomPrompt(systemPrompt, chatMessages)) {
+    for await (const ev of this.aiService.streamWithCustomPrompt(
+      systemPrompt,
+      chatMessages,
+    )) {
       if (ev.type === 'chunk') buffered += ev.text;
       else if (ev.type === 'usage') usage = ev.usage;
       yield ev;
@@ -668,7 +774,9 @@ export class ChatService {
           await this.learnCache.bumpSessionState(sessionId, newNode.id, false);
         }
       } catch (err) {
-        this.logger.warn(`Cache miss recording failed: ${(err as Error).message}`);
+        this.logger.warn(
+          `Cache miss recording failed: ${(err as Error).message}`,
+        );
       }
     }
   }
@@ -683,7 +791,10 @@ export class ChatService {
   ) {
     try {
       // Check for assessment completion
-      if (response.includes('"assessmentComplete"') && response.includes('true')) {
+      if (
+        response.includes('"assessmentComplete"') &&
+        response.includes('true')
+      ) {
         const jsonMatch = response.match(/```json\s*([\s\S]*?)\s*```/);
         if (jsonMatch) {
           const data = JSON.parse(jsonMatch[1]);
@@ -708,7 +819,11 @@ export class ChatService {
           if (data.topicComplete) {
             const session = await this.prisma.designSession.findUnique({
               where: { id: sessionId },
-              select: { topicSlug: true, exercisesCompleted: true, exercisesCorrect: true },
+              select: {
+                topicSlug: true,
+                exercisesCompleted: true,
+                exercisesCorrect: true,
+              },
             });
             if (session?.topicSlug) {
               // Enforce minimum exercise engagement before awarding full XP
@@ -752,31 +867,26 @@ export class ChatService {
         }
       }
     } catch (error) {
-      this.logger.warn(`Failed to detect learn completion in session ${sessionId}`, error);
+      this.logger.warn(
+        `Failed to detect learn completion in session ${sessionId}`,
+        error,
+      );
     }
   }
 
   /**
    * Detect interview completion JSON in interview mode responses.
    */
-  private async detectInterviewCompletion(
-    sessionId: string,
-    response: string,
-  ) {
+  private async detectInterviewCompletion(sessionId: string, response: string) {
     try {
       // Check for mock interview phase completion
-      if (
-        response.includes('"phaseComplete"') &&
-        response.includes('true')
-      ) {
+      if (response.includes('"phaseComplete"') && response.includes('true')) {
         const jsonMatch = response.match(/```json\s*([\s\S]*?)\s*```/);
         if (jsonMatch) {
           const data = JSON.parse(jsonMatch[1]);
           if (data.phaseComplete) {
             const isMock =
-              await this.mockInterviewService.isMockInterviewSession(
-                sessionId,
-              );
+              await this.mockInterviewService.isMockInterviewSession(sessionId);
             if (isMock) {
               await this.mockInterviewService.completePhase(sessionId, {
                 score: data.score ?? 0,
@@ -830,7 +940,6 @@ export class ChatService {
     }
   }
 
-
   /**
    * Auto-rename a session from "New Chat" to a meaningful title
    * based on the user's first message.
@@ -846,9 +955,8 @@ export class ChatService {
 
       // Generate a short title from the first message (max 60 chars)
       const content = firstUserMsg.content.trim();
-      let title = content.length <= 60
-        ? content
-        : content.substring(0, 57) + '...';
+      let title =
+        content.length <= 60 ? content : content.substring(0, 57) + '...';
 
       // Clean up: remove newlines, trim
       title = title.replace(/\n/g, ' ').trim();
@@ -932,7 +1040,8 @@ export class ChatService {
         data: {
           designId: design.id,
           version: nextVersion,
-          label: nextVersion === 1 ? 'Initial design' : `Revision ${nextVersion}`,
+          label:
+            nextVersion === 1 ? 'Initial design' : `Revision ${nextVersion}`,
           designJson: designFields as object,
           changeNote:
             nextVersion === 1
@@ -958,8 +1067,11 @@ export class ChatService {
   private guessMimeType(url: string): string {
     const ext = url.split('.').pop()?.toLowerCase();
     const map: Record<string, string> = {
-      jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
-      gif: 'image/gif', webp: 'image/webp',
+      jpg: 'image/jpeg',
+      jpeg: 'image/jpeg',
+      png: 'image/png',
+      gif: 'image/gif',
+      webp: 'image/webp',
     };
     return map[ext || ''] || 'image/png';
   }

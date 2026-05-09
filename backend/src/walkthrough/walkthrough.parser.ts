@@ -18,7 +18,9 @@ export class StepStreamParser {
   private buffer = '';
   private seenIndices = new Set<number>();
 
-  feed(chunk: string): Array<
+  feed(
+    chunk: string,
+  ): Array<
     | { ok: true; step: WalkthroughStep }
     | { ok: false; error: string; raw: string }
   > {
@@ -80,7 +82,10 @@ export class StepStreamParser {
     try {
       parsed = JSON.parse(cleaned);
     } catch (err) {
-      return { ok: false, error: `JSON parse error: ${(err as Error).message}` };
+      return {
+        ok: false,
+        error: `JSON parse error: ${(err as Error).message}`,
+      };
     }
     return validateStep(parsed);
   }

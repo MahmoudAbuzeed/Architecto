@@ -137,7 +137,9 @@ describe('TemplateService', () => {
     it('should throw NotFoundException when template not found', async () => {
       prisma.template.findUnique.mockResolvedValue(null);
 
-      await expect(service.findById('nonexistent')).rejects.toThrow(NotFoundException);
+      await expect(service.findById('nonexistent')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -163,7 +165,9 @@ describe('TemplateService', () => {
     it('should throw NotFoundException when template not found', async () => {
       prisma.template.findUnique.mockResolvedValue(null);
 
-      await expect(service.useTemplate('nonexistent')).rejects.toThrow(NotFoundException);
+      await expect(service.useTemplate('nonexistent')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -232,10 +236,19 @@ describe('TemplateService', () => {
       };
       aiService.chatWithCustomPrompt.mockResolvedValue({
         text: '```json\n' + JSON.stringify(generatedData) + '\n```',
-        usage: { creditsUsed: 50, inputTokens: 100, outputTokens: 200, model: 'claude', creditMultiplier: 1 },
+        usage: {
+          creditsUsed: 50,
+          inputTokens: 100,
+          outputTokens: 200,
+          model: 'claude',
+          creditMultiplier: 1,
+        },
       });
 
-      const result = await service.generateTemplate('user-1', 'Build an e-commerce platform');
+      const result = await service.generateTemplate(
+        'user-1',
+        'Build an e-commerce platform',
+      );
 
       expect(result).toEqual(generatedData);
       expect(creditsService.checkBalance).toHaveBeenCalledWith('user-1');
@@ -243,17 +256,27 @@ describe('TemplateService', () => {
     });
 
     it('should throw BadRequestException for empty description', async () => {
-      await expect(service.generateTemplate('user-1', '')).rejects.toThrow(BadRequestException);
+      await expect(service.generateTemplate('user-1', '')).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('should throw BadRequestException for too short description', async () => {
-      await expect(service.generateTemplate('user-1', 'abc')).rejects.toThrow(BadRequestException);
+      await expect(service.generateTemplate('user-1', 'abc')).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('should throw BadRequestException when AI returns no JSON block', async () => {
       aiService.chatWithCustomPrompt.mockResolvedValue({
         text: 'Here is your template without json fences',
-        usage: { creditsUsed: 50, inputTokens: 100, outputTokens: 200, model: 'claude', creditMultiplier: 1 },
+        usage: {
+          creditsUsed: 50,
+          inputTokens: 100,
+          outputTokens: 200,
+          model: 'claude',
+          creditMultiplier: 1,
+        },
       });
 
       await expect(
@@ -264,7 +287,13 @@ describe('TemplateService', () => {
     it('should throw BadRequestException when generated data is missing required fields', async () => {
       aiService.chatWithCustomPrompt.mockResolvedValue({
         text: '```json\n{"description": "missing name and designJson"}\n```',
-        usage: { creditsUsed: 50, inputTokens: 100, outputTokens: 200, model: 'claude', creditMultiplier: 1 },
+        usage: {
+          creditsUsed: 50,
+          inputTokens: 100,
+          outputTokens: 200,
+          model: 'claude',
+          creditMultiplier: 1,
+        },
       });
 
       await expect(
@@ -297,7 +326,10 @@ describe('TemplateService', () => {
         usage: null,
       });
 
-      const result = await service.generateTemplate('user-1', 'Build a minimal app');
+      const result = await service.generateTemplate(
+        'user-1',
+        'Build a minimal app',
+      );
 
       expect(result.description).toBe('');
       expect(result.category).toBe('SaaS');
@@ -316,9 +348,15 @@ describe('TemplateService', () => {
         tags: ['ai'],
         designJson: { summary: 'Generated' },
       };
-      prisma.template.create.mockResolvedValue({ id: 'tpl-4', ...templateData });
+      prisma.template.create.mockResolvedValue({
+        id: 'tpl-4',
+        ...templateData,
+      });
 
-      const result = await service.saveGeneratedTemplate('user-1', templateData);
+      const result = await service.saveGeneratedTemplate(
+        'user-1',
+        templateData,
+      );
 
       expect(result).toBeDefined();
       expect(prisma.template.create).toHaveBeenCalledWith(

@@ -59,7 +59,10 @@ export class SubscriptionController {
     if (!topUpSlug) {
       throw new BadRequestException('topUpSlug is required');
     }
-    const url = await this.subscriptionService.createTopUpCheckout(userId, topUpSlug);
+    const url = await this.subscriptionService.createTopUpCheckout(
+      userId,
+      topUpSlug,
+    );
     return { checkoutUrl: url };
   }
 
@@ -95,7 +98,9 @@ export class SubscriptionController {
     @Headers('x-signature') signature: string,
     @Body() body: Record<string, unknown>,
   ) {
-    this.logger.log(`Webhook received: hasBody=${!!body}, hasSignature=${!!signature}, hasRawBody=${!!req.rawBody}`);
+    this.logger.log(
+      `Webhook received: hasBody=${!!body}, hasSignature=${!!signature}, hasRawBody=${!!req.rawBody}`,
+    );
 
     if (!body || Object.keys(body).length === 0) {
       this.logger.error('Webhook rejected: empty body');
@@ -105,14 +110,21 @@ export class SubscriptionController {
     // Verify HMAC signature if a raw body is available
     const rawBody = req.rawBody;
     if (rawBody && signature) {
-      const valid = this.lemonSqueezyService.verifyWebhookSignature(rawBody, signature);
+      const valid = this.lemonSqueezyService.verifyWebhookSignature(
+        rawBody,
+        signature,
+      );
       if (!valid) {
-        this.logger.error(`Webhook rejected: invalid signature (rawBody length=${rawBody.length}, signature=${signature.substring(0, 16)}...)`);
+        this.logger.error(
+          `Webhook rejected: invalid signature (rawBody length=${rawBody.length}, signature=${signature.substring(0, 16)}...)`,
+        );
         throw new BadRequestException('Invalid webhook signature');
       }
       this.logger.log('Webhook signature verified successfully');
     } else {
-      this.logger.warn(`Webhook signature check skipped: rawBody=${!!rawBody}, signature=${!!signature}`);
+      this.logger.warn(
+        `Webhook signature check skipped: rawBody=${!!rawBody}, signature=${!!signature}`,
+      );
     }
 
     const event = this.lemonSqueezyService.parseWebhookEvent(body);

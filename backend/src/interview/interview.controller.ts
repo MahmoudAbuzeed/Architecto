@@ -24,14 +24,30 @@ export class InterviewController {
     @Query('difficulty') difficulty?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
-    @Query('sortBy') sortBy?: 'difficulty' | 'title' | 'category' | 'estimatedMinutes' | 'usageCount',
+    @Query('sortBy')
+    sortBy?:
+      | 'difficulty'
+      | 'title'
+      | 'category'
+      | 'estimatedMinutes'
+      | 'usageCount',
   ) {
     const p = page ? Math.max(1, parseInt(page, 10) || 1) : 1;
-    const l = limit ? Math.min(100, Math.max(1, parseInt(limit, 10) || 12)) : 100;
-    const diff = difficulty && ['easy', 'medium', 'hard'].includes(difficulty)
-      ? (difficulty as 'easy' | 'medium' | 'hard')
-      : undefined;
-    return this.interviewService.getQuestions(userId, category, diff, p, l, sortBy);
+    const l = limit
+      ? Math.min(100, Math.max(1, parseInt(limit, 10) || 12))
+      : 100;
+    const diff =
+      difficulty && ['easy', 'medium', 'hard'].includes(difficulty)
+        ? (difficulty as 'easy' | 'medium' | 'hard')
+        : undefined;
+    return this.interviewService.getQuestions(
+      userId,
+      category,
+      diff,
+      p,
+      l,
+      sortBy,
+    );
   }
 
   @Post('start/:slug')
@@ -60,10 +76,7 @@ export class InterviewController {
   }
 
   @Get('results/:id')
-  getResult(
-    @CurrentUser('id') userId: string,
-    @Param('id') id: string,
-  ) {
+  getResult(@CurrentUser('id') userId: string, @Param('id') id: string) {
     return this.interviewService.getResult(id, userId);
   }
 
@@ -81,7 +94,11 @@ export class InterviewController {
     @Param('sessionId') sessionId: string,
     @Body() body?: { data?: Record<string, unknown> },
   ) {
-    return this.interviewService.saveWhiteboard(sessionId, userId, body?.data ?? {});
+    return this.interviewService.saveWhiteboard(
+      sessionId,
+      userId,
+      body?.data ?? {},
+    );
   }
 
   @Get('whiteboard/:sessionId')
@@ -101,7 +118,12 @@ export class InterviewController {
   ) {
     const parsedLimit = limit ? Math.min(parseInt(limit, 10) || 50, 100) : 25;
     const p = page ? Math.max(1, parseInt(page, 10) || 1) : 1;
-    return this.interviewService.getLeaderboard(sortBy || 'averageScore', parsedLimit, category, p);
+    return this.interviewService.getLeaderboard(
+      sortBy || 'averageScore',
+      parsedLimit,
+      category,
+      p,
+    );
   }
 
   @Get('leaderboard/me')

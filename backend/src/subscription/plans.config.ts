@@ -2,27 +2,27 @@ export interface PlanConfig {
   slug: string;
   name: string;
   description: string;
-  price: number;            // regular monthly price in cents (0 = free)
-  offerPrice?: number;      // limited-time launch offer price in cents
-  annualPrice?: number;     // annual price in cents (2 months free)
-  credits: number;          // monthly credit allocation
-  creditsPerSeat?: number;  // per-seat allocation (Team plan only)
+  price: number; // regular monthly price in cents (0 = free)
+  offerPrice?: number; // limited-time launch offer price in cents
+  annualPrice?: number; // annual price in cents (2 months free)
+  credits: number; // monthly credit allocation
+  creditsPerSeat?: number; // per-seat allocation (Team plan only)
   features: string[];
   limits: {
-    designs: number;       // -1 = unlimited
+    designs: number; // -1 = unlimited
     interviewsPerMonth: number; // -1 = unlimited
     mockInterviewsPerMonth: number; // -1 = unlimited
-    learnTopics: boolean;  // full curriculum access
-    learnTracks: number;   // number of learning tracks accessible: 1 = primary only, -1 = all
+    learnTopics: boolean; // full curriculum access
+    learnTracks: number; // number of learning tracks accessible: 1 = primary only, -1 = all
     iacExport: boolean;
-    teamSeats: number;     // 0 = no team features
+    teamSeats: number; // 0 = no team features
     cicdIntegration: boolean;
     sharedWorkspace: boolean;
     adrLog: boolean;
     priorityAi: boolean;
-    generateTopics: boolean;  // AI topic generation
-    careerPaths: boolean;     // career path creation
-    companyPrep: boolean;     // company-specific interview prep
+    generateTopics: boolean; // AI topic generation
+    careerPaths: boolean; // career path creation
+    companyPrep: boolean; // company-specific interview prep
     candidateScreening: boolean; // AI candidate screening (enterprise)
   };
   // Lemon Squeezy variant IDs — set via environment variables

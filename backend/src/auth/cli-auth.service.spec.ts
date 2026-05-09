@@ -75,7 +75,13 @@ describe('CliAuthService', () => {
     it('should return "approved" with tokens after approval', () => {
       const { code } = service.createSession();
 
-      service.approve(code, 'access-tok', 'refresh-tok', 'John', 'john@test.com');
+      service.approve(
+        code,
+        'access-tok',
+        'refresh-tok',
+        'John',
+        'john@test.com',
+      );
 
       const result = service.poll(code);
       expect(result.status).toBe('approved');
@@ -128,13 +134,25 @@ describe('CliAuthService', () => {
 
     it('should be case-insensitive', () => {
       const { code } = service.createSession();
-      const result = service.approve(code.toLowerCase(), 'at', 'rt', 'User', 'u@t.com');
+      const result = service.approve(
+        code.toLowerCase(),
+        'at',
+        'rt',
+        'User',
+        'u@t.com',
+      );
       expect(result).toBe(true);
     });
 
     it('should set tokens on the session', () => {
       const { code } = service.createSession();
-      service.approve(code, 'access-123', 'refresh-456', 'Test User', 'test@example.com');
+      service.approve(
+        code,
+        'access-123',
+        'refresh-456',
+        'Test User',
+        'test@example.com',
+      );
 
       const poll = service.poll(code);
       expect(poll.accessToken).toBe('access-123');

@@ -8,7 +8,8 @@ const MOBILE_BEGINNER: TopicConfig[] = [
   {
     slug: 'mob-mobile-ecosystem',
     title: 'The Mobile Ecosystem',
-    description: 'Understand the mobile development landscape: iOS vs Android, native vs cross-platform, app distribution, and the development lifecycle from idea to App Store.',
+    description:
+      'Understand the mobile development landscape: iOS vs Android, native vs cross-platform, app distribution, and the development lifecycle from idea to App Store.',
     level: 'BEGINNER',
     order: 1,
     estimatedMinutes: 20,
@@ -23,7 +24,8 @@ const MOBILE_BEGINNER: TopicConfig[] = [
   {
     slug: 'mob-react-native-basics',
     title: 'React Native Basics',
-    description: 'Build native mobile apps with React Native. Learn core components, StyleSheet, flexbox layout, and how React Native bridges JavaScript to native platform APIs.',
+    description:
+      'Build native mobile apps with React Native. Learn core components, StyleSheet, flexbox layout, and how React Native bridges JavaScript to native platform APIs.',
     level: 'BEGINNER',
     order: 2,
     estimatedMinutes: 35,
@@ -38,7 +40,8 @@ const MOBILE_BEGINNER: TopicConfig[] = [
   {
     slug: 'mob-mobile-navigation',
     title: 'Mobile Navigation Patterns',
-    description: 'Navigation is the backbone of any app. Learn stack navigation, tab navigation, drawer navigation, and deep linking with React Navigation.',
+    description:
+      'Navigation is the backbone of any app. Learn stack navigation, tab navigation, drawer navigation, and deep linking with React Navigation.',
     level: 'BEGINNER',
     order: 3,
     estimatedMinutes: 30,
@@ -53,7 +56,8 @@ const MOBILE_BEGINNER: TopicConfig[] = [
   {
     slug: 'mob-mobile-state-management',
     title: 'State Management for Mobile',
-    description: 'Mobile apps have unique state challenges: offline data, background sync, and device-specific state. Learn Zustand, Redux Toolkit, and async state patterns.',
+    description:
+      'Mobile apps have unique state challenges: offline data, background sync, and device-specific state. Learn Zustand, Redux Toolkit, and async state patterns.',
     level: 'BEGINNER',
     order: 4,
     estimatedMinutes: 30,
@@ -68,7 +72,8 @@ const MOBILE_BEGINNER: TopicConfig[] = [
   {
     slug: 'mob-mobile-networking',
     title: 'Networking & API Integration',
-    description: 'Mobile apps communicate over unreliable networks. Learn fetch, Axios, network state detection, request cancellation, and handling offline scenarios gracefully.',
+    description:
+      'Mobile apps communicate over unreliable networks. Learn fetch, Axios, network state detection, request cancellation, and handling offline scenarios gracefully.',
     level: 'BEGINNER',
     order: 5,
     estimatedMinutes: 30,
@@ -83,7 +88,8 @@ const MOBILE_BEGINNER: TopicConfig[] = [
   {
     slug: 'mob-mobile-ui-fundamentals',
     title: 'Mobile UI Fundamentals',
-    description: 'Great mobile UIs feel native and intuitive. Learn design guidelines (HIG, Material), touch targets, gestures, keyboard handling, and platform UI conventions.',
+    description:
+      'Great mobile UIs feel native and intuitive. Learn design guidelines (HIG, Material), touch targets, gestures, keyboard handling, and platform UI conventions.',
     level: 'BEGINNER',
     order: 6,
     estimatedMinutes: 30,
@@ -98,7 +104,8 @@ const MOBILE_BEGINNER: TopicConfig[] = [
   {
     slug: 'mob-device-apis',
     title: 'Device APIs & Permissions',
-    description: 'Harness device hardware in your apps. Learn how to access the camera, location, contacts, biometrics, and how to handle permissions on iOS and Android.',
+    description:
+      'Harness device hardware in your apps. Learn how to access the camera, location, contacts, biometrics, and how to handle permissions on iOS and Android.',
     level: 'BEGINNER',
     order: 7,
     estimatedMinutes: 30,
@@ -113,7 +120,8 @@ const MOBILE_BEGINNER: TopicConfig[] = [
   {
     slug: 'mob-local-storage',
     title: 'Local Data Storage',
-    description: 'Apps need to store data on device. Learn AsyncStorage, MMKV, SQLite (Expo SQLite), and secure storage for tokens and sensitive user data.',
+    description:
+      'Apps need to store data on device. Learn AsyncStorage, MMKV, SQLite (Expo SQLite), and secure storage for tokens and sensitive user data.',
     level: 'BEGINNER',
     order: 8,
     estimatedMinutes: 25,
@@ -128,7 +136,8 @@ const MOBILE_BEGINNER: TopicConfig[] = [
   {
     slug: 'mob-push-notifications',
     title: 'Push Notifications',
-    description: 'Re-engage users with push notifications. Learn Expo Notifications, APNS, FCM, notification permissions, deep linking from notifications, and notification UX.',
+    description:
+      'Re-engage users with push notifications. Learn Expo Notifications, APNS, FCM, notification permissions, deep linking from notifications, and notification UX.',
     level: 'BEGINNER',
     order: 9,
     estimatedMinutes: 25,
@@ -143,7 +152,8 @@ const MOBILE_BEGINNER: TopicConfig[] = [
   {
     slug: 'mob-mobile-forms',
     title: 'Forms & User Input',
-    description: 'Mobile form UX is different from the web. Learn TextInput, keyboard types, form validation, autocomplete, and building multi-step forms for small screens.',
+    description:
+      'Mobile form UX is different from the web. Learn TextInput, keyboard types, form validation, autocomplete, and building multi-step forms for small screens.',
     level: 'BEGINNER',
     order: 10,
     estimatedMinutes: 25,
@@ -158,7 +168,8 @@ const MOBILE_BEGINNER: TopicConfig[] = [
   {
     slug: 'mob-app-icon-splash',
     title: 'App Icons, Splash Screens & Assets',
-    description: 'First impressions matter. Learn how to configure app icons, splash screens, and adaptive icons for all screen densities and OS versions.',
+    description:
+      'First impressions matter. Learn how to configure app icons, splash screens, and adaptive icons for all screen densities and OS versions.',
     level: 'BEGINNER',
     order: 11,
     estimatedMinutes: 20,
@@ -173,7 +184,8 @@ const MOBILE_BEGINNER: TopicConfig[] = [
   {
     slug: 'mob-debugging-basics',
     title: 'Debugging Mobile Apps',
-    description: 'Mobile debugging is different from the web. Learn React Native DevTools, Flipper, crash reporting with Sentry, logging, and how to debug on physical devices.',
+    description:
+      'Mobile debugging is different from the web. Learn React Native DevTools, Flipper, crash reporting with Sentry, logging, and how to debug on physical devices.',
     level: 'BEGINNER',
     order: 12,
     estimatedMinutes: 25,
@@ -195,7 +207,8 @@ const MOBILE_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'mob-mobile-performance',
     title: 'Mobile Performance Optimization',
-    description: 'Performance is critical on mobile. Learn the React Native renderer, Hermes engine, list virtualization, image optimization, and JS bundle optimization.',
+    description:
+      'Performance is critical on mobile. Learn the React Native renderer, Hermes engine, list virtualization, image optimization, and JS bundle optimization.',
     level: 'INTERMEDIATE',
     order: 13,
     estimatedMinutes: 40,
@@ -210,7 +223,8 @@ const MOBILE_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'mob-animations',
     title: 'Mobile Animations',
-    description: 'Animations make mobile apps feel premium. Learn React Native Animated, Reanimated 3, Gesture Handler, and how to achieve 60fps animations on the UI thread.',
+    description:
+      'Animations make mobile apps feel premium. Learn React Native Animated, Reanimated 3, Gesture Handler, and how to achieve 60fps animations on the UI thread.',
     level: 'INTERMEDIATE',
     order: 14,
     estimatedMinutes: 40,
@@ -225,7 +239,8 @@ const MOBILE_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'mob-offline-first',
     title: 'Offline-First Architecture',
-    description: 'Mobile networks are unreliable. Build apps that work offline and sync when connected. Learn optimistic updates, conflict resolution, and background sync.',
+    description:
+      'Mobile networks are unreliable. Build apps that work offline and sync when connected. Learn optimistic updates, conflict resolution, and background sync.',
     level: 'INTERMEDIATE',
     order: 15,
     estimatedMinutes: 40,
@@ -240,7 +255,8 @@ const MOBILE_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'mob-testing-mobile',
     title: 'Testing Mobile Apps',
-    description: 'Mobile testing requires multiple layers. Learn unit testing with Jest, component testing with RNTL, and end-to-end testing with Detox or Maestro.',
+    description:
+      'Mobile testing requires multiple layers. Learn unit testing with Jest, component testing with RNTL, and end-to-end testing with Detox or Maestro.',
     level: 'INTERMEDIATE',
     order: 16,
     estimatedMinutes: 35,
@@ -255,7 +271,8 @@ const MOBILE_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'mob-native-modules',
     title: 'Native Modules & Turbo Modules',
-    description: 'Access platform capabilities beyond the JS layer. Learn how to write native modules in Swift/Kotlin and integrate them with the new React Native Architecture.',
+    description:
+      'Access platform capabilities beyond the JS layer. Learn how to write native modules in Swift/Kotlin and integrate them with the new React Native Architecture.',
     level: 'INTERMEDIATE',
     order: 17,
     estimatedMinutes: 45,
@@ -270,7 +287,8 @@ const MOBILE_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'mob-app-store-deployment',
     title: 'App Store Deployment & CI/CD',
-    description: 'Getting your app to users is as important as building it. Learn signing, certificates, provisioning profiles, EAS Build, and automated App Store submissions.',
+    description:
+      'Getting your app to users is as important as building it. Learn signing, certificates, provisioning profiles, EAS Build, and automated App Store submissions.',
     level: 'INTERMEDIATE',
     order: 18,
     estimatedMinutes: 35,
@@ -285,7 +303,8 @@ const MOBILE_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'mob-maps-location',
     title: 'Maps & Location Services',
-    description: 'Location-aware apps need maps. Learn react-native-maps, MapBox, geofencing, tracking user location, and building apps like Uber and Airbnb.',
+    description:
+      'Location-aware apps need maps. Learn react-native-maps, MapBox, geofencing, tracking user location, and building apps like Uber and Airbnb.',
     level: 'INTERMEDIATE',
     order: 19,
     estimatedMinutes: 35,
@@ -300,7 +319,8 @@ const MOBILE_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'mob-in-app-purchases',
     title: 'In-App Purchases & Subscriptions',
-    description: 'Monetize your app with IAP. Learn react-native-purchases (RevenueCat), subscription management, receipt validation, and App Store/Play Store billing policies.',
+    description:
+      'Monetize your app with IAP. Learn react-native-purchases (RevenueCat), subscription management, receipt validation, and App Store/Play Store billing policies.',
     level: 'INTERMEDIATE',
     order: 20,
     estimatedMinutes: 35,
@@ -315,7 +335,8 @@ const MOBILE_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'mob-security-mobile',
     title: 'Mobile Security',
-    description: 'Mobile apps face unique security challenges. Learn secure storage, certificate pinning, jailbreak/root detection, obfuscation, and transport security.',
+    description:
+      'Mobile apps face unique security challenges. Learn secure storage, certificate pinning, jailbreak/root detection, obfuscation, and transport security.',
     level: 'INTERMEDIATE',
     order: 21,
     estimatedMinutes: 35,
@@ -330,7 +351,8 @@ const MOBILE_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'mob-accessibility',
     title: 'Mobile Accessibility',
-    description: 'Build apps that everyone can use. Learn VoiceOver (iOS), TalkBack (Android), semantic accessibility props, and how to test mobile accessibility.',
+    description:
+      'Build apps that everyone can use. Learn VoiceOver (iOS), TalkBack (Android), semantic accessibility props, and how to test mobile accessibility.',
     level: 'INTERMEDIATE',
     order: 22,
     estimatedMinutes: 30,
@@ -345,7 +367,8 @@ const MOBILE_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'mob-analytics-monitoring',
     title: 'Mobile Analytics & Monitoring',
-    description: 'Understand how users use your app. Learn analytics integration, funnel analysis, crash monitoring, and performance monitoring in production.',
+    description:
+      'Understand how users use your app. Learn analytics integration, funnel analysis, crash monitoring, and performance monitoring in production.',
     level: 'INTERMEDIATE',
     order: 23,
     estimatedMinutes: 30,
@@ -360,7 +383,8 @@ const MOBILE_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'mob-universal-links',
     title: 'Universal Links & Deep Linking',
-    description: 'Connect your app to the web with Universal Links (iOS) and App Links (Android). Enable deep linking from emails, websites, and QR codes into specific app screens.',
+    description:
+      'Connect your app to the web with Universal Links (iOS) and App Links (Android). Enable deep linking from emails, websites, and QR codes into specific app screens.',
     level: 'INTERMEDIATE',
     order: 24,
     estimatedMinutes: 30,
@@ -382,7 +406,8 @@ const MOBILE_ADVANCED: TopicConfig[] = [
   {
     slug: 'mob-rn-new-architecture',
     title: 'React Native New Architecture',
-    description: 'Deep dive into the React Native new architecture. Learn JSI, the Fabric renderer, Turbo Modules, and how the new arch eliminates bridge bottlenecks.',
+    description:
+      'Deep dive into the React Native new architecture. Learn JSI, the Fabric renderer, Turbo Modules, and how the new arch eliminates bridge bottlenecks.',
     level: 'ADVANCED',
     order: 25,
     estimatedMinutes: 50,
@@ -397,7 +422,8 @@ const MOBILE_ADVANCED: TopicConfig[] = [
   {
     slug: 'mob-ml-on-device',
     title: 'ML & AI on Device',
-    description: 'Run machine learning models directly on the device for privacy and low latency. Learn Core ML, TensorFlow Lite, and vision frameworks.',
+    description:
+      'Run machine learning models directly on the device for privacy and low latency. Learn Core ML, TensorFlow Lite, and vision frameworks.',
     level: 'ADVANCED',
     order: 26,
     estimatedMinutes: 50,
@@ -412,7 +438,8 @@ const MOBILE_ADVANCED: TopicConfig[] = [
   {
     slug: 'mob-real-time-collaboration',
     title: 'Real-Time & Collaborative Features',
-    description: 'Build real-time collaboration features like shared drawing, live cursors, and multiplayer games. Learn WebSockets on mobile and CRDT-based synchronization.',
+    description:
+      'Build real-time collaboration features like shared drawing, live cursors, and multiplayer games. Learn WebSockets on mobile and CRDT-based synchronization.',
     level: 'ADVANCED',
     order: 27,
     estimatedMinutes: 45,
@@ -427,7 +454,8 @@ const MOBILE_ADVANCED: TopicConfig[] = [
   {
     slug: 'mob-ar-vr',
     title: 'AR & Spatial Computing',
-    description: 'Augmented Reality is the next frontier. Learn ARKit (iOS) and ARCore (Android), plane detection, object anchoring, and the future of spatial computing.',
+    description:
+      'Augmented Reality is the next frontier. Learn ARKit (iOS) and ARCore (Android), plane detection, object anchoring, and the future of spatial computing.',
     level: 'ADVANCED',
     order: 28,
     estimatedMinutes: 50,
@@ -442,7 +470,8 @@ const MOBILE_ADVANCED: TopicConfig[] = [
   {
     slug: 'mob-monorepo-mobile',
     title: 'Mobile Monorepos & Code Sharing',
-    description: 'Share code between web and mobile in a monorepo. Learn Turborepo + Expo, shared design systems, universal components, and team-scale mobile development.',
+    description:
+      'Share code between web and mobile in a monorepo. Learn Turborepo + Expo, shared design systems, universal components, and team-scale mobile development.',
     level: 'ADVANCED',
     order: 29,
     estimatedMinutes: 40,
@@ -457,7 +486,8 @@ const MOBILE_ADVANCED: TopicConfig[] = [
   {
     slug: 'mob-app-clip-widget',
     title: 'App Clips, Widgets & Extensions',
-    description: 'Extend your app beyond its boundaries. Learn iOS App Clips, Widgets (WidgetKit), Today Extensions, Share Extensions, and Android Widgets.',
+    description:
+      'Extend your app beyond its boundaries. Learn iOS App Clips, Widgets (WidgetKit), Today Extensions, Share Extensions, and Android Widgets.',
     level: 'ADVANCED',
     order: 30,
     estimatedMinutes: 40,
@@ -472,12 +502,13 @@ const MOBILE_ADVANCED: TopicConfig[] = [
   {
     slug: 'mob-performance-advanced',
     title: 'Advanced Mobile Performance',
-    description: 'Achieve Spotify and Airbnb-level performance. Learn the Hermes engine internals, Fabric rendering pipeline, startup time optimization, and measuring with Flashlight.',
+    description:
+      'Achieve Spotify and Airbnb-level performance. Learn the Hermes engine internals, Fabric rendering pipeline, startup time optimization, and measuring with Flashlight.',
     level: 'ADVANCED',
     order: 31,
     estimatedMinutes: 50,
     learningObjectives: [
-      'Analyze the Hermes JS engine\'s bytecode compilation and execution',
+      "Analyze the Hermes JS engine's bytecode compilation and execution",
       'Optimize app startup time to under 500ms with deferred loading',
       'Profile the Fabric rendering pipeline to eliminate layout jank',
       'Use RAM bundles to load only the code needed at startup',
@@ -487,7 +518,8 @@ const MOBILE_ADVANCED: TopicConfig[] = [
   {
     slug: 'mob-cross-platform-architecture',
     title: 'Cross-Platform Architecture Design',
-    description: 'Design apps that run everywhere: iOS, Android, web, and desktop. Learn abstraction layers, platform divergence management, and universal architecture patterns.',
+    description:
+      'Design apps that run everywhere: iOS, Android, web, and desktop. Learn abstraction layers, platform divergence management, and universal architecture patterns.',
     level: 'ADVANCED',
     order: 32,
     estimatedMinutes: 45,
@@ -502,7 +534,8 @@ const MOBILE_ADVANCED: TopicConfig[] = [
   {
     slug: 'mob-enterprise-mobile',
     title: 'Enterprise Mobile Development',
-    description: 'Mobile apps in enterprise environments have unique requirements. Learn MDM, SSO, enterprise distributions, secure containerization, and compliance.',
+    description:
+      'Mobile apps in enterprise environments have unique requirements. Learn MDM, SSO, enterprise distributions, secure containerization, and compliance.',
     level: 'ADVANCED',
     order: 33,
     estimatedMinutes: 40,
@@ -517,7 +550,8 @@ const MOBILE_ADVANCED: TopicConfig[] = [
   {
     slug: 'mob-app-store-optimization',
     title: 'App Store Optimization & Growth',
-    description: 'Build a great app and get discovered. Learn ASO, keyword strategy, screenshots, A/B testing store listings, and mobile growth engineering.',
+    description:
+      'Build a great app and get discovered. Learn ASO, keyword strategy, screenshots, A/B testing store listings, and mobile growth engineering.',
     level: 'ADVANCED',
     order: 34,
     estimatedMinutes: 35,
@@ -532,7 +566,8 @@ const MOBILE_ADVANCED: TopicConfig[] = [
   {
     slug: 'mob-mobile-architecture',
     title: 'Mobile Architecture Patterns',
-    description: 'Architect mobile apps that scale with your team. Learn MVVM, MVI, Clean Architecture, and the Composable Architecture pattern for React Native.',
+    description:
+      'Architect mobile apps that scale with your team. Learn MVVM, MVI, Clean Architecture, and the Composable Architecture pattern for React Native.',
     level: 'ADVANCED',
     order: 35,
     estimatedMinutes: 50,
@@ -547,7 +582,8 @@ const MOBILE_ADVANCED: TopicConfig[] = [
   {
     slug: 'mob-case-study',
     title: 'Mobile Architecture Case Study',
-    description: 'Design a full-featured mobile app architecture from scratch. Synthesize performance, security, offline support, and scalability into a production-ready design.',
+    description:
+      'Design a full-featured mobile app architecture from scratch. Synthesize performance, security, offline support, and scalability into a production-ready design.',
     level: 'ADVANCED',
     order: 36,
     estimatedMinutes: 50,

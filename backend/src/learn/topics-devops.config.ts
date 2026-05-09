@@ -8,7 +8,8 @@ const DEVOPS_BEGINNER: TopicConfig[] = [
   {
     slug: 'devops-what-is-devops',
     title: 'What is DevOps?',
-    description: 'Understand the DevOps philosophy, culture, and why it matters. Learn how DevOps bridges the gap between development and operations to deliver software faster and more reliably.',
+    description:
+      'Understand the DevOps philosophy, culture, and why it matters. Learn how DevOps bridges the gap between development and operations to deliver software faster and more reliably.',
     level: 'BEGINNER',
     order: 1,
     estimatedMinutes: 20,
@@ -23,7 +24,8 @@ const DEVOPS_BEGINNER: TopicConfig[] = [
   {
     slug: 'devops-version-control-git',
     title: 'Version Control with Git',
-    description: 'Master Git as the backbone of modern software delivery. Learn branching strategies, collaboration workflows, and Git best practices used in professional DevOps pipelines.',
+    description:
+      'Master Git as the backbone of modern software delivery. Learn branching strategies, collaboration workflows, and Git best practices used in professional DevOps pipelines.',
     level: 'BEGINNER',
     order: 2,
     estimatedMinutes: 30,
@@ -38,7 +40,8 @@ const DEVOPS_BEGINNER: TopicConfig[] = [
   {
     slug: 'devops-linux-fundamentals',
     title: 'Linux Fundamentals for DevOps',
-    description: 'Linux is the operating system of the cloud. Learn essential Linux skills every DevOps engineer needs: file systems, processes, permissions, and system administration.',
+    description:
+      'Linux is the operating system of the cloud. Learn essential Linux skills every DevOps engineer needs: file systems, processes, permissions, and system administration.',
     level: 'BEGINNER',
     order: 3,
     estimatedMinutes: 35,
@@ -53,7 +56,8 @@ const DEVOPS_BEGINNER: TopicConfig[] = [
   {
     slug: 'devops-bash-scripting-basics',
     title: 'Bash Scripting Basics',
-    description: 'Automate everything with Bash. Learn scripting fundamentals to write automation scripts for deployment, backup, monitoring, and infrastructure management.',
+    description:
+      'Automate everything with Bash. Learn scripting fundamentals to write automation scripts for deployment, backup, monitoring, and infrastructure management.',
     level: 'BEGINNER',
     order: 4,
     estimatedMinutes: 30,
@@ -68,7 +72,8 @@ const DEVOPS_BEGINNER: TopicConfig[] = [
   {
     slug: 'devops-docker-basics',
     title: 'Docker Basics',
-    description: 'Containers changed how we deploy software. Learn Docker fundamentals: building images, running containers, managing volumes and networks, and writing effective Dockerfiles.',
+    description:
+      'Containers changed how we deploy software. Learn Docker fundamentals: building images, running containers, managing volumes and networks, and writing effective Dockerfiles.',
     level: 'BEGINNER',
     order: 5,
     estimatedMinutes: 35,
@@ -83,7 +88,8 @@ const DEVOPS_BEGINNER: TopicConfig[] = [
   {
     slug: 'devops-ci-introduction',
     title: 'CI/CD Introduction',
-    description: 'Continuous Integration and Continuous Delivery are the heartbeat of DevOps. Learn the concepts, pipeline stages, and how CI/CD accelerates delivery while reducing risk.',
+    description:
+      'Continuous Integration and Continuous Delivery are the heartbeat of DevOps. Learn the concepts, pipeline stages, and how CI/CD accelerates delivery while reducing risk.',
     level: 'BEGINNER',
     order: 6,
     estimatedMinutes: 25,
@@ -98,7 +104,8 @@ const DEVOPS_BEGINNER: TopicConfig[] = [
   {
     slug: 'devops-cloud-fundamentals',
     title: 'Cloud Computing Fundamentals',
-    description: 'The cloud is where modern infrastructure lives. Understand IaaS, PaaS, SaaS, shared responsibility models, and core cloud concepts that underpin all DevOps work.',
+    description:
+      'The cloud is where modern infrastructure lives. Understand IaaS, PaaS, SaaS, shared responsibility models, and core cloud concepts that underpin all DevOps work.',
     level: 'BEGINNER',
     order: 7,
     estimatedMinutes: 25,
@@ -113,7 +120,8 @@ const DEVOPS_BEGINNER: TopicConfig[] = [
   {
     slug: 'devops-networking-basics',
     title: 'Networking Basics for DevOps',
-    description: 'Every service communicates over a network. Learn the networking fundamentals every DevOps engineer needs: TCP/IP, DNS, load balancers, firewalls, and VPNs.',
+    description:
+      'Every service communicates over a network. Learn the networking fundamentals every DevOps engineer needs: TCP/IP, DNS, load balancers, firewalls, and VPNs.',
     level: 'BEGINNER',
     order: 8,
     estimatedMinutes: 30,
@@ -128,7 +136,8 @@ const DEVOPS_BEGINNER: TopicConfig[] = [
   {
     slug: 'devops-environment-management',
     title: 'Environment Management',
-    description: 'Managing dev, staging, and production environments consistently is a core DevOps skill. Learn environment strategy, configuration management, and environment parity.',
+    description:
+      'Managing dev, staging, and production environments consistently is a core DevOps skill. Learn environment strategy, configuration management, and environment parity.',
     level: 'BEGINNER',
     order: 9,
     estimatedMinutes: 25,
@@ -143,7 +152,8 @@ const DEVOPS_BEGINNER: TopicConfig[] = [
   {
     slug: 'devops-package-artifact-management',
     title: 'Package & Artifact Management',
-    description: 'Learn how to manage build artifacts, dependencies, and packages. Understand artifact repositories, versioning strategies, and dependency security scanning.',
+    description:
+      'Learn how to manage build artifacts, dependencies, and packages. Understand artifact repositories, versioning strategies, and dependency security scanning.',
     level: 'BEGINNER',
     order: 10,
     estimatedMinutes: 25,
@@ -158,7 +168,8 @@ const DEVOPS_BEGINNER: TopicConfig[] = [
   {
     slug: 'devops-monitoring-basics',
     title: 'Monitoring Basics',
-    description: 'You can\'t operate what you can\'t observe. Learn the fundamentals of monitoring: metrics, logs, alerts, and dashboards that keep systems healthy.',
+    description:
+      "You can't operate what you can't observe. Learn the fundamentals of monitoring: metrics, logs, alerts, and dashboards that keep systems healthy.",
     level: 'BEGINNER',
     order: 11,
     estimatedMinutes: 25,
@@ -173,7 +184,8 @@ const DEVOPS_BEGINNER: TopicConfig[] = [
   {
     slug: 'devops-on-call-basics',
     title: 'On-Call & Incident Basics',
-    description: 'Every DevOps engineer will be on-call. Learn incident response fundamentals, runbooks, postmortems, and how to reduce MTTR (Mean Time to Recovery).',
+    description:
+      'Every DevOps engineer will be on-call. Learn incident response fundamentals, runbooks, postmortems, and how to reduce MTTR (Mean Time to Recovery).',
     level: 'BEGINNER',
     order: 12,
     estimatedMinutes: 20,
@@ -195,7 +207,8 @@ const DEVOPS_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'devops-docker-compose',
     title: 'Docker Compose & Multi-Container Apps',
-    description: 'Orchestrate multi-container applications locally with Docker Compose. Learn service definitions, networking, volumes, health checks, and compose for local development.',
+    description:
+      'Orchestrate multi-container applications locally with Docker Compose. Learn service definitions, networking, volumes, health checks, and compose for local development.',
     level: 'INTERMEDIATE',
     order: 13,
     estimatedMinutes: 30,
@@ -210,7 +223,8 @@ const DEVOPS_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'devops-kubernetes-intro',
     title: 'Kubernetes Introduction',
-    description: 'Kubernetes is the de facto container orchestration platform. Learn the core concepts: Pods, Deployments, Services, ConfigMaps, and how K8s keeps applications running.',
+    description:
+      'Kubernetes is the de facto container orchestration platform. Learn the core concepts: Pods, Deployments, Services, ConfigMaps, and how K8s keeps applications running.',
     level: 'INTERMEDIATE',
     order: 14,
     estimatedMinutes: 45,
@@ -225,7 +239,8 @@ const DEVOPS_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'devops-github-actions',
     title: 'GitHub Actions CI/CD',
-    description: 'GitHub Actions is the most widely used CI/CD platform. Master workflows, jobs, steps, reusable actions, secrets management, and deployment strategies.',
+    description:
+      'GitHub Actions is the most widely used CI/CD platform. Master workflows, jobs, steps, reusable actions, secrets management, and deployment strategies.',
     level: 'INTERMEDIATE',
     order: 15,
     estimatedMinutes: 35,
@@ -240,7 +255,8 @@ const DEVOPS_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'devops-terraform-intro',
     title: 'Terraform Introduction',
-    description: 'Infrastructure as Code with Terraform. Learn HCL syntax, providers, resources, state management, modules, and how to provision cloud infrastructure declaratively.',
+    description:
+      'Infrastructure as Code with Terraform. Learn HCL syntax, providers, resources, state management, modules, and how to provision cloud infrastructure declaratively.',
     level: 'INTERMEDIATE',
     order: 16,
     estimatedMinutes: 40,
@@ -255,7 +271,8 @@ const DEVOPS_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'devops-ansible-configuration',
     title: 'Ansible Configuration Management',
-    description: 'Ansible automates configuration management at scale. Learn playbooks, roles, inventory, handlers, and idempotent automation for servers and infrastructure.',
+    description:
+      'Ansible automates configuration management at scale. Learn playbooks, roles, inventory, handlers, and idempotent automation for servers and infrastructure.',
     level: 'INTERMEDIATE',
     order: 17,
     estimatedMinutes: 35,
@@ -270,7 +287,8 @@ const DEVOPS_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'devops-aws-core-services',
     title: 'AWS Core Services for DevOps',
-    description: 'AWS powers much of the internet. Learn the essential AWS services every DevOps engineer uses: EC2, ECS, RDS, S3, VPC, IAM, CloudWatch, and Route 53.',
+    description:
+      'AWS powers much of the internet. Learn the essential AWS services every DevOps engineer uses: EC2, ECS, RDS, S3, VPC, IAM, CloudWatch, and Route 53.',
     level: 'INTERMEDIATE',
     order: 18,
     estimatedMinutes: 45,
@@ -285,7 +303,8 @@ const DEVOPS_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'devops-centralized-logging',
     title: 'Centralized Logging',
-    description: 'Logs are your system\'s story. Learn how to collect, ship, store, and query logs at scale with the ELK stack, CloudWatch Logs, or Loki.',
+    description:
+      "Logs are your system's story. Learn how to collect, ship, store, and query logs at scale with the ELK stack, CloudWatch Logs, or Loki.",
     level: 'INTERMEDIATE',
     order: 19,
     estimatedMinutes: 30,
@@ -300,7 +319,8 @@ const DEVOPS_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'devops-metrics-prometheus-grafana',
     title: 'Metrics with Prometheus & Grafana',
-    description: 'Prometheus and Grafana are the gold standard for metrics-based observability. Learn metric collection, PromQL queries, alerting rules, and dashboard design.',
+    description:
+      'Prometheus and Grafana are the gold standard for metrics-based observability. Learn metric collection, PromQL queries, alerting rules, and dashboard design.',
     level: 'INTERMEDIATE',
     order: 20,
     estimatedMinutes: 35,
@@ -315,7 +335,8 @@ const DEVOPS_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'devops-secrets-management',
     title: 'Secrets Management',
-    description: 'Secrets in source code are a security disaster. Learn how to manage API keys, database passwords, and certificates with HashiCorp Vault, AWS Secrets Manager, or Kubernetes Secrets.',
+    description:
+      'Secrets in source code are a security disaster. Learn how to manage API keys, database passwords, and certificates with HashiCorp Vault, AWS Secrets Manager, or Kubernetes Secrets.',
     level: 'INTERMEDIATE',
     order: 21,
     estimatedMinutes: 30,
@@ -330,7 +351,8 @@ const DEVOPS_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'devops-blue-green-canary',
     title: 'Blue/Green & Canary Deployments',
-    description: 'Deploy software without downtime or risk. Learn blue/green, canary, and rolling deployment strategies and when to use each.',
+    description:
+      'Deploy software without downtime or risk. Learn blue/green, canary, and rolling deployment strategies and when to use each.',
     level: 'INTERMEDIATE',
     order: 22,
     estimatedMinutes: 30,
@@ -345,7 +367,8 @@ const DEVOPS_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'devops-load-testing',
     title: 'Load Testing & Performance',
-    description: 'Know your system\'s limits before users find them. Learn load testing, stress testing, and performance profiling with k6, Locust, or JMeter.',
+    description:
+      "Know your system's limits before users find them. Learn load testing, stress testing, and performance profiling with k6, Locust, or JMeter.",
     level: 'INTERMEDIATE',
     order: 23,
     estimatedMinutes: 30,
@@ -360,7 +383,8 @@ const DEVOPS_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'devops-security-scanning-ci',
     title: 'Security Scanning in CI/CD',
-    description: 'Shift security left by integrating scanning into pipelines. Learn SAST, DAST, container scanning, and dependency vulnerability checking.',
+    description:
+      'Shift security left by integrating scanning into pipelines. Learn SAST, DAST, container scanning, and dependency vulnerability checking.',
     level: 'INTERMEDIATE',
     order: 24,
     estimatedMinutes: 30,
@@ -382,7 +406,8 @@ const DEVOPS_ADVANCED: TopicConfig[] = [
   {
     slug: 'devops-kubernetes-advanced',
     title: 'Advanced Kubernetes',
-    description: 'Go deep on Kubernetes: resource management, RBAC, network policies, custom controllers, operators, and production hardening for large-scale clusters.',
+    description:
+      'Go deep on Kubernetes: resource management, RBAC, network policies, custom controllers, operators, and production hardening for large-scale clusters.',
     level: 'ADVANCED',
     order: 25,
     estimatedMinutes: 50,
@@ -397,7 +422,8 @@ const DEVOPS_ADVANCED: TopicConfig[] = [
   {
     slug: 'devops-service-mesh',
     title: 'Service Mesh (Istio/Linkerd)',
-    description: 'Service meshes provide observability, security, and traffic management without code changes. Learn Istio or Linkerd for mTLS, circuit breaking, and canary routing.',
+    description:
+      'Service meshes provide observability, security, and traffic management without code changes. Learn Istio or Linkerd for mTLS, circuit breaking, and canary routing.',
     level: 'ADVANCED',
     order: 26,
     estimatedMinutes: 45,
@@ -412,7 +438,8 @@ const DEVOPS_ADVANCED: TopicConfig[] = [
   {
     slug: 'devops-gitops',
     title: 'GitOps with ArgoCD/Flux',
-    description: 'GitOps makes Git the single source of truth for infrastructure and applications. Learn ArgoCD or Flux to automate Kubernetes deployments declaratively.',
+    description:
+      'GitOps makes Git the single source of truth for infrastructure and applications. Learn ArgoCD or Flux to automate Kubernetes deployments declaratively.',
     level: 'ADVANCED',
     order: 27,
     estimatedMinutes: 40,
@@ -427,7 +454,8 @@ const DEVOPS_ADVANCED: TopicConfig[] = [
   {
     slug: 'devops-platform-engineering',
     title: 'Platform Engineering',
-    description: 'Platform engineering creates Internal Developer Platforms (IDPs) that let engineers self-serve infrastructure. Learn how to build golden paths, reduce cognitive load, and scale DevOps.',
+    description:
+      'Platform engineering creates Internal Developer Platforms (IDPs) that let engineers self-serve infrastructure. Learn how to build golden paths, reduce cognitive load, and scale DevOps.',
     level: 'ADVANCED',
     order: 28,
     estimatedMinutes: 45,
@@ -442,7 +470,8 @@ const DEVOPS_ADVANCED: TopicConfig[] = [
   {
     slug: 'devops-chaos-engineering',
     title: 'Chaos Engineering',
-    description: 'Build resilient systems by deliberately breaking them. Learn chaos engineering principles, experiment design, and tools like Chaos Monkey, LitmusChaos, and AWS Fault Injection Simulator.',
+    description:
+      'Build resilient systems by deliberately breaking them. Learn chaos engineering principles, experiment design, and tools like Chaos Monkey, LitmusChaos, and AWS Fault Injection Simulator.',
     level: 'ADVANCED',
     order: 29,
     estimatedMinutes: 40,
@@ -457,7 +486,8 @@ const DEVOPS_ADVANCED: TopicConfig[] = [
   {
     slug: 'devops-sre-incident-response',
     title: 'SRE & Incident Response',
-    description: 'Site Reliability Engineering is DevOps at Google-scale. Learn SRE principles, error budgets, toil reduction, and advanced incident response with on-call best practices.',
+    description:
+      'Site Reliability Engineering is DevOps at Google-scale. Learn SRE principles, error budgets, toil reduction, and advanced incident response with on-call best practices.',
     level: 'ADVANCED',
     order: 30,
     estimatedMinutes: 45,
@@ -472,7 +502,8 @@ const DEVOPS_ADVANCED: TopicConfig[] = [
   {
     slug: 'devops-multi-cloud-architecture',
     title: 'Multi-Cloud Architecture',
-    description: 'Avoid vendor lock-in and build resilient systems that span multiple cloud providers. Learn multi-cloud networking, data replication, and workload distribution.',
+    description:
+      'Avoid vendor lock-in and build resilient systems that span multiple cloud providers. Learn multi-cloud networking, data replication, and workload distribution.',
     level: 'ADVANCED',
     order: 31,
     estimatedMinutes: 45,
@@ -487,7 +518,8 @@ const DEVOPS_ADVANCED: TopicConfig[] = [
   {
     slug: 'devops-cloud-cost-optimization',
     title: 'Cloud Cost Optimization',
-    description: 'Cloud bills can spiral out of control. Learn FinOps principles, rightsizing, Reserved Instances, spot instances, and building cost visibility into your platform.',
+    description:
+      'Cloud bills can spiral out of control. Learn FinOps principles, rightsizing, Reserved Instances, spot instances, and building cost visibility into your platform.',
     level: 'ADVANCED',
     order: 32,
     estimatedMinutes: 35,
@@ -502,7 +534,8 @@ const DEVOPS_ADVANCED: TopicConfig[] = [
   {
     slug: 'devops-devsecops',
     title: 'DevSecOps',
-    description: 'Security must be built in, not bolted on. Learn DevSecOps: integrating security practices throughout the entire software delivery lifecycle.',
+    description:
+      'Security must be built in, not bolted on. Learn DevSecOps: integrating security practices throughout the entire software delivery lifecycle.',
     level: 'ADVANCED',
     order: 33,
     estimatedMinutes: 40,
@@ -517,7 +550,8 @@ const DEVOPS_ADVANCED: TopicConfig[] = [
   {
     slug: 'devops-observability-advanced',
     title: 'Full Observability Stack',
-    description: 'Build a world-class observability platform with the three pillars: metrics, logs, and traces. Learn OpenTelemetry, distributed tracing, and SLO-based alerting.',
+    description:
+      'Build a world-class observability platform with the three pillars: metrics, logs, and traces. Learn OpenTelemetry, distributed tracing, and SLO-based alerting.',
     level: 'ADVANCED',
     order: 34,
     estimatedMinutes: 45,
@@ -532,7 +566,8 @@ const DEVOPS_ADVANCED: TopicConfig[] = [
   {
     slug: 'devops-pipeline-optimization',
     title: 'CI/CD Pipeline Optimization',
-    description: 'Slow pipelines kill developer productivity. Learn how to speed up builds, parallelize tests, implement smart caching, and measure pipeline performance.',
+    description:
+      'Slow pipelines kill developer productivity. Learn how to speed up builds, parallelize tests, implement smart caching, and measure pipeline performance.',
     level: 'ADVANCED',
     order: 35,
     estimatedMinutes: 35,
@@ -547,7 +582,8 @@ const DEVOPS_ADVANCED: TopicConfig[] = [
   {
     slug: 'devops-infrastructure-architecture',
     title: 'Infrastructure Architecture Design',
-    description: 'Synthesize everything into production-grade infrastructure designs. Learn to design highly available, secure, and cost-effective infrastructure for real-world applications.',
+    description:
+      'Synthesize everything into production-grade infrastructure designs. Learn to design highly available, secure, and cost-effective infrastructure for real-world applications.',
     level: 'ADVANCED',
     order: 36,
     estimatedMinutes: 50,

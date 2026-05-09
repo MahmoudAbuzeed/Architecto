@@ -24,7 +24,11 @@ export class WhiteboardController {
     @CurrentUser('id') userId: string,
     @Body('title') title: string,
   ) {
-    return this.whiteboardService.createWhiteboard(teamId, userId, title || 'Untitled Whiteboard');
+    return this.whiteboardService.createWhiteboard(
+      teamId,
+      userId,
+      title || 'Untitled Whiteboard',
+    );
   }
 
   @Get('teams/:teamId/whiteboards')
@@ -58,7 +62,11 @@ export class WhiteboardController {
     @CurrentUser('id') userId: string,
     @Body('data') data: object,
   ) {
-    return this.whiteboardService.saveWhiteboardData(whiteboardId, userId, data);
+    return this.whiteboardService.saveWhiteboardData(
+      whiteboardId,
+      userId,
+      data,
+    );
   }
 
   @Delete('whiteboards/:id')
@@ -75,7 +83,12 @@ export class WhiteboardController {
     @CurrentUser('id') userId: string,
     @Body() body: { userId: string; permission: WhiteboardPermission },
   ) {
-    return this.whiteboardService.setAccess(whiteboardId, userId, body.userId, body.permission);
+    return this.whiteboardService.setAccess(
+      whiteboardId,
+      userId,
+      body.userId,
+      body.permission,
+    );
   }
 
   @Get('whiteboards/:id/members')
@@ -83,7 +96,10 @@ export class WhiteboardController {
     @Param('id') whiteboardId: string,
     @CurrentUser('id') userId: string,
   ) {
-    return this.whiteboardService.getWhiteboardTeamMembers(whiteboardId, userId);
+    return this.whiteboardService.getWhiteboardTeamMembers(
+      whiteboardId,
+      userId,
+    );
   }
 
   @Delete('whiteboards/:id/access/:targetUserId')
@@ -92,6 +108,10 @@ export class WhiteboardController {
     @Param('targetUserId') targetUserId: string,
     @CurrentUser('id') userId: string,
   ) {
-    return this.whiteboardService.revokeAccess(whiteboardId, userId, targetUserId);
+    return this.whiteboardService.revokeAccess(
+      whiteboardId,
+      userId,
+      targetUserId,
+    );
   }
 }

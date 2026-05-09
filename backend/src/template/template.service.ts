@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  Logger,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiService } from '../ai/ai.service';
 import { CreditsService } from '../credits/credits.service';
@@ -100,7 +105,9 @@ export class TemplateService {
 
   async generateTemplate(userId: string, description: string) {
     if (!description?.trim() || description.trim().length < 5) {
-      throw new BadRequestException('Please provide a more detailed system description.');
+      throw new BadRequestException(
+        'Please provide a more detailed system description.',
+      );
     }
 
     await this.creditsService.checkBalance(userId);
@@ -108,23 +115,34 @@ export class TemplateService {
     const prompt = buildTemplateGenerationPrompt(description.trim());
 
     const { text, usage } = await this.aiService.chatWithCustomPrompt(prompt, [
-      { role: 'user', content: `Generate an architecture template for: ${description.trim()}` },
+      {
+        role: 'user',
+        content: `Generate an architecture template for: ${description.trim()}`,
+      },
     ]);
 
     if (usage) {
       await this.creditsService.deductCredits(userId, usage.creditsUsed, {
-        feature: 'template_generation', inputTokens: usage.inputTokens, outputTokens: usage.outputTokens, model: usage.model, creditMultiplier: usage.creditMultiplier,
+        feature: 'template_generation',
+        inputTokens: usage.inputTokens,
+        outputTokens: usage.outputTokens,
+        model: usage.model,
+        creditMultiplier: usage.creditMultiplier,
       });
     }
 
     const jsonMatch = text.match(/```json\s*([\s\S]*?)\s*```/);
     if (!jsonMatch) {
-      throw new BadRequestException('Failed to generate template. Please try again.');
+      throw new BadRequestException(
+        'Failed to generate template. Please try again.',
+      );
     }
 
     const data = JSON.parse(jsonMatch[1]);
     if (!data.name || !data.designJson) {
-      throw new BadRequestException('Invalid template generated. Please try again.');
+      throw new BadRequestException(
+        'Invalid template generated. Please try again.',
+      );
     }
 
     this.logger.log(`Generated template: "${data.name}" (${data.category})`);
@@ -164,7 +182,9 @@ export class TemplateService {
       },
     });
 
-    this.logger.log(`User ${userId} saved generated template "${template.name}"`);
+    this.logger.log(
+      `User ${userId} saved generated template "${template.name}"`,
+    );
     return template;
   }
 }

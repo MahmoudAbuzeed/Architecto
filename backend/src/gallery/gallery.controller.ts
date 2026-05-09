@@ -19,7 +19,11 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { PublishDesignDto } from './dto/publish-design.dto';
 
 function escapeHtml(str: string): string {
-  return str.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
 }
 
 @ApiTags('gallery')
@@ -31,7 +35,9 @@ export class GalleryController {
   ) {}
 
   @Get()
-  @ApiOperation({ summary: 'Browse public gallery of published system designs' })
+  @ApiOperation({
+    summary: 'Browse public gallery of published system designs',
+  })
   browse(
     @Query('category') category?: string,
     @Query('sort') sort?: 'popular' | 'recent' | 'most-forked',
@@ -52,7 +58,10 @@ export class GalleryController {
   @Header('Content-Type', 'text/html')
   async getOgMeta(@Param('slug') slug: string, @Res() res: Response) {
     const design = await this.galleryService.getBySlug(slug);
-    const frontendUrl = this.configService.get('FRONTEND_URL', 'http://localhost:5173');
+    const frontendUrl = this.configService.get(
+      'FRONTEND_URL',
+      'http://localhost:5173',
+    );
     const title = escapeHtml(design.title);
     const description = escapeHtml((design.description || '').slice(0, 200));
     const url = `${frontendUrl}/gallery/${design.slug}`;
@@ -83,46 +92,31 @@ export class GalleryController {
 
   @Post('publish')
   @UseGuards(JwtAuthGuard)
-  publish(
-    @Body() dto: PublishDesignDto,
-    @CurrentUser('id') userId: string,
-  ) {
+  publish(@Body() dto: PublishDesignDto, @CurrentUser('id') userId: string) {
     return this.galleryService.publish(dto, userId);
   }
 
   @Post(':slug/fork')
   @UseGuards(JwtAuthGuard)
-  fork(
-    @Param('slug') slug: string,
-    @CurrentUser('id') userId: string,
-  ) {
+  fork(@Param('slug') slug: string, @CurrentUser('id') userId: string) {
     return this.galleryService.fork(slug, userId);
   }
 
   @Post(':slug/like')
   @UseGuards(JwtAuthGuard)
-  like(
-    @Param('slug') slug: string,
-    @CurrentUser('id') userId: string,
-  ) {
+  like(@Param('slug') slug: string, @CurrentUser('id') userId: string) {
     return this.galleryService.like(slug, userId);
   }
 
   @Delete(':slug/like')
   @UseGuards(JwtAuthGuard)
-  unlike(
-    @Param('slug') slug: string,
-    @CurrentUser('id') userId: string,
-  ) {
+  unlike(@Param('slug') slug: string, @CurrentUser('id') userId: string) {
     return this.galleryService.unlike(slug, userId);
   }
 
   @Get(':slug/liked')
   @UseGuards(JwtAuthGuard)
-  isLiked(
-    @Param('slug') slug: string,
-    @CurrentUser('id') userId: string,
-  ) {
+  isLiked(@Param('slug') slug: string, @CurrentUser('id') userId: string) {
     return this.galleryService.isLiked(slug, userId);
   }
 

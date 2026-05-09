@@ -5,7 +5,11 @@ import {
   BadRequestException,
   ForbiddenException,
 } from '@nestjs/common';
-import { SubscriptionStatus, BillingCycle, CreditTransactionType } from '@prisma/client';
+import {
+  SubscriptionStatus,
+  BillingCycle,
+  CreditTransactionType,
+} from '@prisma/client';
 import { SubscriptionService } from './subscription.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreditsService } from '../credits/credits.service';
@@ -110,9 +114,9 @@ describe('SubscriptionService', () => {
     });
 
     it('should throw BadRequestException for free plan', async () => {
-      await expect(
-        service.createCheckoutUrl('user-1', 'free'),
-      ).rejects.toThrow(BadRequestException);
+      await expect(service.createCheckoutUrl('user-1', 'free')).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('should throw BadRequestException when variant ID env is not set', async () => {
@@ -221,14 +225,19 @@ describe('SubscriptionService', () => {
         lemonSqueezySubscriptionId: 'ls-sub-abc',
       });
 
-      const url = await service.createCheckoutUrl('user-1', 'pro-plus', 'monthly');
-
-      expect(lemonSqueezyService.updateSubscriptionVariant).toHaveBeenCalledWith(
-        'ls-sub-abc',
-        'variant-pro-plus',
+      const url = await service.createCheckoutUrl(
+        'user-1',
+        'pro-plus',
+        'monthly',
       );
+
+      expect(
+        lemonSqueezyService.updateSubscriptionVariant,
+      ).toHaveBeenCalledWith('ls-sub-abc', 'variant-pro-plus');
       expect(lemonSqueezyService.createCheckout).not.toHaveBeenCalled();
-      expect(url).toBe('http://app.example.com/subscription/callback?upgraded=1');
+      expect(url).toBe(
+        'http://app.example.com/subscription/callback?upgraded=1',
+      );
     });
 
     it('should reject upgrade when user is already on the same plan and billing', async () => {
@@ -250,7 +259,9 @@ describe('SubscriptionService', () => {
       await expect(
         service.createCheckoutUrl('user-1', 'pro', 'monthly'),
       ).rejects.toThrow(BadRequestException);
-      expect(lemonSqueezyService.updateSubscriptionVariant).not.toHaveBeenCalled();
+      expect(
+        lemonSqueezyService.updateSubscriptionVariant,
+      ).not.toHaveBeenCalled();
       expect(lemonSqueezyService.createCheckout).not.toHaveBeenCalled();
     });
 
@@ -273,10 +284,16 @@ describe('SubscriptionService', () => {
         url: 'https://checkout.lemonsqueezy.com/checkout/new',
       });
 
-      const url = await service.createCheckoutUrl('user-1', 'pro-plus', 'monthly');
+      const url = await service.createCheckoutUrl(
+        'user-1',
+        'pro-plus',
+        'monthly',
+      );
 
       expect(lemonSqueezyService.createCheckout).toHaveBeenCalled();
-      expect(lemonSqueezyService.updateSubscriptionVariant).not.toHaveBeenCalled();
+      expect(
+        lemonSqueezyService.updateSubscriptionVariant,
+      ).not.toHaveBeenCalled();
       expect(url).toBe('https://checkout.lemonsqueezy.com/checkout/new');
     });
 
@@ -299,9 +316,15 @@ describe('SubscriptionService', () => {
         url: 'https://checkout.lemonsqueezy.com/checkout/new',
       });
 
-      const url = await service.createCheckoutUrl('user-1', 'pro-plus', 'monthly');
+      const url = await service.createCheckoutUrl(
+        'user-1',
+        'pro-plus',
+        'monthly',
+      );
 
-      expect(lemonSqueezyService.updateSubscriptionVariant).not.toHaveBeenCalled();
+      expect(
+        lemonSqueezyService.updateSubscriptionVariant,
+      ).not.toHaveBeenCalled();
       expect(lemonSqueezyService.createCheckout).toHaveBeenCalled();
       expect(url).toBe('https://checkout.lemonsqueezy.com/checkout/new');
     });
@@ -517,7 +540,9 @@ describe('SubscriptionService', () => {
 
       const result = await service.cancelSubscription('user-1');
 
-      expect(lemonSqueezyService.cancelSubscription).toHaveBeenCalledWith('12345');
+      expect(lemonSqueezyService.cancelSubscription).toHaveBeenCalledWith(
+        '12345',
+      );
       expect(prisma.subscription.update).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
@@ -755,7 +780,10 @@ describe('SubscriptionService', () => {
         meta: {},
       });
 
-      expect(creditsService.resetCredits).toHaveBeenCalledWith('user-1', 1430000);
+      expect(creditsService.resetCredits).toHaveBeenCalledWith(
+        'user-1',
+        1430000,
+      );
       expect(prisma.subscription.update).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({

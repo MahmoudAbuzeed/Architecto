@@ -65,7 +65,11 @@ export class WhiteboardService {
 
   async updateWhiteboard(whiteboardId: string, userId: string, title: string) {
     const whiteboard = await this.getWhiteboard(whiteboardId, userId);
-    await this.assertWhiteboardPermission(whiteboardId, userId, WhiteboardPermission.EDIT);
+    await this.assertWhiteboardPermission(
+      whiteboardId,
+      userId,
+      WhiteboardPermission.EDIT,
+    );
 
     return this.prisma.teamWhiteboard.update({
       where: { id: whiteboardId },
@@ -74,7 +78,11 @@ export class WhiteboardService {
   }
 
   async saveWhiteboardData(whiteboardId: string, userId: string, data: object) {
-    await this.assertWhiteboardPermission(whiteboardId, userId, WhiteboardPermission.EDIT);
+    await this.assertWhiteboardPermission(
+      whiteboardId,
+      userId,
+      WhiteboardPermission.EDIT,
+    );
 
     return this.prisma.teamWhiteboard.update({
       where: { id: whiteboardId },
@@ -90,8 +98,14 @@ export class WhiteboardService {
 
     // Only team owner/admin or whiteboard creator can delete
     const member = await this.assertTeamMember(whiteboard.teamId, userId);
-    if (whiteboard.createdBy !== userId && member.role !== TeamRole.OWNER && member.role !== TeamRole.ADMIN) {
-      throw new ForbiddenException('Only the creator or team admins can delete whiteboards');
+    if (
+      whiteboard.createdBy !== userId &&
+      member.role !== TeamRole.OWNER &&
+      member.role !== TeamRole.ADMIN
+    ) {
+      throw new ForbiddenException(
+        'Only the creator or team admins can delete whiteboards',
+      );
     }
 
     await this.prisma.teamWhiteboard.delete({ where: { id: whiteboardId } });
@@ -116,7 +130,11 @@ export class WhiteboardService {
 
     // Only creator or team admin can manage access
     const member = await this.assertTeamMember(whiteboard.teamId, userId);
-    if (whiteboard.createdBy !== userId && member.role !== TeamRole.OWNER && member.role !== TeamRole.ADMIN) {
+    if (
+      whiteboard.createdBy !== userId &&
+      member.role !== TeamRole.OWNER &&
+      member.role !== TeamRole.ADMIN
+    ) {
       throw new ForbiddenException('Insufficient permissions to manage access');
     }
 
@@ -151,14 +169,22 @@ export class WhiteboardService {
     return { access, demotedUserId };
   }
 
-  async revokeAccess(whiteboardId: string, userId: string, targetUserId: string) {
+  async revokeAccess(
+    whiteboardId: string,
+    userId: string,
+    targetUserId: string,
+  ) {
     const whiteboard = await this.prisma.teamWhiteboard.findUnique({
       where: { id: whiteboardId },
     });
     if (!whiteboard) throw new NotFoundException('Whiteboard not found');
 
     const member = await this.assertTeamMember(whiteboard.teamId, userId);
-    if (whiteboard.createdBy !== userId && member.role !== TeamRole.OWNER && member.role !== TeamRole.ADMIN) {
+    if (
+      whiteboard.createdBy !== userId &&
+      member.role !== TeamRole.OWNER &&
+      member.role !== TeamRole.ADMIN
+    ) {
       throw new ForbiddenException('Insufficient permissions');
     }
 
@@ -224,7 +250,10 @@ export class WhiteboardService {
     return user;
   }
 
-  async isWhiteboardAdmin(whiteboardId: string, userId: string): Promise<boolean> {
+  async isWhiteboardAdmin(
+    whiteboardId: string,
+    userId: string,
+  ): Promise<boolean> {
     const whiteboard = await this.prisma.teamWhiteboard.findUnique({
       where: { id: whiteboardId },
       select: { createdBy: true, teamId: true },
@@ -241,13 +270,17 @@ export class WhiteboardService {
     const whiteboard = await this.getWhiteboard(whiteboardId, userId);
     const members = await this.prisma.teamMember.findMany({
       where: { teamId: whiteboard.teamId },
-      include: { user: { select: { id: true, name: true, email: true, avatarUrl: true } } },
+      include: {
+        user: {
+          select: { id: true, name: true, email: true, avatarUrl: true },
+        },
+      },
     });
     const accessList = await this.prisma.whiteboardAccess.findMany({
       where: { whiteboardId },
     });
-    const accessMap = new Map(accessList.map(a => [a.userId, a.permission]));
-    return members.map(m => ({
+    const accessMap = new Map(accessList.map((a) => [a.userId, a.permission]));
+    return members.map((m) => ({
       userId: m.userId,
       name: m.user.name,
       email: m.user.email,

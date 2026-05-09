@@ -32,7 +32,9 @@ describe('PrismaService', () => {
         .spyOn(service, '$connect')
         .mockRejectedValue(new Error('Connection refused'));
 
-      await expect(service.onModuleInit()).rejects.toThrow('Connection refused');
+      await expect(service.onModuleInit()).rejects.toThrow(
+        'Connection refused',
+      );
     });
   });
 
@@ -52,7 +54,9 @@ describe('PrismaService', () => {
         .spyOn(service, '$disconnect')
         .mockRejectedValue(new Error('Disconnect error'));
 
-      await expect(service.onModuleDestroy()).rejects.toThrow('Disconnect error');
+      await expect(service.onModuleDestroy()).rejects.toThrow(
+        'Disconnect error',
+      );
     });
   });
 

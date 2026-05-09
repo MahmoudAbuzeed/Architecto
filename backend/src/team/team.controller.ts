@@ -11,7 +11,13 @@ import {
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { TeamService } from './team.service';
-import { IsString, IsOptional, IsArray, IsIn, MinLength } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsArray,
+  IsIn,
+  MinLength,
+} from 'class-validator';
 import { DecisionStatus, ReviewStatus, TeamRole } from '@prisma/client';
 
 // ─── DTOs ────────────────────────────────────────────────────────────
@@ -75,7 +81,13 @@ class UpdateDecisionStatusDto {
 
 class UpdateReviewStatusDto {
   @IsString()
-  @IsIn(['DRAFT', 'PENDING_REVIEW', 'IN_REVIEW', 'CHANGES_REQUESTED', 'APPROVED'])
+  @IsIn([
+    'DRAFT',
+    'PENDING_REVIEW',
+    'IN_REVIEW',
+    'CHANGES_REQUESTED',
+    'APPROVED',
+  ])
   status: ReviewStatus;
 }
 
@@ -123,10 +135,7 @@ export class TeamController {
   // ─── Teams ───────────────────────────────────────────────────────
 
   @Post()
-  createTeam(
-    @CurrentUser('id') userId: string,
-    @Body() dto: CreateTeamDto,
-  ) {
+  createTeam(@CurrentUser('id') userId: string, @Body() dto: CreateTeamDto) {
     return this.teamService.createTeam(userId, dto.name, dto.description);
   }
 
@@ -136,28 +145,19 @@ export class TeamController {
   }
 
   @Get(':id')
-  getTeam(
-    @CurrentUser('id') userId: string,
-    @Param('id') id: string,
-  ) {
+  getTeam(@CurrentUser('id') userId: string, @Param('id') id: string) {
     return this.teamService.getTeam(id, userId);
   }
 
   @Delete(':id')
-  deleteTeam(
-    @CurrentUser('id') userId: string,
-    @Param('id') id: string,
-  ) {
+  deleteTeam(@CurrentUser('id') userId: string, @Param('id') id: string) {
     return this.teamService.deleteTeam(id, userId);
   }
 
   // ─── Invites ─────────────────────────────────────────────────────
 
   @Get(':id/invite')
-  getInviteLink(
-    @CurrentUser('id') userId: string,
-    @Param('id') id: string,
-  ) {
+  getInviteLink(@CurrentUser('id') userId: string, @Param('id') id: string) {
     return this.teamService.getInviteLink(id, userId);
   }
 
@@ -198,10 +198,7 @@ export class TeamController {
   }
 
   @Get(':id/sessions')
-  getTeamSessions(
-    @CurrentUser('id') userId: string,
-    @Param('id') id: string,
-  ) {
+  getTeamSessions(@CurrentUser('id') userId: string, @Param('id') id: string) {
     return this.teamService.getTeamSessions(id, userId);
   }
 
@@ -213,7 +210,12 @@ export class TeamController {
     @Param('sessionId') sessionId: string,
     @Body() dto: AddCommentDto,
   ) {
-    return this.teamService.addComment(sessionId, userId, dto.content, dto.parentId);
+    return this.teamService.addComment(
+      sessionId,
+      userId,
+      dto.content,
+      dto.parentId,
+    );
   }
 
   @Get('sessions/:sessionId/comments')
@@ -249,14 +251,15 @@ export class TeamController {
     @Param('id') id: string,
     @Body() body: { sessionId: string },
   ) {
-    return this.teamService.createDecisionFromSession(id, userId, body.sessionId);
+    return this.teamService.createDecisionFromSession(
+      id,
+      userId,
+      body.sessionId,
+    );
   }
 
   @Get(':id/decisions')
-  getDecisions(
-    @CurrentUser('id') userId: string,
-    @Param('id') id: string,
-  ) {
+  getDecisions(@CurrentUser('id') userId: string, @Param('id') id: string) {
     return this.teamService.getDecisions(id, userId);
   }
 
@@ -266,7 +269,11 @@ export class TeamController {
     @Param('decisionId') decisionId: string,
     @Body() dto: UpdateDecisionStatusDto,
   ) {
-    return this.teamService.updateDecisionStatus(decisionId, userId, dto.status);
+    return this.teamService.updateDecisionStatus(
+      decisionId,
+      userId,
+      dto.status,
+    );
   }
 
   @Patch('decisions/:decisionId')
@@ -296,7 +303,12 @@ export class TeamController {
     @Param('sessionId') sessionId: string,
     @Body() dto: UpdateReviewStatusDto,
   ) {
-    return this.teamService.updateReviewStatus(id, sessionId, userId, dto.status);
+    return this.teamService.updateReviewStatus(
+      id,
+      sessionId,
+      userId,
+      dto.status,
+    );
   }
 
   // ─── Role Management ──────────────────────────────────────────────
@@ -308,34 +320,30 @@ export class TeamController {
     @Param('targetUserId') targetUserId: string,
     @Body() dto: UpdateMemberRoleDto,
   ) {
-    return this.teamService.updateMemberRole(id, targetUserId, userId, dto.role);
+    return this.teamService.updateMemberRole(
+      id,
+      targetUserId,
+      userId,
+      dto.role,
+    );
   }
 
   @Post(':id/leave')
-  leaveTeam(
-    @CurrentUser('id') userId: string,
-    @Param('id') id: string,
-  ) {
+  leaveTeam(@CurrentUser('id') userId: string, @Param('id') id: string) {
     return this.teamService.leaveTeam(id, userId);
   }
 
   // ─── Activity Feed ────────────────────────────────────────────────
 
   @Get(':id/activity')
-  getActivityFeed(
-    @CurrentUser('id') userId: string,
-    @Param('id') id: string,
-  ) {
+  getActivityFeed(@CurrentUser('id') userId: string, @Param('id') id: string) {
     return this.teamService.getActivityFeed(id, userId);
   }
 
   // ─── Analytics ──────────────────────────────────────────────────
 
   @Get(':id/analytics')
-  getTeamAnalytics(
-    @CurrentUser('id') userId: string,
-    @Param('id') id: string,
-  ) {
+  getTeamAnalytics(@CurrentUser('id') userId: string, @Param('id') id: string) {
     return this.teamService.getTeamAnalytics(id, userId);
   }
 
@@ -370,10 +378,7 @@ export class TeamController {
   // ─── Team Settings ───────────────────────────────────────────────
 
   @Get(':id/settings')
-  getTeamSettings(
-    @CurrentUser('id') userId: string,
-    @Param('id') id: string,
-  ) {
+  getTeamSettings(@CurrentUser('id') userId: string, @Param('id') id: string) {
     return this.teamService.getTeamSettings(id, userId);
   }
 
@@ -392,16 +397,19 @@ export class TeamController {
   importDiagram(
     @CurrentUser('id') userId: string,
     @Param('id') id: string,
-    @Body() body: { title: string; description?: string; imageUrl: string; sourceType?: string },
+    @Body()
+    body: {
+      title: string;
+      description?: string;
+      imageUrl: string;
+      sourceType?: string;
+    },
   ) {
     return this.teamService.importDiagram(id, userId, body);
   }
 
   @Get(':id/imports')
-  getImports(
-    @CurrentUser('id') userId: string,
-    @Param('id') id: string,
-  ) {
+  getImports(@CurrentUser('id') userId: string, @Param('id') id: string) {
     return this.teamService.getImports(id, userId);
   }
 

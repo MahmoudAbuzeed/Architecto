@@ -9,7 +9,14 @@ import { InterviewModule } from '../interview/interview.module';
 import { UploadModule } from '../upload/upload.module';
 
 @Module({
-  imports: [AiModule, CreditsModule, SubscriptionModule, LearnModule, InterviewModule, UploadModule],
+  imports: [
+    AiModule,
+    CreditsModule,
+    SubscriptionModule,
+    LearnModule,
+    InterviewModule,
+    UploadModule,
+  ],
   controllers: [ChatController],
   providers: [ChatService],
 })

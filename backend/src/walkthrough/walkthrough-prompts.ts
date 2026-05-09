@@ -183,9 +183,7 @@ function buildLanguageLine(languageCode?: string): string {
   const normalized = languageCode.toLowerCase();
   if (normalized === 'en' || normalized === 'en-us') return '';
   const name =
-    LANGUAGE_NAMES[languageCode] ||
-    LANGUAGE_NAMES[normalized] ||
-    languageCode;
+    LANGUAGE_NAMES[languageCode] || LANGUAGE_NAMES[normalized] || languageCode;
   return `\n\n## Language\nWrite ALL narration in ${name}. Keep node labels,
 JSON field names, and technical proper nouns (AWS, Redis, JWT) in English —
 but everything inside \`narration\` and checkpoint \`question\`/

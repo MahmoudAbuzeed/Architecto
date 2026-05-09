@@ -78,10 +78,10 @@ export class ScoreService {
 
     await this.creditsService.checkBalance(userId);
 
-    const { text: aiResponse, usage } = await this.aiService.chatWithCustomPrompt(
-      SCORING_SYSTEM_PROMPT,
-      [{ role: 'user', content: userMessage }],
-    );
+    const { text: aiResponse, usage } =
+      await this.aiService.chatWithCustomPrompt(SCORING_SYSTEM_PROMPT, [
+        { role: 'user', content: userMessage },
+      ]);
 
     await this.creditsService.deductCredits(userId, usage.creditsUsed, {
       feature: 'score',
@@ -143,7 +143,9 @@ export class ScoreService {
       // Strip markdown fences if the AI included them despite instructions
       let cleaned = raw.trim();
       if (cleaned.startsWith('```')) {
-        cleaned = cleaned.replace(/^```(?:json)?\s*\n?/, '').replace(/\n?```\s*$/, '');
+        cleaned = cleaned
+          .replace(/^```(?:json)?\s*\n?/, '')
+          .replace(/\n?```\s*$/, '');
       }
 
       const parsed = JSON.parse(cleaned) as ScoreResponse;
@@ -160,7 +162,11 @@ export class ScoreService {
       ] as const;
 
       for (const field of numericFields) {
-        if (typeof parsed[field] !== 'number' || parsed[field] < 0 || parsed[field] > 10) {
+        if (
+          typeof parsed[field] !== 'number' ||
+          parsed[field] < 0 ||
+          parsed[field] > 10
+        ) {
           throw new Error(`Invalid or missing numeric field: ${field}`);
         }
       }
@@ -169,7 +175,10 @@ export class ScoreService {
         throw new Error('Missing feedback object');
       }
 
-      if (!Array.isArray(parsed.recommendations) || parsed.recommendations.length === 0) {
+      if (
+        !Array.isArray(parsed.recommendations) ||
+        parsed.recommendations.length === 0
+      ) {
         throw new Error('Missing or empty recommendations array');
       }
 

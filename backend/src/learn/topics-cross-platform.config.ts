@@ -8,7 +8,8 @@ const CROSS_PLATFORM_BEGINNER: TopicConfig[] = [
   {
     slug: 'xplat-landscape',
     title: 'The Cross-Platform Landscape',
-    description: 'Understand the cross-platform ecosystem: React Native, Flutter, Kotlin Multiplatform, Capacitor, and PWAs. Learn when to choose each approach.',
+    description:
+      'Understand the cross-platform ecosystem: React Native, Flutter, Kotlin Multiplatform, Capacitor, and PWAs. Learn when to choose each approach.',
     level: 'BEGINNER',
     order: 1,
     estimatedMinutes: 25,
@@ -23,7 +24,8 @@ const CROSS_PLATFORM_BEGINNER: TopicConfig[] = [
   {
     slug: 'xplat-react-native-intro',
     title: 'React Native Fundamentals',
-    description: 'Build native mobile apps with React Native. Learn core components, JSX, StyleSheet, and how JavaScript bridges to native platform APIs.',
+    description:
+      'Build native mobile apps with React Native. Learn core components, JSX, StyleSheet, and how JavaScript bridges to native platform APIs.',
     level: 'BEGINNER',
     order: 2,
     estimatedMinutes: 35,
@@ -38,7 +40,8 @@ const CROSS_PLATFORM_BEGINNER: TopicConfig[] = [
   {
     slug: 'xplat-flutter-intro',
     title: 'Flutter Fundamentals',
-    description: 'Build beautiful apps with Flutter and Dart. Learn widgets, hot reload, Material and Cupertino design systems, and the Skia rendering engine.',
+    description:
+      'Build beautiful apps with Flutter and Dart. Learn widgets, hot reload, Material and Cupertino design systems, and the Skia rendering engine.',
     level: 'BEGINNER',
     order: 3,
     estimatedMinutes: 35,
@@ -53,7 +56,8 @@ const CROSS_PLATFORM_BEGINNER: TopicConfig[] = [
   {
     slug: 'xplat-navigation',
     title: 'Cross-Platform Navigation',
-    description: 'Navigation is the backbone of mobile apps. Learn stack, tab, and drawer navigation in React Native and Flutter with deep linking.',
+    description:
+      'Navigation is the backbone of mobile apps. Learn stack, tab, and drawer navigation in React Native and Flutter with deep linking.',
     level: 'BEGINNER',
     order: 4,
     estimatedMinutes: 30,
@@ -68,7 +72,8 @@ const CROSS_PLATFORM_BEGINNER: TopicConfig[] = [
   {
     slug: 'xplat-state-management',
     title: 'Cross-Platform State Management',
-    description: 'Manage complex app state across platforms. Learn Redux Toolkit, Zustand, Riverpod, Bloc, and when to use each pattern.',
+    description:
+      'Manage complex app state across platforms. Learn Redux Toolkit, Zustand, Riverpod, Bloc, and when to use each pattern.',
     level: 'BEGINNER',
     order: 5,
     estimatedMinutes: 30,
@@ -83,7 +88,8 @@ const CROSS_PLATFORM_BEGINNER: TopicConfig[] = [
   {
     slug: 'xplat-networking',
     title: 'Networking & API Integration',
-    description: 'Connect your app to backend services. Learn HTTP clients, error handling, authentication, and offline-first data strategies.',
+    description:
+      'Connect your app to backend services. Learn HTTP clients, error handling, authentication, and offline-first data strategies.',
     level: 'BEGINNER',
     order: 6,
     estimatedMinutes: 30,
@@ -98,7 +104,8 @@ const CROSS_PLATFORM_BEGINNER: TopicConfig[] = [
   {
     slug: 'xplat-ui-components',
     title: 'Building Reusable UI Components',
-    description: 'Create a cross-platform component library. Learn design tokens, theming, responsive layouts, and building components that feel native.',
+    description:
+      'Create a cross-platform component library. Learn design tokens, theming, responsive layouts, and building components that feel native.',
     level: 'BEGINNER',
     order: 7,
     estimatedMinutes: 30,
@@ -113,7 +120,8 @@ const CROSS_PLATFORM_BEGINNER: TopicConfig[] = [
   {
     slug: 'xplat-forms',
     title: 'Forms & User Input',
-    description: 'Build performant forms on mobile. Learn form validation, keyboard handling, accessibility, and multi-step form patterns.',
+    description:
+      'Build performant forms on mobile. Learn form validation, keyboard handling, accessibility, and multi-step form patterns.',
     level: 'BEGINNER',
     order: 8,
     estimatedMinutes: 25,
@@ -128,7 +136,8 @@ const CROSS_PLATFORM_BEGINNER: TopicConfig[] = [
   {
     slug: 'xplat-device-apis',
     title: 'Device APIs & Permissions',
-    description: 'Access device features: camera, location, biometrics, notifications. Learn permission handling for both iOS and Android.',
+    description:
+      'Access device features: camera, location, biometrics, notifications. Learn permission handling for both iOS and Android.',
     level: 'BEGINNER',
     order: 9,
     estimatedMinutes: 30,
@@ -143,7 +152,8 @@ const CROSS_PLATFORM_BEGINNER: TopicConfig[] = [
   {
     slug: 'xplat-local-storage',
     title: 'Local Data Storage',
-    description: 'Store data on device: key-value storage, SQLite, secure storage for tokens. Build offline-capable apps.',
+    description:
+      'Store data on device: key-value storage, SQLite, secure storage for tokens. Build offline-capable apps.',
     level: 'BEGINNER',
     order: 10,
     estimatedMinutes: 25,
@@ -158,7 +168,8 @@ const CROSS_PLATFORM_BEGINNER: TopicConfig[] = [
   {
     slug: 'xplat-debugging',
     title: 'Debugging Cross-Platform Apps',
-    description: 'Debug effectively across platforms. Learn DevTools, Flipper, Flutter Inspector, crash reporting, and logging strategies.',
+    description:
+      'Debug effectively across platforms. Learn DevTools, Flipper, Flutter Inspector, crash reporting, and logging strategies.',
     level: 'BEGINNER',
     order: 11,
     estimatedMinutes: 25,
@@ -173,7 +184,8 @@ const CROSS_PLATFORM_BEGINNER: TopicConfig[] = [
   {
     slug: 'xplat-testing-basics',
     title: 'Testing Cross-Platform Apps',
-    description: 'Test your cross-platform apps: unit tests, widget tests, and snapshot testing. Build confidence with automated testing.',
+    description:
+      'Test your cross-platform apps: unit tests, widget tests, and snapshot testing. Build confidence with automated testing.',
     level: 'BEGINNER',
     order: 12,
     estimatedMinutes: 25,
@@ -195,7 +207,8 @@ const CROSS_PLATFORM_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'xplat-performance',
     title: 'Cross-Platform Performance',
-    description: 'Optimize performance on both platforms. Learn profiling, list virtualization, image optimization, and reducing bridge overhead.',
+    description:
+      'Optimize performance on both platforms. Learn profiling, list virtualization, image optimization, and reducing bridge overhead.',
     level: 'INTERMEDIATE',
     order: 13,
     estimatedMinutes: 40,
@@ -210,7 +223,8 @@ const CROSS_PLATFORM_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'xplat-animations',
     title: 'Cross-Platform Animations',
-    description: 'Create fluid 60fps animations. Learn Reanimated, Flutter animations, gesture-driven animations, and shared element transitions.',
+    description:
+      'Create fluid 60fps animations. Learn Reanimated, Flutter animations, gesture-driven animations, and shared element transitions.',
     level: 'INTERMEDIATE',
     order: 14,
     estimatedMinutes: 40,
@@ -225,7 +239,8 @@ const CROSS_PLATFORM_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'xplat-offline-first',
     title: 'Offline-First Architecture',
-    description: 'Build apps that work without internet. Learn local-first data, sync protocols, conflict resolution, and background sync.',
+    description:
+      'Build apps that work without internet. Learn local-first data, sync protocols, conflict resolution, and background sync.',
     level: 'INTERMEDIATE',
     order: 15,
     estimatedMinutes: 40,
@@ -240,7 +255,8 @@ const CROSS_PLATFORM_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'xplat-native-modules',
     title: 'Native Modules & Platform Channels',
-    description: 'Access platform capabilities beyond the framework. Write native modules in Swift/Kotlin and bridge them to your app.',
+    description:
+      'Access platform capabilities beyond the framework. Write native modules in Swift/Kotlin and bridge them to your app.',
     level: 'INTERMEDIATE',
     order: 16,
     estimatedMinutes: 45,
@@ -255,7 +271,8 @@ const CROSS_PLATFORM_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'xplat-ci-cd',
     title: 'CI/CD for Cross-Platform Apps',
-    description: 'Automate builds and deployments. Learn EAS Build, Fastlane, Codemagic, and publishing to App Store and Play Store.',
+    description:
+      'Automate builds and deployments. Learn EAS Build, Fastlane, Codemagic, and publishing to App Store and Play Store.',
     level: 'INTERMEDIATE',
     order: 17,
     estimatedMinutes: 35,
@@ -270,7 +287,8 @@ const CROSS_PLATFORM_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'xplat-push-notifications',
     title: 'Push Notifications',
-    description: 'Re-engage users with push notifications. Learn FCM, APNS, rich notifications, and notification handling across app states.',
+    description:
+      'Re-engage users with push notifications. Learn FCM, APNS, rich notifications, and notification handling across app states.',
     level: 'INTERMEDIATE',
     order: 18,
     estimatedMinutes: 30,
@@ -285,7 +303,8 @@ const CROSS_PLATFORM_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'xplat-maps-location',
     title: 'Maps & Location Services',
-    description: 'Build location-aware apps. Learn maps integration, geofencing, background location, and battery-efficient tracking.',
+    description:
+      'Build location-aware apps. Learn maps integration, geofencing, background location, and battery-efficient tracking.',
     level: 'INTERMEDIATE',
     order: 19,
     estimatedMinutes: 35,
@@ -300,7 +319,8 @@ const CROSS_PLATFORM_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'xplat-in-app-purchases',
     title: 'In-App Purchases & Subscriptions',
-    description: 'Monetize your app with IAP. Learn RevenueCat integration, subscription management, and store compliance.',
+    description:
+      'Monetize your app with IAP. Learn RevenueCat integration, subscription management, and store compliance.',
     level: 'INTERMEDIATE',
     order: 20,
     estimatedMinutes: 35,
@@ -315,7 +335,8 @@ const CROSS_PLATFORM_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'xplat-accessibility',
     title: 'Cross-Platform Accessibility',
-    description: 'Build apps everyone can use. Learn VoiceOver, TalkBack, semantic labels, and accessibility testing on both platforms.',
+    description:
+      'Build apps everyone can use. Learn VoiceOver, TalkBack, semantic labels, and accessibility testing on both platforms.',
     level: 'INTERMEDIATE',
     order: 21,
     estimatedMinutes: 30,
@@ -330,7 +351,8 @@ const CROSS_PLATFORM_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'xplat-security',
     title: 'Cross-Platform Security',
-    description: 'Secure your app on both platforms. Learn secure storage, certificate pinning, jailbreak detection, and code obfuscation.',
+    description:
+      'Secure your app on both platforms. Learn secure storage, certificate pinning, jailbreak detection, and code obfuscation.',
     level: 'INTERMEDIATE',
     order: 22,
     estimatedMinutes: 35,
@@ -345,7 +367,8 @@ const CROSS_PLATFORM_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'xplat-analytics',
     title: 'Analytics & Crash Reporting',
-    description: 'Understand user behavior and fix crashes. Learn analytics integration, event tracking, and production monitoring.',
+    description:
+      'Understand user behavior and fix crashes. Learn analytics integration, event tracking, and production monitoring.',
     level: 'INTERMEDIATE',
     order: 23,
     estimatedMinutes: 30,
@@ -360,7 +383,8 @@ const CROSS_PLATFORM_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'xplat-e2e-testing',
     title: 'End-to-End Testing',
-    description: 'Test complete user flows across platforms. Learn Detox, Maestro, integration_test, and running E2E tests in CI.',
+    description:
+      'Test complete user flows across platforms. Learn Detox, Maestro, integration_test, and running E2E tests in CI.',
     level: 'INTERMEDIATE',
     order: 24,
     estimatedMinutes: 35,
@@ -382,7 +406,8 @@ const CROSS_PLATFORM_ADVANCED: TopicConfig[] = [
   {
     slug: 'xplat-new-architecture',
     title: 'React Native New Architecture',
-    description: 'Master the new React Native architecture. Learn JSI, Fabric renderer, Turbo Modules, and Codegen for maximum performance.',
+    description:
+      'Master the new React Native architecture. Learn JSI, Fabric renderer, Turbo Modules, and Codegen for maximum performance.',
     level: 'ADVANCED',
     order: 25,
     estimatedMinutes: 50,
@@ -397,7 +422,8 @@ const CROSS_PLATFORM_ADVANCED: TopicConfig[] = [
   {
     slug: 'xplat-kotlin-multiplatform',
     title: 'Kotlin Multiplatform Mobile',
-    description: 'Share business logic with Kotlin Multiplatform. Learn KMP architecture, expect/actual, and integrating with native UIs.',
+    description:
+      'Share business logic with Kotlin Multiplatform. Learn KMP architecture, expect/actual, and integrating with native UIs.',
     level: 'ADVANCED',
     order: 26,
     estimatedMinutes: 45,
@@ -412,7 +438,8 @@ const CROSS_PLATFORM_ADVANCED: TopicConfig[] = [
   {
     slug: 'xplat-code-sharing',
     title: 'Code Sharing Architecture',
-    description: 'Share code between web, iOS, and Android. Learn monorepo setup, universal components, and maximizing code reuse.',
+    description:
+      'Share code between web, iOS, and Android. Learn monorepo setup, universal components, and maximizing code reuse.',
     level: 'ADVANCED',
     order: 27,
     estimatedMinutes: 45,
@@ -427,7 +454,8 @@ const CROSS_PLATFORM_ADVANCED: TopicConfig[] = [
   {
     slug: 'xplat-design-system',
     title: 'Cross-Platform Design Systems',
-    description: 'Build a unified design system across platforms. Learn Tamagui, Nativewind, and creating consistent UX everywhere.',
+    description:
+      'Build a unified design system across platforms. Learn Tamagui, Nativewind, and creating consistent UX everywhere.',
     level: 'ADVANCED',
     order: 28,
     estimatedMinutes: 40,
@@ -442,7 +470,8 @@ const CROSS_PLATFORM_ADVANCED: TopicConfig[] = [
   {
     slug: 'xplat-ml-on-device',
     title: 'ML & AI on Device',
-    description: 'Run machine learning locally. Learn TensorFlow Lite, Core ML, and integrating AI features in cross-platform apps.',
+    description:
+      'Run machine learning locally. Learn TensorFlow Lite, Core ML, and integrating AI features in cross-platform apps.',
     level: 'ADVANCED',
     order: 29,
     estimatedMinutes: 45,
@@ -457,7 +486,8 @@ const CROSS_PLATFORM_ADVANCED: TopicConfig[] = [
   {
     slug: 'xplat-real-time',
     title: 'Real-Time Features',
-    description: 'Build real-time collaborative features. Learn WebSockets on mobile, presence, live cursors, and multiplayer sync.',
+    description:
+      'Build real-time collaborative features. Learn WebSockets on mobile, presence, live cursors, and multiplayer sync.',
     level: 'ADVANCED',
     order: 30,
     estimatedMinutes: 40,
@@ -472,7 +502,8 @@ const CROSS_PLATFORM_ADVANCED: TopicConfig[] = [
   {
     slug: 'xplat-ar-features',
     title: 'AR & Camera Features',
-    description: 'Add augmented reality to your app. Learn ARKit/ARCore integration from cross-platform frameworks.',
+    description:
+      'Add augmented reality to your app. Learn ARKit/ARCore integration from cross-platform frameworks.',
     level: 'ADVANCED',
     order: 31,
     estimatedMinutes: 45,
@@ -487,7 +518,8 @@ const CROSS_PLATFORM_ADVANCED: TopicConfig[] = [
   {
     slug: 'xplat-widgets-extensions',
     title: 'Widgets & App Extensions',
-    description: 'Extend beyond your main app. Learn iOS widgets, Android widgets, Share extensions, and Today extensions.',
+    description:
+      'Extend beyond your main app. Learn iOS widgets, Android widgets, Share extensions, and Today extensions.',
     level: 'ADVANCED',
     order: 32,
     estimatedMinutes: 40,
@@ -502,7 +534,8 @@ const CROSS_PLATFORM_ADVANCED: TopicConfig[] = [
   {
     slug: 'xplat-enterprise',
     title: 'Enterprise Cross-Platform Development',
-    description: 'Cross-platform apps in enterprise. Learn MDM, SSO, enterprise distribution, and compliance requirements.',
+    description:
+      'Cross-platform apps in enterprise. Learn MDM, SSO, enterprise distribution, and compliance requirements.',
     level: 'ADVANCED',
     order: 33,
     estimatedMinutes: 40,
@@ -517,7 +550,8 @@ const CROSS_PLATFORM_ADVANCED: TopicConfig[] = [
   {
     slug: 'xplat-performance-advanced',
     title: 'Advanced Performance Optimization',
-    description: 'Achieve top-tier performance. Learn startup optimization, memory profiling, and architecture for scale.',
+    description:
+      'Achieve top-tier performance. Learn startup optimization, memory profiling, and architecture for scale.',
     level: 'ADVANCED',
     order: 34,
     estimatedMinutes: 45,
@@ -532,7 +566,8 @@ const CROSS_PLATFORM_ADVANCED: TopicConfig[] = [
   {
     slug: 'xplat-architecture',
     title: 'Cross-Platform Architecture Patterns',
-    description: 'Architect apps that scale with your team. Learn Clean Architecture, MVVM, MVI, and choosing the right pattern.',
+    description:
+      'Architect apps that scale with your team. Learn Clean Architecture, MVVM, MVI, and choosing the right pattern.',
     level: 'ADVANCED',
     order: 35,
     estimatedMinutes: 45,
@@ -547,7 +582,8 @@ const CROSS_PLATFORM_ADVANCED: TopicConfig[] = [
   {
     slug: 'xplat-case-study',
     title: 'Cross-Platform Architecture Case Study',
-    description: 'Design a complete cross-platform app architecture. Synthesize all patterns into a production-ready design.',
+    description:
+      'Design a complete cross-platform app architecture. Synthesize all patterns into a production-ready design.',
     level: 'ADVANCED',
     order: 36,
     estimatedMinutes: 50,

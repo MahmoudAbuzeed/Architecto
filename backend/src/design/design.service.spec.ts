@@ -38,10 +38,7 @@ describe('DesignService', () => {
     };
 
     const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        DesignService,
-        { provide: PrismaService, useValue: prisma },
-      ],
+      providers: [DesignService, { provide: PrismaService, useValue: prisma }],
     }).compile();
 
     service = module.get<DesignService>(DesignService);
@@ -59,13 +56,17 @@ describe('DesignService', () => {
     it('should throw NotFoundException when session does not exist', async () => {
       prisma.designSession.findUnique.mockResolvedValue(null);
 
-      await expect(service.getDesign('nonexistent', 'user-1')).rejects.toThrow(NotFoundException);
+      await expect(service.getDesign('nonexistent', 'user-1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw ForbiddenException when user does not own session', async () => {
       prisma.designSession.findUnique.mockResolvedValue(mockSession);
 
-      await expect(service.getDesign('session-1', 'other-user')).rejects.toThrow(ForbiddenException);
+      await expect(
+        service.getDesign('session-1', 'other-user'),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('should throw NotFoundException when design not yet generated', async () => {
@@ -74,7 +75,9 @@ describe('DesignService', () => {
         design: null,
       });
 
-      await expect(service.getDesign('session-1', 'user-1')).rejects.toThrow(NotFoundException);
+      await expect(service.getDesign('session-1', 'user-1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -123,7 +126,9 @@ describe('DesignService', () => {
     it('should throw when session not found', async () => {
       prisma.designSession.findUnique.mockResolvedValue(null);
 
-      await expect(service.getVersions('nonexistent', 'user-1')).rejects.toThrow(NotFoundException);
+      await expect(
+        service.getVersions('nonexistent', 'user-1'),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
@@ -142,9 +147,9 @@ describe('DesignService', () => {
       prisma.designSession.findUnique.mockResolvedValue(mockSession);
       prisma.designVersion.findFirst.mockResolvedValue(null);
 
-      await expect(service.getVersion('session-1', 'nonexistent', 'user-1')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.getVersion('session-1', 'nonexistent', 'user-1'),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 

@@ -8,7 +8,8 @@ const DATA_ENGINEERING_BEGINNER: TopicConfig[] = [
   {
     slug: 'de-what-is-data-engineering',
     title: 'What is Data Engineering?',
-    description: 'Understand the data engineering discipline: what data engineers build, how they fit into data teams, and the end-to-end data lifecycle from ingestion to consumption.',
+    description:
+      'Understand the data engineering discipline: what data engineers build, how they fit into data teams, and the end-to-end data lifecycle from ingestion to consumption.',
     level: 'BEGINNER',
     order: 1,
     estimatedMinutes: 20,
@@ -23,7 +24,8 @@ const DATA_ENGINEERING_BEGINNER: TopicConfig[] = [
   {
     slug: 'de-sql-for-data',
     title: 'Advanced SQL for Data Engineering',
-    description: 'SQL is the core language of data engineering. Master window functions, CTEs, aggregations, and optimization techniques for large analytical queries.',
+    description:
+      'SQL is the core language of data engineering. Master window functions, CTEs, aggregations, and optimization techniques for large analytical queries.',
     level: 'BEGINNER',
     order: 2,
     estimatedMinutes: 40,
@@ -38,7 +40,8 @@ const DATA_ENGINEERING_BEGINNER: TopicConfig[] = [
   {
     slug: 'de-python-data',
     title: 'Python for Data Engineering',
-    description: 'Python is the data engineer\'s scripting language. Learn pandas, file handling, API integration, and building basic ETL scripts in Python.',
+    description:
+      "Python is the data engineer's scripting language. Learn pandas, file handling, API integration, and building basic ETL scripts in Python.",
     level: 'BEGINNER',
     order: 3,
     estimatedMinutes: 35,
@@ -53,7 +56,8 @@ const DATA_ENGINEERING_BEGINNER: TopicConfig[] = [
   {
     slug: 'de-data-modeling',
     title: 'Data Modeling Fundamentals',
-    description: 'Good data models enable fast analytics. Learn the dimensional model, star and snowflake schemas, slowly changing dimensions, and how to model for analytical queries.',
+    description:
+      'Good data models enable fast analytics. Learn the dimensional model, star and snowflake schemas, slowly changing dimensions, and how to model for analytical queries.',
     level: 'BEGINNER',
     order: 4,
     estimatedMinutes: 35,
@@ -68,7 +72,8 @@ const DATA_ENGINEERING_BEGINNER: TopicConfig[] = [
   {
     slug: 'de-etl-basics',
     title: 'ETL & ELT Fundamentals',
-    description: 'ETL is the backbone of data pipelines. Learn the Extract, Transform, Load pattern, modern ELT with cloud data warehouses, and batch vs streaming approaches.',
+    description:
+      'ETL is the backbone of data pipelines. Learn the Extract, Transform, Load pattern, modern ELT with cloud data warehouses, and batch vs streaming approaches.',
     level: 'BEGINNER',
     order: 5,
     estimatedMinutes: 30,
@@ -83,7 +88,8 @@ const DATA_ENGINEERING_BEGINNER: TopicConfig[] = [
   {
     slug: 'de-cloud-data-warehouse',
     title: 'Cloud Data Warehouses',
-    description: 'Cloud data warehouses (Snowflake, BigQuery, Redshift) are the analytical query engine. Learn their architecture, loading patterns, and query optimization.',
+    description:
+      'Cloud data warehouses (Snowflake, BigQuery, Redshift) are the analytical query engine. Learn their architecture, loading patterns, and query optimization.',
     level: 'BEGINNER',
     order: 6,
     estimatedMinutes: 35,
@@ -98,7 +104,8 @@ const DATA_ENGINEERING_BEGINNER: TopicConfig[] = [
   {
     slug: 'de-file-formats',
     title: 'Data File Formats',
-    description: 'The file format you choose dramatically affects performance and cost. Learn CSV, JSON, Avro, Parquet, and ORC — when to use each and why Parquet dominates analytics.',
+    description:
+      'The file format you choose dramatically affects performance and cost. Learn CSV, JSON, Avro, Parquet, and ORC — when to use each and why Parquet dominates analytics.',
     level: 'BEGINNER',
     order: 7,
     estimatedMinutes: 25,
@@ -113,7 +120,8 @@ const DATA_ENGINEERING_BEGINNER: TopicConfig[] = [
   {
     slug: 'de-data-lake-basics',
     title: 'Data Lakes & Object Storage',
-    description: 'Data lakes store raw data at massive scale. Learn S3-based data lake architecture, partitioning, Hive metastore, and the medallion architecture (bronze/silver/gold).',
+    description:
+      'Data lakes store raw data at massive scale. Learn S3-based data lake architecture, partitioning, Hive metastore, and the medallion architecture (bronze/silver/gold).',
     level: 'BEGINNER',
     order: 8,
     estimatedMinutes: 30,
@@ -128,7 +136,8 @@ const DATA_ENGINEERING_BEGINNER: TopicConfig[] = [
   {
     slug: 'de-data-quality',
     title: 'Data Quality Fundamentals',
-    description: 'Bad data leads to bad decisions. Learn data quality dimensions, validation techniques, profiling tools, and how to build data contracts between teams.',
+    description:
+      'Bad data leads to bad decisions. Learn data quality dimensions, validation techniques, profiling tools, and how to build data contracts between teams.',
     level: 'BEGINNER',
     order: 9,
     estimatedMinutes: 30,
@@ -143,7 +152,8 @@ const DATA_ENGINEERING_BEGINNER: TopicConfig[] = [
   {
     slug: 'de-orchestration-basics',
     title: 'Workflow Orchestration Basics',
-    description: 'Data pipelines have dependencies. Learn how orchestration tools (Airflow, Dagster, Prefect) schedule, monitor, and recover data workflows.',
+    description:
+      'Data pipelines have dependencies. Learn how orchestration tools (Airflow, Dagster, Prefect) schedule, monitor, and recover data workflows.',
     level: 'BEGINNER',
     order: 10,
     estimatedMinutes: 30,
@@ -158,7 +168,8 @@ const DATA_ENGINEERING_BEGINNER: TopicConfig[] = [
   {
     slug: 'de-api-data-ingestion',
     title: 'API & Database Data Ingestion',
-    description: 'Data lives in APIs and operational databases. Learn how to ingest from REST APIs, webhooks, and databases using CDC and batch extraction strategies.',
+    description:
+      'Data lives in APIs and operational databases. Learn how to ingest from REST APIs, webhooks, and databases using CDC and batch extraction strategies.',
     level: 'BEGINNER',
     order: 11,
     estimatedMinutes: 30,
@@ -173,7 +184,8 @@ const DATA_ENGINEERING_BEGINNER: TopicConfig[] = [
   {
     slug: 'de-dbt-basics',
     title: 'dbt Fundamentals',
-    description: 'dbt is the transformation layer of the modern data stack. Learn how dbt brings software engineering practices to SQL: version control, testing, and documentation.',
+    description:
+      'dbt is the transformation layer of the modern data stack. Learn how dbt brings software engineering practices to SQL: version control, testing, and documentation.',
     level: 'BEGINNER',
     order: 12,
     estimatedMinutes: 35,
@@ -195,7 +207,8 @@ const DATA_ENGINEERING_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'de-apache-spark',
     title: 'Apache Spark',
-    description: 'Spark is the dominant framework for large-scale data processing. Learn the RDD model, DataFrames, Spark SQL, and how to write efficient Spark jobs for petabyte-scale data.',
+    description:
+      'Spark is the dominant framework for large-scale data processing. Learn the RDD model, DataFrames, Spark SQL, and how to write efficient Spark jobs for petabyte-scale data.',
     level: 'INTERMEDIATE',
     order: 13,
     estimatedMinutes: 50,
@@ -210,7 +223,8 @@ const DATA_ENGINEERING_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'de-kafka-streaming',
     title: 'Apache Kafka & Stream Processing',
-    description: 'Kafka enables real-time data streaming at massive scale. Learn Kafka architecture, producers, consumers, Kafka Streams, and building real-time data pipelines.',
+    description:
+      'Kafka enables real-time data streaming at massive scale. Learn Kafka architecture, producers, consumers, Kafka Streams, and building real-time data pipelines.',
     level: 'INTERMEDIATE',
     order: 14,
     estimatedMinutes: 50,
@@ -225,7 +239,8 @@ const DATA_ENGINEERING_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'de-airflow-advanced',
     title: 'Advanced Airflow',
-    description: 'Production Airflow at scale. Learn dynamic DAGs, XComs, custom operators, Airflow pools, sensors, and how to architect reliable, maintainable Airflow pipelines.',
+    description:
+      'Production Airflow at scale. Learn dynamic DAGs, XComs, custom operators, Airflow pools, sensors, and how to architect reliable, maintainable Airflow pipelines.',
     level: 'INTERMEDIATE',
     order: 15,
     estimatedMinutes: 45,
@@ -240,7 +255,8 @@ const DATA_ENGINEERING_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'de-delta-lake',
     title: 'Delta Lake & Lakehouse Architecture',
-    description: 'Delta Lake brings ACID transactions to data lakes. Learn Delta format, time travel, MERGE operations, and the Lakehouse architecture that unifies lakes and warehouses.',
+    description:
+      'Delta Lake brings ACID transactions to data lakes. Learn Delta format, time travel, MERGE operations, and the Lakehouse architecture that unifies lakes and warehouses.',
     level: 'INTERMEDIATE',
     order: 16,
     estimatedMinutes: 45,
@@ -255,7 +271,8 @@ const DATA_ENGINEERING_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'de-data-warehouse-design',
     title: 'Advanced Data Warehouse Design',
-    description: 'Design a warehouse that serves millions of queries. Learn advanced dimensional modeling, hybrid approaches, performance tuning, and multi-tenancy in data warehouses.',
+    description:
+      'Design a warehouse that serves millions of queries. Learn advanced dimensional modeling, hybrid approaches, performance tuning, and multi-tenancy in data warehouses.',
     level: 'INTERMEDIATE',
     order: 17,
     estimatedMinutes: 45,
@@ -270,7 +287,8 @@ const DATA_ENGINEERING_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'de-dbt-advanced',
     title: 'Advanced dbt Patterns',
-    description: 'Scale dbt to enterprise-level complexity. Learn macros, packages, snapshots, incremental strategies, testing frameworks, and CI/CD for dbt.',
+    description:
+      'Scale dbt to enterprise-level complexity. Learn macros, packages, snapshots, incremental strategies, testing frameworks, and CI/CD for dbt.',
     level: 'INTERMEDIATE',
     order: 18,
     estimatedMinutes: 40,
@@ -285,7 +303,8 @@ const DATA_ENGINEERING_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'de-cdc',
     title: 'Change Data Capture',
-    description: 'Capture database changes in real time with CDC. Learn Debezium, log-based CDC, replication slots, and how to stream database changes to Kafka and downstream systems.',
+    description:
+      'Capture database changes in real time with CDC. Learn Debezium, log-based CDC, replication slots, and how to stream database changes to Kafka and downstream systems.',
     level: 'INTERMEDIATE',
     order: 19,
     estimatedMinutes: 40,
@@ -300,12 +319,13 @@ const DATA_ENGINEERING_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'de-data-mesh',
     title: 'Data Mesh Architecture',
-    description: 'Data Mesh decentralizes data ownership to domain teams. Learn the four principles, domain-oriented data products, federated governance, and self-serve data infrastructure.',
+    description:
+      'Data Mesh decentralizes data ownership to domain teams. Learn the four principles, domain-oriented data products, federated governance, and self-serve data infrastructure.',
     level: 'INTERMEDIATE',
     order: 20,
     estimatedMinutes: 40,
     learningObjectives: [
-      'Explain Data Mesh\'s four principles: domain ownership, data as a product, self-serve, federated governance',
+      "Explain Data Mesh's four principles: domain ownership, data as a product, self-serve, federated governance",
       'Design a data product with a clearly defined schema, SLA, and owner',
       'Implement federated governance with shared standards and a data catalog',
       'Build a self-serve data platform enabling domain teams to publish data products',
@@ -315,7 +335,8 @@ const DATA_ENGINEERING_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'de-data-governance',
     title: 'Data Governance & Cataloging',
-    description: 'Data governance enables trust in data assets. Learn data cataloging, lineage tracking, data discovery, access control, and building a data governance program.',
+    description:
+      'Data governance enables trust in data assets. Learn data cataloging, lineage tracking, data discovery, access control, and building a data governance program.',
     level: 'INTERMEDIATE',
     order: 21,
     estimatedMinutes: 35,
@@ -330,7 +351,8 @@ const DATA_ENGINEERING_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'de-real-time-analytics',
     title: 'Real-Time Analytics',
-    description: 'Analyze data as it arrives. Learn OLAP on streams with Flink SQL, real-time aggregations, materialized views, and tools like Apache Druid and Pinot.',
+    description:
+      'Analyze data as it arrives. Learn OLAP on streams with Flink SQL, real-time aggregations, materialized views, and tools like Apache Druid and Pinot.',
     level: 'INTERMEDIATE',
     order: 22,
     estimatedMinutes: 45,
@@ -345,7 +367,8 @@ const DATA_ENGINEERING_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'de-monitoring-data-pipelines',
     title: 'Monitoring Data Pipelines',
-    description: 'Silent data pipeline failures are dangerous. Learn data observability, freshness monitoring, schema drift detection, and building SLO-based alerting for data.',
+    description:
+      'Silent data pipeline failures are dangerous. Learn data observability, freshness monitoring, schema drift detection, and building SLO-based alerting for data.',
     level: 'INTERMEDIATE',
     order: 23,
     estimatedMinutes: 35,
@@ -360,7 +383,8 @@ const DATA_ENGINEERING_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'de-feature-store',
     title: 'Feature Stores',
-    description: 'Feature stores serve ML features at training and serving time consistently. Learn Feast, Tecton, and how feature stores solve the training-serving skew problem.',
+    description:
+      'Feature stores serve ML features at training and serving time consistently. Learn Feast, Tecton, and how feature stores solve the training-serving skew problem.',
     level: 'INTERMEDIATE',
     order: 24,
     estimatedMinutes: 40,
@@ -382,7 +406,8 @@ const DATA_ENGINEERING_ADVANCED: TopicConfig[] = [
   {
     slug: 'de-spark-optimization',
     title: 'Advanced Spark Optimization',
-    description: 'Squeeze maximum performance from Spark clusters. Learn Adaptive Query Execution, shuffle optimization, skew handling, cost-based optimizer, and memory tuning.',
+    description:
+      'Squeeze maximum performance from Spark clusters. Learn Adaptive Query Execution, shuffle optimization, skew handling, cost-based optimizer, and memory tuning.',
     level: 'ADVANCED',
     order: 25,
     estimatedMinutes: 55,
@@ -397,7 +422,8 @@ const DATA_ENGINEERING_ADVANCED: TopicConfig[] = [
   {
     slug: 'de-lakehouse-table-formats',
     title: 'Lakehouse Table Formats: Delta, Iceberg, Hudi',
-    description: 'Compare open table formats. Learn Delta Lake, Apache Iceberg, and Apache Hudi — their trade-offs, performance characteristics, and ecosystem compatibility.',
+    description:
+      'Compare open table formats. Learn Delta Lake, Apache Iceberg, and Apache Hudi — their trade-offs, performance characteristics, and ecosystem compatibility.',
     level: 'ADVANCED',
     order: 26,
     estimatedMinutes: 50,
@@ -412,7 +438,8 @@ const DATA_ENGINEERING_ADVANCED: TopicConfig[] = [
   {
     slug: 'de-stream-processing-advanced',
     title: 'Advanced Stream Processing with Flink',
-    description: 'Apache Flink is the gold standard for stateful stream processing. Learn Flink state management, checkpointing, event time semantics, and production operations.',
+    description:
+      'Apache Flink is the gold standard for stateful stream processing. Learn Flink state management, checkpointing, event time semantics, and production operations.',
     level: 'ADVANCED',
     order: 27,
     estimatedMinutes: 55,
@@ -427,7 +454,8 @@ const DATA_ENGINEERING_ADVANCED: TopicConfig[] = [
   {
     slug: 'de-data-platform-architecture',
     title: 'Data Platform Architecture',
-    description: 'Design a cloud-native data platform that scales from startup to enterprise. Learn multi-zone architecture, metadata management, cost control, and team organization.',
+    description:
+      'Design a cloud-native data platform that scales from startup to enterprise. Learn multi-zone architecture, metadata management, cost control, and team organization.',
     level: 'ADVANCED',
     order: 28,
     estimatedMinutes: 55,
@@ -442,7 +470,8 @@ const DATA_ENGINEERING_ADVANCED: TopicConfig[] = [
   {
     slug: 'de-semantic-layer',
     title: 'Semantic Layer & Metrics Store',
-    description: 'Define business metrics once and serve them everywhere. Learn semantic layers (dbt Semantic Layer, Cube, AtScale) and how they create a single source of metric truth.',
+    description:
+      'Define business metrics once and serve them everywhere. Learn semantic layers (dbt Semantic Layer, Cube, AtScale) and how they create a single source of metric truth.',
     level: 'ADVANCED',
     order: 29,
     estimatedMinutes: 45,
@@ -457,7 +486,8 @@ const DATA_ENGINEERING_ADVANCED: TopicConfig[] = [
   {
     slug: 'de-reverse-etl',
     title: 'Reverse ETL & Operational Analytics',
-    description: 'Bring warehouse insights back to operational tools. Learn Reverse ETL, syncing analytics to Salesforce/Hubspot/Slack, and activating data for business teams.',
+    description:
+      'Bring warehouse insights back to operational tools. Learn Reverse ETL, syncing analytics to Salesforce/Hubspot/Slack, and activating data for business teams.',
     level: 'ADVANCED',
     order: 30,
     estimatedMinutes: 40,
@@ -472,7 +502,8 @@ const DATA_ENGINEERING_ADVANCED: TopicConfig[] = [
   {
     slug: 'de-privacy-data-engineering',
     title: 'Privacy-Preserving Data Engineering',
-    description: 'Build data systems that respect privacy. Learn differential privacy, k-anonymity, data masking, tokenization, and privacy-preserving analytics techniques.',
+    description:
+      'Build data systems that respect privacy. Learn differential privacy, k-anonymity, data masking, tokenization, and privacy-preserving analytics techniques.',
     level: 'ADVANCED',
     order: 31,
     estimatedMinutes: 45,
@@ -487,7 +518,8 @@ const DATA_ENGINEERING_ADVANCED: TopicConfig[] = [
   {
     slug: 'de-cost-optimization',
     title: 'Data Platform Cost Optimization',
-    description: 'Data platforms can become expensive. Learn cost monitoring, query optimization, storage tiering, workload management, and how to achieve 10x cost reduction.',
+    description:
+      'Data platforms can become expensive. Learn cost monitoring, query optimization, storage tiering, workload management, and how to achieve 10x cost reduction.',
     level: 'ADVANCED',
     order: 32,
     estimatedMinutes: 45,
@@ -502,7 +534,8 @@ const DATA_ENGINEERING_ADVANCED: TopicConfig[] = [
   {
     slug: 'de-real-time-ml-pipelines',
     title: 'Real-Time ML Data Pipelines',
-    description: 'Serve ML models with real-time features. Learn streaming feature engineering, low-latency serving, training data generation, and production MLOps integration.',
+    description:
+      'Serve ML models with real-time features. Learn streaming feature engineering, low-latency serving, training data generation, and production MLOps integration.',
     level: 'ADVANCED',
     order: 33,
     estimatedMinutes: 50,
@@ -517,7 +550,8 @@ const DATA_ENGINEERING_ADVANCED: TopicConfig[] = [
   {
     slug: 'de-data-contracts',
     title: 'Data Contracts',
-    description: 'Data contracts formalize agreements between data producers and consumers. Learn schema registries, contract enforcement, and how to prevent breaking changes.',
+    description:
+      'Data contracts formalize agreements between data producers and consumers. Learn schema registries, contract enforcement, and how to prevent breaking changes.',
     level: 'ADVANCED',
     order: 34,
     estimatedMinutes: 40,
@@ -532,7 +566,8 @@ const DATA_ENGINEERING_ADVANCED: TopicConfig[] = [
   {
     slug: 'de-multi-cloud-data',
     title: 'Multi-Cloud Data Architecture',
-    description: 'Data lives in multiple clouds. Learn cross-cloud data replication, federated query engines, data sharing without copying, and avoiding cloud lock-in.',
+    description:
+      'Data lives in multiple clouds. Learn cross-cloud data replication, federated query engines, data sharing without copying, and avoiding cloud lock-in.',
     level: 'ADVANCED',
     order: 35,
     estimatedMinutes: 50,
@@ -547,7 +582,8 @@ const DATA_ENGINEERING_ADVANCED: TopicConfig[] = [
   {
     slug: 'de-case-study',
     title: 'Data Platform Case Study',
-    description: 'Design a complete data platform for a high-growth company. Synthesize ingestion, transformation, serving, quality, governance, and cost into a coherent architecture.',
+    description:
+      'Design a complete data platform for a high-growth company. Synthesize ingestion, transformation, serving, quality, governance, and cost into a coherent architecture.',
     level: 'ADVANCED',
     order: 36,
     estimatedMinutes: 55,

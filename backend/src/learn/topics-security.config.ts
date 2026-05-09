@@ -8,7 +8,8 @@ const SECURITY_BEGINNER: TopicConfig[] = [
   {
     slug: 'sec-security-mindset',
     title: 'The Security Mindset',
-    description: 'Security starts with thinking like an attacker. Learn adversarial thinking, threat modeling basics, and why security must be built in — not bolted on.',
+    description:
+      'Security starts with thinking like an attacker. Learn adversarial thinking, threat modeling basics, and why security must be built in — not bolted on.',
     level: 'BEGINNER',
     order: 1,
     estimatedMinutes: 20,
@@ -23,7 +24,8 @@ const SECURITY_BEGINNER: TopicConfig[] = [
   {
     slug: 'sec-owasp-top-10',
     title: 'OWASP Top 10 Web Vulnerabilities',
-    description: 'The OWASP Top 10 is the security industry\'s most referenced list of critical web application risks. Learn each vulnerability, how it\'s exploited, and how to prevent it.',
+    description:
+      "The OWASP Top 10 is the security industry's most referenced list of critical web application risks. Learn each vulnerability, how it's exploited, and how to prevent it.",
     level: 'BEGINNER',
     order: 2,
     estimatedMinutes: 40,
@@ -38,7 +40,8 @@ const SECURITY_BEGINNER: TopicConfig[] = [
   {
     slug: 'sec-authentication-best-practices',
     title: 'Authentication Best Practices',
-    description: 'Authentication is the front door of your system. Learn password policies, hashing, MFA, session management, and how to prevent credential attacks.',
+    description:
+      'Authentication is the front door of your system. Learn password policies, hashing, MFA, session management, and how to prevent credential attacks.',
     level: 'BEGINNER',
     order: 3,
     estimatedMinutes: 35,
@@ -53,7 +56,8 @@ const SECURITY_BEGINNER: TopicConfig[] = [
   {
     slug: 'sec-https-tls',
     title: 'HTTPS & TLS',
-    description: 'HTTPS protects data in transit. Learn TLS handshake mechanics, certificate chains, certificate pinning, HSTS, and how to configure servers for A+ SSL ratings.',
+    description:
+      'HTTPS protects data in transit. Learn TLS handshake mechanics, certificate chains, certificate pinning, HSTS, and how to configure servers for A+ SSL ratings.',
     level: 'BEGINNER',
     order: 4,
     estimatedMinutes: 30,
@@ -61,14 +65,15 @@ const SECURITY_BEGINNER: TopicConfig[] = [
       'Explain the TLS handshake: ClientHello, ServerHello, certificate verification',
       'Understand certificate chains: leaf, intermediate, and root certificates',
       'Configure HSTS to enforce HTTPS and prevent downgrade attacks',
-      'Obtain free certificates with Let\'s Encrypt and configure auto-renewal',
+      "Obtain free certificates with Let's Encrypt and configure auto-renewal",
       'Test TLS configuration with SSL Labs and fix common misconfigurations',
     ],
   },
   {
     slug: 'sec-sql-injection',
     title: 'SQL Injection Prevention',
-    description: 'SQL injection is still the most common critical vulnerability. Learn how it works, how to test for it, and multiple layers of defense with parameterized queries and ORMs.',
+    description:
+      'SQL injection is still the most common critical vulnerability. Learn how it works, how to test for it, and multiple layers of defense with parameterized queries and ORMs.',
     level: 'BEGINNER',
     order: 5,
     estimatedMinutes: 30,
@@ -83,7 +88,8 @@ const SECURITY_BEGINNER: TopicConfig[] = [
   {
     slug: 'sec-xss-csrf',
     title: 'XSS & CSRF Attacks',
-    description: 'Learn the two most common browser-based attacks. Understand how XSS steals sessions and CSRF forces actions, and apply CSP, token validation, and SameSite cookies.',
+    description:
+      'Learn the two most common browser-based attacks. Understand how XSS steals sessions and CSRF forces actions, and apply CSP, token validation, and SameSite cookies.',
     level: 'BEGINNER',
     order: 6,
     estimatedMinutes: 30,
@@ -92,13 +98,14 @@ const SECURITY_BEGINNER: TopicConfig[] = [
       'Prevent XSS with output encoding, innerHTML alternatives, and DOMPurify',
       'Configure Content Security Policy (CSP) to block inline script injection',
       'Explain CSRF and why SameSite=Lax cookies dramatically reduce risk',
-      'Implement CSRF tokens for APIs that can\'t rely on SameSite cookies',
+      "Implement CSRF tokens for APIs that can't rely on SameSite cookies",
     ],
   },
   {
     slug: 'sec-secure-coding',
     title: 'Secure Coding Principles',
-    description: 'Security starts in the editor. Learn secure coding principles: input validation, output encoding, error handling, logging, and avoiding common implementation mistakes.',
+    description:
+      'Security starts in the editor. Learn secure coding principles: input validation, output encoding, error handling, logging, and avoiding common implementation mistakes.',
     level: 'BEGINNER',
     order: 7,
     estimatedMinutes: 30,
@@ -113,7 +120,8 @@ const SECURITY_BEGINNER: TopicConfig[] = [
   {
     slug: 'sec-secrets-management-basics',
     title: 'Secrets & Credential Management',
-    description: 'Exposed credentials cause the most damaging breaches. Learn how to handle API keys, database passwords, and tokens securely throughout the development lifecycle.',
+    description:
+      'Exposed credentials cause the most damaging breaches. Learn how to handle API keys, database passwords, and tokens securely throughout the development lifecycle.',
     level: 'BEGINNER',
     order: 8,
     estimatedMinutes: 25,
@@ -128,7 +136,8 @@ const SECURITY_BEGINNER: TopicConfig[] = [
   {
     slug: 'sec-network-security-basics',
     title: 'Network Security Basics',
-    description: 'Secure your infrastructure network. Learn firewalls, network segmentation, VPNs, DMZ architecture, and how to apply defense in depth at the network layer.',
+    description:
+      'Secure your infrastructure network. Learn firewalls, network segmentation, VPNs, DMZ architecture, and how to apply defense in depth at the network layer.',
     level: 'BEGINNER',
     order: 9,
     estimatedMinutes: 25,
@@ -143,7 +152,8 @@ const SECURITY_BEGINNER: TopicConfig[] = [
   {
     slug: 'sec-vulnerability-management',
     title: 'Vulnerability Management',
-    description: 'Vulnerabilities are found every day. Learn how to track CVEs, prioritize patching, manage SLAs, and build a vulnerability management program.',
+    description:
+      'Vulnerabilities are found every day. Learn how to track CVEs, prioritize patching, manage SLAs, and build a vulnerability management program.',
     level: 'BEGINNER',
     order: 10,
     estimatedMinutes: 25,
@@ -158,13 +168,14 @@ const SECURITY_BEGINNER: TopicConfig[] = [
   {
     slug: 'sec-social-engineering',
     title: 'Social Engineering & Phishing',
-    description: 'The most sophisticated technical security fails when humans are tricked. Learn phishing techniques, spear phishing, pretexting, and how to build security awareness.',
+    description:
+      'The most sophisticated technical security fails when humans are tricked. Learn phishing techniques, spear phishing, pretexting, and how to build security awareness.',
     level: 'BEGINNER',
     order: 11,
     estimatedMinutes: 20,
     learningObjectives: [
       'Identify phishing tactics: lookalike domains, urgency cues, and authority spoofing',
-      'Distinguish spear phishing from bulk phishing and explain why it\'s harder to detect',
+      "Distinguish spear phishing from bulk phishing and explain why it's harder to detect",
       'Design security awareness training that actually changes behavior',
       'Implement anti-phishing technical controls: DMARC, SPF, DKIM',
       'Simulate phishing campaigns to measure and improve user susceptibility',
@@ -173,7 +184,8 @@ const SECURITY_BEGINNER: TopicConfig[] = [
   {
     slug: 'sec-compliance-basics',
     title: 'Security Compliance Basics',
-    description: 'Many industries require security compliance. Learn the basics of GDPR, SOC 2, ISO 27001, HIPAA, and PCI-DSS and how they affect software engineering.',
+    description:
+      'Many industries require security compliance. Learn the basics of GDPR, SOC 2, ISO 27001, HIPAA, and PCI-DSS and how they affect software engineering.',
     level: 'BEGINNER',
     order: 12,
     estimatedMinutes: 25,
@@ -181,7 +193,7 @@ const SECURITY_BEGINNER: TopicConfig[] = [
       'Summarize GDPR requirements relevant to software engineers: data minimization, breach notification',
       'Explain what SOC 2 Type II compliance means for SaaS companies',
       'Identify PCI-DSS requirements that affect payment processing applications',
-      'Understand HIPAA\'s impact on applications handling health data',
+      "Understand HIPAA's impact on applications handling health data",
       'Map ISO 27001 controls to engineering practices',
     ],
   },
@@ -195,7 +207,8 @@ const SECURITY_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'sec-threat-modeling',
     title: 'Threat Modeling',
-    description: 'Systematically identify threats before they\'re exploited. Learn STRIDE, PASTA, and MITRE ATT&CK to enumerate threats and design countermeasures.',
+    description:
+      "Systematically identify threats before they're exploited. Learn STRIDE, PASTA, and MITRE ATT&CK to enumerate threats and design countermeasures.",
     level: 'INTERMEDIATE',
     order: 13,
     estimatedMinutes: 40,
@@ -210,7 +223,8 @@ const SECURITY_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'sec-penetration-testing',
     title: 'Web Application Penetration Testing',
-    description: 'Find vulnerabilities before attackers do. Learn the penetration testing methodology, Burp Suite, OWASP WSTG, and how to write professional security assessment reports.',
+    description:
+      'Find vulnerabilities before attackers do. Learn the penetration testing methodology, Burp Suite, OWASP WSTG, and how to write professional security assessment reports.',
     level: 'INTERMEDIATE',
     order: 14,
     estimatedMinutes: 45,
@@ -225,7 +239,8 @@ const SECURITY_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'sec-cryptography',
     title: 'Cryptography for Engineers',
-    description: 'Cryptography protects data at rest and in transit. Learn symmetric and asymmetric encryption, hashing, digital signatures, PKI, and how to use cryptography correctly.',
+    description:
+      'Cryptography protects data at rest and in transit. Learn symmetric and asymmetric encryption, hashing, digital signatures, PKI, and how to use cryptography correctly.',
     level: 'INTERMEDIATE',
     order: 15,
     estimatedMinutes: 40,
@@ -240,7 +255,8 @@ const SECURITY_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'sec-oauth-oidc',
     title: 'OAuth 2.0 & OpenID Connect',
-    description: 'Modern identity and access delegation. Learn OAuth 2.0 flows, OIDC, JWTs, PKCE, and how to implement secure authentication with third-party identity providers.',
+    description:
+      'Modern identity and access delegation. Learn OAuth 2.0 flows, OIDC, JWTs, PKCE, and how to implement secure authentication with third-party identity providers.',
     level: 'INTERMEDIATE',
     order: 16,
     estimatedMinutes: 40,
@@ -255,7 +271,8 @@ const SECURITY_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'sec-zero-trust',
     title: 'Zero Trust Architecture',
-    description: 'Never trust, always verify. Learn Zero Trust principles, microsegmentation, identity-based access, and how companies like Google implemented BeyondCorp.',
+    description:
+      'Never trust, always verify. Learn Zero Trust principles, microsegmentation, identity-based access, and how companies like Google implemented BeyondCorp.',
     level: 'INTERMEDIATE',
     order: 17,
     estimatedMinutes: 35,
@@ -270,7 +287,8 @@ const SECURITY_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'sec-api-security',
     title: 'API Security Testing',
-    description: 'APIs are the most targeted attack surface. Learn OWASP API Top 10, API fuzzing, authentication bypass, mass assignment, and security testing with specialized tools.',
+    description:
+      'APIs are the most targeted attack surface. Learn OWASP API Top 10, API fuzzing, authentication bypass, mass assignment, and security testing with specialized tools.',
     level: 'INTERMEDIATE',
     order: 18,
     estimatedMinutes: 40,
@@ -285,7 +303,8 @@ const SECURITY_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'sec-cloud-security',
     title: 'Cloud Security',
-    description: 'Cloud misconfigurations are a leading cause of breaches. Learn AWS/GCP/Azure IAM hardening, S3 bucket security, VPC security groups, and cloud security monitoring.',
+    description:
+      'Cloud misconfigurations are a leading cause of breaches. Learn AWS/GCP/Azure IAM hardening, S3 bucket security, VPC security groups, and cloud security monitoring.',
     level: 'INTERMEDIATE',
     order: 19,
     estimatedMinutes: 40,
@@ -300,7 +319,8 @@ const SECURITY_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'sec-incident-response',
     title: 'Incident Response',
-    description: 'When you\'re breached, response speed matters. Learn the incident response lifecycle, forensics, containment strategies, and how to conduct a security postmortem.',
+    description:
+      "When you're breached, response speed matters. Learn the incident response lifecycle, forensics, containment strategies, and how to conduct a security postmortem.",
     level: 'INTERMEDIATE',
     order: 20,
     estimatedMinutes: 35,
@@ -315,7 +335,8 @@ const SECURITY_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'sec-sast-dast',
     title: 'SAST, DAST & Security Testing',
-    description: 'Integrate security testing into the SDLC. Learn Static Application Security Testing, Dynamic Application Security Testing, and how to shift security left.',
+    description:
+      'Integrate security testing into the SDLC. Learn Static Application Security Testing, Dynamic Application Security Testing, and how to shift security left.',
     level: 'INTERMEDIATE',
     order: 21,
     estimatedMinutes: 35,
@@ -330,7 +351,8 @@ const SECURITY_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'sec-supply-chain',
     title: 'Software Supply Chain Security',
-    description: 'The SolarWinds and Log4Shell attacks exposed supply chain risks. Learn dependency security, SBOM, code signing, artifact verification, and secure build pipelines.',
+    description:
+      'The SolarWinds and Log4Shell attacks exposed supply chain risks. Learn dependency security, SBOM, code signing, artifact verification, and secure build pipelines.',
     level: 'INTERMEDIATE',
     order: 22,
     estimatedMinutes: 35,
@@ -345,7 +367,8 @@ const SECURITY_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'sec-container-security',
     title: 'Container & Kubernetes Security',
-    description: 'Containerized environments need specialized security. Learn image scanning, pod security, network policies, RBAC, and runtime threat detection.',
+    description:
+      'Containerized environments need specialized security. Learn image scanning, pod security, network policies, RBAC, and runtime threat detection.',
     level: 'INTERMEDIATE',
     order: 23,
     estimatedMinutes: 40,
@@ -360,7 +383,8 @@ const SECURITY_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'sec-data-protection',
     title: 'Data Protection & Encryption at Rest',
-    description: 'Protect sensitive data even if storage is compromised. Learn encryption at rest, key management, database encryption, and data classification frameworks.',
+    description:
+      'Protect sensitive data even if storage is compromised. Learn encryption at rest, key management, database encryption, and data classification frameworks.',
     level: 'INTERMEDIATE',
     order: 24,
     estimatedMinutes: 35,
@@ -382,7 +406,8 @@ const SECURITY_ADVANCED: TopicConfig[] = [
   {
     slug: 'sec-red-team',
     title: 'Red Team Operations',
-    description: 'Think and act like an advanced adversary. Learn red team methodology, C2 frameworks, lateral movement, persistence, and how to run realistic adversarial simulations.',
+    description:
+      'Think and act like an advanced adversary. Learn red team methodology, C2 frameworks, lateral movement, persistence, and how to run realistic adversarial simulations.',
     level: 'ADVANCED',
     order: 25,
     estimatedMinutes: 55,
@@ -397,7 +422,8 @@ const SECURITY_ADVANCED: TopicConfig[] = [
   {
     slug: 'sec-advanced-crypto',
     title: 'Advanced Cryptography',
-    description: 'Cryptography at the frontier: post-quantum algorithms, homomorphic encryption, zero-knowledge proofs, and secure multi-party computation.',
+    description:
+      'Cryptography at the frontier: post-quantum algorithms, homomorphic encryption, zero-knowledge proofs, and secure multi-party computation.',
     level: 'ADVANCED',
     order: 26,
     estimatedMinutes: 55,
@@ -412,7 +438,8 @@ const SECURITY_ADVANCED: TopicConfig[] = [
   {
     slug: 'sec-secure-sdlc',
     title: 'Secure Software Development Lifecycle',
-    description: 'Build security into every phase of software development. Design a comprehensive SSDLC with threat modeling, security requirements, code review, and security testing gates.',
+    description:
+      'Build security into every phase of software development. Design a comprehensive SSDLC with threat modeling, security requirements, code review, and security testing gates.',
     level: 'ADVANCED',
     order: 27,
     estimatedMinutes: 50,
@@ -427,7 +454,8 @@ const SECURITY_ADVANCED: TopicConfig[] = [
   {
     slug: 'sec-malware-analysis',
     title: 'Malware Analysis',
-    description: 'Understand what malware does to defend against it. Learn static analysis, dynamic analysis in sandboxes, reverse engineering with Ghidra, and indicator extraction.',
+    description:
+      'Understand what malware does to defend against it. Learn static analysis, dynamic analysis in sandboxes, reverse engineering with Ghidra, and indicator extraction.',
     level: 'ADVANCED',
     order: 28,
     estimatedMinutes: 55,
@@ -442,7 +470,8 @@ const SECURITY_ADVANCED: TopicConfig[] = [
   {
     slug: 'sec-security-architecture',
     title: 'Security Architecture Design',
-    description: 'Design security into complex systems from the ground up. Learn security architecture patterns, defense-in-depth design, and how to produce security architecture documents.',
+    description:
+      'Design security into complex systems from the ground up. Learn security architecture patterns, defense-in-depth design, and how to produce security architecture documents.',
     level: 'ADVANCED',
     order: 29,
     estimatedMinutes: 50,
@@ -457,7 +486,8 @@ const SECURITY_ADVANCED: TopicConfig[] = [
   {
     slug: 'sec-soc-operations',
     title: 'Security Operations Center (SOC)',
-    description: 'Run a world-class security operations function. Learn SIEM, SOAR, threat hunting, detection engineering, and how to build a high-fidelity alert pipeline.',
+    description:
+      'Run a world-class security operations function. Learn SIEM, SOAR, threat hunting, detection engineering, and how to build a high-fidelity alert pipeline.',
     level: 'ADVANCED',
     order: 30,
     estimatedMinutes: 50,
@@ -472,7 +502,8 @@ const SECURITY_ADVANCED: TopicConfig[] = [
   {
     slug: 'sec-application-security-program',
     title: 'Building an Application Security Program',
-    description: 'Scale security across an engineering organization. Learn how to build an AppSec program: security champions, bug bounty, security testing, and measuring maturity.',
+    description:
+      'Scale security across an engineering organization. Learn how to build an AppSec program: security champions, bug bounty, security testing, and measuring maturity.',
     level: 'ADVANCED',
     order: 31,
     estimatedMinutes: 45,
@@ -487,7 +518,8 @@ const SECURITY_ADVANCED: TopicConfig[] = [
   {
     slug: 'sec-privacy-engineering',
     title: 'Privacy Engineering',
-    description: 'Privacy by design is a regulatory requirement and competitive advantage. Learn privacy engineering principles, GDPR technical requirements, and PIA frameworks.',
+    description:
+      'Privacy by design is a regulatory requirement and competitive advantage. Learn privacy engineering principles, GDPR technical requirements, and PIA frameworks.',
     level: 'ADVANCED',
     order: 32,
     estimatedMinutes: 45,
@@ -502,7 +534,8 @@ const SECURITY_ADVANCED: TopicConfig[] = [
   {
     slug: 'sec-hardware-security',
     title: 'Hardware & Physical Security',
-    description: 'Digital security depends on physical security. Learn hardware security modules (HSMs), secure enclaves (SGX, TrustZone), physical attacks, and supply chain integrity.',
+    description:
+      'Digital security depends on physical security. Learn hardware security modules (HSMs), secure enclaves (SGX, TrustZone), physical attacks, and supply chain integrity.',
     level: 'ADVANCED',
     order: 33,
     estimatedMinutes: 45,
@@ -517,7 +550,8 @@ const SECURITY_ADVANCED: TopicConfig[] = [
   {
     slug: 'sec-threat-intelligence',
     title: 'Threat Intelligence',
-    description: 'Know your adversaries before they attack. Learn threat intelligence lifecycle, STIX/TAXII, APT tracking, and how to operationalize intelligence in your defenses.',
+    description:
+      'Know your adversaries before they attack. Learn threat intelligence lifecycle, STIX/TAXII, APT tracking, and how to operationalize intelligence in your defenses.',
     level: 'ADVANCED',
     order: 34,
     estimatedMinutes: 45,
@@ -532,7 +566,8 @@ const SECURITY_ADVANCED: TopicConfig[] = [
   {
     slug: 'sec-ai-security',
     title: 'AI & LLM Security',
-    description: 'AI systems introduce new attack surfaces. Learn prompt injection, model theft, adversarial attacks, and how to build and operate AI systems securely.',
+    description:
+      'AI systems introduce new attack surfaces. Learn prompt injection, model theft, adversarial attacks, and how to build and operate AI systems securely.',
     level: 'ADVANCED',
     order: 35,
     estimatedMinutes: 50,
@@ -547,7 +582,8 @@ const SECURITY_ADVANCED: TopicConfig[] = [
   {
     slug: 'sec-security-case-study',
     title: 'Security Architecture Case Study',
-    description: 'Design end-to-end security for a high-stakes application. Synthesize threat modeling, secure architecture, detection, and response into a comprehensive security design.',
+    description:
+      'Design end-to-end security for a high-stakes application. Synthesize threat modeling, secure architecture, detection, and response into a comprehensive security design.',
     level: 'ADVANCED',
     order: 36,
     estimatedMinutes: 55,

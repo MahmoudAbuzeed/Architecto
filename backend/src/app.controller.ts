@@ -19,8 +19,21 @@ export class AppController {
   }
 
   @Get('health')
-  @ApiOperation({ summary: 'Health probe', description: 'Returns service and database status. Referenced by /.well-known/api-catalog.' })
-  @ApiResponse({ status: 200, schema: { example: { status: 'ok', timestamp: '2026-04-22T12:34:56.789Z', database: 'ok' } } })
+  @ApiOperation({
+    summary: 'Health probe',
+    description:
+      'Returns service and database status. Referenced by /.well-known/api-catalog.',
+  })
+  @ApiResponse({
+    status: 200,
+    schema: {
+      example: {
+        status: 'ok',
+        timestamp: '2026-04-22T12:34:56.789Z',
+        database: 'ok',
+      },
+    },
+  })
   async getHealth() {
     let dbStatus = 'ok';
     try {

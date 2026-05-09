@@ -33,7 +33,10 @@ describe('MailService', () => {
         {
           provide: ConfigService,
           useValue: {
-            get: jest.fn((key: string, defaultVal?: string) => configValues[key] ?? defaultVal),
+            get: jest.fn(
+              (key: string, defaultVal?: string) =>
+                configValues[key] ?? defaultVal,
+            ),
           },
         },
       ],
@@ -75,7 +78,11 @@ describe('MailService', () => {
 
   describe('sendPasswordResetEmail', () => {
     it('should send password reset email with link', async () => {
-      await service.sendPasswordResetEmail('user@test.com', 'Bob', 'reset-token');
+      await service.sendPasswordResetEmail(
+        'user@test.com',
+        'Bob',
+        'reset-token',
+      );
 
       expect(mockSendMail).toHaveBeenCalledTimes(1);
       const call = mockSendMail.mock.calls[0][0];
@@ -109,7 +116,11 @@ describe('MailService', () => {
     };
 
     it('should send email for high score (>= 7.5)', async () => {
-      await service.sendInterviewCompleteEmail('user@test.com', 'Dev', baseData);
+      await service.sendInterviewCompleteEmail(
+        'user@test.com',
+        'Dev',
+        baseData,
+      );
 
       expect(mockSendMail).toHaveBeenCalledTimes(1);
       const call = mockSendMail.mock.calls[0][0];
@@ -179,7 +190,12 @@ describe('MailService', () => {
 
   describe('sendTeamInviteEmail', () => {
     it('should send team invite with link', async () => {
-      await service.sendTeamInviteEmail('user@test.com', 'Dev', 'Team A', 'http://invite-link');
+      await service.sendTeamInviteEmail(
+        'user@test.com',
+        'Dev',
+        'Team A',
+        'http://invite-link',
+      );
 
       expect(mockSendMail).toHaveBeenCalledTimes(1);
       const call = mockSendMail.mock.calls[0][0];
@@ -190,7 +206,11 @@ describe('MailService', () => {
 
   describe('sendSubscriptionActivatedEmail', () => {
     it('should send subscription activation email', async () => {
-      await service.sendSubscriptionActivatedEmail('user@test.com', 'Dev', 'PRO');
+      await service.sendSubscriptionActivatedEmail(
+        'user@test.com',
+        'Dev',
+        'PRO',
+      );
 
       expect(mockSendMail).toHaveBeenCalledTimes(1);
       const call = mockSendMail.mock.calls[0][0];
@@ -200,7 +220,12 @@ describe('MailService', () => {
 
   describe('sendCreditsGrantedEmail', () => {
     it('should send credits granted notification', async () => {
-      await service.sendCreditsGrantedEmail('user@test.com', 'Dev', 5000, 'Admin bonus');
+      await service.sendCreditsGrantedEmail(
+        'user@test.com',
+        'Dev',
+        5000,
+        'Admin bonus',
+      );
 
       expect(mockSendMail).toHaveBeenCalledTimes(1);
       const call = mockSendMail.mock.calls[0][0];
@@ -248,7 +273,10 @@ describe('MailService', () => {
           {
             provide: ConfigService,
             useValue: {
-              get: jest.fn((key: string, defaultVal?: string) => noSmtpConfig[key] ?? defaultVal),
+              get: jest.fn(
+                (key: string, defaultVal?: string) =>
+                  noSmtpConfig[key] ?? defaultVal,
+              ),
             },
           },
         ],
@@ -307,7 +335,11 @@ describe('MailService', () => {
 
   describe('sendDesignPublishedEmail', () => {
     it('should send design published notification', async () => {
-      await service.sendDesignPublishedEmail('user@test.com', 'Dev', 'My Design');
+      await service.sendDesignPublishedEmail(
+        'user@test.com',
+        'Dev',
+        'My Design',
+      );
 
       expect(mockSendMail).toHaveBeenCalledTimes(1);
       const call = mockSendMail.mock.calls[0][0];

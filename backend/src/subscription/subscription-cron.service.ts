@@ -63,7 +63,9 @@ export class SubscriptionCronService {
 
     if (managedSubs.length === 0) return;
 
-    this.logger.log(`Found ${managedSubs.length} managed subscription(s) to auto-renew.`);
+    this.logger.log(
+      `Found ${managedSubs.length} managed subscription(s) to auto-renew.`,
+    );
 
     for (const sub of managedSubs) {
       try {
@@ -79,12 +81,20 @@ export class SubscriptionCronService {
           },
         });
 
-        await this.creditsService.resetCredits(sub.userId, sub.creditsPerPeriod);
+        await this.creditsService.resetCredits(
+          sub.userId,
+          sub.creditsPerPeriod,
+        );
 
         const plan = getPlanBySlug(sub.planSlug);
         if (sub.user && plan) {
           this.mailService
-            .sendSubscriptionRenewedEmail(sub.user.email, sub.user.name, plan.name, sub.creditsPerPeriod)
+            .sendSubscriptionRenewedEmail(
+              sub.user.email,
+              sub.user.name,
+              plan.name,
+              sub.creditsPerPeriod,
+            )
             .catch(() => {});
         }
 
@@ -92,8 +102,11 @@ export class SubscriptionCronService {
           `Auto-renewed managed subscription ${sub.id}: user=${sub.userId} credits=${sub.creditsPerPeriod} nextEnd=${newEnd.toISOString()}`,
         );
       } catch (error) {
-        const message = error instanceof Error ? error.message : 'Unknown error';
-        this.logger.error(`Failed to auto-renew managed subscription ${sub.id}: ${message}`);
+        const message =
+          error instanceof Error ? error.message : 'Unknown error';
+        this.logger.error(
+          `Failed to auto-renew managed subscription ${sub.id}: ${message}`,
+        );
       }
     }
   }
@@ -107,7 +120,9 @@ export class SubscriptionCronService {
   private async reconcileLemonSqueezySubscriptions(): Promise<void> {
     const staleSubs = await this.prisma.subscription.findMany({
       where: {
-        status: { in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.CANCELLED] },
+        status: {
+          in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.CANCELLED],
+        },
         currentPeriodEnd: { lt: new Date() },
         NOT: [
           { lemonSqueezySubscriptionId: { startsWith: 'admin-' } },
@@ -120,36 +135,41 @@ export class SubscriptionCronService {
 
     if (staleSubs.length === 0) return;
 
-    this.logger.log(`Found ${staleSubs.length} LS subscription(s) to reconcile.`);
+    this.logger.log(
+      `Found ${staleSubs.length} LS subscription(s) to reconcile.`,
+    );
 
     for (const sub of staleSubs) {
       try {
         await this.reconcileLsSubscription(sub);
       } catch (error) {
-        const message = error instanceof Error ? error.message : 'Unknown error';
-        this.logger.error(`Failed to reconcile subscription ${sub.id}: ${message}`);
+        const message =
+          error instanceof Error ? error.message : 'Unknown error';
+        this.logger.error(
+          `Failed to reconcile subscription ${sub.id}: ${message}`,
+        );
       }
     }
   }
 
-  private async reconcileLsSubscription(
-    sub: {
-      id: string;
-      userId: string;
-      planSlug: string;
-      status: SubscriptionStatus;
-      lemonSqueezySubscriptionId: string;
-      billingCycle: BillingCycle;
-      creditsPerPeriod: number;
-      currentPeriodEnd: Date;
-      user: { email: string; name: string | null } | null;
-    },
-  ): Promise<void> {
+  private async reconcileLsSubscription(sub: {
+    id: string;
+    userId: string;
+    planSlug: string;
+    status: SubscriptionStatus;
+    lemonSqueezySubscriptionId: string;
+    billingCycle: BillingCycle;
+    creditsPerPeriod: number;
+    currentPeriodEnd: Date;
+    user: { email: string; name: string | null } | null;
+  }): Promise<void> {
     const lsSubId = sub.lemonSqueezySubscriptionId;
     const lsData = await this.lemonSqueezyService.getSubscription(lsSubId);
 
     if (!lsData) {
-      this.logger.warn(`Could not fetch LS subscription ${lsSubId} — skipping reconciliation for ${sub.id}`);
+      this.logger.warn(
+        `Could not fetch LS subscription ${lsSubId} — skipping reconciliation for ${sub.id}`,
+      );
       return;
     }
 
@@ -185,7 +205,11 @@ export class SubscriptionCronService {
       const plan = getPlanBySlug(sub.planSlug);
       if (sub.user && plan) {
         this.mailService
-          .sendSubscriptionCancelledEmail(sub.user.email, sub.user.name ?? sub.user.email, plan.name)
+          .sendSubscriptionCancelledEmail(
+            sub.user.email,
+            sub.user.name ?? sub.user.email,
+            plan.name,
+          )
           .catch(() => {});
       }
 
@@ -204,7 +228,9 @@ export class SubscriptionCronService {
         });
       }
 
-      this.logger.log(`Reconciled subscription ${sub.id}: confirmed CANCELLED, ends at ${newEnd.toISOString()}`);
+      this.logger.log(
+        `Reconciled subscription ${sub.id}: confirmed CANCELLED, ends at ${newEnd.toISOString()}`,
+      );
     } else if (lsStatus === 'past_due') {
       await this.prisma.subscription.update({
         where: { id: sub.id },
@@ -220,7 +246,9 @@ export class SubscriptionCronService {
 
       this.logger.log(`Reconciled subscription ${sub.id}: marked PAUSED`);
     } else {
-      this.logger.warn(`Reconciliation: unexpected LS status "${lsStatus}" for subscription ${sub.id}`);
+      this.logger.warn(
+        `Reconciliation: unexpected LS status "${lsStatus}" for subscription ${sub.id}`,
+      );
     }
   }
 
@@ -231,7 +259,9 @@ export class SubscriptionCronService {
    * This ensures unpaid subscriptions don't stay in limbo forever.
    */
   private async expirePastDueSubscriptions(): Promise<void> {
-    const graceDeadline = new Date(Date.now() - PAST_DUE_GRACE_DAYS * 24 * 60 * 60 * 1000);
+    const graceDeadline = new Date(
+      Date.now() - PAST_DUE_GRACE_DAYS * 24 * 60 * 60 * 1000,
+    );
 
     const pastDueSubs = await this.prisma.subscription.findMany({
       where: {
@@ -243,7 +273,9 @@ export class SubscriptionCronService {
 
     if (pastDueSubs.length === 0) return;
 
-    this.logger.log(`Found ${pastDueSubs.length} PAST_DUE subscription(s) past grace period — expiring.`);
+    this.logger.log(
+      `Found ${pastDueSubs.length} PAST_DUE subscription(s) past grace period — expiring.`,
+    );
 
     for (const sub of pastDueSubs) {
       try {
@@ -255,14 +287,23 @@ export class SubscriptionCronService {
         const plan = getPlanBySlug(sub.planSlug);
         if (sub.user && plan) {
           this.mailService
-            .sendSubscriptionCancelledEmail(sub.user.email, sub.user.name ?? sub.user.email, plan.name)
+            .sendSubscriptionCancelledEmail(
+              sub.user.email,
+              sub.user.name ?? sub.user.email,
+              plan.name,
+            )
             .catch(() => {});
         }
 
-        this.logger.log(`Expired PAST_DUE subscription ${sub.id}: user=${sub.userId} (grace period exceeded)`);
+        this.logger.log(
+          `Expired PAST_DUE subscription ${sub.id}: user=${sub.userId} (grace period exceeded)`,
+        );
       } catch (error) {
-        const message = error instanceof Error ? error.message : 'Unknown error';
-        this.logger.error(`Failed to expire PAST_DUE subscription ${sub.id}: ${message}`);
+        const message =
+          error instanceof Error ? error.message : 'Unknown error';
+        this.logger.error(
+          `Failed to expire PAST_DUE subscription ${sub.id}: ${message}`,
+        );
       }
     }
   }
@@ -294,11 +335,16 @@ export class SubscriptionCronService {
 
     if (annualSubs.length === 0) return;
 
-    this.logger.log(`Found ${annualSubs.length} annual subscription(s) due for monthly credit reset.`);
+    this.logger.log(
+      `Found ${annualSubs.length} annual subscription(s) due for monthly credit reset.`,
+    );
 
     for (const sub of annualSubs) {
       try {
-        await this.creditsService.resetCredits(sub.userId, sub.creditsPerPeriod);
+        await this.creditsService.resetCredits(
+          sub.userId,
+          sub.creditsPerPeriod,
+        );
 
         await this.prisma.subscription.update({
           where: { id: sub.id },
@@ -308,7 +354,12 @@ export class SubscriptionCronService {
         const plan = getPlanBySlug(sub.planSlug);
         if (sub.user && plan) {
           this.mailService
-            .sendSubscriptionRenewedEmail(sub.user.email, sub.user.name, plan.name, sub.creditsPerPeriod)
+            .sendSubscriptionRenewedEmail(
+              sub.user.email,
+              sub.user.name,
+              plan.name,
+              sub.creditsPerPeriod,
+            )
             .catch(() => {});
         }
 
@@ -316,8 +367,11 @@ export class SubscriptionCronService {
           `Monthly credit reset for annual subscription ${sub.id}: user=${sub.userId} credits=${sub.creditsPerPeriod}`,
         );
       } catch (error) {
-        const message = error instanceof Error ? error.message : 'Unknown error';
-        this.logger.error(`Failed monthly credit reset for annual subscription ${sub.id}: ${message}`);
+        const message =
+          error instanceof Error ? error.message : 'Unknown error';
+        this.logger.error(
+          `Failed monthly credit reset for annual subscription ${sub.id}: ${message}`,
+        );
       }
     }
   }

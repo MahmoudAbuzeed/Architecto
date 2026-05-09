@@ -21,7 +21,7 @@ export const PRODUCT_DISCOVERY_TOPICS: TopicConfig[] = [
     slug: 'pd-opportunity-solution-trees',
     title: 'Opportunity Solution Trees',
     description:
-      'Master Teresa Torres\'s Opportunity Solution Tree (OST) framework for continuous product discovery. Learn how to map desired outcomes to opportunities, generate multiple solution ideas, and design assumption tests to validate them rapidly.',
+      "Master Teresa Torres's Opportunity Solution Tree (OST) framework for continuous product discovery. Learn how to map desired outcomes to opportunities, generate multiple solution ideas, and design assumption tests to validate them rapidly.",
     level: 'INTERMEDIATE',
     order: 2,
     estimatedMinutes: 30,
@@ -130,7 +130,7 @@ export const PRODUCT_DISCOVERY_TOPICS: TopicConfig[] = [
     slug: 'pd-continuous-discovery-habits',
     title: 'Continuous Discovery Habits',
     description:
-      'Build a sustainable discovery practice that integrates into your team\'s weekly rhythm. Learn how to establish regular customer touchpoints, maintain an opportunity backlog, and create feedback loops between discovery and delivery cycles.',
+      "Build a sustainable discovery practice that integrates into your team's weekly rhythm. Learn how to establish regular customer touchpoints, maintain an opportunity backlog, and create feedback loops between discovery and delivery cycles.",
     level: 'ADVANCED',
     order: 9,
     estimatedMinutes: 35,

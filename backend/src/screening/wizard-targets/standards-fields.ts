@@ -1,7 +1,12 @@
 import { z } from 'zod';
 import { NotFoundException } from '@nestjs/common';
 import type { WizardTargetConfig, WizardTargetType } from './types';
-import { WIZARD_PERSONA_BLOCK, buildOutputProtocolBlock, buildDraftBlock, truncateDraftJson } from './persona';
+import {
+  WIZARD_PERSONA_BLOCK,
+  buildOutputProtocolBlock,
+  buildDraftBlock,
+  truncateDraftJson,
+} from './persona';
 import type { PrismaService } from '../../prisma/prisma.service';
 
 /**
@@ -9,7 +14,9 @@ import type { PrismaService } from '../../prisma/prisma.service';
  * (or string) in `{items}` keeps the JSON-Patch protocol clean — `/items/-`
  * append, `/items/<i>` replace, etc.
  */
-export const StringListSchema = z.object({ items: z.array(z.string()) }).passthrough();
+export const StringListSchema = z
+  .object({ items: z.array(z.string()) })
+  .passthrough();
 export const StringFieldSchema = z.object({ value: z.string() }).passthrough();
 
 const STRING_LIST_SCHEMA_DESC = [
@@ -44,7 +51,10 @@ interface StringListSpec {
   loadSummary: (args: { teamId: string; targetId: string }) => Promise<string>;
 }
 
-function buildStringListTarget(prisma: PrismaService, spec: StringListSpec): WizardTargetConfig {
+function buildStringListTarget(
+  prisma: PrismaService,
+  spec: StringListSpec,
+): WizardTargetConfig {
   return {
     type: spec.type,
     friendlyName: spec.friendlyName,
@@ -74,9 +84,12 @@ function buildStringListTarget(prisma: PrismaService, spec: StringListSpec): Wiz
   };
 }
 
-function buildStringFieldTarget(prisma: PrismaService, spec: Omit<StringListSpec, 'guardrails'> & {
-  guardrails: string[];
-}): WizardTargetConfig {
+function buildStringFieldTarget(
+  prisma: PrismaService,
+  spec: Omit<StringListSpec, 'guardrails'> & {
+    guardrails: string[];
+  },
+): WizardTargetConfig {
   return {
     type: spec.type,
     friendlyName: spec.friendlyName,
@@ -108,11 +121,14 @@ function buildStringFieldTarget(prisma: PrismaService, spec: Omit<StringListSpec
 
 // ─── Concrete factories ───────────────────────────────────────────────
 
-export function makeCultureValuesTarget(prisma: PrismaService): WizardTargetConfig {
+export function makeCultureValuesTarget(
+  prisma: PrismaService,
+): WizardTargetConfig {
   return buildStringListTarget(prisma, {
     type: 'STANDARDS_CULTURE_VALUES',
     friendlyName: 'culture values',
-    opener: 'What does your team genuinely hire for, beyond skills? I will turn it into crisp values.',
+    opener:
+      'What does your team genuinely hire for, beyond skills? I will turn it into crisp values.',
     guardrails: [
       `Each value should be 2–5 words, an attribute or behavior — not a slogan.`,
       `Avoid platitudes ("excellence", "passion") unless they're concretely defined elsewhere.`,
@@ -120,27 +136,51 @@ export function makeCultureValuesTarget(prisma: PrismaService): WizardTargetConf
       `When the user says "make it more X", consider editing existing values rather than appending.`,
     ],
     loadSummary: async ({ teamId }) => {
-      const std = await prisma.companyStandards.findUnique({ where: { teamId }, select: { companyName: true, companyDescription: true } });
+      const std = await prisma.companyStandards.findUnique({
+        where: { teamId },
+        select: { companyName: true, companyDescription: true },
+      });
       if (!std) throw new NotFoundException('Company standards not found');
       return `Culture values for ${std.companyName ?? 'this company'}${std.companyDescription ? ` (${std.companyDescription.slice(0, 200)})` : ''}.`;
     },
   });
 }
 
-interface TrackContext { trackLabel: string; description: string | null; companyName: string | null; }
-
-async function loadTrackContext(prisma: PrismaService, teamId: string, trackId: string): Promise<TrackContext> {
-  const track = await prisma.trackStandards.findFirst({ where: { id: trackId, teamId }, select: { label: true, description: true } });
-  if (!track) throw new NotFoundException('Track not found');
-  const company = await prisma.companyStandards.findUnique({ where: { teamId }, select: { companyName: true } });
-  return { trackLabel: track.label, description: track.description, companyName: company?.companyName ?? null };
+interface TrackContext {
+  trackLabel: string;
+  description: string | null;
+  companyName: string | null;
 }
 
-export function makeTrackDescriptionTarget(prisma: PrismaService): WizardTargetConfig {
+async function loadTrackContext(
+  prisma: PrismaService,
+  teamId: string,
+  trackId: string,
+): Promise<TrackContext> {
+  const track = await prisma.trackStandards.findFirst({
+    where: { id: trackId, teamId },
+    select: { label: true, description: true },
+  });
+  if (!track) throw new NotFoundException('Track not found');
+  const company = await prisma.companyStandards.findUnique({
+    where: { teamId },
+    select: { companyName: true },
+  });
+  return {
+    trackLabel: track.label,
+    description: track.description,
+    companyName: company?.companyName ?? null,
+  };
+}
+
+export function makeTrackDescriptionTarget(
+  prisma: PrismaService,
+): WizardTargetConfig {
   return buildStringFieldTarget(prisma, {
     type: 'TRACK_DESCRIPTION',
     friendlyName: 'track description',
-    opener: 'Tell me what this discipline does at your company — I will shape the description.',
+    opener:
+      'Tell me what this discipline does at your company — I will shape the description.',
     guardrails: [
       `1–2 sentences, plain language. Describe what people in this discipline DO, not what the company does.`,
       `Avoid corporate puffery ("we are a leading provider of…") — focus on the work.`,
@@ -154,7 +194,12 @@ export function makeTrackDescriptionTarget(prisma: PrismaService): WizardTargetC
 
 function makeTrackListTarget(
   prisma: PrismaService,
-  spec: { type: WizardTargetType; friendlyName: string; opener: string; guardrails: string[] },
+  spec: {
+    type: WizardTargetType;
+    friendlyName: string;
+    opener: string;
+    guardrails: string[];
+  },
 ): WizardTargetConfig {
   return buildStringListTarget(prisma, {
     ...spec,
@@ -165,11 +210,14 @@ function makeTrackListTarget(
   });
 }
 
-export function makeMustHaveSkillsTarget(prisma: PrismaService): WizardTargetConfig {
+export function makeMustHaveSkillsTarget(
+  prisma: PrismaService,
+): WizardTargetConfig {
   return makeTrackListTarget(prisma, {
     type: 'TRACK_MUST_HAVE_SKILLS',
     friendlyName: 'must-have skills',
-    opener: 'What is non-negotiable for this role? I will keep it tight and concrete.',
+    opener:
+      'What is non-negotiable for this role? I will keep it tight and concrete.',
     guardrails: [
       `Concrete skills, not levels ("Postgres" not "good with databases").`,
       `Aim for 4–8 must-haves. More than that, they aren't really must-haves.`,
@@ -178,11 +226,14 @@ export function makeMustHaveSkillsTarget(prisma: PrismaService): WizardTargetCon
   });
 }
 
-export function makeNiceToHaveSkillsTarget(prisma: PrismaService): WizardTargetConfig {
+export function makeNiceToHaveSkillsTarget(
+  prisma: PrismaService,
+): WizardTargetConfig {
   return makeTrackListTarget(prisma, {
     type: 'TRACK_NICE_TO_HAVE_SKILLS',
     friendlyName: 'nice-to-have skills',
-    opener: 'Bonus signals — the things that turn a good candidate great. What comes to mind?',
+    opener:
+      'Bonus signals — the things that turn a good candidate great. What comes to mind?',
     guardrails: [
       `These are bonuses, not requirements. Anything that "would be nice" — domain knowledge, niche tools, leadership signals.`,
       `Aim for 3–6. Long lists dilute the signal.`,
@@ -194,7 +245,8 @@ export function makeTechStackTarget(prisma: PrismaService): WizardTargetConfig {
   return makeTrackListTarget(prisma, {
     type: 'TRACK_TECH_STACK',
     friendlyName: 'tech stack',
-    opener: 'Languages, frameworks, tools — what does this discipline actually use day to day?',
+    opener:
+      'Languages, frameworks, tools — what does this discipline actually use day to day?',
     guardrails: [
       `Concrete tools and languages, not categories ("React" not "frontend frameworks").`,
       `Group similar items (e.g. don't list "Postgres", "PostgreSQL", "psql" separately).`,

@@ -5,7 +5,8 @@ export const OOP_TOPICS: TopicConfig[] = [
   {
     slug: 'oop-classes-objects',
     title: 'Classes & Objects',
-    description: 'Understand the foundation of OOP — classes as blueprints and objects as instances, with constructors, fields, and methods.',
+    description:
+      'Understand the foundation of OOP — classes as blueprints and objects as instances, with constructors, fields, and methods.',
     level: 'BEGINNER',
     order: 1,
     estimatedMinutes: 20,
@@ -20,7 +21,8 @@ export const OOP_TOPICS: TopicConfig[] = [
   {
     slug: 'oop-encapsulation',
     title: 'Encapsulation & Access Control',
-    description: 'Learn to hide internal state and expose behavior through public interfaces using access modifiers.',
+    description:
+      'Learn to hide internal state and expose behavior through public interfaces using access modifiers.',
     level: 'BEGINNER',
     order: 2,
     estimatedMinutes: 20,
@@ -35,7 +37,8 @@ export const OOP_TOPICS: TopicConfig[] = [
   {
     slug: 'oop-inheritance',
     title: 'Inheritance & Code Reuse',
-    description: 'Use inheritance to model "is-a" relationships and share behavior across related classes.',
+    description:
+      'Use inheritance to model "is-a" relationships and share behavior across related classes.',
     level: 'BEGINNER',
     order: 3,
     estimatedMinutes: 25,
@@ -50,7 +53,8 @@ export const OOP_TOPICS: TopicConfig[] = [
   {
     slug: 'oop-polymorphism',
     title: 'Polymorphism & Interfaces',
-    description: 'Write code that works with many types through polymorphism — the most powerful OOP concept.',
+    description:
+      'Write code that works with many types through polymorphism — the most powerful OOP concept.',
     level: 'BEGINNER',
     order: 4,
     estimatedMinutes: 25,
@@ -65,7 +69,8 @@ export const OOP_TOPICS: TopicConfig[] = [
   {
     slug: 'oop-abstraction',
     title: 'Abstraction & Abstract Classes',
-    description: 'Hide complex implementation details and expose only what clients need to know.',
+    description:
+      'Hide complex implementation details and expose only what clients need to know.',
     level: 'BEGINNER',
     order: 5,
     estimatedMinutes: 20,
@@ -81,7 +86,8 @@ export const OOP_TOPICS: TopicConfig[] = [
   {
     slug: 'oop-solid-srp-ocp',
     title: 'SOLID: SRP & OCP',
-    description: 'Apply the Single Responsibility Principle and Open/Closed Principle to write maintainable, extensible code.',
+    description:
+      'Apply the Single Responsibility Principle and Open/Closed Principle to write maintainable, extensible code.',
     level: 'INTERMEDIATE',
     order: 6,
     estimatedMinutes: 30,
@@ -96,7 +102,8 @@ export const OOP_TOPICS: TopicConfig[] = [
   {
     slug: 'oop-solid-lsp-isp-dip',
     title: 'SOLID: LSP, ISP & DIP',
-    description: 'Complete your SOLID knowledge — Liskov Substitution, Interface Segregation, and Dependency Inversion.',
+    description:
+      'Complete your SOLID knowledge — Liskov Substitution, Interface Segregation, and Dependency Inversion.',
     level: 'INTERMEDIATE',
     order: 7,
     estimatedMinutes: 30,
@@ -111,7 +118,8 @@ export const OOP_TOPICS: TopicConfig[] = [
   {
     slug: 'oop-composition-over-inheritance',
     title: 'Composition Over Inheritance',
-    description: 'Learn why "favor composition over inheritance" leads to more flexible and maintainable designs.',
+    description:
+      'Learn why "favor composition over inheritance" leads to more flexible and maintainable designs.',
     level: 'INTERMEDIATE',
     order: 8,
     estimatedMinutes: 25,
@@ -126,7 +134,8 @@ export const OOP_TOPICS: TopicConfig[] = [
   {
     slug: 'oop-design-patterns-creational',
     title: 'Creational Design Patterns',
-    description: 'Master Singleton, Factory, Abstract Factory, Builder, and Prototype — patterns for object creation.',
+    description:
+      'Master Singleton, Factory, Abstract Factory, Builder, and Prototype — patterns for object creation.',
     level: 'INTERMEDIATE',
     order: 9,
     estimatedMinutes: 35,
@@ -141,7 +150,8 @@ export const OOP_TOPICS: TopicConfig[] = [
   {
     slug: 'oop-design-patterns-structural',
     title: 'Structural Design Patterns',
-    description: 'Master Adapter, Bridge, Decorator, Facade, and Proxy — patterns for composing objects and classes.',
+    description:
+      'Master Adapter, Bridge, Decorator, Facade, and Proxy — patterns for composing objects and classes.',
     level: 'INTERMEDIATE',
     order: 10,
     estimatedMinutes: 35,
@@ -157,7 +167,8 @@ export const OOP_TOPICS: TopicConfig[] = [
   {
     slug: 'oop-behavioral-patterns',
     title: 'Behavioral Design Patterns',
-    description: 'Master Observer, Command, Strategy, State, Iterator, and Visitor — patterns for object interaction.',
+    description:
+      'Master Observer, Command, Strategy, State, Iterator, and Visitor — patterns for object interaction.',
     level: 'ADVANCED',
     order: 11,
     estimatedMinutes: 40,
@@ -172,7 +183,8 @@ export const OOP_TOPICS: TopicConfig[] = [
   {
     slug: 'oop-uml-modeling',
     title: 'UML & Object Modeling',
-    description: 'Communicate designs visually with UML class, sequence, and state diagrams.',
+    description:
+      'Communicate designs visually with UML class, sequence, and state diagrams.',
     level: 'ADVANCED',
     order: 12,
     estimatedMinutes: 30,
@@ -187,7 +199,8 @@ export const OOP_TOPICS: TopicConfig[] = [
   {
     slug: 'oop-anti-patterns',
     title: 'OOP Anti-Patterns & Refactoring',
-    description: 'Identify and eliminate common OOP anti-patterns that make codebases hard to maintain.',
+    description:
+      'Identify and eliminate common OOP anti-patterns that make codebases hard to maintain.',
     level: 'ADVANCED',
     order: 13,
     estimatedMinutes: 30,
@@ -196,7 +209,7 @@ export const OOP_TOPICS: TopicConfig[] = [
       'Refactor anemic domain models into rich domain objects',
       'Eliminate inappropriate intimacy between classes',
       'Fix divergent change and shotgun surgery code smells',
-      'Apply Martin Fowler\'s refactoring catalog to improve OOP designs',
+      "Apply Martin Fowler's refactoring catalog to improve OOP designs",
     ],
   },
 ];

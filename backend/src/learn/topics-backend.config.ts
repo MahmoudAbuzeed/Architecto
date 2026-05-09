@@ -8,7 +8,8 @@ const BACKEND_BEGINNER: TopicConfig[] = [
   {
     slug: 'be-what-is-backend',
     title: 'What is Backend Development?',
-    description: 'Understand what the backend is, what backend engineers build, and how the backend fits into the full-stack picture. Explore servers, APIs, databases, and the request lifecycle.',
+    description:
+      'Understand what the backend is, what backend engineers build, and how the backend fits into the full-stack picture. Explore servers, APIs, databases, and the request lifecycle.',
     level: 'BEGINNER',
     order: 1,
     estimatedMinutes: 20,
@@ -23,7 +24,8 @@ const BACKEND_BEGINNER: TopicConfig[] = [
   {
     slug: 'be-rest-api-design',
     title: 'REST API Design',
-    description: 'REST is the lingua franca of the web. Learn HTTP methods, status codes, URL design, versioning, pagination, and the principles behind a well-designed RESTful API.',
+    description:
+      'REST is the lingua franca of the web. Learn HTTP methods, status codes, URL design, versioning, pagination, and the principles behind a well-designed RESTful API.',
     level: 'BEGINNER',
     order: 2,
     estimatedMinutes: 30,
@@ -38,7 +40,8 @@ const BACKEND_BEGINNER: TopicConfig[] = [
   {
     slug: 'be-database-fundamentals',
     title: 'Database Fundamentals',
-    description: 'Databases are the memory of your application. Learn relational vs document databases, SQL basics, CRUD operations, and how to choose the right database for your use case.',
+    description:
+      'Databases are the memory of your application. Learn relational vs document databases, SQL basics, CRUD operations, and how to choose the right database for your use case.',
     level: 'BEGINNER',
     order: 3,
     estimatedMinutes: 30,
@@ -53,7 +56,8 @@ const BACKEND_BEGINNER: TopicConfig[] = [
   {
     slug: 'be-authentication-basics',
     title: 'Authentication & Authorization Basics',
-    description: 'Control who can access your application and what they can do. Learn password hashing, sessions, JWT tokens, OAuth basics, and role-based access control.',
+    description:
+      'Control who can access your application and what they can do. Learn password hashing, sessions, JWT tokens, OAuth basics, and role-based access control.',
     level: 'BEGINNER',
     order: 4,
     estimatedMinutes: 35,
@@ -68,7 +72,8 @@ const BACKEND_BEGINNER: TopicConfig[] = [
   {
     slug: 'be-http-deep-dive',
     title: 'HTTP Deep Dive',
-    description: 'HTTP is the protocol that powers the web. Learn HTTP/1.1, HTTP/2, headers, cookies, caching directives, and how to use HTTP features to build faster, more secure APIs.',
+    description:
+      'HTTP is the protocol that powers the web. Learn HTTP/1.1, HTTP/2, headers, cookies, caching directives, and how to use HTTP features to build faster, more secure APIs.',
     level: 'BEGINNER',
     order: 5,
     estimatedMinutes: 30,
@@ -83,7 +88,8 @@ const BACKEND_BEGINNER: TopicConfig[] = [
   {
     slug: 'be-node-express-basics',
     title: 'Node.js & Express Basics',
-    description: 'Node.js brings JavaScript to the server. Learn the Node.js event loop, Express routing, middleware, error handling, and how to build your first REST API.',
+    description:
+      'Node.js brings JavaScript to the server. Learn the Node.js event loop, Express routing, middleware, error handling, and how to build your first REST API.',
     level: 'BEGINNER',
     order: 6,
     estimatedMinutes: 35,
@@ -98,7 +104,8 @@ const BACKEND_BEGINNER: TopicConfig[] = [
   {
     slug: 'be-data-validation',
     title: 'Input Validation & Sanitization',
-    description: 'Never trust user input. Learn validation libraries, schema-based validation, sanitization, and how proper input handling prevents injection attacks and data corruption.',
+    description:
+      'Never trust user input. Learn validation libraries, schema-based validation, sanitization, and how proper input handling prevents injection attacks and data corruption.',
     level: 'BEGINNER',
     order: 7,
     estimatedMinutes: 25,
@@ -113,7 +120,8 @@ const BACKEND_BEGINNER: TopicConfig[] = [
   {
     slug: 'be-environment-config',
     title: 'Environment Configuration',
-    description: 'Applications need different settings in dev, staging, and production. Learn environment variables, config management, secrets handling, and the 12-factor app methodology.',
+    description:
+      'Applications need different settings in dev, staging, and production. Learn environment variables, config management, secrets handling, and the 12-factor app methodology.',
     level: 'BEGINNER',
     order: 8,
     estimatedMinutes: 20,
@@ -128,7 +136,8 @@ const BACKEND_BEGINNER: TopicConfig[] = [
   {
     slug: 'be-error-handling',
     title: 'Error Handling & Logging',
-    description: 'Robust error handling separates production apps from hobby projects. Learn error types, global error handlers, structured logging, and how to build observable backends.',
+    description:
+      'Robust error handling separates production apps from hobby projects. Learn error types, global error handlers, structured logging, and how to build observable backends.',
     level: 'BEGINNER',
     order: 9,
     estimatedMinutes: 25,
@@ -143,7 +152,8 @@ const BACKEND_BEGINNER: TopicConfig[] = [
   {
     slug: 'be-testing-basics',
     title: 'Backend Testing Basics',
-    description: 'Tested backends are reliable backends. Learn unit testing, integration testing, API testing with Supertest, and how to mock databases and external services.',
+    description:
+      'Tested backends are reliable backends. Learn unit testing, integration testing, API testing with Supertest, and how to mock databases and external services.',
     level: 'BEGINNER',
     order: 10,
     estimatedMinutes: 30,
@@ -158,7 +168,8 @@ const BACKEND_BEGINNER: TopicConfig[] = [
   {
     slug: 'be-orm-prisma',
     title: 'ORMs & Database Access (Prisma)',
-    description: 'ORMs let you work with databases in a type-safe way. Learn Prisma: schema definition, migrations, queries, relations, and how to avoid common ORM performance pitfalls.',
+    description:
+      'ORMs let you work with databases in a type-safe way. Learn Prisma: schema definition, migrations, queries, relations, and how to avoid common ORM performance pitfalls.',
     level: 'BEGINNER',
     order: 11,
     estimatedMinutes: 35,
@@ -173,7 +184,8 @@ const BACKEND_BEGINNER: TopicConfig[] = [
   {
     slug: 'be-deployment-basics',
     title: 'Backend Deployment Basics',
-    description: 'Get your backend running in production. Learn containerization with Docker, hosting options (VPS, PaaS, serverless), reverse proxies with Nginx, and health checks.',
+    description:
+      'Get your backend running in production. Learn containerization with Docker, hosting options (VPS, PaaS, serverless), reverse proxies with Nginx, and health checks.',
     level: 'BEGINNER',
     order: 12,
     estimatedMinutes: 30,
@@ -195,7 +207,8 @@ const BACKEND_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'be-database-indexing-performance',
     title: 'Database Indexing & Query Optimization',
-    description: 'Slow queries kill user experience. Learn indexes, query execution plans, composite indexes, partial indexes, and how to use EXPLAIN to find and fix slow queries.',
+    description:
+      'Slow queries kill user experience. Learn indexes, query execution plans, composite indexes, partial indexes, and how to use EXPLAIN to find and fix slow queries.',
     level: 'INTERMEDIATE',
     order: 13,
     estimatedMinutes: 40,
@@ -210,7 +223,8 @@ const BACKEND_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'be-caching-strategies',
     title: 'Caching Strategies',
-    description: 'Caching is the art of not doing work twice. Learn Redis, in-memory caching, cache-aside, write-through, and cache invalidation — the hardest problem in computer science.',
+    description:
+      'Caching is the art of not doing work twice. Learn Redis, in-memory caching, cache-aside, write-through, and cache invalidation — the hardest problem in computer science.',
     level: 'INTERMEDIATE',
     order: 14,
     estimatedMinutes: 35,
@@ -225,7 +239,8 @@ const BACKEND_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'be-message-queues',
     title: 'Message Queues & Async Processing',
-    description: 'Decouple your services with message queues. Learn RabbitMQ, Kafka, SQS, and BullMQ. Understand producers, consumers, DLQs, retries, and idempotency.',
+    description:
+      'Decouple your services with message queues. Learn RabbitMQ, Kafka, SQS, and BullMQ. Understand producers, consumers, DLQs, retries, and idempotency.',
     level: 'INTERMEDIATE',
     order: 15,
     estimatedMinutes: 40,
@@ -240,7 +255,8 @@ const BACKEND_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'be-graphql',
     title: 'GraphQL APIs',
-    description: 'GraphQL gives clients exactly the data they need. Learn schema definition, resolvers, queries, mutations, subscriptions, DataLoader, and when GraphQL beats REST.',
+    description:
+      'GraphQL gives clients exactly the data they need. Learn schema definition, resolvers, queries, mutations, subscriptions, DataLoader, and when GraphQL beats REST.',
     level: 'INTERMEDIATE',
     order: 16,
     estimatedMinutes: 40,
@@ -255,7 +271,8 @@ const BACKEND_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'be-rate-limiting',
     title: 'Rate Limiting & Throttling',
-    description: 'Protect your API from abuse and overload. Learn rate limiting algorithms (token bucket, leaky bucket, sliding window), Redis-based rate limiting, and API quotas.',
+    description:
+      'Protect your API from abuse and overload. Learn rate limiting algorithms (token bucket, leaky bucket, sliding window), Redis-based rate limiting, and API quotas.',
     level: 'INTERMEDIATE',
     order: 17,
     estimatedMinutes: 30,
@@ -270,7 +287,8 @@ const BACKEND_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'be-microservices',
     title: 'Microservices Architecture',
-    description: 'When to break your monolith. Learn microservice decomposition patterns, service discovery, API gateways, inter-service communication, and the costs of distributed systems.',
+    description:
+      'When to break your monolith. Learn microservice decomposition patterns, service discovery, API gateways, inter-service communication, and the costs of distributed systems.',
     level: 'INTERMEDIATE',
     order: 18,
     estimatedMinutes: 45,
@@ -285,7 +303,8 @@ const BACKEND_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'be-database-transactions',
     title: 'Database Transactions & ACID',
-    description: 'Data integrity depends on transactions. Learn ACID properties, isolation levels, deadlocks, optimistic vs pessimistic locking, and distributed transactions.',
+    description:
+      'Data integrity depends on transactions. Learn ACID properties, isolation levels, deadlocks, optimistic vs pessimistic locking, and distributed transactions.',
     level: 'INTERMEDIATE',
     order: 19,
     estimatedMinutes: 35,
@@ -300,7 +319,8 @@ const BACKEND_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'be-file-storage',
     title: 'File Storage & Media Handling',
-    description: 'Files need special handling. Learn how to upload, store, serve, and process files with S3-compatible storage, presigned URLs, image processing, and CDN delivery.',
+    description:
+      'Files need special handling. Learn how to upload, store, serve, and process files with S3-compatible storage, presigned URLs, image processing, and CDN delivery.',
     level: 'INTERMEDIATE',
     order: 20,
     estimatedMinutes: 30,
@@ -315,7 +335,8 @@ const BACKEND_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'be-background-jobs',
     title: 'Background Jobs & Scheduling',
-    description: 'Not everything should happen in a request. Learn background job queues, scheduled tasks (cron), retry strategies, and how to process long-running work without timing out.',
+    description:
+      'Not everything should happen in a request. Learn background job queues, scheduled tasks (cron), retry strategies, and how to process long-running work without timing out.',
     level: 'INTERMEDIATE',
     order: 21,
     estimatedMinutes: 30,
@@ -330,7 +351,8 @@ const BACKEND_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'be-event-driven',
     title: 'Event-Driven Architecture',
-    description: 'Events make systems more decoupled and scalable. Learn event sourcing, CQRS, the outbox pattern, and how to build systems where services communicate through events.',
+    description:
+      'Events make systems more decoupled and scalable. Learn event sourcing, CQRS, the outbox pattern, and how to build systems where services communicate through events.',
     level: 'INTERMEDIATE',
     order: 22,
     estimatedMinutes: 40,
@@ -345,7 +367,8 @@ const BACKEND_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'be-grpc',
     title: 'gRPC & Protocol Buffers',
-    description: 'gRPC is the high-performance RPC framework used by Netflix, Google, and Uber. Learn Protocol Buffers, service definitions, streaming, and when gRPC beats REST.',
+    description:
+      'gRPC is the high-performance RPC framework used by Netflix, Google, and Uber. Learn Protocol Buffers, service definitions, streaming, and when gRPC beats REST.',
     level: 'INTERMEDIATE',
     order: 23,
     estimatedMinutes: 35,
@@ -360,7 +383,8 @@ const BACKEND_INTERMEDIATE: TopicConfig[] = [
   {
     slug: 'be-api-security',
     title: 'API Security',
-    description: 'Secure your APIs against the OWASP API Security Top 10. Learn injection prevention, broken object-level authorization, mass assignment, and security testing.',
+    description:
+      'Secure your APIs against the OWASP API Security Top 10. Learn injection prevention, broken object-level authorization, mass assignment, and security testing.',
     level: 'INTERMEDIATE',
     order: 24,
     estimatedMinutes: 35,
@@ -382,7 +406,8 @@ const BACKEND_ADVANCED: TopicConfig[] = [
   {
     slug: 'be-distributed-tracing',
     title: 'Distributed Tracing & Observability',
-    description: 'Debug distributed systems with traces. Learn OpenTelemetry, Jaeger, Tempo, and how to correlate traces across multiple services to find performance bottlenecks.',
+    description:
+      'Debug distributed systems with traces. Learn OpenTelemetry, Jaeger, Tempo, and how to correlate traces across multiple services to find performance bottlenecks.',
     level: 'ADVANCED',
     order: 25,
     estimatedMinutes: 40,
@@ -397,7 +422,8 @@ const BACKEND_ADVANCED: TopicConfig[] = [
   {
     slug: 'be-database-sharding',
     title: 'Database Sharding & Replication',
-    description: 'Scale databases beyond a single machine. Learn read replicas, horizontal sharding, shard key selection, and the trade-offs of distributed database architectures.',
+    description:
+      'Scale databases beyond a single machine. Learn read replicas, horizontal sharding, shard key selection, and the trade-offs of distributed database architectures.',
     level: 'ADVANCED',
     order: 26,
     estimatedMinutes: 45,
@@ -412,7 +438,8 @@ const BACKEND_ADVANCED: TopicConfig[] = [
   {
     slug: 'be-api-gateway-patterns',
     title: 'API Gateway Patterns',
-    description: 'API gateways are the front door to your services. Learn authentication, routing, transformation, aggregation, and how to design gateways that scale to millions of requests.',
+    description:
+      'API gateways are the front door to your services. Learn authentication, routing, transformation, aggregation, and how to design gateways that scale to millions of requests.',
     level: 'ADVANCED',
     order: 27,
     estimatedMinutes: 40,
@@ -427,7 +454,8 @@ const BACKEND_ADVANCED: TopicConfig[] = [
   {
     slug: 'be-consensus-algorithms',
     title: 'Consensus & Distributed Coordination',
-    description: 'The hardest problems in distributed systems. Learn Raft, Paxos, leader election, distributed locks, and how Zookeeper, etcd, and Consul solve coordination.',
+    description:
+      'The hardest problems in distributed systems. Learn Raft, Paxos, leader election, distributed locks, and how Zookeeper, etcd, and Consul solve coordination.',
     level: 'ADVANCED',
     order: 28,
     estimatedMinutes: 50,
@@ -442,7 +470,8 @@ const BACKEND_ADVANCED: TopicConfig[] = [
   {
     slug: 'be-event-sourcing',
     title: 'Event Sourcing & CQRS',
-    description: 'Build systems where state is derived from an immutable event log. Learn event sourcing, projections, CQRS at depth, and EventStoreDB.',
+    description:
+      'Build systems where state is derived from an immutable event log. Learn event sourcing, projections, CQRS at depth, and EventStoreDB.',
     level: 'ADVANCED',
     order: 29,
     estimatedMinutes: 50,
@@ -457,7 +486,8 @@ const BACKEND_ADVANCED: TopicConfig[] = [
   {
     slug: 'be-saga-pattern',
     title: 'Sagas & Distributed Transactions',
-    description: 'Maintain data consistency across microservices without two-phase commit. Learn the Saga pattern, choreography vs orchestration, and compensating transactions.',
+    description:
+      'Maintain data consistency across microservices without two-phase commit. Learn the Saga pattern, choreography vs orchestration, and compensating transactions.',
     level: 'ADVANCED',
     order: 30,
     estimatedMinutes: 45,
@@ -472,7 +502,8 @@ const BACKEND_ADVANCED: TopicConfig[] = [
   {
     slug: 'be-performance-tuning',
     title: 'Backend Performance Tuning',
-    description: 'Squeeze every millisecond from your backend. Learn profiling, connection pooling, query optimization, JIT compilation, and algorithmic improvements for high-throughput APIs.',
+    description:
+      'Squeeze every millisecond from your backend. Learn profiling, connection pooling, query optimization, JIT compilation, and algorithmic improvements for high-throughput APIs.',
     level: 'ADVANCED',
     order: 31,
     estimatedMinutes: 45,
@@ -487,7 +518,8 @@ const BACKEND_ADVANCED: TopicConfig[] = [
   {
     slug: 'be-multi-tenancy',
     title: 'Multi-Tenancy Architecture',
-    description: 'SaaS products serve multiple customers. Learn multi-tenancy models: database per tenant, schema per tenant, row-level security, and tenant isolation strategies.',
+    description:
+      'SaaS products serve multiple customers. Learn multi-tenancy models: database per tenant, schema per tenant, row-level security, and tenant isolation strategies.',
     level: 'ADVANCED',
     order: 32,
     estimatedMinutes: 40,
@@ -502,7 +534,8 @@ const BACKEND_ADVANCED: TopicConfig[] = [
   {
     slug: 'be-serverless',
     title: 'Serverless Backend Architecture',
-    description: 'Run backend code without managing servers. Learn AWS Lambda, function design, cold starts, serverless databases, and when serverless beats traditional servers.',
+    description:
+      'Run backend code without managing servers. Learn AWS Lambda, function design, cold starts, serverless databases, and when serverless beats traditional servers.',
     level: 'ADVANCED',
     order: 33,
     estimatedMinutes: 40,
@@ -517,7 +550,8 @@ const BACKEND_ADVANCED: TopicConfig[] = [
   {
     slug: 'be-zero-downtime-migration',
     title: 'Zero-Downtime Database Migrations',
-    description: 'Migrate production databases without taking your app offline. Learn expand/contract patterns, backward-compatible migrations, and safe column/table changes at scale.',
+    description:
+      'Migrate production databases without taking your app offline. Learn expand/contract patterns, backward-compatible migrations, and safe column/table changes at scale.',
     level: 'ADVANCED',
     order: 34,
     estimatedMinutes: 40,
@@ -532,7 +566,8 @@ const BACKEND_ADVANCED: TopicConfig[] = [
   {
     slug: 'be-backend-for-ai',
     title: 'Backend Patterns for AI Applications',
-    description: 'AI features need special backend patterns. Learn streaming LLM responses, vector databases, RAG architectures, prompt management, and scaling AI inference.',
+    description:
+      'AI features need special backend patterns. Learn streaming LLM responses, vector databases, RAG architectures, prompt management, and scaling AI inference.',
     level: 'ADVANCED',
     order: 35,
     estimatedMinutes: 45,
@@ -547,7 +582,8 @@ const BACKEND_ADVANCED: TopicConfig[] = [
   {
     slug: 'be-architecture-case-study',
     title: 'Backend Architecture Case Study',
-    description: 'Design a production-grade backend for a high-scale application. Synthesize all backend concepts into a coherent, justified architecture.',
+    description:
+      'Design a production-grade backend for a high-scale application. Synthesize all backend concepts into a coherent, justified architecture.',
     level: 'ADVANCED',
     order: 36,
     estimatedMinutes: 50,

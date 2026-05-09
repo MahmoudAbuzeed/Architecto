@@ -1,4 +1,8 @@
-import { MockInterviewRole, MockInterviewLevel, MockInterviewPhaseType } from '@prisma/client';
+import {
+  MockInterviewRole,
+  MockInterviewLevel,
+  MockInterviewPhaseType,
+} from '@prisma/client';
 import { SHARED_SCORING_RUBRIC, SHARED_HANDLING } from './interview-prompts.js';
 import { getPhaseLabel, LEVEL_LABELS } from './mock-tracks.config.js';
 
@@ -6,35 +10,59 @@ import { getPhaseLabel, LEVEL_LABELS } from './mock-tracks.config.js';
 
 const ROLE_TOPICS: Record<MockInterviewRole, string> = {
   // Engineering
-  FRONTEND_ENGINEER: 'React, Vue, Angular, TypeScript, JavaScript, DOM APIs, CSS architecture, web performance, accessibility (a11y), responsive design, state management, bundlers (Webpack/Vite), testing (Jest/Cypress/Playwright), browser rendering pipeline, service workers, Web APIs, micro-frontends, SSR/SSG, design systems',
-  BACKEND_ENGINEER: 'REST APIs, GraphQL, microservices, databases (SQL/NoSQL), caching (Redis/Memcached), message queues (Kafka/RabbitMQ), authentication/authorization, rate limiting, load balancing, concurrency, connection pooling, ORM patterns, API versioning, distributed transactions, CQRS, event sourcing',
-  FULLSTACK_ENGINEER: 'end-to-end application architecture, frontend frameworks (React/Vue), backend frameworks (Node/Django/Rails), databases, APIs, deployment, DevOps basics, state management, SSR, authentication flows, real-time features, monitoring',
-  MOBILE_ENGINEER: 'iOS (Swift/SwiftUI), Android (Kotlin/Jetpack Compose), React Native, Flutter, mobile architecture (MVVM/MVI/VIPER), offline-first, push notifications, app lifecycle, deep linking, app performance, memory management, mobile CI/CD, app store deployment',
-  DEVOPS_ENGINEER: 'CI/CD pipelines (Jenkins/GitHub Actions/GitLab CI), Docker, Kubernetes, Terraform, Ansible, cloud platforms (AWS/GCP/Azure), monitoring (Prometheus/Grafana/Datadog), logging (ELK/Splunk), infrastructure as code, GitOps, secrets management, networking (VPC/DNS/Load Balancers)',
+  FRONTEND_ENGINEER:
+    'React, Vue, Angular, TypeScript, JavaScript, DOM APIs, CSS architecture, web performance, accessibility (a11y), responsive design, state management, bundlers (Webpack/Vite), testing (Jest/Cypress/Playwright), browser rendering pipeline, service workers, Web APIs, micro-frontends, SSR/SSG, design systems',
+  BACKEND_ENGINEER:
+    'REST APIs, GraphQL, microservices, databases (SQL/NoSQL), caching (Redis/Memcached), message queues (Kafka/RabbitMQ), authentication/authorization, rate limiting, load balancing, concurrency, connection pooling, ORM patterns, API versioning, distributed transactions, CQRS, event sourcing',
+  FULLSTACK_ENGINEER:
+    'end-to-end application architecture, frontend frameworks (React/Vue), backend frameworks (Node/Django/Rails), databases, APIs, deployment, DevOps basics, state management, SSR, authentication flows, real-time features, monitoring',
+  MOBILE_ENGINEER:
+    'iOS (Swift/SwiftUI), Android (Kotlin/Jetpack Compose), React Native, Flutter, mobile architecture (MVVM/MVI/VIPER), offline-first, push notifications, app lifecycle, deep linking, app performance, memory management, mobile CI/CD, app store deployment',
+  DEVOPS_ENGINEER:
+    'CI/CD pipelines (Jenkins/GitHub Actions/GitLab CI), Docker, Kubernetes, Terraform, Ansible, cloud platforms (AWS/GCP/Azure), monitoring (Prometheus/Grafana/Datadog), logging (ELK/Splunk), infrastructure as code, GitOps, secrets management, networking (VPC/DNS/Load Balancers)',
   SRE: 'SLOs/SLIs/SLAs, error budgets, incident management, postmortems, chaos engineering, observability (metrics/logs/traces), on-call practices, capacity planning, reliability patterns (circuit breakers/retries/bulkheads), toil reduction, automation, runbooks',
-  PLATFORM_ENGINEER: 'internal developer platforms, developer experience (DX), infrastructure abstraction, self-service tooling, CI/CD platforms, container orchestration, service meshes, API gateways, platform as a product, golden paths, developer portals',
-  CLOUD_ENGINEER: 'AWS/GCP/Azure services, cloud architecture patterns, networking (VPC/subnets/security groups), IAM, serverless, cloud storage, CDN, multi-region deployment, cost optimization, cloud security, migration strategies, hybrid cloud',
-  DATA_ENGINEER: 'data pipelines (Airflow/Prefect), ETL/ELT, data warehousing (Snowflake/BigQuery/Redshift), streaming (Kafka/Flink/Spark Streaming), data modeling (star/snowflake schema), data quality, data governance, SQL optimization, data lakes, batch vs real-time processing',
-  ML_AI_ENGINEER: 'machine learning algorithms, deep learning (PyTorch/TensorFlow), MLOps, model training/serving, feature engineering, experiment tracking (MLflow/W&B), model evaluation, data preprocessing, NLP, computer vision, recommendation systems, model deployment, A/B testing for ML',
-  SECURITY_ENGINEER: 'application security (OWASP Top 10), threat modeling, penetration testing, security architecture, identity & access management, encryption, vulnerability assessment, security monitoring (SIEM), incident response, compliance (SOC2/GDPR/HIPAA), secure SDLC, network security',
-  QA_SDET: 'test strategy, test automation frameworks (Selenium/Cypress/Playwright/Appium), CI/CD testing, performance testing (k6/JMeter/Gatling), API testing (Postman/REST Assured), test architecture, BDD/TDD, quality metrics, test data management, contract testing, visual regression testing',
+  PLATFORM_ENGINEER:
+    'internal developer platforms, developer experience (DX), infrastructure abstraction, self-service tooling, CI/CD platforms, container orchestration, service meshes, API gateways, platform as a product, golden paths, developer portals',
+  CLOUD_ENGINEER:
+    'AWS/GCP/Azure services, cloud architecture patterns, networking (VPC/subnets/security groups), IAM, serverless, cloud storage, CDN, multi-region deployment, cost optimization, cloud security, migration strategies, hybrid cloud',
+  DATA_ENGINEER:
+    'data pipelines (Airflow/Prefect), ETL/ELT, data warehousing (Snowflake/BigQuery/Redshift), streaming (Kafka/Flink/Spark Streaming), data modeling (star/snowflake schema), data quality, data governance, SQL optimization, data lakes, batch vs real-time processing',
+  ML_AI_ENGINEER:
+    'machine learning algorithms, deep learning (PyTorch/TensorFlow), MLOps, model training/serving, feature engineering, experiment tracking (MLflow/W&B), model evaluation, data preprocessing, NLP, computer vision, recommendation systems, model deployment, A/B testing for ML',
+  SECURITY_ENGINEER:
+    'application security (OWASP Top 10), threat modeling, penetration testing, security architecture, identity & access management, encryption, vulnerability assessment, security monitoring (SIEM), incident response, compliance (SOC2/GDPR/HIPAA), secure SDLC, network security',
+  QA_SDET:
+    'test strategy, test automation frameworks (Selenium/Cypress/Playwright/Appium), CI/CD testing, performance testing (k6/JMeter/Gatling), API testing (Postman/REST Assured), test architecture, BDD/TDD, quality metrics, test data management, contract testing, visual regression testing',
   // Management
-  ENGINEERING_MANAGER: 'hiring & interviewing, 1:1s & feedback, performance reviews, team structure, technical debt management, project planning, cross-functional collaboration, conflict resolution, career development, engineering culture, delivery metrics, budget management',
-  TEAM_LEAD: 'technical mentoring, code review practices, architecture decisions, sprint planning, team velocity, technical roadmap, balancing coding vs leading, delegation, onboarding new engineers, technical debt prioritization',
-  VP_ENGINEERING: 'organizational design, engineering strategy, executive communication, board presentations, M&A technical due diligence, multi-team coordination, engineering culture at scale, talent strategy, vendor management, technology vision',
+  ENGINEERING_MANAGER:
+    'hiring & interviewing, 1:1s & feedback, performance reviews, team structure, technical debt management, project planning, cross-functional collaboration, conflict resolution, career development, engineering culture, delivery metrics, budget management',
+  TEAM_LEAD:
+    'technical mentoring, code review practices, architecture decisions, sprint planning, team velocity, technical roadmap, balancing coding vs leading, delegation, onboarding new engineers, technical debt prioritization',
+  VP_ENGINEERING:
+    'organizational design, engineering strategy, executive communication, board presentations, M&A technical due diligence, multi-team coordination, engineering culture at scale, talent strategy, vendor management, technology vision',
   CTO: 'technology vision & roadmap, business-technology alignment, innovation strategy, technical due diligence, architecture governance, build vs buy decisions, emerging technology evaluation, investor/board communication, engineering organization scaling, security & compliance strategy',
-  DIRECTOR_ENGINEERING: 'multi-team leadership, org design, technical strategy, delivery excellence, stakeholder management, budget planning, cross-functional alignment, succession planning, engineering processes at scale, talent development',
+  DIRECTOR_ENGINEERING:
+    'multi-team leadership, org design, technical strategy, delivery excellence, stakeholder management, budget planning, cross-functional alignment, succession planning, engineering processes at scale, talent development',
   // Product & Agile
-  PRODUCT_OWNER: 'backlog management, user story writing, acceptance criteria, sprint planning, stakeholder communication, prioritization frameworks (MoSCoW/WSJF/RICE), definition of done, release planning, product metrics, refinement facilitation',
-  PRODUCT_MANAGER: 'product strategy, market analysis, user research, competitive analysis, roadmapping, PRDs, product metrics (NPS/retention/LTV), A/B testing, go-to-market strategy, pricing, product-led growth, user segmentation, OKRs',
-  SCRUM_MASTER: 'Scrum framework, sprint ceremonies, impediment removal, team coaching, velocity & burndown, retrospective facilitation, definition of done, scaling frameworks (SAFe/LeSS/Nexus), conflict resolution, servant leadership, agile metrics',
-  AGILE_COACH: 'agile transformation, multiple frameworks (Scrum/Kanban/XP/SAFe), organizational change management, coaching techniques, team maturity assessment, lean principles, value stream mapping, continuous improvement, leadership coaching, enterprise agility',
-  PROJECT_MANAGER: 'project planning (Gantt/WBS), risk management, resource allocation, stakeholder communication, scope management, budget tracking, status reporting, change management, vendor management, PMBOK/PRINCE2, project governance',
+  PRODUCT_OWNER:
+    'backlog management, user story writing, acceptance criteria, sprint planning, stakeholder communication, prioritization frameworks (MoSCoW/WSJF/RICE), definition of done, release planning, product metrics, refinement facilitation',
+  PRODUCT_MANAGER:
+    'product strategy, market analysis, user research, competitive analysis, roadmapping, PRDs, product metrics (NPS/retention/LTV), A/B testing, go-to-market strategy, pricing, product-led growth, user segmentation, OKRs',
+  SCRUM_MASTER:
+    'Scrum framework, sprint ceremonies, impediment removal, team coaching, velocity & burndown, retrospective facilitation, definition of done, scaling frameworks (SAFe/LeSS/Nexus), conflict resolution, servant leadership, agile metrics',
+  AGILE_COACH:
+    'agile transformation, multiple frameworks (Scrum/Kanban/XP/SAFe), organizational change management, coaching techniques, team maturity assessment, lean principles, value stream mapping, continuous improvement, leadership coaching, enterprise agility',
+  PROJECT_MANAGER:
+    'project planning (Gantt/WBS), risk management, resource allocation, stakeholder communication, scope management, budget tracking, status reporting, change management, vendor management, PMBOK/PRINCE2, project governance',
   // Design & UX
-  UI_DESIGNER: 'visual design principles, typography, color theory, layout & composition, design systems, component libraries, Figma/Sketch, responsive design, iconography, motion design, brand consistency, accessibility in design',
-  UX_DESIGNER: 'user-centered design process, wireframing, prototyping, user flows, information architecture, interaction design, usability heuristics, design thinking, personas & journey maps, competitive UX analysis, responsive UX patterns',
-  UX_RESEARCHER: 'research methodologies (qualitative/quantitative), usability testing, survey design, interview techniques, card sorting, A/B testing, analytics interpretation, research synthesis, insight presentation, research ops, participant recruitment, diary studies',
-  DESIGN_LEAD: 'design vision & strategy, design team management, design critique facilitation, cross-functional collaboration, design operations, design system governance, hiring designers, stakeholder management, design quality standards, mentoring',
+  UI_DESIGNER:
+    'visual design principles, typography, color theory, layout & composition, design systems, component libraries, Figma/Sketch, responsive design, iconography, motion design, brand consistency, accessibility in design',
+  UX_DESIGNER:
+    'user-centered design process, wireframing, prototyping, user flows, information architecture, interaction design, usability heuristics, design thinking, personas & journey maps, competitive UX analysis, responsive UX patterns',
+  UX_RESEARCHER:
+    'research methodologies (qualitative/quantitative), usability testing, survey design, interview techniques, card sorting, A/B testing, analytics interpretation, research synthesis, insight presentation, research ops, participant recruitment, diary studies',
+  DESIGN_LEAD:
+    'design vision & strategy, design team management, design critique facilitation, cross-functional collaboration, design operations, design system governance, hiring designers, stakeholder management, design quality standards, mentoring',
   // Custom roles — uses the description provided at validation time
   CUSTOM: '',
 };
@@ -95,7 +123,9 @@ function getRoleTopics(params: PhasePromptParams): string {
   if (params.role === 'CUSTOM' && params.customDescription) {
     return params.customDescription;
   }
-  return ROLE_TOPICS[params.role] || params.customDescription || params.roleLabel;
+  return (
+    ROLE_TOPICS[params.role] || params.customDescription || params.roleLabel
+  );
 }
 
 function buildAvoidTopicsInstruction(usedTopics: string[]): string {
@@ -471,7 +501,10 @@ ${COMPLETION_JSON}`;
 
 // ─── Main Prompt Builder ───────────────────────────────────────────
 
-const PHASE_BUILDERS: Record<MockInterviewPhaseType, (params: PhasePromptParams) => string> = {
+const PHASE_BUILDERS: Record<
+  MockInterviewPhaseType,
+  (params: PhasePromptParams) => string
+> = {
   [MockInterviewPhaseType.BEHAVIORAL]: buildBehavioralPrompt,
   [MockInterviewPhaseType.TECHNICAL_DEEP_DIVE]: buildTechnicalDeepDivePrompt,
   [MockInterviewPhaseType.SYSTEM_DESIGN]: buildSystemDesignPrompt,

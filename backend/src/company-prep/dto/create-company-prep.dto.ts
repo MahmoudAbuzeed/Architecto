@@ -15,8 +15,18 @@ export class CreateCompanyPrepDto {
 
   @IsOptional()
   @IsIn([
-    'FINTECH', 'PROPTECH', 'ECOMMERCE', 'HEALTHCARE', 'SAAS',
-    'LOGISTICS', 'EDTECH', 'MEDIA', 'GAMING', 'SOCIAL', 'MARKETPLACE', 'OTHER',
+    'FINTECH',
+    'PROPTECH',
+    'ECOMMERCE',
+    'HEALTHCARE',
+    'SAAS',
+    'LOGISTICS',
+    'EDTECH',
+    'MEDIA',
+    'GAMING',
+    'SOCIAL',
+    'MARKETPLACE',
+    'OTHER',
   ])
   industry?: string;
 }

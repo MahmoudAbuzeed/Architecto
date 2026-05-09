@@ -5,7 +5,8 @@ export const DATABASES_FUNDAMENTALS_TOPICS: TopicConfig[] = [
   {
     slug: 'db-fund-relational-model',
     title: 'The Relational Model',
-    description: 'Understand tables, rows, columns, primary keys, foreign keys, and the relational model that underpins SQL databases.',
+    description:
+      'Understand tables, rows, columns, primary keys, foreign keys, and the relational model that underpins SQL databases.',
     level: 'BEGINNER',
     order: 1,
     estimatedMinutes: 20,
@@ -20,7 +21,8 @@ export const DATABASES_FUNDAMENTALS_TOPICS: TopicConfig[] = [
   {
     slug: 'db-fund-sql-basics',
     title: 'SQL Fundamentals',
-    description: 'Write SQL queries to create, read, update, and delete data — the universal language of relational databases.',
+    description:
+      'Write SQL queries to create, read, update, and delete data — the universal language of relational databases.',
     level: 'BEGINNER',
     order: 2,
     estimatedMinutes: 25,
@@ -35,7 +37,8 @@ export const DATABASES_FUNDAMENTALS_TOPICS: TopicConfig[] = [
   {
     slug: 'db-fund-joins',
     title: 'SQL JOINs',
-    description: 'Combine data from multiple tables using INNER, LEFT, RIGHT, and FULL OUTER JOINs.',
+    description:
+      'Combine data from multiple tables using INNER, LEFT, RIGHT, and FULL OUTER JOINs.',
     level: 'BEGINNER',
     order: 3,
     estimatedMinutes: 25,
@@ -50,7 +53,8 @@ export const DATABASES_FUNDAMENTALS_TOPICS: TopicConfig[] = [
   {
     slug: 'db-fund-normalization',
     title: 'Database Normalization',
-    description: 'Design databases that minimize redundancy with 1NF, 2NF, and 3NF normalization.',
+    description:
+      'Design databases that minimize redundancy with 1NF, 2NF, and 3NF normalization.',
     level: 'BEGINNER',
     order: 4,
     estimatedMinutes: 25,
@@ -65,7 +69,8 @@ export const DATABASES_FUNDAMENTALS_TOPICS: TopicConfig[] = [
   {
     slug: 'db-fund-indexes',
     title: 'Indexes & Query Performance',
-    description: 'Speed up queries dramatically with the right indexes — understand B-trees, composite indexes, and when NOT to index.',
+    description:
+      'Speed up queries dramatically with the right indexes — understand B-trees, composite indexes, and when NOT to index.',
     level: 'BEGINNER',
     order: 5,
     estimatedMinutes: 25,
@@ -81,7 +86,8 @@ export const DATABASES_FUNDAMENTALS_TOPICS: TopicConfig[] = [
   {
     slug: 'db-fund-transactions-acid',
     title: 'Transactions & ACID Properties',
-    description: 'Ensure data integrity with transactions — understand Atomicity, Consistency, Isolation, and Durability.',
+    description:
+      'Ensure data integrity with transactions — understand Atomicity, Consistency, Isolation, and Durability.',
     level: 'INTERMEDIATE',
     order: 6,
     estimatedMinutes: 30,
@@ -96,7 +102,8 @@ export const DATABASES_FUNDAMENTALS_TOPICS: TopicConfig[] = [
   {
     slug: 'db-fund-advanced-sql',
     title: 'Advanced SQL',
-    description: 'Write powerful queries with subqueries, CTEs, window functions, and stored procedures.',
+    description:
+      'Write powerful queries with subqueries, CTEs, window functions, and stored procedures.',
     level: 'INTERMEDIATE',
     order: 7,
     estimatedMinutes: 35,
@@ -111,7 +118,8 @@ export const DATABASES_FUNDAMENTALS_TOPICS: TopicConfig[] = [
   {
     slug: 'db-fund-nosql-intro',
     title: 'NoSQL Databases: When & Why',
-    description: 'Understand document, key-value, wide-column, and graph databases — when to choose NoSQL over relational.',
+    description:
+      'Understand document, key-value, wide-column, and graph databases — when to choose NoSQL over relational.',
     level: 'INTERMEDIATE',
     order: 8,
     estimatedMinutes: 30,
@@ -126,7 +134,8 @@ export const DATABASES_FUNDAMENTALS_TOPICS: TopicConfig[] = [
   {
     slug: 'db-fund-orm-query-builders',
     title: 'ORMs & Query Builders',
-    description: 'Use Prisma, TypeORM, SQLAlchemy, and Hibernate to interact with databases from application code.',
+    description:
+      'Use Prisma, TypeORM, SQLAlchemy, and Hibernate to interact with databases from application code.',
     level: 'INTERMEDIATE',
     order: 9,
     estimatedMinutes: 25,
@@ -141,7 +150,8 @@ export const DATABASES_FUNDAMENTALS_TOPICS: TopicConfig[] = [
   {
     slug: 'db-fund-connection-pooling',
     title: 'Connection Pooling & Database Performance',
-    description: 'Optimize database connections, understand connection pooling, and profile slow queries.',
+    description:
+      'Optimize database connections, understand connection pooling, and profile slow queries.',
     level: 'INTERMEDIATE',
     order: 10,
     estimatedMinutes: 25,
@@ -157,7 +167,8 @@ export const DATABASES_FUNDAMENTALS_TOPICS: TopicConfig[] = [
   {
     slug: 'db-fund-replication',
     title: 'Database Replication & High Availability',
-    description: 'Scale reads and ensure availability with primary-replica replication, failover, and read replicas.',
+    description:
+      'Scale reads and ensure availability with primary-replica replication, failover, and read replicas.',
     level: 'ADVANCED',
     order: 11,
     estimatedMinutes: 35,
@@ -172,7 +183,8 @@ export const DATABASES_FUNDAMENTALS_TOPICS: TopicConfig[] = [
   {
     slug: 'db-fund-sharding',
     title: 'Horizontal Sharding',
-    description: 'Scale writes beyond a single node with horizontal sharding strategies.',
+    description:
+      'Scale writes beyond a single node with horizontal sharding strategies.',
     level: 'ADVANCED',
     order: 12,
     estimatedMinutes: 35,
@@ -187,7 +199,8 @@ export const DATABASES_FUNDAMENTALS_TOPICS: TopicConfig[] = [
   {
     slug: 'db-fund-time-series-graph',
     title: 'Specialized Databases: Time-Series & Graph',
-    description: 'Choose the right specialized database for time-series data (InfluxDB, TimescaleDB) and graph data (Neo4j).',
+    description:
+      'Choose the right specialized database for time-series data (InfluxDB, TimescaleDB) and graph data (Neo4j).',
     level: 'ADVANCED',
     order: 13,
     estimatedMinutes: 30,

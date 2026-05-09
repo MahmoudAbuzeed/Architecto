@@ -40,7 +40,7 @@ export interface InterviewQuestion {
 //
 // Current question count (as of initial migration):
 // - Easy: 8 questions
-// - Medium: 12 questions  
+// - Medium: 12 questions
 // - Hard: 12 questions
 // - Total: 32 questions
 //

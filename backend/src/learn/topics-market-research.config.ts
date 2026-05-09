@@ -44,7 +44,7 @@ export const MARKET_RESEARCH_TOPICS: TopicConfig[] = [
     learningObjectives: [
       'Apply jobs-to-be-done segmentation to identify market segments based on customer needs rather than demographics',
       'Evaluate market attractiveness using a multi-criteria scoring model (size, growth, competition, barriers to entry, margins)',
-      'Use Blue Ocean Strategy\'s strategy canvas to find uncontested market space and create new demand',
+      "Use Blue Ocean Strategy's strategy canvas to find uncontested market space and create new demand",
       'Conduct trend analysis using signals from adjacent markets, technology adoption curves, and regulatory shifts',
       'Build a market entry decision framework that weighs go-to-market cost, time-to-revenue, and strategic fit',
     ],

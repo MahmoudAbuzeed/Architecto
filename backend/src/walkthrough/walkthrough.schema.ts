@@ -50,10 +50,14 @@ function validateDelta(raw: unknown): DiagramDelta | null {
   const r = raw as Record<string, unknown>;
   const delta: DiagramDelta = {};
   if (Array.isArray(r.addNodes)) {
-    delta.addNodes = r.addNodes.map(validateNode).filter((n): n is DiagramNode => n !== null);
+    delta.addNodes = r.addNodes
+      .map(validateNode)
+      .filter((n): n is DiagramNode => n !== null);
   }
   if (Array.isArray(r.addEdges)) {
-    delta.addEdges = r.addEdges.map(validateEdge).filter((e): e is DiagramEdge => e !== null);
+    delta.addEdges = r.addEdges
+      .map(validateEdge)
+      .filter((e): e is DiagramEdge => e !== null);
   }
   if (Array.isArray(r.highlightNodes)) {
     delta.highlightNodes = r.highlightNodes.filter(isNonEmptyString);
@@ -71,14 +75,23 @@ function validateCheckpoint(raw: unknown): Checkpoint | null {
   const options = r.options
     .map((o) => {
       if (isString(o)) return { text: o };
-      if (o && typeof o === 'object' && isNonEmptyString((o as Record<string, unknown>).text)) {
+      if (
+        o &&
+        typeof o === 'object' &&
+        isNonEmptyString((o as Record<string, unknown>).text)
+      ) {
         return { text: (o as Record<string, string>).text };
       }
       return null;
     })
     .filter((o): o is { text: string } => o !== null);
   if (options.length < 2) return null;
-  if (!isNumber(r.correctIndex) || r.correctIndex < 0 || r.correctIndex >= options.length) return null;
+  if (
+    !isNumber(r.correctIndex) ||
+    r.correctIndex < 0 ||
+    r.correctIndex >= options.length
+  )
+    return null;
   return {
     type: 'mcq',
     question: r.question.trim(),

@@ -11,7 +11,12 @@ import { Throttle } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { MockInterviewService } from './mock-interview.service.js';
-import { MockInterviewRole, MockInterviewLevel, MockInterviewStatus, MockInterviewPhaseType } from '@prisma/client';
+import {
+  MockInterviewRole,
+  MockInterviewLevel,
+  MockInterviewStatus,
+  MockInterviewPhaseType,
+} from '@prisma/client';
 
 @Controller('interview/mock')
 @UseGuards(JwtAuthGuard)
@@ -25,7 +30,10 @@ export class MockInterviewController {
 
   @Post('custom-role/validate')
   @Throttle({ short: { ttl: 60000, limit: 3 } })
-  validateCustomRole(@CurrentUser('id') userId: string, @Body('title') title: string) {
+  validateCustomRole(
+    @CurrentUser('id') userId: string,
+    @Body('title') title: string,
+  ) {
     return this.mockInterviewService.validateCustomRole(userId, title);
   }
 
@@ -36,11 +44,16 @@ export class MockInterviewController {
     @Body('level') level: MockInterviewLevel,
     @Body('language') language?: string,
     @Body('customRoleTitle') customRoleTitle?: string,
-    @Body('customTrack') customTrack?: {
+    @Body('customTrack')
+    customTrack?: {
       label: string;
       category: string;
       description: string;
-      phases: { phaseType: MockInterviewPhaseType; durationMinutes: number; weight: number }[];
+      phases: {
+        phaseType: MockInterviewPhaseType;
+        durationMinutes: number;
+        weight: number;
+      }[];
     },
   ) {
     return this.mockInterviewService.startMockInterview(

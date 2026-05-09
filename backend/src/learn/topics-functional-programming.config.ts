@@ -5,7 +5,8 @@ export const FUNCTIONAL_PROGRAMMING_TOPICS: TopicConfig[] = [
   {
     slug: 'fp-pure-functions',
     title: 'Pure Functions & Side Effects',
-    description: 'Understand the cornerstone of functional programming — functions that always return the same output for the same input with no side effects.',
+    description:
+      'Understand the cornerstone of functional programming — functions that always return the same output for the same input with no side effects.',
     level: 'BEGINNER',
     order: 1,
     estimatedMinutes: 20,
@@ -20,7 +21,8 @@ export const FUNCTIONAL_PROGRAMMING_TOPICS: TopicConfig[] = [
   {
     slug: 'fp-immutability',
     title: 'Immutability',
-    description: 'Learn to treat data as immutable — create new values instead of mutating existing ones.',
+    description:
+      'Learn to treat data as immutable — create new values instead of mutating existing ones.',
     level: 'BEGINNER',
     order: 2,
     estimatedMinutes: 20,
@@ -35,7 +37,8 @@ export const FUNCTIONAL_PROGRAMMING_TOPICS: TopicConfig[] = [
   {
     slug: 'fp-higher-order-functions',
     title: 'Higher-Order Functions',
-    description: 'Master map, filter, reduce, and composing functions — the bread and butter of functional programming.',
+    description:
+      'Master map, filter, reduce, and composing functions — the bread and butter of functional programming.',
     level: 'BEGINNER',
     order: 3,
     estimatedMinutes: 25,
@@ -50,7 +53,8 @@ export const FUNCTIONAL_PROGRAMMING_TOPICS: TopicConfig[] = [
   {
     slug: 'fp-closures',
     title: 'Closures & Lexical Scope',
-    description: 'Understand closures — functions that capture their surrounding lexical environment.',
+    description:
+      'Understand closures — functions that capture their surrounding lexical environment.',
     level: 'BEGINNER',
     order: 4,
     estimatedMinutes: 20,
@@ -65,7 +69,8 @@ export const FUNCTIONAL_PROGRAMMING_TOPICS: TopicConfig[] = [
   {
     slug: 'fp-currying-partial-application',
     title: 'Currying & Partial Application',
-    description: 'Transform multi-argument functions into chains of single-argument functions to enable reuse and composition.',
+    description:
+      'Transform multi-argument functions into chains of single-argument functions to enable reuse and composition.',
     level: 'BEGINNER',
     order: 5,
     estimatedMinutes: 25,
@@ -81,7 +86,8 @@ export const FUNCTIONAL_PROGRAMMING_TOPICS: TopicConfig[] = [
   {
     slug: 'fp-function-composition',
     title: 'Function Composition & Pipelines',
-    description: 'Combine functions into pipelines where the output of one feeds the input of the next.',
+    description:
+      'Combine functions into pipelines where the output of one feeds the input of the next.',
     level: 'INTERMEDIATE',
     order: 6,
     estimatedMinutes: 25,
@@ -96,7 +102,8 @@ export const FUNCTIONAL_PROGRAMMING_TOPICS: TopicConfig[] = [
   {
     slug: 'fp-functors-monads',
     title: 'Functors & Monads (Practically)',
-    description: 'Understand Maybe, Either, and Result monads — practical tools for handling null, errors, and async without exceptions.',
+    description:
+      'Understand Maybe, Either, and Result monads — practical tools for handling null, errors, and async without exceptions.',
     level: 'INTERMEDIATE',
     order: 7,
     estimatedMinutes: 35,
@@ -111,7 +118,8 @@ export const FUNCTIONAL_PROGRAMMING_TOPICS: TopicConfig[] = [
   {
     slug: 'fp-recursion-tail-call',
     title: 'Recursion & Tail Call Optimization',
-    description: 'Write recursive functional programs safely — understanding tail calls and trampolines.',
+    description:
+      'Write recursive functional programs safely — understanding tail calls and trampolines.',
     level: 'INTERMEDIATE',
     order: 8,
     estimatedMinutes: 30,
@@ -126,7 +134,8 @@ export const FUNCTIONAL_PROGRAMMING_TOPICS: TopicConfig[] = [
   {
     slug: 'fp-in-typescript',
     title: 'Functional TypeScript Patterns',
-    description: 'Apply functional programming patterns in TypeScript with strong typing for safer, more expressive code.',
+    description:
+      'Apply functional programming patterns in TypeScript with strong typing for safer, more expressive code.',
     level: 'INTERMEDIATE',
     order: 9,
     estimatedMinutes: 30,
@@ -141,7 +150,8 @@ export const FUNCTIONAL_PROGRAMMING_TOPICS: TopicConfig[] = [
   {
     slug: 'fp-reactive-programming',
     title: 'Reactive Programming with Observables',
-    description: 'Model asynchronous data flows as streams using RxJS and reactive programming principles.',
+    description:
+      'Model asynchronous data flows as streams using RxJS and reactive programming principles.',
     level: 'INTERMEDIATE',
     order: 10,
     estimatedMinutes: 35,
@@ -157,7 +167,8 @@ export const FUNCTIONAL_PROGRAMMING_TOPICS: TopicConfig[] = [
   {
     slug: 'fp-category-theory',
     title: 'Category Theory for Programmers',
-    description: 'Understand the mathematical foundations behind functional programming — categories, functors, natural transformations.',
+    description:
+      'Understand the mathematical foundations behind functional programming — categories, functors, natural transformations.',
     level: 'ADVANCED',
     order: 11,
     estimatedMinutes: 40,
@@ -172,7 +183,8 @@ export const FUNCTIONAL_PROGRAMMING_TOPICS: TopicConfig[] = [
   {
     slug: 'fp-effect-systems',
     title: 'Effect Systems & Algebraic Effects',
-    description: 'Model side effects explicitly with effect systems — the cutting edge of functional programming in TypeScript and Scala.',
+    description:
+      'Model side effects explicitly with effect systems — the cutting edge of functional programming in TypeScript and Scala.',
     level: 'ADVANCED',
     order: 12,
     estimatedMinutes: 40,
@@ -187,7 +199,8 @@ export const FUNCTIONAL_PROGRAMMING_TOPICS: TopicConfig[] = [
   {
     slug: 'fp-fp-at-scale',
     title: 'Functional Architecture at Scale',
-    description: 'Design large-scale systems with functional principles — functional core, imperative shell, and hexagonal architecture.',
+    description:
+      'Design large-scale systems with functional principles — functional core, imperative shell, and hexagonal architecture.',
     level: 'ADVANCED',
     order: 13,
     estimatedMinutes: 35,

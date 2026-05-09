@@ -7,7 +7,13 @@ import {
   HttpException,
   HttpStatus,
 } from '@nestjs/common';
-import { IsString, IsOptional, IsIn, MaxLength, MinLength } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsIn,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 import { SkipThrottle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard.js';
@@ -35,10 +41,7 @@ export class TtsController {
 
   @SkipThrottle()
   @Post('synthesize')
-  async synthesize(
-    @Body() body: SynthesizeDto,
-    @Res() res: Response,
-  ) {
+  async synthesize(@Body() body: SynthesizeDto, @Res() res: Response) {
     if (!this.ttsService.isConfigured()) {
       throw new HttpException(
         'Text-to-speech is not available',
@@ -47,7 +50,11 @@ export class TtsController {
     }
 
     try {
-      const audioBuffer = await this.ttsService.synthesize(body.text, body.lang, body.gender);
+      const audioBuffer = await this.ttsService.synthesize(
+        body.text,
+        body.lang,
+        body.gender,
+      );
 
       res.setHeader('Content-Type', 'audio/mpeg');
       res.setHeader('Content-Length', audioBuffer.length);

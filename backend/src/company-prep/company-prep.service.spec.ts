@@ -195,7 +195,10 @@ describe('CompanyPrepService', () => {
       expect(mockCreditsService.deductCredits).toHaveBeenCalledWith(
         userId,
         50,
-        expect.objectContaining({ feature: 'company_prep', sessionId: profileId }),
+        expect.objectContaining({
+          feature: 'company_prep',
+          sessionId: profileId,
+        }),
       );
       expect(mockPrisma.companyPrepProfile.update).toHaveBeenCalledWith({
         where: { id: profileId },
@@ -268,9 +271,9 @@ describe('CompanyPrepService', () => {
       mockCreditsService.checkBalance.mockResolvedValue(undefined);
       mockPrisma.companyPrepProfile.findFirst.mockResolvedValue(null);
 
-      await expect(
-        service.generatePlan('bad-id', userId),
-      ).rejects.toThrow(NotFoundException);
+      await expect(service.generatePlan('bad-id', userId)).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should not deduct credits when usage is falsy', async () => {

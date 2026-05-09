@@ -106,7 +106,8 @@ export class WalkthroughService {
       steps: session.walkthrough.steps.map((s) => ({
         stepIndex: s.stepIndex,
         narration: s.narration,
-        diagramDelta: s.diagramDelta as unknown as WalkthroughStep['diagramDelta'],
+        diagramDelta:
+          s.diagramDelta as unknown as WalkthroughStep['diagramDelta'],
         checkpoint: s.checkpoint as unknown as WalkthroughStep['checkpoint'],
       })),
       attempts: session.walkthrough.attempts.map((a) => ({
@@ -162,8 +163,10 @@ export class WalkthroughService {
         step: {
           stepIndex: persisted.stepIndex,
           narration: persisted.narration,
-          diagramDelta: persisted.diagramDelta as unknown as WalkthroughStep['diagramDelta'],
-          checkpoint: persisted.checkpoint as unknown as WalkthroughStep['checkpoint'],
+          diagramDelta:
+            persisted.diagramDelta as unknown as WalkthroughStep['diagramDelta'],
+          checkpoint:
+            persisted.checkpoint as unknown as WalkthroughStep['checkpoint'],
         },
       };
     }
@@ -178,7 +181,10 @@ export class WalkthroughService {
       return;
     }
     if (walkthrough.status === 'failed') {
-      yield { type: 'error', message: 'Walkthrough generation failed previously' };
+      yield {
+        type: 'error',
+        message: 'Walkthrough generation failed previously',
+      };
       return;
     }
 
@@ -187,7 +193,10 @@ export class WalkthroughService {
 
     const topic = getTopicBySlug(walkthrough.topicSlug);
     if (!topic) {
-      yield { type: 'error', message: `Unknown topic: ${walkthrough.topicSlug}` };
+      yield {
+        type: 'error',
+        message: `Unknown topic: ${walkthrough.topicSlug}`,
+      };
       return;
     }
 
@@ -209,9 +218,9 @@ export class WalkthroughService {
     // steps so reconnects maintain cross-step edge integrity.
     const nodeIds = new Set<string>();
     for (const persisted of walkthrough.steps) {
-      const delta = persisted.diagramDelta as unknown as
-        | { addNodes?: Array<{ id?: string }> }
-        | null;
+      const delta = persisted.diagramDelta as unknown as {
+        addNodes?: Array<{ id?: string }>;
+      } | null;
       for (const n of delta?.addNodes ?? []) {
         if (typeof n?.id === 'string') nodeIds.add(n.id);
       }
@@ -251,7 +260,11 @@ export class WalkthroughService {
                 `walkthrough.stream.firstStep sessionId=${sessionId} ttfb_ms=${firstStepAt - streamStart}`,
               );
             }
-            const step = this.sanitizeStepDiagram(result.step, nodeIds, sessionId);
+            const step = this.sanitizeStepDiagram(
+              result.step,
+              nodeIds,
+              sessionId,
+            );
             // Persist before emitting so reconnects resume consistently.
             try {
               await this.prisma.walkthroughStep.create({
@@ -436,7 +449,10 @@ export class WalkthroughService {
 
     const topic = getTopicBySlug(session.walkthrough.topicSlug);
     if (!topic) {
-      yield { type: 'error', message: `Unknown topic: ${session.walkthrough.topicSlug}` };
+      yield {
+        type: 'error',
+        message: `Unknown topic: ${session.walkthrough.topicSlug}`,
+      };
       return;
     }
 
@@ -484,9 +500,11 @@ ${priorNarrations}
     let tokenUsage: TokenUsage | undefined;
 
     try {
-      const stream = this.aiService.streamWithCustomPrompt(systemPrompt, [
-        { role: 'user', content: question },
-      ], { useLight: true });
+      const stream = this.aiService.streamWithCustomPrompt(
+        systemPrompt,
+        [{ role: 'user', content: question }],
+        { useLight: true },
+      );
 
       for await (const event of stream) {
         if (event.type === 'chunk') {
@@ -590,14 +608,18 @@ ${priorNarrations}
       return true;
     });
 
-    const cleanHighlights = (delta.highlightNodes ?? []).filter((id) => nodeIds.has(id));
+    const cleanHighlights = (delta.highlightNodes ?? []).filter((id) =>
+      nodeIds.has(id),
+    );
 
     return {
       ...step,
       diagramDelta: {
         ...(cleanNodes.length > 0 ? { addNodes: cleanNodes } : {}),
         ...(cleanEdges.length > 0 ? { addEdges: cleanEdges } : {}),
-        ...(cleanHighlights.length > 0 ? { highlightNodes: cleanHighlights } : {}),
+        ...(cleanHighlights.length > 0
+          ? { highlightNodes: cleanHighlights }
+          : {}),
       },
     };
   }

@@ -1,4 +1,10 @@
-import { IsOptional, IsString, IsIn, MaxLength, IsArray } from 'class-validator';
+import {
+  IsOptional,
+  IsString,
+  IsIn,
+  MaxLength,
+  IsArray,
+} from 'class-validator';
 
 export class UpdateProfileDto {
   @IsOptional()

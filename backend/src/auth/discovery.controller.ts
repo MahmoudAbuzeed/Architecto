@@ -28,7 +28,9 @@ export class DiscoveryController {
   @Get('oauth-authorization-server')
   @Header('Cache-Control', 'public, max-age=300')
   @Header('Access-Control-Allow-Origin', '*')
-  @ApiOperation({ summary: 'OAuth 2.0 Authorization Server Metadata (RFC 8414)' })
+  @ApiOperation({
+    summary: 'OAuth 2.0 Authorization Server Metadata (RFC 8414)',
+  })
   authorizationServer() {
     const issuer = this.config.get<string>('OAUTH_ISSUER');
     return {

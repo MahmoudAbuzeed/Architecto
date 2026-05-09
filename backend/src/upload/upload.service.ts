@@ -8,8 +8,18 @@ import {
 } from '@aws-sdk/client-s3';
 import { randomUUID } from 'crypto';
 
-const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
-const ALLOWED_DOC_TYPES = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+const ALLOWED_MIME_TYPES = [
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/gif',
+  'image/webp',
+];
+const ALLOWED_DOC_TYPES = [
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+];
 const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 const MAX_DOC_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 
@@ -84,7 +94,9 @@ export class UploadService {
     folder = 'cvs',
   ): Promise<string> {
     if (!ALLOWED_DOC_TYPES.includes(mimeType)) {
-      throw new BadRequestException(`File type ${mimeType} is not allowed. Accepted: PDF, DOC, DOCX`);
+      throw new BadRequestException(
+        `File type ${mimeType} is not allowed. Accepted: PDF, DOC, DOCX`,
+      );
     }
     if (buffer.length > MAX_DOC_SIZE_BYTES) {
       throw new BadRequestException('File too large (max 10 MB)');
@@ -96,7 +108,8 @@ export class UploadService {
     const extMap: Record<string, string> = {
       'application/pdf': 'pdf',
       'application/msword': 'doc',
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document':
+        'docx',
     };
     const ext = extMap[mimeType] ?? 'pdf';
     const key = `${folder}/${randomUUID()}.${ext}`;
@@ -122,7 +135,9 @@ export class UploadService {
   /**
    * Fetch a file from S3 and return as base64 + media type for Claude API document support.
    */
-  async getFileAsBase64(fileUrl: string): Promise<{ base64: string; mediaType: string }> {
+  async getFileAsBase64(
+    fileUrl: string,
+  ): Promise<{ base64: string; mediaType: string }> {
     const key = this.extractKeyFromUrl(fileUrl);
     if (!key) throw new BadRequestException('Invalid file URL');
 
@@ -147,7 +162,9 @@ export class UploadService {
   /**
    * Get a file from S3 by key. Returns the buffer and content type.
    */
-  async getFile(key: string): Promise<{ buffer: Buffer; contentType: string | undefined }> {
+  async getFile(
+    key: string,
+  ): Promise<{ buffer: Buffer; contentType: string | undefined }> {
     const response = await this.s3.send(
       new GetObjectCommand({ Bucket: this.bucket, Key: key }),
     );
@@ -166,7 +183,9 @@ export class UploadService {
     try {
       const key = this.extractKey(url);
       if (!key) return;
-      await this.s3.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
+      await this.s3.send(
+        new DeleteObjectCommand({ Bucket: this.bucket, Key: key }),
+      );
     } catch (err) {
       this.logger.warn(`Failed to delete S3 object: ${err}`);
     }

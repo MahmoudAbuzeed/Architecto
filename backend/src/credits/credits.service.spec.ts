@@ -43,7 +43,10 @@ describe('CreditsService', () => {
 
   describe('getBalance', () => {
     it('should return credits and totalCreditsUsed for existing user', async () => {
-      prisma.user.findUnique.mockResolvedValue({ credits: 1000, totalCreditsUsed: 500 });
+      prisma.user.findUnique.mockResolvedValue({
+        credits: 1000,
+        totalCreditsUsed: 500,
+      });
 
       const result = await service.getBalance('user-1');
 
@@ -65,27 +68,43 @@ describe('CreditsService', () => {
 
   describe('checkBalance', () => {
     it('should not throw when user has credits', async () => {
-      prisma.user.findUnique.mockResolvedValue({ credits: 100, totalCreditsUsed: 0 });
+      prisma.user.findUnique.mockResolvedValue({
+        credits: 100,
+        totalCreditsUsed: 0,
+      });
 
       await expect(service.checkBalance('user-1')).resolves.toBeUndefined();
     });
 
     it('should throw ForbiddenException when credits are zero', async () => {
-      prisma.user.findUnique.mockResolvedValue({ credits: 0, totalCreditsUsed: 0 });
+      prisma.user.findUnique.mockResolvedValue({
+        credits: 0,
+        totalCreditsUsed: 0,
+      });
 
-      await expect(service.checkBalance('user-1')).rejects.toThrow(ForbiddenException);
+      await expect(service.checkBalance('user-1')).rejects.toThrow(
+        ForbiddenException,
+      );
     });
 
     it('should throw ForbiddenException when credits are negative', async () => {
-      prisma.user.findUnique.mockResolvedValue({ credits: -5, totalCreditsUsed: 0 });
+      prisma.user.findUnique.mockResolvedValue({
+        credits: -5,
+        totalCreditsUsed: 0,
+      });
 
-      await expect(service.checkBalance('user-1')).rejects.toThrow(ForbiddenException);
+      await expect(service.checkBalance('user-1')).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 
   describe('deductCredits', () => {
     it('should deduct credits and create transaction', async () => {
-      prisma.user.findUnique.mockResolvedValue({ credits: 100, totalCreditsUsed: 0 });
+      prisma.user.findUnique.mockResolvedValue({
+        credits: 100,
+        totalCreditsUsed: 0,
+      });
       prisma.user.update.mockResolvedValue({ credits: 70 });
       prisma.creditTransaction.create.mockResolvedValue({});
 
@@ -112,11 +131,16 @@ describe('CreditsService', () => {
     it('should throw ForbiddenException when user not found', async () => {
       prisma.user.findUnique.mockResolvedValue(null);
 
-      await expect(service.deductCredits('nonexistent', 10)).rejects.toThrow(ForbiddenException);
+      await expect(service.deductCredits('nonexistent', 10)).rejects.toThrow(
+        ForbiddenException,
+      );
     });
 
     it('should not go below zero credits', async () => {
-      prisma.user.findUnique.mockResolvedValue({ credits: 5, totalCreditsUsed: 0 });
+      prisma.user.findUnique.mockResolvedValue({
+        credits: 5,
+        totalCreditsUsed: 0,
+      });
       prisma.user.update.mockResolvedValue({ credits: 0 });
       prisma.creditTransaction.create.mockResolvedValue({});
 
@@ -139,7 +163,10 @@ describe('CreditsService', () => {
 
       await service.deductCredits('user-1', 10);
 
-      expect(mailService.sendCreditsDepletedEmail).toHaveBeenCalledWith('test@test.com', 'Test');
+      expect(mailService.sendCreditsDepletedEmail).toHaveBeenCalledWith(
+        'test@test.com',
+        'Test',
+      );
     });
 
     it('should send low credit email when balance drops below threshold', async () => {
@@ -151,7 +178,11 @@ describe('CreditsService', () => {
 
       await service.deductCredits('user-1', 2000);
 
-      expect(mailService.sendLowCreditsEmail).toHaveBeenCalledWith('test@test.com', 'Test', 4000);
+      expect(mailService.sendLowCreditsEmail).toHaveBeenCalledWith(
+        'test@test.com',
+        'Test',
+        4000,
+      );
     });
 
     it('should only send low credit email once per user', async () => {
@@ -213,7 +244,11 @@ describe('CreditsService', () => {
       prisma.user.update.mockResolvedValue({ credits: 100 });
       prisma.creditTransaction.create.mockResolvedValue({});
 
-      await service.addCredits('user-1', 50, CreditTransactionType.ADMIN_ADJUSTMENT);
+      await service.addCredits(
+        'user-1',
+        50,
+        CreditTransactionType.ADMIN_ADJUSTMENT,
+      );
 
       expect(prisma.creditTransaction.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -261,7 +296,12 @@ describe('CreditsService', () => {
         .mockResolvedValueOnce({ credits: 150 });
       prisma.creditTransaction.createMany.mockResolvedValue({ count: 2 });
 
-      await service.transferCredits('from-user', 'to-user', 100, 'Team allocation');
+      await service.transferCredits(
+        'from-user',
+        'to-user',
+        100,
+        'Team allocation',
+      );
 
       expect(prisma.creditTransaction.createMany).toHaveBeenCalledWith(
         expect.objectContaining({

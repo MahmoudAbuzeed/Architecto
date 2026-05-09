@@ -11,7 +11,13 @@ import { MailModule } from '../mail/mail.module';
 import { LearnScheduleModule } from '../learn-schedule/learn-schedule.module';
 
 @Module({
-  imports: [CreditsModule, AiModule, SubscriptionModule, MailModule, LearnScheduleModule],
+  imports: [
+    CreditsModule,
+    AiModule,
+    SubscriptionModule,
+    MailModule,
+    LearnScheduleModule,
+  ],
   controllers: [LearnController, LearnGamificationController],
   providers: [LearnService, LearnGamificationService, LearnCacheService],
   exports: [LearnService, LearnGamificationService, LearnCacheService],

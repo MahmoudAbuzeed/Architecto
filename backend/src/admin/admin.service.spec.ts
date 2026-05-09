@@ -37,7 +37,9 @@ describe('AdminService', () => {
         findUnique: jest.fn(),
         update: jest.fn(),
         create: jest.fn(),
-        aggregate: jest.fn().mockResolvedValue({ _sum: { totalCreditsUsed: 0 } }),
+        aggregate: jest
+          .fn()
+          .mockResolvedValue({ _sum: { totalCreditsUsed: 0 } }),
       },
       subscription: {
         groupBy: jest.fn().mockResolvedValue([]),
@@ -144,7 +146,9 @@ describe('AdminService', () => {
         { planSlug: 'team', status: 'CANCELLED', _count: 2 },
       ]);
       prisma.designSession.count.mockResolvedValue(500);
-      prisma.user.aggregate.mockResolvedValue({ _sum: { totalCreditsUsed: 50000 } });
+      prisma.user.aggregate.mockResolvedValue({
+        _sum: { totalCreditsUsed: 50000 },
+      });
       prisma.interviewResult.count.mockResolvedValue(30);
 
       const result = await service.getStats();
@@ -158,7 +162,9 @@ describe('AdminService', () => {
     });
 
     it('should return 0 for totalCreditsUsed when sum is null', async () => {
-      prisma.user.aggregate.mockResolvedValue({ _sum: { totalCreditsUsed: null } });
+      prisma.user.aggregate.mockResolvedValue({
+        _sum: { totalCreditsUsed: null },
+      });
 
       const result = await service.getStats();
 
@@ -236,7 +242,12 @@ describe('AdminService', () => {
         email: 'a@b.com',
         name: 'Test',
         credits: 100,
-        _count: { sessions: 5, interviewResults: 2, publishedDesigns: 1, creditTransactions: 10 },
+        _count: {
+          sessions: 5,
+          interviewResults: 2,
+          publishedDesigns: 1,
+          creditTransactions: 10,
+        },
       };
       prisma.user.findUnique.mockResolvedValue(user);
       prisma.learnerProfile.findMany.mockResolvedValue([]);
@@ -256,13 +267,17 @@ describe('AdminService', () => {
     it('should throw NotFoundException when user not found', async () => {
       prisma.user.findUnique.mockResolvedValue(null);
 
-      await expect(service.getUserDetail('nonexistent')).rejects.toThrow(NotFoundException);
+      await expect(service.getUserDetail('nonexistent')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw InternalServerErrorException on unexpected error', async () => {
       prisma.user.findUnique.mockRejectedValue(new Error('DB connection lost'));
 
-      await expect(service.getUserDetail('u1')).rejects.toThrow(InternalServerErrorException);
+      await expect(service.getUserDetail('u1')).rejects.toThrow(
+        InternalServerErrorException,
+      );
     });
   });
 
@@ -270,9 +285,19 @@ describe('AdminService', () => {
 
   describe('updateUserSubscription', () => {
     it('should update existing subscription', async () => {
-      prisma.user.findUnique.mockResolvedValue({ id: 'u1', email: 'a@b.com', name: 'Test' });
-      prisma.subscription.findUnique.mockResolvedValue({ id: 'sub-1', userId: 'u1' });
-      prisma.subscription.update.mockResolvedValue({ id: 'sub-1', planSlug: 'pro' });
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'u1',
+        email: 'a@b.com',
+        name: 'Test',
+      });
+      prisma.subscription.findUnique.mockResolvedValue({
+        id: 'sub-1',
+        userId: 'u1',
+      });
+      prisma.subscription.update.mockResolvedValue({
+        id: 'sub-1',
+        planSlug: 'pro',
+      });
       prisma.user.update.mockResolvedValue({});
 
       const result = await service.updateUserSubscription('u1', 'pro');
@@ -286,9 +311,16 @@ describe('AdminService', () => {
     });
 
     it('should create new subscription when none exists', async () => {
-      prisma.user.findUnique.mockResolvedValue({ id: 'u1', email: 'a@b.com', name: 'Test' });
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'u1',
+        email: 'a@b.com',
+        name: 'Test',
+      });
       prisma.subscription.findUnique.mockResolvedValue(null);
-      prisma.subscription.create.mockResolvedValue({ id: 'sub-new', planSlug: 'pro-plus' });
+      prisma.subscription.create.mockResolvedValue({
+        id: 'sub-new',
+        planSlug: 'pro-plus',
+      });
       prisma.user.update.mockResolvedValue({});
 
       const result = await service.updateUserSubscription('u1', 'pro-plus');
@@ -300,15 +332,15 @@ describe('AdminService', () => {
     it('should throw NotFoundException if user not found', async () => {
       prisma.user.findUnique.mockResolvedValue(null);
 
-      await expect(service.updateUserSubscription('nonexistent', 'pro')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.updateUserSubscription('nonexistent', 'pro'),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should throw BadRequestException for invalid plan slug', async () => {
-      await expect(service.updateUserSubscription('u1', 'invalid-plan')).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        service.updateUserSubscription('u1', 'invalid-plan'),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('should throw BadRequestException when planSlug is empty', async () => {
@@ -318,9 +350,16 @@ describe('AdminService', () => {
     });
 
     it('should send subscription activated email', async () => {
-      prisma.user.findUnique.mockResolvedValue({ id: 'u1', email: 'a@b.com', name: 'Test' });
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'u1',
+        email: 'a@b.com',
+        name: 'Test',
+      });
       prisma.subscription.findUnique.mockResolvedValue(null);
-      prisma.subscription.create.mockResolvedValue({ id: 'sub-1', planSlug: 'pro' });
+      prisma.subscription.create.mockResolvedValue({
+        id: 'sub-1',
+        planSlug: 'pro',
+      });
       prisma.user.update.mockResolvedValue({});
 
       await service.updateUserSubscription('u1', 'pro');
@@ -333,9 +372,16 @@ describe('AdminService', () => {
     });
 
     it('should log audit event', async () => {
-      prisma.user.findUnique.mockResolvedValue({ id: 'u1', email: 'a@b.com', name: 'Test' });
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'u1',
+        email: 'a@b.com',
+        name: 'Test',
+      });
       prisma.subscription.findUnique.mockResolvedValue(null);
-      prisma.subscription.create.mockResolvedValue({ id: 'sub-1', planSlug: 'free' });
+      prisma.subscription.create.mockResolvedValue({
+        id: 'sub-1',
+        planSlug: 'free',
+      });
       prisma.user.update.mockResolvedValue({});
 
       await service.updateUserSubscription('u1', 'free');
@@ -354,7 +400,11 @@ describe('AdminService', () => {
 
   describe('adjustCredits', () => {
     it('should add credits and return new balance', async () => {
-      prisma.user.findUnique.mockResolvedValue({ id: 'u1', email: 'a@b.com', name: 'Test' });
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'u1',
+        email: 'a@b.com',
+        name: 'Test',
+      });
       creditsService.addCredits.mockResolvedValue(1500);
 
       const result = await service.adjustCredits('u1', 500, 'Bonus');
@@ -371,13 +421,17 @@ describe('AdminService', () => {
     it('should throw NotFoundException if user not found', async () => {
       prisma.user.findUnique.mockResolvedValue(null);
 
-      await expect(service.adjustCredits('nonexistent', 100, 'test')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.adjustCredits('nonexistent', 100, 'test'),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should send email when adding positive credits', async () => {
-      prisma.user.findUnique.mockResolvedValue({ id: 'u1', email: 'a@b.com', name: 'Test' });
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'u1',
+        email: 'a@b.com',
+        name: 'Test',
+      });
       creditsService.addCredits.mockResolvedValue(1000);
 
       await service.adjustCredits('u1', 500, 'Gift');
@@ -391,7 +445,11 @@ describe('AdminService', () => {
     });
 
     it('should not send email when deducting credits', async () => {
-      prisma.user.findUnique.mockResolvedValue({ id: 'u1', email: 'a@b.com', name: 'Test' });
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'u1',
+        email: 'a@b.com',
+        name: 'Test',
+      });
       creditsService.addCredits.mockResolvedValue(500);
 
       await service.adjustCredits('u1', -100, 'Deduction');
@@ -400,7 +458,11 @@ describe('AdminService', () => {
     });
 
     it('should use default description when not provided', async () => {
-      prisma.user.findUnique.mockResolvedValue({ id: 'u1', email: 'a@b.com', name: 'Test' });
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'u1',
+        email: 'a@b.com',
+        name: 'Test',
+      });
       creditsService.addCredits.mockResolvedValue(1000);
 
       await service.adjustCredits('u1', 100, '');
@@ -419,7 +481,12 @@ describe('AdminService', () => {
   describe('toggleAdmin', () => {
     it('should toggle admin status', async () => {
       prisma.user.findUnique.mockResolvedValue({ id: 'u1' });
-      prisma.user.update.mockResolvedValue({ id: 'u1', email: 'a@b.com', name: 'Test', isAdmin: true });
+      prisma.user.update.mockResolvedValue({
+        id: 'u1',
+        email: 'a@b.com',
+        name: 'Test',
+        isAdmin: true,
+      });
 
       const result = await service.toggleAdmin('u1', true);
 
@@ -434,7 +501,9 @@ describe('AdminService', () => {
     it('should throw NotFoundException if user not found', async () => {
       prisma.user.findUnique.mockResolvedValue(null);
 
-      await expect(service.toggleAdmin('nonexistent', true)).rejects.toThrow(NotFoundException);
+      await expect(service.toggleAdmin('nonexistent', true)).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -458,7 +527,9 @@ describe('AdminService', () => {
     it('should throw InternalServerErrorException on DB failure', async () => {
       prisma.subscription.findMany.mockRejectedValue(new Error('DB error'));
 
-      await expect(service.getSubscriptions({})).rejects.toThrow(InternalServerErrorException);
+      await expect(service.getSubscriptions({})).rejects.toThrow(
+        InternalServerErrorException,
+      );
     });
   });
 
@@ -503,7 +574,10 @@ describe('AdminService', () => {
 
   describe('updateQuestion', () => {
     it('should update question properties', async () => {
-      prisma.interviewQuestion.update.mockResolvedValue({ id: 'q1', isActive: false });
+      prisma.interviewQuestion.update.mockResolvedValue({
+        id: 'q1',
+        isActive: false,
+      });
 
       const result = await service.updateQuestion('q1', { isActive: false });
 
@@ -532,7 +606,9 @@ describe('AdminService', () => {
       const result = await service.deleteGalleryDesign('d1');
 
       expect(result.id).toBe('d1');
-      expect(prisma.publishedDesign.delete).toHaveBeenCalledWith({ where: { id: 'd1' } });
+      expect(prisma.publishedDesign.delete).toHaveBeenCalledWith({
+        where: { id: 'd1' },
+      });
     });
   });
 
@@ -543,7 +619,10 @@ describe('AdminService', () => {
       prisma.learnTopic.findMany.mockResolvedValue([{ id: 'topic-1' }]);
       prisma.learnTopic.count.mockResolvedValue(1);
 
-      const result = await service.getLearnTopics({ category: 'databases', level: 'beginner' });
+      const result = await service.getLearnTopics({
+        category: 'databases',
+        level: 'beginner',
+      });
 
       expect(result.topics).toHaveLength(1);
       expect(prisma.learnTopic.findMany).toHaveBeenCalledWith(
@@ -576,7 +655,10 @@ describe('AdminService', () => {
 
   describe('updateLearnTopic', () => {
     it('should update topic with provided fields only', async () => {
-      prisma.learnTopic.update.mockResolvedValue({ id: 't1', title: 'Updated' });
+      prisma.learnTopic.update.mockResolvedValue({
+        id: 't1',
+        title: 'Updated',
+      });
 
       await service.updateLearnTopic('t1', { title: 'Updated' });
 
@@ -604,7 +686,9 @@ describe('AdminService', () => {
 
       await service.deleteLearnTopic('t1');
 
-      expect(prisma.learnTopic.delete).toHaveBeenCalledWith({ where: { id: 't1' } });
+      expect(prisma.learnTopic.delete).toHaveBeenCalledWith({
+        where: { id: 't1' },
+      });
     });
   });
 
@@ -646,7 +730,9 @@ describe('AdminService', () => {
       const config = { slug: 'databases', isHidden: true };
       prisma.categoryConfig.upsert.mockResolvedValue(config);
 
-      const result = await service.updateCategoryConfig('databases', { isHidden: true });
+      const result = await service.updateCategoryConfig('databases', {
+        isHidden: true,
+      });
 
       expect(result).toEqual(config);
       expect(prisma.categoryConfig.upsert).toHaveBeenCalledWith({
@@ -686,7 +772,10 @@ describe('AdminService', () => {
 
   describe('getEnterprise', () => {
     it('should return enterprise details', async () => {
-      prisma.enterpriseAccount.findUnique.mockResolvedValue({ id: 'ent-1', name: 'Acme' });
+      prisma.enterpriseAccount.findUnique.mockResolvedValue({
+        id: 'ent-1',
+        name: 'Acme',
+      });
 
       const result = await service.getEnterprise('ent-1');
 
@@ -696,7 +785,9 @@ describe('AdminService', () => {
     it('should throw NotFoundException if enterprise not found', async () => {
       prisma.enterpriseAccount.findUnique.mockResolvedValue(null);
 
-      await expect(service.getEnterprise('nonexistent')).rejects.toThrow(NotFoundException);
+      await expect(service.getEnterprise('nonexistent')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -704,11 +795,16 @@ describe('AdminService', () => {
     it('should throw NotFoundException if enterprise not found', async () => {
       prisma.enterpriseAccount.findUnique.mockResolvedValue(null);
 
-      await expect(service.getEnterpriseUsage('nonexistent')).rejects.toThrow(NotFoundException);
+      await expect(service.getEnterpriseUsage('nonexistent')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should return empty usage when no team is linked', async () => {
-      prisma.enterpriseAccount.findUnique.mockResolvedValue({ id: 'ent-1', team: null });
+      prisma.enterpriseAccount.findUnique.mockResolvedValue({
+        id: 'ent-1',
+        team: null,
+      });
 
       const result = await service.getEnterpriseUsage('ent-1');
 
@@ -728,9 +824,14 @@ describe('AdminService', () => {
         maxSeats: 10,
         creditsPerSeat: 1000,
       });
-      prisma.enterpriseAccount.update.mockResolvedValue({ id: 'ent-1', name: 'New Name' });
+      prisma.enterpriseAccount.update.mockResolvedValue({
+        id: 'ent-1',
+        name: 'New Name',
+      });
 
-      const result = await service.updateEnterprise('ent-1', { name: 'New Name' });
+      const result = await service.updateEnterprise('ent-1', {
+        name: 'New Name',
+      });
 
       expect(result.name).toBe('New Name');
     });
@@ -776,7 +877,9 @@ describe('AdminService', () => {
     it('should throw NotFoundException if enterprise not found', async () => {
       prisma.enterpriseAccount.findUnique.mockResolvedValue(null);
 
-      await expect(service.updateEnterprise('nonexistent', {})).rejects.toThrow(NotFoundException);
+      await expect(service.updateEnterprise('nonexistent', {})).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -784,8 +887,18 @@ describe('AdminService', () => {
 
   describe('toggleBan', () => {
     it('should ban a user with reason', async () => {
-      prisma.user.findUnique.mockResolvedValue({ id: 'u1', name: 'Test', email: 'a@b.com', isAdmin: false });
-      prisma.user.update.mockResolvedValue({ id: 'u1', isBanned: true, banReason: 'spam', bannedAt: new Date() });
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'u1',
+        name: 'Test',
+        email: 'a@b.com',
+        isAdmin: false,
+      });
+      prisma.user.update.mockResolvedValue({
+        id: 'u1',
+        isBanned: true,
+        banReason: 'spam',
+        bannedAt: new Date(),
+      });
 
       const result = await service.toggleBan('u1', true, 'spam');
 
@@ -802,8 +915,18 @@ describe('AdminService', () => {
     });
 
     it('should unban a user', async () => {
-      prisma.user.findUnique.mockResolvedValue({ id: 'u1', name: 'Test', email: 'a@b.com', isAdmin: false });
-      prisma.user.update.mockResolvedValue({ id: 'u1', isBanned: false, banReason: null, bannedAt: null });
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'u1',
+        name: 'Test',
+        email: 'a@b.com',
+        isAdmin: false,
+      });
+      prisma.user.update.mockResolvedValue({
+        id: 'u1',
+        isBanned: false,
+        banReason: null,
+        bannedAt: null,
+      });
 
       const result = await service.toggleBan('u1', false);
 
@@ -822,13 +945,22 @@ describe('AdminService', () => {
     it('should throw NotFoundException if user not found', async () => {
       prisma.user.findUnique.mockResolvedValue(null);
 
-      await expect(service.toggleBan('nonexistent', true)).rejects.toThrow(NotFoundException);
+      await expect(service.toggleBan('nonexistent', true)).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw BadRequestException when trying to ban an admin', async () => {
-      prisma.user.findUnique.mockResolvedValue({ id: 'u1', name: 'Admin', email: 'admin@b.com', isAdmin: true });
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'u1',
+        name: 'Admin',
+        email: 'admin@b.com',
+        isAdmin: true,
+      });
 
-      await expect(service.toggleBan('u1', true)).rejects.toThrow(BadRequestException);
+      await expect(service.toggleBan('u1', true)).rejects.toThrow(
+        BadRequestException,
+      );
     });
   });
 
@@ -839,7 +971,11 @@ describe('AdminService', () => {
       prisma.user.update.mockResolvedValue({});
       prisma.creditTransaction.create.mockResolvedValue({});
 
-      const result = await service.bulkAdjustCredits(['u1', 'u2'], 100, 'Bulk bonus');
+      const result = await service.bulkAdjustCredits(
+        ['u1', 'u2'],
+        100,
+        'Bulk bonus',
+      );
 
       expect(result.updated).toBe(2);
       expect(prisma.user.update).toHaveBeenCalledTimes(2);
@@ -865,15 +1001,26 @@ describe('AdminService', () => {
       prisma.enterpriseAccount.findUnique.mockResolvedValue(null);
 
       await expect(
-        service.adjustEnterpriseCredits('nonexistent', { amount: 100, description: 'test', applyToAll: true }),
+        service.adjustEnterpriseCredits('nonexistent', {
+          amount: 100,
+          description: 'test',
+          applyToAll: true,
+        }),
       ).rejects.toThrow(NotFoundException);
     });
 
     it('should throw NotFoundException when no team is linked', async () => {
-      prisma.enterpriseAccount.findUnique.mockResolvedValue({ id: 'ent-1', team: null });
+      prisma.enterpriseAccount.findUnique.mockResolvedValue({
+        id: 'ent-1',
+        team: null,
+      });
 
       await expect(
-        service.adjustEnterpriseCredits('ent-1', { amount: 100, description: 'test', applyToAll: true }),
+        service.adjustEnterpriseCredits('ent-1', {
+          amount: 100,
+          description: 'test',
+          applyToAll: true,
+        }),
       ).rejects.toThrow(NotFoundException);
     });
   });
@@ -896,7 +1043,14 @@ describe('AdminService', () => {
 
     it('should calculate cost from transactions', async () => {
       prisma.creditTransaction.findMany.mockResolvedValue([
-        { amount: -100, metadata: { inputTokens: 1000, outputTokens: 500, model: 'claude-sonnet-4-20250514' } },
+        {
+          amount: -100,
+          metadata: {
+            inputTokens: 1000,
+            outputTokens: 500,
+            model: 'claude-sonnet-4-20250514',
+          },
+        },
       ]);
       prisma.subscription.findMany.mockResolvedValue([{ planSlug: 'pro' }]);
 
@@ -918,7 +1072,9 @@ describe('AdminService', () => {
       const earlier = new Date(now.getTime() - 10000);
 
       prisma.user.findMany.mockResolvedValue([{ id: 'u1', createdAt: now }]);
-      prisma.designSession.findMany.mockResolvedValue([{ id: 's1', createdAt: earlier }]);
+      prisma.designSession.findMany.mockResolvedValue([
+        { id: 's1', createdAt: earlier },
+      ]);
       prisma.subscription.findMany.mockResolvedValue([]);
       prisma.interviewResult.findMany.mockResolvedValue([]);
 

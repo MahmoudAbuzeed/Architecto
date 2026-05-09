@@ -21,7 +21,7 @@ export const PRIORITIZATION_TOPICS: TopicConfig[] = [
     slug: 'pri-moscow-and-kano',
     title: 'MoSCoW & Kano Model Prioritization',
     description:
-      'Explore qualitative prioritization frameworks including MoSCoW (Must, Should, Could, Won\'t) for scope negotiation and the Kano Model for understanding how features drive customer satisfaction. Learn to combine both for well-rounded prioritization.',
+      "Explore qualitative prioritization frameworks including MoSCoW (Must, Should, Could, Won't) for scope negotiation and the Kano Model for understanding how features drive customer satisfaction. Learn to combine both for well-rounded prioritization.",
     level: 'INTERMEDIATE',
     order: 2,
     estimatedMinutes: 30,

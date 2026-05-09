@@ -86,7 +86,10 @@ export class PlanLimitService {
     return !!membership;
   }
 
-  async checkFeatureAccess(userId: string, feature: BooleanLimit): Promise<void> {
+  async checkFeatureAccess(
+    userId: string,
+    feature: BooleanLimit,
+  ): Promise<void> {
     const plan = await this.getUserPlan(userId);
     const hasAccess = plan.limits[feature];
 
@@ -175,7 +178,10 @@ export class PlanLimitService {
     }
   }
 
-  private async countCurrentUsage(userId: string, feature: NumericLimit): Promise<number> {
+  private async countCurrentUsage(
+    userId: string,
+    feature: NumericLimit,
+  ): Promise<number> {
     const startOfMonth = new Date();
     startOfMonth.setDate(1);
     startOfMonth.setHours(0, 0, 0, 0);

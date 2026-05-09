@@ -27,10 +27,7 @@ describe('ApiKeyService', () => {
     };
 
     const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        ApiKeyService,
-        { provide: PrismaService, useValue: prisma },
-      ],
+      providers: [ApiKeyService, { provide: PrismaService, useValue: prisma }],
     }).compile();
 
     service = module.get<ApiKeyService>(ApiKeyService);
@@ -48,7 +45,10 @@ describe('ApiKeyService', () => {
         keyPrefix: 'arc_abcdef01',
       });
 
-      const result = await service.createKey('user-1', 'My Key', ['read', 'write']);
+      const result = await service.createKey('user-1', 'My Key', [
+        'read',
+        'write',
+      ]);
 
       expect(result.id).toBe('key-1');
       expect(result.name).toBe('My Key');
@@ -199,7 +199,10 @@ describe('ApiKeyService', () => {
 
   describe('revokeKey', () => {
     it('should revoke an existing key belonging to the user', async () => {
-      prisma.apiKey.findFirst.mockResolvedValue({ id: 'key-1', userId: 'user-1' });
+      prisma.apiKey.findFirst.mockResolvedValue({
+        id: 'key-1',
+        userId: 'user-1',
+      });
       prisma.apiKey.update.mockResolvedValue({ id: 'key-1', isActive: false });
 
       const result = await service.revokeKey('user-1', 'key-1');

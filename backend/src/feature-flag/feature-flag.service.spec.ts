@@ -86,7 +86,10 @@ describe('FeatureFlagService', () => {
     });
 
     it('should update cache to false when disabling a flag', async () => {
-      prisma.featureFlag.update.mockResolvedValue({ key: 'feature-x', enabled: false });
+      prisma.featureFlag.update.mockResolvedValue({
+        key: 'feature-x',
+        enabled: false,
+      });
 
       await service.update('feature-x', false);
 
@@ -94,9 +97,13 @@ describe('FeatureFlagService', () => {
     });
 
     it('should propagate database errors', async () => {
-      prisma.featureFlag.update.mockRejectedValue(new Error('Record not found'));
+      prisma.featureFlag.update.mockRejectedValue(
+        new Error('Record not found'),
+      );
 
-      await expect(service.update('nonexistent', true)).rejects.toThrow('Record not found');
+      await expect(service.update('nonexistent', true)).rejects.toThrow(
+        'Record not found',
+      );
     });
   });
 

@@ -85,7 +85,7 @@ const BEGINNER_TOPICS: TopicConfig[] = [
     slug: 'dp-adapter',
     title: 'Adapter Pattern',
     description:
-      'Convert the interface of a class into another interface that clients expect. Adapter lets classes work together that couldn\'t otherwise because of incompatible interfaces—essential when integrating third-party libraries, legacy systems, or external APIs.',
+      "Convert the interface of a class into another interface that clients expect. Adapter lets classes work together that couldn't otherwise because of incompatible interfaces—essential when integrating third-party libraries, legacy systems, or external APIs.",
     level: 'BEGINNER',
     order: 6,
     estimatedMinutes: 20,
@@ -336,7 +336,7 @@ const INTERMEDIATE_TOPICS: TopicConfig[] = [
     slug: 'dp-memento',
     title: 'Memento Pattern',
     description:
-      'Capture and externalize an object\'s internal state so it can be restored later, without violating encapsulation. Memento is essential for undo systems, checkpoint/restore functionality, state snapshots, and transactional rollback in editors and games.',
+      "Capture and externalize an object's internal state so it can be restored later, without violating encapsulation. Memento is essential for undo systems, checkpoint/restore functionality, state snapshots, and transactional rollback in editors and games.",
     level: 'INTERMEDIATE',
     order: 22,
     estimatedMinutes: 25,
@@ -483,7 +483,7 @@ const ADVANCED_TOPICS: TopicConfig[] = [
     slug: 'dp-service-locator',
     title: 'Service Locator Pattern',
     description:
-      'Provide a centralized registry where components look up dependencies at runtime. While often contrasted with Dependency Injection, Service Locator is still valuable in plugin systems, legacy codebases, and scenarios where compile-time wiring isn\'t feasible.',
+      "Provide a centralized registry where components look up dependencies at runtime. While often contrasted with Dependency Injection, Service Locator is still valuable in plugin systems, legacy codebases, and scenarios where compile-time wiring isn't feasible.",
     level: 'ADVANCED',
     order: 31,
     estimatedMinutes: 25,

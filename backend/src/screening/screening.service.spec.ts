@@ -131,7 +131,13 @@ describe('ScreeningService', () => {
       mockPrisma.teamMember.findUnique.mockResolvedValue({ role: 'MEMBER' });
       mockAiService.generateText.mockResolvedValue({
         text: '{"phases":[{"durationMinutes":15}],"scoringCriteria":{"technical":5},"redFlags":["no experience"],"focusAreas":["backend"]}',
-        usage: { creditsUsed: 1, inputTokens: 100, outputTokens: 200, model: 'claude', creditMultiplier: 1 },
+        usage: {
+          creditsUsed: 1,
+          inputTokens: 100,
+          outputTokens: 200,
+          model: 'claude',
+          creditMultiplier: 1,
+        },
       });
       mockCreditsService.deductCredits.mockResolvedValue(undefined);
       const blueprint = { id: 'bp-1', title: 'Senior Backend' };
@@ -213,7 +219,9 @@ describe('ScreeningService', () => {
       mockPrisma.teamMember.findUnique.mockResolvedValue({ role: 'MEMBER' });
       mockPrisma.interviewBlueprint.findFirst.mockResolvedValue(null);
 
-      await expect(service.getBlueprint('user-1', 'team-1', 'bad')).rejects.toThrow(NotFoundException);
+      await expect(
+        service.getBlueprint('user-1', 'team-1', 'bad'),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
@@ -223,12 +231,26 @@ describe('ScreeningService', () => {
     it('should create a candidate screening', async () => {
       mockPlanLimitService.checkFeatureAccess.mockResolvedValue(undefined);
       mockPrisma.teamMember.findUnique.mockResolvedValue({ role: 'MEMBER' });
-      mockPrisma.interviewBlueprint.findFirst.mockResolvedValue({ id: 'bp-1', industry: 'TECHNOLOGY', role: 'Engineer', steps: [] });
-      const candidate = { id: 'c-1', candidateName: 'John', cvUrl: 'http://s3/cv.pdf' };
+      mockPrisma.interviewBlueprint.findFirst.mockResolvedValue({
+        id: 'bp-1',
+        industry: 'TECHNOLOGY',
+        role: 'Engineer',
+        steps: [],
+      });
+      const candidate = {
+        id: 'c-1',
+        candidateName: 'John',
+        cvUrl: 'http://s3/cv.pdf',
+      };
       mockPrisma.candidateScreening.create.mockResolvedValue(candidate);
-      mockPrisma.candidateScreening.findUnique.mockResolvedValue({ ...candidate, cvFitScore: null });
+      mockPrisma.candidateScreening.findUnique.mockResolvedValue({
+        ...candidate,
+        cvFitScore: null,
+      });
       mockPrisma.companyStandards.findUnique.mockResolvedValue(null);
-      mockUploadService.getFileAsBase64.mockRejectedValue(new Error('skip CV in test'));
+      mockUploadService.getFileAsBase64.mockRejectedValue(
+        new Error('skip CV in test'),
+      );
 
       const result = await service.addCandidate('user-1', 'team-1', {
         blueprintId: 'bp-1',
@@ -299,7 +321,9 @@ describe('ScreeningService', () => {
       mockPrisma.teamMember.findUnique.mockResolvedValue({ role: 'MEMBER' });
       mockPrisma.candidateScreening.findFirst.mockResolvedValue(null);
 
-      await expect(service.getCandidate('user-1', 'team-1', 'bad')).rejects.toThrow(NotFoundException);
+      await expect(
+        service.getCandidate('user-1', 'team-1', 'bad'),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
@@ -315,7 +339,10 @@ describe('ScreeningService', () => {
         interviewToken: 'token-123',
         blueprint: { role: 'Engineer' },
       });
-      mockPrisma.candidateScreening.update.mockResolvedValue({ id: 'c-1', status: ScreeningStatus.INVITED });
+      mockPrisma.candidateScreening.update.mockResolvedValue({
+        id: 'c-1',
+        status: ScreeningStatus.INVITED,
+      });
 
       const result = await service.inviteCandidate('user-1', 'team-1', 'c-1');
 
@@ -334,14 +361,28 @@ describe('ScreeningService', () => {
         id: 'c-1',
         interviewData: { responses: [] },
         chatTranscript: null,
-        blueprint: { industry: 'TECHNOLOGY', role: 'Engineer', scoringCriteria: {}, redFlags: [] },
+        blueprint: {
+          industry: 'TECHNOLOGY',
+          role: 'Engineer',
+          scoringCriteria: {},
+          redFlags: [],
+        },
       });
       mockAiService.generateText.mockResolvedValue({
         text: '{"overallScore":85,"recommendation":"YES"}',
-        usage: { creditsUsed: 1, inputTokens: 100, outputTokens: 200, model: 'claude', creditMultiplier: 1 },
+        usage: {
+          creditsUsed: 1,
+          inputTokens: 100,
+          outputTokens: 200,
+          model: 'claude',
+          creditMultiplier: 1,
+        },
       });
       mockCreditsService.deductCredits.mockResolvedValue(undefined);
-      mockPrisma.candidateScreening.update.mockResolvedValue({ id: 'c-1', status: ScreeningStatus.SCORED });
+      mockPrisma.candidateScreening.update.mockResolvedValue({
+        id: 'c-1',
+        status: ScreeningStatus.SCORED,
+      });
 
       const result = await service.scoreCandidate('user-1', 'team-1', 'c-1');
 
@@ -358,7 +399,9 @@ describe('ScreeningService', () => {
         blueprint: {},
       });
 
-      await expect(service.scoreCandidate('user-1', 'team-1', 'c-1')).rejects.toThrow(NotFoundException);
+      await expect(
+        service.scoreCandidate('user-1', 'team-1', 'c-1'),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
@@ -392,7 +435,9 @@ describe('ScreeningService', () => {
     it('should throw NotFoundException for invalid token', async () => {
       mockPrisma.candidateScreening.findUnique.mockResolvedValue(null);
 
-      await expect(service.getInterviewByToken('bad')).rejects.toThrow(NotFoundException);
+      await expect(service.getInterviewByToken('bad')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw ForbiddenException if expired', async () => {
@@ -402,7 +447,9 @@ describe('ScreeningService', () => {
         blueprint: { phases: [], screeningMode: ScreeningMode.QUIZ },
       });
 
-      await expect(service.getInterviewByToken('expired')).rejects.toThrow(ForbiddenException);
+      await expect(service.getInterviewByToken('expired')).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 
@@ -427,7 +474,9 @@ describe('ScreeningService', () => {
     it('should throw NotFoundException for invalid token', async () => {
       mockPrisma.candidateScreening.findUnique.mockResolvedValue(null);
 
-      await expect(service.startInterview('bad')).rejects.toThrow(NotFoundException);
+      await expect(service.startInterview('bad')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw ForbiddenException if already completed', async () => {
@@ -436,7 +485,9 @@ describe('ScreeningService', () => {
         status: ScreeningStatus.COMPLETED,
       });
 
-      await expect(service.startInterview('token')).rejects.toThrow(ForbiddenException);
+      await expect(service.startInterview('token')).rejects.toThrow(
+        ForbiddenException,
+      );
     });
 
     it('should return existing record if already in progress', async () => {
@@ -455,7 +506,9 @@ describe('ScreeningService', () => {
         status: ScreeningStatus.PENDING,
       });
 
-      await expect(service.startInterview('token')).rejects.toThrow(ForbiddenException);
+      await expect(service.startInterview('token')).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 
@@ -482,7 +535,9 @@ describe('ScreeningService', () => {
       });
       mockPrisma.teamMember.findMany.mockResolvedValue([]);
 
-      const result = await service.completeInterview('token', { responses: [] });
+      const result = await service.completeInterview('token', {
+        responses: [],
+      });
 
       expect(result.status).toBe(ScreeningStatus.COMPLETED);
     });
@@ -490,7 +545,9 @@ describe('ScreeningService', () => {
     it('should throw NotFoundException for invalid token', async () => {
       mockPrisma.candidateScreening.findUnique.mockResolvedValue(null);
 
-      await expect(service.completeInterview('bad', {})).rejects.toThrow(NotFoundException);
+      await expect(service.completeInterview('bad', {})).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw ForbiddenException if already completed', async () => {
@@ -500,7 +557,9 @@ describe('ScreeningService', () => {
         blueprint: {},
       });
 
-      await expect(service.completeInterview('token', {})).rejects.toThrow(ForbiddenException);
+      await expect(service.completeInterview('token', {})).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 
@@ -534,7 +593,9 @@ describe('ScreeningService', () => {
     it('should throw NotFoundException for invalid token', async () => {
       mockPrisma.candidateScreening.findUnique.mockResolvedValue(null);
 
-      await expect(service.completeChatInterview('bad')).rejects.toThrow(NotFoundException);
+      await expect(service.completeChatInterview('bad')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -544,11 +605,19 @@ describe('ScreeningService', () => {
     it('should upsert pipeline config', async () => {
       mockPrisma.teamMember.findUnique.mockResolvedValue({ role: 'MEMBER' });
       mockPrisma.interviewBlueprint.findFirst.mockResolvedValue({ id: 'bp-1' });
-      mockPrisma.pipelineConfig.upsert.mockResolvedValue({ blueprintId: 'bp-1', autoScore: true });
-
-      const result = await service.createOrUpdatePipelineConfig('user-1', 'team-1', 'bp-1', {
+      mockPrisma.pipelineConfig.upsert.mockResolvedValue({
+        blueprintId: 'bp-1',
         autoScore: true,
-      } as any);
+      });
+
+      const result = await service.createOrUpdatePipelineConfig(
+        'user-1',
+        'team-1',
+        'bp-1',
+        {
+          autoScore: true,
+        } as any,
+      );
 
       expect(result.autoScore).toBe(true);
     });
@@ -558,7 +627,12 @@ describe('ScreeningService', () => {
       mockPrisma.interviewBlueprint.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.createOrUpdatePipelineConfig('user-1', 'team-1', 'bad', {} as any),
+        service.createOrUpdatePipelineConfig(
+          'user-1',
+          'team-1',
+          'bad',
+          {} as any,
+        ),
       ).rejects.toThrow(NotFoundException);
     });
   });
@@ -568,7 +642,10 @@ describe('ScreeningService', () => {
   describe('getCompanyStandards', () => {
     it('should return company standards', async () => {
       mockPrisma.teamMember.findUnique.mockResolvedValue({ role: 'MEMBER' });
-      mockPrisma.companyStandards.findUnique.mockResolvedValue({ teamId: 'team-1', companyName: 'Acme' });
+      mockPrisma.companyStandards.findUnique.mockResolvedValue({
+        teamId: 'team-1',
+        companyName: 'Acme',
+      });
 
       const result = await service.getCompanyStandards('user-1', 'team-1');
 
@@ -579,7 +656,10 @@ describe('ScreeningService', () => {
   describe('updateCompanyStandards', () => {
     it('should upsert company standards', async () => {
       mockPrisma.teamMember.findUnique.mockResolvedValue({ role: 'MEMBER' });
-      mockPrisma.companyStandards.upsert.mockResolvedValue({ teamId: 'team-1', companyName: 'NewCo' });
+      mockPrisma.companyStandards.upsert.mockResolvedValue({
+        teamId: 'team-1',
+        companyName: 'NewCo',
+      });
 
       const result = await service.updateCompanyStandards('user-1', 'team-1', {
         companyName: 'NewCo',
@@ -613,7 +693,10 @@ describe('ScreeningService', () => {
       mockPrisma.interviewBlueprint.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.createBatch('user-1', 'team-1', { blueprintId: 'bad', title: 'Test' }),
+        service.createBatch('user-1', 'team-1', {
+          blueprintId: 'bad',
+          title: 'Test',
+        }),
       ).rejects.toThrow(NotFoundException);
     });
   });
@@ -646,7 +729,9 @@ describe('ScreeningService', () => {
       mockPrisma.teamMember.findUnique.mockResolvedValue({ role: 'MEMBER' });
       mockPrisma.screeningBatch.findFirst.mockResolvedValue(null);
 
-      await expect(service.getBatch('user-1', 'team-1', 'bad')).rejects.toThrow(NotFoundException);
+      await expect(service.getBatch('user-1', 'team-1', 'bad')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -709,7 +794,10 @@ describe('ScreeningService', () => {
       mockPrisma.candidateScreening.findUnique.mockResolvedValue({
         id: 'c-1',
         expiresAt: new Date(Date.now() + 86400000),
-        blueprint: { chatSystemPrompt: 'You are an interviewer', screeningMode: ScreeningMode.CHAT },
+        blueprint: {
+          chatSystemPrompt: 'You are an interviewer',
+          screeningMode: ScreeningMode.CHAT,
+        },
       });
 
       const result = await service.getChatScreening('token');
@@ -720,7 +808,9 @@ describe('ScreeningService', () => {
     it('should throw NotFoundException for invalid token', async () => {
       mockPrisma.candidateScreening.findUnique.mockResolvedValue(null);
 
-      await expect(service.getChatScreening('bad')).rejects.toThrow(NotFoundException);
+      await expect(service.getChatScreening('bad')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw ForbiddenException if expired', async () => {
@@ -729,7 +819,9 @@ describe('ScreeningService', () => {
         blueprint: { chatSystemPrompt: 'prompt' },
       });
 
-      await expect(service.getChatScreening('expired')).rejects.toThrow(ForbiddenException);
+      await expect(service.getChatScreening('expired')).rejects.toThrow(
+        ForbiddenException,
+      );
     });
 
     it('should throw ForbiddenException if no chat system prompt', async () => {
@@ -738,7 +830,9 @@ describe('ScreeningService', () => {
         blueprint: { chatSystemPrompt: null },
       });
 
-      await expect(service.getChatScreening('token')).rejects.toThrow(ForbiddenException);
+      await expect(service.getChatScreening('token')).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 
@@ -752,7 +846,11 @@ describe('ScreeningService', () => {
         cvUrl: 'http://s3/cv.pdf',
         teamId: 'team-1',
         blueprintId: 'bp-1',
-        blueprint: { industry: 'TECHNOLOGY', role: 'Engineer', pipelineConfig: null },
+        blueprint: {
+          industry: 'TECHNOLOGY',
+          role: 'Engineer',
+          pipelineConfig: null,
+        },
       };
       mockPrisma.candidateScreening.findFirst.mockResolvedValue(baseCandidate);
       mockPrisma.candidateScreening.findUnique
@@ -760,10 +858,19 @@ describe('ScreeningService', () => {
         .mockResolvedValueOnce({ ...baseCandidate, cvFitScore: 85 })
         .mockResolvedValueOnce({ ...baseCandidate, cvFitScore: 85 });
       mockPrisma.companyStandards.findUnique.mockResolvedValue(null);
-      mockUploadService.getFileAsBase64.mockResolvedValue({ base64: 'abc', mediaType: 'application/pdf' });
+      mockUploadService.getFileAsBase64.mockResolvedValue({
+        base64: 'abc',
+        mediaType: 'application/pdf',
+      });
       mockAiService.generateTextWithDocument.mockResolvedValue({
         text: '{"fitScore":85,"strengths":["Python"],"concerns":[],"summary":"Good"}',
-        usage: { creditsUsed: 1, inputTokens: 100, outputTokens: 200, model: 'claude', creditMultiplier: 1 },
+        usage: {
+          creditsUsed: 1,
+          inputTokens: 100,
+          outputTokens: 200,
+          model: 'claude',
+          creditMultiplier: 1,
+        },
       });
       mockCreditsService.deductCredits.mockResolvedValue(undefined);
       mockPrisma.candidateScreening.update.mockResolvedValue({});
@@ -781,10 +888,14 @@ describe('ScreeningService', () => {
     it('should throw BadRequestException if candidate has no CV URL', async () => {
       mockPrisma.teamMember.findUnique.mockResolvedValue({ role: 'MEMBER' });
       mockPrisma.candidateScreening.findFirst.mockResolvedValue({
-        id: 'c-1', cvUrl: null, blueprint: { industry: 'TECHNOLOGY', role: 'Engineer' },
+        id: 'c-1',
+        cvUrl: null,
+        blueprint: { industry: 'TECHNOLOGY', role: 'Engineer' },
       });
 
-      await expect(service.reanalyzeCv('user-1', 'team-1', 'c-1')).rejects.toThrow(BadRequestException);
+      await expect(
+        service.reanalyzeCv('user-1', 'team-1', 'c-1'),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 });

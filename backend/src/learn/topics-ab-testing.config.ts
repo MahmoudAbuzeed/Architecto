@@ -45,7 +45,7 @@ export const AB_TESTING_TOPICS: TopicConfig[] = [
       'Design a multivariate test (MVT) that isolates the impact of multiple variables and their interaction effects',
       'Calculate the dramatically larger sample sizes required for full factorial MVT designs and apply fractional factorial alternatives',
       'Implement multi-armed bandit strategies (epsilon-greedy, Thompson sampling) for continuous optimization scenarios',
-      'Analyze experiment results for network effects, novelty effects, and Simpson\'s paradox that can distort conclusions',
+      "Analyze experiment results for network effects, novelty effects, and Simpson's paradox that can distort conclusions",
       'Build an experimentation culture with a review board, shared experiment repositories, and organizational learning loops',
     ],
   },
@@ -151,7 +151,7 @@ export const AB_TESTING_TOPICS: TopicConfig[] = [
     order: 10,
     estimatedMinutes: 30,
     learningObjectives: [
-      'Assess your organization\'s experimentation maturity and create a roadmap for improvement',
+      "Assess your organization's experimentation maturity and create a roadmap for improvement",
       'Establish an experiment review process with clear roles, quality standards, and approval workflows',
       'Train product, engineering, and design teams on experiment design, interpretation, and decision-making',
       'Build a shared experiment repository that captures institutional learning and prevents repeated mistakes',

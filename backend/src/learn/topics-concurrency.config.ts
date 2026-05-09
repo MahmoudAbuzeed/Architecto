@@ -5,7 +5,8 @@ export const CONCURRENCY_TOPICS: TopicConfig[] = [
   {
     slug: 'concurrency-processes-threads',
     title: 'Processes, Threads & Concurrency Basics',
-    description: 'Understand the difference between processes and threads, how the OS schedules them, and why concurrency is hard.',
+    description:
+      'Understand the difference between processes and threads, how the OS schedules them, and why concurrency is hard.',
     level: 'BEGINNER',
     order: 1,
     estimatedMinutes: 25,
@@ -20,7 +21,8 @@ export const CONCURRENCY_TOPICS: TopicConfig[] = [
   {
     slug: 'concurrency-async-await',
     title: 'Async/Await & the Event Loop',
-    description: 'Master asynchronous programming with async/await, Promises, and the JavaScript/Node.js event loop model.',
+    description:
+      'Master asynchronous programming with async/await, Promises, and the JavaScript/Node.js event loop model.',
     level: 'BEGINNER',
     order: 2,
     estimatedMinutes: 25,
@@ -35,7 +37,8 @@ export const CONCURRENCY_TOPICS: TopicConfig[] = [
   {
     slug: 'concurrency-race-conditions',
     title: 'Race Conditions & Deadlocks',
-    description: 'Recognize and prevent the two most common concurrency bugs: race conditions and deadlocks.',
+    description:
+      'Recognize and prevent the two most common concurrency bugs: race conditions and deadlocks.',
     level: 'BEGINNER',
     order: 3,
     estimatedMinutes: 25,
@@ -50,7 +53,8 @@ export const CONCURRENCY_TOPICS: TopicConfig[] = [
   {
     slug: 'concurrency-locks-mutexes',
     title: 'Mutexes, Locks & Semaphores',
-    description: 'Use synchronization primitives to protect shared state in multi-threaded programs.',
+    description:
+      'Use synchronization primitives to protect shared state in multi-threaded programs.',
     level: 'BEGINNER',
     order: 4,
     estimatedMinutes: 25,
@@ -66,7 +70,8 @@ export const CONCURRENCY_TOPICS: TopicConfig[] = [
   {
     slug: 'concurrency-thread-safe-patterns',
     title: 'Thread-Safe Design Patterns',
-    description: 'Design thread-safe systems using immutability, thread-local storage, and producer-consumer patterns.',
+    description:
+      'Design thread-safe systems using immutability, thread-local storage, and producer-consumer patterns.',
     level: 'INTERMEDIATE',
     order: 5,
     estimatedMinutes: 30,
@@ -81,7 +86,8 @@ export const CONCURRENCY_TOPICS: TopicConfig[] = [
   {
     slug: 'concurrency-java-concurrency',
     title: 'Java Concurrency Utilities',
-    description: 'Master Java\'s java.util.concurrent package — ExecutorService, futures, atomic types, and concurrent collections.',
+    description:
+      "Master Java's java.util.concurrent package — ExecutorService, futures, atomic types, and concurrent collections.",
     level: 'INTERMEDIATE',
     order: 6,
     estimatedMinutes: 35,
@@ -96,7 +102,8 @@ export const CONCURRENCY_TOPICS: TopicConfig[] = [
   {
     slug: 'concurrency-actor-model',
     title: 'The Actor Model',
-    description: 'Use the actor model (Akka, Erlang, Elixir) to write concurrent programs without shared mutable state.',
+    description:
+      'Use the actor model (Akka, Erlang, Elixir) to write concurrent programs without shared mutable state.',
     level: 'INTERMEDIATE',
     order: 7,
     estimatedMinutes: 30,
@@ -111,7 +118,8 @@ export const CONCURRENCY_TOPICS: TopicConfig[] = [
   {
     slug: 'concurrency-go-goroutines',
     title: 'Go Goroutines & Channels',
-    description: 'Use Go\'s lightweight goroutines and channels for elegant concurrent programming.',
+    description:
+      "Use Go's lightweight goroutines and channels for elegant concurrent programming.",
     level: 'INTERMEDIATE',
     order: 8,
     estimatedMinutes: 30,
@@ -120,18 +128,19 @@ export const CONCURRENCY_TOPICS: TopicConfig[] = [
       'Use channels to communicate between goroutines',
       'Apply buffered vs unbuffered channels correctly',
       'Use select for non-blocking channel operations',
-      'Apply Go\'s concurrency patterns: fan-out, fan-in, done channel',
+      "Apply Go's concurrency patterns: fan-out, fan-in, done channel",
     ],
   },
   {
     slug: 'concurrency-async-python',
     title: 'Python asyncio & Async Frameworks',
-    description: 'Write efficient async Python with asyncio, coroutines, and async web frameworks like FastAPI.',
+    description:
+      'Write efficient async Python with asyncio, coroutines, and async web frameworks like FastAPI.',
     level: 'INTERMEDIATE',
     order: 9,
     estimatedMinutes: 30,
     learningObjectives: [
-      'Explain Python\'s asyncio event loop and coroutines',
+      "Explain Python's asyncio event loop and coroutines",
       'Write async/await Python code correctly',
       'Use asyncio.gather for parallel coroutines',
       'Distinguish CPU-bound (use multiprocessing) vs IO-bound (use asyncio) workloads',
@@ -142,7 +151,8 @@ export const CONCURRENCY_TOPICS: TopicConfig[] = [
   {
     slug: 'concurrency-lock-free',
     title: 'Lock-Free & Wait-Free Data Structures',
-    description: 'Master compare-and-swap, memory ordering, and lock-free algorithms for high-performance concurrent systems.',
+    description:
+      'Master compare-and-swap, memory ordering, and lock-free algorithms for high-performance concurrent systems.',
     level: 'ADVANCED',
     order: 10,
     estimatedMinutes: 40,
@@ -157,7 +167,8 @@ export const CONCURRENCY_TOPICS: TopicConfig[] = [
   {
     slug: 'concurrency-reactive-systems',
     title: 'Reactive Systems & Backpressure',
-    description: 'Design systems that remain responsive under load using reactive programming and backpressure mechanisms.',
+    description:
+      'Design systems that remain responsive under load using reactive programming and backpressure mechanisms.',
     level: 'ADVANCED',
     order: 11,
     estimatedMinutes: 35,
@@ -172,7 +183,8 @@ export const CONCURRENCY_TOPICS: TopicConfig[] = [
   {
     slug: 'concurrency-distributed',
     title: 'Distributed Concurrency Patterns',
-    description: 'Handle concurrency across multiple nodes — distributed locks, MVCC, optimistic vs pessimistic concurrency.',
+    description:
+      'Handle concurrency across multiple nodes — distributed locks, MVCC, optimistic vs pessimistic concurrency.',
     level: 'ADVANCED',
     order: 12,
     estimatedMinutes: 40,

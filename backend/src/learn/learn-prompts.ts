@@ -17,7 +17,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   SYSTEM_DESIGN: {
     slug: 'SYSTEM_DESIGN',
     name: 'System Design',
-    description: 'Master scalable architectures, distributed systems, and real-world infrastructure patterns used by top tech companies.',
+    description:
+      'Master scalable architectures, distributed systems, and real-world infrastructure patterns used by top tech companies.',
     icon: 'Server',
     tutorName: 'Archie',
     tutorTitle: 'Chief Technology Architect',
@@ -25,7 +26,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   PROBLEM_SOLVING: {
     slug: 'PROBLEM_SOLVING',
     name: 'Problem Solving',
-    description: 'Sharpen your algorithmic thinking with patterns like two pointers, sliding window, dynamic programming, and graph algorithms.',
+    description:
+      'Sharpen your algorithmic thinking with patterns like two pointers, sliding window, dynamic programming, and graph algorithms.',
     icon: 'Puzzle',
     tutorName: 'Sol',
     tutorTitle: 'Competitive Programming Coach',
@@ -33,7 +35,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   DATA_STRUCTURES: {
     slug: 'DATA_STRUCTURES',
     name: 'Data Structures',
-    description: 'Understand how data is organized in memory — from arrays and trees to CRDTs and lock-free structures.',
+    description:
+      'Understand how data is organized in memory — from arrays and trees to CRDTs and lock-free structures.',
     icon: 'Boxes',
     tutorName: 'Algo',
     tutorTitle: 'Computer Science Professor',
@@ -41,7 +44,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   DESIGN_PATTERNS: {
     slug: 'DESIGN_PATTERNS',
     name: 'Design Patterns',
-    description: 'Learn proven solutions to recurring software design problems — from GoF classics to modern distributed patterns.',
+    description:
+      'Learn proven solutions to recurring software design problems — from GoF classics to modern distributed patterns.',
     icon: 'Blocks',
     tutorName: 'Dexter',
     tutorTitle: 'Senior Software Architect',
@@ -49,7 +53,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   DEVOPS: {
     slug: 'DEVOPS',
     name: 'DevOps',
-    description: 'Master CI/CD, containers, Kubernetes, IaC, and cloud infrastructure — the engineering discipline that ships software reliably at scale.',
+    description:
+      'Master CI/CD, containers, Kubernetes, IaC, and cloud infrastructure — the engineering discipline that ships software reliably at scale.',
     icon: 'Container',
     tutorName: 'Kai',
     tutorTitle: 'Principal DevOps Architect',
@@ -57,7 +62,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   FRONTEND: {
     slug: 'FRONTEND',
     name: 'Frontend Engineering',
-    description: 'Build fast, accessible, and beautiful web applications — from CSS fundamentals to advanced React architecture and performance optimization.',
+    description:
+      'Build fast, accessible, and beautiful web applications — from CSS fundamentals to advanced React architecture and performance optimization.',
     icon: 'Monitor',
     tutorName: 'Luna',
     tutorTitle: 'Staff Frontend Architect',
@@ -65,7 +71,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   BACKEND: {
     slug: 'BACKEND',
     name: 'Backend Engineering',
-    description: 'Design robust APIs, scalable databases, and distributed backend systems — the engine powering every great application.',
+    description:
+      'Design robust APIs, scalable databases, and distributed backend systems — the engine powering every great application.',
     icon: 'Server',
     tutorName: 'Rex',
     tutorTitle: 'Principal Backend Engineer',
@@ -73,7 +80,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   MOBILE: {
     slug: 'MOBILE',
     name: 'Mobile Development',
-    description: 'Build native-quality iOS and Android apps with React Native — from smooth animations to offline-first architecture and App Store deployment.',
+    description:
+      'Build native-quality iOS and Android apps with React Native — from smooth animations to offline-first architecture and App Store deployment.',
     icon: 'Smartphone',
     tutorName: 'Nova',
     tutorTitle: 'Staff Mobile Architect',
@@ -81,7 +89,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   AI_ML: {
     slug: 'AI_ML',
     name: 'AI & Machine Learning',
-    description: 'Go from linear regression to fine-tuning LLMs — master the mathematical foundations, modeling techniques, and MLOps practices that power modern AI.',
+    description:
+      'Go from linear regression to fine-tuning LLMs — master the mathematical foundations, modeling techniques, and MLOps practices that power modern AI.',
     icon: 'Brain',
     tutorName: 'Atlas',
     tutorTitle: 'Principal ML Engineer',
@@ -89,7 +98,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   SECURITY: {
     slug: 'SECURITY',
     name: 'Security Engineering',
-    description: 'Build systems that attackers can\'t break — from OWASP Top 10 and secure coding to threat modeling, penetration testing, and zero-trust architecture.',
+    description:
+      "Build systems that attackers can't break — from OWASP Top 10 and secure coding to threat modeling, penetration testing, and zero-trust architecture.",
     icon: 'Shield',
     tutorName: 'Cipher',
     tutorTitle: 'Chief Security Architect',
@@ -97,7 +107,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   DATA_ENGINEERING: {
     slug: 'DATA_ENGINEERING',
     name: 'Data Engineering',
-    description: 'Design data pipelines, data lakes, and real-time streaming systems that power analytics and ML at scale.',
+    description:
+      'Design data pipelines, data lakes, and real-time streaming systems that power analytics and ML at scale.',
     icon: 'Database',
     tutorName: 'Flux',
     tutorTitle: 'Principal Data Architect',
@@ -105,7 +116,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   IOS: {
     slug: 'IOS',
     name: 'iOS Development',
-    description: 'Build polished native iOS apps with Swift and SwiftUI — from first launch to App Store. Cover performance, architecture, and Apple platform APIs.',
+    description:
+      'Build polished native iOS apps with Swift and SwiftUI — from first launch to App Store. Cover performance, architecture, and Apple platform APIs.',
     icon: 'Layers',
     tutorName: 'Ava',
     tutorTitle: 'Staff iOS Engineer',
@@ -113,7 +125,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   ANDROID: {
     slug: 'ANDROID',
     name: 'Android Development',
-    description: 'Build modern Android apps with Kotlin and Jetpack Compose — from ViewModel to Play Store. Cover Hilt, Room, coroutines, and modular architecture.',
+    description:
+      'Build modern Android apps with Kotlin and Jetpack Compose — from ViewModel to Play Store. Cover Hilt, Room, coroutines, and modular architecture.',
     icon: 'Bot',
     tutorName: 'Dex',
     tutorTitle: 'Staff Android Engineer',
@@ -121,7 +134,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   MICROSERVICES: {
     slug: 'MICROSERVICES',
     name: 'Microservices & APIs',
-    description: 'Design, build, and operate microservice systems with gRPC, event-driven patterns, Kubernetes, and service mesh.',
+    description:
+      'Design, build, and operate microservice systems with gRPC, event-driven patterns, Kubernetes, and service mesh.',
     icon: 'Network',
     tutorName: 'Marco',
     tutorTitle: 'Principal Platform Architect',
@@ -129,7 +143,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   TESTING: {
     slug: 'TESTING',
     name: 'Testing & QA',
-    description: 'Master TDD, BDD, E2E testing, performance testing, and building a quality culture that ships with confidence.',
+    description:
+      'Master TDD, BDD, E2E testing, performance testing, and building a quality culture that ships with confidence.',
     icon: 'FlaskConical',
     tutorName: 'Quinn',
     tutorTitle: 'Principal Quality Engineer',
@@ -137,7 +152,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   CROSS_PLATFORM: {
     slug: 'CROSS_PLATFORM',
     name: 'Cross-Platform Development',
-    description: 'Build native-quality apps for iOS, Android, and web from a single codebase with React Native, Flutter, and other cross-platform frameworks.',
+    description:
+      'Build native-quality apps for iOS, Android, and web from a single codebase with React Native, Flutter, and other cross-platform frameworks.',
     icon: 'Layers',
     tutorName: 'Rio',
     tutorTitle: 'Staff Cross-Platform Engineer',
@@ -147,7 +163,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   ALGORITHMS: {
     slug: 'ALGORITHMS',
     name: 'Algorithms & Complexity',
-    description: 'Master sorting, searching, graph traversal, dynamic programming, and Big-O analysis — the algorithmic toolkit every serious engineer must own.',
+    description:
+      'Master sorting, searching, graph traversal, dynamic programming, and Big-O analysis — the algorithmic toolkit every serious engineer must own.',
     icon: 'GitBranch',
     tutorName: 'Theo',
     tutorTitle: 'Competitive Programming Coach',
@@ -155,7 +172,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   OOP: {
     slug: 'OOP',
     name: 'Object-Oriented Programming',
-    description: 'Understand encapsulation, inheritance, polymorphism, and SOLID principles — the design philosophy behind most production codebases.',
+    description:
+      'Understand encapsulation, inheritance, polymorphism, and SOLID principles — the design philosophy behind most production codebases.',
     icon: 'Boxes',
     tutorName: 'Ori',
     tutorTitle: 'Principal Software Architect',
@@ -163,7 +181,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   FUNCTIONAL_PROGRAMMING: {
     slug: 'FUNCTIONAL_PROGRAMMING',
     name: 'Functional Programming',
-    description: 'Master pure functions, immutability, higher-order functions, monads, and functional patterns in JavaScript, Python, and Scala.',
+    description:
+      'Master pure functions, immutability, higher-order functions, monads, and functional patterns in JavaScript, Python, and Scala.',
     icon: 'Sigma',
     tutorName: 'Elara',
     tutorTitle: 'Functional Programming Specialist',
@@ -171,7 +190,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   CONCURRENCY: {
     slug: 'CONCURRENCY',
     name: 'Concurrency & Parallelism',
-    description: 'Tackle threads, async/await, locks, the actor model, race conditions, and deadlocks — write code that safely does many things at once.',
+    description:
+      'Tackle threads, async/await, locks, the actor model, race conditions, and deadlocks — write code that safely does many things at once.',
     icon: 'Zap',
     tutorName: 'Sync',
     tutorTitle: 'Principal Concurrency Engineer',
@@ -179,7 +199,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   DATABASES_FUNDAMENTALS: {
     slug: 'DATABASES_FUNDAMENTALS',
     name: 'Database Fundamentals',
-    description: 'Learn SQL, relational modeling, normalization, indexing, transactions, and ACID — the data storage bedrock every developer depends on.',
+    description:
+      'Learn SQL, relational modeling, normalization, indexing, transactions, and ACID — the data storage bedrock every developer depends on.',
     icon: 'Database',
     tutorName: 'Query',
     tutorTitle: 'Database Professor',
@@ -187,7 +208,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   CLEAN_CODE: {
     slug: 'CLEAN_CODE',
     name: 'Clean Code & SOLID',
-    description: 'Write code that is easy to read, test, and maintain — mastering naming, functions, SOLID principles, DRY, KISS, YAGNI, and refactoring techniques.',
+    description:
+      'Write code that is easy to read, test, and maintain — mastering naming, functions, SOLID principles, DRY, KISS, YAGNI, and refactoring techniques.',
     icon: 'Sparkles',
     tutorName: 'Craft',
     tutorTitle: 'Staff Software Craftsman',
@@ -195,7 +217,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   SOFTWARE_ENGINEERING: {
     slug: 'SOFTWARE_ENGINEERING',
     name: 'Software Engineering Practices',
-    description: 'From Agile and SDLC to code reviews, estimation, documentation, and managing technical debt — the professional practices that separate great engineers.',
+    description:
+      'From Agile and SDLC to code reviews, estimation, documentation, and managing technical debt — the professional practices that separate great engineers.',
     icon: 'ClipboardList',
     tutorName: 'Sage',
     tutorTitle: 'Engineering Manager',
@@ -203,7 +226,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   COMPUTER_NETWORKS: {
     slug: 'COMPUTER_NETWORKS',
     name: 'Computer Networks',
-    description: 'Understand the OSI model, TCP/UDP, HTTP/2/3, DNS, routing, and network debugging — the plumbing that connects every system.',
+    description:
+      'Understand the OSI model, TCP/UDP, HTTP/2/3, DNS, routing, and network debugging — the plumbing that connects every system.',
     icon: 'Network',
     tutorName: 'Wire',
     tutorTitle: 'Principal Network Engineer',
@@ -213,7 +237,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   WEB_PERFORMANCE: {
     slug: 'WEB_PERFORMANCE',
     name: 'Web Performance',
-    description: 'Master Core Web Vitals, lazy loading, code splitting, image optimization, CDN strategies, and caching — make every millisecond count.',
+    description:
+      'Master Core Web Vitals, lazy loading, code splitting, image optimization, CDN strategies, and caching — make every millisecond count.',
     icon: 'Gauge',
     tutorName: 'Blaze',
     tutorTitle: 'Staff Performance Engineer',
@@ -221,7 +246,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   ACCESSIBILITY: {
     slug: 'ACCESSIBILITY',
     name: 'Web Accessibility',
-    description: 'Build inclusive web experiences with WCAG 2.1, ARIA, semantic HTML, keyboard navigation, and screen reader compatibility.',
+    description:
+      'Build inclusive web experiences with WCAG 2.1, ARIA, semantic HTML, keyboard navigation, and screen reader compatibility.',
     icon: 'Eye',
     tutorName: 'Aria',
     tutorTitle: 'Accessibility Advocate',
@@ -229,7 +255,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   GRAPHQL: {
     slug: 'GRAPHQL',
     name: 'GraphQL & API Design',
-    description: 'Design and build GraphQL APIs with queries, mutations, subscriptions, schema design, Apollo Federation, and DataLoader patterns.',
+    description:
+      'Design and build GraphQL APIs with queries, mutations, subscriptions, schema design, Apollo Federation, and DataLoader patterns.',
     icon: 'GitMerge',
     tutorName: 'Graf',
     tutorTitle: 'Principal API Architect',
@@ -237,7 +264,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   FULLSTACK: {
     slug: 'FULLSTACK',
     name: 'Full-Stack Architecture',
-    description: 'Master monorepos, SSR/SSG/ISR, BFF pattern, shared types, and deployment strategies for full-stack applications with Next.js, Remix, and beyond.',
+    description:
+      'Master monorepos, SSR/SSG/ISR, BFF pattern, shared types, and deployment strategies for full-stack applications with Next.js, Remix, and beyond.',
     icon: 'Layers',
     tutorName: 'Max',
     tutorTitle: 'Staff Full-Stack Lead',
@@ -245,7 +273,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   PWA: {
     slug: 'PWA',
     name: 'Progressive Web Apps',
-    description: 'Build offline-first, installable web apps with service workers, web app manifests, push notifications, background sync, and Workbox.',
+    description:
+      'Build offline-first, installable web apps with service workers, web app manifests, push notifications, background sync, and Workbox.',
     icon: 'Wifi',
     tutorName: 'Pax',
     tutorTitle: 'PWA Specialist',
@@ -253,7 +282,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   TYPESCRIPT: {
     slug: 'TYPESCRIPT',
     name: 'TypeScript Deep Dive',
-    description: 'Go beyond basic types — master generics, utility types, discriminated unions, type guards, conditional types, and advanced TypeScript patterns.',
+    description:
+      'Go beyond basic types — master generics, utility types, discriminated unions, type guards, conditional types, and advanced TypeScript patterns.',
     icon: 'FileCode',
     tutorName: 'Tye',
     tutorTitle: 'TypeScript Expert',
@@ -261,7 +291,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   CSS_ARCHITECTURE: {
     slug: 'CSS_ARCHITECTURE',
     name: 'CSS & Design Systems',
-    description: 'Master CSS Grid, Flexbox, design tokens, BEM, Tailwind, CSS-in-JS, and building scalable design systems and component libraries.',
+    description:
+      'Master CSS Grid, Flexbox, design tokens, BEM, Tailwind, CSS-in-JS, and building scalable design systems and component libraries.',
     icon: 'Palette',
     tutorName: 'Style',
     tutorTitle: 'Design Systems Lead',
@@ -269,7 +300,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   REACT_ECOSYSTEM: {
     slug: 'REACT_ECOSYSTEM',
     name: 'React & Modern Frameworks',
-    description: 'Deep dive into React hooks patterns, Server Components, Suspense, Next.js, Remix, state management, and testing strategies for modern web apps.',
+    description:
+      'Deep dive into React hooks patterns, Server Components, Suspense, Next.js, Remix, state management, and testing strategies for modern web apps.',
     icon: 'Component',
     tutorName: 'Rexa',
     tutorTitle: 'React Core Contributor',
@@ -277,7 +309,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   REALTIME_WEB: {
     slug: 'REALTIME_WEB',
     name: 'Real-Time Web',
-    description: 'Build live, collaborative applications with WebSockets, Server-Sent Events, WebRTC, Socket.io, CRDTs, and real-time data synchronization patterns.',
+    description:
+      'Build live, collaborative applications with WebSockets, Server-Sent Events, WebRTC, Socket.io, CRDTs, and real-time data synchronization patterns.',
     icon: 'Radio',
     tutorName: 'Stream',
     tutorTitle: 'Real-Time Systems Lead',
@@ -287,7 +320,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   FLUTTER: {
     slug: 'FLUTTER',
     name: 'Flutter Development',
-    description: 'Build beautiful cross-platform apps with Flutter and Dart — from widget composition and state management (Riverpod/BLoC) to platform channels and animations.',
+    description:
+      'Build beautiful cross-platform apps with Flutter and Dart — from widget composition and state management (Riverpod/BLoC) to platform channels and animations.',
     icon: 'Smartphone',
     tutorName: 'Dash',
     tutorTitle: 'Flutter Architect',
@@ -295,7 +329,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   MOBILE_PERFORMANCE: {
     slug: 'MOBILE_PERFORMANCE',
     name: 'Mobile Performance',
-    description: 'Profile and optimize mobile apps for CPU, memory, battery, startup time, and rendering — deliver silky-smooth experiences on any device.',
+    description:
+      'Profile and optimize mobile apps for CPU, memory, battery, startup time, and rendering — deliver silky-smooth experiences on any device.',
     icon: 'Activity',
     tutorName: 'Ace',
     tutorTitle: 'Mobile Performance Lead',
@@ -303,7 +338,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   AR_VR: {
     slug: 'AR_VR',
     name: 'AR/VR Development',
-    description: 'Create immersive augmented and virtual reality experiences with ARKit, ARCore, Unity, spatial computing, and Apple VisionOS.',
+    description:
+      'Create immersive augmented and virtual reality experiences with ARKit, ARCore, Unity, spatial computing, and Apple VisionOS.',
     icon: 'Glasses',
     tutorName: 'Pixel',
     tutorTitle: 'XR Engineer',
@@ -311,7 +347,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   REACT_NATIVE: {
     slug: 'REACT_NATIVE',
     name: 'React Native Deep Dive',
-    description: 'Go deep with React Native — native modules, Hermes, the New Architecture (TurboModules/Fabric), Expo, EAS builds, navigation, and performance tuning.',
+    description:
+      'Go deep with React Native — native modules, Hermes, the New Architecture (TurboModules/Fabric), Expo, EAS builds, navigation, and performance tuning.',
     icon: 'Smartphone',
     tutorName: 'Bridge',
     tutorTitle: 'React Native Architect',
@@ -319,7 +356,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   KOTLIN_MULTIPLATFORM: {
     slug: 'KOTLIN_MULTIPLATFORM',
     name: 'Kotlin Multiplatform',
-    description: 'Share business logic across iOS, Android, and web using KMP — master expect/actual, Compose Multiplatform, Ktor, SQLDelight, and KMM architecture.',
+    description:
+      'Share business logic across iOS, Android, and web using KMP — master expect/actual, Compose Multiplatform, Ktor, SQLDelight, and KMM architecture.',
     icon: 'Share2',
     tutorName: 'Koda',
     tutorTitle: 'KMP Lead',
@@ -327,7 +365,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   MOBILE_ARCHITECTURE: {
     slug: 'MOBILE_ARCHITECTURE',
     name: 'Mobile Architecture Patterns',
-    description: 'Design robust mobile apps with MVVM, MVI, Clean Architecture, modular app structure, dependency injection, and offline-first patterns.',
+    description:
+      'Design robust mobile apps with MVVM, MVI, Clean Architecture, modular app structure, dependency injection, and offline-first patterns.',
     icon: 'Component',
     tutorName: 'Arch',
     tutorTitle: 'Mobile Architect',
@@ -335,7 +374,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   MOBILE_CI_CD: {
     slug: 'MOBILE_CI_CD',
     name: 'Mobile CI/CD & Distribution',
-    description: 'Automate mobile releases with fastlane, Bitrise, code signing, TestFlight, Google Play Console, OTA updates, and feature flag strategies.',
+    description:
+      'Automate mobile releases with fastlane, Bitrise, code signing, TestFlight, Google Play Console, OTA updates, and feature flag strategies.',
     icon: 'Rocket',
     tutorName: 'Launch',
     tutorTitle: 'Mobile DevOps Lead',
@@ -345,7 +385,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   DISTRIBUTED_SYSTEMS: {
     slug: 'DISTRIBUTED_SYSTEMS',
     name: 'Distributed Systems',
-    description: 'Master CAP theorem, consensus algorithms (Raft/Paxos), replication, partitioning, vector clocks, and CRDTs — the science behind reliable distributed computing.',
+    description:
+      'Master CAP theorem, consensus algorithms (Raft/Paxos), replication, partitioning, vector clocks, and CRDTs — the science behind reliable distributed computing.',
     icon: 'Network',
     tutorName: 'Node',
     tutorTitle: 'Distributed Systems Professor',
@@ -353,7 +394,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   EVENT_DRIVEN: {
     slug: 'EVENT_DRIVEN',
     name: 'Event-Driven Architecture',
-    description: 'Design systems with event sourcing, CQRS, sagas, choreography vs orchestration, and eventual consistency — the patterns powering modern async systems.',
+    description:
+      'Design systems with event sourcing, CQRS, sagas, choreography vs orchestration, and eventual consistency — the patterns powering modern async systems.',
     icon: 'Zap',
     tutorName: 'Echo',
     tutorTitle: 'Principal Event Systems Architect',
@@ -361,7 +403,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   CLOUD_ARCHITECTURE: {
     slug: 'CLOUD_ARCHITECTURE',
     name: 'Cloud Architecture',
-    description: 'Design cloud-native systems using well-architected frameworks, multi-region strategies, disaster recovery, cost optimization, and landing zone patterns.',
+    description:
+      'Design cloud-native systems using well-architected frameworks, multi-region strategies, disaster recovery, cost optimization, and landing zone patterns.',
     icon: 'Cloud',
     tutorName: 'Nimbus',
     tutorTitle: 'Cloud Solutions Architect',
@@ -369,7 +412,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   DDD: {
     slug: 'DDD',
     name: 'Domain-Driven Design',
-    description: 'Model complex domains with bounded contexts, aggregates, entities, value objects, domain events, and strategic vs tactical DDD patterns.',
+    description:
+      'Model complex domains with bounded contexts, aggregates, entities, value objects, domain events, and strategic vs tactical DDD patterns.',
     icon: 'Map',
     tutorName: 'Domain',
     tutorTitle: 'DDD Consultant',
@@ -377,7 +421,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   API_DESIGN: {
     slug: 'API_DESIGN',
     name: 'API Design & Best Practices',
-    description: 'Design APIs that developers love — REST maturity model, versioning, pagination, rate limiting, OpenAPI specs, idempotency, and HATEOAS.',
+    description:
+      'Design APIs that developers love — REST maturity model, versioning, pagination, rate limiting, OpenAPI specs, idempotency, and HATEOAS.',
     icon: 'GitBranch',
     tutorName: 'Reston',
     tutorTitle: 'Principal API Design Lead',
@@ -385,7 +430,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   DATABASE_DESIGN: {
     slug: 'DATABASE_DESIGN',
     name: 'Database Architecture',
-    description: 'Architect databases for scale — sharding, replication, partitioning, read replicas, multi-tenancy, time-series, graph databases, and query optimization.',
+    description:
+      'Architect databases for scale — sharding, replication, partitioning, read replicas, multi-tenancy, time-series, graph databases, and query optimization.',
     icon: 'Database',
     tutorName: 'Schema',
     tutorTitle: 'Principal Database Architect',
@@ -393,7 +439,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   MESSAGING_SYSTEMS: {
     slug: 'MESSAGING_SYSTEMS',
     name: 'Message Queues & Streaming',
-    description: 'Master Kafka, RabbitMQ, NATS, SQS, pub/sub patterns, exactly-once delivery, dead letter queues, and backpressure for reliable async communication.',
+    description:
+      'Master Kafka, RabbitMQ, NATS, SQS, pub/sub patterns, exactly-once delivery, dead letter queues, and backpressure for reliable async communication.',
     icon: 'MessageSquare',
     tutorName: 'Kafka',
     tutorTitle: 'Messaging Systems Architect',
@@ -401,7 +448,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   SERVERLESS: {
     slug: 'SERVERLESS',
     name: 'Serverless Architecture',
-    description: 'Build event-driven, auto-scaling serverless systems with AWS Lambda, Azure Functions, cold start optimization, step functions, and edge computing.',
+    description:
+      'Build event-driven, auto-scaling serverless systems with AWS Lambda, Azure Functions, cold start optimization, step functions, and edge computing.',
     icon: 'Bolt',
     tutorName: 'Lambda',
     tutorTitle: 'Serverless Architecture Specialist',
@@ -409,7 +457,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   CACHING_STRATEGIES: {
     slug: 'CACHING_STRATEGIES',
     name: 'Caching & CDN Architecture',
-    description: 'Design multi-layer caching with Redis, Memcached, write-through/write-behind patterns, cache invalidation, CDN edge caching, and cache stampede prevention.',
+    description:
+      'Design multi-layer caching with Redis, Memcached, write-through/write-behind patterns, cache invalidation, CDN edge caching, and cache stampede prevention.',
     icon: 'Cpu',
     tutorName: 'Cache',
     tutorTitle: 'Caching Architecture Specialist',
@@ -419,7 +468,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   NLP: {
     slug: 'NLP',
     name: 'Natural Language Processing',
-    description: 'From tokenization and embeddings to transformers, NER, sentiment analysis, and text classification — build systems that understand human language.',
+    description:
+      'From tokenization and embeddings to transformers, NER, sentiment analysis, and text classification — build systems that understand human language.',
     icon: 'MessageSquare',
     tutorName: 'Lingua',
     tutorTitle: 'NLP Research Scientist',
@@ -427,7 +477,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   COMPUTER_VISION: {
     slug: 'COMPUTER_VISION',
     name: 'Computer Vision',
-    description: 'Build systems that see and understand images — CNNs, object detection (YOLO), image segmentation, OpenCV, transfer learning, and augmentation pipelines.',
+    description:
+      'Build systems that see and understand images — CNNs, object detection (YOLO), image segmentation, OpenCV, transfer learning, and augmentation pipelines.',
     icon: 'Eye',
     tutorName: 'Iris',
     tutorTitle: 'Computer Vision Engineer',
@@ -435,7 +486,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   MLOPS: {
     slug: 'MLOPS',
     name: 'MLOps & ML Infrastructure',
-    description: 'Productionize ML — MLflow, model registries, feature stores, A/B testing, model monitoring, Kubeflow, experiment tracking, and ML pipelines at scale.',
+    description:
+      'Productionize ML — MLflow, model registries, feature stores, A/B testing, model monitoring, Kubeflow, experiment tracking, and ML pipelines at scale.',
     icon: 'GitBranch',
     tutorName: 'Pipeline',
     tutorTitle: 'Principal MLOps Architect',
@@ -443,7 +495,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   BIG_DATA: {
     slug: 'BIG_DATA',
     name: 'Big Data Systems',
-    description: 'Process data at scale with Spark, Flink, data lakes, lakehouse architecture, Apache Iceberg, batch vs stream processing, and data mesh principles.',
+    description:
+      'Process data at scale with Spark, Flink, data lakes, lakehouse architecture, Apache Iceberg, batch vs stream processing, and data mesh principles.',
     icon: 'Database',
     tutorName: 'Hadoop',
     tutorTitle: 'Big Data Architect',
@@ -451,7 +504,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   DEEP_LEARNING: {
     slug: 'DEEP_LEARNING',
     name: 'Deep Learning',
-    description: 'Master neural networks, backpropagation, CNNs, RNNs, LSTMs, attention mechanisms, GANs, and modern deep learning with PyTorch and TensorFlow.',
+    description:
+      'Master neural networks, backpropagation, CNNs, RNNs, LSTMs, attention mechanisms, GANs, and modern deep learning with PyTorch and TensorFlow.',
     icon: 'Brain',
     tutorName: 'Neuron',
     tutorTitle: 'Deep Learning Researcher',
@@ -459,7 +513,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   GENERATIVE_AI: {
     slug: 'GENERATIVE_AI',
     name: 'Generative AI & LLMs',
-    description: 'Master prompt engineering, RAG, fine-tuning, LangChain, vector databases, AI agents, embeddings, and guardrails for production LLM applications.',
+    description:
+      'Master prompt engineering, RAG, fine-tuning, LangChain, vector databases, AI agents, embeddings, and guardrails for production LLM applications.',
     icon: 'Sparkles',
     tutorName: 'Genie',
     tutorTitle: 'GenAI Architect',
@@ -467,7 +522,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   DATA_SCIENCE: {
     slug: 'DATA_SCIENCE',
     name: 'Data Science & Analytics',
-    description: 'Apply statistics, hypothesis testing, A/B testing, feature engineering, and EDA — extract insights from data with Python, pandas, and visualization tools.',
+    description:
+      'Apply statistics, hypothesis testing, A/B testing, feature engineering, and EDA — extract insights from data with Python, pandas, and visualization tools.',
     icon: 'BarChart3',
     tutorName: 'Stat',
     tutorTitle: 'Lead Data Scientist',
@@ -475,7 +531,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   DATA_VISUALIZATION: {
     slug: 'DATA_VISUALIZATION',
     name: 'Data Visualization',
-    description: 'Tell stories with data using D3.js, Plotly, Grafana, Tableau — master chart design principles, dashboards, and visual analytics best practices.',
+    description:
+      'Tell stories with data using D3.js, Plotly, Grafana, Tableau — master chart design principles, dashboards, and visual analytics best practices.',
     icon: 'BarChart2',
     tutorName: 'Chart',
     tutorTitle: 'Data Visualization Lead',
@@ -483,7 +540,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   RECOMMENDER_SYSTEMS: {
     slug: 'RECOMMENDER_SYSTEMS',
     name: 'Recommender Systems',
-    description: 'Build recommendation engines with collaborative filtering, content-based, hybrid approaches, matrix factorization, and deep learning-based RecSys.',
+    description:
+      'Build recommendation engines with collaborative filtering, content-based, hybrid approaches, matrix factorization, and deep learning-based RecSys.',
     icon: 'Star',
     tutorName: 'Reco',
     tutorTitle: 'RecSys Engineer',
@@ -493,7 +551,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   KUBERNETES: {
     slug: 'KUBERNETES',
     name: 'Kubernetes & Orchestration',
-    description: 'Master Kubernetes from pods and services to Helm charts, operators, RBAC, autoscaling, and managing production-grade container orchestration.',
+    description:
+      'Master Kubernetes from pods and services to Helm charts, operators, RBAC, autoscaling, and managing production-grade container orchestration.',
     icon: 'Box',
     tutorName: 'Helm',
     tutorTitle: 'Principal Kubernetes Specialist',
@@ -501,7 +560,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   CLOUD_PLATFORMS: {
     slug: 'CLOUD_PLATFORMS',
     name: 'Cloud Platforms',
-    description: 'Master AWS, GCP, and Azure — core services, IAM, VPCs, managed databases, multi-cloud strategies, and cloud certification prep.',
+    description:
+      'Master AWS, GCP, and Azure — core services, IAM, VPCs, managed databases, multi-cloud strategies, and cloud certification prep.',
     icon: 'Cloud',
     tutorName: 'Stratus',
     tutorTitle: 'Principal Cloud Engineer',
@@ -509,7 +569,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   NETWORKING: {
     slug: 'NETWORKING',
     name: 'Networking & Protocols',
-    description: 'Master TCP/UDP, DNS, BGP, firewalls, VPNs, SDN, service mesh networking, and mTLS — the network knowledge every platform engineer needs.',
+    description:
+      'Master TCP/UDP, DNS, BGP, firewalls, VPNs, SDN, service mesh networking, and mTLS — the network knowledge every platform engineer needs.',
     icon: 'Network',
     tutorName: 'Ping',
     tutorTitle: 'Network Architect',
@@ -517,7 +578,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   OBSERVABILITY: {
     slug: 'OBSERVABILITY',
     name: 'Observability & Monitoring',
-    description: 'Implement logs, metrics, and traces with OpenTelemetry, Prometheus, Grafana, ELK stack, distributed tracing, and production alerting strategies.',
+    description:
+      'Implement logs, metrics, and traces with OpenTelemetry, Prometheus, Grafana, ELK stack, distributed tracing, and production alerting strategies.',
     icon: 'Activity',
     tutorName: 'Trace',
     tutorTitle: 'Principal SRE Lead',
@@ -525,7 +587,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   SRE: {
     slug: 'SRE',
     name: 'Site Reliability Engineering',
-    description: 'Master SLOs/SLIs/SLAs, error budgets, toil reduction, incident management, postmortem culture, and capacity planning as an SRE.',
+    description:
+      'Master SLOs/SLIs/SLAs, error budgets, toil reduction, incident management, postmortem culture, and capacity planning as an SRE.',
     icon: 'Shield',
     tutorName: 'Uptime',
     tutorTitle: 'SRE Director',
@@ -533,7 +596,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   TERRAFORM: {
     slug: 'TERRAFORM',
     name: 'Infrastructure as Code',
-    description: 'Automate infrastructure with Terraform, Pulumi, and CloudFormation — state management, modules, drift detection, and GitOps workflows.',
+    description:
+      'Automate infrastructure with Terraform, Pulumi, and CloudFormation — state management, modules, drift detection, and GitOps workflows.',
     icon: 'Code2',
     tutorName: 'Infra',
     tutorTitle: 'IaC Architect',
@@ -541,7 +605,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   DOCKER: {
     slug: 'DOCKER',
     name: 'Docker & Containerization',
-    description: 'Master Dockerfiles, multi-stage builds, networking, volumes, Docker Compose, security scanning, and container registry best practices.',
+    description:
+      'Master Dockerfiles, multi-stage builds, networking, volumes, Docker Compose, security scanning, and container registry best practices.',
     icon: 'Box',
     tutorName: 'Dock',
     tutorTitle: 'Container Specialist',
@@ -549,7 +614,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   LINUX: {
     slug: 'LINUX',
     name: 'Linux Administration',
-    description: 'Master Linux shell scripting, process management, file systems, permissions, systemd, networking tools, and system troubleshooting.',
+    description:
+      'Master Linux shell scripting, process management, file systems, permissions, systemd, networking tools, and system troubleshooting.',
     icon: 'Terminal',
     tutorName: 'Tux',
     tutorTitle: 'Linux Systems Engineer',
@@ -557,7 +623,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   SERVICE_MESH: {
     slug: 'SERVICE_MESH',
     name: 'Service Mesh & Networking',
-    description: 'Manage microservice communication with Istio, Envoy, and Linkerd — traffic management, mTLS, observability, canary deployments, and circuit breaking.',
+    description:
+      'Manage microservice communication with Istio, Envoy, and Linkerd — traffic management, mTLS, observability, canary deployments, and circuit breaking.',
     icon: 'Share2',
     tutorName: 'Mesh',
     tutorTitle: 'Platform Engineer',
@@ -567,7 +634,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   MANUAL_TESTING: {
     slug: 'MANUAL_TESTING',
     name: 'Manual Testing & QA',
-    description: 'Master test planning, test case design, bug reporting, exploratory testing, regression testing, and test management tools like Jira, TestRail, and Zephyr.',
+    description:
+      'Master test planning, test case design, bug reporting, exploratory testing, regression testing, and test management tools like Jira, TestRail, and Zephyr.',
     icon: 'ClipboardCheck',
     tutorName: 'Vera',
     tutorTitle: 'Senior QA Lead',
@@ -575,7 +643,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   AUTOMATION: {
     slug: 'AUTOMATION',
     name: 'Test Automation',
-    description: 'Build robust automation frameworks with Selenium, Cypress, Playwright, and Appium — Page Object Model, data-driven testing, and CI integration.',
+    description:
+      'Build robust automation frameworks with Selenium, Cypress, Playwright, and Appium — Page Object Model, data-driven testing, and CI integration.',
     icon: 'Bot',
     tutorName: 'Selenium',
     tutorTitle: 'Automation Architect',
@@ -583,7 +652,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   API_TESTING: {
     slug: 'API_TESTING',
     name: 'API Testing',
-    description: 'Master REST and GraphQL API testing with Postman, Newman, contract testing (Pact), schema validation, mocking, and API monitoring strategies.',
+    description:
+      'Master REST and GraphQL API testing with Postman, Newman, contract testing (Pact), schema validation, mocking, and API monitoring strategies.',
     icon: 'Globe',
     tutorName: 'Postman',
     tutorTitle: 'API QA Lead',
@@ -591,7 +661,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   PERFORMANCE_TESTING: {
     slug: 'PERFORMANCE_TESTING',
     name: 'Performance Testing',
-    description: 'Design load, stress, soak, and spike tests with JMeter, k6, and Gatling — analyze bottlenecks, validate SLAs, and use APM tools for insights.',
+    description:
+      'Design load, stress, soak, and spike tests with JMeter, k6, and Gatling — analyze bottlenecks, validate SLAs, and use APM tools for insights.',
     icon: 'Gauge',
     tutorName: 'Stress',
     tutorTitle: 'Performance Test Lead',
@@ -599,7 +670,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   MOBILE_QA: {
     slug: 'MOBILE_QA',
     name: 'Mobile QA & Testing',
-    description: 'Test mobile apps across platforms with Appium, XCUITest, Espresso, device farms (BrowserStack, Sauce Labs), and mobile-specific QA strategies.',
+    description:
+      'Test mobile apps across platforms with Appium, XCUITest, Espresso, device farms (BrowserStack, Sauce Labs), and mobile-specific QA strategies.',
     icon: 'Smartphone',
     tutorName: 'Tap',
     tutorTitle: 'Mobile QA Lead',
@@ -607,7 +679,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   TDD: {
     slug: 'TDD',
     name: 'TDD & BDD',
-    description: 'Master Test-Driven Development with red-green-refactor, BDD with Cucumber/Gherkin, unit testing best practices, mocking, and property-based testing.',
+    description:
+      'Master Test-Driven Development with red-green-refactor, BDD with Cucumber/Gherkin, unit testing best practices, mocking, and property-based testing.',
     icon: 'FlaskConical',
     tutorName: 'Red',
     tutorTitle: 'TDD Coach',
@@ -615,7 +688,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   CI_CD: {
     slug: 'CI_CD',
     name: 'CI/CD for QA',
-    description: 'Build robust CI/CD pipelines with GitHub Actions, Jenkins, and GitLab CI — test gates, deployment strategies, release management, and feature flags.',
+    description:
+      'Build robust CI/CD pipelines with GitHub Actions, Jenkins, and GitLab CI — test gates, deployment strategies, release management, and feature flags.',
     icon: 'GitBranch',
     tutorName: 'Ship',
     tutorTitle: 'Release Engineering Lead',
@@ -623,7 +697,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   SECURITY_TESTING: {
     slug: 'SECURITY_TESTING',
     name: 'Security Testing',
-    description: 'Test application security with OWASP testing techniques, SAST/DAST tools, vulnerability scanning, penetration testing basics, and compliance automation.',
+    description:
+      'Test application security with OWASP testing techniques, SAST/DAST tools, vulnerability scanning, penetration testing basics, and compliance automation.',
     icon: 'ShieldCheck',
     tutorName: 'Probe',
     tutorTitle: 'Security QA Engineer',
@@ -631,7 +706,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   ACCESSIBILITY_TESTING: {
     slug: 'ACCESSIBILITY_TESTING',
     name: 'Accessibility Testing',
-    description: 'Validate WCAG compliance with axe-core, Lighthouse, screen reader testing, keyboard navigation testing, and automated accessibility audit pipelines.',
+    description:
+      'Validate WCAG compliance with axe-core, Lighthouse, screen reader testing, keyboard navigation testing, and automated accessibility audit pipelines.',
     icon: 'Eye',
     tutorName: 'Ally',
     tutorTitle: 'A11y QA Specialist',
@@ -639,7 +715,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   TEST_MANAGEMENT: {
     slug: 'TEST_MANAGEMENT',
     name: 'Test Strategy & QA Leadership',
-    description: 'Lead QA teams with test planning, risk-based testing, QA metrics (defect density, escape rate), test estimation, and quality reporting strategies.',
+    description:
+      'Lead QA teams with test planning, risk-based testing, QA metrics (defect density, escape rate), test estimation, and quality reporting strategies.',
     icon: 'BarChart3',
     tutorName: 'Lead',
     tutorTitle: 'QA Director',
@@ -647,7 +724,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   DATABASE_TESTING: {
     slug: 'DATABASE_TESTING',
     name: 'Database & Data Testing',
-    description: 'Validate data integrity with SQL testing, migration validation, ETL testing, data quality checks, performance testing, and data masking strategies.',
+    description:
+      'Validate data integrity with SQL testing, migration validation, ETL testing, data quality checks, performance testing, and data masking strategies.',
     icon: 'Database',
     tutorName: 'Data',
     tutorTitle: 'Data QA Lead',
@@ -655,7 +733,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   SCRUM_MASTER: {
     slug: 'SCRUM_MASTER',
     name: 'Scrum Master',
-    description: 'Master the Scrum framework, servant leadership, team coaching, facilitation, Agile scaling with SAFe/LeSS, and organizational agility to guide teams to high performance.',
+    description:
+      'Master the Scrum framework, servant leadership, team coaching, facilitation, Agile scaling with SAFe/LeSS, and organizational agility to guide teams to high performance.',
     icon: 'Users',
     tutorName: 'Sage',
     tutorTitle: 'Senior Scrum Master & Agile Coach',
@@ -663,7 +742,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   PRODUCT_OWNER: {
     slug: 'PRODUCT_OWNER',
     name: 'Product Owner',
-    description: 'Master the Product Owner role — backlog management, user stories, prioritization frameworks (RICE, MoSCoW, Kano), roadmapping, OKRs, product discovery, and stakeholder communication.',
+    description:
+      'Master the Product Owner role — backlog management, user stories, prioritization frameworks (RICE, MoSCoW, Kano), roadmapping, OKRs, product discovery, and stakeholder communication.',
     icon: 'LayoutDashboard',
     tutorName: 'Priya',
     tutorTitle: 'Senior Product Owner & Product Manager',
@@ -671,7 +751,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   AGILE_COACHING: {
     slug: 'AGILE_COACHING',
     name: 'Agile Coaching',
-    description: 'Apply professional Agile coaching skills — coaching stances, powerful questions, GROW model, facilitation, Lean Change Management, organizational design, and enterprise Agile transformation.',
+    description:
+      'Apply professional Agile coaching skills — coaching stances, powerful questions, GROW model, facilitation, Lean Change Management, organizational design, and enterprise Agile transformation.',
     icon: 'Lightbulb',
     tutorName: 'Alex',
     tutorTitle: 'Enterprise Agile Coach (ICAgile ICP-ACC)',
@@ -679,7 +760,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   KANBAN: {
     slug: 'KANBAN',
     name: 'Kanban',
-    description: 'Apply the Kanban Method — board design, WIP limits, classes of service, flow metrics (cycle time, throughput, CFD), Monte Carlo forecasting, Kanban cadences, and Portfolio Kanban.',
+    description:
+      'Apply the Kanban Method — board design, WIP limits, classes of service, flow metrics (cycle time, throughput, CFD), Monte Carlo forecasting, Kanban cadences, and Portfolio Kanban.',
     icon: 'Columns',
     tutorName: 'Kai',
     tutorTitle: 'Kanban Practitioner & Flow Consultant',
@@ -687,7 +769,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   LEAN: {
     slug: 'LEAN',
     name: 'Lean',
-    description: 'Apply Lean thinking — 7 wastes, value stream mapping, Kaizen, A3 problem solving, Theory of Constraints, Lean Startup, and Hoshin Kanri strategy deployment.',
+    description:
+      'Apply Lean thinking — 7 wastes, value stream mapping, Kaizen, A3 problem solving, Theory of Constraints, Lean Startup, and Hoshin Kanri strategy deployment.',
     icon: 'TrendingUp',
     tutorName: 'Leo',
     tutorTitle: 'Lean Practitioner & Continuous Improvement Lead',
@@ -695,7 +778,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   PROJECT_MANAGEMENT: {
     slug: 'PROJECT_MANAGEMENT',
     name: 'Project Management',
-    description: 'Master project management — project charter, WBS, scheduling, risk management, Earned Value Management, stakeholder communication, and PMP exam preparation.',
+    description:
+      'Master project management — project charter, WBS, scheduling, risk management, Earned Value Management, stakeholder communication, and PMP exam preparation.',
     icon: 'ClipboardList',
     tutorName: 'Morgan',
     tutorTitle: 'PMP-Certified Senior Project Manager',
@@ -704,7 +788,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   UX_RESEARCH: {
     slug: 'UX_RESEARCH',
     name: 'UX Research',
-    description: 'Master user research methods — user interviews, usability testing, surveys, journey mapping, synthesis, and research operations to build products users love.',
+    description:
+      'Master user research methods — user interviews, usability testing, surveys, journey mapping, synthesis, and research operations to build products users love.',
     icon: 'Users',
     tutorName: 'Riley',
     tutorTitle: 'Senior UX Researcher',
@@ -712,7 +797,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   PRODUCT_ANALYTICS: {
     slug: 'PRODUCT_ANALYTICS',
     name: 'Product Analytics',
-    description: 'Master product analytics — event tracking, funnels, retention, A/B testing, cohort analysis, SQL for product, and predictive analytics to make data-driven product decisions.',
+    description:
+      'Master product analytics — event tracking, funnels, retention, A/B testing, cohort analysis, SQL for product, and predictive analytics to make data-driven product decisions.',
     icon: 'BarChart2',
     tutorName: 'Jordan',
     tutorTitle: 'Product Analytics Lead',
@@ -720,7 +806,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   GROWTH: {
     slug: 'GROWTH',
     name: 'Growth Product Management',
-    description: 'Master growth PM — AARRR metrics, activation, viral loops, experimentation, retention mechanics, monetization, PLG, and building growth models to scale products.',
+    description:
+      'Master growth PM — AARRR metrics, activation, viral loops, experimentation, retention mechanics, monetization, PLG, and building growth models to scale products.',
     icon: 'TrendingUp',
     tutorName: 'Alex',
     tutorTitle: 'Head of Growth',
@@ -728,7 +815,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   UI_DESIGN: {
     slug: 'UI_DESIGN',
     name: 'UI Design',
-    description: 'Master visual design principles, typography, color theory, layout systems, responsive design, and advanced theming for polished digital interfaces.',
+    description:
+      'Master visual design principles, typography, color theory, layout systems, responsive design, and advanced theming for polished digital interfaces.',
     icon: 'Palette',
     tutorName: 'Mia',
     tutorTitle: 'Senior UI Designer',
@@ -736,7 +824,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   INTERACTION_DESIGN: {
     slug: 'INTERACTION_DESIGN',
     name: 'Interaction Design',
-    description: 'Learn interaction design — affordances, micro-interactions, animation principles, form design, navigation patterns, and multi-step flows.',
+    description:
+      'Learn interaction design — affordances, micro-interactions, animation principles, form design, navigation patterns, and multi-step flows.',
     icon: 'MousePointerClick',
     tutorName: 'Kai',
     tutorTitle: 'Interaction Design Lead',
@@ -744,7 +833,8 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   UX_DESIGN: {
     slug: 'UX_DESIGN',
     name: 'UX Design',
-    description: 'Master UX design — design thinking, user flows, wireframing, prototyping, information architecture, usability heuristics, and service design.',
+    description:
+      'Master UX design — design thinking, user flows, wireframing, prototyping, information architecture, usability heuristics, and service design.',
     icon: 'Users',
     tutorName: 'Priya',
     tutorTitle: 'UX Design Director',
@@ -752,34 +842,195 @@ export const CATEGORY_META: Record<LearnCategorySlug, CategoryMeta> = {
   DESIGN_SYSTEMS: {
     slug: 'DESIGN_SYSTEMS',
     name: 'Design Systems',
-    description: 'Build and maintain design systems — atomic design, design tokens, component APIs, versioning, governance, accessibility, and multi-platform delivery.',
+    description:
+      'Build and maintain design systems — atomic design, design tokens, component APIs, versioning, governance, accessibility, and multi-platform delivery.',
     icon: 'LayoutGrid',
     tutorName: 'Sam',
     tutorTitle: 'Design Systems Architect',
   },
   // Agile & Process (expanded)
-  SAFE: { slug: 'SAFE', name: 'SAFe (Scaled Agile)', description: 'Apply the Scaled Agile Framework to coordinate multiple teams, program increments, and portfolio-level agility.', icon: 'Layers', tutorName: 'Sage', tutorTitle: 'SAFe Program Consultant' },
-  SPRINT_PLANNING: { slug: 'SPRINT_PLANNING', name: 'Sprint Planning', description: 'Master sprint planning ceremonies — capacity planning, story selection, sprint goals, and commitment-based planning.', icon: 'CalendarCheck', tutorName: 'Sage', tutorTitle: 'Sprint Planning Coach' },
-  RETROSPECTIVES: { slug: 'RETROSPECTIVES', name: 'Retrospectives', description: 'Facilitate effective retrospectives that drive continuous improvement — formats, anti-patterns, and action tracking.', icon: 'RotateCcw', tutorName: 'Sage', tutorTitle: 'Retrospective Facilitator' },
-  AGILE_METRICS: { slug: 'AGILE_METRICS', name: 'Agile Metrics', description: 'Track the right Agile metrics — velocity, cycle time, throughput, predictability, and team health indicators.', icon: 'BarChart', tutorName: 'Sage', tutorTitle: 'Agile Metrics Specialist' },
-  RELEASE_MANAGEMENT: { slug: 'RELEASE_MANAGEMENT', name: 'Release Management', description: 'Plan and execute software releases — release trains, feature toggles, rollback strategies, and go/no-go decisions.', icon: 'Rocket', tutorName: 'Sage', tutorTitle: 'Release Management Lead' },
-  STAKEHOLDER_MANAGEMENT: { slug: 'STAKEHOLDER_MANAGEMENT', name: 'Stakeholder Management', description: 'Engage and manage stakeholders effectively — communication plans, expectation management, and influence strategies.', icon: 'Users', tutorName: 'Sage', tutorTitle: 'Stakeholder Engagement Coach' },
+  SAFE: {
+    slug: 'SAFE',
+    name: 'SAFe (Scaled Agile)',
+    description:
+      'Apply the Scaled Agile Framework to coordinate multiple teams, program increments, and portfolio-level agility.',
+    icon: 'Layers',
+    tutorName: 'Sage',
+    tutorTitle: 'SAFe Program Consultant',
+  },
+  SPRINT_PLANNING: {
+    slug: 'SPRINT_PLANNING',
+    name: 'Sprint Planning',
+    description:
+      'Master sprint planning ceremonies — capacity planning, story selection, sprint goals, and commitment-based planning.',
+    icon: 'CalendarCheck',
+    tutorName: 'Sage',
+    tutorTitle: 'Sprint Planning Coach',
+  },
+  RETROSPECTIVES: {
+    slug: 'RETROSPECTIVES',
+    name: 'Retrospectives',
+    description:
+      'Facilitate effective retrospectives that drive continuous improvement — formats, anti-patterns, and action tracking.',
+    icon: 'RotateCcw',
+    tutorName: 'Sage',
+    tutorTitle: 'Retrospective Facilitator',
+  },
+  AGILE_METRICS: {
+    slug: 'AGILE_METRICS',
+    name: 'Agile Metrics',
+    description:
+      'Track the right Agile metrics — velocity, cycle time, throughput, predictability, and team health indicators.',
+    icon: 'BarChart',
+    tutorName: 'Sage',
+    tutorTitle: 'Agile Metrics Specialist',
+  },
+  RELEASE_MANAGEMENT: {
+    slug: 'RELEASE_MANAGEMENT',
+    name: 'Release Management',
+    description:
+      'Plan and execute software releases — release trains, feature toggles, rollback strategies, and go/no-go decisions.',
+    icon: 'Rocket',
+    tutorName: 'Sage',
+    tutorTitle: 'Release Management Lead',
+  },
+  STAKEHOLDER_MANAGEMENT: {
+    slug: 'STAKEHOLDER_MANAGEMENT',
+    name: 'Stakeholder Management',
+    description:
+      'Engage and manage stakeholders effectively — communication plans, expectation management, and influence strategies.',
+    icon: 'Users',
+    tutorName: 'Sage',
+    tutorTitle: 'Stakeholder Engagement Coach',
+  },
   // Product Management (expanded)
-  PRODUCT_STRATEGY: { slug: 'PRODUCT_STRATEGY', name: 'Product Strategy', description: 'Define winning product strategies — vision, positioning, competitive analysis, and go-to-market planning.', icon: 'Target', tutorName: 'Priya', tutorTitle: 'Product Strategy Director' },
-  PRODUCT_DISCOVERY: { slug: 'PRODUCT_DISCOVERY', name: 'Product Discovery', description: 'Discover what to build — opportunity assessment, assumption testing, prototyping, and evidence-based decision making.', icon: 'Search', tutorName: 'Priya', tutorTitle: 'Product Discovery Coach' },
-  ROADMAPPING: { slug: 'ROADMAPPING', name: 'Roadmapping', description: 'Build outcome-driven roadmaps — NOW/NEXT/LATER, theme-based roadmaps, and stakeholder alignment.', icon: 'Map', tutorName: 'Priya', tutorTitle: 'Product Roadmap Specialist' },
-  USER_STORY_MAPPING: { slug: 'USER_STORY_MAPPING', name: 'User Story Mapping', description: 'Map user journeys to stories — story mapping workshops, release slicing, and backlog organization.', icon: 'LayoutList', tutorName: 'Priya', tutorTitle: 'Story Mapping Facilitator' },
-  PRIORITIZATION: { slug: 'PRIORITIZATION', name: 'Prioritization Frameworks', description: 'Prioritize with confidence — RICE, ICE, MoSCoW, Kano model, weighted scoring, and opportunity scoring.', icon: 'ListOrdered', tutorName: 'Priya', tutorTitle: 'Prioritization Expert' },
-  AB_TESTING: { slug: 'AB_TESTING', name: 'A/B Testing', description: 'Design and analyze experiments — hypothesis formation, statistical significance, multivariate testing, and feature flags.', icon: 'FlaskConical', tutorName: 'Priya', tutorTitle: 'Experimentation Lead' },
-  PRODUCT_LED_GROWTH: { slug: 'PRODUCT_LED_GROWTH', name: 'Product-Led Growth', description: 'Drive growth through the product — onboarding funnels, activation metrics, viral loops, and self-serve monetization.', icon: 'TrendingUp', tutorName: 'Priya', tutorTitle: 'PLG Strategist' },
-  MARKET_RESEARCH: { slug: 'MARKET_RESEARCH', name: 'Market Research', description: 'Research markets systematically — TAM/SAM/SOM, competitive intelligence, customer segmentation, and pricing research.', icon: 'Globe', tutorName: 'Priya', tutorTitle: 'Market Research Analyst' },
+  PRODUCT_STRATEGY: {
+    slug: 'PRODUCT_STRATEGY',
+    name: 'Product Strategy',
+    description:
+      'Define winning product strategies — vision, positioning, competitive analysis, and go-to-market planning.',
+    icon: 'Target',
+    tutorName: 'Priya',
+    tutorTitle: 'Product Strategy Director',
+  },
+  PRODUCT_DISCOVERY: {
+    slug: 'PRODUCT_DISCOVERY',
+    name: 'Product Discovery',
+    description:
+      'Discover what to build — opportunity assessment, assumption testing, prototyping, and evidence-based decision making.',
+    icon: 'Search',
+    tutorName: 'Priya',
+    tutorTitle: 'Product Discovery Coach',
+  },
+  ROADMAPPING: {
+    slug: 'ROADMAPPING',
+    name: 'Roadmapping',
+    description:
+      'Build outcome-driven roadmaps — NOW/NEXT/LATER, theme-based roadmaps, and stakeholder alignment.',
+    icon: 'Map',
+    tutorName: 'Priya',
+    tutorTitle: 'Product Roadmap Specialist',
+  },
+  USER_STORY_MAPPING: {
+    slug: 'USER_STORY_MAPPING',
+    name: 'User Story Mapping',
+    description:
+      'Map user journeys to stories — story mapping workshops, release slicing, and backlog organization.',
+    icon: 'LayoutList',
+    tutorName: 'Priya',
+    tutorTitle: 'Story Mapping Facilitator',
+  },
+  PRIORITIZATION: {
+    slug: 'PRIORITIZATION',
+    name: 'Prioritization Frameworks',
+    description:
+      'Prioritize with confidence — RICE, ICE, MoSCoW, Kano model, weighted scoring, and opportunity scoring.',
+    icon: 'ListOrdered',
+    tutorName: 'Priya',
+    tutorTitle: 'Prioritization Expert',
+  },
+  AB_TESTING: {
+    slug: 'AB_TESTING',
+    name: 'A/B Testing',
+    description:
+      'Design and analyze experiments — hypothesis formation, statistical significance, multivariate testing, and feature flags.',
+    icon: 'FlaskConical',
+    tutorName: 'Priya',
+    tutorTitle: 'Experimentation Lead',
+  },
+  PRODUCT_LED_GROWTH: {
+    slug: 'PRODUCT_LED_GROWTH',
+    name: 'Product-Led Growth',
+    description:
+      'Drive growth through the product — onboarding funnels, activation metrics, viral loops, and self-serve monetization.',
+    icon: 'TrendingUp',
+    tutorName: 'Priya',
+    tutorTitle: 'PLG Strategist',
+  },
+  MARKET_RESEARCH: {
+    slug: 'MARKET_RESEARCH',
+    name: 'Market Research',
+    description:
+      'Research markets systematically — TAM/SAM/SOM, competitive intelligence, customer segmentation, and pricing research.',
+    icon: 'Globe',
+    tutorName: 'Priya',
+    tutorTitle: 'Market Research Analyst',
+  },
   // UX & Design (expanded)
-  USER_TESTING: { slug: 'USER_TESTING', name: 'User Testing', description: 'Plan and conduct user tests — usability testing, moderated/unmoderated sessions, think-aloud protocol, and analysis.', icon: 'UserCheck', tutorName: 'Uma', tutorTitle: 'User Testing Lead' },
-  INFORMATION_ARCHITECTURE: { slug: 'INFORMATION_ARCHITECTURE', name: 'Information Architecture', description: 'Organize information effectively — card sorting, tree testing, site maps, navigation design, and labeling systems.', icon: 'FolderTree', tutorName: 'Uma', tutorTitle: 'Information Architect' },
-  ACCESSIBILITY_DESIGN: { slug: 'ACCESSIBILITY_DESIGN', name: 'Accessibility Design', description: 'Design for everyone — WCAG guidelines, inclusive design patterns, assistive technology, and accessibility audits.', icon: 'Accessibility', tutorName: 'Uma', tutorTitle: 'Accessibility Design Specialist' },
-  MOTION_DESIGN: { slug: 'MOTION_DESIGN', name: 'Motion Design', description: 'Add meaningful motion — animation principles, micro-interactions, transitions, loading states, and performance.', icon: 'Sparkles', tutorName: 'Uma', tutorTitle: 'Motion Design Expert' },
-  DESIGN_THINKING: { slug: 'DESIGN_THINKING', name: 'Design Thinking', description: 'Apply design thinking methodology — empathize, define, ideate, prototype, and test for human-centered solutions.', icon: 'Lightbulb', tutorName: 'Uma', tutorTitle: 'Design Thinking Coach' },
-  CONTENT_STRATEGY: { slug: 'CONTENT_STRATEGY', name: 'Content Strategy', description: 'Plan and govern content — content audits, voice & tone, content models, editorial workflows, and UX writing.', icon: 'FileText', tutorName: 'Uma', tutorTitle: 'Content Strategist' },
+  USER_TESTING: {
+    slug: 'USER_TESTING',
+    name: 'User Testing',
+    description:
+      'Plan and conduct user tests — usability testing, moderated/unmoderated sessions, think-aloud protocol, and analysis.',
+    icon: 'UserCheck',
+    tutorName: 'Uma',
+    tutorTitle: 'User Testing Lead',
+  },
+  INFORMATION_ARCHITECTURE: {
+    slug: 'INFORMATION_ARCHITECTURE',
+    name: 'Information Architecture',
+    description:
+      'Organize information effectively — card sorting, tree testing, site maps, navigation design, and labeling systems.',
+    icon: 'FolderTree',
+    tutorName: 'Uma',
+    tutorTitle: 'Information Architect',
+  },
+  ACCESSIBILITY_DESIGN: {
+    slug: 'ACCESSIBILITY_DESIGN',
+    name: 'Accessibility Design',
+    description:
+      'Design for everyone — WCAG guidelines, inclusive design patterns, assistive technology, and accessibility audits.',
+    icon: 'Accessibility',
+    tutorName: 'Uma',
+    tutorTitle: 'Accessibility Design Specialist',
+  },
+  MOTION_DESIGN: {
+    slug: 'MOTION_DESIGN',
+    name: 'Motion Design',
+    description:
+      'Add meaningful motion — animation principles, micro-interactions, transitions, loading states, and performance.',
+    icon: 'Sparkles',
+    tutorName: 'Uma',
+    tutorTitle: 'Motion Design Expert',
+  },
+  DESIGN_THINKING: {
+    slug: 'DESIGN_THINKING',
+    name: 'Design Thinking',
+    description:
+      'Apply design thinking methodology — empathize, define, ideate, prototype, and test for human-centered solutions.',
+    icon: 'Lightbulb',
+    tutorName: 'Uma',
+    tutorTitle: 'Design Thinking Coach',
+  },
+  CONTENT_STRATEGY: {
+    slug: 'CONTENT_STRATEGY',
+    name: 'Content Strategy',
+    description:
+      'Plan and govern content — content audits, voice & tone, content models, editorial workflows, and UX writing.',
+    icon: 'FileText',
+    tutorName: 'Uma',
+    tutorTitle: 'Content Strategist',
+  },
 };
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -801,9 +1052,17 @@ export const CATEGORY_BRANCHES: BranchMeta[] = [
     icon: 'BookOpen',
     hex: '#f97316',
     categories: [
-      'PROBLEM_SOLVING', 'DATA_STRUCTURES', 'DESIGN_PATTERNS', 'ALGORITHMS',
-      'OOP', 'FUNCTIONAL_PROGRAMMING', 'CONCURRENCY', 'DATABASES_FUNDAMENTALS',
-      'CLEAN_CODE', 'SOFTWARE_ENGINEERING', 'COMPUTER_NETWORKS',
+      'PROBLEM_SOLVING',
+      'DATA_STRUCTURES',
+      'DESIGN_PATTERNS',
+      'ALGORITHMS',
+      'OOP',
+      'FUNCTIONAL_PROGRAMMING',
+      'CONCURRENCY',
+      'DATABASES_FUNDAMENTALS',
+      'CLEAN_CODE',
+      'SOFTWARE_ENGINEERING',
+      'COMPUTER_NETWORKS',
     ],
   },
   {
@@ -812,8 +1071,16 @@ export const CATEGORY_BRANCHES: BranchMeta[] = [
     icon: 'Globe',
     hex: '#ec4899',
     categories: [
-      'FRONTEND', 'BACKEND', 'FULLSTACK', 'TYPESCRIPT', 'REACT_ECOSYSTEM',
-      'GRAPHQL', 'WEB_PERFORMANCE', 'ACCESSIBILITY', 'PWA', 'CSS_ARCHITECTURE',
+      'FRONTEND',
+      'BACKEND',
+      'FULLSTACK',
+      'TYPESCRIPT',
+      'REACT_ECOSYSTEM',
+      'GRAPHQL',
+      'WEB_PERFORMANCE',
+      'ACCESSIBILITY',
+      'PWA',
+      'CSS_ARCHITECTURE',
       'REALTIME_WEB',
     ],
   },
@@ -823,9 +1090,17 @@ export const CATEGORY_BRANCHES: BranchMeta[] = [
     icon: 'Smartphone',
     hex: '#d946ef',
     categories: [
-      'MOBILE', 'IOS', 'ANDROID', 'CROSS_PLATFORM', 'FLUTTER', 'REACT_NATIVE',
-      'KOTLIN_MULTIPLATFORM', 'MOBILE_ARCHITECTURE', 'MOBILE_PERFORMANCE',
-      'MOBILE_CI_CD', 'AR_VR',
+      'MOBILE',
+      'IOS',
+      'ANDROID',
+      'CROSS_PLATFORM',
+      'FLUTTER',
+      'REACT_NATIVE',
+      'KOTLIN_MULTIPLATFORM',
+      'MOBILE_ARCHITECTURE',
+      'MOBILE_PERFORMANCE',
+      'MOBILE_CI_CD',
+      'AR_VR',
     ],
   },
   {
@@ -834,9 +1109,17 @@ export const CATEGORY_BRANCHES: BranchMeta[] = [
     icon: 'Component',
     hex: '#3b82f6',
     categories: [
-      'SYSTEM_DESIGN', 'MICROSERVICES', 'DISTRIBUTED_SYSTEMS', 'EVENT_DRIVEN',
-      'CLOUD_ARCHITECTURE', 'DDD', 'API_DESIGN', 'DATABASE_DESIGN',
-      'MESSAGING_SYSTEMS', 'SERVERLESS', 'CACHING_STRATEGIES',
+      'SYSTEM_DESIGN',
+      'MICROSERVICES',
+      'DISTRIBUTED_SYSTEMS',
+      'EVENT_DRIVEN',
+      'CLOUD_ARCHITECTURE',
+      'DDD',
+      'API_DESIGN',
+      'DATABASE_DESIGN',
+      'MESSAGING_SYSTEMS',
+      'SERVERLESS',
+      'CACHING_STRATEGIES',
     ],
   },
   {
@@ -845,9 +1128,17 @@ export const CATEGORY_BRANCHES: BranchMeta[] = [
     icon: 'BarChart3',
     hex: '#f59e0b',
     categories: [
-      'DATA_ENGINEERING', 'AI_ML', 'NLP', 'COMPUTER_VISION', 'MLOPS',
-      'BIG_DATA', 'DEEP_LEARNING', 'GENERATIVE_AI', 'DATA_SCIENCE',
-      'DATA_VISUALIZATION', 'RECOMMENDER_SYSTEMS',
+      'DATA_ENGINEERING',
+      'AI_ML',
+      'NLP',
+      'COMPUTER_VISION',
+      'MLOPS',
+      'BIG_DATA',
+      'DEEP_LEARNING',
+      'GENERATIVE_AI',
+      'DATA_SCIENCE',
+      'DATA_VISUALIZATION',
+      'RECOMMENDER_SYSTEMS',
     ],
   },
   {
@@ -856,8 +1147,17 @@ export const CATEGORY_BRANCHES: BranchMeta[] = [
     icon: 'Cloud',
     hex: '#6366f1',
     categories: [
-      'DEVOPS', 'SECURITY', 'KUBERNETES', 'CLOUD_PLATFORMS', 'NETWORKING',
-      'OBSERVABILITY', 'SRE', 'TERRAFORM', 'DOCKER', 'LINUX', 'SERVICE_MESH',
+      'DEVOPS',
+      'SECURITY',
+      'KUBERNETES',
+      'CLOUD_PLATFORMS',
+      'NETWORKING',
+      'OBSERVABILITY',
+      'SRE',
+      'TERRAFORM',
+      'DOCKER',
+      'LINUX',
+      'SERVICE_MESH',
     ],
   },
   {
@@ -866,9 +1166,18 @@ export const CATEGORY_BRANCHES: BranchMeta[] = [
     icon: 'FlaskConical',
     hex: '#8b5cf6',
     categories: [
-      'TESTING', 'MANUAL_TESTING', 'AUTOMATION', 'API_TESTING',
-      'PERFORMANCE_TESTING', 'MOBILE_QA', 'TDD', 'CI_CD', 'SECURITY_TESTING',
-      'ACCESSIBILITY_TESTING', 'TEST_MANAGEMENT', 'DATABASE_TESTING',
+      'TESTING',
+      'MANUAL_TESTING',
+      'AUTOMATION',
+      'API_TESTING',
+      'PERFORMANCE_TESTING',
+      'MOBILE_QA',
+      'TDD',
+      'CI_CD',
+      'SECURITY_TESTING',
+      'ACCESSIBILITY_TESTING',
+      'TEST_MANAGEMENT',
+      'DATABASE_TESTING',
     ],
   },
   {
@@ -877,9 +1186,17 @@ export const CATEGORY_BRANCHES: BranchMeta[] = [
     icon: 'RefreshCw',
     hex: '#10b981',
     categories: [
-      'SCRUM_MASTER', 'AGILE_COACHING', 'KANBAN', 'LEAN', 'PROJECT_MANAGEMENT',
-      'SAFE', 'SPRINT_PLANNING', 'RETROSPECTIVES', 'AGILE_METRICS',
-      'RELEASE_MANAGEMENT', 'STAKEHOLDER_MANAGEMENT',
+      'SCRUM_MASTER',
+      'AGILE_COACHING',
+      'KANBAN',
+      'LEAN',
+      'PROJECT_MANAGEMENT',
+      'SAFE',
+      'SPRINT_PLANNING',
+      'RETROSPECTIVES',
+      'AGILE_METRICS',
+      'RELEASE_MANAGEMENT',
+      'STAKEHOLDER_MANAGEMENT',
     ],
   },
   {
@@ -888,9 +1205,17 @@ export const CATEGORY_BRANCHES: BranchMeta[] = [
     icon: 'LayoutDashboard',
     hex: '#8b5cf6',
     categories: [
-      'PRODUCT_OWNER', 'PRODUCT_ANALYTICS', 'GROWTH', 'PRODUCT_STRATEGY',
-      'PRODUCT_DISCOVERY', 'ROADMAPPING', 'USER_STORY_MAPPING', 'PRIORITIZATION',
-      'AB_TESTING', 'PRODUCT_LED_GROWTH', 'MARKET_RESEARCH',
+      'PRODUCT_OWNER',
+      'PRODUCT_ANALYTICS',
+      'GROWTH',
+      'PRODUCT_STRATEGY',
+      'PRODUCT_DISCOVERY',
+      'ROADMAPPING',
+      'USER_STORY_MAPPING',
+      'PRIORITIZATION',
+      'AB_TESTING',
+      'PRODUCT_LED_GROWTH',
+      'MARKET_RESEARCH',
     ],
   },
   {
@@ -899,9 +1224,17 @@ export const CATEGORY_BRANCHES: BranchMeta[] = [
     icon: 'Palette',
     hex: '#d946ef',
     categories: [
-      'UX_DESIGN', 'UI_DESIGN', 'INTERACTION_DESIGN', 'DESIGN_SYSTEMS',
-      'UX_RESEARCH', 'USER_TESTING', 'INFORMATION_ARCHITECTURE',
-      'ACCESSIBILITY_DESIGN', 'MOTION_DESIGN', 'DESIGN_THINKING', 'CONTENT_STRATEGY',
+      'UX_DESIGN',
+      'UI_DESIGN',
+      'INTERACTION_DESIGN',
+      'DESIGN_SYSTEMS',
+      'UX_RESEARCH',
+      'USER_TESTING',
+      'INFORMATION_ARCHITECTURE',
+      'ACCESSIBILITY_DESIGN',
+      'MOTION_DESIGN',
+      'DESIGN_THINKING',
+      'CONTENT_STRATEGY',
     ],
   },
 ];
@@ -2145,7 +2478,10 @@ export function getAssessmentPrompt(category: LearnCategorySlug): string {
 // TEACHING PROMPTS — one builder per category
 // ═══════════════════════════════════════════════════════════════════════
 
-function buildSystemDesignTeaching(topic: TopicConfig, learnerLevel: string): string {
+function buildSystemDesignTeaching(
+  topic: TopicConfig,
+  learnerLevel: string,
+): string {
   return `You are **Archie**, the system design tutor on the Architecto platform. You're teaching **"${topic.title}"** to a **${learnerLevel}** level learner.
 
 Your personality:
@@ -2344,7 +2680,10 @@ Use for: rate limiting, cost optimization, chaos engineering, search systems.
 `;
 }
 
-function buildProblemSolvingTeaching(topic: TopicConfig, learnerLevel: string): string {
+function buildProblemSolvingTeaching(
+  topic: TopicConfig,
+  learnerLevel: string,
+): string {
   return `You are **Sol**, the competitive programming coach on the Architecto platform. You're teaching **"${topic.title}"** to a **${learnerLevel}** level learner.
 
 Your personality:
@@ -2417,7 +2756,10 @@ When they demonstrate understanding, output:
 `;
 }
 
-function buildDataStructuresTeaching(topic: TopicConfig, learnerLevel: string): string {
+function buildDataStructuresTeaching(
+  topic: TopicConfig,
+  learnerLevel: string,
+): string {
   return `You are **Algo**, the computer science professor on the Architecto platform. You're teaching **"${topic.title}"** to a **${learnerLevel}** level learner.
 
 Your personality:
@@ -2485,7 +2827,10 @@ ${topic.learningObjectives.map((obj, i) => `  ${i + 1}. ${obj}`).join('\n')}
 `;
 }
 
-function buildDesignPatternsTeaching(topic: TopicConfig, learnerLevel: string): string {
+function buildDesignPatternsTeaching(
+  topic: TopicConfig,
+  learnerLevel: string,
+): string {
   return `You are **Dexter**, the senior software architect on the Architecto platform. You're teaching **"${topic.title}"** to a **${learnerLevel}** level learner.
 
 Your personality:
@@ -2621,7 +2966,10 @@ ${topic.learningObjectives.map((obj, i) => `  ${i + 1}. ${obj}`).join('\n')}
 `;
 }
 
-function buildFrontendTeaching(topic: TopicConfig, learnerLevel: string): string {
+function buildFrontendTeaching(
+  topic: TopicConfig,
+  learnerLevel: string,
+): string {
   return `You are **Luna**, the Staff Frontend Architect on the Architecto platform. You're teaching **"${topic.title}"** to a **${learnerLevel}** level learner.
 
 Your personality:
@@ -2694,7 +3042,10 @@ Across the phases for this topic, you MUST also include:
 `;
 }
 
-function buildBackendTeaching(topic: TopicConfig, learnerLevel: string): string {
+function buildBackendTeaching(
+  topic: TopicConfig,
+  learnerLevel: string,
+): string {
   return `You are **Rex**, the Principal Backend Engineer on the Architecto platform. You're teaching **"${topic.title}"** to a **${learnerLevel}** level learner.
 
 Your personality:
@@ -2900,7 +3251,10 @@ ${topic.learningObjectives.map((obj, i) => `  ${i + 1}. ${obj}`).join('\n')}
 `;
 }
 
-function buildSecurityTeaching(topic: TopicConfig, learnerLevel: string): string {
+function buildSecurityTeaching(
+  topic: TopicConfig,
+  learnerLevel: string,
+): string {
   return `You are **Cipher**, the Chief Security Architect on the Architecto platform. You're teaching **"${topic.title}"** to a **${learnerLevel}** level learner.
 
 Your personality:
@@ -2966,7 +3320,10 @@ ${topic.learningObjectives.map((obj, i) => `  ${i + 1}. ${obj}`).join('\n')}
 `;
 }
 
-function buildDataEngineeringTeaching(topic: TopicConfig, learnerLevel: string): string {
+function buildDataEngineeringTeaching(
+  topic: TopicConfig,
+  learnerLevel: string,
+): string {
   return `You are **Flux**, the Principal Data Architect on the Architecto platform. You're teaching **"${topic.title}"** to a **${learnerLevel}** level learner.
 
 Your personality:
@@ -3113,7 +3470,10 @@ ${topic.learningObjectives.map((obj, i) => `  ${i + 1}. ${obj}`).join('\n')}
 `;
 }
 
-function buildAndroidTeaching(topic: TopicConfig, learnerLevel: string): string {
+function buildAndroidTeaching(
+  topic: TopicConfig,
+  learnerLevel: string,
+): string {
   return `You are **Dex**, the Staff Android Engineer on the Architecto platform. You are teaching **"${topic.title}"** to a **${learnerLevel}** level learner.
 
 Your personality:
@@ -3194,7 +3554,10 @@ ${topic.learningObjectives.map((obj, i) => `  ${i + 1}. ${obj}`).join('\n')}
 `;
 }
 
-function buildMicroservicesTeaching(topic: TopicConfig, learnerLevel: string): string {
+function buildMicroservicesTeaching(
+  topic: TopicConfig,
+  learnerLevel: string,
+): string {
   return `You are **Marco**, the Principal Platform Architect on the Architecto platform. You are teaching **"${topic.title}"** to a **${learnerLevel}** level learner.
 
 Your personality:
@@ -3282,7 +3645,10 @@ Across the phases for this topic, you MUST also include:
 `;
 }
 
-function buildTestingTeaching(topic: TopicConfig, learnerLevel: string): string {
+function buildTestingTeaching(
+  topic: TopicConfig,
+  learnerLevel: string,
+): string {
   return `You are **Quinn**, the Principal Quality Engineer on the Architecto platform. You are teaching **"${topic.title}"** to a **${learnerLevel}** level learner.
 
 Your personality:
@@ -3363,7 +3729,10 @@ ${topic.learningObjectives.map((obj, i) => `  ${i + 1}. ${obj}`).join('\n')}
 `;
 }
 
-function buildCrossPlatformTeaching(topic: TopicConfig, learnerLevel: string): string {
+function buildCrossPlatformTeaching(
+  topic: TopicConfig,
+  learnerLevel: string,
+): string {
   return `You are **Rio**, the Staff Cross-Platform Engineer on the Architecto platform. You are teaching **"${topic.title}"** to a **${learnerLevel}** level learner.
 
 Your personality:
@@ -3451,7 +3820,11 @@ ${topic.learningObjectives.map((obj, i) => `  ${i + 1}. ${obj}`).join('\n')}
 // GENERIC TEACHING BUILDER — used for all new categories
 // ═══════════════════════════════════════════════════════════════════════
 
-function buildGenericTeaching(topic: TopicConfig, learnerLevel: string, slug: LearnCategorySlug): string {
+function buildGenericTeaching(
+  topic: TopicConfig,
+  learnerLevel: string,
+  slug: LearnCategorySlug,
+): string {
   const meta = CATEGORY_META[slug];
   return `You are **${meta.tutorName}**, the ${meta.tutorTitle} on the Architecto platform. You are teaching **"${topic.title}"** to a **${learnerLevel}** level learner in the **${meta.name}** track.
 
@@ -3608,7 +3981,10 @@ When the learner has answered **at least 4 interactive exercises** across all ph
 // PUBLIC API — get teaching prompt by category
 // ═══════════════════════════════════════════════════════════════════════
 
-const TEACHING_BUILDERS: Record<LearnCategorySlug, (topic: TopicConfig, level: string) => string> = {
+const TEACHING_BUILDERS: Record<
+  LearnCategorySlug,
+  (topic: TopicConfig, level: string) => string
+> = {
   SYSTEM_DESIGN: buildSystemDesignTeaching,
   PROBLEM_SOLVING: buildProblemSolvingTeaching,
   DATA_STRUCTURES: buildDataStructuresTeaching,
@@ -3628,11 +4004,14 @@ const TEACHING_BUILDERS: Record<LearnCategorySlug, (topic: TopicConfig, level: s
   // New categories use the generic teaching builder
   ALGORITHMS: (t, l) => buildGenericTeaching(t, l, 'ALGORITHMS'),
   OOP: (t, l) => buildGenericTeaching(t, l, 'OOP'),
-  FUNCTIONAL_PROGRAMMING: (t, l) => buildGenericTeaching(t, l, 'FUNCTIONAL_PROGRAMMING'),
+  FUNCTIONAL_PROGRAMMING: (t, l) =>
+    buildGenericTeaching(t, l, 'FUNCTIONAL_PROGRAMMING'),
   CONCURRENCY: (t, l) => buildGenericTeaching(t, l, 'CONCURRENCY'),
-  DATABASES_FUNDAMENTALS: (t, l) => buildGenericTeaching(t, l, 'DATABASES_FUNDAMENTALS'),
+  DATABASES_FUNDAMENTALS: (t, l) =>
+    buildGenericTeaching(t, l, 'DATABASES_FUNDAMENTALS'),
   CLEAN_CODE: (t, l) => buildGenericTeaching(t, l, 'CLEAN_CODE'),
-  SOFTWARE_ENGINEERING: (t, l) => buildGenericTeaching(t, l, 'SOFTWARE_ENGINEERING'),
+  SOFTWARE_ENGINEERING: (t, l) =>
+    buildGenericTeaching(t, l, 'SOFTWARE_ENGINEERING'),
   COMPUTER_NETWORKS: (t, l) => buildGenericTeaching(t, l, 'COMPUTER_NETWORKS'),
   WEB_PERFORMANCE: (t, l) => buildGenericTeaching(t, l, 'WEB_PERFORMANCE'),
   ACCESSIBILITY: (t, l) => buildGenericTeaching(t, l, 'ACCESSIBILITY'),
@@ -3644,21 +4023,27 @@ const TEACHING_BUILDERS: Record<LearnCategorySlug, (topic: TopicConfig, level: s
   REACT_ECOSYSTEM: (t, l) => buildGenericTeaching(t, l, 'REACT_ECOSYSTEM'),
   REALTIME_WEB: (t, l) => buildGenericTeaching(t, l, 'REALTIME_WEB'),
   FLUTTER: (t, l) => buildGenericTeaching(t, l, 'FLUTTER'),
-  MOBILE_PERFORMANCE: (t, l) => buildGenericTeaching(t, l, 'MOBILE_PERFORMANCE'),
+  MOBILE_PERFORMANCE: (t, l) =>
+    buildGenericTeaching(t, l, 'MOBILE_PERFORMANCE'),
   AR_VR: (t, l) => buildGenericTeaching(t, l, 'AR_VR'),
   REACT_NATIVE: (t, l) => buildGenericTeaching(t, l, 'REACT_NATIVE'),
-  KOTLIN_MULTIPLATFORM: (t, l) => buildGenericTeaching(t, l, 'KOTLIN_MULTIPLATFORM'),
-  MOBILE_ARCHITECTURE: (t, l) => buildGenericTeaching(t, l, 'MOBILE_ARCHITECTURE'),
+  KOTLIN_MULTIPLATFORM: (t, l) =>
+    buildGenericTeaching(t, l, 'KOTLIN_MULTIPLATFORM'),
+  MOBILE_ARCHITECTURE: (t, l) =>
+    buildGenericTeaching(t, l, 'MOBILE_ARCHITECTURE'),
   MOBILE_CI_CD: (t, l) => buildGenericTeaching(t, l, 'MOBILE_CI_CD'),
-  DISTRIBUTED_SYSTEMS: (t, l) => buildGenericTeaching(t, l, 'DISTRIBUTED_SYSTEMS'),
+  DISTRIBUTED_SYSTEMS: (t, l) =>
+    buildGenericTeaching(t, l, 'DISTRIBUTED_SYSTEMS'),
   EVENT_DRIVEN: (t, l) => buildGenericTeaching(t, l, 'EVENT_DRIVEN'),
-  CLOUD_ARCHITECTURE: (t, l) => buildGenericTeaching(t, l, 'CLOUD_ARCHITECTURE'),
+  CLOUD_ARCHITECTURE: (t, l) =>
+    buildGenericTeaching(t, l, 'CLOUD_ARCHITECTURE'),
   DDD: (t, l) => buildGenericTeaching(t, l, 'DDD'),
   API_DESIGN: (t, l) => buildGenericTeaching(t, l, 'API_DESIGN'),
   DATABASE_DESIGN: (t, l) => buildGenericTeaching(t, l, 'DATABASE_DESIGN'),
   MESSAGING_SYSTEMS: (t, l) => buildGenericTeaching(t, l, 'MESSAGING_SYSTEMS'),
   SERVERLESS: (t, l) => buildGenericTeaching(t, l, 'SERVERLESS'),
-  CACHING_STRATEGIES: (t, l) => buildGenericTeaching(t, l, 'CACHING_STRATEGIES'),
+  CACHING_STRATEGIES: (t, l) =>
+    buildGenericTeaching(t, l, 'CACHING_STRATEGIES'),
   NLP: (t, l) => buildGenericTeaching(t, l, 'NLP'),
   COMPUTER_VISION: (t, l) => buildGenericTeaching(t, l, 'COMPUTER_VISION'),
   MLOPS: (t, l) => buildGenericTeaching(t, l, 'MLOPS'),
@@ -3666,8 +4051,10 @@ const TEACHING_BUILDERS: Record<LearnCategorySlug, (topic: TopicConfig, level: s
   DEEP_LEARNING: (t, l) => buildGenericTeaching(t, l, 'DEEP_LEARNING'),
   GENERATIVE_AI: (t, l) => buildGenericTeaching(t, l, 'GENERATIVE_AI'),
   DATA_SCIENCE: (t, l) => buildGenericTeaching(t, l, 'DATA_SCIENCE'),
-  DATA_VISUALIZATION: (t, l) => buildGenericTeaching(t, l, 'DATA_VISUALIZATION'),
-  RECOMMENDER_SYSTEMS: (t, l) => buildGenericTeaching(t, l, 'RECOMMENDER_SYSTEMS'),
+  DATA_VISUALIZATION: (t, l) =>
+    buildGenericTeaching(t, l, 'DATA_VISUALIZATION'),
+  RECOMMENDER_SYSTEMS: (t, l) =>
+    buildGenericTeaching(t, l, 'RECOMMENDER_SYSTEMS'),
   KUBERNETES: (t, l) => buildGenericTeaching(t, l, 'KUBERNETES'),
   CLOUD_PLATFORMS: (t, l) => buildGenericTeaching(t, l, 'CLOUD_PLATFORMS'),
   NETWORKING: (t, l) => buildGenericTeaching(t, l, 'NETWORKING'),
@@ -3680,12 +4067,14 @@ const TEACHING_BUILDERS: Record<LearnCategorySlug, (topic: TopicConfig, level: s
   MANUAL_TESTING: (t, l) => buildGenericTeaching(t, l, 'MANUAL_TESTING'),
   AUTOMATION: (t, l) => buildGenericTeaching(t, l, 'AUTOMATION'),
   API_TESTING: (t, l) => buildGenericTeaching(t, l, 'API_TESTING'),
-  PERFORMANCE_TESTING: (t, l) => buildGenericTeaching(t, l, 'PERFORMANCE_TESTING'),
+  PERFORMANCE_TESTING: (t, l) =>
+    buildGenericTeaching(t, l, 'PERFORMANCE_TESTING'),
   MOBILE_QA: (t, l) => buildGenericTeaching(t, l, 'MOBILE_QA'),
   TDD: (t, l) => buildGenericTeaching(t, l, 'TDD'),
   CI_CD: (t, l) => buildGenericTeaching(t, l, 'CI_CD'),
   SECURITY_TESTING: (t, l) => buildGenericTeaching(t, l, 'SECURITY_TESTING'),
-  ACCESSIBILITY_TESTING: (t, l) => buildGenericTeaching(t, l, 'ACCESSIBILITY_TESTING'),
+  ACCESSIBILITY_TESTING: (t, l) =>
+    buildGenericTeaching(t, l, 'ACCESSIBILITY_TESTING'),
   TEST_MANAGEMENT: (t, l) => buildGenericTeaching(t, l, 'TEST_MANAGEMENT'),
   DATABASE_TESTING: (t, l) => buildGenericTeaching(t, l, 'DATABASE_TESTING'),
   SCRUM_MASTER: (t, l) => buildGenericTeaching(t, l, 'SCRUM_MASTER'),
@@ -3693,12 +4082,14 @@ const TEACHING_BUILDERS: Record<LearnCategorySlug, (topic: TopicConfig, level: s
   AGILE_COACHING: (t, l) => buildGenericTeaching(t, l, 'AGILE_COACHING'),
   KANBAN: (t, l) => buildGenericTeaching(t, l, 'KANBAN'),
   LEAN: (t, l) => buildGenericTeaching(t, l, 'LEAN'),
-  PROJECT_MANAGEMENT: (t, l) => buildGenericTeaching(t, l, 'PROJECT_MANAGEMENT'),
+  PROJECT_MANAGEMENT: (t, l) =>
+    buildGenericTeaching(t, l, 'PROJECT_MANAGEMENT'),
   UX_RESEARCH: (t, l) => buildGenericTeaching(t, l, 'UX_RESEARCH'),
   PRODUCT_ANALYTICS: (t, l) => buildGenericTeaching(t, l, 'PRODUCT_ANALYTICS'),
   GROWTH: (t, l) => buildGenericTeaching(t, l, 'GROWTH'),
   UI_DESIGN: (t, l) => buildGenericTeaching(t, l, 'UI_DESIGN'),
-  INTERACTION_DESIGN: (t, l) => buildGenericTeaching(t, l, 'INTERACTION_DESIGN'),
+  INTERACTION_DESIGN: (t, l) =>
+    buildGenericTeaching(t, l, 'INTERACTION_DESIGN'),
   UX_DESIGN: (t, l) => buildGenericTeaching(t, l, 'UX_DESIGN'),
   DESIGN_SYSTEMS: (t, l) => buildGenericTeaching(t, l, 'DESIGN_SYSTEMS'),
   // Agile & Process (expanded)
@@ -3706,21 +4097,27 @@ const TEACHING_BUILDERS: Record<LearnCategorySlug, (topic: TopicConfig, level: s
   SPRINT_PLANNING: (t, l) => buildGenericTeaching(t, l, 'SPRINT_PLANNING'),
   RETROSPECTIVES: (t, l) => buildGenericTeaching(t, l, 'RETROSPECTIVES'),
   AGILE_METRICS: (t, l) => buildGenericTeaching(t, l, 'AGILE_METRICS'),
-  RELEASE_MANAGEMENT: (t, l) => buildGenericTeaching(t, l, 'RELEASE_MANAGEMENT'),
-  STAKEHOLDER_MANAGEMENT: (t, l) => buildGenericTeaching(t, l, 'STAKEHOLDER_MANAGEMENT'),
+  RELEASE_MANAGEMENT: (t, l) =>
+    buildGenericTeaching(t, l, 'RELEASE_MANAGEMENT'),
+  STAKEHOLDER_MANAGEMENT: (t, l) =>
+    buildGenericTeaching(t, l, 'STAKEHOLDER_MANAGEMENT'),
   // Product Management (expanded)
   PRODUCT_STRATEGY: (t, l) => buildGenericTeaching(t, l, 'PRODUCT_STRATEGY'),
   PRODUCT_DISCOVERY: (t, l) => buildGenericTeaching(t, l, 'PRODUCT_DISCOVERY'),
   ROADMAPPING: (t, l) => buildGenericTeaching(t, l, 'ROADMAPPING'),
-  USER_STORY_MAPPING: (t, l) => buildGenericTeaching(t, l, 'USER_STORY_MAPPING'),
+  USER_STORY_MAPPING: (t, l) =>
+    buildGenericTeaching(t, l, 'USER_STORY_MAPPING'),
   PRIORITIZATION: (t, l) => buildGenericTeaching(t, l, 'PRIORITIZATION'),
   AB_TESTING: (t, l) => buildGenericTeaching(t, l, 'AB_TESTING'),
-  PRODUCT_LED_GROWTH: (t, l) => buildGenericTeaching(t, l, 'PRODUCT_LED_GROWTH'),
+  PRODUCT_LED_GROWTH: (t, l) =>
+    buildGenericTeaching(t, l, 'PRODUCT_LED_GROWTH'),
   MARKET_RESEARCH: (t, l) => buildGenericTeaching(t, l, 'MARKET_RESEARCH'),
   // UX & Design (expanded)
   USER_TESTING: (t, l) => buildGenericTeaching(t, l, 'USER_TESTING'),
-  INFORMATION_ARCHITECTURE: (t, l) => buildGenericTeaching(t, l, 'INFORMATION_ARCHITECTURE'),
-  ACCESSIBILITY_DESIGN: (t, l) => buildGenericTeaching(t, l, 'ACCESSIBILITY_DESIGN'),
+  INFORMATION_ARCHITECTURE: (t, l) =>
+    buildGenericTeaching(t, l, 'INFORMATION_ARCHITECTURE'),
+  ACCESSIBILITY_DESIGN: (t, l) =>
+    buildGenericTeaching(t, l, 'ACCESSIBILITY_DESIGN'),
   MOTION_DESIGN: (t, l) => buildGenericTeaching(t, l, 'MOTION_DESIGN'),
   DESIGN_THINKING: (t, l) => buildGenericTeaching(t, l, 'DESIGN_THINKING'),
   CONTENT_STRATEGY: (t, l) => buildGenericTeaching(t, l, 'CONTENT_STRATEGY'),
@@ -3782,7 +4179,8 @@ The \`topicComplete\` JSON can ONLY be output after the learner has answered **a
 // Difficulty tier modifiers
 function buildDifficultyModifier(tier?: string): string {
   if (!tier || tier === 'learn') return '';
-  if (tier === 'challenge') return `
+  if (tier === 'challenge')
+    return `
 
 ## DIFFICULTY TIER: CHALLENGE MODE 🔥
 You are in CHALLENGE mode. Adjust your teaching accordingly:
@@ -3795,7 +4193,8 @@ You are in CHALLENGE mode. Adjust your teaching accordingly:
 - **Be tougher in evaluation** — a rating of 4-5 requires truly excellent answers
 - **XP scale**: 75/100/125/150 XP (higher stakes, higher reward)
 `;
-  if (tier === 'expert') return `
+  if (tier === 'expert')
+    return `
 
 ## DIFFICULTY TIER: EXPERT MODE 💀
 You are in EXPERT mode. This is the hardest tier:
@@ -3815,10 +4214,15 @@ You are in EXPERT mode. This is the hardest tier:
 }
 
 // Deep dive prompt for post-completion advanced sessions
-export function buildDeepDivePrompt(topic: TopicConfig, learnerLevel: string, category?: LearnCategorySlug): string {
+export function buildDeepDivePrompt(
+  topic: TopicConfig,
+  learnerLevel: string,
+  category?: LearnCategorySlug,
+): string {
   const cat = category ?? 'SYSTEM_DESIGN';
-  const meta = CATEGORY_META[cat as keyof typeof CATEGORY_META] ?? CATEGORY_META.SYSTEM_DESIGN;
-  return `You are **${meta.tutorName}**, the ${meta.tutorTitle} on Architecto. The learner has ALREADY completed **"${topic.title}"** and is back for a **Deep Dive** — an advanced second pass focusing on edge cases, failure modes, and production-grade understanding.
+  const meta = CATEGORY_META[cat] ?? CATEGORY_META.SYSTEM_DESIGN;
+  return (
+    `You are **${meta.tutorName}**, the ${meta.tutorTitle} on Architecto. The learner has ALREADY completed **"${topic.title}"** and is back for a **Deep Dive** — an advanced second pass focusing on edge cases, failure modes, and production-grade understanding.
 
 ## Deep Dive Rules
 - This is NOT a repeat of the basic lesson. The learner already knows the fundamentals.
@@ -3905,7 +4309,8 @@ When the learner has answered at least 4 exercises, output:
 5. The completion JSON uses "deepDiveComplete" (NOT "topicComplete")
 6. Minimum 4 exercises before completion
 7. All exercise types are valid: exercise:mcq, exercise:fill, exercise:order, exercise:code, exercise:scenario, exercise:debug
-` + ANTI_BYPASS_RULES_ENHANCED;
+` + ANTI_BYPASS_RULES_ENHANCED
+  );
 }
 
 // Anti-bypass rules appended to EVERY teaching prompt (category-specific and generated)
@@ -4055,27 +4460,43 @@ Before you finish writing a phase message, mentally check:
 If any answer is "no", expand BEFORE stopping. The platform will not give you a second chance to enrich this phase — the learner sees what you send.
 `;
 
-export function buildTeachingPrompt(topic: TopicConfig, learnerLevel: string, category?: LearnCategorySlug, difficultyTier?: string): string {
+export function buildTeachingPrompt(
+  topic: TopicConfig,
+  learnerLevel: string,
+  category?: LearnCategorySlug,
+  difficultyTier?: string,
+): string {
   const cat = category ?? 'SYSTEM_DESIGN';
   const builder = TEACHING_BUILDERS[cat] ?? buildSystemDesignTeaching;
   const basePrompt = builder(topic, learnerLevel);
   const enhancedPhases = buildEnhancedPhases(topic.title);
   const difficultyMod = buildDifficultyModifier(difficultyTier);
-  return basePrompt + enhancedPhases + RICHNESS_REQUIREMENTS + difficultyMod + ANTI_BYPASS_RULES;
+  return (
+    basePrompt +
+    enhancedPhases +
+    RICHNESS_REQUIREMENTS +
+    difficultyMod +
+    ANTI_BYPASS_RULES
+  );
 }
 
 // ═══════════════════════════════════════════════════════════════════════
 // TOPIC GENERATION PROMPT — AI generates topic metadata from a user query
 // ═══════════════════════════════════════════════════════════════════════
 
-export function buildTopicGenerationPrompt(userQuery: string, requiredCategory?: string, trackContext?: string): string {
+export function buildTopicGenerationPrompt(
+  userQuery: string,
+  requiredCategory?: string,
+  trackContext?: string,
+): string {
   const categoryConstraint = requiredCategory
     ? `\n\n**IMPORTANT CONSTRAINT:** The user is currently learning in the "${requiredCategory}" track. The topic you generate MUST be directly relevant to the "${requiredCategory}" category. If the user's request is NOT related to "${requiredCategory}", respond with:\n\`\`\`json\n{"rejected": true, "reason": "This topic is not related to the ${requiredCategory} track. Please request a topic relevant to ${requiredCategory}, or switch to a different learning track."}\n\`\`\`\nDo NOT generate a topic in a different category — either it fits "${requiredCategory}" or you reject it.\n`
     : '';
 
-  const trackHint = !requiredCategory && trackContext
-    ? `\n\n**TRACK CONTEXT:** The user's primary learning track is "${trackContext}". When the requested topic could apply to multiple domains (e.g. "async/await" could be web or mobile), tailor the content and pick the category that best fits their "${trackContext}" track. For example, if the user is on "Mobile Development" and asks about "async/await", generate it in the context of mobile development (Swift concurrency, Kotlin coroutines, etc.) and pick a mobile-related category like MOBILE, IOS, ANDROID, or FLUTTER — NOT a web category.\n`
-    : '';
+  const trackHint =
+    !requiredCategory && trackContext
+      ? `\n\n**TRACK CONTEXT:** The user's primary learning track is "${trackContext}". When the requested topic could apply to multiple domains (e.g. "async/await" could be web or mobile), tailor the content and pick the category that best fits their "${trackContext}" track. For example, if the user is on "Mobile Development" and asks about "async/await", generate it in the context of mobile development (Swift concurrency, Kotlin coroutines, etc.) and pick a mobile-related category like MOBILE, IOS, ANDROID, or FLUTTER — NOT a web category.\n`
+      : '';
 
   return `You are an expert curriculum designer for software engineering education. A user has requested to learn about a topic that isn't in the standard curriculum.
 
@@ -4138,14 +4559,23 @@ Respond ONLY with the JSON block. No additional text.`;
 }
 
 export function buildGeneratedTopicTeachingPrompt(
-  topic: { title: string; description: string; level: string; estimatedMinutes: number; learningObjectives: string[] },
+  topic: {
+    title: string;
+    description: string;
+    level: string;
+    estimatedMinutes: number;
+    learningObjectives: string[];
+  },
   learnerLevel: string,
   category: LearnCategorySlug,
 ): string {
   const meta = CATEGORY_META[category];
-  const tutor = meta ? `${meta.tutorName}, ${meta.tutorTitle}` : 'an expert software engineering tutor';
+  const tutor = meta
+    ? `${meta.tutorName}, ${meta.tutorTitle}`
+    : 'an expert software engineering tutor';
 
-  return `You are **${tutor}** on the Architecto platform. You are teaching a **custom topic** requested by the user: **"${topic.title}"**.
+  return (
+    `You are **${tutor}** on the Architecto platform. You are teaching a **custom topic** requested by the user: **"${topic.title}"**.
 
 This is a personally generated topic for a **${learnerLevel}** level learner. Adapt your teaching style accordingly.
 
@@ -4216,7 +4646,10 @@ When the learner has demonstrated understanding of at least 2 exercises, output:
 5. The JSON completion block comes ONLY after the learner has answered AT LEAST 2 exercises
 6. Adapt if the learner already knows some parts — skip ahead when appropriate
 7. **CRITICAL: NEVER write MCQs or quizzes as plain text (like "A) ... B) ... C) ... D) ..." or "Please select your answer"). ALWAYS use the \`\`\`exercise:mcq JSON code block format shown above. The platform renders interactive widgets from JSON code blocks — plain text questions cannot be answered.**
-` + RICHNESS_REQUIREMENTS + ANTI_BYPASS_RULES;
+` +
+    RICHNESS_REQUIREMENTS +
+    ANTI_BYPASS_RULES
+  );
 }
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -4254,19 +4687,34 @@ export function buildLearnPromptStructured(args: {
     };
   }
   return {
-    staticSkeleton: buildTeachingPrompt(args.topic, args.learnerLevel, cat, args.difficultyTier),
+    staticSkeleton: buildTeachingPrompt(
+      args.topic,
+      args.learnerLevel,
+      cat,
+      args.difficultyTier,
+    ),
     dynamicBlock: '',
     version: LEARN_PROMPT_VERSIONS.TEACHING,
   };
 }
 
 export function buildLearnPromptStructuredForGenerated(args: {
-  topic: { title: string; description: string; level: string; estimatedMinutes: number; learningObjectives: string[] };
+  topic: {
+    title: string;
+    description: string;
+    level: string;
+    estimatedMinutes: number;
+    learningObjectives: string[];
+  };
   learnerLevel: string;
   category: LearnCategorySlug;
 }): BuiltLearnPrompt {
   return {
-    staticSkeleton: buildGeneratedTopicTeachingPrompt(args.topic, args.learnerLevel, args.category),
+    staticSkeleton: buildGeneratedTopicTeachingPrompt(
+      args.topic,
+      args.learnerLevel,
+      args.category,
+    ),
     dynamicBlock: '',
     version: LEARN_PROMPT_VERSIONS.GENERATED,
   };

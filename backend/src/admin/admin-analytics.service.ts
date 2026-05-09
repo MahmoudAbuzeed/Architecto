@@ -8,7 +8,11 @@ function periodToDays(p: Period): number {
   return p === '7d' ? 7 : p === '30d' ? 30 : p === '90d' ? 90 : 365;
 }
 
-function periodRange(p: Period): { start: Date; end: Date; previousStart: Date } {
+function periodRange(p: Period): {
+  start: Date;
+  end: Date;
+  previousStart: Date;
+} {
   const days = periodToDays(p);
   const end = new Date();
   const start = new Date();
@@ -46,13 +50,21 @@ export class AdminAnalyticsService {
       cancelledThisPeriod,
       activeUsers, // distinct users with credit transactions in period
     ] = await Promise.all([
-      this.prisma.user.count({ where: { createdAt: { gte: start, lte: end } } }),
-      this.prisma.user.count({ where: { createdAt: { gte: previousStart, lt: start } } }),
-      this.prisma.designSession.count({ where: { createdAt: { gte: start, lte: end } } }),
+      this.prisma.user.count({
+        where: { createdAt: { gte: start, lte: end } },
+      }),
+      this.prisma.user.count({
+        where: { createdAt: { gte: previousStart, lt: start } },
+      }),
+      this.prisma.designSession.count({
+        where: { createdAt: { gte: start, lte: end } },
+      }),
       this.prisma.designSession.count({
         where: { createdAt: { gte: previousStart, lt: start } },
       }),
-      this.prisma.interviewResult.count({ where: { createdAt: { gte: start, lte: end } } }),
+      this.prisma.interviewResult.count({
+        where: { createdAt: { gte: start, lte: end } },
+      }),
       this.prisma.interviewResult.count({
         where: { createdAt: { gte: previousStart, lt: start } },
       }),
@@ -93,7 +105,12 @@ export class AdminAnalyticsService {
 
     // Daily series (PG date_trunc)
     const days = periodToDays(period);
-    const signupsByDay = await this.bucketByDay('User', 'createdAt', start, days);
+    const signupsByDay = await this.bucketByDay(
+      'User',
+      'createdAt',
+      start,
+      days,
+    );
     const sessionsByDay = await this.bucketByDayWithGrouping(
       'DesignSession',
       'createdAt',
@@ -114,14 +131,13 @@ export class AdminAnalyticsService {
       by: ['planSlug', 'status'],
       _count: true,
     });
-    const subscriptionMix = mixGroups.reduce<Record<string, Record<string, number>>>(
-      (acc, row) => {
-        if (!acc[row.planSlug]) acc[row.planSlug] = {};
-        acc[row.planSlug][row.status] = row._count;
-        return acc;
-      },
-      {},
-    );
+    const subscriptionMix = mixGroups.reduce<
+      Record<string, Record<string, number>>
+    >((acc, row) => {
+      if (!acc[row.planSlug]) acc[row.planSlug] = {};
+      acc[row.planSlug][row.status] = row._count;
+      return acc;
+    }, {});
 
     // Estimated AI cost (Anthropic prices, simplified)
     // Sonnet ~$3/M in, $15/M out; Opus ~$15/M in, $75/M out; Haiku ~$0.25/M in, $1.25/M out
@@ -131,7 +147,10 @@ export class AdminAnalyticsService {
       kpis: {
         signups: { current: currentSignups, previous: previousSignups },
         sessions: { current: currentSessions, previous: previousSessions },
-        interviews: { current: currentInterviews, previous: previousInterviews },
+        interviews: {
+          current: currentInterviews,
+          previous: previousInterviews,
+        },
         creditsBurned: {
           current: Math.abs(currentCreditsAgg._sum.amount ?? 0),
           previous: Math.abs(previousCreditsAgg._sum.amount ?? 0),
@@ -196,7 +215,13 @@ export class AdminAnalyticsService {
       challengeIds.length > 0
         ? await this.prisma.learnChallenge.findMany({
             where: { id: { in: challengeIds } },
-            select: { id: true, title: true, slug: true, topicSlug: true, difficulty: true },
+            select: {
+              id: true,
+              title: true,
+              slug: true,
+              topicSlug: true,
+              difficulty: true,
+            },
           })
         : [];
     const topChallenges = topChallengeAgg.map((agg) => {
@@ -215,7 +240,13 @@ export class AdminAnalyticsService {
     const topTemplates = await this.prisma.template.findMany({
       orderBy: { usageCount: 'desc' },
       take: limit,
-      select: { id: true, name: true, category: true, usageCount: true, isFeatured: true },
+      select: {
+        id: true,
+        name: true,
+        category: true,
+        usageCount: true,
+        isFeatured: true,
+      },
     });
 
     return { topUsers, topChallenges, topTemplates };
@@ -250,7 +281,9 @@ export class AdminAnalyticsService {
         where: { createdAt: { gte: start, lte: end } },
         _count: true,
       }),
-      this.prisma.designSession.count({ where: { createdAt: { gte: start, lte: end } } }),
+      this.prisma.designSession.count({
+        where: { createdAt: { gte: start, lte: end } },
+      }),
       this.prisma.designSession.count({
         where: { createdAt: { gte: start, lte: end }, status: 'COMPLETED' },
       }),
@@ -287,7 +320,8 @@ export class AdminAnalyticsService {
     const skip = (page - 1) * limit;
     const where: Prisma.DesignSessionWhereInput = {};
     if (mode) where.mode = mode as Prisma.DesignSessionWhereInput['mode'];
-    if (status) where.status = status as Prisma.DesignSessionWhereInput['status'];
+    if (status)
+      where.status = status as Prisma.DesignSessionWhereInput['status'];
     if (userId) where.userId = userId;
     if (search) {
       where.OR = [
@@ -362,10 +396,15 @@ export class AdminAnalyticsService {
       this.prisma.learnLeaderboard.aggregate({ _avg: { quizAccuracy: true } }),
     ]);
 
-    const passRate = submissionsCount > 0 ? (acceptedSubmissionsCount / submissionsCount) * 100 : 0;
+    const passRate =
+      submissionsCount > 0
+        ? (acceptedSubmissionsCount / submissionsCount) * 100
+        : 0;
     const quizAcc =
       (quizAttemptsAgg._sum.total ?? 0) > 0
-        ? ((quizAttemptsAgg._sum.score ?? 0) / (quizAttemptsAgg._sum.total ?? 1)) * 100
+        ? ((quizAttemptsAgg._sum.score ?? 0) /
+            (quizAttemptsAgg._sum.total ?? 1)) *
+          100
         : 0;
 
     // Top topics by completions
@@ -447,32 +486,49 @@ export class AdminAnalyticsService {
   async interviewAnalytics(period: Period = '30d') {
     const { start, end } = periodRange(period);
 
-    const [interviews, mockInterviews, scoreAgg, durationAgg, topQuestionsAgg] = await Promise.all([
-      this.prisma.interviewResult.count({ where: { createdAt: { gte: start, lte: end } } }),
-      this.prisma.mockInterview.count({ where: { createdAt: { gte: start, lte: end } } }),
-      this.prisma.interviewResult.aggregate({
-        where: { createdAt: { gte: start, lte: end }, overallScore: { not: null } },
-        _avg: { overallScore: true },
-        _max: { overallScore: true },
-        _min: { overallScore: true },
-      }),
-      this.prisma.interviewResult.aggregate({
-        where: { createdAt: { gte: start, lte: end }, durationSeconds: { not: null } },
-        _avg: { durationSeconds: true },
-      }),
-      this.prisma.interviewResult.groupBy({
-        by: ['questionSlug'],
-        where: { createdAt: { gte: start, lte: end }, overallScore: { not: null } },
-        _count: true,
-        _avg: { overallScore: true },
-        orderBy: { _count: { questionSlug: 'desc' } },
-        take: 15,
-      }),
-    ]);
+    const [interviews, mockInterviews, scoreAgg, durationAgg, topQuestionsAgg] =
+      await Promise.all([
+        this.prisma.interviewResult.count({
+          where: { createdAt: { gte: start, lte: end } },
+        }),
+        this.prisma.mockInterview.count({
+          where: { createdAt: { gte: start, lte: end } },
+        }),
+        this.prisma.interviewResult.aggregate({
+          where: {
+            createdAt: { gte: start, lte: end },
+            overallScore: { not: null },
+          },
+          _avg: { overallScore: true },
+          _max: { overallScore: true },
+          _min: { overallScore: true },
+        }),
+        this.prisma.interviewResult.aggregate({
+          where: {
+            createdAt: { gte: start, lte: end },
+            durationSeconds: { not: null },
+          },
+          _avg: { durationSeconds: true },
+        }),
+        this.prisma.interviewResult.groupBy({
+          by: ['questionSlug'],
+          where: {
+            createdAt: { gte: start, lte: end },
+            overallScore: { not: null },
+          },
+          _count: true,
+          _avg: { overallScore: true },
+          orderBy: { _count: { questionSlug: 'desc' } },
+          take: 15,
+        }),
+      ]);
 
     // Score distribution histogram
     const allResults = await this.prisma.interviewResult.findMany({
-      where: { createdAt: { gte: start, lte: end }, overallScore: { not: null } },
+      where: {
+        createdAt: { gte: start, lte: end },
+        overallScore: { not: null },
+      },
       select: { overallScore: true },
     });
     const scoreBuckets: Record<string, number> = {
@@ -575,7 +631,9 @@ export class AdminAnalyticsService {
               screeningBatches: true,
             },
           },
-          enterprise: { select: { status: true, maxSeats: true, billingCycle: true } },
+          enterprise: {
+            select: { status: true, maxSeats: true, billingCycle: true },
+          },
         },
       }),
       this.prisma.team.count({ where }),
@@ -650,15 +708,22 @@ export class AdminAnalyticsService {
           },
         }),
         this.prisma.candidateScreening.aggregate({
-          where: { createdAt: { gte: start, lte: end }, overallScore: { not: null } },
+          where: {
+            createdAt: { gte: start, lte: end },
+            overallScore: { not: null },
+          },
           _avg: { overallScore: true, cvFitScore: true, quizScore: true },
         }),
       ]);
 
     return {
       period,
-      candidatesByStatus: Object.fromEntries(byStatus.map((b) => [b.status, b._count])),
-      batchesByStatus: Object.fromEntries(batchByStatus.map((b) => [b.status, b._count])),
+      candidatesByStatus: Object.fromEntries(
+        byStatus.map((b) => [b.status, b._count]),
+      ),
+      batchesByStatus: Object.fromEntries(
+        batchByStatus.map((b) => [b.status, b._count]),
+      ),
       recentBatches,
       recentCandidates,
       avgScores: {
@@ -716,8 +781,12 @@ export class AdminAnalyticsService {
       where: { statusCode: { gte: 200, lt: 300 } },
       _count: true,
     });
-    const successMap = new Map(successCounts.map((s) => [s.endpointId, s._count]));
-    const totalMap = new Map(deliveryStats.map((s) => [s.endpointId, s._count]));
+    const successMap = new Map(
+      successCounts.map((s) => [s.endpointId, s._count]),
+    );
+    const totalMap = new Map(
+      deliveryStats.map((s) => [s.endpointId, s._count]),
+    );
 
     const endpointsWithHealth = endpoints.map((e) => {
       const total = totalMap.get(e.id) ?? 0;
@@ -815,7 +884,11 @@ export class AdminAnalyticsService {
     ]);
 
     // Migration status — read from _prisma_migrations
-    let migrations: { name: string; finished_at: Date | null; rolled_back_at: Date | null }[] = [];
+    let migrations: {
+      name: string;
+      finished_at: Date | null;
+      rolled_back_at: Date | null;
+    }[] = [];
     try {
       migrations = await this.prisma.$queryRaw<typeof migrations>`
         SELECT migration_name as name, finished_at, rolled_back_at
@@ -865,12 +938,19 @@ export class AdminAnalyticsService {
     days: number,
   ): Promise<{ day: string; count: number }[]> {
     // Whitelisted to avoid SQL injection — these are constants from our service
-    const allowedTables = ['User', 'DesignSession', 'InterviewResult', 'CreditTransaction'];
+    const allowedTables = [
+      'User',
+      'DesignSession',
+      'InterviewResult',
+      'CreditTransaction',
+    ];
     const allowedColumns = ['createdAt', 'completedAt', 'updatedAt'];
     if (!allowedTables.includes(table) || !allowedColumns.includes(column)) {
       throw new Error('Invalid table/column for timeseries bucket');
     }
-    const rows = await this.prisma.$queryRawUnsafe<{ day: Date; count: bigint }[]>(
+    const rows = await this.prisma.$queryRawUnsafe<
+      { day: Date; count: bigint }[]
+    >(
       `SELECT date_trunc('day', "${column}") as day, COUNT(*)::bigint as count
        FROM "${table}"
        WHERE "${column}" >= $1::timestamp
@@ -923,7 +1003,9 @@ export class AdminAnalyticsService {
       const d = new Date();
       d.setDate(d.getDate() - i);
       const dayKey = d.toISOString().slice(0, 10);
-      const point: { day: string; [key: string]: number | string } = { day: dayKey };
+      const point: { day: string; [key: string]: number | string } = {
+        day: dayKey,
+      };
       for (const g of groupValues) point[g] = map.get(dayKey)?.[g] ?? 0;
       results.push(point);
     }
@@ -955,7 +1037,10 @@ export class AdminAnalyticsService {
       const d = new Date();
       d.setDate(d.getDate() - i);
       const dayKey = d.toISOString().slice(0, 10);
-      results.push({ day: dayKey, ...(map.get(dayKey) ?? { granted: 0, used: 0 }) });
+      results.push({
+        day: dayKey,
+        ...(map.get(dayKey) ?? { granted: 0, used: 0 }),
+      });
     }
     return results;
   }
@@ -966,7 +1051,8 @@ export class AdminAnalyticsService {
     days: number,
   ): { day: string; count: number }[] {
     const map = new Map<string, number>();
-    for (const r of rows) map.set(r.day.toISOString().slice(0, 10), Number(r.count));
+    for (const r of rows)
+      map.set(r.day.toISOString().slice(0, 10), Number(r.count));
     const results: { day: string; count: number }[] = [];
     for (let i = days - 1; i >= 0; i--) {
       const d = new Date();

@@ -14,11 +14,14 @@ type StreamableHTTPServerTransport = {
   close: () => void;
 };
 
-let TransportCtor: new (opts: { sessionIdGenerator?: () => string | undefined }) => StreamableHTTPServerTransport;
+let TransportCtor: new (opts: {
+  sessionIdGenerator?: () => string | undefined;
+}) => StreamableHTTPServerTransport;
 
 async function loadTransportCtor() {
   if (!TransportCtor) {
-    const mod = await import('@modelcontextprotocol/sdk/server/streamableHttp.js');
+    const mod =
+      await import('@modelcontextprotocol/sdk/server/streamableHttp.js');
     TransportCtor = mod.StreamableHTTPServerTransport as typeof TransportCtor;
   }
   return TransportCtor;
@@ -56,7 +59,10 @@ export class McpController {
       await server.connect(transport);
       await transport.handleRequest(req, res, req.body);
     } catch (err) {
-      this.logger.error(`MCP request failed: ${(err as Error).message}`, (err as Error).stack);
+      this.logger.error(
+        `MCP request failed: ${(err as Error).message}`,
+        (err as Error).stack,
+      );
       if (!res.headersSent) {
         res.status(500).json({
           jsonrpc: '2.0',

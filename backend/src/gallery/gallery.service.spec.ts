@@ -153,7 +153,12 @@ describe('GalleryService', () => {
 
   describe('getBySlug', () => {
     it('should return design and increment view count', async () => {
-      const design = { id: 'pd-1', slug: 'test-design', viewCount: 10, author: { id: 'u1', name: 'Author' } };
+      const design = {
+        id: 'pd-1',
+        slug: 'test-design',
+        viewCount: 10,
+        author: { id: 'u1', name: 'Author' },
+      };
       prisma.publishedDesign.findUnique.mockResolvedValue(design);
       prisma.publishedDesign.update.mockResolvedValue({});
 
@@ -171,7 +176,9 @@ describe('GalleryService', () => {
     it('should throw NotFoundException when slug not found', async () => {
       prisma.publishedDesign.findUnique.mockResolvedValue(null);
 
-      await expect(service.getBySlug('nonexistent')).rejects.toThrow(NotFoundException);
+      await expect(service.getBySlug('nonexistent')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -219,13 +226,17 @@ describe('GalleryService', () => {
     it('should throw NotFoundException when session not found', async () => {
       prisma.designSession.findUnique.mockResolvedValue(null);
 
-      await expect(service.publish(publishDto, 'user-1')).rejects.toThrow(NotFoundException);
+      await expect(service.publish(publishDto, 'user-1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw ForbiddenException when user does not own session', async () => {
       prisma.designSession.findUnique.mockResolvedValue(mockSessionWithDesign);
 
-      await expect(service.publish(publishDto, 'other-user')).rejects.toThrow(ForbiddenException);
+      await expect(service.publish(publishDto, 'other-user')).rejects.toThrow(
+        ForbiddenException,
+      );
     });
 
     it('should throw NotFoundException when design not generated', async () => {
@@ -234,14 +245,18 @@ describe('GalleryService', () => {
         design: null,
       });
 
-      await expect(service.publish(publishDto, 'user-1')).rejects.toThrow(NotFoundException);
+      await expect(service.publish(publishDto, 'user-1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw ConflictException when already published', async () => {
       prisma.designSession.findUnique.mockResolvedValue(mockSessionWithDesign);
       prisma.publishedDesign.findUnique.mockResolvedValue({ id: 'existing' });
 
-      await expect(service.publish(publishDto, 'user-1')).rejects.toThrow(ConflictException);
+      await expect(service.publish(publishDto, 'user-1')).rejects.toThrow(
+        ConflictException,
+      );
     });
   });
 
@@ -289,19 +304,27 @@ describe('GalleryService', () => {
     it('should throw NotFoundException when design not found', async () => {
       prisma.publishedDesign.findUnique.mockResolvedValue(null);
 
-      await expect(service.fork('nonexistent', 'user-1')).rejects.toThrow(NotFoundException);
+      await expect(service.fork('nonexistent', 'user-1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
   describe('like', () => {
-    const mockPublished = { id: 'pd-1', slug: 'test-slug', authorId: 'author-1' };
+    const mockPublished = {
+      id: 'pd-1',
+      slug: 'test-slug',
+      authorId: 'author-1',
+    };
 
     it('should like a design and notify author', async () => {
       prisma.publishedDesign.findUnique.mockResolvedValue(mockPublished);
       prisma.designLike.findUnique.mockResolvedValue(null);
       prisma.designLike.create.mockResolvedValue({});
       prisma.publishedDesign.update.mockResolvedValue({
-        title: 'Design', likeCount: 5, authorId: 'author-1',
+        title: 'Design',
+        likeCount: 5,
+        authorId: 'author-1',
       });
       prisma.user.findUnique
         .mockResolvedValueOnce({ email: 'author@test.com', name: 'Author' })
@@ -328,7 +351,9 @@ describe('GalleryService', () => {
       prisma.designLike.findUnique.mockResolvedValue(null);
       prisma.designLike.create.mockResolvedValue({});
       prisma.publishedDesign.update.mockResolvedValue({
-        title: 'Design', likeCount: 5, authorId: 'author-1',
+        title: 'Design',
+        likeCount: 5,
+        authorId: 'author-1',
       });
 
       await service.like('test-slug', 'author-1');
@@ -339,7 +364,9 @@ describe('GalleryService', () => {
     it('should throw NotFoundException when design not found', async () => {
       prisma.publishedDesign.findUnique.mockResolvedValue(null);
 
-      await expect(service.like('nonexistent', 'user-1')).rejects.toThrow(NotFoundException);
+      await expect(service.like('nonexistent', 'user-1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -371,7 +398,9 @@ describe('GalleryService', () => {
     it('should throw NotFoundException when design not found', async () => {
       prisma.publishedDesign.findUnique.mockResolvedValue(null);
 
-      await expect(service.unlike('nonexistent', 'user-1')).rejects.toThrow(NotFoundException);
+      await expect(service.unlike('nonexistent', 'user-1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -397,13 +426,17 @@ describe('GalleryService', () => {
     it('should throw NotFoundException when design not found', async () => {
       prisma.publishedDesign.findUnique.mockResolvedValue(null);
 
-      await expect(service.isLiked('nonexistent', 'user-1')).rejects.toThrow(NotFoundException);
+      await expect(service.isLiked('nonexistent', 'user-1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
   describe('getComments', () => {
     it('should return comments for a published design', async () => {
-      prisma.publishedDesign.findUnique.mockResolvedValue({ sessionId: 'sess-1' });
+      prisma.publishedDesign.findUnique.mockResolvedValue({
+        sessionId: 'sess-1',
+      });
       const comments = [{ id: 'c-1', content: 'Great design!' }];
       prisma.designComment.findMany.mockResolvedValue(comments);
 
@@ -420,13 +453,17 @@ describe('GalleryService', () => {
     it('should throw NotFoundException when design not found', async () => {
       prisma.publishedDesign.findUnique.mockResolvedValue(null);
 
-      await expect(service.getComments('nonexistent')).rejects.toThrow(NotFoundException);
+      await expect(service.getComments('nonexistent')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
   describe('getCommentCount', () => {
     it('should return comment count', async () => {
-      prisma.publishedDesign.findUnique.mockResolvedValue({ sessionId: 'sess-1' });
+      prisma.publishedDesign.findUnique.mockResolvedValue({
+        sessionId: 'sess-1',
+      });
       prisma.designComment.count.mockResolvedValue(5);
 
       const result = await service.getCommentCount('slug');
@@ -450,9 +487,16 @@ describe('GalleryService', () => {
         authorId: 'author-1',
         title: 'Design',
       });
-      const comment = { id: 'c-1', content: 'Nice!', user: { id: 'user-2', name: 'Commenter' } };
+      const comment = {
+        id: 'c-1',
+        content: 'Nice!',
+        user: { id: 'user-2', name: 'Commenter' },
+      };
       prisma.designComment.create.mockResolvedValue(comment);
-      prisma.user.findUnique.mockResolvedValue({ email: 'author@test.com', name: 'Author' });
+      prisma.user.findUnique.mockResolvedValue({
+        email: 'author@test.com',
+        name: 'Author',
+      });
 
       const result = await service.addComment('slug', 'user-2', 'Nice!');
 
@@ -479,9 +523,9 @@ describe('GalleryService', () => {
     it('should throw NotFoundException when design not found', async () => {
       prisma.publishedDesign.findUnique.mockResolvedValue(null);
 
-      await expect(service.addComment('nonexistent', 'user-1', 'Hi')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.addComment('nonexistent', 'user-1', 'Hi'),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should support reply comments with parentId', async () => {
@@ -492,7 +536,12 @@ describe('GalleryService', () => {
       });
       prisma.designComment.create.mockResolvedValue({ id: 'c-2' });
 
-      await service.addComment('slug', 'author-1', 'Reply', 'parent-comment-id');
+      await service.addComment(
+        'slug',
+        'author-1',
+        'Reply',
+        'parent-comment-id',
+      );
 
       expect(prisma.designComment.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -504,7 +553,10 @@ describe('GalleryService', () => {
 
   describe('deleteComment', () => {
     it('should delete comment owned by user', async () => {
-      prisma.designComment.findUnique.mockResolvedValue({ id: 'c-1', userId: 'user-1' });
+      prisma.designComment.findUnique.mockResolvedValue({
+        id: 'c-1',
+        userId: 'user-1',
+      });
       prisma.designComment.delete.mockResolvedValue({});
 
       const result = await service.deleteComment('c-1', 'user-1');
@@ -515,15 +567,20 @@ describe('GalleryService', () => {
     it('should throw ForbiddenException when comment not found', async () => {
       prisma.designComment.findUnique.mockResolvedValue(null);
 
-      await expect(service.deleteComment('nonexistent', 'user-1')).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(
+        service.deleteComment('nonexistent', 'user-1'),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('should throw ForbiddenException when user does not own comment', async () => {
-      prisma.designComment.findUnique.mockResolvedValue({ id: 'c-1', userId: 'other-user' });
+      prisma.designComment.findUnique.mockResolvedValue({
+        id: 'c-1',
+        userId: 'other-user',
+      });
 
-      await expect(service.deleteComment('c-1', 'user-1')).rejects.toThrow(ForbiddenException);
+      await expect(service.deleteComment('c-1', 'user-1')).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 });

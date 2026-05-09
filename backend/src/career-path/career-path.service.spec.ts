@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
+import {
+  NotFoundException,
+  ForbiddenException,
+  BadRequestException,
+} from '@nestjs/common';
 import { CareerPathService } from './career-path.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiService } from '../ai/ai.service';
@@ -103,7 +107,9 @@ describe('CareerPathService', () => {
       mockPrisma.careerPath.create.mockResolvedValue(mockCareerPath);
       mockPrisma.careerPathAssignment.create.mockResolvedValue({});
 
-      const result = await service.createCareerPath(userId, { name: 'Test Path' });
+      const result = await service.createCareerPath(userId, {
+        name: 'Test Path',
+      });
 
       expect(result.name).toBe('Test Path');
       expect(mockPrisma.careerPathAssignment.create).toHaveBeenCalled();
@@ -124,7 +130,9 @@ describe('CareerPathService', () => {
     });
 
     it('should append timestamp to slug if slug already exists', async () => {
-      mockPrisma.careerPath.findUnique.mockResolvedValueOnce({ id: 'existing' }); // slug check
+      mockPrisma.careerPath.findUnique.mockResolvedValueOnce({
+        id: 'existing',
+      }); // slug check
       mockPrisma.careerPath.create.mockResolvedValue(mockCareerPath);
       mockPrisma.careerPathAssignment.create.mockResolvedValue({});
 
@@ -145,13 +153,31 @@ describe('CareerPathService', () => {
       mockPrisma.careerPath.findUnique.mockResolvedValue(null);
       mockPrisma.careerPath.create.mockResolvedValue({
         ...mockCareerPath,
-        topics: [{ id: 't1', topicSlug: 'slug-1', topicTitle: 'Title', topicCategory: 'SYSTEM_DESIGN', order: 0, isGenerated: false, careerPathId: pathId, createdAt: new Date() }],
+        topics: [
+          {
+            id: 't1',
+            topicSlug: 'slug-1',
+            topicTitle: 'Title',
+            topicCategory: 'SYSTEM_DESIGN',
+            order: 0,
+            isGenerated: false,
+            careerPathId: pathId,
+            createdAt: new Date(),
+          },
+        ],
       });
       mockPrisma.careerPathAssignment.create.mockResolvedValue({});
 
       const result = await service.createCareerPath(userId, {
         name: 'With Topics',
-        topics: [{ topicSlug: 'slug-1', topicTitle: 'Title', topicCategory: 'SYSTEM_DESIGN', order: 0 }],
+        topics: [
+          {
+            topicSlug: 'slug-1',
+            topicTitle: 'Title',
+            topicCategory: 'SYSTEM_DESIGN',
+            order: 0,
+          },
+        ],
       });
 
       expect(result.topics).toHaveLength(1);
@@ -223,9 +249,9 @@ describe('CareerPathService', () => {
       });
       mockPrisma.careerPathAssignment.findUnique.mockResolvedValue(null);
 
-      await expect(
-        service.getCareerPathById(pathId, userId),
-      ).rejects.toThrow(ForbiddenException);
+      await expect(service.getCareerPathById(pathId, userId)).rejects.toThrow(
+        ForbiddenException,
+      );
     });
 
     it('should allow team members to view team paths', async () => {
@@ -252,7 +278,12 @@ describe('CareerPathService', () => {
       mockPrisma.careerPathTopic.createMany.mockResolvedValue({});
 
       await service.updateTopics(pathId, userId, [
-        { topicSlug: 'new', topicTitle: 'New', topicCategory: 'SYSTEM_DESIGN', order: 0 },
+        {
+          topicSlug: 'new',
+          topicTitle: 'New',
+          topicCategory: 'SYSTEM_DESIGN',
+          order: 0,
+        },
       ]);
 
       expect(mockPrisma.careerPathTopic.deleteMany).toHaveBeenCalledWith({
@@ -264,9 +295,9 @@ describe('CareerPathService', () => {
     it('should throw NotFoundException when path not found', async () => {
       mockPrisma.careerPath.findUnique.mockResolvedValue(null);
 
-      await expect(
-        service.updateTopics('bad-id', userId, []),
-      ).rejects.toThrow(NotFoundException);
+      await expect(service.updateTopics('bad-id', userId, [])).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw ForbiddenException if user cannot edit', async () => {
@@ -275,9 +306,9 @@ describe('CareerPathService', () => {
         createdById: 'other-user',
       });
 
-      await expect(
-        service.updateTopics(pathId, userId, []),
-      ).rejects.toThrow(ForbiddenException);
+      await expect(service.updateTopics(pathId, userId, [])).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 
@@ -297,7 +328,10 @@ describe('CareerPathService', () => {
       ]);
       mockPrisma.careerPathAssignment.upsert.mockResolvedValue({});
 
-      const result = await service.assignUsers(pathId, userId, ['user-2', 'user-3']);
+      const result = await service.assignUsers(pathId, userId, [
+        'user-2',
+        'user-3',
+      ]);
 
       expect(result.assigned).toBe(2);
     });
@@ -316,9 +350,9 @@ describe('CareerPathService', () => {
         teamId: null,
       });
 
-      await expect(
-        service.assignUsers(pathId, userId, ['u1']),
-      ).rejects.toThrow(ForbiddenException);
+      await expect(service.assignUsers(pathId, userId, ['u1'])).rejects.toThrow(
+        ForbiddenException,
+      );
     });
 
     it('should only assign valid team members', async () => {
@@ -330,7 +364,10 @@ describe('CareerPathService', () => {
       mockPrisma.teamMember.findMany.mockResolvedValue([{ userId: 'user-2' }]);
       mockPrisma.careerPathAssignment.upsert.mockResolvedValue({});
 
-      const result = await service.assignUsers(pathId, userId, ['user-2', 'nonmember']);
+      const result = await service.assignUsers(pathId, userId, [
+        'user-2',
+        'nonmember',
+      ]);
 
       expect(result.assigned).toBe(1);
     });
@@ -369,9 +406,9 @@ describe('CareerPathService', () => {
         teamId: null,
       });
 
-      await expect(
-        service.unassignUser(pathId, userId, 'u1'),
-      ).rejects.toThrow(ForbiddenException);
+      await expect(service.unassignUser(pathId, userId, 'u1')).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 
@@ -391,7 +428,10 @@ describe('CareerPathService', () => {
         id: 'assign-1',
         careerPathId: pathId,
         userId,
-        progress: { completedTopics: ['topic-1', 'topic-2'], currentTopicSlug: 'topic-2' },
+        progress: {
+          completedTopics: ['topic-1', 'topic-2'],
+          currentTopicSlug: 'topic-2',
+        },
         assignedAt: new Date(),
         updatedAt: new Date(),
       });
@@ -429,10 +469,15 @@ describe('CareerPathService', () => {
 
       await service.updateProgress(pathId, userId, 'topic-1');
 
-      const updateCall = mockPrisma.careerPathAssignment.update.mock.calls[0][0];
-      const progress = updateCall.data.progress as { completedTopics: string[] };
+      const updateCall =
+        mockPrisma.careerPathAssignment.update.mock.calls[0][0];
+      const progress = updateCall.data.progress as {
+        completedTopics: string[];
+      };
       // Set ensures uniqueness
-      expect(progress.completedTopics.filter((t: string) => t === 'topic-1')).toHaveLength(1);
+      expect(
+        progress.completedTopics.filter((t: string) => t === 'topic-1'),
+      ).toHaveLength(1);
     });
   });
 
@@ -479,9 +524,9 @@ describe('CareerPathService', () => {
     it('should throw NotFoundException when path does not exist', async () => {
       mockPrisma.careerPath.findUnique.mockResolvedValue(null);
 
-      await expect(
-        service.deleteCareerPath('bad-id', userId),
-      ).rejects.toThrow(NotFoundException);
+      await expect(service.deleteCareerPath('bad-id', userId)).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw ForbiddenException for personal path if not creator', async () => {
@@ -491,9 +536,9 @@ describe('CareerPathService', () => {
         teamId: null,
       });
 
-      await expect(
-        service.deleteCareerPath(pathId, userId),
-      ).rejects.toThrow(ForbiddenException);
+      await expect(service.deleteCareerPath(pathId, userId)).rejects.toThrow(
+        ForbiddenException,
+      );
     });
 
     it('should allow team admin to delete team path', async () => {
@@ -560,7 +605,13 @@ describe('CareerPathService', () => {
       mockCreditsService.checkBalance.mockResolvedValue(undefined);
       mockAiService.chatWithCustomPrompt.mockResolvedValue({
         text: '```json\n{"pathName":"Test","description":"Desc","estimatedWeeks":8,"phases":[{"name":"Phase 1","topics":[]}]}\n```',
-        usage: { creditsUsed: 100, inputTokens: 50, outputTokens: 50, model: 'sonnet', creditMultiplier: 1 },
+        usage: {
+          creditsUsed: 100,
+          inputTokens: 50,
+          outputTokens: 50,
+          model: 'sonnet',
+          creditMultiplier: 1,
+        },
       });
       mockCreditsService.deductCredits.mockResolvedValue(undefined);
 
@@ -581,7 +632,12 @@ describe('CareerPathService', () => {
       (isValidLevelProgression as jest.Mock).mockReturnValue(false);
 
       await expect(
-        service.generatePath(userId, 'SYSTEM_DESIGN' as any, 'SENIOR' as any, 'JUNIOR' as any),
+        service.generatePath(
+          userId,
+          'SYSTEM_DESIGN' as any,
+          'SENIOR' as any,
+          'JUNIOR' as any,
+        ),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -591,12 +647,23 @@ describe('CareerPathService', () => {
       mockCreditsService.checkBalance.mockResolvedValue(undefined);
       mockAiService.chatWithCustomPrompt.mockResolvedValue({
         text: 'No JSON here',
-        usage: { creditsUsed: 10, inputTokens: 5, outputTokens: 5, model: 'sonnet', creditMultiplier: 1 },
+        usage: {
+          creditsUsed: 10,
+          inputTokens: 5,
+          outputTokens: 5,
+          model: 'sonnet',
+          creditMultiplier: 1,
+        },
       });
       mockCreditsService.deductCredits.mockResolvedValue(undefined);
 
       await expect(
-        service.generatePath(userId, 'SYSTEM_DESIGN' as any, 'JUNIOR' as any, 'SENIOR' as any),
+        service.generatePath(
+          userId,
+          'SYSTEM_DESIGN' as any,
+          'JUNIOR' as any,
+          'SENIOR' as any,
+        ),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -606,12 +673,23 @@ describe('CareerPathService', () => {
       mockCreditsService.checkBalance.mockResolvedValue(undefined);
       mockAiService.chatWithCustomPrompt.mockResolvedValue({
         text: '```json\n{"pathName":"Bad","description":"no phases"}\n```',
-        usage: { creditsUsed: 10, inputTokens: 5, outputTokens: 5, model: 'sonnet', creditMultiplier: 1 },
+        usage: {
+          creditsUsed: 10,
+          inputTokens: 5,
+          outputTokens: 5,
+          model: 'sonnet',
+          creditMultiplier: 1,
+        },
       });
       mockCreditsService.deductCredits.mockResolvedValue(undefined);
 
       await expect(
-        service.generatePath(userId, 'SYSTEM_DESIGN' as any, 'JUNIOR' as any, 'SENIOR' as any),
+        service.generatePath(
+          userId,
+          'SYSTEM_DESIGN' as any,
+          'JUNIOR' as any,
+          'SENIOR' as any,
+        ),
       ).rejects.toThrow(BadRequestException);
     });
   });
@@ -632,7 +710,13 @@ describe('CareerPathService', () => {
           name: 'Phase 1',
           topics: [
             { slug: 'existing-topic', title: 'Existing', isExisting: true },
-            { slug: 'new-topic', title: 'New Topic', isExisting: false, description: 'desc', estimatedMinutes: 30 },
+            {
+              slug: 'new-topic',
+              title: 'New Topic',
+              isExisting: false,
+              description: 'desc',
+              estimatedMinutes: 30,
+            },
           ],
         },
       ],
@@ -661,7 +745,12 @@ describe('CareerPathService', () => {
         ...pathData,
         teamId,
         assignUserIds: ['user-2'],
-        phases: [{ name: 'P1', topics: [{ slug: 'topic-1', title: 'T1', isExisting: true }] }],
+        phases: [
+          {
+            name: 'P1',
+            topics: [{ slug: 'topic-1', title: 'T1', isExisting: true }],
+          },
+        ],
       };
 
       mockPrisma.teamMember.findUnique.mockResolvedValue({ role: 'OWNER' });

@@ -10,7 +10,15 @@ import { SubscriptionModule } from '../subscription/subscription.module';
 import { CodeExecutionModule } from '../code-execution/code-execution.module';
 
 @Module({
-  imports: [PrismaModule, AiModule, MailModule, UploadModule, CreditsModule, SubscriptionModule, CodeExecutionModule],
+  imports: [
+    PrismaModule,
+    AiModule,
+    MailModule,
+    UploadModule,
+    CreditsModule,
+    SubscriptionModule,
+    CodeExecutionModule,
+  ],
   controllers: [ScreeningController],
   providers: [ScreeningService],
 })

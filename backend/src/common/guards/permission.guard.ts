@@ -46,9 +46,7 @@ export class PermissionGuard implements CanActivate {
 
     // Get teamId from params or body
     const teamId =
-      request.params?.teamId ||
-      request.params?.id ||
-      request.body?.teamId;
+      request.params?.teamId || request.params?.id || request.body?.teamId;
     if (!teamId) return true; // No team context, allow
 
     // Check if user's role in this team has the required permission
@@ -70,9 +68,7 @@ export class PermissionGuard implements CanActivate {
     });
 
     if (!hasPermission) {
-      throw new ForbiddenException(
-        `Missing permission: ${requiredPermission}`,
-      );
+      throw new ForbiddenException(`Missing permission: ${requiredPermission}`);
     }
 
     return true;

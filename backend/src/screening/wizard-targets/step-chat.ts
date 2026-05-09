@@ -1,22 +1,33 @@
 import { z } from 'zod';
 import { NotFoundException } from '@nestjs/common';
 import type { WizardTargetConfig } from './types';
-import { WIZARD_PERSONA_BLOCK, buildOutputProtocolBlock, buildDraftBlock, truncateDraftJson } from './persona';
+import {
+  WIZARD_PERSONA_BLOCK,
+  buildOutputProtocolBlock,
+  buildDraftBlock,
+  truncateDraftJson,
+} from './persona';
 import type { PrismaService } from '../../prisma/prisma.service';
 
-export const ChatContentSchema = z.object({
-  interviewerPersona: z.string().optional(),
-  openingPrompt: z.string().optional(),
-  conversationPlan: z.array(z.object({
-    topic: z.string(),
-    questions: z.array(z.string()),
-    depth: z.string().optional(),
-  })).optional(),
-  trapQuestions: z.array(z.string()).optional(),
-  rapidFireQuestions: z.array(z.string()).optional(),
-  wrapUpPrompt: z.string().optional(),
-  expectedDurationMinutes: z.number().optional(),
-}).passthrough();
+export const ChatContentSchema = z
+  .object({
+    interviewerPersona: z.string().optional(),
+    openingPrompt: z.string().optional(),
+    conversationPlan: z
+      .array(
+        z.object({
+          topic: z.string(),
+          questions: z.array(z.string()),
+          depth: z.string().optional(),
+        }),
+      )
+      .optional(),
+    trapQuestions: z.array(z.string()).optional(),
+    rapidFireQuestions: z.array(z.string()).optional(),
+    wrapUpPrompt: z.string().optional(),
+    expectedDurationMinutes: z.number().optional(),
+  })
+  .passthrough();
 
 const SCHEMA_DESCRIPTION = [
   '```ts',
@@ -50,14 +61,23 @@ export function makeStepChatTarget(prisma: PrismaService): WizardTargetConfig {
     schema: ChatContentSchema,
     loadContext: async ({ teamId, targetId }) => {
       const [blueprintId, stepId] = targetId.split(':');
-      if (!blueprintId || !stepId) throw new NotFoundException('Invalid chat step target id');
+      if (!blueprintId || !stepId)
+        throw new NotFoundException('Invalid chat step target id');
       const step = await prisma.blueprintStep.findFirst({
-        where: { id: stepId, type: 'CHAT', blueprint: { id: blueprintId, teamId } },
-        include: { blueprint: { select: { industry: true, role: true, level: true } } },
+        where: {
+          id: stepId,
+          type: 'CHAT',
+          blueprint: { id: blueprintId, teamId },
+        },
+        include: {
+          blueprint: { select: { industry: true, role: true, level: true } },
+        },
       });
       if (!step) throw new NotFoundException('Chat step not found');
       const bp = step.blueprint;
-      return { contextSummary: `Chat step "${step.name}" for ${bp.role} (${bp.level}) in ${bp.industry}.` };
+      return {
+        contextSummary: `Chat step "${step.name}" for ${bp.role} (${bp.level}) in ${bp.industry}.`,
+      };
     },
     buildSystemPrompt: (currentValue, loaded) => {
       const draft = truncateDraftJson(currentValue);
@@ -77,9 +97,13 @@ export function makeStepChatTarget(prisma: PrismaService): WizardTargetConfig {
         `Type-specific guardrails:`,
         guardrails,
         ``,
-        buildOutputProtocolBlock({ schemaDescription: SCHEMA_DESCRIPTION, patchPathHints: PATH_HINTS }),
+        buildOutputProtocolBlock({
+          schemaDescription: SCHEMA_DESCRIPTION,
+          patchPathHints: PATH_HINTS,
+        }),
       ].join('\n');
     },
-    opener: () => `Right then. Shall we tune the persona, plant a trap, or trim the rapid-fire round?`,
+    opener: () =>
+      `Right then. Shall we tune the persona, plant a trap, or trim the rapid-fire round?`,
   };
 }

@@ -1,4 +1,11 @@
-import { BadRequestException, Body, Controller, Header, HttpCode, Post } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Header,
+  HttpCode,
+  Post,
+} from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
@@ -27,20 +34,32 @@ export class OauthController {
   async token(@Body() body: Record<string, string | undefined>) {
     const grantType = body.grant_type;
     if (!grantType) {
-      throw new BadRequestException({ error: 'invalid_request', error_description: 'grant_type is required' });
+      throw new BadRequestException({
+        error: 'invalid_request',
+        error_description: 'grant_type is required',
+      });
     }
 
     if (grantType === 'urn:ietf:params:oauth:grant-type:device_code') {
       const deviceCode = body.device_code;
       if (!deviceCode) {
-        throw new BadRequestException({ error: 'invalid_request', error_description: 'device_code is required' });
+        throw new BadRequestException({
+          error: 'invalid_request',
+          error_description: 'device_code is required',
+        });
       }
       const result = this.cliAuth.poll(deviceCode);
       if (result.status === 'pending') {
-        throw new BadRequestException({ error: 'authorization_pending', error_description: 'User has not yet approved the device code.' });
+        throw new BadRequestException({
+          error: 'authorization_pending',
+          error_description: 'User has not yet approved the device code.',
+        });
       }
       if (result.status === 'expired') {
-        throw new BadRequestException({ error: 'expired_token', error_description: 'Device code has expired.' });
+        throw new BadRequestException({
+          error: 'expired_token',
+          error_description: 'Device code has expired.',
+        });
       }
       return this.tokenResponse(result.accessToken!, result.refreshToken!);
     }
@@ -48,7 +67,10 @@ export class OauthController {
     if (grantType === 'refresh_token') {
       const refreshToken = body.refresh_token;
       if (!refreshToken) {
-        throw new BadRequestException({ error: 'invalid_request', error_description: 'refresh_token is required' });
+        throw new BadRequestException({
+          error: 'invalid_request',
+          error_description: 'refresh_token is required',
+        });
       }
       const result = await this.authService.refreshToken(refreshToken);
       return this.tokenResponse(result.accessToken, result.refreshToken);

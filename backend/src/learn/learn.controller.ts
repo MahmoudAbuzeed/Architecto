@@ -27,7 +27,10 @@ import {
   GenerateTopicDto,
   SubmitLearnFeedbackDto,
 } from './dto/learn.dto';
-import { TRACK_TO_BRANCHES, UNIVERSAL_BRANCHES } from '../common/constants/learning-tracks';
+import {
+  TRACK_TO_BRANCHES,
+  UNIVERSAL_BRANCHES,
+} from '../common/constants/learning-tracks';
 import { AccountType, LearningTrack } from '@prisma/client';
 
 @Controller('learn')
@@ -50,19 +53,29 @@ export class LearnController {
     const [user, userPlan] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: userId },
-        select: { accountType: true, primaryTrack: true, additionalTracks: true },
+        select: {
+          accountType: true,
+          primaryTrack: true,
+          additionalTracks: true,
+        },
       }),
       this.planLimitService.getUserPlan(userId),
     ]);
     const result = await this.learnService.getCategories(userId);
 
     // Enterprise users or plans with unlimited tracks see everything
-    if (user?.accountType === AccountType.ENTERPRISE || userPlan.limits.learnTracks === -1) {
+    if (
+      user?.accountType === AccountType.ENTERPRISE ||
+      userPlan.limits.learnTracks === -1
+    ) {
       return result;
     }
 
     // If a specific track is requested (e.g. /learn/track/mobile-dev), show just that branch
-    if (trackOverride && Object.values(LearningTrack).includes(trackOverride as LearningTrack)) {
+    if (
+      trackOverride &&
+      Object.values(LearningTrack).includes(trackOverride as LearningTrack)
+    ) {
       const overrideBranches = new Set([
         ...(TRACK_TO_BRANCHES[trackOverride as LearningTrack] ?? []),
         ...UNIVERSAL_BRANCHES,
@@ -125,19 +138,22 @@ export class LearnController {
     @CurrentUser('id') userId: string,
     @Body() body: CompleteAssessmentDto,
   ) {
-    return this.learnService.completeAssessment(userId, body.sessionId ?? '', {
-      level: body.level ?? 'BEGINNER',
-      strengths: body.strengths ?? [],
-      weaknesses: body.weaknesses ?? [],
-      recommendedTopics: body.recommendedTopics ?? [],
-      notes: body.notes ?? '',
-    }, body.category);
+    return this.learnService.completeAssessment(
+      userId,
+      body.sessionId ?? '',
+      {
+        level: body.level ?? 'BEGINNER',
+        strengths: body.strengths ?? [],
+        weaknesses: body.weaknesses ?? [],
+        recommendedTopics: body.recommendedTopics ?? [],
+        notes: body.notes ?? '',
+      },
+      body.category,
+    );
   }
 
   @Get('topic/:slug')
-  getTopicBySlug(
-    @Param('slug') slug: string,
-  ) {
+  getTopicBySlug(@Param('slug') slug: string) {
     return this.learnService.getTopicBySlug(slug);
   }
 
@@ -152,20 +168,27 @@ export class LearnController {
         include: { team: { select: { settings: true } } },
         orderBy: { joinedAt: 'desc' },
       });
-      const teamSettings = membership?.team?.settings as { hideInterview?: boolean; learningPath?: { category: string; topicOrder: string[] }[] } | null;
+      const teamSettings = membership?.team?.settings as {
+        hideInterview?: boolean;
+        learningPath?: { category: string; topicOrder: string[] }[];
+      } | null;
       return this.learnService.getTopics(userId, category, teamSettings);
     } catch (err) {
-      this.logger.error(`getTopics failed for category=${category}: ${err instanceof Error ? err.message : String(err)}`, err instanceof Error ? err.stack : undefined);
+      this.logger.error(
+        `getTopics failed for category=${category}: ${err instanceof Error ? err.message : String(err)}`,
+        err instanceof Error ? err.stack : undefined,
+      );
       throw err;
     }
   }
 
   @Patch('path')
-  updatePath(
-    @CurrentUser('id') userId: string,
-    @Body() body: UpdatePathDto,
-  ) {
-    return this.learnService.updateCustomPath(userId, body.category, body.topicOrder);
+  updatePath(@CurrentUser('id') userId: string, @Body() body: UpdatePathDto) {
+    return this.learnService.updateCustomPath(
+      userId,
+      body.category,
+      body.topicOrder,
+    );
   }
 
   @Post('topics/:slug/start')
@@ -176,7 +199,15 @@ export class LearnController {
     @Query('category') categoryQuery?: string,
   ) {
     const category = body.category ?? categoryQuery;
-    return this.learnService.startTopic(userId, slug, category, body.language, body.forceNew, body.difficultyTier, body.isDeepDive);
+    return this.learnService.startTopic(
+      userId,
+      slug,
+      category,
+      body.language,
+      body.forceNew,
+      body.difficultyTier,
+      body.isDeepDive,
+    );
   }
 
   @Post('topics/:slug/complete-deep-dive')
@@ -187,7 +218,12 @@ export class LearnController {
     @Query('category') categoryQuery?: string,
   ) {
     const category = body.category ?? categoryQuery;
-    return this.learnService.completeDeepDive(userId, slug, body.xpEarned ?? 150, category);
+    return this.learnService.completeDeepDive(
+      userId,
+      slug,
+      body.xpEarned ?? 150,
+      category,
+    );
   }
 
   @Post('topics/:slug/complete')
@@ -198,7 +234,12 @@ export class LearnController {
     @Query('category') categoryQuery?: string,
   ) {
     const category = body.category ?? categoryQuery;
-    return this.learnService.completeTopic(userId, slug, body.xpEarned ?? 75, category);
+    return this.learnService.completeTopic(
+      userId,
+      slug,
+      body.xpEarned ?? 75,
+      category,
+    );
   }
 
   @Post('exercise-result')
@@ -206,13 +247,16 @@ export class LearnController {
     @CurrentUser('id') userId: string,
     @Body() body: ExerciseResultDto,
   ) {
-    return this.learnService.recordExerciseResult(userId, body.sessionId, body.correct, body.xp ?? 0);
+    return this.learnService.recordExerciseResult(
+      userId,
+      body.sessionId,
+      body.correct,
+      body.xp ?? 0,
+    );
   }
 
   @Post('topics/search')
-  searchTopics(
-    @Body() body: SearchTopicsDto,
-  ) {
+  searchTopics(@Body() body: SearchTopicsDto) {
     return this.learnService.searchTopics(body.query ?? '');
   }
 
@@ -221,7 +265,11 @@ export class LearnController {
     @CurrentUser('id') userId: string,
     @Body() body: GenerateTopicDto,
   ) {
-    return this.learnService.generatePersonalTopic(userId, body.topicRequest, body.category);
+    return this.learnService.generatePersonalTopic(
+      userId,
+      body.topicRequest,
+      body.category,
+    );
   }
 
   @Get('topics/generated')
@@ -262,7 +310,16 @@ export class LearnController {
   @Post('certificates')
   saveCertificate(
     @CurrentUser('id') userId: string,
-    @Body() body: { topicSlug: string; topicTitle: string; category: string; imageUrl: string; certId: string; xpEarned?: number; performanceRating?: number },
+    @Body()
+    body: {
+      topicSlug: string;
+      topicTitle: string;
+      category: string;
+      imageUrl: string;
+      certId: string;
+      xpEarned?: number;
+      performanceRating?: number;
+    },
   ) {
     return this.learnService.saveCertificate(userId, body);
   }

@@ -154,7 +154,10 @@ export class LearnReminderCronService {
     });
 
     const slugs = Array.from(
-      new Set([...masteries.map((m) => m.topicSlug), ...scheduled.map((s) => s.topicSlug)]),
+      new Set([
+        ...masteries.map((m) => m.topicSlug),
+        ...scheduled.map((s) => s.topicSlug),
+      ]),
     );
     const topics = slugs.length
       ? await this.prisma.learnTopic.findMany({

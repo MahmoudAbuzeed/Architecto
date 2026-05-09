@@ -352,9 +352,7 @@ describe('PlanLimitService', () => {
       });
       prisma.repository.count.mockResolvedValue(0);
 
-      await expect(
-        service.checkRepoLimit('user-1'),
-      ).resolves.toBeUndefined();
+      await expect(service.checkRepoLimit('user-1')).resolves.toBeUndefined();
     });
 
     it('should throw when pro-plus already has 1 repo', async () => {
@@ -375,9 +373,7 @@ describe('PlanLimitService', () => {
         status: SubscriptionStatus.ACTIVE,
       });
 
-      await expect(
-        service.checkRepoLimit('user-1'),
-      ).resolves.toBeUndefined();
+      await expect(service.checkRepoLimit('user-1')).resolves.toBeUndefined();
 
       // Should not even check repo count for team plan
       expect(prisma.repository.count).not.toHaveBeenCalled();

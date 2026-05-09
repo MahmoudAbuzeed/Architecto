@@ -29,7 +29,10 @@ export class TeamService {
     private uploadService: UploadService,
     private configService: ConfigService,
   ) {
-    this.frontendUrl = this.configService.get('FRONTEND_URL', 'http://localhost:5173');
+    this.frontendUrl = this.configService.get(
+      'FRONTEND_URL',
+      'http://localhost:5173',
+    );
   }
 
   // ─── Team CRUD ─────────────────────────────────────────────────────
@@ -57,7 +60,11 @@ export class TeamService {
           create: { userId, role: TeamRole.OWNER },
         },
       },
-      include: { members: { include: { user: { select: { id: true, name: true, email: true } } } } },
+      include: {
+        members: {
+          include: { user: { select: { id: true, name: true, email: true } } },
+        },
+      },
     });
 
     this.logger.log(`Team "${name}" created by user ${userId}`);
@@ -94,7 +101,15 @@ export class TeamService {
           orderBy: { joinedAt: 'asc' },
         },
         owner: { select: { id: true, name: true, email: true } },
-        enterprise: { select: { id: true, name: true, status: true, creditsPerSeat: true, maxSeats: true } },
+        enterprise: {
+          select: {
+            id: true,
+            name: true,
+            status: true,
+            creditsPerSeat: true,
+            maxSeats: true,
+          },
+        },
         _count: { select: { sessions: true, decisions: true } },
       },
     });
@@ -107,7 +122,8 @@ export class TeamService {
   async deleteTeam(teamId: string, userId: string) {
     const team = await this.prisma.team.findUnique({ where: { id: teamId } });
     if (!team) throw new NotFoundException('Team not found');
-    if (team.ownerId !== userId) throw new ForbiddenException('Only the team owner can delete it');
+    if (team.ownerId !== userId)
+      throw new ForbiddenException('Only the team owner can delete it');
 
     await this.prisma.team.delete({ where: { id: teamId } });
     this.logger.log(`Team ${teamId} deleted by owner ${userId}`);
@@ -147,12 +163,20 @@ export class TeamService {
     });
 
     this.logger.log(`User ${userId} joined team "${team.name}" via invite`);
-    await this.logActivity(team.id, userId, 'member_joined', undefined, { teamName: team.name });
+    await this.logActivity(team.id, userId, 'member_joined', undefined, {
+      teamName: team.name,
+    });
 
     // For enterprise teams, allocate per-seat credits and subscription to the new member
     const enterprise = await this.prisma.enterpriseAccount.findUnique({
       where: { teamId: team.id },
-      select: { creditsPerSeat: true, status: true, name: true, contractEndDate: true, contractStartDate: true },
+      select: {
+        creditsPerSeat: true,
+        status: true,
+        name: true,
+        contractEndDate: true,
+        contractStartDate: true,
+      },
     });
     if (enterprise?.status === 'active' && enterprise.creditsPerSeat > 0) {
       // Transfer credits from enterprise owner to new member
@@ -172,7 +196,8 @@ export class TeamService {
           status: 'ACTIVE',
           creditsPerPeriod: enterprise.creditsPerSeat,
           currentPeriodStart: enterprise.contractStartDate,
-          currentPeriodEnd: enterprise.contractEndDate ?? new Date('2099-12-31'),
+          currentPeriodEnd:
+            enterprise.contractEndDate ?? new Date('2099-12-31'),
         },
         create: {
           userId,
@@ -183,20 +208,31 @@ export class TeamService {
           billingCycle: 'ANNUAL',
           creditsPerPeriod: enterprise.creditsPerSeat,
           currentPeriodStart: enterprise.contractStartDate,
-          currentPeriodEnd: enterprise.contractEndDate ?? new Date('2099-12-31'),
+          currentPeriodEnd:
+            enterprise.contractEndDate ?? new Date('2099-12-31'),
         },
       });
 
-      this.logger.log(`Transferred ${enterprise.creditsPerSeat} credits from owner ${team.ownerId} to user ${userId} — enterprise "${enterprise.name}"`);
+      this.logger.log(
+        `Transferred ${enterprise.creditsPerSeat} credits from owner ${team.ownerId} to user ${userId} — enterprise "${enterprise.name}"`,
+      );
     }
 
     // Notify team owner that a new member joined
     const [newMember, owner] = await Promise.all([
-      this.prisma.user.findUnique({ where: { id: userId }, select: { name: true } }),
-      this.prisma.user.findUnique({ where: { id: team.ownerId }, select: { email: true, name: true } }),
+      this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { name: true },
+      }),
+      this.prisma.user.findUnique({
+        where: { id: team.ownerId },
+        select: { email: true, name: true },
+      }),
     ]);
     if (owner && newMember) {
-      this.mailService.sendTeamMemberJoinedEmail(owner.email, newMember.name, team.name).catch(() => {});
+      this.mailService
+        .sendTeamMemberJoinedEmail(owner.email, newMember.name, team.name)
+        .catch(() => {});
     }
 
     return { teamId: team.id, teamName: team.name };
@@ -207,21 +243,37 @@ export class TeamService {
    * who joined before the credit allocation feature was deployed.
    */
   async syncEnterpriseCredits(teamId: string, requesterId: string) {
-    await this.assertMember(teamId, requesterId, [TeamRole.OWNER, TeamRole.ADMIN]);
+    await this.assertMember(teamId, requesterId, [
+      TeamRole.OWNER,
+      TeamRole.ADMIN,
+    ]);
 
     const enterprise = await this.prisma.enterpriseAccount.findUnique({
       where: { teamId },
-      select: { creditsPerSeat: true, status: true, name: true, contractStartDate: true, contractEndDate: true },
+      select: {
+        creditsPerSeat: true,
+        status: true,
+        name: true,
+        contractStartDate: true,
+        contractEndDate: true,
+      },
     });
     if (!enterprise || enterprise.status !== 'active') {
-      throw new BadRequestException('No active enterprise account for this team');
+      throw new BadRequestException(
+        'No active enterprise account for this team',
+      );
     }
     if (enterprise.creditsPerSeat <= 0) {
-      throw new BadRequestException('Enterprise has no per-seat credit allocation');
+      throw new BadRequestException(
+        'Enterprise has no per-seat credit allocation',
+      );
     }
 
     // Get all team members (excluding owner)
-    const team = await this.prisma.team.findUnique({ where: { id: teamId }, select: { ownerId: true } });
+    const team = await this.prisma.team.findUnique({
+      where: { id: teamId },
+      select: { ownerId: true },
+    });
     if (!team) throw new NotFoundException('Team not found');
 
     const members = await this.prisma.teamMember.findMany({
@@ -246,7 +298,10 @@ export class TeamService {
         member.userId,
         enterprise.creditsPerSeat,
         `Enterprise seat allocation (${enterprise.name}) — retroactive sync`,
-        { reason: 'enterprise_seat_allocation_sync', enterprise: enterprise.name },
+        {
+          reason: 'enterprise_seat_allocation_sync',
+          enterprise: enterprise.name,
+        },
       );
 
       // Create/update enterprise subscription
@@ -257,7 +312,8 @@ export class TeamService {
           status: 'ACTIVE',
           creditsPerPeriod: enterprise.creditsPerSeat,
           currentPeriodStart: enterprise.contractStartDate,
-          currentPeriodEnd: enterprise.contractEndDate ?? new Date('2099-12-31'),
+          currentPeriodEnd:
+            enterprise.contractEndDate ?? new Date('2099-12-31'),
         },
         create: {
           userId: member.userId,
@@ -268,21 +324,36 @@ export class TeamService {
           billingCycle: 'ANNUAL',
           creditsPerPeriod: enterprise.creditsPerSeat,
           currentPeriodStart: enterprise.contractStartDate,
-          currentPeriodEnd: enterprise.contractEndDate ?? new Date('2099-12-31'),
+          currentPeriodEnd:
+            enterprise.contractEndDate ?? new Date('2099-12-31'),
         },
       });
 
       allocated++;
-      this.logger.log(`Retroactively allocated ${enterprise.creditsPerSeat} credits to user ${member.userId} from enterprise "${enterprise.name}"`);
+      this.logger.log(
+        `Retroactively allocated ${enterprise.creditsPerSeat} credits to user ${member.userId} from enterprise "${enterprise.name}"`,
+      );
     }
 
-    return { allocated, total: members.length, creditsPerSeat: enterprise.creditsPerSeat };
+    return {
+      allocated,
+      total: members.length,
+      creditsPerSeat: enterprise.creditsPerSeat,
+    };
   }
 
-  async removeMember(teamId: string, targetUserId: string, requesterId: string) {
-    await this.assertMember(teamId, requesterId, [TeamRole.OWNER, TeamRole.ADMIN]);
+  async removeMember(
+    teamId: string,
+    targetUserId: string,
+    requesterId: string,
+  ) {
+    await this.assertMember(teamId, requesterId, [
+      TeamRole.OWNER,
+      TeamRole.ADMIN,
+    ]);
     const team = await this.prisma.team.findUnique({ where: { id: teamId } });
-    if (team?.ownerId === targetUserId) throw new ForbiddenException('Cannot remove the team owner');
+    if (team?.ownerId === targetUserId)
+      throw new ForbiddenException('Cannot remove the team owner');
 
     await this.prisma.teamMember.delete({
       where: { teamId_userId: { teamId, userId: targetUserId } },
@@ -290,11 +361,23 @@ export class TeamService {
 
     // Notify removed member
     const [removedUser, removedTeam] = await Promise.all([
-      this.prisma.user.findUnique({ where: { id: targetUserId }, select: { email: true, name: true } }),
-      this.prisma.team.findUnique({ where: { id: teamId }, select: { name: true } }),
+      this.prisma.user.findUnique({
+        where: { id: targetUserId },
+        select: { email: true, name: true },
+      }),
+      this.prisma.team.findUnique({
+        where: { id: teamId },
+        select: { name: true },
+      }),
     ]);
     if (removedUser && removedTeam) {
-      this.mailService.sendMemberRemovedEmail(removedUser.email, removedUser.name, removedTeam.name).catch(() => {});
+      this.mailService
+        .sendMemberRemovedEmail(
+          removedUser.email,
+          removedUser.name,
+          removedTeam.name,
+        )
+        .catch(() => {});
     }
 
     return { message: 'Member removed' };
@@ -307,32 +390,51 @@ export class TeamService {
     await this.planLimitService.checkFeatureAccess(userId, 'sharedWorkspace');
 
     // Verify user owns the session
-    const session = await this.prisma.designSession.findUnique({ where: { id: sessionId } });
-    if (!session || session.userId !== userId) throw new ForbiddenException('You can only share your own sessions');
+    const session = await this.prisma.designSession.findUnique({
+      where: { id: sessionId },
+    });
+    if (!session || session.userId !== userId)
+      throw new ForbiddenException('You can only share your own sessions');
 
     const existing = await this.prisma.teamSession.findUnique({
       where: { teamId_sessionId: { teamId, sessionId } },
     });
-    if (existing) throw new ConflictException('Session already shared with this team');
+    if (existing)
+      throw new ConflictException('Session already shared with this team');
 
     await this.prisma.teamSession.create({
       data: { teamId, sessionId, sharedBy: userId },
     });
 
-    await this.logActivity(teamId, userId, 'shared_design', sessionId, { title: session.title });
+    await this.logActivity(teamId, userId, 'shared_design', sessionId, {
+      title: session.title,
+    });
 
     // Notify team members about shared design (non-blocking)
     const [sharer, teamMembers] = await Promise.all([
-      this.prisma.user.findUnique({ where: { id: userId }, select: { name: true } }),
+      this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { name: true },
+      }),
       this.prisma.teamMember.findMany({
         where: { teamId, userId: { not: userId } },
         include: { user: { select: { email: true } } },
       }),
     ]);
-    const team = await this.prisma.team.findUnique({ where: { id: teamId }, select: { name: true } });
+    const team = await this.prisma.team.findUnique({
+      where: { id: teamId },
+      select: { name: true },
+    });
     if (sharer && team) {
       for (const member of teamMembers) {
-        this.mailService.sendDesignSharedEmail(member.user.email, sharer.name, session.title, team.name).catch(() => {});
+        this.mailService
+          .sendDesignSharedEmail(
+            member.user.email,
+            sharer.name,
+            session.title,
+            team.name,
+          )
+          .catch(() => {});
       }
     }
 
@@ -359,7 +461,12 @@ export class TeamService {
 
   // ─── Comments ──────────────────────────────────────────────────────
 
-  async addComment(sessionId: string, userId: string, content: string, parentId?: string) {
+  async addComment(
+    sessionId: string,
+    userId: string,
+    content: string,
+    parentId?: string,
+  ) {
     // Ensure the user can access this session (own or via team)
     const canAccess = await this.canAccessSession(sessionId, userId);
     if (!canAccess) throw new ForbiddenException('Access denied');
@@ -380,12 +487,14 @@ export class TeamService {
         select: { email: true, name: true },
       });
       if (sessionOwner) {
-        this.mailService.sendCommentNotificationEmail(
-          sessionOwner.email,
-          comment.user.name,
-          session.title,
-          content.substring(0, 200),
-        ).catch(() => {});
+        this.mailService
+          .sendCommentNotificationEmail(
+            sessionOwner.email,
+            comment.user.name,
+            session.title,
+            content.substring(0, 200),
+          )
+          .catch(() => {});
       }
     }
 
@@ -410,8 +519,11 @@ export class TeamService {
   }
 
   async deleteComment(commentId: string, userId: string) {
-    const comment = await this.prisma.designComment.findUnique({ where: { id: commentId } });
-    if (!comment || comment.userId !== userId) throw new ForbiddenException('Access denied');
+    const comment = await this.prisma.designComment.findUnique({
+      where: { id: commentId },
+    });
+    if (!comment || comment.userId !== userId)
+      throw new ForbiddenException('Access denied');
     await this.prisma.designComment.delete({ where: { id: commentId } });
     return { message: 'Comment deleted' };
   }
@@ -448,14 +560,24 @@ export class TeamService {
     });
   }
 
-  async createDecisionFromSession(teamId: string, userId: string, sessionId: string) {
+  async createDecisionFromSession(
+    teamId: string,
+    userId: string,
+    sessionId: string,
+  ) {
     await this.assertMember(teamId, userId);
     await this.planLimitService.checkFeatureAccess(userId, 'adrLog');
 
     // Fetch session messages
     const session = await this.prisma.designSession.findUnique({
       where: { id: sessionId },
-      select: { title: true, messages: { orderBy: { createdAt: 'asc' }, select: { role: true, content: true } } },
+      select: {
+        title: true,
+        messages: {
+          orderBy: { createdAt: 'asc' },
+          select: { role: true, content: true },
+        },
+      },
     });
     if (!session) throw new NotFoundException('Session not found');
 
@@ -485,17 +607,31 @@ Return ONLY valid JSON:
 
     await this.creditsService.checkBalance(userId);
 
-    const { text, usage } = await this.aiService.generateText(prompt, { maxTokens: 1500 });
+    const { text, usage } = await this.aiService.generateText(prompt, {
+      maxTokens: 1500,
+    });
 
     if (usage) {
       await this.creditsService.deductCredits(userId, usage.creditsUsed, {
-        feature: 'adr_extraction', sessionId, inputTokens: usage.inputTokens, outputTokens: usage.outputTokens, model: usage.model, creditMultiplier: usage.creditMultiplier,
+        feature: 'adr_extraction',
+        sessionId,
+        inputTokens: usage.inputTokens,
+        outputTokens: usage.outputTokens,
+        model: usage.model,
+        creditMultiplier: usage.creditMultiplier,
       });
     }
 
-    let adr: { title?: string; context?: string; decision?: string; alternatives?: string[]; consequences?: string[] } = {};
+    let adr: {
+      title?: string;
+      context?: string;
+      decision?: string;
+      alternatives?: string[];
+      consequences?: string[];
+    } = {};
     try {
-      const jsonMatch = text.match(/```json\n?([\s\S]*?)\n?```/) || text.match(/\{[\s\S]*\}/);
+      const jsonMatch =
+        text.match(/```json\n?([\s\S]*?)\n?```/) || text.match(/\{[\s\S]*\}/);
       const jsonStr = jsonMatch ? (jsonMatch[1] ?? jsonMatch[0]) : text;
       adr = JSON.parse(jsonStr);
     } catch {
@@ -536,7 +672,10 @@ Return ONLY valid JSON:
       include: { team: true },
     });
     if (!decision) throw new NotFoundException('Decision not found');
-    await this.assertMember(decision.teamId, userId, [TeamRole.OWNER, TeamRole.ADMIN]);
+    await this.assertMember(decision.teamId, userId, [
+      TeamRole.OWNER,
+      TeamRole.ADMIN,
+    ]);
 
     return this.prisma.architectureDecision.update({
       where: { id: decisionId },
@@ -559,11 +698,18 @@ Return ONLY valid JSON:
       data: { reviewStatus: ReviewStatus.PENDING_REVIEW },
     });
 
-    await this.logActivity(teamId, userId, 'review_requested', sessionId, { title: ts.session.title });
+    await this.logActivity(teamId, userId, 'review_requested', sessionId, {
+      title: ts.session.title,
+    });
     return updated;
   }
 
-  async updateReviewStatus(teamId: string, sessionId: string, userId: string, status: ReviewStatus) {
+  async updateReviewStatus(
+    teamId: string,
+    sessionId: string,
+    userId: string,
+    status: ReviewStatus,
+  ) {
     await this.assertMember(teamId, userId, [TeamRole.OWNER, TeamRole.ADMIN]);
     const ts = await this.prisma.teamSession.findUnique({
       where: { teamId_sessionId: { teamId, sessionId } },
@@ -581,7 +727,13 @@ Return ONLY valid JSON:
       CHANGES_REQUESTED: 'changes_requested',
       IN_REVIEW: 'in_review',
     };
-    await this.logActivity(teamId, userId, actionMap[status] || 'review_updated', sessionId, { title: ts.session.title, status });
+    await this.logActivity(
+      teamId,
+      userId,
+      actionMap[status] || 'review_updated',
+      sessionId,
+      { title: ts.session.title, status },
+    );
 
     // Notify session owner about review status change
     const session = await this.prisma.designSession.findUnique({
@@ -590,17 +742,25 @@ Return ONLY valid JSON:
     });
     if (session && session.userId !== userId) {
       const [sessionOwner, reviewer] = await Promise.all([
-        this.prisma.user.findUnique({ where: { id: session.userId }, select: { email: true, name: true } }),
-        this.prisma.user.findUnique({ where: { id: userId }, select: { name: true } }),
+        this.prisma.user.findUnique({
+          where: { id: session.userId },
+          select: { email: true, name: true },
+        }),
+        this.prisma.user.findUnique({
+          where: { id: userId },
+          select: { name: true },
+        }),
       ]);
       if (sessionOwner && reviewer) {
-        this.mailService.sendReviewStatusEmail(
-          sessionOwner.email,
-          sessionOwner.name,
-          ts.session.title,
-          status,
-          reviewer.name,
-        ).catch(() => {});
+        this.mailService
+          .sendReviewStatusEmail(
+            sessionOwner.email,
+            sessionOwner.name,
+            ts.session.title,
+            status,
+            reviewer.name,
+          )
+          .catch(() => {});
       }
     }
 
@@ -609,11 +769,18 @@ Return ONLY valid JSON:
 
   // ─── Role Management ──────────────────────────────────────────────
 
-  async updateMemberRole(teamId: string, targetUserId: string, requesterId: string, role: TeamRole) {
+  async updateMemberRole(
+    teamId: string,
+    targetUserId: string,
+    requesterId: string,
+    role: TeamRole,
+  ) {
     await this.assertMember(teamId, requesterId, [TeamRole.OWNER]);
     const team = await this.prisma.team.findUnique({ where: { id: teamId } });
-    if (team?.ownerId === targetUserId) throw new ForbiddenException('Cannot change the owner role');
-    if (role === TeamRole.OWNER) throw new ForbiddenException('Cannot assign OWNER role');
+    if (team?.ownerId === targetUserId)
+      throw new ForbiddenException('Cannot change the owner role');
+    if (role === TeamRole.OWNER)
+      throw new ForbiddenException('Cannot assign OWNER role');
 
     return this.prisma.teamMember.update({
       where: { teamId_userId: { teamId, userId: targetUserId } },
@@ -625,7 +792,10 @@ Return ONLY valid JSON:
   async leaveTeam(teamId: string, userId: string) {
     const team = await this.prisma.team.findUnique({ where: { id: teamId } });
     if (!team) throw new NotFoundException('Team not found');
-    if (team.ownerId === userId) throw new ForbiddenException('Owner cannot leave. Transfer ownership or delete the team.');
+    if (team.ownerId === userId)
+      throw new ForbiddenException(
+        'Owner cannot leave. Transfer ownership or delete the team.',
+      );
 
     await this.prisma.teamMember.delete({
       where: { teamId_userId: { teamId, userId } },
@@ -638,11 +808,21 @@ Return ONLY valid JSON:
   async updateDecision(
     decisionId: string,
     userId: string,
-    data: { title?: string; context?: string; decision?: string; alternatives?: string[]; consequences?: string[]; sessionId?: string | null },
+    data: {
+      title?: string;
+      context?: string;
+      decision?: string;
+      alternatives?: string[];
+      consequences?: string[];
+      sessionId?: string | null;
+    },
   ) {
-    const existing = await this.prisma.architectureDecision.findUnique({ where: { id: decisionId } });
+    const existing = await this.prisma.architectureDecision.findUnique({
+      where: { id: decisionId },
+    });
     if (!existing) throw new NotFoundException('Decision not found');
-    if (existing.authorId !== userId) throw new ForbiddenException('Only the author can edit');
+    if (existing.authorId !== userId)
+      throw new ForbiddenException('Only the author can edit');
 
     return this.prisma.architectureDecision.update({
       where: { id: decisionId },
@@ -650,8 +830,12 @@ Return ONLY valid JSON:
         ...(data.title !== undefined && { title: data.title }),
         ...(data.context !== undefined && { context: data.context }),
         ...(data.decision !== undefined && { decision: data.decision }),
-        ...(data.alternatives !== undefined && { alternatives: data.alternatives }),
-        ...(data.consequences !== undefined && { consequences: data.consequences }),
+        ...(data.alternatives !== undefined && {
+          alternatives: data.alternatives,
+        }),
+        ...(data.consequences !== undefined && {
+          consequences: data.consequences,
+        }),
         ...(data.sessionId !== undefined && { sessionId: data.sessionId }),
       },
     });
@@ -669,7 +853,11 @@ Return ONLY valid JSON:
     return team.settings ?? {};
   }
 
-  async updateTeamSettings(teamId: string, userId: string, settings: Record<string, unknown>) {
+  async updateTeamSettings(
+    teamId: string,
+    userId: string,
+    settings: Record<string, unknown>,
+  ) {
     await this.assertMember(teamId, userId, [TeamRole.OWNER, TeamRole.ADMIN]);
     const team = await this.prisma.team.update({
       where: { id: teamId },
@@ -682,7 +870,13 @@ Return ONLY valid JSON:
 
   // ─── Activity Feed ────────────────────────────────────────────────
 
-  async logActivity(teamId: string, userId: string, action: string, targetId?: string, metadata?: Record<string, unknown>) {
+  async logActivity(
+    teamId: string,
+    userId: string,
+    action: string,
+    targetId?: string,
+    metadata?: Record<string, unknown>,
+  ) {
     try {
       await this.prisma.teamActivityLog.create({
         data: {
@@ -717,7 +911,7 @@ Return ONLY valid JSON:
       where: { teamId },
       include: { user: { select: { id: true, name: true, email: true } } },
     });
-    const memberIds = members.map(m => m.userId);
+    const memberIds = members.map((m) => m.userId);
 
     // Sessions created by team members
     const totalSessions = await this.prisma.designSession.count({
@@ -761,36 +955,55 @@ Return ONLY valid JSON:
     const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
     const activeLearnerIds = new Set(
       learnerProfiles
-        .filter(p => p.lastActivityAt && new Date(p.lastActivityAt) >= sevenDaysAgo)
-        .map(p => p.userId),
+        .filter(
+          (p) => p.lastActivityAt && new Date(p.lastActivityAt) >= sevenDaysAgo,
+        )
+        .map((p) => p.userId),
     );
 
     // Average streak across profiles with activity
-    const streaks = learnerProfiles.filter(p => p.currentStreak > 0).map(p => p.currentStreak);
-    const avgStreak = streaks.length > 0 ? Math.round(streaks.reduce((a, b) => a + b, 0) / streaks.length) : 0;
+    const streaks = learnerProfiles
+      .filter((p) => p.currentStreak > 0)
+      .map((p) => p.currentStreak);
+    const avgStreak =
+      streaks.length > 0
+        ? Math.round(streaks.reduce((a, b) => a + b, 0) / streaks.length)
+        : 0;
 
     // Level hierarchy for determining highest level
     const levelOrder = { BEGINNER: 0, INTERMEDIATE: 1, ADVANCED: 2 };
 
     // Per-member stats
-    const memberStats = members.map(m => {
-      const profiles = learnerProfiles.filter(p => p.userId === m.userId);
+    const memberStats = members.map((m) => {
+      const profiles = learnerProfiles.filter((p) => p.userId === m.userId);
       const highestLevel = profiles.reduce((best, p) => {
-        return (levelOrder[p.level] ?? 0) > (levelOrder[best] ?? 0) ? p.level : best;
+        return (levelOrder[p.level] ?? 0) > (levelOrder[best] ?? 0)
+          ? p.level
+          : best;
       }, 'BEGINNER' as string);
-      const maxStreak = profiles.reduce((max, p) => Math.max(max, p.currentStreak), 0);
-      const maxLongestStreak = profiles.reduce((max, p) => Math.max(max, p.longestStreak), 0);
-      const lastActive = profiles
-        .map(p => p.lastActivityAt)
-        .filter((d): d is Date => d != null)
-        .sort((a, b) => b.getTime() - a.getTime())[0] ?? null;
+      const maxStreak = profiles.reduce(
+        (max, p) => Math.max(max, p.currentStreak),
+        0,
+      );
+      const maxLongestStreak = profiles.reduce(
+        (max, p) => Math.max(max, p.longestStreak),
+        0,
+      );
+      const lastActive =
+        profiles
+          .map((p) => p.lastActivityAt)
+          .filter((d): d is Date => d != null)
+          .sort((a, b) => b.getTime() - a.getTime())[0] ?? null;
 
       return {
         userId: m.userId,
         name: m.user.name,
         role: m.role,
         totalXp: profiles.reduce((sum, p) => sum + p.xp, 0),
-        topicsCompleted: profiles.reduce((sum, p) => sum + p.completedTopics.length, 0),
+        topicsCompleted: profiles.reduce(
+          (sum, p) => sum + p.completedTopics.length,
+          0,
+        ),
         categoriesActive: profiles.length,
         currentStreak: maxStreak,
         longestStreak: maxLongestStreak,
@@ -809,7 +1022,7 @@ Return ONLY valid JSON:
       teamId,
       memberCount: members.length,
       totalSessions,
-      sessionsByMode: sessionsByMode.map(s => ({
+      sessionsByMode: sessionsByMode.map((s) => ({
         mode: s.mode,
         count: s._count,
       })),
@@ -822,9 +1035,16 @@ Return ONLY valid JSON:
     };
   }
 
-  async getMemberLearningDetails(teamId: string, targetUserId: string, requesterId: string) {
+  async getMemberLearningDetails(
+    teamId: string,
+    targetUserId: string,
+    requesterId: string,
+  ) {
     // Only OWNER/ADMIN can view member learning details
-    await this.assertMember(teamId, requesterId, [TeamRole.OWNER, TeamRole.ADMIN]);
+    await this.assertMember(teamId, requesterId, [
+      TeamRole.OWNER,
+      TeamRole.ADMIN,
+    ]);
     // Verify target is a team member
     await this.assertMember(teamId, targetUserId);
 
@@ -857,7 +1077,9 @@ Return ONLY valid JSON:
       where: { isActive: true },
       _count: true,
     });
-    const topicCountMap = new Map(topicCounts.map(tc => [tc.category, tc._count]));
+    const topicCountMap = new Map(
+      topicCounts.map((tc) => [tc.category, tc._count]),
+    );
 
     // Get leaderboard entries for challenge/quiz stats
     const leaderboardEntries = await this.prisma.learnLeaderboard.findMany({
@@ -869,18 +1091,19 @@ Return ONLY valid JSON:
       },
     });
 
-    const categories = profiles.map(p => {
+    const categories = profiles.map((p) => {
       const totalTopics = topicCountMap.get(p.category) ?? 0;
-      const lbEntry = leaderboardEntries.find(l => l.category === p.category);
+      const lbEntry = leaderboardEntries.find((l) => l.category === p.category);
       return {
         category: p.category,
         level: p.level,
         xp: p.xp,
         completedTopics: p.completedTopics.length,
         totalTopics,
-        completionPercent: totalTopics > 0
-          ? Math.round((p.completedTopics.length / totalTopics) * 100)
-          : 0,
+        completionPercent:
+          totalTopics > 0
+            ? Math.round((p.completedTopics.length / totalTopics) * 100)
+            : 0,
         currentTopicSlug: p.currentTopicSlug,
         currentStreak: p.currentStreak,
         longestStreak: p.longestStreak,
@@ -896,7 +1119,10 @@ Return ONLY valid JSON:
       name: user.name,
       email: user.email,
       totalXp: profiles.reduce((sum, p) => sum + p.xp, 0),
-      totalTopicsCompleted: profiles.reduce((sum, p) => sum + p.completedTopics.length, 0),
+      totalTopicsCompleted: profiles.reduce(
+        (sum, p) => sum + p.completedTopics.length,
+        0,
+      ),
       categoriesActive: profiles.length,
       categories: categories.sort((a, b) => b.xp - a.xp),
     };
@@ -926,8 +1152,12 @@ Return ONLY valid JSON:
     if (parentId) {
       let current: string | null = parentId;
       while (current) {
-        if (current === teamId) throw new BadRequestException('Circular hierarchy detected');
-        const parent = await this.prisma.team.findUnique({ where: { id: current }, select: { parentId: true } });
+        if (current === teamId)
+          throw new BadRequestException('Circular hierarchy detected');
+        const parent = await this.prisma.team.findUnique({
+          where: { id: current },
+          select: { parentId: true },
+        });
         current = parent?.parentId ?? null;
       }
     }
@@ -940,7 +1170,11 @@ Return ONLY valid JSON:
 
   // ─── Helpers ───────────────────────────────────────────────────────
 
-  private async assertMember(teamId: string, userId: string, allowedRoles?: TeamRole[]) {
+  private async assertMember(
+    teamId: string,
+    userId: string,
+    allowedRoles?: TeamRole[],
+  ) {
     const member = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId, userId } },
     });
@@ -951,7 +1185,10 @@ Return ONLY valid JSON:
     return member;
   }
 
-  private async canAccessSession(sessionId: string, userId: string): Promise<boolean> {
+  private async canAccessSession(
+    sessionId: string,
+    userId: string,
+  ): Promise<boolean> {
     // Check direct ownership
     const session = await this.prisma.designSession.findUnique({
       where: { id: sessionId },
@@ -974,7 +1211,12 @@ Return ONLY valid JSON:
   async importDiagram(
     teamId: string,
     userId: string,
-    data: { title: string; description?: string; imageUrl: string; sourceType?: string },
+    data: {
+      title: string;
+      description?: string;
+      imageUrl: string;
+      sourceType?: string;
+    },
   ) {
     await this.assertMember(teamId, userId);
 

@@ -21,13 +21,19 @@ import { decodePem } from './jwt-keys.util';
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => {
-        const privatePem = decodePem(configService.get('JWT_PRIVATE_KEY'), 'JWT_PRIVATE_KEY');
-        const publicPem  = decodePem(configService.get('JWT_PUBLIC_KEY'),  'JWT_PUBLIC_KEY');
+        const privatePem = decodePem(
+          configService.get('JWT_PRIVATE_KEY'),
+          'JWT_PRIVATE_KEY',
+        );
+        const publicPem = decodePem(
+          configService.get('JWT_PUBLIC_KEY'),
+          'JWT_PUBLIC_KEY',
+        );
         const issuer = configService.get<string>('OAUTH_ISSUER');
-        const keyid  = configService.get<string>('JWT_KEY_ID');
+        const keyid = configService.get<string>('JWT_KEY_ID');
         return {
           privateKey: privatePem,
-          publicKey:  publicPem,
+          publicKey: publicPem,
           signOptions: {
             algorithm: 'RS256',
             expiresIn: configService.get('JWT_EXPIRATION', '6h'),
@@ -45,7 +51,12 @@ import { decodePem } from './jwt-keys.util';
     UploadModule,
     SubscriptionModule,
   ],
-  controllers: [AuthController, JwksController, DiscoveryController, OauthController],
+  controllers: [
+    AuthController,
+    JwksController,
+    DiscoveryController,
+    OauthController,
+  ],
   providers: [AuthService, CliAuthService, JwtStrategy, GoogleStrategy],
   exports: [AuthService],
 })

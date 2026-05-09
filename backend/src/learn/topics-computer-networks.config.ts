@@ -5,7 +5,8 @@ export const COMPUTER_NETWORKS_TOPICS: TopicConfig[] = [
   {
     slug: 'cn-osi-model',
     title: 'The OSI Model',
-    description: 'Understand the 7-layer OSI model and how it maps to real-world protocols.',
+    description:
+      'Understand the 7-layer OSI model and how it maps to real-world protocols.',
     level: 'BEGINNER',
     order: 1,
     estimatedMinutes: 20,
@@ -20,13 +21,14 @@ export const COMPUTER_NETWORKS_TOPICS: TopicConfig[] = [
   {
     slug: 'cn-tcp-udp',
     title: 'TCP vs UDP',
-    description: 'Understand the two core transport protocols — when to use TCP\'s reliability vs UDP\'s speed.',
+    description:
+      "Understand the two core transport protocols — when to use TCP's reliability vs UDP's speed.",
     level: 'BEGINNER',
     order: 2,
     estimatedMinutes: 20,
     learningObjectives: [
       'Explain the TCP three-way handshake (SYN, SYN-ACK, ACK)',
-      'Describe TCP\'s reliability mechanisms: ACKs, retransmits, flow control',
+      "Describe TCP's reliability mechanisms: ACKs, retransmits, flow control",
       'Explain why UDP is faster and when to use it (video, DNS, gaming)',
       'Understand TCP connection termination (four-way FIN)',
       'Use tcpdump or Wireshark to inspect TCP/UDP packets',
@@ -35,7 +37,8 @@ export const COMPUTER_NETWORKS_TOPICS: TopicConfig[] = [
   {
     slug: 'cn-http-https',
     title: 'HTTP, HTTPS & TLS',
-    description: 'Understand how HTTP works, what TLS adds, and how browsers and servers communicate securely.',
+    description:
+      'Understand how HTTP works, what TLS adds, and how browsers and servers communicate securely.',
     level: 'BEGINNER',
     order: 3,
     estimatedMinutes: 25,
@@ -50,7 +53,8 @@ export const COMPUTER_NETWORKS_TOPICS: TopicConfig[] = [
   {
     slug: 'cn-dns',
     title: 'DNS: Domain Name System',
-    description: 'Understand how DNS resolves domain names to IP addresses — the phonebook of the internet.',
+    description:
+      'Understand how DNS resolves domain names to IP addresses — the phonebook of the internet.',
     level: 'BEGINNER',
     order: 4,
     estimatedMinutes: 20,
@@ -65,7 +69,8 @@ export const COMPUTER_NETWORKS_TOPICS: TopicConfig[] = [
   {
     slug: 'cn-ip-addressing',
     title: 'IP Addressing & Subnetting',
-    description: 'Master IPv4 and IPv6 addressing, CIDR notation, subnetting, and network design basics.',
+    description:
+      'Master IPv4 and IPv6 addressing, CIDR notation, subnetting, and network design basics.',
     level: 'BEGINNER',
     order: 5,
     estimatedMinutes: 25,
@@ -81,7 +86,8 @@ export const COMPUTER_NETWORKS_TOPICS: TopicConfig[] = [
   {
     slug: 'cn-routing',
     title: 'Routing & Switching',
-    description: 'Understand how routers and switches forward packets — ARP, routing tables, BGP basics.',
+    description:
+      'Understand how routers and switches forward packets — ARP, routing tables, BGP basics.',
     level: 'INTERMEDIATE',
     order: 6,
     estimatedMinutes: 30,
@@ -89,14 +95,15 @@ export const COMPUTER_NETWORKS_TOPICS: TopicConfig[] = [
       'Explain how a router uses a routing table to forward packets',
       'Describe ARP (Address Resolution Protocol) and MAC addresses',
       'Understand static routes vs dynamic routing protocols (OSPF, BGP)',
-      'Explain BGP\'s role in internet routing between autonomous systems',
-      'Trace a packet\'s path using traceroute',
+      "Explain BGP's role in internet routing between autonomous systems",
+      "Trace a packet's path using traceroute",
     ],
   },
   {
     slug: 'cn-load-balancing-networking',
     title: 'Load Balancers & Reverse Proxies',
-    description: 'Understand how load balancers distribute traffic at L4 and L7, and how reverse proxies work.',
+    description:
+      'Understand how load balancers distribute traffic at L4 and L7, and how reverse proxies work.',
     level: 'INTERMEDIATE',
     order: 7,
     estimatedMinutes: 25,
@@ -111,7 +118,8 @@ export const COMPUTER_NETWORKS_TOPICS: TopicConfig[] = [
   {
     slug: 'cn-firewalls-security',
     title: 'Firewalls, VPNs & Network Security',
-    description: 'Protect networks with firewalls, VPNs, and security groups — defense in depth for network layers.',
+    description:
+      'Protect networks with firewalls, VPNs, and security groups — defense in depth for network layers.',
     level: 'INTERMEDIATE',
     order: 8,
     estimatedMinutes: 30,
@@ -126,7 +134,8 @@ export const COMPUTER_NETWORKS_TOPICS: TopicConfig[] = [
   {
     slug: 'cn-websockets-realtime',
     title: 'WebSockets & Real-Time Protocols',
-    description: 'Build real-time applications with WebSockets, SSE, and understand the protocols underneath.',
+    description:
+      'Build real-time applications with WebSockets, SSE, and understand the protocols underneath.',
     level: 'INTERMEDIATE',
     order: 9,
     estimatedMinutes: 25,
@@ -141,7 +150,8 @@ export const COMPUTER_NETWORKS_TOPICS: TopicConfig[] = [
   {
     slug: 'cn-cdn',
     title: 'CDNs & Edge Networks',
-    description: 'Understand Content Delivery Networks — how they cache, accelerate, and protect web applications globally.',
+    description:
+      'Understand Content Delivery Networks — how they cache, accelerate, and protect web applications globally.',
     level: 'INTERMEDIATE',
     order: 10,
     estimatedMinutes: 25,
@@ -157,7 +167,8 @@ export const COMPUTER_NETWORKS_TOPICS: TopicConfig[] = [
   {
     slug: 'cn-network-performance',
     title: 'Network Performance & Optimization',
-    description: 'Diagnose and fix network performance issues — latency, bandwidth, TCP tuning, and connection pooling.',
+    description:
+      'Diagnose and fix network performance issues — latency, bandwidth, TCP tuning, and connection pooling.',
     level: 'ADVANCED',
     order: 11,
     estimatedMinutes: 35,
@@ -172,13 +183,14 @@ export const COMPUTER_NETWORKS_TOPICS: TopicConfig[] = [
   {
     slug: 'cn-service-discovery',
     title: 'Service Discovery & mTLS',
-    description: 'In microservice environments, discover services dynamically and secure communication with mTLS.',
+    description:
+      'In microservice environments, discover services dynamically and secure communication with mTLS.',
     level: 'ADVANCED',
     order: 12,
     estimatedMinutes: 30,
     learningObjectives: [
       'Implement service discovery with Consul or Kubernetes DNS',
-      'Explain mutual TLS (mTLS) and why it\'s used in service meshes',
+      "Explain mutual TLS (mTLS) and why it's used in service meshes",
       'Configure mTLS with Istio or a custom certificate authority',
       'Implement zero-trust networking principles',
       'Debug service-to-service communication failures',
@@ -187,7 +199,8 @@ export const COMPUTER_NETWORKS_TOPICS: TopicConfig[] = [
   {
     slug: 'cn-grpc',
     title: 'gRPC & Protocol Buffers',
-    description: 'Build high-performance, strongly typed service-to-service communication with gRPC and Protocol Buffers.',
+    description:
+      'Build high-performance, strongly typed service-to-service communication with gRPC and Protocol Buffers.',
     level: 'ADVANCED',
     order: 13,
     estimatedMinutes: 30,

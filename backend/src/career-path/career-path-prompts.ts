@@ -40,11 +40,15 @@ export function buildPathGenerationPrompt(
   existingTopics: ExistingTopic[],
   goal?: string,
 ): string {
-  const topicsList = existingTopics.length > 0
-    ? existingTopics
-        .map((t) => `  - slug: "${t.slug}" | title: "${t.title}" | level: ${t.level}`)
-        .join('\n')
-    : '  (no existing topics available — generate all topics)';
+  const topicsList =
+    existingTopics.length > 0
+      ? existingTopics
+          .map(
+            (t) =>
+              `  - slug: "${t.slug}" | title: "${t.title}" | level: ${t.level}`,
+          )
+          .join('\n')
+      : '  (no existing topics available — generate all topics)';
 
   const goalSection = goal
     ? `\n**User's additional goal:** "${goal}"\nTailor the learning path to also address this goal where relevant.\n`

@@ -54,9 +54,7 @@ describe('AiService', () => {
   });
 
   describe('chat', () => {
-    const messages: ChatMessage[] = [
-      { role: 'user', content: 'Hello' },
-    ];
+    const messages: ChatMessage[] = [{ role: 'user', content: 'Hello' }];
 
     it('should return text and usage from a non-streaming call', async () => {
       mockCreate.mockResolvedValue({
@@ -174,7 +172,9 @@ describe('AiService', () => {
 
     it('should throw on API error', async () => {
       mockCreate.mockRejectedValue(new Error('Rate limit'));
-      await expect(service.generateText('prompt')).rejects.toThrow('Rate limit');
+      await expect(service.generateText('prompt')).rejects.toThrow(
+        'Rate limit',
+      );
     });
   });
 
@@ -185,10 +185,10 @@ describe('AiService', () => {
         usage: { input_tokens: 100, output_tokens: 50 },
       });
 
-      const result = await service.generateTextWithDocument(
-        'Analyze this',
-        { base64: 'base64data', mediaType: 'application/pdf' },
-      );
+      const result = await service.generateTextWithDocument('Analyze this', {
+        base64: 'base64data',
+        mediaType: 'application/pdf',
+      });
 
       expect(result.text).toBe('doc analysis');
       expect(result.usage.creditsUsed).toBe(Math.ceil(150 * 0.5));
@@ -220,7 +220,10 @@ describe('AiService', () => {
     it('should throw on API error', async () => {
       mockCreate.mockRejectedValue(new Error('Doc error'));
       await expect(
-        service.generateTextWithDocument('p', { base64: 'd', mediaType: 'application/pdf' }),
+        service.generateTextWithDocument('p', {
+          base64: 'd',
+          mediaType: 'application/pdf',
+        }),
       ).rejects.toThrow('Doc error');
     });
   });
@@ -228,8 +231,14 @@ describe('AiService', () => {
   describe('streamChat', () => {
     it('should yield chunk events and a final usage event', async () => {
       const events = [
-        { type: 'content_block_delta', delta: { type: 'text_delta', text: 'Hello ' } },
-        { type: 'content_block_delta', delta: { type: 'text_delta', text: 'World' } },
+        {
+          type: 'content_block_delta',
+          delta: { type: 'text_delta', text: 'Hello ' },
+        },
+        {
+          type: 'content_block_delta',
+          delta: { type: 'text_delta', text: 'World' },
+        },
       ];
 
       mockStream[Symbol.asyncIterator] = jest.fn().mockReturnValue({
@@ -247,7 +256,9 @@ describe('AiService', () => {
       });
 
       const results: StreamEvent[] = [];
-      for await (const event of service.streamChat([{ role: 'user', content: 'Hi' }])) {
+      for await (const event of service.streamChat([
+        { role: 'user', content: 'Hi' },
+      ])) {
         results.push(event);
       }
 
@@ -280,7 +291,9 @@ describe('AiService', () => {
         ' Extra instruction',
       );
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      for await (const _ of gen) { /* drain */ }
+      for await (const _ of gen) {
+        /* drain */
+      }
 
       expect(mockStreamFn).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -302,7 +315,9 @@ describe('AiService', () => {
       const gen = service.streamChat([{ role: 'user', content: 'Hi' }]);
       await expect(async () => {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        for await (const _ of gen) { /* drain */ }
+        for await (const _ of gen) {
+          /* drain */
+        }
       }).rejects.toThrow('Stream error');
     });
   });
@@ -319,7 +334,9 @@ describe('AiService', () => {
       });
 
       const results: StreamEvent[] = [];
-      for await (const event of service.streamDesign([{ role: 'user', content: 'Design' }])) {
+      for await (const event of service.streamDesign([
+        { role: 'user', content: 'Design' },
+      ])) {
         results.push(event);
       }
 
@@ -346,7 +363,9 @@ describe('AiService', () => {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       for await (const _ of service.streamWithCustomPrompt('My custom prompt', [
         { role: 'user', content: 'test' },
-      ])) { /* drain */ }
+      ])) {
+        /* drain */
+      }
 
       expect(mockStreamFn).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -383,7 +402,10 @@ describe('AiService', () => {
               role: 'user',
               content: expect.arrayContaining([
                 expect.objectContaining({ type: 'image' }),
-                expect.objectContaining({ type: 'text', text: 'What is this?' }),
+                expect.objectContaining({
+                  type: 'text',
+                  text: 'What is this?',
+                }),
               ]),
             }),
           ],
@@ -448,9 +470,7 @@ describe('AiService', () => {
 
       expect(mockCreate).toHaveBeenCalledWith(
         expect.objectContaining({
-          messages: [
-            { role: 'assistant', content: 'Previous response' },
-          ],
+          messages: [{ role: 'assistant', content: 'Previous response' }],
         }),
       );
     });

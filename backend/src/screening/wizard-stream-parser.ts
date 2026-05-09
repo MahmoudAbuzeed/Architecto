@@ -91,7 +91,10 @@ export class WizardStreamParser {
           // close which we'll also pass through.
           // Simplest: stay in prose, emit fence header now, let the close
           // match through the same indexOf loop on the next iteration.
-          events.push({ type: 'prose', text: this.buffer.slice(idx, idx + headerLen) });
+          events.push({
+            type: 'prose',
+            text: this.buffer.slice(idx, idx + headerLen),
+          });
           this.buffer = this.buffer.slice(idx + headerLen);
           continue;
         }
@@ -179,7 +182,10 @@ function parsePatchSafe(raw: string): WizardPatch | null {
       // Allow empty path "" for replacing the whole document.
       if (r.path !== '') return null;
     }
-    const op: WizardPatchOp = { op: r.op as WizardPatchOp['op'], path: r.path as string };
+    const op: WizardPatchOp = {
+      op: r.op as WizardPatchOp['op'],
+      path: r.path,
+    };
     if (op.op !== 'remove') op.value = r.value;
     ops.push(op);
   }
@@ -187,6 +193,7 @@ function parsePatchSafe(raw: string): WizardPatch | null {
 
   return {
     ops,
-    rationale: typeof maybe.rationale === 'string' ? maybe.rationale : undefined,
+    rationale:
+      typeof maybe.rationale === 'string' ? maybe.rationale : undefined,
   };
 }
