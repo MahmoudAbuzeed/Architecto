@@ -17,6 +17,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { CATEGORY_BADGE_COLORS } from '@/lib/learn-categories';
+import { log } from '@/lib/log';
 import { useCategoriesStore } from '@/store/categories.store';
 import type { CareerPathTopic, LearningTopic } from '@/types';
 
@@ -69,7 +70,7 @@ export function CareerPathFormPage() {
       });
       loadedCatsRef.current.add(category);
     }).catch((err) => {
-      console.error(`[CareerPathForm] Failed to load topics for ${category}:`, err);
+      log.error(`[CareerPathForm] Failed to load topics for ${category}`, err);
     }).finally(() => { if (!cancelled) setLoadingTopics(false); });
     return () => { cancelled = true; };
   }, [category]);

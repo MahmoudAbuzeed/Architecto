@@ -65,6 +65,7 @@ import { TeamSessionsPanel } from '@/components/team/TeamSessionsPanel';
 import { TeamDecisionsPanel } from '@/components/team/TeamDecisionsPanel';
 import { TeamSettingsPanel } from '@/components/team/TeamSettingsPanel';
 import { TeamCareerPathsPanel } from '@/components/team/TeamCareerPathsPanel';
+import { log } from '@/lib/log';
 
 // ─── Teams List View ─────────────────────────────────────────────────
 
@@ -325,7 +326,7 @@ export function TeamDetailPage() {
         setLoading(false);
       })
       .catch((err) => {
-        console.error('Failed to load team:', err);
+        log.error('Failed to load team', err);
         setLoading(false);
         setError({
           title: 'Failed to Load Team',

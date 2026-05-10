@@ -1,6 +1,7 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { tokenStorage } from '../lib/tokenStorage';
+import { log } from '../lib/log';
 
 export interface ActiveUser {
   userId: string;
@@ -99,7 +100,7 @@ export function useWhiteboardSocket({
     if (onPermissionChanged) socket.on('permission-changed', onPermissionChanged);
 
     socket.on('error', (err: { message: string }) => {
-      console.error('Whiteboard socket error:', err.message);
+      log.error('Whiteboard socket error', err);
     });
 
     return () => {

@@ -4,6 +4,7 @@ import { chatService } from '../services/chat.service';
 import { learnService } from '../services/learn.service';
 import { useAuthStore } from './auth.store';
 import { fireTopicComplete } from '../lib/confetti';
+import { log } from '../lib/log';
 import type { TopicCompletionData } from '../components/learn/TopicSummaryCard';
 
 // ─── RAF-based chunk batcher ─────────────────────────────────────────────────
@@ -260,7 +261,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
         }
       },
       (error) => {
-        console.error('Stream error:', error);
+        log.error('Stream error', error);
         batcher.cancel();
         if (get().currentSession?.id !== sessionId) return;
         set({ isStreaming: false, abortController: null });
@@ -323,7 +324,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
         }
       },
       (error) => {
-        console.error('Stream error:', error);
+        log.error('Stream error', error);
         batcher.cancel();
         if (get().currentSession?.id !== sessionId) return;
         set({ isStreaming: false, abortController: null });

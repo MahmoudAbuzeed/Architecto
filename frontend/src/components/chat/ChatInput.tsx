@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Send, Square, Paperclip, X, Mic, MicOff } from 'lucide-react';
 import { useSpeechToText } from '@/hooks/useSpeechToText';
+import { log } from '@/lib/log';
 
 interface UploadedFile {
   url: string;
@@ -150,7 +151,7 @@ export function ChatInput({
         setPendingAttachments((prev) => [...prev, uploaded]);
       }
     } catch (err) {
-      console.error('Upload failed:', err);
+      log.error('Upload failed', err);
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';

@@ -27,6 +27,7 @@ import { CalendarSidebar } from '@/components/learn/CalendarSidebar';
 import { DayDetailSheet } from '@/components/learn/DayDetailSheet';
 import { StreakFlame } from '@/components/learn/StreakFlame';
 import { CATEGORY_HEX_COLORS } from '@/lib/learn-categories';
+import { log } from '@/lib/log';
 import type {
   LearnCategory,
   LearnerProgress,
@@ -84,7 +85,7 @@ export function LearningCalendarPage() {
       setProgress(p);
       setTopics(t);
     } catch (e) {
-      console.error('Load category failed:', e);
+      log.error('Load category failed', e);
     }
   }, []);
 
@@ -100,7 +101,7 @@ export function LearningCalendarPage() {
       setSchedules(s);
       setActivity(a);
     } catch (e) {
-      console.error('Load month failed:', e);
+      log.error('Load month failed', e);
     }
   }, []);
 
@@ -159,7 +160,7 @@ export function LearningCalendarPage() {
         });
         setSchedules((prev) => [...prev, entry]);
       } catch (e) {
-        console.error('Schedule failed:', e);
+        log.error('Schedule failed', e);
       }
     },
     [activeCategory],

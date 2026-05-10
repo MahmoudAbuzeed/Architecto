@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import api from '@/services/api';
+import { log } from '@/lib/log';
 
 interface UseWalkthroughTtsOptions {
   lang?: string;
@@ -187,7 +188,7 @@ export function useWalkthroughTts(
             return;
           }
           const message = describeTtsError(err);
-          console.error('[walkthrough-tts] backend synthesis failed:', message, err);
+          log.error('[walkthrough-tts] backend synthesis failed', err, { message });
           setError(message);
           setIsSpeaking(false);
           // Surface as a natural end so the walkthrough doesn't freeze on a

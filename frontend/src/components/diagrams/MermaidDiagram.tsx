@@ -3,6 +3,7 @@ import mermaid from 'mermaid';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Copy, Download, AlertCircle, RefreshCw, Code2 } from 'lucide-react';
+import { log } from '@/lib/log';
 
 // Initialize mermaid v10 with permissive settings and better spacing
 mermaid.initialize({
@@ -286,10 +287,9 @@ export function MermaidDiagram({ code, title }: MermaidDiagramProps) {
           return; // Success!
         }
       } catch (err) {
-        console.warn(
-          `[MermaidDiagram] ${attempt.label} attempt failed:`,
-          err instanceof Error ? err.message : err,
-        );
+        log.warn(`[MermaidDiagram] ${attempt.label} attempt failed`, {
+          error: err instanceof Error ? err.message : err,
+        });
         continue; // Try next strategy
       }
     }
@@ -298,11 +298,10 @@ export function MermaidDiagram({ code, title }: MermaidDiagramProps) {
     setError(
       'The AI-generated diagram syntax had a parsing error. You can view and copy the raw Mermaid code below.',
     );
-    console.error(
-      '[MermaidDiagram] All render attempts failed. Raw code:',
+    log.error('[MermaidDiagram] All render attempts failed', undefined, {
       diagramCode,
-    );
-    console.error('[MermaidDiagram] Sanitized code:', sanitized);
+      sanitized,
+    });
   }, []);
 
   useEffect(() => {

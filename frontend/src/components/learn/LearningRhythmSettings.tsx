@@ -6,6 +6,7 @@ import {
   type NotificationPrefs,
 } from '@/services/learn-schedule.service';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { log } from '@/lib/log';
 
 function detectTimezone(): string {
   try {
@@ -101,7 +102,7 @@ export function LearningRhythmSettings() {
         setSavedFlash(true);
         setTimeout(() => setSavedFlash(false), 1400);
       } catch (err) {
-        console.error('Save prefs failed:', err);
+        log.error('Save prefs failed', err);
         // Revert on error
         setPrefs(prefs);
       } finally {

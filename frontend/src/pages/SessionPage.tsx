@@ -15,6 +15,7 @@ import { SkillTree } from '@/components/learn/SkillTree';
 import { FlashcardDeck } from '@/components/learn/FlashcardDeck';
 import type { Flashcard } from '@/components/learn/FlashcardDeck';
 import type { LearnChallenge, QuizWithQuestions } from '@/types';
+import { log } from '@/lib/log';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -492,7 +493,7 @@ export function SessionPage() {
                   a.click();
                   URL.revokeObjectURL(url);
                 } catch {
-                  console.error('PDF export failed');
+                  log.error('PDF export failed');
                 } finally {
                   setExportingPdf(false);
                 }

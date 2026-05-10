@@ -42,6 +42,7 @@ import { CalendarSidebar } from '@/components/learn/CalendarSidebar';
 import { DayDetailSheet } from '@/components/learn/DayDetailSheet';
 import { walkthroughService } from '@/services/walkthrough.service';
 import { toWalkthroughLanguage } from '@/lib/walkthrough-diagram';
+import { log } from '@/lib/log';
 import {
   learnScheduleService,
   type ActivityPoint,
@@ -109,7 +110,7 @@ export function LearnPage() {
       const allCats = data.branches.flatMap((b) => b.categories);
       setCategories(allCats);
     } catch (error) {
-      console.error('Failed to load categories:', error);
+      log.error('Failed to load categories', error);
     } finally {
       if (!searchParams.get('category')) setIsLoading(false);
     }
@@ -128,7 +129,7 @@ export function LearnPage() {
       setTopics(topicsData);
       setMasteries(masteriesData);
     } catch (error) {
-      console.error('Failed to load learn data:', error);
+      log.error('Failed to load learn data', error);
       setLearnError(error instanceof Error ? error.message : 'Failed to load learn data');
     } finally {
       setIsLoading(false);
@@ -147,7 +148,7 @@ export function LearnPage() {
       setSchedules(s);
       setActivity(a);
     } catch (error) {
-      console.error('Failed to load calendar data:', error);
+      log.error('Failed to load calendar data', error);
     }
   }, []);
 
@@ -220,7 +221,7 @@ export function LearnPage() {
       const { sessionId } = await learnService.startAssessment(selectedCategory);
       navigate(`/session/${sessionId}`);
     } catch (error) {
-      console.error('Failed to start assessment:', error);
+      log.error('Failed to start assessment', error);
     } finally {
       setIsStarting(false);
     }
@@ -243,7 +244,7 @@ export function LearnPage() {
       }
       setSearchParams({ category: selectedCategory });
     } catch (error) {
-      console.error('Failed to skip assessment:', error);
+      log.error('Failed to skip assessment', error);
       setLearnError(error instanceof Error ? error.message : 'Something went wrong. Please try again.');
     } finally {
       setIsStarting(false);
@@ -258,7 +259,7 @@ export function LearnPage() {
       if (topic) sessionStorage.setItem(`learn-topic-${sessionId}`, JSON.stringify(topic));
       navigate(`/session/${sessionId}`);
     } catch (error) {
-      console.error('Failed to start topic:', error);
+      log.error('Failed to start topic', error);
     } finally {
       setIsStarting(false);
     }
@@ -302,7 +303,7 @@ export function LearnPage() {
       setTopics(editTopics);
       setIsEditingPath(false);
     } catch (error) {
-      console.error('Failed to save path:', error);
+      log.error('Failed to save path', error);
     } finally {
       setIsSavingPath(false);
     }
@@ -316,7 +317,7 @@ export function LearnPage() {
       await loadCategoryData(selectedCategory);
       setIsEditingPath(false);
     } catch (error) {
-      console.error('Failed to reset path:', error);
+      log.error('Failed to reset path', error);
     } finally {
       setIsSavingPath(false);
     }

@@ -34,6 +34,7 @@ import { templateService, type GeneratedTemplatePreview } from '@/services/templ
 import { useChatStore } from '@/store/chat.store';
 import type { Template } from '@/types';
 import { SUPPORTED_LANGUAGES, ARABIC_DIALECTS, isArabic } from '@/lib/languages';
+import { log } from '@/lib/log';
 
 const CATEGORIES = [
   'All',
@@ -128,7 +129,7 @@ export default function TemplatesPage() {
       const data = await templateService.getAll(category);
       setTemplates(data);
     } catch (error) {
-      console.error('Failed to load templates:', error);
+      log.error('Failed to load templates', error);
     } finally {
       setIsLoading(false);
     }
@@ -163,7 +164,7 @@ export default function TemplatesPage() {
       setDialogOpen(false);
       navigate(`/session/${sessionId}`);
     } catch (error) {
-      console.error('Failed to use template:', error);
+      log.error('Failed to use template', error);
     } finally {
       setUsingTemplateId(null);
     }

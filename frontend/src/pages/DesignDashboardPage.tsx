@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ErrorDialog } from '@/components/ui/error-dialog';
+import { log } from '@/lib/log';
 import { ShareWithTeamDialog } from '@/components/team/ShareWithTeamDialog';
 import {
   Plus,
@@ -53,7 +54,7 @@ export function DesignDashboardPage() {
       const sessionId = await createSession('New Chat');
       navigate(`/session/${sessionId}`);
     } catch (error) {
-      console.error('Failed to create session:', error);
+      log.error('Failed to create session', error);
     } finally {
       setIsCreating(false);
     }

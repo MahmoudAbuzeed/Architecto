@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import type { Plan, TopUp, Subscription } from '@/types';
+import { log } from '@/lib/log';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -75,7 +76,7 @@ export function PricingPage() {
           setSubscription(sub);
         }
       } catch (err) {
-        console.error('Failed to load plans:', err);
+        log.error('Failed to load plans', err);
       } finally {
         setIsLoading(false);
       }
@@ -95,7 +96,7 @@ export function PricingPage() {
       const { checkoutUrl } = await creditsService.createCheckout(planSlug, billingPeriod);
       window.location.href = checkoutUrl;
     } catch (err) {
-      console.error('Checkout failed:', err);
+      log.error('Checkout failed', err);
     } finally {
       setCheckoutLoading(null);
     }
@@ -111,7 +112,7 @@ export function PricingPage() {
       const { checkoutUrl } = await creditsService.createTopUpCheckout(topUpSlug);
       window.location.href = checkoutUrl;
     } catch (err) {
-      console.error('Top-up checkout failed:', err);
+      log.error('Top-up checkout failed', err);
     } finally {
       setCheckoutLoading(null);
     }
@@ -125,7 +126,7 @@ export function PricingPage() {
       setSubscription(sub);
       setShowCancelDialog(false);
     } catch (err) {
-      console.error('Cancel failed:', err);
+      log.error('Cancel failed', err);
     } finally {
       setIsCancelling(false);
     }
@@ -240,7 +241,7 @@ export function PricingPage() {
                   const { url } = await creditsService.getInvoicePortalUrl();
                   window.open(url, '_blank');
                 } catch (err) {
-                  console.error('Invoice portal failed:', err);
+                  log.error('Invoice portal failed', err);
                 } finally {
                   setInvoiceLoading(false);
                 }

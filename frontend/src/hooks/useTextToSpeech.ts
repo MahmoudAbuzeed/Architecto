@@ -1,5 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import api from '@/services/api';
+import { log } from '@/lib/log';
 
 interface UseTextToSpeechOptions {
   lang?: string;
@@ -140,7 +141,7 @@ export function useTextToSpeech(options: UseTextToSpeechOptions = {}): UseTextTo
       }
     } catch (err) {
       const message = describeTtsError(err);
-      console.error('[tts] backend synthesis failed:', message, err);
+      log.error('[tts] backend synthesis failed', err, { message });
       setError(message);
       queueRef.current = [];
       audioRef.current = null;
