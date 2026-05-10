@@ -74,14 +74,14 @@ export function AiWizardInline<T>({ wizard, placeholder, label, compact, classNa
 
   const showSaved = !streaming && !saving && !error && lastSavedAt !== null && draftDirty;
   const idleHelp = streaming
-    ? 'The servant is editing the form…'
+    ? 'AI is editing the form…'
     : saving
       ? 'Saving your changes…'
       : showSaved
         ? 'Saved. The form and database now match.'
         : draftDirty
-          ? 'Form has servant edits — submit again or undo to revert.'
-          : `Tell the servant what to change in the ${friendlyName}.`;
+          ? 'Form has AI edits — submit again or undo to revert.'
+          : `Tell AI what to change in the ${friendlyName}.`;
 
   // Surface speech errors in the same status line — wizard error takes priority
   // since it relates to the actual submitted instruction.

@@ -244,16 +244,16 @@ export default function StandardsPage() {
       {/* MASTHEAD */}
       <header className="standards-masthead">
         <div className="standards-eyebrow">
-          <span>Volume I</span>
+          <span>Hiring</span>
           <span className="standards-eyebrow-rule" />
-          <span>Hiring Charter</span>
+          <span>Company standards</span>
         </div>
         <h1 className="standards-title">
           Company <em>standards</em>
         </h1>
         <p className="standards-subtitle">
           A single source of truth used to score every candidate. Skill expectations
-          are scoped per discipline — one folio per track.
+          are scoped per discipline — one section per track.
         </p>
         {std.aiGenerated && (
           <span className="standards-ai-badge">
@@ -262,7 +262,7 @@ export default function StandardsPage() {
         )}
         {error && (
           <div className="standards-errata" role="alert">
-            <span className="standards-errata-label">Errata</span>
+            <span className="standards-errata-label">Error</span>
             <span>{error}</span>
           </div>
         )}
@@ -414,7 +414,7 @@ export default function StandardsPage() {
                     targetId={ctx.teamId}
                     items={items}
                     onChange={(next) => saveCompany({ [key]: next } as Partial<CompanyStandards>)}
-                    placeholder={`Ask the servant to refine ${title.toLowerCase()}…`}
+                    placeholder={`Ask AI to refine ${title.toLowerCase()}…`}
                     compact
                   />
                 </div>
@@ -477,7 +477,7 @@ export default function StandardsPage() {
               value={newTrackLabel}
               onChange={(e) => setNewTrackLabel(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); createCustomTrack(); } }}
-              placeholder="Begin a new folio — e.g. Marketing, Sales, UI/UX…"
+              placeholder="Add a new track — e.g. Marketing, Sales, UI/UX…"
             />
             <button
               onClick={createCustomTrack}
@@ -516,7 +516,7 @@ export default function StandardsPage() {
                     targetId={activeTrack.id}
                     value={activeTrack.description ?? ''}
                     onChange={(next) => saveTrack(activeTrack.id, { description: next })}
-                    placeholder={`Ask the servant to refine the ${activeTrack.label} description…`}
+                    placeholder={`Ask AI to refine the ${activeTrack.label} description…`}
                     compact
                   />
                 </div>
@@ -572,7 +572,7 @@ export default function StandardsPage() {
                           targetId={activeTrack.id}
                           items={items}
                           onChange={(next) => saveTrack(activeTrack.id, { [key]: next } as Partial<TrackStandards>)}
-                          placeholder={`Ask the servant to refine the ${title.toLowerCase()}…`}
+                          placeholder={`Ask AI to refine the ${title.toLowerCase()}…`}
                           compact
                         />
                       </div>
@@ -583,8 +583,8 @@ export default function StandardsPage() {
             </div>
           ) : (
             <div className="standards-empty">
-              No folios yet. Seed the engineering presets above,<br />
-              or begin a new track of your own.
+              No tracks yet. Seed the engineering presets above,<br />
+              or add a new track of your own.
             </div>
           )}
         </div>

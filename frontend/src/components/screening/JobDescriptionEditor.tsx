@@ -88,12 +88,12 @@ export function JobDescriptionEditor({ jobDescription, onGenerate, onSave, busy,
         {wizardEnabled && (
           <AiWizardInline
             wizard={wizard}
-            label="Ask the servant to edit the job description"
+            label="Ask AI to edit the job description"
             placeholder="e.g. make it more inclusive · tighten the responsibilities · add a remote-friendly note"
           />
         )}
         {!jobDescription && !generating && (
-          <p className="text-xs text-muted-foreground italic">No job description yet. Generate one from the blueprint and company standards, or ask the servant to draft one.</p>
+          <p className="text-xs text-muted-foreground italic">No job description yet. Generate one from the blueprint and company standards, or ask AI to draft one.</p>
         )}
 
         {mode === 'edit' ? (

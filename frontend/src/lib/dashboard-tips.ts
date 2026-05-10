@@ -166,11 +166,11 @@ export const DASHBOARD_TIPS: DashboardTip[] = [
   },
   {
     id: 'screening',
-    title: 'Screen candidates with AI',
+    title: 'Hire candidates with AI',
     body: 'Upload CVs and let AI run tailored first-round interviews. Review transcripts and scores in one dashboard.',
     icon: ClipboardCheck,
     href: '/enterprise/screening',
-    cta: 'Start screening',
+    cta: 'Start hiring',
     audience: 'enterprise',
   },
   {

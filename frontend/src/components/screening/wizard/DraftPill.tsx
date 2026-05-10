@@ -28,7 +28,7 @@ export function DraftPill({ friendlyName, onUndo, streamingPatch, className }: P
       )}
     >
       <Sparkles className="h-2.5 w-2.5" />
-      <span>servant draft · {friendlyName}</span>
+      <span>AI draft · {friendlyName}</span>
       <Button
         type="button"
         size="sm"

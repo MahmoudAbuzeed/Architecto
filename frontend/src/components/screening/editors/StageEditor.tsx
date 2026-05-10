@@ -83,7 +83,7 @@ export function StageEditor({ step, onSave, onCancel, teamId, blueprintId }: Pro
       {wizardEnabled && (
         <AiWizardInline
           wizard={wizard}
-          label="Ask the servant to edit this step"
+          label="Ask AI to edit this step"
           placeholder={placeholderForType(step.type)}
         />
       )}

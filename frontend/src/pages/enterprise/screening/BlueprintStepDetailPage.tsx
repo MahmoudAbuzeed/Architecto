@@ -230,7 +230,7 @@ export default function BlueprintStepDetailPage() {
                     const updated = await screeningService.updateStep(ctx.teamId, id, stepId, { companyRequirements: next });
                     setStep(updated);
                   }}
-                  placeholder="Ask the servant to refine the requirements brief…"
+                  placeholder="Ask AI to refine the requirements brief…"
                   compact
                 />
               </div>

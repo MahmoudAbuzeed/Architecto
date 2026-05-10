@@ -77,7 +77,7 @@ const ENTERPRISE_MODULES: ModuleCard[] = [
   },
   {
     key: 'screening',
-    title: 'AI Screening',
+    title: 'AI Hiring',
     subtitle: 'Candidate Pipeline',
     description: 'Upload CVs and let AI conduct first-round interviews tailored to your industry and company standards.',
     icon: <ClipboardCheck className="h-6 w-6" />,
