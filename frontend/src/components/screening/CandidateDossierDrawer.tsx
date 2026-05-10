@@ -5,6 +5,7 @@ import { useTriageStore } from '@/store/screening-triage.store';
 import { useScreening } from '@/pages/enterprise/screening/screening-context';
 import { screeningService, type FullReport, type CandidateScreening } from '@/services/screening.service';
 import { StatusPill } from './atoms/StatusPill';
+import { PROMOTABLE, REJECTABLE, type ScreeningStatus } from './atoms/screening-status';
 import { RecommendationBadge } from './atoms/RecommendationBadge';
 import { ScoreBadge } from './atoms/ScoreBadge';
 import { IntegrityMeter } from './atoms/IntegrityMeter';
@@ -209,21 +210,27 @@ function DossierContent({
             Send rejection
           </button>
         )}
-        <button
-          disabled={pending === 'promote'}
-          onClick={() => action('promote', () => screeningService.promoteCandidate(ctx.teamId!, cand.id))}
-          className="px-3 py-1.5 atelier-btn-ghost rounded-sm text-[12px] inline-flex items-center gap-1.5"
-        >
-          <ThumbsUp className="h-3 w-3" /> Promote
-        </button>
-        <button
-          disabled={pending === 'reject'}
-          onClick={() => action('reject', () => screeningService.rejectCandidate(ctx.teamId!, cand.id))}
-          className="px-3 py-1.5 atelier-btn-ghost rounded-sm text-[12px] inline-flex items-center gap-1.5"
-          style={{ color: 'var(--atelier-rust)' }}
-        >
-          <ThumbsDown className="h-3 w-3" /> Reject
-        </button>
+        {PROMOTABLE.has(cand.status as ScreeningStatus) && (
+          <button
+            disabled={pending === 'promote'}
+            onClick={() => action('promote', () => screeningService.promoteCandidate(ctx.teamId!, cand.id))}
+            className="px-3 py-1.5 atelier-btn-ghost rounded-sm text-[12px] inline-flex items-center gap-1.5"
+          >
+            {pending === 'promote' ? <Loader2 className="h-3 w-3 animate-spin" /> : <ThumbsUp className="h-3 w-3" />}
+            Promote
+          </button>
+        )}
+        {REJECTABLE.has(cand.status as ScreeningStatus) && (
+          <button
+            disabled={pending === 'reject'}
+            onClick={() => action('reject', () => screeningService.rejectCandidate(ctx.teamId!, cand.id))}
+            className="px-3 py-1.5 atelier-btn-ghost rounded-sm text-[12px] inline-flex items-center gap-1.5"
+            style={{ color: 'var(--atelier-rust)' }}
+          >
+            {pending === 'reject' ? <Loader2 className="h-3 w-3 animate-spin" /> : <ThumbsDown className="h-3 w-3" />}
+            Reject
+          </button>
+        )}
         {cand.cvUrl && (
           <button
             disabled={pending === 'reanalyze'}
