@@ -6,13 +6,14 @@ import { CreditsService } from '../credits/credits.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
 import { MailService } from '../mail/mail.service';
 import { UploadService } from '../upload/upload.service';
+import { CodeExecutionService } from '../code-execution/code-execution.service';
 import { ConfigService } from '@nestjs/config';
 import {
   NotFoundException,
   ForbiddenException,
   BadRequestException,
 } from '@nestjs/common';
-import { ScreeningStatus, ScreeningMode, BatchStatus } from '@prisma/client';
+import { ScreeningStatus, ScreeningMode } from '@prisma/client';
 
 describe('ScreeningService', () => {
   let service: ScreeningService;
@@ -89,6 +90,11 @@ describe('ScreeningService', () => {
     getFile: jest.fn(),
   };
 
+  const mockCodeExecutionService = {
+    executeCode: jest.fn(),
+    runTests: jest.fn(),
+  };
+
   const mockConfigService = {
     get: jest.fn().mockReturnValue('http://localhost:5173'),
   };
@@ -103,6 +109,7 @@ describe('ScreeningService', () => {
         { provide: PlanLimitService, useValue: mockPlanLimitService },
         { provide: MailService, useValue: mockMailService },
         { provide: UploadService, useValue: mockUploadService },
+        { provide: CodeExecutionService, useValue: mockCodeExecutionService },
         { provide: ConfigService, useValue: mockConfigService },
       ],
     }).compile();
@@ -423,7 +430,13 @@ describe('ScreeningService', () => {
           level: 'senior',
           phases: [{ durationMinutes: 15 }, { durationMinutes: 20 }],
           screeningMode: ScreeningMode.QUIZ,
+          steps: [],
+          teamId: 'team-1',
         },
+      });
+      mockPrisma.team.findUnique.mockResolvedValue({
+        companyLogoUrl: null,
+        brandColor: null,
       });
 
       const result = await service.getInterviewByToken('token-123');

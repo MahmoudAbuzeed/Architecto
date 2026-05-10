@@ -1000,12 +1000,16 @@ export class ScreeningService {
     }
 
     // Notify team
-    this.notifyTeamOfCompletion({
-      teamId: screening.teamId,
-      candidateName: screening.candidateName,
-      candidateEmail: screening.candidateEmail,
-      blueprint: screening.blueprint,
-    });
+    runInBackground(
+      this.notifyTeamOfCompletion({
+        teamId: screening.teamId,
+        candidateName: screening.candidateName,
+        candidateEmail: screening.candidateEmail,
+        blueprint: screening.blueprint,
+      }),
+      'screening.notifyTeamOfCompletion',
+      { logger: this.logger },
+    );
 
     return updated;
   }
@@ -1178,12 +1182,16 @@ export class ScreeningService {
     }
 
     // Notify team
-    this.notifyTeamOfCompletion({
-      teamId: screening.teamId,
-      candidateName: screening.candidateName,
-      candidateEmail: screening.candidateEmail,
-      blueprint: screening.blueprint,
-    });
+    runInBackground(
+      this.notifyTeamOfCompletion({
+        teamId: screening.teamId,
+        candidateName: screening.candidateName,
+        candidateEmail: screening.candidateEmail,
+        blueprint: screening.blueprint,
+      }),
+      'screening.notifyTeamOfCompletion',
+      { logger: this.logger },
+    );
 
     return updated;
   }
