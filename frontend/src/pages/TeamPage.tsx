@@ -27,13 +27,6 @@ import {
   DialogTrigger,
   DialogFooter,
 } from '@/components/ui/dialog';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
@@ -47,18 +40,12 @@ import {
   Loader2,
   MessageSquare,
   FileText,
-  ExternalLink,
   UserPlus,
   CheckCircle,
-  Clock,
-  AlertTriangle,
-  Archive,
-  MoreVertical,
   Activity,
   LogOut,
   ChevronDown,
   ChevronUp,
-  Link2,
   Edit3,
   GraduationCap,
   Settings,
@@ -89,20 +76,7 @@ import { useCategoriesStore } from '@/store/categories.store';
 import { TeamLearningDashboard } from '@/components/team/TeamLearningDashboard';
 import { TeamMembersPanel } from '@/components/team/TeamMembersPanel';
 import { TeamSessionsPanel } from '@/components/team/TeamSessionsPanel';
-
-const statusIcons: Record<string, typeof CheckCircle> = {
-  PROPOSED: Clock,
-  ACCEPTED: CheckCircle,
-  DEPRECATED: AlertTriangle,
-  SUPERSEDED: Archive,
-};
-
-const statusColors: Record<string, string> = {
-  PROPOSED: 'bg-yellow-500/10 text-yellow-600 dark:text-yellow-400',
-  ACCEPTED: 'bg-green-500/10 text-green-600 dark:text-green-400',
-  DEPRECATED: 'bg-red-500/10 text-red-600 dark:text-red-400',
-  SUPERSEDED: 'bg-gray-500/10 text-gray-600 dark:text-gray-400',
-};
+import { TeamDecisionsPanel } from '@/components/team/TeamDecisionsPanel';
 
 function TeamTopicPickerList({
   topics, selected, search, onSearch, onToggle, onRemove,
@@ -424,36 +398,14 @@ export function TeamDetailPage() {
   const [editLearnPathTopics, setEditLearnPathTopics] = useState<LearningTopic[]>([]);
   const [isEditingLearnPath, setIsEditingLearnPath] = useState(false);
   const dragIndex = useRef<number | null>(null);
-  const [showNewDecision, setShowNewDecision] = useState(false);
-  const [adrStep, setAdrStep] = useState<'initial' | 'manual'>('initial');
-  const [adrTitle, setAdrTitle] = useState('');
-  const [adrContext, setAdrContext] = useState('');
   const [adrExploring, setAdrExploring] = useState(false);
   const [showNewDesign, setShowNewDesign] = useState(false);
   const [syncingCredits, setSyncingCredits] = useState(false);
   const [syncResult, setSyncResult] = useState<{ allocated: number; total: number; creditsPerSeat: number } | null>(null);
   const [error, setError] = useState<{ title?: string; message: string } | null>(null);
-  const [newDecision, setNewDecision] = useState({
-    title: '',
-    context: '',
-    decision: '',
-    alternatives: '',
-    consequences: '',
-    linkedSessionId: '',
-  });
   const createSession = useChatStore((s) => s.createSession);
   // Comments panel
   const [commentsSessionId, setCommentsSessionId] = useState<string | null>(null);
-  // ADR detail / editing
-  const [expandedAdr, setExpandedAdr] = useState<string | null>(null);
-  const [editingAdr, setEditingAdr] = useState<string | null>(null);
-  const [editAdrData, setEditAdrData] = useState({
-    title: '',
-    context: '',
-    decision: '',
-    alternatives: '',
-    consequences: '',
-  });
   // Session filters
   const [sessionFilter, setSessionFilter] = useState<'all' | ReviewStatus>('all');
   const [sessionSort, setSessionSort] = useState<'date' | 'comments'>('date');
@@ -504,20 +456,25 @@ export function TeamDetailPage() {
     }
   };
 
-  const handleCreateDecision = async () => {
-    if (!id || !newDecision.title.trim()) return;
+  const handleCreateDecision = async (input: {
+    title: string;
+    context: string;
+    decision: string;
+    alternatives: string[];
+    consequences: string[];
+    linkedSessionId?: string;
+  }) => {
+    if (!id) return;
     try {
       const d = await teamService.createDecision(id, {
-        title: newDecision.title,
-        context: newDecision.context,
-        decision: newDecision.decision,
-        alternatives: newDecision.alternatives.split('\n').filter(Boolean),
-        consequences: newDecision.consequences.split('\n').filter(Boolean),
-        sessionId: newDecision.linkedSessionId || undefined,
+        title: input.title,
+        context: input.context,
+        decision: input.decision,
+        alternatives: input.alternatives,
+        consequences: input.consequences,
+        sessionId: input.linkedSessionId,
       });
       setDecisions((prev) => [d, ...prev]);
-      setShowNewDecision(false);
-      setNewDecision({ title: '', context: '', decision: '', alternatives: '', consequences: '', linkedSessionId: '' });
     } catch (err) {
       const raw = (err as { response?: { data?: { message?: string | string[] } } })?.response?.data?.message;
       const msg = Array.isArray(raw) ? raw.join(', ') : raw || 'Failed to create ADR.';
@@ -525,15 +482,15 @@ export function TeamDetailPage() {
     }
   };
 
-  const handleExploreAdrWithAi = async () => {
-    if (!id || !adrTitle.trim()) return;
+  const handleExploreAdrWithAi = async (title: string, context: string) => {
+    if (!id || !title.trim()) return;
     try {
       setAdrExploring(true);
       const initialMessage = [
         `I need help making an architecture decision for my team.`,
         ``,
-        `**Decision Title:** ${adrTitle.trim()}`,
-        adrContext.trim() ? `**Context:** ${adrContext.trim()}` : '',
+        `**Decision Title:** ${title.trim()}`,
+        context.trim() ? `**Context:** ${context.trim()}` : '',
         ``,
         `Please help me by:`,
         `1. Analyzing this architecture decision thoroughly`,
@@ -548,27 +505,22 @@ export function TeamDetailPage() {
       ].filter((l) => l !== null).join('\n');
 
       const sessionId = await createSession(
-        `ADR: ${adrTitle.trim()}`,
+        `ADR: ${title.trim()}`,
         initialMessage,
-        `Architecture decision record exploration for: ${adrTitle.trim()}`,
+        `Architecture decision record exploration for: ${title.trim()}`,
         'DESIGN',
       );
 
       // Auto-share with team
       try { await teamService.shareSession(id, sessionId); } catch { /* non-critical */ }
 
-      setShowNewDecision(false);
-      setAdrTitle('');
-      setAdrContext('');
-      setAdrStep('initial');
-
       navigate(`/session/${sessionId}`, {
         state: {
           adrContext: {
             teamId: id,
             teamName: team?.name,
-            title: adrTitle.trim(),
-            context: adrContext.trim(),
+            title: title.trim(),
+            context: context.trim(),
           },
         },
       });
@@ -616,17 +568,19 @@ export function TeamDetailPage() {
     }
   };
 
-  const handleSaveAdr = async (decisionId: string) => {
+  const handleSaveAdr = async (
+    decisionId: string,
+    input: {
+      title: string;
+      context: string;
+      decision: string;
+      alternatives: string[];
+      consequences: string[];
+    },
+  ) => {
     try {
-      const updated = await teamService.updateDecision(decisionId, {
-        title: editAdrData.title,
-        context: editAdrData.context,
-        decision: editAdrData.decision,
-        alternatives: editAdrData.alternatives.split('\n').filter(Boolean),
-        consequences: editAdrData.consequences.split('\n').filter(Boolean),
-      });
+      const updated = await teamService.updateDecision(decisionId, input);
       setDecisions((prev) => prev.map((d) => (d.id === decisionId ? updated : d)));
-      setEditingAdr(null);
     } catch {
       setError({ title: 'Error', message: 'Failed to save ADR.' });
     }
@@ -1053,390 +1007,26 @@ export function TeamDetailPage() {
           commentsSessionId={commentsSessionId}
           onOpenComments={setCommentsSessionId}
           onNewDesign={() => setShowNewDesign(true)}
-          onNavigateToSession={(sessionId) => navigate(`/session/${sessionId}`)}
+          onNavigateToSession={(sessionId: string) => navigate(`/session/${sessionId}`)}
           onRequestReview={handleRequestReview}
           onReviewAction={handleReviewAction}
         />
       )}
 
-      {/* ─── ADRs TAB ────────────────────────────────────────────────── */}
+      {/* ─── ADRs TAB ──────────────────────────────────────────────── */}
       {tab === 'decisions' && (
-        <div className="space-y-3">
-          <div className="flex justify-between items-center">
-            <p className="text-xs text-muted-foreground">
-              Document architecture decisions for the team to reference.
-            </p>
-            <Dialog open={showNewDecision} onOpenChange={(open) => {
-              setShowNewDecision(open);
-              if (!open) { setAdrStep('initial'); setAdrTitle(''); setAdrContext(''); }
-            }}>
-              <DialogTrigger asChild>
-                <Button size="sm" className="gap-1">
-                  <Plus className="h-4 w-4" />
-                  New ADR
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-lg">
-                <DialogHeader>
-                  <DialogTitle className="flex items-center gap-2">
-                    <FileText className="h-5 w-5 text-primary" />
-                    New Architecture Decision Record
-                  </DialogTitle>
-                  <DialogDescription>
-                    {adrStep === 'initial'
-                      ? 'Describe what decision you need to make — then let AI guide you or fill it in manually.'
-                      : 'Fill in the details manually.'}
-                  </DialogDescription>
-                </DialogHeader>
-
-                {/* ── Step 1: title + context ── */}
-                {adrStep === 'initial' && (
-                  <>
-                    <div className="space-y-4 py-2">
-                      <div className="space-y-2">
-                        <Label>Decision Title *</Label>
-                        <Input
-                          value={adrTitle}
-                          onChange={(e) => setAdrTitle(e.target.value)}
-                          placeholder="e.g., Choose a database for our analytics pipeline"
-                          autoFocus
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Context <span className="text-muted-foreground font-normal">(optional)</span></Label>
-                        <Textarea
-                          value={adrContext}
-                          onChange={(e) => setAdrContext(e.target.value)}
-                          placeholder="What problem are you solving? What constraints exist? Why does this decision matter now?"
-                          rows={4}
-                        />
-                      </div>
-                    </div>
-
-                    {/* AI explore card */}
-                    <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 space-y-3">
-                      <div className="flex items-start gap-3">
-                        <div className="rounded-lg bg-primary/10 p-2 shrink-0">
-                          <Sparkles className="h-5 w-5 text-primary" />
-                        </div>
-                        <div>
-                          <p className="font-semibold text-sm">Explore with AI</p>
-                          <p className="text-xs text-muted-foreground mt-0.5">
-                            The AI will analyze your decision, present all alternatives with pros &amp; cons,
-                            recommend the best approach, and draw architecture diagrams — then you save it as an ADR.
-                          </p>
-                        </div>
-                      </div>
-                      <Button
-                        className="w-full gap-2"
-                        disabled={!adrTitle.trim() || adrExploring}
-                        onClick={handleExploreAdrWithAi}
-                      >
-                        {adrExploring
-                          ? <><Loader2 className="h-4 w-4 animate-spin" />Starting session…</>
-                          : <><Sparkles className="h-4 w-4" />Explore with AI &rarr;</>}
-                      </Button>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <div className="flex-1 h-px bg-border" />
-                      <span className="text-xs text-muted-foreground">or fill in manually</span>
-                      <div className="flex-1 h-px bg-border" />
-                    </div>
-
-                    <Button
-                      variant="outline"
-                      className="w-full"
-                      disabled={!adrTitle.trim()}
-                      onClick={() => {
-                        setNewDecision((p) => ({ ...p, title: adrTitle, context: adrContext }));
-                        setAdrStep('manual');
-                      }}
-                    >
-                      Fill in Manually
-                    </Button>
-                  </>
-                )}
-
-                {/* ── Step 2: manual form ── */}
-                {adrStep === 'manual' && (
-                  <>
-                    <div className="space-y-4 py-2 max-h-[55vh] overflow-y-auto">
-                      <div className="space-y-2">
-                        <Label>Title</Label>
-                        <Input
-                          value={newDecision.title}
-                          onChange={(e) => setNewDecision((p) => ({ ...p, title: e.target.value }))}
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Context</Label>
-                        <Textarea
-                          value={newDecision.context}
-                          onChange={(e) => setNewDecision((p) => ({ ...p, context: e.target.value }))}
-                          placeholder="Why are we making this decision?"
-                          rows={3}
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Decision</Label>
-                        <Textarea
-                          value={newDecision.decision}
-                          onChange={(e) => setNewDecision((p) => ({ ...p, decision: e.target.value }))}
-                          placeholder="What was decided?"
-                          rows={3}
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Alternatives <span className="text-muted-foreground font-normal text-xs">(one per line)</span></Label>
-                        <Textarea
-                          value={newDecision.alternatives}
-                          onChange={(e) => setNewDecision((p) => ({ ...p, alternatives: e.target.value }))}
-                          placeholder="What other options were considered?"
-                          rows={2}
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Consequences <span className="text-muted-foreground font-normal text-xs">(one per line)</span></Label>
-                        <Textarea
-                          value={newDecision.consequences}
-                          onChange={(e) => setNewDecision((p) => ({ ...p, consequences: e.target.value }))}
-                          placeholder="What are the implications?"
-                          rows={2}
-                        />
-                      </div>
-                      {sessions.length > 0 && (
-                        <div className="space-y-2">
-                          <Label>Link to Design <span className="text-muted-foreground font-normal text-xs">(optional)</span></Label>
-                          <select
-                            value={newDecision.linkedSessionId}
-                            onChange={(e) => setNewDecision((p) => ({ ...p, linkedSessionId: e.target.value }))}
-                            className="w-full text-sm border rounded px-2 py-1.5 bg-background"
-                          >
-                            <option value="">No linked design</option>
-                            {sessions.map((s) => (
-                              <option key={s.sessionId} value={s.sessionId}>{s.session.title}</option>
-                            ))}
-                          </select>
-                        </div>
-                      )}
-                    </div>
-                    <DialogFooter>
-                      <Button variant="ghost" onClick={() => setAdrStep('initial')}>← Back</Button>
-                      <Button onClick={handleCreateDecision} disabled={!newDecision.title.trim()}>
-                        Create ADR
-                      </Button>
-                    </DialogFooter>
-                  </>
-                )}
-              </DialogContent>
-            </Dialog>
-          </div>
-
-          {decisions.length === 0 ? (
-            <Card>
-              <CardContent className="py-8 text-center text-muted-foreground">
-                No architecture decisions yet. Create an ADR to document team decisions.
-              </CardContent>
-            </Card>
-          ) : (
-            decisions.map((d) => {
-              const StatusIcon = statusIcons[d.status] || Clock;
-              const isExpanded = expandedAdr === d.id;
-              const isEditing = editingAdr === d.id;
-              return (
-                <Card key={d.id}>
-                  <CardContent className="py-4">
-                    <div className="flex items-start justify-between">
-                      <div
-                        className="flex-1 cursor-pointer"
-                        onClick={() => setExpandedAdr(isExpanded ? null : d.id)}
-                      >
-                        <div className="flex items-center gap-2 mb-1">
-                          <h3 className="font-medium text-sm">{d.title}</h3>
-                          <Badge className={`text-[10px] ${statusColors[d.status]}`}>
-                            <StatusIcon className="h-2.5 w-2.5 mr-0.5" />
-                            {d.status}
-                          </Badge>
-                          {d.sessionId && (
-                            <Badge variant="outline" className="text-[10px] gap-0.5">
-                              <Link2 className="h-2.5 w-2.5" /> Linked
-                            </Badge>
-                          )}
-                          {isExpanded ? (
-                            <ChevronUp className="h-3 w-3 text-muted-foreground" />
-                          ) : (
-                            <ChevronDown className="h-3 w-3 text-muted-foreground" />
-                          )}
-                        </div>
-                        {!isExpanded && (
-                          <p className="text-xs text-muted-foreground line-clamp-1">{d.context}</p>
-                        )}
-                      </div>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0">
-                            <MoreVertical className="h-3.5 w-3.5" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          {currentUser?.id === d.authorId && (
-                            <DropdownMenuItem
-                              onClick={() => {
-                                setEditingAdr(d.id);
-                                setExpandedAdr(d.id);
-                                setEditAdrData({
-                                  title: d.title,
-                                  context: d.context,
-                                  decision: d.decision,
-                                  alternatives: d.alternatives.join('\n'),
-                                  consequences: d.consequences.join('\n'),
-                                });
-                              }}
-                            >
-                              <Edit3 className="h-3 w-3 mr-2" /> Edit
-                            </DropdownMenuItem>
-                          )}
-                          {isOwnerOrAdmin && (
-                            <>
-                              <DropdownMenuSeparator />
-                              {d.status !== 'ACCEPTED' && (
-                                <DropdownMenuItem onClick={() => handleUpdateDecisionStatus(d.id, 'ACCEPTED')}>
-                                  <CheckCircle className="h-3 w-3 mr-2" /> Accept
-                                </DropdownMenuItem>
-                              )}
-                              {d.status !== 'DEPRECATED' && (
-                                <DropdownMenuItem onClick={() => handleUpdateDecisionStatus(d.id, 'DEPRECATED')}>
-                                  <AlertTriangle className="h-3 w-3 mr-2" /> Deprecate
-                                </DropdownMenuItem>
-                              )}
-                              {d.status !== 'SUPERSEDED' && (
-                                <DropdownMenuItem onClick={() => handleUpdateDecisionStatus(d.id, 'SUPERSEDED')}>
-                                  <Archive className="h-3 w-3 mr-2" /> Supersede
-                                </DropdownMenuItem>
-                              )}
-                            </>
-                          )}
-                          {d.sessionId && (
-                            <>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem onClick={() => navigate(`/session/${d.sessionId}`)}>
-                                <ExternalLink className="h-3 w-3 mr-2" /> View Linked Design
-                              </DropdownMenuItem>
-                            </>
-                          )}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-
-                    {/* Expanded Detail View */}
-                    {isExpanded && !isEditing && (
-                      <div className="mt-3 pt-3 border-t space-y-3 text-sm">
-                        <div>
-                          <h4 className="text-xs font-semibold uppercase text-muted-foreground mb-1">Context</h4>
-                          <p className="text-xs whitespace-pre-wrap">{d.context}</p>
-                        </div>
-                        <div>
-                          <h4 className="text-xs font-semibold uppercase text-muted-foreground mb-1">Decision</h4>
-                          <p className="text-xs whitespace-pre-wrap">{d.decision}</p>
-                        </div>
-                        {d.alternatives.length > 0 && (
-                          <div>
-                            <h4 className="text-xs font-semibold uppercase text-muted-foreground mb-1">Alternatives Considered</h4>
-                            <ul className="list-disc list-inside text-xs space-y-0.5">
-                              {d.alternatives.map((a, i) => (
-                                <li key={i}>{a}</li>
-                              ))}
-                            </ul>
-                          </div>
-                        )}
-                        {d.consequences.length > 0 && (
-                          <div>
-                            <h4 className="text-xs font-semibold uppercase text-muted-foreground mb-1">Consequences</h4>
-                            <ul className="list-disc list-inside text-xs space-y-0.5">
-                              {d.consequences.map((c, i) => (
-                                <li key={i}>{c}</li>
-                              ))}
-                            </ul>
-                          </div>
-                        )}
-                        {d.sessionId && currentUser?.id === d.authorId && (
-                          <div className="pt-2">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="gap-1.5"
-                              onClick={() => navigate(`/session/${d.sessionId}`)}
-                            >
-                              <Sparkles className="h-3.5 w-3.5" />
-                              Continue in AI
-                            </Button>
-                          </div>
-                        )}
-                        {d.sessionId && currentUser?.id !== d.authorId && (
-                          <div className="pt-2">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="gap-1.5 text-xs"
-                              onClick={() => navigate(`/session/${d.sessionId}`)}
-                            >
-                              <ExternalLink className="h-3 w-3" />
-                              View linked session
-                            </Button>
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Edit Form */}
-                    {isExpanded && isEditing && (
-                      <div className="mt-3 pt-3 border-t space-y-2">
-                        <Input
-                          value={editAdrData.title}
-                          onChange={(e) => setEditAdrData((p) => ({ ...p, title: e.target.value }))}
-                          placeholder="Title"
-                        />
-                        <Textarea
-                          value={editAdrData.context}
-                          onChange={(e) => setEditAdrData((p) => ({ ...p, context: e.target.value }))}
-                          placeholder="Context"
-                          rows={2}
-                        />
-                        <Textarea
-                          value={editAdrData.decision}
-                          onChange={(e) => setEditAdrData((p) => ({ ...p, decision: e.target.value }))}
-                          placeholder="Decision"
-                          rows={2}
-                        />
-                        <Textarea
-                          value={editAdrData.alternatives}
-                          onChange={(e) => setEditAdrData((p) => ({ ...p, alternatives: e.target.value }))}
-                          placeholder="Alternatives (one per line)"
-                          rows={2}
-                        />
-                        <Textarea
-                          value={editAdrData.consequences}
-                          onChange={(e) => setEditAdrData((p) => ({ ...p, consequences: e.target.value }))}
-                          placeholder="Consequences (one per line)"
-                          rows={2}
-                        />
-                        <div className="flex gap-2 justify-end">
-                          <Button size="sm" variant="ghost" onClick={() => setEditingAdr(null)}>
-                            Cancel
-                          </Button>
-                          <Button size="sm" onClick={() => handleSaveAdr(d.id)}>
-                            Save
-                          </Button>
-                        </div>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              );
-            })
-          )}
-        </div>
+        <TeamDecisionsPanel
+          decisions={decisions}
+          sessions={sessions}
+          isOwnerOrAdmin={isOwnerOrAdmin}
+          currentUserId={currentUser?.id}
+          adrExploring={adrExploring}
+          onCreate={handleCreateDecision}
+          onSaveEdit={handleSaveAdr}
+          onUpdateStatus={handleUpdateDecisionStatus}
+          onExploreWithAi={handleExploreAdrWithAi}
+          onNavigateToSession={(sessionId: string) => navigate(`/session/${sessionId}`)}
+        />
       )}
 
       {/* ─── WHITEBOARDS TAB ──────────────────────────────────────────── */}
