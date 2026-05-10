@@ -7,6 +7,12 @@ import {
   companyHeader as renderCompanyHeader,
   EmailTheme,
 } from './mail-layout';
+import type { BuiltTemplate } from './templates/types';
+import { otpTemplate } from './templates/otp.template';
+import { verificationTemplate } from './templates/verification.template';
+import { passwordResetTemplate } from './templates/password-reset.template';
+import { welcomeTemplate } from './templates/welcome.template';
+import { passwordChangedTemplate } from './templates/password-changed.template';
 
 interface SendMailOptions {
   to: string;
@@ -107,41 +113,27 @@ export class MailService {
     );
   }
 
+  /**
+   * Render a `BuiltTemplate` through the base layout and dispatch via send().
+   * Lets `sendXxxEmail` methods stay 2 lines once the template is extracted
+   * to `./templates/<name>.template.ts`.
+   */
+  private async sendTemplated(
+    to: string,
+    template: BuiltTemplate,
+  ): Promise<void> {
+    await this.send({
+      to,
+      subject: template.subject,
+      html: this.baseLayout(template.theme, template.preheader, template.body),
+      text: template.text,
+    });
+  }
+
   // ─── 0. OTP Verification ──────────────────────────────────────────
 
   async sendOtpEmail(to: string, name: string, otp: string): Promise<void> {
-    const theme: EmailTheme = {
-      gradient: 'linear-gradient(135deg,#6366f1 0%,#8b5cf6 50%,#a78bfa 100%)',
-      emoji: '\u{1F510}',
-      title: 'Verify Your Email',
-      btnColor: '#6366f1',
-      btnHover: '#4f46e5',
-      accentColor: '#6366f1',
-    };
-    await this.send({
-      to,
-      subject: '\u{1F510} Your Architecto verification code',
-      html: this.baseLayout(
-        theme,
-        `Hey ${name}! Use this code to verify your email.`,
-        `
-        <h2 style="margin:0 0 8px;font-size:20px;color:#18181b;font-weight:700" class="text-main">Hey ${name}! \u{1F44B}</h2>
-        <p style="margin:0 0 20px;color:#52525b;line-height:1.7;font-size:15px" class="text-sub">
-          Enter this code to verify your email and complete your registration.
-        </p>
-
-        <div style="background:linear-gradient(135deg,#ede9fe,#e0e7ff);border-radius:12px;padding:24px;text-align:center;margin:0 0 20px">
-          <p style="margin:0 0 8px;font-size:13px;color:#6366f1;font-weight:600;text-transform:uppercase;letter-spacing:1px">Your Verification Code</p>
-          <p style="margin:0;font-size:36px;font-weight:800;color:#4c1d95;letter-spacing:8px;font-family:monospace">${otp}</p>
-        </div>
-
-        <p style="margin:0;font-size:12px;color:#a1a1aa;text-align:center" class="text-sub">
-          This code expires in <strong>10 minutes</strong>. Didn't sign up? Just ignore this email.
-        </p>
-      `,
-      ),
-      text: `Hey ${name}! Your Architecto verification code is: ${otp}. It expires in 10 minutes.`,
-    });
+    await this.sendTemplated(to, otpTemplate(name, otp));
   }
 
   // ─── 1. Email Verification (Legacy Link) ───────────────────────────
@@ -152,39 +144,7 @@ export class MailService {
     token: string,
   ): Promise<void> {
     const link = `${this.frontendUrl}/verify-email?token=${token}`;
-    const theme: EmailTheme = {
-      gradient: 'linear-gradient(135deg,#6366f1 0%,#8b5cf6 50%,#a78bfa 100%)',
-      emoji: '\u{2709}\u{FE0F}',
-      title: "You're Almost There!",
-      btnColor: '#6366f1',
-      btnHover: '#4f46e5',
-      accentColor: '#6366f1',
-    };
-    await this.send({
-      to,
-      subject: '\u{2728} One click to unlock Architecto',
-      html: this.baseLayout(
-        theme,
-        `Hey ${name}! Verify your email to start designing amazing architectures.`,
-        `
-        <h2 style="margin:0 0 8px;font-size:20px;color:#18181b;font-weight:700" class="text-main">Hey ${name}! \u{1F44B}</h2>
-        <p style="margin:0 0 20px;color:#52525b;line-height:1.7;font-size:15px" class="text-sub">
-          You're <strong>one click away</strong> from designing world-class architectures. We're genuinely excited to have you here!
-        </p>
-
-        <div style="background:linear-gradient(135deg,#ede9fe,#e0e7ff);border-radius:12px;padding:20px;text-align:center;margin:0 0 20px">
-          <p style="margin:0 0 4px;font-size:13px;color:#6366f1;font-weight:600;text-transform:uppercase;letter-spacing:1px">Verify & Unlock</p>
-          <p style="margin:0 0 16px;font-size:14px;color:#4c1d95">\u{1F680} Your AI-powered design studio awaits</p>
-          ${this.btn(link, '\u{2705} Verify My Email', '#6366f1', '#4f46e5')}
-        </div>
-
-        <p style="margin:0;font-size:12px;color:#a1a1aa;text-align:center" class="text-sub">
-          This link expires in 24 hours. Didn't sign up? Just ignore this email.
-        </p>
-      `,
-      ),
-      text: `Hey ${name}! Verify your email to start using Architecto: ${link}`,
-    });
+    await this.sendTemplated(to, verificationTemplate(name, link));
   }
 
   // ─── 2. Password Reset ────────────────────────────────────────────
@@ -195,123 +155,13 @@ export class MailService {
     token: string,
   ): Promise<void> {
     const link = `${this.frontendUrl}/reset-password?token=${token}`;
-    const theme: EmailTheme = {
-      gradient: 'linear-gradient(135deg,#334155 0%,#475569 50%,#64748b 100%)',
-      emoji: '\u{1F512}',
-      title: 'Password Reset',
-      btnColor: '#475569',
-      btnHover: '#334155',
-      accentColor: '#475569',
-    };
-    await this.send({
-      to,
-      subject: '\u{1F512} Reset your password - Architecto',
-      html: this.baseLayout(
-        theme,
-        `Hi ${name}, here's your password reset link.`,
-        `
-        <h2 style="margin:0 0 8px;font-size:20px;color:#18181b;font-weight:700" class="text-main">No worries, ${name}! \u{1F60C}</h2>
-        <p style="margin:0 0 20px;color:#52525b;line-height:1.7;font-size:15px" class="text-sub">
-          Happens to the best of us. Click below to set a new password and get back to building amazing things.
-        </p>
-
-        <div style="background:#f1f5f9;border:2px dashed #cbd5e1;border-radius:12px;padding:20px;text-align:center;margin:0 0 20px">
-          <p style="margin:0 0 4px;font-size:28px;line-height:1">\u{1F6E1}\u{FE0F}</p>
-          <p style="margin:0 0 16px;font-size:14px;color:#475569;font-weight:500">Secure password reset</p>
-          ${this.btn(link, '\u{1F510} Set New Password', '#475569', '#334155')}
-        </div>
-
-        <div style="background:#fef3c7;border-radius:8px;padding:12px 16px;margin:0 0 8px">
-          <p style="margin:0;font-size:13px;color:#92400e">\u{23F0} This link expires in <strong>1 hour</strong> for your security.</p>
-        </div>
-        <p style="margin:0;font-size:12px;color:#a1a1aa;text-align:center" class="text-sub">
-          Didn't request this? No action needed -- your account is safe.
-        </p>
-      `,
-      ),
-      text: `Hi ${name}, reset your password here: ${link} (expires in 1 hour)`,
-    });
+    await this.sendTemplated(to, passwordResetTemplate(name, link));
   }
 
   // ─── 3. Welcome Email ─────────────────────────────────────────────
 
   async sendWelcomeEmail(to: string, name: string): Promise<void> {
-    const theme: EmailTheme = {
-      gradient: 'linear-gradient(135deg,#6366f1 0%,#ec4899 40%,#f59e0b 100%)',
-      emoji: '\u{1F680}',
-      title: 'Welcome Aboard!',
-      btnColor: '#6366f1',
-      btnHover: '#4f46e5',
-      accentColor: '#6366f1',
-    };
-    const features = [
-      {
-        emoji: '\u{1F3D7}\u{FE0F}',
-        label: 'Design',
-        desc: 'AI-guided system architecture',
-      },
-      {
-        emoji: '\u{1F3AF}',
-        label: 'Interview',
-        desc: 'Mock system design interviews',
-      },
-      {
-        emoji: '\u{1F50D}',
-        label: 'Analyze',
-        desc: 'Scan your codebase architecture',
-      },
-      {
-        emoji: '\u{1F4DA}',
-        label: 'Learn',
-        desc: 'Interactive design concepts',
-      },
-    ];
-    const featuresHtml = features
-      .map(
-        (f) =>
-          `<tr><td style="padding:6px 0">
-        <table role="presentation" style="border-collapse:collapse;width:100%"><tr>
-          <td style="width:36px;vertical-align:top"><div style="width:32px;height:32px;background:#ede9fe;border-radius:8px;text-align:center;line-height:32px;font-size:16px">${f.emoji}</div></td>
-          <td style="padding-left:12px;vertical-align:top">
-            <p style="margin:0;font-size:14px;font-weight:700;color:#18181b" class="text-main">${f.label}</p>
-            <p style="margin:2px 0 0;font-size:13px;color:#71717a" class="text-sub">${f.desc}</p>
-          </td>
-        </tr></table>
-      </td></tr>`,
-      )
-      .join('');
-
-    await this.send({
-      to,
-      subject: '\u{1F680} Houston, we have a developer! Welcome to Architecto',
-      html: this.baseLayout(
-        theme,
-        `${name} just joined Architecto! 100,000 free credits are ready to go.`,
-        `
-        <h2 style="margin:0 0 8px;font-size:22px;color:#18181b;font-weight:800" class="text-main">Houston, we have ${name}! \u{1F468}\u{200D}\u{1F680}</h2>
-        <p style="margin:0 0 24px;color:#52525b;line-height:1.7;font-size:15px" class="text-sub">
-          You've just joined the most fun way to master system design. We built this for engineers like you who love building things right.
-        </p>
-
-        <div style="background:linear-gradient(135deg,#faf5ff,#eef2ff);border:1px solid #e9d5ff;border-radius:12px;padding:16px;margin:0 0 20px">
-          <p style="margin:0 0 12px;font-size:13px;font-weight:700;color:#6366f1;text-transform:uppercase;letter-spacing:1px">\u{2728} Your superpowers</p>
-          <table role="presentation" style="border-collapse:collapse;width:100%">${featuresHtml}</table>
-        </div>
-
-        <div style="background:linear-gradient(135deg,#ecfdf5,#d1fae5);border-radius:12px;padding:16px;text-align:center;margin:0 0 20px">
-          <p style="margin:0;font-size:36px;font-weight:800;color:#059669;letter-spacing:-1px">100,000</p>
-          <p style="margin:4px 0 0;font-size:13px;color:#065f46;font-weight:600">free credits to get you started \u{26A1}</p>
-        </div>
-
-        ${this.btn(`${this.frontendUrl}/dashboard`, '\u{1F3AF} Launch Dashboard', '#6366f1', '#4f46e5')}
-
-        <p style="margin:16px 0 0;font-size:13px;color:#a1a1aa;text-align:center" class="text-sub">
-          Pro tip: Try "Design a ride-sharing platform" to see the magic \u{2728}
-        </p>
-      `,
-      ),
-      text: `Welcome to Architecto, ${name}! You have 100,000 free credits. Start designing: ${this.frontendUrl}/dashboard`,
-    });
+    await this.sendTemplated(to, welcomeTemplate(name, this.frontendUrl));
   }
 
   // ─── 4. Interview Complete ────────────────────────────────────────
@@ -1168,34 +1018,10 @@ export class MailService {
   // ─── Password Changed ──────────────────────────────────────────
 
   async sendPasswordChangedEmail(to: string, name: string): Promise<void> {
-    const theme: EmailTheme = {
-      gradient: 'linear-gradient(135deg,#dc2626 0%,#ef4444 50%,#f87171 100%)',
-      emoji: '\u{1F512}',
-      title: 'Password Changed',
-      btnColor: '#dc2626',
-      btnHover: '#b91c1c',
-      accentColor: '#dc2626',
-    };
-    await this.send({
+    await this.sendTemplated(
       to,
-      subject: '\u{1F512} Your password was changed',
-      html: this.baseLayout(
-        theme,
-        `${name}, your Architecto password was just changed.`,
-        `
-        <h2 style="margin:0 0 8px;font-size:20px;color:#18181b;font-weight:700;text-align:center" class="text-main">Password Updated \u{2705}</h2>
-        <p style="margin:0 0 24px;color:#52525b;line-height:1.7;font-size:15px;text-align:center" class="text-sub">
-          Hi ${name}, your password was successfully changed. If you did not make this change, please reset your password immediately.
-        </p>
-        <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:16px;text-align:center;margin:0 0 20px">
-          <p style="margin:0;font-size:13px;color:#991b1b;font-weight:600">\u{26A0}\u{FE0F} Didn't do this?</p>
-          <p style="margin:4px 0 0;font-size:13px;color:#b91c1c">Reset your password immediately to secure your account.</p>
-        </div>
-        ${this.btn(`${this.frontendUrl}/forgot-password`, '\u{1F512} Reset Password', '#dc2626', '#b91c1c')}
-      `,
-      ),
-      text: `Hi ${name}, your Architecto password was changed. If this wasn't you, reset it here: ${this.frontendUrl}/forgot-password`,
-    });
+      passwordChangedTemplate(name, this.frontendUrl),
+    );
   }
 
   // ─── Account Locked ──────────────────────────────────────────
