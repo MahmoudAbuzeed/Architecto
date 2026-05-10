@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { teamService } from '@/services/team.service';
 import { learnService } from '@/services/learn.service';
@@ -47,18 +47,14 @@ import {
   ChevronDown,
   ChevronUp,
   Edit3,
-  GraduationCap,
   Settings,
-  GripVertical,
   Save,
-  RotateCcw,
   Route,
   Trash2,
   Sparkles,
   X,
   BookOpen,
   BarChart3,
-  RefreshCw,
 } from 'lucide-react';
 import type {
   Team,
@@ -77,6 +73,7 @@ import { TeamLearningDashboard } from '@/components/team/TeamLearningDashboard';
 import { TeamMembersPanel } from '@/components/team/TeamMembersPanel';
 import { TeamSessionsPanel } from '@/components/team/TeamSessionsPanel';
 import { TeamDecisionsPanel } from '@/components/team/TeamDecisionsPanel';
+import { TeamSettingsPanel } from '@/components/team/TeamSettingsPanel';
 
 function TeamTopicPickerList({
   topics, selected, search, onSearch, onToggle, onRemove,
@@ -396,12 +393,8 @@ export function TeamDetailPage() {
   const [settingsSaving, setSettingsSaving] = useState(false);
   const [editLearnPathCategory, setEditLearnPathCategory] = useState<string>('SYSTEM_DESIGN');
   const [editLearnPathTopics, setEditLearnPathTopics] = useState<LearningTopic[]>([]);
-  const [isEditingLearnPath, setIsEditingLearnPath] = useState(false);
-  const dragIndex = useRef<number | null>(null);
   const [adrExploring, setAdrExploring] = useState(false);
   const [showNewDesign, setShowNewDesign] = useState(false);
-  const [syncingCredits, setSyncingCredits] = useState(false);
-  const [syncResult, setSyncResult] = useState<{ allocated: number; total: number; creditsPerSeat: number } | null>(null);
   const [error, setError] = useState<{ title?: string; message: string } | null>(null);
   const createSession = useChatStore((s) => s.createSession);
   // Comments panel
@@ -807,20 +800,6 @@ export function TeamDetailPage() {
     }
   };
 
-  const handleSettingsDragStart = (index: number) => {
-    dragIndex.current = index;
-  };
-
-  const handleSettingsDragOver = (e: React.DragEvent, index: number) => {
-    e.preventDefault();
-    if (dragIndex.current === null || dragIndex.current === index) return;
-    const reordered = [...editLearnPathTopics];
-    const [moved] = reordered.splice(dragIndex.current, 1);
-    reordered.splice(index, 0, moved);
-    dragIndex.current = index;
-    setEditLearnPathTopics(reordered);
-  };
-
   const handleSaveTeamSettings = async (updatedSettings: TeamSettings) => {
     if (!id) return;
     setSettingsSaving(true);
@@ -842,14 +821,12 @@ export function TeamDetailPage() {
       learningPath: [...existingPaths, { category: editLearnPathCategory, topicOrder: newPath }],
     };
     await handleSaveTeamSettings(updatedSettings);
-    setIsEditingLearnPath(false);
   };
 
   const handleResetLearnPath = async () => {
     const existingPaths = teamSettings.learningPath?.filter((p) => p.category !== editLearnPathCategory) ?? [];
     const updatedSettings: TeamSettings = { ...teamSettings, learningPath: existingPaths };
     await handleSaveTeamSettings(updatedSettings);
-    setIsEditingLearnPath(false);
     await handleLoadTopicsForCategory(editLearnPathCategory);
   };
 
@@ -1451,184 +1428,22 @@ export function TeamDetailPage() {
       )}
 
       {/* ─── SETTINGS TAB ─────────────────────────────────────────── */}
-      {tab === 'settings' && isOwnerOrAdmin && (
-        <div className="space-y-6">
-          {settingsLoading ? (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-            </div>
-          ) : (
-            <>
-              {/* Interview Toggle */}
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <Settings className="h-4 w-4" />
-                    Team Configuration
-                  </CardTitle>
-                  <CardDescription className="text-xs">
-                    Customize the experience for all team members.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex items-center justify-between rounded-lg border p-4">
-                    <div>
-                      <p className="font-medium text-sm">Hide Interview Mode</p>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        When enabled, team members won't see the Interview section. Useful for P2P learning teams.
-                      </p>
-                    </div>
-                    <button
-                      onClick={() => handleToggleHideInterview(!teamSettings.hideInterview)}
-                      disabled={settingsSaving}
-                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${
-                        teamSettings.hideInterview ? 'bg-primary' : 'bg-muted'
-                      }`}
-                    >
-                      <span
-                        className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
-                          teamSettings.hideInterview ? 'translate-x-6' : 'translate-x-1'
-                        }`}
-                      />
-                    </button>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Team Learning Path */}
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <GraduationCap className="h-4 w-4" />
-                    Team Learning Path
-                  </CardTitle>
-                  <CardDescription className="text-xs">
-                    Set a custom topic order for your team members. They'll see topics in your curated sequence.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    {(['SYSTEM_DESIGN', 'PROBLEM_SOLVING', 'DATA_STRUCTURES', 'DESIGN_PATTERNS'] as const).map((cat) => {
-                      const hasPath = teamSettings.learningPath?.some((p) => p.category === cat && p.topicOrder.length > 0);
-                      return (
-                        <button
-                          key={cat}
-                          onClick={() => handleLoadTopicsForCategory(cat)}
-                          className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
-                            editLearnPathCategory === cat
-                              ? 'bg-primary text-primary-foreground border-primary'
-                              : 'bg-background text-muted-foreground hover:text-foreground border-border'
-                          }`}
-                        >
-                          {cat.replace('_', ' ')}
-                          {hasPath && <span className="ml-1 text-green-500">✓</span>}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {!isEditingLearnPath ? (
-                    <div className="flex gap-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => { setIsEditingLearnPath(true); handleLoadTopicsForCategory(editLearnPathCategory); }}
-                      >
-                        <GripVertical className="h-3.5 w-3.5 mr-1.5" />
-                        Edit Path for {editLearnPathCategory.replace('_', ' ')}
-                      </Button>
-                      {teamSettings.learningPath?.some((p) => p.category === editLearnPathCategory && p.topicOrder.length > 0) && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="text-destructive hover:text-destructive"
-                          onClick={handleResetLearnPath}
-                          disabled={settingsSaving}
-                        >
-                          <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
-                          Reset to Default
-                        </Button>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      <div className="flex flex-col gap-1.5">
-                        {editLearnPathTopics.map((topic, index) => (
-                          <div
-                            key={topic.slug}
-                            draggable
-                            onDragStart={() => handleSettingsDragStart(index)}
-                            onDragOver={(e) => handleSettingsDragOver(e, index)}
-                            className="flex items-center gap-3 p-2.5 rounded-lg border bg-card hover:shadow-sm cursor-grab active:cursor-grabbing transition-shadow"
-                          >
-                            <GripVertical className="h-4 w-4 text-muted-foreground shrink-0" />
-                            <span className="text-xs w-5 text-center text-muted-foreground font-mono">{index + 1}</span>
-                            <div className="flex-1 min-w-0">
-                              <p className="font-medium text-xs truncate">{topic.title}</p>
-                            </div>
-                            <Badge variant="outline" className="text-[10px] shrink-0">{topic.level}</Badge>
-                          </div>
-                        ))}
-                      </div>
-                      <div className="flex gap-2">
-                        <Button size="sm" onClick={handleSaveLearnPath} disabled={settingsSaving}>
-                          {settingsSaving ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <Save className="h-3.5 w-3.5 mr-1.5" />}
-                          Save Path
-                        </Button>
-                        <Button size="sm" variant="outline" onClick={() => setIsEditingLearnPath(false)} disabled={settingsSaving}>
-                          Cancel
-                        </Button>
-                      </div>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-
-              {/* Enterprise Credit Sync */}
-              {team?.enterprise && (
-                <Card>
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-base flex items-center gap-2">
-                      <RefreshCw className="h-4 w-4" />
-                      Enterprise Credit Sync
-                    </CardTitle>
-                    <CardDescription className="text-xs">
-                      Allocate enterprise credits to members who joined before the credit system was activated.
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    {syncResult && (
-                      <div className="rounded-md bg-green-500/10 border border-green-500/20 p-3 text-sm text-green-700 dark:text-green-400 mb-3">
-                        Allocated credits to {syncResult.allocated} of {syncResult.total} members ({syncResult.creditsPerSeat.toLocaleString()} credits each).
-                      </div>
-                    )}
-                    <Button
-                      size="sm"
-                      disabled={syncingCredits}
-                      onClick={async () => {
-                        if (!id) return;
-                        setSyncingCredits(true);
-                        setSyncResult(null);
-                        try {
-                          const result = await teamService.syncEnterpriseCredits(id);
-                          setSyncResult(result);
-                        } catch (err: unknown) {
-                          const axiosErr = err as { response?: { data?: { message?: string } }; message?: string };
-                          setError({ title: 'Sync Failed', message: axiosErr.response?.data?.message || axiosErr.message || 'Failed to sync credits' });
-                        } finally {
-                          setSyncingCredits(false);
-                        }
-                      }}
-                    >
-                      {syncingCredits ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5 mr-1.5" />}
-                      Sync Member Credits
-                    </Button>
-                  </CardContent>
-                </Card>
-              )}
-            </>
-          )}
-        </div>
+      {tab === 'settings' && isOwnerOrAdmin && team && (
+        <TeamSettingsPanel
+          team={team}
+          teamSettings={teamSettings}
+          settingsLoading={settingsLoading}
+          settingsSaving={settingsSaving}
+          editLearnPathTopics={editLearnPathTopics}
+          editLearnPathCategory={editLearnPathCategory}
+          onLoadTopicsForCategory={handleLoadTopicsForCategory}
+          onReorderTopics={setEditLearnPathTopics}
+          onToggleHideInterview={handleToggleHideInterview}
+          onSaveLearnPath={handleSaveLearnPath}
+          onResetLearnPath={handleResetLearnPath}
+          onSyncEnterpriseCredits={() => teamService.syncEnterpriseCredits(id!)}
+          onError={(message) => setError({ title: 'Sync Failed', message })}
+        />
       )}
 
       {/* New Team Design Dialog */}
