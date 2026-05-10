@@ -97,7 +97,7 @@ export class WhiteboardGateway
     private whiteboardService: WhiteboardService,
   ) {}
 
-  async handleConnection(client: AuthenticatedSocket) {
+  handleConnection(client: AuthenticatedSocket) {
     try {
       const token =
         client.handshake.auth?.token ||

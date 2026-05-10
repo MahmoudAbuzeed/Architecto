@@ -1,7 +1,6 @@
 import {
   Injectable,
   NotFoundException,
-  ConflictException,
   BadRequestException,
   Logger,
   InternalServerErrorException,
@@ -15,7 +14,7 @@ import { AuditService } from '../audit/audit.service';
 import { MailService } from '../mail/mail.service';
 import { runInBackground } from '../common/utils/run-in-background';
 import { CATEGORY_META, CATEGORY_BRANCHES } from '../learn/learn-prompts';
-import { CreditTransactionType, SessionMode } from '@prisma/client';
+import { CreditTransactionType } from '@prisma/client';
 
 @Injectable()
 export class AdminService {

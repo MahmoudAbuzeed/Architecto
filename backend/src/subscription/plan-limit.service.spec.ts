@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
-import { SubscriptionStatus, SessionMode } from '@prisma/client';
+import { SubscriptionStatus } from '@prisma/client';
 import { PlanLimitService } from './plan-limit.service';
 import { PrismaService } from '../prisma/prisma.service';
 

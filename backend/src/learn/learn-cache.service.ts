@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { createHash } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
-import type { ChatMessage, StreamEvent, TokenUsage } from '../ai/ai.service';
+import type { StreamEvent, TokenUsage } from '../ai/ai.service';
 
 export const EMPTY_USER_MESSAGE_HASH = createHash('sha256')
   .update('')

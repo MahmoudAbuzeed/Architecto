@@ -2,7 +2,6 @@ import {
   IsArray,
   IsDateString,
   IsEnum,
-  IsIn,
   IsOptional,
   IsString,
   MaxLength,

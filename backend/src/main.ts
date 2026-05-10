@@ -3,7 +3,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { json, urlencoded } from 'express';
-import type { Request, Response, NextFunction } from 'express';
+import type { Request, Response } from 'express';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
@@ -103,4 +103,4 @@ async function bootstrap() {
   await app.listen(port, '0.0.0.0');
   app.get(Logger).log(`Server running on http://0.0.0.0:${port}`);
 }
-bootstrap();
+void bootstrap();

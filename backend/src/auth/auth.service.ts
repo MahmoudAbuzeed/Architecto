@@ -24,23 +24,6 @@ function generateReferralCode(): string {
   return crypto.randomBytes(6).toString('base64url').slice(0, 8);
 }
 
-function generateTOTP(secret: string): string {
-  const time = Math.floor(Date.now() / 30000);
-  const buffer = Buffer.alloc(8);
-  buffer.writeBigInt64BE(BigInt(time));
-  const hmac = crypto.createHmac('sha1', Buffer.from(secret, 'hex'));
-  hmac.update(buffer);
-  const hash = hmac.digest();
-  const offset = hash[hash.length - 1] & 0x0f;
-  const code =
-    (((hash[offset] & 0x7f) << 24) |
-      (hash[offset + 1] << 16) |
-      (hash[offset + 2] << 8) |
-      hash[offset + 3]) %
-    1000000;
-  return code.toString().padStart(6, '0');
-}
-
 function verifyTOTP(secret: string, token: string): boolean {
   // TOTP codes are exactly 6 digits — bail early on length mismatch.
   // crypto.timingSafeEqual requires equal-length buffers and we want to

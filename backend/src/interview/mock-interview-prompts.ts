@@ -4,7 +4,7 @@ import {
   MockInterviewPhaseType,
 } from '@prisma/client';
 import { SHARED_SCORING_RUBRIC, SHARED_HANDLING } from './interview-prompts.js';
-import { getPhaseLabel, LEVEL_LABELS } from './mock-tracks.config.js';
+import { getPhaseLabel } from './mock-tracks.config.js';
 
 // ─── Role-Specific Topic Pools ─────────────────────────────────────
 

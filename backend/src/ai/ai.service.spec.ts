@@ -290,7 +290,7 @@ describe('AiService', () => {
         [{ role: 'user', content: 'Hi' }],
         ' Extra instruction',
       );
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
       for await (const _ of gen) {
         /* drain */
       }
@@ -314,7 +314,6 @@ describe('AiService', () => {
 
       const gen = service.streamChat([{ role: 'user', content: 'Hi' }]);
       await expect(async () => {
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         for await (const _ of gen) {
           /* drain */
         }
@@ -360,7 +359,6 @@ describe('AiService', () => {
         content: [],
       });
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       for await (const _ of service.streamWithCustomPrompt('My custom prompt', [
         { role: 'user', content: 'test' },
       ])) {

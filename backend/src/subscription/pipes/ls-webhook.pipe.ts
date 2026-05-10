@@ -38,7 +38,7 @@ export class LsWebhookValidationPipe implements PipeTransform {
     const Cls = EVENT_DTO_MAP[
       eventName as LsEventName
     ] as ClassConstructor<LsWebhookDto>;
-    const dto = plainToInstance(Cls, value as object);
+    const dto = plainToInstance(Cls, value);
 
     const errors = await validate(dto, {
       whitelist: true,

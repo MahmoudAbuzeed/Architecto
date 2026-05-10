@@ -376,8 +376,8 @@ export class LearnGamificationService {
 
   private wrapCodeWithInput(
     code: string,
-    language: string,
-    input: string,
+    _language: string,
+    _input: string,
   ): string {
     // For learn challenges, code is self-contained — just run it
     // The test cases describe what to call and expected output
@@ -736,7 +736,7 @@ export class LearnGamificationService {
     const newlyUnlocked: AchievementWithStatus[] = [];
 
     // Gather all stats
-    const [profiles, leaderboards, challenges, quizAttempts, unlocked] =
+    const [profiles, _leaderboards, challenges, quizAttempts, _unlocked] =
       await Promise.all([
         this.prisma.learnerProfile.findMany({ where: { userId } }),
         this.prisma.learnLeaderboard.findMany({ where: { userId } }),
@@ -786,7 +786,7 @@ export class LearnGamificationService {
       'topic-5': totalTopics >= 5,
       'topic-20': totalTopics >= 20,
       'topic-50': totalTopics >= 50,
-      'category-champion': profiles.some((p) => {
+      'category-champion': profiles.some(() => {
         // Will check after topic counts by category
         return false; // simplified — handled separately
       }),

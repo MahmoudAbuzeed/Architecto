@@ -64,7 +64,7 @@ export class WhiteboardService {
   }
 
   async updateWhiteboard(whiteboardId: string, userId: string, title: string) {
-    const whiteboard = await this.getWhiteboard(whiteboardId, userId);
+    await this.getWhiteboard(whiteboardId, userId);
     await this.assertWhiteboardPermission(
       whiteboardId,
       userId,

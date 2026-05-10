@@ -60,7 +60,7 @@ export class TtsController {
       res.setHeader('Content-Length', audioBuffer.length);
       res.setHeader('Cache-Control', 'public, max-age=3600');
       res.send(audioBuffer);
-    } catch (error) {
+    } catch {
       throw new HttpException(
         'Failed to generate speech',
         HttpStatus.INTERNAL_SERVER_ERROR,

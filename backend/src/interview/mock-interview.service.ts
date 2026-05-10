@@ -3,7 +3,6 @@ import {
   Logger,
   NotFoundException,
   BadRequestException,
-  ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AiService } from '../ai/ai.service.js';
@@ -23,7 +22,6 @@ import {
   getTotalDuration,
   LEVEL_LABELS,
   LEVEL_DURATION_MULTIPLIER,
-  type MockTrackConfig,
   type MockPhaseConfig,
 } from './mock-tracks.config.js';
 import { buildMockPhasePrompt } from './mock-interview-prompts.js';

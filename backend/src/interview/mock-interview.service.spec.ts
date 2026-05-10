@@ -3,17 +3,12 @@ import { MockInterviewService } from './mock-interview.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiService } from '../ai/ai.service';
 import { CreditsService } from '../credits/credits.service';
-import {
-  NotFoundException,
-  BadRequestException,
-  ForbiddenException,
-} from '@nestjs/common';
+import { NotFoundException, BadRequestException } from '@nestjs/common';
 import {
   MockInterviewRole,
   MockInterviewLevel,
   MockInterviewPhaseType,
   MockInterviewStatus,
-  SessionMode,
 } from '@prisma/client';
 
 // Mock the config modules

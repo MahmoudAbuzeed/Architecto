@@ -20,7 +20,6 @@ import { CliAuthService } from './cli-auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
-import { DeleteAccountDto } from './dto/delete-account.dto';
 import { TwoFactorVerifyDto } from './dto/two-factor.dto';
 import { TwoFactorLoginDto } from './dto/two-factor-login.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
@@ -80,10 +79,7 @@ export class AuthController {
 
   @UseGuards(JwtAuthGuard)
   @Delete('account')
-  deleteAccount(
-    @CurrentUser('id') userId: string,
-    @Body() dto: DeleteAccountDto,
-  ) {
+  deleteAccount(@CurrentUser('id') userId: string) {
     return this.authService.deleteAccount(userId);
   }
 

@@ -13,7 +13,7 @@ import {
   ConflictException,
   BadRequestException,
 } from '@nestjs/common';
-import { TeamRole, DecisionStatus, ReviewStatus } from '@prisma/client';
+import { TeamRole, DecisionStatus } from '@prisma/client';
 
 describe('TeamService', () => {
   let service: TeamService;
