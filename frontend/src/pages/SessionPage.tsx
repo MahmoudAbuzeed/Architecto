@@ -1,51 +1,23 @@
-import { useEffect, useRef, useMemo, useState, useCallback, lazy, Suspense } from 'react';
+import { useEffect, useRef, useMemo, useState, useCallback } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useChatStore } from '@/store/chat.store';
 import { learnService } from '@/services/learn.service';
 import { interviewService } from '@/services/interview.service';
 import { teamService } from '@/services/team.service';
-import { exportService } from '@/services/export.service';
 import { ChatPanel } from '@/components/chat/ChatPanel';
 import { DesignPanel } from '@/components/design/DesignPanel';
-import { InterviewResultPanel } from '@/components/interview/InterviewResultPanel';
 import { CodingWorkspace } from '@/components/code/CodingWorkspace';
 import { LearnChallengePanel } from '@/components/learn/LearnChallengePanel';
-import { QuizCard } from '@/components/learn/QuizCard';
-import { SkillTree } from '@/components/learn/SkillTree';
-import { FlashcardDeck } from '@/components/learn/FlashcardDeck';
 import type { Flashcard } from '@/components/learn/FlashcardDeck';
 import type { LearnChallenge, QuizWithQuestions } from '@/types';
-import { log } from '@/lib/log';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { LearningTopic, InterviewResult } from '@/types';
 import type { WhiteboardHandle } from '@/components/interview/InterviewWhiteboard';
 import { ShareWithTeamDialog } from '@/components/team/ShareWithTeamDialog';
-import {
-  ArrowLeft,
-  Loader2,
-  GraduationCap,
-  BookOpen,
-  Target,
-  CheckCircle,
-  ScanSearch,
-  Swords,
-  PenTool,
-  Code2,
-  Trophy,
-  Share2,
-  FileText,
-  Download,
-} from 'lucide-react';
-
-// Lazy-load the heavy Excalidraw component
-const InterviewWhiteboard = lazy(() =>
-  import('@/components/interview/InterviewWhiteboard').then((m) => ({
-    default: m.InterviewWhiteboard,
-  })),
-
-);
+import { SessionHeader } from '@/components/session/SessionHeader';
+import { LearnSidebar, type LearnSidebarTab } from '@/components/session/LearnSidebar';
+import { InterviewRightPanel } from '@/components/session/InterviewRightPanel';
+import { Loader2, Code2 } from 'lucide-react';
 
 const CODING_CATEGORIES = ['PROBLEM_SOLVING', 'DATA_STRUCTURES', 'DESIGN_PATTERNS'];
 /** Interview types that need only chat — no whiteboard or code editor */
@@ -140,12 +112,11 @@ export function SessionPage() {
   const [topicInfo, setTopicInfo] = useState<LearningTopic | null>(null);
   const [learnChallenges, setLearnChallenges] = useState<LearnChallenge[]>([]);
   const [learnQuiz, setLearnQuiz] = useState<QuizWithQuestions | null>(null);
-  const [activeLearnTab, setActiveLearnTab] = useState<'objectives' | 'challenges' | 'quiz' | 'skilltree' | 'flashcards'>('objectives');
+  const [activeLearnTab, setActiveLearnTab] = useState<LearnSidebarTab>('objectives');
   const [categoryTopics, setCategoryTopics] = useState<LearningTopic[]>([]);
   const [flashcards, setFlashcards] = useState<Flashcard[]>([]);
   const [interviewResult, setInterviewResult] = useState<InterviewResult | null>(null);
   const [showShareDialog, setShowShareDialog] = useState(false);
-  const [exportingPdf, setExportingPdf] = useState(false);
 
   // ADR auto-save state
   const [adrSaving, setAdrSaving] = useState(false);
@@ -431,119 +402,22 @@ export function SessionPage() {
 
   return (
     <div className="h-[calc(100vh-4rem)] flex flex-col overflow-hidden">
-      {/* Session Header */}
-      <div className="flex items-center gap-2 sm:gap-3 px-2 sm:px-4 py-2 border-b bg-background shrink-0">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => navigate(backPath)}
-        >
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            {isLearnMode && <GraduationCap className="h-4 w-4 text-primary shrink-0" />}
-            <h1 className="font-semibold truncate">{currentSession.title}</h1>
-          </div>
-          {fromPathName && (
-            <p className="text-[10px] text-primary/70 truncate">
-              Path: {fromPathName}
-            </p>
-          )}
-          {currentSession.description && (
-            <p className="text-xs text-muted-foreground truncate">
-              {currentSession.description}
-            </p>
-          )}
-        </div>
-        {/* ADR Save button — shown when session was started from ADR flow */}
-        {adrCtx && !adrSaved && (
-          <Button
-            size="sm"
-            className="gap-1.5 bg-amber-500 hover:bg-amber-600 text-white border-0"
-            disabled={adrSaving}
-            onClick={handleSaveAdr}
-          >
-            {adrSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileText className="h-3.5 w-3.5" />}
-            {adrSaving ? 'Extracting ADR...' : 'Save as ADR'}
-          </Button>
-        )}
-        {adrCtx && adrSaved && (
-          <Badge className="bg-green-500/10 text-green-600 border-green-500/20 gap-1">
-            <CheckCircle className="h-3 w-3" /> ADR Saved
-          </Badge>
-        )}
-        {/* Export PDF + Share buttons (Design mode, completed) */}
-        {!isLearnMode && !isAnalyzeMode && !isInterviewMode && currentSession.status === 'COMPLETED' && (
-          <>
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-1.5"
-              disabled={exportingPdf}
-              onClick={async () => {
-                setExportingPdf(true);
-                try {
-                  const { html, filename } = await exportService.exportPdf(currentSession.id);
-                  const blob = new Blob([html], { type: 'text/html' });
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement('a');
-                  a.href = url;
-                  a.download = filename || `${currentSession.title.replace(/[^a-zA-Z0-9]/g, '_')}_report.html`;
-                  a.click();
-                  URL.revokeObjectURL(url);
-                } catch {
-                  log.error('PDF export failed');
-                } finally {
-                  setExportingPdf(false);
-                }
-              }}
-            >
-              {exportingPdf ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
-              <span className="hidden sm:inline">Export</span>
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-1.5"
-              onClick={() => setShowShareDialog(true)}
-            >
-              <Share2 className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Share</span>
-            </Button>
-          </>
-        )}
-
-        {isLearnMode ? (
-          <Badge className="bg-primary/10 text-primary border-primary/20 shrink-0">
-            <GraduationCap className="h-3 w-3 mr-1" />
-            Learn
-          </Badge>
-        ) : isAnalyzeMode ? (
-          <Badge className="bg-orange-500/10 text-orange-500 border-orange-500/20 shrink-0 text-xs">
-            <ScanSearch className="h-3 w-3 mr-1" />
-            <span className="hidden sm:inline">Analyze</span>
-          </Badge>
-        ) : isInterviewMode ? (
-          <Badge className="bg-purple-500/10 text-purple-500 border-purple-500/20 shrink-0 text-xs">
-            <Swords className="h-3 w-3 mr-1" />
-            <span className="hidden sm:inline">Interview</span>
-          </Badge>
-        ) : (
-          <Badge
-            variant={
-              currentSession.status === 'COMPLETED' ? 'default' : 'secondary'
-            }
-            className="shrink-0 text-xs"
-          >
-            {currentSession.status === 'INTERVIEWING'
-              ? 'In Progress'
-              : currentSession.status === 'GENERATING'
-                ? 'Generating...'
-                : 'Completed'}
-          </Badge>
-        )}
-      </div>
+      <SessionHeader
+        title={currentSession.title}
+        description={currentSession.description}
+        status={currentSession.status}
+        sessionId={currentSession.id}
+        fromPathName={fromPathName}
+        backPath={backPath}
+        isLearnMode={isLearnMode}
+        isAnalyzeMode={isAnalyzeMode}
+        isInterviewMode={isInterviewMode}
+        showAdrSave={!!adrCtx}
+        adrSaving={adrSaving}
+        adrSaved={adrSaved}
+        onSaveAdr={handleSaveAdr}
+        onShare={() => setShowShareDialog(true)}
+      />
 
       {/* Content Area */}
       <div className="flex-1 flex flex-col sm:flex-row min-h-0" ref={containerRef}>
@@ -556,14 +430,14 @@ export function SessionPage() {
           /* Chat-only interviews (behavioral, leadership, etc.): Full-width chat, or results when done */
           interviewResult?.completedAt ? (
             <div className="w-full flex flex-col min-h-0">
-              <div className="flex items-center gap-2 px-3 py-1.5 border-b bg-emerald-500/5 shrink-0">
-                <Trophy className="h-3.5 w-3.5 text-yellow-500" />
-                <span className="text-xs font-medium text-foreground">Interview Results</span>
-                <Badge variant="outline" className="text-[10px] ml-auto bg-emerald-500/10 text-emerald-600 border-emerald-500/20">Completed</Badge>
-              </div>
-              <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
-                <InterviewResultPanel result={interviewResult} />
-              </div>
+              <InterviewRightPanel
+                sessionId={id!}
+                interviewResult={interviewResult}
+                isCodingInterview={false}
+                isWhiteboardInterview={false}
+                codingQuestionInfo={null}
+                whiteboardRef={whiteboardRef}
+              />
             </div>
           ) : (
             <div className="w-full flex flex-col min-h-0">
@@ -614,72 +488,14 @@ export function SessionPage() {
               className={`flex flex-col min-h-0 overflow-hidden ${isMobile ? (mobilePanel === 'right' ? 'flex-1' : 'hidden') : ''}`}
               style={isMobile ? undefined : { width: `${100 - splitPercent}%` }}
             >
-              {interviewResult && interviewResult.completedAt ? (
-                <>
-                  <div className="flex items-center gap-2 px-3 py-1.5 border-b bg-emerald-500/5 shrink-0">
-                    <Trophy className="h-3.5 w-3.5 text-yellow-500" />
-                    <span className="text-xs font-medium text-foreground">
-                      Interview Results
-                    </span>
-                    <Badge variant="outline" className="text-[10px] ml-auto bg-emerald-500/10 text-emerald-600 border-emerald-500/20">
-                      Completed
-                    </Badge>
-                  </div>
-                  <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
-                    <InterviewResultPanel result={interviewResult} />
-                  </div>
-                </>
-              ) : isCodingInterview ? (
-                <>
-                  <div className="flex items-center gap-2 px-3 py-1.5 border-b bg-blue-500/5 shrink-0">
-                    <Code2 className="h-3.5 w-3.5 text-blue-500" />
-                    <span className="text-xs font-medium text-foreground">
-                      Code Editor
-                    </span>
-                    <span className="text-[10px] text-muted-foreground/60 hidden sm:inline">
-                      — Write and test your solution
-                    </span>
-                  </div>
-                  <div className="flex-1 min-h-0">
-                    <CodingWorkspace
-                      questionId={codingQuestionInfo.questionId}
-                      sessionId={id}
-                      starterCode={codingQuestionInfo.starterCode}
-                      functionSignature={codingQuestionInfo.functionSignature}
-                      constraints={codingQuestionInfo.constraints}
-                      examples={codingQuestionInfo.examples}
-                    />
-                  </div>
-                </>
-              ) : isWhiteboardInterview ? (
-                <>
-                  <div className="flex items-center gap-2 px-3 py-1.5 border-b bg-muted/30 shrink-0">
-                    <PenTool className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span className="text-xs font-medium text-muted-foreground">
-                      Whiteboard
-                    </span>
-                    <span className="text-[10px] text-muted-foreground/60 hidden sm:inline">
-                      — Draw your architecture diagrams here
-                    </span>
-                  </div>
-                  <div className="flex-1 min-h-0">
-                    <Suspense
-                      fallback={
-                        <div className="flex items-center justify-center h-full">
-                          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                        </div>
-                      }
-                    >
-                      <InterviewWhiteboard ref={whiteboardRef} sessionId={id!} />
-                    </Suspense>
-                  </div>
-                </>
-              ) : (
-                /* Fallback: full chat if category not yet loaded */
-                <div className="flex-1 flex items-center justify-center">
-                  <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                </div>
-              )}
+              <InterviewRightPanel
+                sessionId={id!}
+                interviewResult={interviewResult}
+                isCodingInterview={isCodingInterview}
+                isWhiteboardInterview={isWhiteboardInterview}
+                codingQuestionInfo={codingQuestionInfo}
+                whiteboardRef={whiteboardRef}
+              />
             </div>
           </>
         ) : isLearnMode ? (
@@ -803,110 +619,40 @@ export function SessionPage() {
 
               {/* Topic Objectives Sidebar with Challenges, Quiz, Skill Tree & Flashcards */}
               {topicInfo && (
-                <div className={`${isMobile ? (showMobileSidebar ? 'flex-1' : 'hidden') : 'w-80'} shrink-0 overflow-y-auto border-l bg-muted/20 flex flex-col min-h-0`}>
-                  <Tabs value={activeLearnTab} onValueChange={(v) => setActiveLearnTab(v as typeof activeLearnTab)} className="flex flex-col flex-1 min-h-0">
-                    <TabsList className="w-full rounded-none border-b h-9 shrink-0 gap-0">
-                      <TabsTrigger value="objectives" className="flex-1 text-[10px] h-8 px-1">Goals</TabsTrigger>
-                      {learnChallenges.length > 0 && (
-                        <TabsTrigger value="challenges" className="flex-1 text-[10px] h-8 px-1">
-                          Code {learnChallenges.filter(c => c.userSubmission?.status === 'ACCEPTED').length > 0 && (
-                            <span className="ml-0.5 text-green-500">✓</span>
-                          )}
-                        </TabsTrigger>
-                      )}
-                      {learnQuiz && (
-                        <TabsTrigger value="quiz" className="flex-1 text-[10px] h-8 px-1">
-                          Quiz {learnQuiz.userAttempt && <span className="ml-0.5 text-green-500">✓</span>}
-                        </TabsTrigger>
-                      )}
-                      <TabsTrigger value="skilltree" className="flex-1 text-[10px] h-8 px-1">🌳 Tree</TabsTrigger>
-                      <TabsTrigger value="flashcards" className="flex-1 text-[10px] h-8 px-1">🃏 Cards</TabsTrigger>
-                    </TabsList>
-
-                    <TabsContent value="objectives" className="flex-1 overflow-y-auto p-4 mt-0">
-                      <div className="space-y-4">
-                        <div>
-                          <h3 className="font-semibold text-sm flex items-center gap-2 mb-1">
-                            <BookOpen className="h-4 w-4 text-primary" />
-                            {topicInfo.title}
-                          </h3>
-                          <p className="text-xs text-muted-foreground">{topicInfo.description}</p>
-                        </div>
-                        <div>
-                          <h4 className="text-xs font-medium uppercase text-muted-foreground mb-2 flex items-center gap-1.5">
-                            <Target className="h-3.5 w-3.5" />
-                            Learning Objectives
-                          </h4>
-                          <ul className="space-y-2">
-                            {topicInfo.learningObjectives.map((obj, i) => (
-                              <li key={i} className="text-xs text-muted-foreground flex items-start gap-2">
-                                <CheckCircle className="h-3.5 w-3.5 text-muted-foreground/50 shrink-0 mt-0.5" />
-                                {obj}
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                        <div className="pt-2 border-t">
-                          <p className="text-xs text-muted-foreground">Estimated time: {topicInfo.estimatedMinutes} minutes</p>
-                        </div>
-                      </div>
-                    </TabsContent>
-
-                    {learnChallenges.length > 0 && (
-                      <TabsContent value="challenges" className="flex-1 overflow-y-auto p-3 mt-0 space-y-3">
-                        {learnChallenges.map((challenge) => (
-                          <LearnChallengePanel
-                            key={challenge.id}
-                            challenge={challenge}
-                            onSolved={(xp) => {
-                              setLearnChallenges(prev => prev.map(c => c.id === challenge.id
-                                ? { ...c, userSubmission: { status: 'ACCEPTED', testCasesPassed: c.testCases.length, totalTestCases: c.testCases.length, xpAwarded: xp } }
-                                : c
-                              ));
-                            }}
-                          />
-                        ))}
-                      </TabsContent>
-                    )}
-
-                    {learnQuiz && (
-                      <TabsContent value="quiz" className="flex-1 overflow-y-auto p-3 mt-0">
-                        <QuizCard quiz={learnQuiz} onComplete={(result) => {
-                          setLearnQuiz(prev => prev ? { ...prev, userAttempt: { score: result.score, total: result.total, answers: {} } } : null);
-                        }} />
-                      </TabsContent>
-                    )}
-
-                    <TabsContent value="skilltree" className="flex-1 min-h-0 mt-0 p-0 flex flex-col" style={{ overflow: 'hidden' }}>
-                      {categoryTopics.length > 0 ? (
-                        <SkillTree
-                          topics={categoryTopics}
-                          currentSlug={topicInfo.slug}
-                          categoryName={topicInfo.category.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
-                        />
-                      ) : (
-                        <div className="flex items-center justify-center h-full text-xs text-muted-foreground p-4 text-center">
-                          Loading skill tree...
-                        </div>
-                      )}
-                    </TabsContent>
-
-                    <TabsContent value="flashcards" className="flex-1 min-h-0 mt-0 p-0" style={{ overflow: 'hidden' }}>
-                      {flashcards.length > 0 ? (
-                        <FlashcardDeck
-                          cards={flashcards}
-                          title={`${topicInfo.title} Flashcards`}
-                        />
-                      ) : (
-                        <div className="flex flex-col items-center justify-center h-full text-center p-6 space-y-2">
-                          <span className="text-3xl">🃏</span>
-                          <p className="text-sm font-medium">Loading flashcards...</p>
-                          <p className="text-xs text-muted-foreground">AI-generated flashcards for this topic are loading.</p>
-                        </div>
-                      )}
-                    </TabsContent>
-                  </Tabs>
-                </div>
+                <LearnSidebar
+                  topicInfo={topicInfo}
+                  categoryTopics={categoryTopics}
+                  learnChallenges={learnChallenges}
+                  learnQuiz={learnQuiz}
+                  flashcards={flashcards}
+                  activeTab={activeLearnTab}
+                  onTabChange={setActiveLearnTab}
+                  className={isMobile ? (showMobileSidebar ? 'flex-1' : 'hidden') : 'w-80'}
+                  onChallengeAccepted={(challengeId, xp, totalTestCases) => {
+                    setLearnChallenges((prev) =>
+                      prev.map((c) =>
+                        c.id === challengeId
+                          ? {
+                              ...c,
+                              userSubmission: {
+                                status: 'ACCEPTED',
+                                testCasesPassed: totalTestCases,
+                                totalTestCases,
+                                xpAwarded: xp,
+                              },
+                            }
+                          : c,
+                      ),
+                    );
+                  }}
+                  onQuizCompleted={(score, total) => {
+                    setLearnQuiz((prev) =>
+                      prev
+                        ? { ...prev, userAttempt: { score, total, answers: {} } }
+                        : null,
+                    );
+                  }}
+                />
               )}
             </>
           )
