@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Loader2, Plus, Package, UserPlus, Sheet as SheetIcon } from 'lucide-react';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { Button } from '@/components/ui/button';
 import { useScreeningWorkspace } from './useScreeningWorkspace';
 import { ScreeningProvider } from './ScreeningContext';
 import { ScreeningSecondaryNav } from './components/ScreeningSecondaryNav';
@@ -66,26 +67,24 @@ export default function ScreeningWorkspaceLayout() {
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
-              <button
-                onClick={() => setShowBlueprintDlg(true)}
-                className="atelier-btn-ghost px-3 py-1.5 rounded-md text-sm inline-flex items-center gap-1.5"
-              >
+              <Button onClick={() => setShowBlueprintDlg(true)} variant="outline" size="sm">
                 <Plus className="h-3.5 w-3.5" /> Blueprint
-              </button>
-              <button
+              </Button>
+              <Button
                 onClick={() => setShowBatchDlg(true)}
                 disabled={ctx.blueprints.length === 0}
-                className="atelier-btn-ghost px-3 py-1.5 rounded-md text-sm inline-flex items-center gap-1.5 disabled:opacity-50"
+                variant="outline"
+                size="sm"
               >
                 <Package className="h-3.5 w-3.5" /> Batch
-              </button>
-              <button
+              </Button>
+              <Button
                 onClick={() => setShowCandidateDlg(true)}
                 disabled={ctx.blueprints.length === 0}
-                className="atelier-btn-ochre px-3 py-1.5 rounded-md text-sm inline-flex items-center gap-1.5 disabled:opacity-50"
+                size="sm"
               >
                 <UserPlus className="h-3.5 w-3.5" /> Candidate
-              </button>
+              </Button>
             </div>
           </header>
 
@@ -118,10 +117,10 @@ export default function ScreeningWorkspaceLayout() {
                 <div className="lg:hidden mb-4">
                   <Sheet open={funnelSheetOpen} onOpenChange={setFunnelSheetOpen}>
                     <SheetTrigger asChild>
-                      <button className="atelier-btn-ghost px-3 py-1.5 rounded-sm text-[12px] inline-flex items-center gap-1.5">
+                      <Button variant="outline" size="sm">
                         <SheetIcon className="h-3.5 w-3.5" />
                         Funnel & filters
-                      </button>
+                      </Button>
                     </SheetTrigger>
                     <SheetContent side="left" className="screening-revamp w-80">
                       <div className="space-y-5 pt-6">
