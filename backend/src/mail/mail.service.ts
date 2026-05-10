@@ -100,29 +100,33 @@ export class MailService {
   private readonly year = new Date().getFullYear();
 
   constructor(private configService: ConfigService) {
-    this.fromEmail = this.configService.get(
+    this.fromEmail = this.configService.get<string>(
       'MAIL_FROM',
       'noreply@architecto.com',
     );
-    this.fromName = this.configService.get('MAIL_FROM_NAME', 'Architecto');
-    this.contactEmail = this.configService.get(
+    this.fromName = this.configService.get<string>(
+      'MAIL_FROM_NAME',
+      'Architecto',
+    );
+    this.contactEmail = this.configService.get<string>(
       'CONTACT_EMAIL',
       'mahmoudabuzeed@architecto.com',
     );
-    this.frontendUrl = this.configService.get(
+    this.frontendUrl = this.configService.get<string>(
       'FRONTEND_URL',
       'http://localhost:5173',
     );
 
-    const host = this.configService.get('SMTP_HOST');
+    const host = this.configService.get<string>('SMTP_HOST');
     if (host) {
       this.transporter = nodemailer.createTransport({
         host,
-        port: Number(this.configService.get('SMTP_PORT', '587')),
-        secure: this.configService.get('SMTP_SECURE', 'false') === 'true',
+        port: Number(this.configService.get<string>('SMTP_PORT', '587')),
+        secure:
+          this.configService.get<string>('SMTP_SECURE', 'false') === 'true',
         auth: {
-          user: this.configService.get('SMTP_USER'),
-          pass: this.configService.get('SMTP_PASS'),
+          user: this.configService.get<string>('SMTP_USER'),
+          pass: this.configService.get<string>('SMTP_PASS'),
         },
       });
       this.logger.log(`Mail transport configured: ${host}`);

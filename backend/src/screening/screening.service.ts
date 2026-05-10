@@ -283,7 +283,7 @@ export class ScreeningService {
     } = {};
     try {
       const jsonMatch = text.match(/\{[\s\S]*\}/);
-      aiResult = jsonMatch ? JSON.parse(jsonMatch[0]) : {};
+      aiResult = jsonMatch ? (JSON.parse(jsonMatch[0]) as typeof aiResult) : {};
     } catch {
       aiResult = {
         phases: [],
@@ -644,7 +644,7 @@ export class ScreeningService {
       candidate.candidateName,
     );
     const frontendUrl =
-      this.configService.get('FRONTEND_URL') || 'http://localhost:5173';
+      this.configService.get<string>('FRONTEND_URL') || 'http://localhost:5173';
     const interviewLink = `${frontendUrl}/screening/interview/${candidate.interviewToken}`;
     const branding = await this.getCompanyBranding(teamId);
 
@@ -682,7 +682,7 @@ export class ScreeningService {
     }
 
     const frontendUrl =
-      this.configService.get('FRONTEND_URL') || 'http://localhost:5173';
+      this.configService.get<string>('FRONTEND_URL') || 'http://localhost:5173';
     const interviewLink = `${frontendUrl}/screening/interview/${candidate.interviewToken}`;
     const branding = await this.getCompanyBranding(teamId);
 
@@ -776,7 +776,7 @@ export class ScreeningService {
     let report: { overallScore?: number; recommendation?: string } = {};
     try {
       const jsonMatch = text.match(/\{[\s\S]*\}/);
-      report = jsonMatch ? JSON.parse(jsonMatch[0]) : {};
+      report = jsonMatch ? (JSON.parse(jsonMatch[0]) as typeof report) : {};
     } catch {
       report = { overallScore: 0 };
     }
@@ -1260,7 +1260,7 @@ export class ScreeningService {
     } = {};
     try {
       const jsonMatch = text.match(/\{[\s\S]*\}/);
-      result = jsonMatch ? JSON.parse(jsonMatch[0]) : {};
+      result = jsonMatch ? (JSON.parse(jsonMatch[0]) as typeof result) : {};
     } catch {
       this.logger.warn(
         `Failed to parse chat scoring result for candidate ${candidateId}`,
@@ -1361,7 +1361,9 @@ export class ScreeningService {
     let standards: Record<string, unknown> = {};
     try {
       const jsonMatch = text.match(/\{[\s\S]*\}/);
-      standards = jsonMatch ? JSON.parse(jsonMatch[0]) : {};
+      standards = jsonMatch
+        ? (JSON.parse(jsonMatch[0]) as typeof standards)
+        : {};
     } catch {
       standards = {};
     }
@@ -1525,7 +1527,7 @@ export class ScreeningService {
     let parsed: Record<string, unknown> = {};
     try {
       const m = text.match(/\{[\s\S]*\}/);
-      parsed = m ? JSON.parse(m[0]) : {};
+      parsed = m ? (JSON.parse(m[0]) as Record<string, unknown>) : {};
     } catch {
       parsed = {};
     }
@@ -1715,7 +1717,7 @@ export class ScreeningService {
     const config = batch.blueprint.pipelineConfig;
     const cvThreshold = config?.cvScoreThreshold ?? 60;
     const frontendUrl =
-      this.configService.get('FRONTEND_URL') || 'http://localhost:5173';
+      this.configService.get<string>('FRONTEND_URL') || 'http://localhost:5173';
     const branding = await this.getCompanyBranding(teamId);
 
     // Process all candidates with CV scores
@@ -1939,7 +1941,7 @@ export class ScreeningService {
     } = {};
     try {
       const jsonMatch = text.match(/\{[\s\S]*\}/);
-      analysis = jsonMatch ? JSON.parse(jsonMatch[0]) : {};
+      analysis = jsonMatch ? (JSON.parse(jsonMatch[0]) as typeof analysis) : {};
     } catch {
       analysis = { fitScore: 0, summary: 'Could not analyze CV' };
     }
@@ -2175,7 +2177,8 @@ export class ScreeningService {
 
     if (config.autoInvite && fitScore >= config.cvScoreThreshold) {
       const frontendUrl =
-        this.configService.get('FRONTEND_URL') || 'http://localhost:5173';
+        this.configService.get<string>('FRONTEND_URL') ||
+        'http://localhost:5173';
       const interviewLink = `${frontendUrl}/screening/interview/${candidate.interviewToken}`;
       const branding = await this.getCompanyBranding(candidate.teamId);
       runInBackground(
@@ -2254,7 +2257,7 @@ export class ScreeningService {
     let report: { overallScore?: number; recommendation?: string } = {};
     try {
       const jsonMatch = text.match(/\{[\s\S]*\}/);
-      report = jsonMatch ? JSON.parse(jsonMatch[0]) : {};
+      report = jsonMatch ? (JSON.parse(jsonMatch[0]) as typeof report) : {};
     } catch {
       report = { overallScore: 0 };
     }
@@ -2413,7 +2416,7 @@ export class ScreeningService {
       const emails = members.map((m) => m.user.email).filter(Boolean);
       if (emails.length === 0) return;
 
-      const frontendUrl = this.configService.get(
+      const frontendUrl = this.configService.get<string>(
         'FRONTEND_URL',
         'http://localhost:5173',
       );
@@ -3034,7 +3037,9 @@ export class ScreeningService {
     let stepAnalysis: { score?: number; summary?: string } = {};
     try {
       const jsonMatch = text.match(/\{[\s\S]*\}/);
-      stepAnalysis = jsonMatch ? JSON.parse(jsonMatch[0]) : {};
+      stepAnalysis = jsonMatch
+        ? (JSON.parse(jsonMatch[0]) as typeof stepAnalysis)
+        : {};
     } catch {
       stepAnalysis = {};
     }

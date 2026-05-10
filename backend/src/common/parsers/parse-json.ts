@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unsafe-return -- zod's ZodTypeAny output flows as `any`; the runtime safeParse guarantees the shape, the static cast is informational. */
 import { Logger } from '@nestjs/common';
 import type { z } from 'zod';
 
@@ -25,7 +26,7 @@ export function parseJson<T extends z.ZodTypeAny>(
 ): z.infer<T> {
   if (raw === null || raw === undefined) return fallback;
   const result = schema.safeParse(raw);
-  if (result.success) return result.data;
+  if (result.success) return result.data as z.infer<T>;
   log.warn(
     `[${context}] JSON shape did not match schema, using fallback: ${result.error.message.slice(0, 200)}`,
   );
@@ -48,5 +49,5 @@ export function parseJsonOrThrow<T extends z.ZodTypeAny>(
       `[${context}] JSON shape invalid: ${result.error.message.slice(0, 200)}`,
     );
   }
-  return result.data;
+  return result.data as z.infer<T>;
 }

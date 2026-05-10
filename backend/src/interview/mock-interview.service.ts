@@ -211,19 +211,24 @@ If invalid, respond with:
         `Custom role validated: "${trimmed}" → ${data.label} (${data.category})`,
       );
 
+      const validCategories = [
+        'engineering',
+        'management',
+        'product_agile',
+        'design_ux',
+      ] as const;
+      type ValidCategory = (typeof validCategories)[number];
+      const category: ValidCategory =
+        data.category &&
+        (validCategories as readonly string[]).includes(data.category)
+          ? (data.category as ValidCategory)
+          : 'engineering';
       return {
         valid: true,
         track: {
-          label: data.label || trimmed,
-          category: [
-            'engineering',
-            'management',
-            'product_agile',
-            'design_ux',
-          ].includes(data.category)
-            ? data.category
-            : 'engineering',
-          description: data.description || `Custom role: ${trimmed}`,
+          label: data.label ?? trimmed,
+          category,
+          description: data.description ?? `Custom role: ${trimmed}`,
           validLevels: filteredLevels,
           phases,
         },

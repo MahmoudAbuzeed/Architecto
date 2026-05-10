@@ -274,9 +274,9 @@ export class LearnService {
         },
         update: {},
       });
-    } catch (e: any) {
+    } catch (e: unknown) {
       // P2002 = unique constraint violation → row was created by concurrent request
-      if (e?.code === 'P2002') {
+      if ((e as { code?: string })?.code === 'P2002') {
         const existing = await this.prisma.learnerProfile.findUnique({
           where: { userId_category: { userId, category: cat } },
         });
@@ -1136,7 +1136,7 @@ The platform has interactive exercise widgets (MCQ, fill-in-the-blank, drag-to-o
       const jsonMatch =
         text.match(/```json\n?([\s\S]*?)\n?```/) || text.match(/\{[\s\S]*\}/);
       const jsonStr = jsonMatch ? (jsonMatch[1] ?? jsonMatch[0]) : text;
-      topicData = JSON.parse(jsonStr);
+      topicData = JSON.parse(jsonStr) as typeof topicData;
     } catch {
       throw new Error('Failed to parse AI-generated topic metadata');
     }

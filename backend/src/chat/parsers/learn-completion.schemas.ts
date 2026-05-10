@@ -30,7 +30,7 @@ export const MockPhaseCompleteSchema = z.object({
   phaseComplete: z.boolean().optional(),
   score: z.number().optional(),
   topicCovered: z.string().optional(),
-  feedback: z.record(z.unknown()).optional(),
+  feedback: z.record(z.string()).optional(),
   strengths: z.array(z.string()).optional(),
   improvements: z.array(z.string()).optional(),
 });
@@ -62,7 +62,7 @@ export const InterviewCompleteSchema = z.object({
   tradeoffs: z.number().optional(),
   communication: z.number().optional(),
   diagramQuality: z.number().optional(),
-  feedback: z.record(z.unknown()).optional(),
+  feedback: z.record(z.string()).optional(),
   strengths: z.array(z.string()).optional(),
   improvements: z.array(z.string()).optional(),
   summary: z.string().optional(),

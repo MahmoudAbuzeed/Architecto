@@ -59,7 +59,11 @@ export class CareerPathController {
   }
 
   @Post('generate/save')
-  saveGeneratedPath(@CurrentUser('id') userId: string, @Body() pathData: any) {
+  saveGeneratedPath(
+    @CurrentUser('id') userId: string,
+    @Body()
+    pathData: Parameters<CareerPathService['saveGeneratedPath']>[1],
+  ) {
     return this.careerPathService.saveGeneratedPath(userId, pathData);
   }
 

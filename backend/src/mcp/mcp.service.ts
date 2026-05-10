@@ -81,7 +81,7 @@ export class McpService {
         page: z.number().int().positive().optional(),
         limit: z.number().int().positive().max(100).optional(),
       },
-      async (args) => {
+      async (args: Parameters<GalleryService['browse']>[0]) => {
         const result = await this.gallery.browse(args);
         return { content: [{ type: 'text', text: JSON.stringify(result) }] };
       },
@@ -91,7 +91,7 @@ export class McpService {
       'get_design',
       'Get a single published design by slug.',
       { slug: z.string().describe('URL-safe design identifier') },
-      async ({ slug }) => {
+      async ({ slug }: { slug: string }) => {
         const result = await this.gallery.getBySlug(slug);
         return { content: [{ type: 'text', text: JSON.stringify(result) }] };
       },
@@ -104,7 +104,7 @@ export class McpService {
         category: z.string().optional(),
         tag: z.string().optional(),
       },
-      async ({ category, tag }) => {
+      async ({ category, tag }: { category?: string; tag?: string }) => {
         const result = await this.templates.findAll(category, tag);
         return { content: [{ type: 'text', text: JSON.stringify(result) }] };
       },
@@ -141,9 +141,10 @@ export class McpService {
       'get_pricing_tiers',
       'Return the list of Architecto pricing tiers.',
       {},
-      async () => ({
-        content: [{ type: 'text', text: JSON.stringify(PRICING_TIERS) }],
-      }),
+      () =>
+        Promise.resolve({
+          content: [{ type: 'text', text: JSON.stringify(PRICING_TIERS) }],
+        }),
     );
 
     return server;

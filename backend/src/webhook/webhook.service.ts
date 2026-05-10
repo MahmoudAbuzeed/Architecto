@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException, Logger } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { randomBytes, createHmac } from 'crypto';
 import axios from 'axios';
@@ -62,7 +63,7 @@ export class WebhookService {
     return { message: 'Webhook endpoint deleted successfully' };
   }
 
-  async dispatchEvent(event: string, payload: any) {
+  async dispatchEvent(event: string, payload: Prisma.InputJsonValue) {
     const endpoints = await this.prisma.webhookEndpoint.findMany({
       where: {
         isActive: true,
@@ -105,11 +106,15 @@ export class WebhookService {
             deliveredAt: new Date(),
           },
         });
-      } catch (error: any) {
+      } catch (err: unknown) {
+        const error = err as {
+          response?: { status?: number; data?: unknown };
+          message?: string;
+        };
         const statusCode = error.response?.status ?? null;
         const responseText = error.response?.data
           ? JSON.stringify(error.response.data).slice(0, 1000)
-          : error.message;
+          : (error.message ?? null);
 
         await this.prisma.webhookDelivery.update({
           where: { id: delivery.id },

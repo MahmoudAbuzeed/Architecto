@@ -197,6 +197,7 @@ export class GalleryService {
     }
 
     // Create a new DesignSession for the user with the design data copied
+    const designJson = (published.designJson ?? {}) as Record<string, unknown>;
     const newSession = await this.prisma.designSession.create({
       data: {
         title: `Fork of ${published.title}`,
@@ -205,23 +206,14 @@ export class GalleryService {
         userId,
         design: {
           create: {
-            summary:
-              (published.designJson as Record<string, any>).summary ?? '',
-            components:
-              (published.designJson as Record<string, any>).components ?? {},
-            diagrams:
-              (published.designJson as Record<string, any>).diagrams ?? {},
-            databaseDesign:
-              (published.designJson as Record<string, any>).databaseDesign ??
-              {},
-            apiContracts:
-              (published.designJson as Record<string, any>).apiContracts ?? {},
-            scalingNotes:
-              (published.designJson as Record<string, any>).scalingNotes ?? {},
-            tradeoffs:
-              (published.designJson as Record<string, any>).tradeoffs ?? {},
-            techStack:
-              (published.designJson as Record<string, any>).techStack ?? {},
+            summary: (designJson.summary as string) ?? '',
+            components: (designJson.components ?? {}) as object,
+            diagrams: (designJson.diagrams ?? {}) as object,
+            databaseDesign: (designJson.databaseDesign ?? {}) as object,
+            apiContracts: (designJson.apiContracts ?? {}) as object,
+            scalingNotes: (designJson.scalingNotes ?? {}) as object,
+            tradeoffs: (designJson.tradeoffs ?? {}) as object,
+            techStack: (designJson.techStack ?? {}) as object,
           },
         },
       },

@@ -653,7 +653,7 @@ Return ONLY valid JSON:
       const jsonMatch =
         text.match(/```json\n?([\s\S]*?)\n?```/) || text.match(/\{[\s\S]*\}/);
       const jsonStr = jsonMatch ? (jsonMatch[1] ?? jsonMatch[0]) : text;
-      adr = JSON.parse(jsonStr);
+      adr = JSON.parse(jsonStr) as typeof adr;
     } catch {
       throw new BadRequestException('Failed to extract ADR from conversation');
     }
@@ -1176,10 +1176,11 @@ Return ONLY valid JSON:
       while (current) {
         if (current === teamId)
           throw new BadRequestException('Circular hierarchy detected');
-        const parent = await this.prisma.team.findUnique({
-          where: { id: current },
-          select: { parentId: true },
-        });
+        const parent: { parentId: string | null } | null =
+          await this.prisma.team.findUnique({
+            where: { id: current },
+            select: { parentId: true },
+          });
         current = parent?.parentId ?? null;
       }
     }

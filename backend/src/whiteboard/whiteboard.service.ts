@@ -5,7 +5,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { WhiteboardPermission, TeamRole } from '@prisma/client';
+import { WhiteboardPermission, TeamRole, Prisma } from '@prisma/client';
 
 @Injectable()
 export class WhiteboardService {
@@ -86,7 +86,7 @@ export class WhiteboardService {
 
     return this.prisma.teamWhiteboard.update({
       where: { id: whiteboardId },
-      data: { data: data as any, updatedBy: userId },
+      data: { data: data as Prisma.InputJsonValue, updatedBy: userId },
     });
   }
 

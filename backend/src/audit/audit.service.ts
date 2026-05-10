@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 export interface CreateAuditLogParams {
@@ -6,7 +7,7 @@ export interface CreateAuditLogParams {
   action: string;
   resource?: string;
   resourceId?: string;
-  metadata?: any;
+  metadata?: Prisma.InputJsonValue;
   ipAddress?: string;
   userAgent?: string;
 }
@@ -38,9 +39,10 @@ export class AuditService {
           userAgent: params.userAgent,
         },
       });
-    } catch (error) {
+    } catch (err: unknown) {
+      const error = err as { message?: string; stack?: string };
       this.logger.error(
-        `Failed to create audit log: ${error.message}`,
+        `Failed to create audit log: ${error.message ?? 'unknown error'}`,
         error.stack,
       );
       // Audit logging should never break the main flow
@@ -52,7 +54,7 @@ export class AuditService {
     const { userId, action, resource, page = 1, limit = 50 } = params;
     const skip = (page - 1) * limit;
 
-    const where: any = {};
+    const where: Prisma.AuditLogWhereInput = {};
     if (userId) where.userId = userId;
     if (action) where.action = action;
     if (resource) where.resource = resource;

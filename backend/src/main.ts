@@ -95,11 +95,11 @@ async function bootstrap() {
   );
 
   app.enableCors({
-    origin: configService.get('FRONTEND_URL', 'http://localhost:5173'),
+    origin: configService.get<string>('FRONTEND_URL', 'http://localhost:5173'),
     credentials: true,
   });
 
-  const port = configService.get('PORT', 3000);
+  const port = configService.get<number>('PORT', 3000);
   await app.listen(port, '0.0.0.0');
   app.get(Logger).log(`Server running on http://0.0.0.0:${port}`);
 }

@@ -8,6 +8,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AiService } from '../ai/ai.service';
 import { CreditsService } from '../credits/credits.service';
 import { CreateTemplateDto } from './dto/create-template.dto';
+import { parseJson } from '../common/parsers/parse-json';
+import { GeneratedTemplateSchema } from './parsers/template-generation.schema';
 import { buildTemplateGenerationPrompt } from './template-prompts';
 
 @Injectable()
@@ -138,7 +140,12 @@ export class TemplateService {
       );
     }
 
-    const data = JSON.parse(jsonMatch[1]);
+    const data = parseJson(
+      GeneratedTemplateSchema,
+      JSON.parse(jsonMatch[1]),
+      'template.generated',
+      {},
+    );
     if (!data.name || !data.designJson) {
       throw new BadRequestException(
         'Invalid template generated. Please try again.',
@@ -149,10 +156,10 @@ export class TemplateService {
 
     return {
       name: data.name,
-      description: data.description || '',
-      category: data.category || 'SaaS',
-      difficulty: data.difficulty || 'intermediate',
-      tags: data.tags || [],
+      description: data.description ?? '',
+      category: data.category ?? 'SaaS',
+      difficulty: data.difficulty ?? 'intermediate',
+      tags: data.tags ?? [],
       designJson: data.designJson,
     };
   }

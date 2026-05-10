@@ -99,14 +99,15 @@ export class WhiteboardGateway
 
   handleConnection(client: AuthenticatedSocket) {
     try {
-      const token =
-        client.handshake.auth?.token ||
-        client.handshake.headers?.authorization?.replace('Bearer ', '');
+      const auth = client.handshake.auth as { token?: string } | undefined;
+      const headerAuth = client.handshake.headers?.authorization;
+      const token: string | undefined =
+        auth?.token ?? headerAuth?.replace('Bearer ', '');
       if (!token) {
         client.disconnect();
         return;
       }
-      const payload = this.jwtService.verify(token);
+      const payload = this.jwtService.verify<{ sub: string }>(token);
       client.userId = payload.sub;
       this.logger.debug(
         `Client connected: ${client.id} (user: ${client.userId})`,

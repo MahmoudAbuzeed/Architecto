@@ -78,7 +78,7 @@ export class CompanyPrepService {
       const start = cleaned.indexOf('{');
       const lastBrace = cleaned.lastIndexOf('}');
       if (start === -1 || lastBrace === -1) throw new Error('No JSON found');
-      prepPlan = JSON.parse(cleaned.slice(start, lastBrace + 1));
+      prepPlan = JSON.parse(cleaned.slice(start, lastBrace + 1)) as object;
     } catch {
       prepPlan = { raw: response };
     }

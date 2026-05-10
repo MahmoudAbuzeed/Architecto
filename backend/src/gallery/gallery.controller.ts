@@ -58,7 +58,7 @@ export class GalleryController {
   @Header('Content-Type', 'text/html')
   async getOgMeta(@Param('slug') slug: string, @Res() res: Response) {
     const design = await this.galleryService.getBySlug(slug);
-    const frontendUrl = this.configService.get(
+    const frontendUrl = this.configService.get<string>(
       'FRONTEND_URL',
       'http://localhost:5173',
     );

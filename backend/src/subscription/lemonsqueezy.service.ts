@@ -103,12 +103,14 @@ export class LemonSqueezyService {
       },
     };
 
-    const response = await axios.post(`${this.apiBase}/checkouts`, payload, {
+    const response = await axios.post<{
+      data?: { id?: string; attributes?: { url?: string } };
+    }>(`${this.apiBase}/checkouts`, payload, {
       headers: this.headers,
     });
 
-    const url: string = response.data?.data?.attributes?.url;
-    const checkoutId: string = response.data?.data?.id;
+    const url = response.data?.data?.attributes?.url ?? '';
+    const checkoutId = response.data?.data?.id ?? '';
 
     this.logger.log(
       `Checkout created: id=${checkoutId} for user ${params.userId}`,
@@ -240,12 +242,17 @@ export class LemonSqueezyService {
     topUpSlug: string;
   } {
     const custom = meta?.custom_data ?? {};
+    const userId = typeof custom.user_id === 'string' ? custom.user_id : '';
+    const planSlug =
+      typeof custom.plan_slug === 'string' ? custom.plan_slug : '';
+    const topUpSlug =
+      typeof custom.top_up_slug === 'string' ? custom.top_up_slug : '';
     return {
-      userId: String(custom.user_id ?? ''),
-      planSlug: String(custom.plan_slug ?? ''),
+      userId,
+      planSlug,
       billing: custom.billing === 'annual' ? 'annual' : 'monthly',
       isTopUp: custom.is_top_up === 'true',
-      topUpSlug: String(custom.top_up_slug ?? ''),
+      topUpSlug,
     };
   }
 }

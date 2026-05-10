@@ -1190,7 +1190,7 @@ export class AuthService {
       (sum, r) => sum + r.referrerAmount,
       0,
     );
-    const frontendUrl = this.configService.get(
+    const frontendUrl = this.configService.get<string>(
       'FRONTEND_URL',
       'http://localhost:5173',
     );

@@ -5,20 +5,25 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import type { Request } from 'express';
 import { PrismaService } from '../../prisma/prisma.service';
 
 export const REQUIRED_PERMISSION_KEY = 'requiredPermission';
 
+type AuthenticatedRequest = Request & {
+  user?: { id: string; role?: string };
+};
+
 export function RequirePermission(permission: string) {
   return (
-    target: any,
-    propertyKey?: string,
+    target: object,
+    _propertyKey?: string | symbol,
     descriptor?: PropertyDescriptor,
   ) => {
     Reflect.defineMetadata(
       REQUIRED_PERMISSION_KEY,
       permission,
-      descriptor?.value ?? target,
+      (descriptor?.value as object | undefined) ?? target,
     );
   };
 }
@@ -37,7 +42,7 @@ export class PermissionGuard implements CanActivate {
     );
     if (!requiredPermission) return true;
 
-    const request = context.switchToHttp().getRequest();
+    const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const user = request.user;
     if (!user) throw new ForbiddenException('Not authenticated');
 
@@ -45,8 +50,11 @@ export class PermissionGuard implements CanActivate {
     if (user.role === 'SUPER_ADMIN') return true;
 
     // Get teamId from params or body
-    const teamId =
-      request.params?.teamId || request.params?.id || request.body?.teamId;
+    const params = request.params as
+      | { teamId?: string; id?: string }
+      | undefined;
+    const body = request.body as { teamId?: string } | undefined;
+    const teamId = params?.teamId ?? params?.id ?? body?.teamId;
     if (!teamId) return true; // No team context, allow
 
     // Check if user's role in this team has the required permission

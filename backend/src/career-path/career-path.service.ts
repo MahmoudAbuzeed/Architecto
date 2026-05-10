@@ -10,6 +10,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AiService } from '../ai/ai.service';
 import { CreditsService } from '../credits/credits.service';
 import { CareerLevel, LearnCategory } from '@prisma/client';
+import { parseJson } from '../common/parsers/parse-json';
+import { GeneratedPathSchema } from './parsers/path-generation.schema';
 import {
   buildPathGenerationPrompt,
   isValidLevelProgression,
@@ -564,7 +566,12 @@ export class CareerPathService {
       );
     }
 
-    const pathData = JSON.parse(jsonMatch[1]);
+    const pathData = parseJson(
+      GeneratedPathSchema,
+      JSON.parse(jsonMatch[1]),
+      'careerPath.generatedPath',
+      {},
+    );
     if (!pathData.phases || !Array.isArray(pathData.phases)) {
       throw new BadRequestException(
         'Invalid path generated. Please try again.',
@@ -573,10 +580,10 @@ export class CareerPathService {
 
     return {
       pathName:
-        pathData.pathName ||
+        pathData.pathName ??
         `${getCareerLevelLabel(currentLevel)} to ${getCareerLevelLabel(targetLevel)} ${track}`,
-      description: pathData.description || '',
-      estimatedWeeks: pathData.estimatedWeeks || 12,
+      description: pathData.description ?? '',
+      estimatedWeeks: pathData.estimatedWeeks ?? 12,
       track,
       currentLevel,
       targetLevel,

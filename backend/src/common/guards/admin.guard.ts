@@ -5,6 +5,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
+import type { Request } from 'express';
 
 @Injectable()
 export class AdminGuard extends AuthGuard('jwt') implements CanActivate {
@@ -12,7 +13,9 @@ export class AdminGuard extends AuthGuard('jwt') implements CanActivate {
     const authenticated = await super.canActivate(context);
     if (!authenticated) return false;
 
-    const request = context.switchToHttp().getRequest();
+    const request = context
+      .switchToHttp()
+      .getRequest<Request & { user?: { isAdmin?: boolean } }>();
     const user = request.user;
 
     if (!user?.isAdmin) {

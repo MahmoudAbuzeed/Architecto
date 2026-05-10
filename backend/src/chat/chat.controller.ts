@@ -132,10 +132,9 @@ export class ChatController {
           );
         }
       }
-    } catch (error) {
-      res.write(
-        `data: ${JSON.stringify({ error: error.message || 'An error occurred' })}\n\n`,
-      );
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'An error occurred';
+      res.write(`data: ${JSON.stringify({ error: message })}\n\n`);
     } finally {
       res.end();
     }
@@ -181,10 +180,9 @@ export class ChatController {
           );
         }
       }
-    } catch (error) {
-      res.write(
-        `data: ${JSON.stringify({ error: error.message || 'An error occurred' })}\n\n`,
-      );
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'An error occurred';
+      res.write(`data: ${JSON.stringify({ error: message })}\n\n`);
     } finally {
       res.end();
     }
