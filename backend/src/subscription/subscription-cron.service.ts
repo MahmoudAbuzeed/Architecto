@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { LemonSqueezyService } from './lemonsqueezy.service';
 import { CreditsService } from '../credits/credits.service';
 import { MailService } from '../mail/mail.service';
+import { runInBackground } from '../common/utils/run-in-background';
 import { SubscriptionStatus, BillingCycle } from '@prisma/client';
 import { getPlanBySlug } from './plans.config';
 
@@ -88,14 +89,16 @@ export class SubscriptionCronService {
 
         const plan = getPlanBySlug(sub.planSlug);
         if (sub.user && plan) {
-          this.mailService
-            .sendSubscriptionRenewedEmail(
+          runInBackground(
+            this.mailService.sendSubscriptionRenewedEmail(
               sub.user.email,
               sub.user.name,
               plan.name,
               sub.creditsPerPeriod,
-            )
-            .catch(() => {});
+            ),
+            'mail.sendSubscriptionRenewedEmail',
+            { logger: this.logger },
+          );
         }
 
         this.logger.log(
@@ -204,13 +207,15 @@ export class SubscriptionCronService {
 
       const plan = getPlanBySlug(sub.planSlug);
       if (sub.user && plan) {
-        this.mailService
-          .sendSubscriptionCancelledEmail(
+        runInBackground(
+          this.mailService.sendSubscriptionCancelledEmail(
             sub.user.email,
             sub.user.name ?? sub.user.email,
             plan.name,
-          )
-          .catch(() => {});
+          ),
+          'mail.sendSubscriptionCancelledEmail',
+          { logger: this.logger },
+        );
       }
 
       this.logger.log(`Reconciled subscription ${sub.id}: marked EXPIRED`);
@@ -286,13 +291,15 @@ export class SubscriptionCronService {
 
         const plan = getPlanBySlug(sub.planSlug);
         if (sub.user && plan) {
-          this.mailService
-            .sendSubscriptionCancelledEmail(
+          runInBackground(
+            this.mailService.sendSubscriptionCancelledEmail(
               sub.user.email,
               sub.user.name ?? sub.user.email,
               plan.name,
-            )
-            .catch(() => {});
+            ),
+            'mail.sendSubscriptionCancelledEmail',
+            { logger: this.logger },
+          );
         }
 
         this.logger.log(
@@ -353,14 +360,16 @@ export class SubscriptionCronService {
 
         const plan = getPlanBySlug(sub.planSlug);
         if (sub.user && plan) {
-          this.mailService
-            .sendSubscriptionRenewedEmail(
+          runInBackground(
+            this.mailService.sendSubscriptionRenewedEmail(
               sub.user.email,
               sub.user.name,
               plan.name,
               sub.creditsPerPeriod,
-            )
-            .catch(() => {});
+            ),
+            'mail.sendSubscriptionRenewedEmail',
+            { logger: this.logger },
+          );
         }
 
         this.logger.log(

@@ -1,6 +1,7 @@
 import { Injectable, Logger, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { MailService } from '../mail/mail.service';
+import { runInBackground } from '../common/utils/run-in-background';
 import { CreditTransactionType, Prisma } from '@prisma/client';
 
 const LOW_CREDIT_THRESHOLD = 5_000;
@@ -84,9 +85,14 @@ export class CreditsService {
         select: { email: true, name: true },
       });
       if (depletedUser) {
-        this.mailService
-          .sendCreditsDepletedEmail(depletedUser.email, depletedUser.name)
-          .catch(() => {});
+        runInBackground(
+          this.mailService.sendCreditsDepletedEmail(
+            depletedUser.email,
+            depletedUser.name,
+          ),
+          'mail.sendCreditsDepletedEmail',
+          { logger: this.logger },
+        );
       }
     }
 
@@ -102,9 +108,11 @@ export class CreditsService {
         select: { email: true, name: true },
       });
       if (user) {
-        this.mailService
-          .sendLowCreditsEmail(user.email, user.name, result)
-          .catch(() => {});
+        runInBackground(
+          this.mailService.sendLowCreditsEmail(user.email, user.name, result),
+          'mail.sendLowCreditsEmail',
+          { logger: this.logger },
+        );
       }
     }
 

@@ -31,6 +31,7 @@ import type { LearnCategorySlug } from './topics.config';
 import { LearnGamificationService } from './learn-gamification.service';
 import { MailService } from '../mail/mail.service';
 import { LearnScheduleService } from '../learn-schedule/learn-schedule.service';
+import { runInBackground } from '../common/utils/run-in-background';
 
 export interface TopicWithStatus {
   id: string;
@@ -744,19 +745,33 @@ export class LearnService {
     );
 
     // Update streak and leaderboard asynchronously
-    void this.gamification.updateStreak(userId, cat).catch(() => {});
-    void this.gamification.refreshLeaderboard(userId).catch(() => {});
-    void this.gamification.checkAchievements(userId).catch(() => {});
-    void this.learnSchedule
-      .markCompletedByTopic(userId, topicSlug)
-      .catch(() => {});
+    runInBackground(
+      this.gamification.updateStreak(userId, cat),
+      'gamification.updateStreak',
+      { logger: this.logger },
+    );
+    runInBackground(
+      this.gamification.refreshLeaderboard(userId),
+      'gamification.refreshLeaderboard',
+      { logger: this.logger },
+    );
+    runInBackground(
+      this.gamification.checkAchievements(userId),
+      'gamification.checkAchievements',
+      { logger: this.logger },
+    );
+    runInBackground(
+      this.learnSchedule.markCompletedByTopic(userId, topicSlug),
+      'learnSchedule.markCompletedByTopic',
+      { logger: this.logger },
+    );
     void this.propagateToCareerPaths(userId, topicSlug).catch((e) => {
       this.logger.warn(`Failed to propagate completion to career paths: ${e}`);
     });
 
     // Create mastery entry (LEARNED) for first completion
-    void this.prisma.topicMastery
-      .upsert({
+    runInBackground(
+      this.prisma.topicMastery.upsert({
         where: { userId_topicSlug: { userId, topicSlug } },
         create: {
           userId,
@@ -765,8 +780,10 @@ export class LearnService {
           nextReviewAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // Review tomorrow
         },
         update: {},
-      })
-      .catch(() => {});
+      }),
+      'prisma.topicMastery.upsert',
+      { logger: this.logger },
+    );
 
     const catTopics = await this.getTopicsByCategory(cat);
     const levelTopics = catTopics.filter((t) => t.level === profile.level);
@@ -807,17 +824,31 @@ export class LearnService {
     );
 
     // Update streak and achievements asynchronously
-    void this.gamification.updateStreak(userId, cat).catch(() => {});
-    void this.gamification.refreshLeaderboard(userId).catch(() => {});
-    void this.gamification.checkAchievements(userId).catch(() => {});
+    runInBackground(
+      this.gamification.updateStreak(userId, cat),
+      'gamification.updateStreak',
+      { logger: this.logger },
+    );
+    runInBackground(
+      this.gamification.refreshLeaderboard(userId),
+      'gamification.refreshLeaderboard',
+      { logger: this.logger },
+    );
+    runInBackground(
+      this.gamification.checkAchievements(userId),
+      'gamification.checkAchievements',
+      { logger: this.logger },
+    );
 
     // Upgrade mastery to REVIEWED if it exists
-    void this.prisma.topicMastery
-      .updateMany({
+    runInBackground(
+      this.prisma.topicMastery.updateMany({
         where: { userId, topicSlug, masteryLevel: 'LEARNED' },
         data: { masteryLevel: 'REVIEWED' },
-      })
-      .catch(() => {});
+      }),
+      'prisma.topicMastery.updateMany',
+      { logger: this.logger },
+    );
 
     return { profile: updated };
   }
@@ -1409,15 +1440,17 @@ The platform has interactive exercise widgets (MCQ, fill-in-the-blank, drag-to-o
       select: { email: true, name: true },
     });
     if (certUser) {
-      this.mailService
-        .sendCertificateEarnedEmail(
+      runInBackground(
+        this.mailService.sendCertificateEarnedEmail(
           certUser.email,
           certUser.name,
           data.topicTitle,
           data.category,
           data.imageUrl,
-        )
-        .catch(() => {});
+        ),
+        'mail.sendCertificateEarnedEmail',
+        { logger: this.logger },
+      );
     }
 
     return cert;
@@ -1458,8 +1491,8 @@ The platform has interactive exercise widgets (MCQ, fill-in-the-blank, drag-to-o
     });
     if (user) {
       const ratingStars = '\u2B50'.repeat(dto.rating);
-      this.mailService
-        .sendFeedbackEmail({
+      runInBackground(
+        this.mailService.sendFeedbackEmail({
           id: feedback.id,
           name: user.name,
           email: user.email,
@@ -1467,8 +1500,10 @@ The platform has interactive exercise widgets (MCQ, fill-in-the-blank, drag-to-o
           message: `[Learn Mode - ${dto.category}] ${ratingStars} (${dto.rating}/5)\n\n${dto.message || 'No comment provided'}`,
           page: `/learn/${dto.category}`,
           createdAt: feedback.createdAt,
-        })
-        .catch(() => {});
+        }),
+        'mail.sendFeedbackEmail',
+        { logger: this.logger },
+      );
     }
 
     return { ok: true, id: feedback.id };

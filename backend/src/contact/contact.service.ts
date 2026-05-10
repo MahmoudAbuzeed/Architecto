@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { MailService } from '../mail/mail.service';
+import { runInBackground } from '../common/utils/run-in-background';
 import { CreateContactInquiryDto, CreateFeedbackDto } from './contact.dto';
 
 @Injectable()
@@ -38,7 +39,11 @@ export class ContactService {
     });
 
     // Send auto-reply to the person who submitted the contact form
-    this.mail.sendContactAutoReplyEmail(dto.email, dto.name).catch(() => {});
+    runInBackground(
+      this.mail.sendContactAutoReplyEmail(dto.email, dto.name),
+      'mail.sendContactAutoReplyEmail',
+      { logger: this.logger },
+    );
 
     return { ok: true };
   }

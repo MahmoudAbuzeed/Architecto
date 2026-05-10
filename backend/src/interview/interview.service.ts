@@ -1,6 +1,7 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { MailService } from '../mail/mail.service';
+import { runInBackground } from '../common/utils/run-in-background';
 import { SessionMode, LearnCategory, Prisma } from '@prisma/client';
 import { buildInterviewPrompt } from './interview-prompts';
 import { buildLanguageInstruction } from '../chat/chat.service';
@@ -320,10 +321,11 @@ export class InterviewService {
       select: { userId: true, questionSlug: true, interviewCategory: true },
     });
     if (result) {
-      this.refreshLeaderboardEntry(
-        result.userId,
-        result.interviewCategory,
-      ).catch(() => {});
+      runInBackground(
+        this.refreshLeaderboardEntry(result.userId, result.interviewCategory),
+        'interview.refreshLeaderboardEntry',
+        { logger: this.logger },
+      );
 
       const user = await this.prisma.user.findUnique({
         where: { id: result.userId },
@@ -334,15 +336,17 @@ export class InterviewService {
         select: { title: true },
       });
       if (user && question) {
-        this.mailService
-          .sendInterviewCompleteEmail(user.email, user.name, {
+        runInBackground(
+          this.mailService.sendInterviewCompleteEmail(user.email, user.name, {
             questionTitle: question.title,
             overallScore: scores.overallScore,
             strengths: scores.strengths,
             improvements: scores.improvements,
             sessionId,
-          })
-          .catch(() => {});
+          }),
+          'mail.sendInterviewCompleteEmail',
+          { logger: this.logger },
+        );
       }
     }
   }

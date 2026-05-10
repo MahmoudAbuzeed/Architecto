@@ -13,6 +13,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreditsService } from '../credits/credits.service';
 import { AuditService } from '../audit/audit.service';
 import { MailService } from '../mail/mail.service';
+import { runInBackground } from '../common/utils/run-in-background';
 import { CATEGORY_META, CATEGORY_BRANCHES } from '../learn/learn-prompts';
 import { CreditTransactionType, SessionMode } from '@prisma/client';
 
@@ -340,14 +341,16 @@ export class AdminService {
         data: { credits },
       });
 
-      this.auditService
-        .log({
+      runInBackground(
+        this.auditService.log({
           action: 'admin.update_subscription',
           resource: 'user',
           resourceId: userId,
           metadata: { planSlug: slug, userId },
-        })
-        .catch(() => {});
+        }),
+        'audit.update_subscription',
+        { logger: this.logger },
+      );
 
       // Notify user about their plan upgrade
       const planNames: Record<string, string> = {
@@ -356,13 +359,15 @@ export class AdminService {
         'pro-plus': 'Pro Plus',
         team: 'Team',
       };
-      this.mailService
-        .sendSubscriptionActivatedEmail(
+      runInBackground(
+        this.mailService.sendSubscriptionActivatedEmail(
           user.email,
           user.name,
           planNames[slug] ?? slug,
-        )
-        .catch(() => {});
+        ),
+        'mail.sendSubscriptionActivatedEmail',
+        { logger: this.logger },
+      );
 
       return subscription;
     } catch (err) {
@@ -383,25 +388,29 @@ export class AdminService {
         `Admin adjustment: ${amount > 0 ? '+' : ''}${amount} credits`,
     );
 
-    this.auditService
-      .log({
+    runInBackground(
+      this.auditService.log({
         action: 'admin.adjust_credits',
         resource: 'user',
         resourceId: userId,
         metadata: { amount, userId },
-      })
-      .catch(() => {});
+      }),
+      'audit.adjust_credits',
+      { logger: this.logger },
+    );
 
     // Notify user when credits are added
     if (amount > 0) {
-      this.mailService
-        .sendCreditsGrantedEmail(
+      runInBackground(
+        this.mailService.sendCreditsGrantedEmail(
           user.email,
           user.name,
           amount,
           description || 'Admin credit grant',
-        )
-        .catch(() => {});
+        ),
+        'mail.sendCreditsGrantedEmail',
+        { logger: this.logger },
+      );
     }
 
     return { userId, newBalance, amount };
@@ -417,14 +426,16 @@ export class AdminService {
       select: { id: true, email: true, name: true, isAdmin: true },
     });
 
-    this.auditService
-      .log({
+    runInBackground(
+      this.auditService.log({
         action: 'admin.toggle_admin',
         resource: 'user',
         resourceId: userId,
         metadata: { targetUserId: userId, isAdmin },
-      })
-      .catch(() => {});
+      }),
+      'audit.toggle_admin',
+      { logger: this.logger },
+    );
 
     return result;
   }
@@ -1589,14 +1600,16 @@ export class AdminService {
       });
     }
 
-    this.auditService
-      .log({
+    runInBackground(
+      this.auditService.log({
         action: 'admin.provision_enterprise',
         resource: 'enterprise',
         resourceId: enterprise.id,
         metadata: { name: data.name },
-      })
-      .catch(() => {});
+      }),
+      'audit.provision_enterprise',
+      { logger: this.logger },
+    );
 
     return enterprise;
   }
@@ -1689,9 +1702,15 @@ export class AdminService {
         }
 
         // Send verification email to invited user
-        this.mailService
-          .sendVerificationEmail(email, user.name, user.emailVerificationToken!)
-          .catch(() => {});
+        runInBackground(
+          this.mailService.sendVerificationEmail(
+            email,
+            user.name,
+            user.emailVerificationToken!,
+          ),
+          'mail.sendVerificationEmail',
+          { logger: this.logger },
+        );
 
         invited.push(email);
       } catch (err) {
@@ -1701,9 +1720,14 @@ export class AdminService {
       }
     }
 
-    this.auditService
-      .log({ action: 'admin.bulk_invite', metadata: { count: invited.length } })
-      .catch(() => {});
+    runInBackground(
+      this.auditService.log({
+        action: 'admin.bulk_invite',
+        metadata: { count: invited.length },
+      }),
+      'audit.bulk_invite',
+      { logger: this.logger },
+    );
 
     return { invited, skipped, errors };
   }
@@ -1793,14 +1817,16 @@ export class AdminService {
       select: { id: true, isBanned: true, banReason: true, bannedAt: true },
     });
 
-    this.auditService
-      .log({
+    runInBackground(
+      this.auditService.log({
         action: isBanned ? 'admin.ban_user' : 'admin.unban_user',
         resource: 'user',
         resourceId: userId,
         metadata: { reason, userName: user.name, userEmail: user.email },
-      })
-      .catch(() => {});
+      }),
+      'audit.toggle_ban',
+      { logger: this.logger },
+    );
 
     this.logger.log(
       `User ${user.email} ${isBanned ? 'banned' : 'unbanned'}${reason ? `: ${reason}` : ''}`,

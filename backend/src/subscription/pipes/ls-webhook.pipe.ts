@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, PipeTransform } from '@nestjs/common';
-import { plainToInstance } from 'class-transformer';
+import { ClassConstructor, plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { EVENT_DTO_MAP, LsEventName, LsWebhookDto } from '../dto/webhooks';
 
@@ -35,8 +35,10 @@ export class LsWebhookValidationPipe implements PipeTransform {
       );
     }
 
-    const Cls = EVENT_DTO_MAP[eventName as LsEventName];
-    const dto = plainToInstance(Cls, value);
+    const Cls = EVENT_DTO_MAP[
+      eventName as LsEventName
+    ] as ClassConstructor<LsWebhookDto>;
+    const dto = plainToInstance(Cls, value as object);
 
     const errors = await validate(dto, {
       whitelist: true,

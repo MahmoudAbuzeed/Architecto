@@ -1,6 +1,7 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { MailService } from '../mail/mail.service';
+import { runInBackground } from '../common/utils/run-in-background';
 import { LearnCategory } from '@prisma/client';
 import { LEARN_CATEGORY_SLUGS } from './topics.config';
 
@@ -835,14 +836,16 @@ export class LearnGamificationService {
           select: { email: true, name: true },
         });
         if (achUser) {
-          this.mailService
-            .sendAchievementUnlockedEmail(
+          runInBackground(
+            this.mailService.sendAchievementUnlockedEmail(
               achUser.email,
               achUser.name,
               ach.title,
               ach.description,
-            )
-            .catch(() => {});
+            ),
+            'mail.sendAchievementUnlockedEmail',
+            { logger: this.logger },
+          );
         }
       }
     }

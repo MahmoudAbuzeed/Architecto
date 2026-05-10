@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreditsService } from '../credits/credits.service';
+import { runInBackground } from '../common/utils/run-in-background';
 import { SubmissionStatus, Prisma } from '@prisma/client';
 
 interface PistonRunResult {
@@ -229,7 +230,11 @@ export class CodeExecutionService {
     });
 
     if (status === 'ACCEPTED') {
-      this.refreshCodingLeaderboard(userId, question.id).catch(() => {});
+      runInBackground(
+        this.refreshCodingLeaderboard(userId, question.id),
+        'codeExecution.refreshCodingLeaderboard',
+        { logger: this.logger },
+      );
     }
 
     const visibleResults = results.map((r) =>

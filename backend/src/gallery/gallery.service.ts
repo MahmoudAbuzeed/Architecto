@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { MailService } from '../mail/mail.service';
+import { runInBackground } from '../common/utils/run-in-background';
 import { PublishDesignDto } from './dto/publish-design.dto';
 import { Prisma } from '@prisma/client';
 
@@ -173,13 +174,14 @@ export class GalleryService {
 
     // Notify author that their design was published
     if (published.author.email) {
-      this.mailService
-        .sendDesignPublishedEmail(
+      runInBackground(
+        this.mailService.sendDesignPublishedEmail(
           published.author.email,
           published.author.name,
           dto.title,
-        )
-        .catch(() => {});
+        ),
+        'mail.sendDesignPublishedEmail',
+      );
     }
 
     return published;
@@ -283,15 +285,16 @@ export class GalleryService {
         }),
       ]);
       if (author && liker) {
-        this.mailService
-          .sendDesignLikedEmail(
+        runInBackground(
+          this.mailService.sendDesignLikedEmail(
             author.email,
             author.name,
             updatedDesign.title,
             liker.name,
             updatedDesign.likeCount,
-          )
-          .catch(() => {});
+          ),
+          'mail.sendDesignLikedEmail',
+        );
       }
     }
 
@@ -430,14 +433,15 @@ export class GalleryService {
         select: { email: true, name: true },
       });
       if (author) {
-        this.mailService
-          .sendCommentNotificationEmail(
+        runInBackground(
+          this.mailService.sendCommentNotificationEmail(
             author.email,
             comment.user.name,
             published.title,
             content.substring(0, 200),
-          )
-          .catch(() => {});
+          ),
+          'mail.sendCommentNotificationEmail',
+        );
       }
     }
 

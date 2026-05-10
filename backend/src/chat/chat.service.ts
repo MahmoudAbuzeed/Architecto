@@ -27,6 +27,7 @@ import {
   checkPromptInjection,
   PROMPT_GUARD_REFUSAL,
 } from '../common/guards/prompt-guard';
+import { assertSessionAccess } from './session-access.helper';
 
 const SUPPORTED_LANGUAGES: Record<
   string,
@@ -229,12 +230,9 @@ export class ChatService {
     if (!SUPPORTED_LANGUAGES[language]) {
       throw new BadRequestException(`Unsupported language: ${language}`);
     }
-    const session = await this.prisma.designSession.findUnique({
-      where: { id: sessionId },
+    await assertSessionAccess(this.prisma, sessionId, userId, {
+      ownerOnly: true,
     });
-    if (!session) throw new NotFoundException('Session not found');
-    if (session.userId !== userId)
-      throw new ForbiddenException('Access denied');
     await this.prisma.designSession.update({
       where: { id: sessionId },
       data: { language },
@@ -243,17 +241,9 @@ export class ChatService {
   }
 
   async deleteSession(sessionId: string, userId: string) {
-    const session = await this.prisma.designSession.findUnique({
-      where: { id: sessionId },
+    await assertSessionAccess(this.prisma, sessionId, userId, {
+      ownerOnly: true,
     });
-
-    if (!session) {
-      throw new NotFoundException('Session not found');
-    }
-
-    if (session.userId !== userId) {
-      throw new ForbiddenException('Access denied');
-    }
 
     await this.prisma.designSession.delete({
       where: { id: sessionId },

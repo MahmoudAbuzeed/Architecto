@@ -13,6 +13,7 @@ import { CreditsService } from '../credits/credits.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
 import { MailService } from '../mail/mail.service';
 import { UploadService } from '../upload/upload.service';
+import { runInBackground } from '../common/utils/run-in-background';
 import { CodeExecutionService } from '../code-execution/code-execution.service';
 import {
   CreateBlueprintDto,
@@ -685,8 +686,8 @@ export class ScreeningService {
     const interviewLink = `${frontendUrl}/screening/interview/${candidate.interviewToken}`;
     const branding = await this.getCompanyBranding(teamId);
 
-    await this.mailService
-      .sendScreeningInviteEmail(
+    runInBackground(
+      this.mailService.sendScreeningInviteEmail(
         candidate.candidateEmail,
         candidate.candidateName,
         candidate.blueprint.role,
@@ -694,8 +695,10 @@ export class ScreeningService {
         branding.companyName,
         branding.logoUrl,
         candidate.blueprint.jobDescription,
-      )
-      .catch(() => {});
+      ),
+      'mail.sendScreeningInviteEmail',
+      { logger: this.logger },
+    );
 
     return this.prisma.candidateScreening.update({
       where: { id: candidateId },
@@ -961,10 +964,11 @@ export class ScreeningService {
           },
         });
         if (screening.blueprint.pipelineConfig?.autoRejectBelowQuiz) {
-          await this.sendRejectedEmail(
-            screening,
-            screening.blueprint.role,
-          ).catch(() => {});
+          runInBackground(
+            this.sendRejectedEmail(screening, screening.blueprint.role),
+            'screening.sendRejectedEmail',
+            { logger: this.logger },
+          );
           await this.prisma.candidateScreening.update({
             where: { id: screening.id },
             data: { rejectionEmailSentAt: new Date() },
@@ -1664,13 +1668,17 @@ export class ScreeningService {
 
       // Trigger CV analysis with company standards
       if (cand.cvUrl) {
-        this.analyzeCvWithStandards(
-          candidate.id,
-          batch.blueprint.industry,
-          batch.blueprint.role,
-          userId,
-          standards,
-        ).catch(() => {});
+        runInBackground(
+          this.analyzeCvWithStandards(
+            candidate.id,
+            batch.blueprint.industry,
+            batch.blueprint.role,
+            userId,
+            standards,
+          ),
+          'screening.analyzeCvWithStandards',
+          { logger: this.logger },
+        );
       }
     }
 
@@ -2162,8 +2170,8 @@ export class ScreeningService {
         this.configService.get('FRONTEND_URL') || 'http://localhost:5173';
       const interviewLink = `${frontendUrl}/screening/interview/${candidate.interviewToken}`;
       const branding = await this.getCompanyBranding(candidate.teamId);
-      await this.mailService
-        .sendScreeningInviteEmail(
+      runInBackground(
+        this.mailService.sendScreeningInviteEmail(
           candidate.candidateEmail,
           candidate.candidateName,
           candidate.blueprint.role,
@@ -2171,8 +2179,10 @@ export class ScreeningService {
           branding.companyName,
           branding.logoUrl,
           candidate.blueprint.jobDescription,
-        )
-        .catch(() => {});
+        ),
+        'mail.sendScreeningInviteEmail',
+        { logger: this.logger },
+      );
       await this.prisma.candidateScreening.update({
         where: { id: candidateId },
         data: { status: ScreeningStatus.INVITED, invitedAt: new Date() },

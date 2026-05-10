@@ -15,6 +15,7 @@ import { MailService } from '../mail/mail.service';
 import { UploadService } from '../upload/upload.service';
 import { AuditService } from '../audit/audit.service';
 import { SubscriptionService } from '../subscription/subscription.service';
+import { runInBackground } from '../common/utils/run-in-background';
 import { CreditTransactionType, AccountType } from '@prisma/client';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
@@ -41,6 +42,12 @@ function generateTOTP(secret: string): string {
 }
 
 function verifyTOTP(secret: string, token: string): boolean {
+  // TOTP codes are exactly 6 digits — bail early on length mismatch.
+  // crypto.timingSafeEqual requires equal-length buffers and we want to
+  // compare in constant time once we know the inputs are well-formed.
+  if (token.length !== 6) return false;
+  const tokenBuf = Buffer.from(token);
+
   for (let i = -1; i <= 1; i++) {
     const time = Math.floor(Date.now() / 30000) + i;
     const buffer = Buffer.alloc(8);
@@ -55,7 +62,13 @@ function verifyTOTP(secret: string, token: string): boolean {
         (hash[offset + 2] << 8) |
         hash[offset + 3]) %
       1000000;
-    if (code.toString().padStart(6, '0') === token) return true;
+    const expectedBuf = Buffer.from(code.toString().padStart(6, '0'));
+    if (
+      expectedBuf.length === tokenBuf.length &&
+      crypto.timingSafeEqual(expectedBuf, tokenBuf)
+    ) {
+      return true;
+    }
   }
   return false;
 }
@@ -160,9 +173,14 @@ export class AuthService {
             referredAmount: 100000,
           },
         });
-        this.mailService
-          .sendReferralSuccessEmail(referrer.email, referrer.name, dto.name)
-          .catch(() => {});
+        runInBackground(
+          this.mailService.sendReferralSuccessEmail(
+            referrer.email,
+            referrer.name,
+            dto.name,
+          ),
+          'mail.sendReferralSuccessEmail',
+        );
       }
     }
 
@@ -220,18 +238,20 @@ export class AuthService {
     }
 
     // Send OTP email (non-blocking, fire-and-forget)
-    this.mailService
-      .sendOtpEmail(freshUser.email, freshUser.name, otp)
-      .catch(() => {});
+    runInBackground(
+      this.mailService.sendOtpEmail(freshUser.email, freshUser.name, otp),
+      'mail.sendOtpEmail.register',
+    );
 
-    this.auditService
-      .log({
+    runInBackground(
+      this.auditService.log({
         userId: freshUser.id,
         action: 'user.register',
         resource: 'user',
         resourceId: freshUser.id,
-      })
-      .catch(() => {});
+      }),
+      'audit.user.register',
+    );
 
     return {
       message:
@@ -264,15 +284,19 @@ export class AuthService {
     });
 
     // Send welcome email after successful email verification (non-blocking, fire-and-forget)
-    this.mailService.sendWelcomeEmail(user.email, user.name).catch(() => {});
+    runInBackground(
+      this.mailService.sendWelcomeEmail(user.email, user.name),
+      'mail.sendWelcomeEmail.verify',
+    );
     // Notify admin about new user registration
-    this.mailService
-      .sendNewUserNotificationEmail({
+    runInBackground(
+      this.mailService.sendNewUserNotificationEmail({
         name: user.name,
         email: user.email,
         method: 'email',
-      })
-      .catch(() => {});
+      }),
+      'mail.sendNewUserNotificationEmail.email',
+    );
 
     // Now issue tokens since the user is verified
     const tokens = await this.generateTokens(user.id, user.email);
@@ -282,14 +306,15 @@ export class AuthService {
       select: { planSlug: true, status: true },
     });
 
-    this.auditService
-      .log({
+    runInBackground(
+      this.auditService.log({
         userId: user.id,
         action: 'user.email_verified',
         resource: 'user',
         resourceId: user.id,
-      })
-      .catch(() => {});
+      }),
+      'audit.user.email_verified',
+    );
 
     return {
       user: {
@@ -340,7 +365,10 @@ export class AuthService {
       },
     });
 
-    this.mailService.sendOtpEmail(user.email, user.name, otp).catch(() => {});
+    runInBackground(
+      this.mailService.sendOtpEmail(user.email, user.name, otp),
+      'mail.sendOtpEmail.resend',
+    );
 
     return { message: 'If an account exists, a new OTP has been sent.' };
   }
@@ -367,14 +395,18 @@ export class AuthService {
       },
     });
 
-    this.mailService.sendWelcomeEmail(user.email, user.name).catch(() => {});
-    this.mailService
-      .sendNewUserNotificationEmail({
+    runInBackground(
+      this.mailService.sendWelcomeEmail(user.email, user.name),
+      'mail.sendWelcomeEmail.legacy',
+    );
+    runInBackground(
+      this.mailService.sendNewUserNotificationEmail({
         name: user.name,
         email: user.email,
         method: 'email',
-      })
-      .catch(() => {});
+      }),
+      'mail.sendNewUserNotificationEmail.legacy',
+    );
 
     return { message: 'Email verified successfully' };
   }
@@ -401,7 +433,10 @@ export class AuthService {
       },
     });
 
-    this.mailService.sendOtpEmail(user.email, user.name, otp).catch(() => {});
+    runInBackground(
+      this.mailService.sendOtpEmail(user.email, user.name, otp),
+      'mail.sendOtpEmail.resendVerification',
+    );
 
     return { message: 'Verification OTP sent' };
   }
@@ -431,18 +466,20 @@ export class AuthService {
       },
     });
 
-    this.mailService
-      .sendPasswordResetEmail(user.email, user.name, token)
-      .catch(() => {});
+    runInBackground(
+      this.mailService.sendPasswordResetEmail(user.email, user.name, token),
+      'mail.sendPasswordResetEmail',
+    );
 
-    this.auditService
-      .log({
+    runInBackground(
+      this.auditService.log({
         userId: user.id,
         action: 'user.password_reset_requested',
         resource: 'user',
         resourceId: user.id,
-      })
-      .catch(() => {});
+      }),
+      'audit.user.password_reset_requested',
+    );
 
     return {
       message:
@@ -473,19 +510,21 @@ export class AuthService {
       },
     });
 
-    this.auditService
-      .log({
+    runInBackground(
+      this.auditService.log({
         userId: user.id,
         action: 'user.password_reset',
         resource: 'user',
         resourceId: user.id,
-      })
-      .catch(() => {});
+      }),
+      'audit.user.password_reset',
+    );
 
     // Notify user that their password was changed
-    this.mailService
-      .sendPasswordChangedEmail(user.email, user.name)
-      .catch(() => {});
+    runInBackground(
+      this.mailService.sendPasswordChangedEmail(user.email, user.name),
+      'mail.sendPasswordChangedEmail',
+    );
 
     return { message: 'Password reset successfully' };
   }
@@ -503,14 +542,15 @@ export class AuthService {
     if (user.lockedUntil && user.lockedUntil > new Date()) {
       const remainingMs = user.lockedUntil.getTime() - Date.now();
       const remainingMinutes = Math.ceil(remainingMs / 60000);
-      this.auditService
-        .log({
+      runInBackground(
+        this.auditService.log({
           userId: user.id,
           action: 'user.account_locked',
           resource: 'user',
           resourceId: user.id,
-        })
-        .catch(() => {});
+        }),
+        'audit.user.account_locked.lookup',
+      );
       throw new ForbiddenException(
         `Account locked. Try again after ${remainingMinutes} minutes.`,
       );
@@ -530,27 +570,30 @@ export class AuthService {
         where: { id: user.id },
         data: updateData,
       });
-      this.auditService
-        .log({
+      runInBackground(
+        this.auditService.log({
           userId: user.id,
           action: 'user.login_failed',
           resource: 'user',
           resourceId: user.id,
-        })
-        .catch(() => {});
+        }),
+        'audit.user.login_failed',
+      );
       if (newAttempts >= 5) {
-        this.auditService
-          .log({
+        runInBackground(
+          this.auditService.log({
             userId: user.id,
             action: 'user.account_locked',
             resource: 'user',
             resourceId: user.id,
-          })
-          .catch(() => {});
+          }),
+          'audit.user.account_locked.threshold',
+        );
         // Notify user their account has been locked
-        this.mailService
-          .sendAccountLockedEmail(user.email, user.name)
-          .catch(() => {});
+        runInBackground(
+          this.mailService.sendAccountLockedEmail(user.email, user.name),
+          'mail.sendAccountLockedEmail',
+        );
       }
       throw new UnauthorizedException('Invalid credentials');
     }
@@ -571,7 +614,10 @@ export class AuthService {
         where: { id: user.id },
         data: { emailVerificationToken: otp, emailVerificationExpiry: expiry },
       });
-      this.mailService.sendOtpEmail(user.email, user.name, otp).catch(() => {});
+      runInBackground(
+        this.mailService.sendOtpEmail(user.email, user.name, otp),
+        'mail.sendOtpEmail.loginUnverified',
+      );
       return {
         requiresVerification: true,
         email: user.email,
@@ -591,14 +637,15 @@ export class AuthService {
       select: { planSlug: true, status: true },
     });
 
-    this.auditService
-      .log({
+    runInBackground(
+      this.auditService.log({
         userId: user.id,
         action: 'user.login',
         resource: 'user',
         resourceId: user.id,
-      })
-      .catch(() => {});
+      }),
+      'audit.user.login',
+    );
 
     return {
       user: {
@@ -810,15 +857,19 @@ export class AuthService {
         'Welcome bonus: 100,000 free credits',
       );
 
-      this.mailService.sendWelcomeEmail(user.email, user.name).catch(() => {});
+      runInBackground(
+        this.mailService.sendWelcomeEmail(user.email, user.name),
+        'mail.sendWelcomeEmail.google',
+      );
       // Notify admin about new Google OAuth user
-      this.mailService
-        .sendNewUserNotificationEmail({
+      runInBackground(
+        this.mailService.sendNewUserNotificationEmail({
           name: user.name,
           email: user.email,
           method: 'google',
-        })
-        .catch(() => {});
+        }),
+        'mail.sendNewUserNotificationEmail.google',
+      );
     } else if (!user.isEmailVerified) {
       await this.prisma.user.update({
         where: { id: user.id },
@@ -885,14 +936,15 @@ export class AuthService {
       data: { twoFactorEnabled: true },
     });
 
-    this.auditService
-      .log({
+    runInBackground(
+      this.auditService.log({
         userId,
         action: 'user.2fa_enabled',
         resource: 'user',
         resourceId: userId,
-      })
-      .catch(() => {});
+      }),
+      'audit.user.2fa_enabled',
+    );
 
     // Notify user that 2FA was enabled
     const twoFaUser = await this.prisma.user.findUnique({
@@ -900,9 +952,13 @@ export class AuthService {
       select: { email: true, name: true },
     });
     if (twoFaUser) {
-      this.mailService
-        .sendTwoFactorEnabledEmail(twoFaUser.email, twoFaUser.name)
-        .catch(() => {});
+      runInBackground(
+        this.mailService.sendTwoFactorEnabledEmail(
+          twoFaUser.email,
+          twoFaUser.name,
+        ),
+        'mail.sendTwoFactorEnabledEmail',
+      );
     }
 
     return { message: 'Two-factor authentication enabled successfully' };
@@ -942,14 +998,15 @@ export class AuthService {
       select: { planSlug: true, status: true },
     });
 
-    this.auditService
-      .log({
+    runInBackground(
+      this.auditService.log({
         userId: user.id,
         action: 'user.2fa_login',
         resource: 'user',
         resourceId: user.id,
-      })
-      .catch(() => {});
+      }),
+      'audit.user.2fa_login',
+    );
 
     return {
       user: {
@@ -980,12 +1037,17 @@ export class AuthService {
     if (!user) throw new UnauthorizedException();
 
     // Send deletion confirmation email BEFORE deleting user data
-    this.mailService
-      .sendAccountDeletedEmail(user.email, user.name)
-      .catch(() => {});
-    this.mailService
-      .sendAdminAccountDeletedEmail({ name: user.name, email: user.email })
-      .catch(() => {});
+    runInBackground(
+      this.mailService.sendAccountDeletedEmail(user.email, user.name),
+      'mail.sendAccountDeletedEmail',
+    );
+    runInBackground(
+      this.mailService.sendAdminAccountDeletedEmail({
+        name: user.name,
+        email: user.email,
+      }),
+      'mail.sendAdminAccountDeletedEmail',
+    );
 
     // Cancel active subscription via Lemon Squeezy if exists
     try {
@@ -996,7 +1058,10 @@ export class AuthService {
 
     // Delete S3 avatar
     if (user.avatarUrl) {
-      this.uploadService.deleteFile(user.avatarUrl).catch(() => {});
+      runInBackground(
+        this.uploadService.deleteFile(user.avatarUrl),
+        'upload.deleteAvatar',
+      );
     }
 
     // Delete S3 certificate images
@@ -1006,7 +1071,10 @@ export class AuthService {
     });
     for (const cert of certificates) {
       if (cert.imageUrl) {
-        this.uploadService.deleteFile(cert.imageUrl).catch(() => {});
+        runInBackground(
+          this.uploadService.deleteFile(cert.imageUrl),
+          'upload.deleteCertificate',
+        );
       }
     }
 
@@ -1019,14 +1087,15 @@ export class AuthService {
     // Delete user — all CASCADE relations are cleaned up automatically
     await this.prisma.user.delete({ where: { id: userId } });
 
-    this.auditService
-      .log({
+    runInBackground(
+      this.auditService.log({
         userId,
         action: 'user.account_deleted',
         resource: 'user',
         resourceId: userId,
-      })
-      .catch(() => {});
+      }),
+      'audit.user.account_deleted',
+    );
 
     return { message: 'Account deleted successfully' };
   }
@@ -1086,9 +1155,14 @@ export class AuthService {
       data: { referredById: referrer.id },
     });
 
-    this.mailService
-      .sendReferralSuccessEmail(referrer.email, referrer.name, user.name)
-      .catch(() => {});
+    runInBackground(
+      this.mailService.sendReferralSuccessEmail(
+        referrer.email,
+        referrer.name,
+        user.name,
+      ),
+      'mail.sendReferralSuccessEmail.applyReferral',
+    );
 
     return { success: true, creditsAwarded: 100000 };
   }

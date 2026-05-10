@@ -13,6 +13,7 @@ import { AiService } from '../ai/ai.service';
 import { CreditsService } from '../credits/credits.service';
 import { UploadService } from '../upload/upload.service';
 import { ConfigService } from '@nestjs/config';
+import { runInBackground } from '../common/utils/run-in-background';
 import { TeamRole, DecisionStatus, ReviewStatus, Prisma } from '@prisma/client';
 
 @Injectable()
@@ -73,9 +74,16 @@ export class TeamService {
     const owner = team.members.find((m) => m.userId === userId)?.user;
     if (owner) {
       const inviteLink = `${this.frontendUrl}/teams/join/${team.inviteCode}`;
-      this.mailService
-        .sendTeamInviteEmail(owner.email, owner.name, name, inviteLink)
-        .catch(() => {});
+      runInBackground(
+        this.mailService.sendTeamInviteEmail(
+          owner.email,
+          owner.name,
+          name,
+          inviteLink,
+        ),
+        'mail.sendTeamInviteEmail',
+        { logger: this.logger },
+      );
     }
 
     return team;
@@ -230,9 +238,15 @@ export class TeamService {
       }),
     ]);
     if (owner && newMember) {
-      this.mailService
-        .sendTeamMemberJoinedEmail(owner.email, newMember.name, team.name)
-        .catch(() => {});
+      runInBackground(
+        this.mailService.sendTeamMemberJoinedEmail(
+          owner.email,
+          newMember.name,
+          team.name,
+        ),
+        'mail.sendTeamMemberJoinedEmail',
+        { logger: this.logger },
+      );
     }
 
     return { teamId: team.id, teamName: team.name };
@@ -371,13 +385,15 @@ export class TeamService {
       }),
     ]);
     if (removedUser && removedTeam) {
-      this.mailService
-        .sendMemberRemovedEmail(
+      runInBackground(
+        this.mailService.sendMemberRemovedEmail(
           removedUser.email,
           removedUser.name,
           removedTeam.name,
-        )
-        .catch(() => {});
+        ),
+        'mail.sendMemberRemovedEmail',
+        { logger: this.logger },
+      );
     }
 
     return { message: 'Member removed' };
@@ -427,14 +443,16 @@ export class TeamService {
     });
     if (sharer && team) {
       for (const member of teamMembers) {
-        this.mailService
-          .sendDesignSharedEmail(
+        runInBackground(
+          this.mailService.sendDesignSharedEmail(
             member.user.email,
             sharer.name,
             session.title,
             team.name,
-          )
-          .catch(() => {});
+          ),
+          'mail.sendDesignSharedEmail',
+          { logger: this.logger },
+        );
       }
     }
 
@@ -487,14 +505,16 @@ export class TeamService {
         select: { email: true, name: true },
       });
       if (sessionOwner) {
-        this.mailService
-          .sendCommentNotificationEmail(
+        runInBackground(
+          this.mailService.sendCommentNotificationEmail(
             sessionOwner.email,
             comment.user.name,
             session.title,
             content.substring(0, 200),
-          )
-          .catch(() => {});
+          ),
+          'mail.sendCommentNotificationEmail',
+          { logger: this.logger },
+        );
       }
     }
 
@@ -752,15 +772,17 @@ Return ONLY valid JSON:
         }),
       ]);
       if (sessionOwner && reviewer) {
-        this.mailService
-          .sendReviewStatusEmail(
+        runInBackground(
+          this.mailService.sendReviewStatusEmail(
             sessionOwner.email,
             sessionOwner.name,
             ts.session.title,
             status,
             reviewer.name,
-          )
-          .catch(() => {});
+          ),
+          'mail.sendReviewStatusEmail',
+          { logger: this.logger },
+        );
       }
     }
 

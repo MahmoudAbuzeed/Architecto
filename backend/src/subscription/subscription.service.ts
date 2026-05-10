@@ -22,6 +22,7 @@ import {
 } from './plans.config';
 import { LemonSqueezyService, LsWebhookEvent } from './lemonsqueezy.service';
 import { MailService } from '../mail/mail.service';
+import { runInBackground } from '../common/utils/run-in-background';
 
 @Injectable()
 export class SubscriptionService {
@@ -298,14 +299,16 @@ export class SubscriptionService {
       select: { email: true, name: true },
     });
     if (cancelUser && plan) {
-      this.mailService
-        .sendCancellationConfirmEmail(
+      runInBackground(
+        this.mailService.sendCancellationConfirmEmail(
           cancelUser.email,
           cancelUser.name,
           plan.name,
           subscription.currentPeriodEnd,
-        )
-        .catch(() => {});
+        ),
+        'mail.sendCancellationConfirmEmail',
+        { logger: this.logger },
+      );
     }
 
     return {
@@ -433,16 +436,24 @@ export class SubscriptionService {
         select: { email: true, name: true },
       });
       if (user) {
-        this.mailService
-          .sendSubscriptionActivatedEmail(user.email, user.name, plan.name)
-          .catch(() => {});
-        this.mailService
-          .sendAdminNewSubscriptionEmail(
+        runInBackground(
+          this.mailService.sendSubscriptionActivatedEmail(
+            user.email,
+            user.name,
+            plan.name,
+          ),
+          'mail.sendSubscriptionActivatedEmail',
+          { logger: this.logger },
+        );
+        runInBackground(
+          this.mailService.sendAdminNewSubscriptionEmail(
             { name: user.name, email: user.email },
             plan.name,
             userCredits,
-          )
-          .catch(() => {});
+          ),
+          'mail.sendAdminNewSubscriptionEmail',
+          { logger: this.logger },
+        );
       }
     }
   }
@@ -582,14 +593,16 @@ export class SubscriptionService {
 
     const plan = getPlanBySlug(subscription.planSlug);
     if (subscription.user && plan) {
-      this.mailService
-        .sendSubscriptionRenewedEmail(
+      runInBackground(
+        this.mailService.sendSubscriptionRenewedEmail(
           subscription.user.email,
           subscription.user.name,
           plan.name,
           subscription.creditsPerPeriod,
-        )
-        .catch(() => {});
+        ),
+        'mail.sendSubscriptionRenewedEmail',
+        { logger: this.logger },
+      );
     }
 
     this.logger.log(
@@ -626,15 +639,23 @@ export class SubscriptionService {
       select: { email: true, name: true },
     });
     if (failedUser && plan) {
-      this.mailService
-        .sendPaymentFailedEmail(failedUser.email, failedUser.name, plan.name)
-        .catch(() => {});
-      this.mailService
-        .sendAdminPaymentFailedEmail(
+      runInBackground(
+        this.mailService.sendPaymentFailedEmail(
+          failedUser.email,
+          failedUser.name,
+          plan.name,
+        ),
+        'mail.sendPaymentFailedEmail',
+        { logger: this.logger },
+      );
+      runInBackground(
+        this.mailService.sendAdminPaymentFailedEmail(
           { name: failedUser.name, email: failedUser.email },
           plan.name,
-        )
-        .catch(() => {});
+        ),
+        'mail.sendAdminPaymentFailedEmail',
+        { logger: this.logger },
+      );
     }
 
     this.logger.warn(
@@ -666,13 +687,15 @@ export class SubscriptionService {
 
     const plan = getPlanBySlug(subscription.planSlug);
     if (subscription.user && plan) {
-      this.mailService
-        .sendSubscriptionCancelledEmail(
+      runInBackground(
+        this.mailService.sendSubscriptionCancelledEmail(
           subscription.user.email,
           subscription.user.name,
           plan.name,
-        )
-        .catch(() => {});
+        ),
+        'mail.sendSubscriptionCancelledEmail',
+        { logger: this.logger },
+      );
     }
 
     this.logger.log(`Subscription expired: user=${subscription.userId}`);
@@ -729,14 +752,16 @@ export class SubscriptionService {
       select: { email: true, name: true },
     });
     if (topUpUser) {
-      this.mailService
-        .sendTopUpConfirmEmail(
+      runInBackground(
+        this.mailService.sendTopUpConfirmEmail(
           topUpUser.email,
           topUpUser.name,
           topUp.credits,
           topUp.name,
-        )
-        .catch(() => {});
+        ),
+        'mail.sendTopUpConfirmEmail',
+        { logger: this.logger },
+      );
     }
 
     this.logger.log(
