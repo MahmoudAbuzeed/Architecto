@@ -32,6 +32,11 @@ import { LearnGamificationService } from './learn-gamification.service';
 import { MailService } from '../mail/mail.service';
 import { LearnScheduleService } from '../learn-schedule/learn-schedule.service';
 import { runInBackground } from '../common/utils/run-in-background';
+import {
+  LearnCertificateService,
+  SaveCertificateInput,
+  SubmitLearnFeedbackInput,
+} from './learn-certificate.service';
 
 export interface TopicWithStatus {
   id: string;
@@ -223,6 +228,7 @@ export class LearnService {
     private mailService: MailService,
     private learnSchedule: LearnScheduleService,
     private cacheService: LearnCacheService,
+    private certificateService: LearnCertificateService,
   ) {}
 
   private async getTopicsByCategory(
@@ -1402,120 +1408,20 @@ The platform has interactive exercise widgets (MCQ, fill-in-the-blank, drag-to-o
     }));
   }
 
-  async saveCertificate(
-    userId: string,
-    data: {
-      topicSlug: string;
-      topicTitle: string;
-      category: string;
-      imageUrl: string;
-      certId: string;
-      xpEarned?: number;
-      performanceRating?: number;
-    },
-  ) {
-    const cert = await this.prisma.certificate.upsert({
-      where: { userId_topicSlug: { userId, topicSlug: data.topicSlug } },
-      create: {
-        userId,
-        topicSlug: data.topicSlug,
-        topicTitle: data.topicTitle,
-        category: data.category,
-        imageUrl: data.imageUrl,
-        certId: data.certId,
-        xpEarned: data.xpEarned ?? 0,
-        performanceRating: data.performanceRating,
-      },
-      update: {
-        imageUrl: data.imageUrl,
-        certId: data.certId,
-        xpEarned: data.xpEarned ?? 0,
-        performanceRating: data.performanceRating,
-      },
-    });
-
-    // Notify user about certificate earned
-    const certUser = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { email: true, name: true },
-    });
-    if (certUser) {
-      runInBackground(
-        this.mailService.sendCertificateEarnedEmail(
-          certUser.email,
-          certUser.name,
-          data.topicTitle,
-          data.category,
-          data.imageUrl,
-        ),
-        'mail.sendCertificateEarnedEmail',
-        { logger: this.logger },
-      );
-    }
-
-    return cert;
+  async saveCertificate(userId: string, data: SaveCertificateInput) {
+    return this.certificateService.saveCertificate(userId, data);
   }
 
   async getCertificates(userId: string) {
-    return this.prisma.certificate.findMany({
-      where: { userId },
-      orderBy: { createdAt: 'desc' },
-    });
+    return this.certificateService.getCertificates(userId);
   }
 
-  async submitLearnFeedback(
-    userId: string,
-    dto: {
-      category: string;
-      rating: number;
-      message?: string;
-      trigger: string;
-      context?: Record<string, any>;
-    },
-  ) {
-    const feedback = await this.prisma.learnFeedback.create({
-      data: {
-        userId,
-        category: dto.category as LearnCategory,
-        rating: dto.rating,
-        message: dto.message,
-        trigger: dto.trigger,
-        context: dto.context ?? undefined,
-      },
-    });
-
-    // Notify admin via existing feedback email (fire-and-forget)
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { email: true, name: true },
-    });
-    if (user) {
-      const ratingStars = '\u2B50'.repeat(dto.rating);
-      runInBackground(
-        this.mailService.sendFeedbackEmail({
-          id: feedback.id,
-          name: user.name,
-          email: user.email,
-          type: 'feedback',
-          message: `[Learn Mode - ${dto.category}] ${ratingStars} (${dto.rating}/5)\n\n${dto.message || 'No comment provided'}`,
-          page: `/learn/${dto.category}`,
-          createdAt: feedback.createdAt,
-        }),
-        'mail.sendFeedbackEmail',
-        { logger: this.logger },
-      );
-    }
-
-    return { ok: true, id: feedback.id };
+  async submitLearnFeedback(userId: string, dto: SubmitLearnFeedbackInput) {
+    return this.certificateService.submitLearnFeedback(userId, dto);
   }
 
   async canShowFeedback(userId: string): Promise<{ canShow: boolean }> {
-    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-    const recent = await this.prisma.learnFeedback.findFirst({
-      where: { userId, createdAt: { gte: sevenDaysAgo } },
-      select: { id: true },
-    });
-    return { canShow: !recent };
+    return this.certificateService.canShowFeedback(userId);
   }
 
   private async propagateToCareerPaths(

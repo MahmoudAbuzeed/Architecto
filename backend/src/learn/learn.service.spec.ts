@@ -9,6 +9,7 @@ import { MailService } from '../mail/mail.service';
 import { LearnerLevel, LearnCategory, SessionMode } from '@prisma/client';
 import { LearnScheduleService } from '../learn-schedule/learn-schedule.service';
 import { LearnCacheService } from './learn-cache.service';
+import { LearnCertificateService } from './learn-certificate.service';
 
 describe('LearnService', () => {
   let service: LearnService;
@@ -145,6 +146,15 @@ describe('LearnService', () => {
       getSessionState: jest.fn().mockResolvedValue(null),
     };
 
+    const certificateService = {
+      saveCertificate: jest.fn().mockResolvedValue({}),
+      getCertificates: jest.fn().mockResolvedValue([]),
+      submitLearnFeedback: jest
+        .fn()
+        .mockResolvedValue({ ok: true, id: 'fb-1' }),
+      canShowFeedback: jest.fn().mockResolvedValue({ canShow: true }),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         LearnService,
@@ -156,6 +166,7 @@ describe('LearnService', () => {
         { provide: MailService, useValue: mailService },
         { provide: LearnScheduleService, useValue: learnSchedule },
         { provide: LearnCacheService, useValue: cacheService },
+        { provide: LearnCertificateService, useValue: certificateService },
       ],
     }).compile();
 
@@ -887,41 +898,6 @@ describe('LearnService', () => {
     });
   });
 
-  // ─── getCertificates ───────────────────────────────────────────────────────
-
-  describe('getCertificates', () => {
-    it('should return user certificates ordered by date descending', async () => {
-      const mockCertificates = [
-        {
-          id: 'cert-2',
-          userId: mockUserId,
-          category: 'SYSTEM_DESIGN',
-          createdAt: new Date('2026-03-15'),
-        },
-        {
-          id: 'cert-1',
-          userId: mockUserId,
-          category: 'BACKEND',
-          createdAt: new Date('2026-02-10'),
-        },
-      ];
-      prisma.certificate.findMany.mockResolvedValue(mockCertificates);
-
-      const result = await service.getCertificates(mockUserId);
-
-      expect(result).toEqual(mockCertificates);
-      expect(prisma.certificate.findMany).toHaveBeenCalledWith({
-        where: { userId: mockUserId },
-        orderBy: { createdAt: 'desc' },
-      });
-    });
-
-    it('should return empty array when user has no certificates', async () => {
-      prisma.certificate.findMany.mockResolvedValue([]);
-
-      const result = await service.getCertificates(mockUserId);
-
-      expect(result).toEqual([]);
-    });
-  });
+  // Certificate methods are now delegated to LearnCertificateService —
+  // their behavior is covered in learn-certificate.service.spec.ts.
 });
