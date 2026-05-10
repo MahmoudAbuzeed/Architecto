@@ -218,12 +218,19 @@ program
     const pollInterval = 2000; // 2 seconds
     const maxPollTime = expiresIn * 1000;
     const startTime = Date.now();
+    // Surface persistent network errors instead of looking like a stuck
+    // "still pending" indefinitely. Three consecutive failures is enough
+    // signal that the API is unreachable rather than just a transient blip.
+    const MAX_CONSECUTIVE_NETWORK_FAILURES = 3;
+    let consecutiveFailures = 0;
+    let lastErrorMessage = '';
 
     while (Date.now() - startTime < maxPollTime) {
       await sleep(pollInterval);
 
       try {
         const result = await pollCliCode(apiUrl, code);
+        consecutiveFailures = 0;
 
         if (result.status === 'approved' && result.accessToken) {
           // Save the token
@@ -241,8 +248,15 @@ program
         }
 
         // Still pending — keep polling
-      } catch {
-        // Network hiccup — keep trying
+      } catch (err: unknown) {
+        consecutiveFailures += 1;
+        lastErrorMessage = err instanceof Error ? err.message : String(err);
+        if (consecutiveFailures >= MAX_CONSECUTIVE_NETWORK_FAILURES) {
+          pollSpinner.fail(
+            `Cannot reach Architecto API at ${apiUrl}: ${lastErrorMessage}`,
+          );
+          process.exit(1);
+        }
       }
     }
 

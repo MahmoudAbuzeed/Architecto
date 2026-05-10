@@ -39,8 +39,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { ErrorDialog } from '@/components/ui/error-dialog';
 import { NewTeamDesignDialog } from '@/components/team/NewTeamDesignDialog';
-import { DesignCommentsPanel } from '@/components/team/DesignCommentsPanel';
-import { ReviewStatusBadge } from '@/components/team/ReviewStatusBadge';
 import { TeamActivityFeed } from '@/components/team/TeamActivityFeed';
 import {
   Users,
@@ -50,18 +48,14 @@ import {
   MessageSquare,
   FileText,
   ExternalLink,
-  Shield,
   UserPlus,
   CheckCircle,
   Clock,
   AlertTriangle,
   Archive,
   MoreVertical,
-  PenTool,
   Activity,
-  Eye,
   LogOut,
-  UserMinus,
   ChevronDown,
   ChevronUp,
   Link2,
@@ -93,13 +87,8 @@ import type {
 import { CATEGORY_BADGE_COLORS } from '@/lib/learn-categories';
 import { useCategoriesStore } from '@/store/categories.store';
 import { TeamLearningDashboard } from '@/components/team/TeamLearningDashboard';
-
-const roleColors: Record<string, string> = {
-  OWNER: 'bg-amber-500/10 text-amber-600',
-  ADMIN: 'bg-blue-500/10 text-blue-600',
-  MEMBER: 'bg-green-500/10 text-green-600',
-  VIEWER: 'bg-gray-500/10 text-gray-600 dark:text-gray-400',
-};
+import { TeamMembersPanel } from '@/components/team/TeamMembersPanel';
+import { TeamSessionsPanel } from '@/components/team/TeamSessionsPanel';
 
 const statusIcons: Record<string, typeof CheckCircle> = {
   PROPOSED: Clock,
@@ -1052,155 +1041,22 @@ export function TeamDetailPage() {
 
       {/* ─── SHARED DESIGNS TAB ──────────────────────────────────────── */}
       {tab === 'sessions' && (
-        <div className="space-y-4">
-          {/* Actions bar */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
-            <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide">
-              <select
-                value={sessionFilter}
-                onChange={(e) => setSessionFilter(e.target.value as 'all' | ReviewStatus)}
-                className="text-xs border rounded px-2 py-1.5 bg-background shrink-0"
-              >
-                <option value="all">All Status</option>
-                <option value="DRAFT">Draft</option>
-                <option value="PENDING_REVIEW">Pending</option>
-                <option value="IN_REVIEW">In Review</option>
-                <option value="CHANGES_REQUESTED">Changes</option>
-                <option value="APPROVED">Approved</option>
-              </select>
-              <select
-                value={sessionSort}
-                onChange={(e) => setSessionSort(e.target.value as 'date' | 'comments')}
-                className="text-xs border rounded px-2 py-1.5 bg-background shrink-0"
-              >
-                <option value="date">Sort: Date</option>
-                <option value="comments">Sort: Comments</option>
-              </select>
-            </div>
-            <Button size="sm" className="gap-1 w-full sm:w-auto shrink-0" onClick={() => setShowNewDesign(true)}>
-              <PenTool className="h-4 w-4" />
-              <span className="sm:inline">New Team Design</span>
-            </Button>
-          </div>
-
-          {/* Comments slide-over */}
-          {commentsSessionId && (
-            <Card>
-              <CardHeader className="pb-2">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-sm flex items-center gap-2">
-                    <MessageSquare className="h-4 w-4" />
-                    Comments
-                  </CardTitle>
-                  <Button variant="ghost" size="sm" onClick={() => setCommentsSessionId(null)}>
-                    Close
-                  </Button>
-                </div>
-              </CardHeader>
-              <CardContent className="p-0 max-h-96 overflow-hidden">
-                <DesignCommentsPanel
-                  sessionId={commentsSessionId}
-                  currentUserId={currentUser?.id}
-                />
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Session cards */}
-          {filteredSessions.length === 0 ? (
-            <Card>
-              <CardContent className="py-8 text-center">
-                <PenTool className="h-8 w-8 mx-auto text-muted-foreground/30 mb-2" />
-                <p className="text-sm text-muted-foreground mb-3">
-                  {sessions.length === 0
-                    ? 'No shared designs yet. Create a new team design or share one from your dashboard.'
-                    : 'No designs match the selected filter.'}
-                </p>
-                {sessions.length === 0 && (
-                  <Button size="sm" onClick={() => setShowNewDesign(true)}>
-                    <Plus className="h-3 w-3 mr-1" /> Create Design
-                  </Button>
-                )}
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="grid md:grid-cols-2 gap-3">
-              {filteredSessions.map((ts) => (
-                <Card
-                  key={ts.id}
-                  className="hover:shadow-md transition-shadow group cursor-pointer"
-                  onClick={() => navigate(`/session/${ts.session.id}`)}
-                >
-                  <CardContent className="py-4">
-                    <div className="flex items-start justify-between mb-2">
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-sm truncate">{ts.session.title}</p>
-                        {ts.session.design?.summary && (
-                          <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">
-                            {ts.session.design.summary}
-                          </p>
-                        )}
-                      </div>
-                      <div onClick={(e) => e.stopPropagation()}>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0">
-                              <MoreVertical className="h-3.5 w-3.5" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => navigate(`/session/${ts.session.id}`)}>
-                              <ExternalLink className="h-3 w-3 mr-2" /> View Design
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => setCommentsSessionId(ts.sessionId)}>
-                              <MessageSquare className="h-3 w-3 mr-2" /> Comments
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            {ts.reviewStatus === 'DRAFT' && (
-                              <DropdownMenuItem onClick={() => handleRequestReview(ts)}>
-                                <Eye className="h-3 w-3 mr-2" /> Request Review
-                              </DropdownMenuItem>
-                            )}
-                            {isOwnerOrAdmin && ts.reviewStatus === 'PENDING_REVIEW' && (
-                              <>
-                                <DropdownMenuItem onClick={() => handleReviewAction(ts, 'APPROVED')}>
-                                  <CheckCircle className="h-3 w-3 mr-2" /> Approve
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => handleReviewAction(ts, 'CHANGES_REQUESTED')}>
-                                  <AlertTriangle className="h-3 w-3 mr-2" /> Request Changes
-                                </DropdownMenuItem>
-                              </>
-                            )}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2 flex-wrap mt-2">
-                      <ReviewStatusBadge status={ts.reviewStatus} size="sm" />
-                      <Badge variant="outline" className="text-[10px]">{ts.session.mode}</Badge>
-                      <span className="text-[10px] text-muted-foreground">by {ts.session.user.name}</span>
-                    </div>
-
-                    <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
-                      <span>{ts.session._count.messages} messages</span>
-                      {ts.session._count.comments > 0 && (
-                        <button
-                          onClick={(e) => { e.stopPropagation(); setCommentsSessionId(ts.sessionId); }}
-                          className="flex items-center gap-0.5 hover:text-foreground transition-colors"
-                        >
-                          <MessageSquare className="h-3 w-3" />
-                          {ts.session._count.comments}
-                        </button>
-                      )}
-                      <span className="ml-auto">{new Date(ts.sharedAt).toLocaleDateString()}</span>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          )}
-        </div>
+        <TeamSessionsPanel
+          sessions={sessions}
+          filteredSessions={filteredSessions}
+          sessionFilter={sessionFilter}
+          onSessionFilterChange={setSessionFilter}
+          sessionSort={sessionSort}
+          onSessionSortChange={setSessionSort}
+          isOwnerOrAdmin={isOwnerOrAdmin}
+          currentUserId={currentUser?.id}
+          commentsSessionId={commentsSessionId}
+          onOpenComments={setCommentsSessionId}
+          onNewDesign={() => setShowNewDesign(true)}
+          onNavigateToSession={(sessionId) => navigate(`/session/${sessionId}`)}
+          onRequestReview={handleRequestReview}
+          onReviewAction={handleReviewAction}
+        />
       )}
 
       {/* ─── ADRs TAB ────────────────────────────────────────────────── */}
@@ -1595,63 +1451,13 @@ export function TeamDetailPage() {
 
       {/* ─── MEMBERS TAB ─────────────────────────────────────────────── */}
       {tab === 'members' && (
-        <div className="space-y-2">
-          {team!.members.map((m) => (
-            <Card key={m.id}>
-              <CardContent className="py-3 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-sm font-medium text-primary shrink-0">
-                    {m.user.name.charAt(0).toUpperCase()}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium truncate">{m.user.name}</p>
-                    <p className="text-xs text-muted-foreground truncate">{m.user.email}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-                  <Badge className={`text-[10px] ${roleColors[m.role]}`}>
-                    <Shield className="h-2.5 w-2.5 mr-0.5" />
-                    {m.role}
-                  </Badge>
-                  {/* Owner can manage roles of non-owners */}
-                  {isOwnerOrAdmin && m.role !== 'OWNER' && m.userId !== currentUser?.id && (
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-7 w-7">
-                          <MoreVertical className="h-3.5 w-3.5" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        {m.role !== 'ADMIN' && (
-                          <DropdownMenuItem onClick={() => handleRoleChange(m.userId, 'ADMIN')}>
-                            <Shield className="h-3 w-3 mr-2" /> Make Admin
-                          </DropdownMenuItem>
-                        )}
-                        {m.role !== 'MEMBER' && (
-                          <DropdownMenuItem onClick={() => handleRoleChange(m.userId, 'MEMBER')}>
-                            <Users className="h-3 w-3 mr-2" /> Make Member
-                          </DropdownMenuItem>
-                        )}
-                        {m.role !== 'VIEWER' && (
-                          <DropdownMenuItem onClick={() => handleRoleChange(m.userId, 'VIEWER')}>
-                            <Eye className="h-3 w-3 mr-2" /> Make Viewer
-                          </DropdownMenuItem>
-                        )}
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          className="text-destructive"
-                          onClick={() => handleRemoveMember(m.userId)}
-                        >
-                          <UserMinus className="h-3 w-3 mr-2" /> Remove
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+        <TeamMembersPanel
+          members={team!.members}
+          isOwnerOrAdmin={isOwnerOrAdmin}
+          currentUserId={currentUser?.id}
+          onRoleChange={handleRoleChange}
+          onRemoveMember={handleRemoveMember}
+        />
       )}
 
       {/* ─── CAREER PATHS TAB ────────────────────────────────────────── */}

@@ -1,21 +1,18 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as nodemailer from 'nodemailer';
+import {
+  baseLayout as renderBaseLayout,
+  btn as renderBtn,
+  companyHeader as renderCompanyHeader,
+  EmailTheme,
+} from './mail-layout';
 
 interface SendMailOptions {
   to: string;
   subject: string;
   html: string;
   text?: string;
-}
-
-interface EmailTheme {
-  gradient: string;
-  emoji: string;
-  title: string;
-  btnColor: string;
-  btnHover: string;
-  accentColor: string;
 }
 
 @Injectable()
@@ -83,27 +80,10 @@ export class MailService {
     }
   }
 
-  private preheader(text: string): string {
-    return `<div style="display:none;font-size:1px;color:#f4f4f5;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden">${text}${'&zwnj;&nbsp;'.repeat(30)}</div>`;
-  }
-
-  private footer(): string {
-    return `
-    <table role="presentation" width="100%" style="border-collapse:collapse">
-      <tr><td style="padding:0"><div style="height:1px;background:linear-gradient(90deg,transparent,#e4e4e7,transparent);margin:0 24px"></div></td></tr>
-      <tr><td style="padding:20px 24px 24px;text-align:center">
-        <p style="margin:0 0 8px;font-size:11px;color:#a1a1aa;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">
-          Made with \u{1F9E0} by the Architecto team
-        </p>
-        <p style="margin:0 0 4px;font-size:11px;color:#a1a1aa;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">
-          &copy; ${this.year} Architecto. All rights reserved.
-        </p>
-        <p style="margin:0">
-          <a href="${this.frontendUrl}" style="color:#6366f1;font-size:11px;text-decoration:none;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">architecto.com</a>
-        </p>
-      </td></tr>
-    </table>`;
-  }
+  // ─── Layout helpers ────────────────────────────────────────────────
+  // Implementation lives in `./mail-layout.ts`. These thin wrappers exist
+  // so the existing call sites keep their `this.*(...)` shape and so the
+  // year + frontendUrl context is supplied from instance state.
 
   private btn(
     href: string,
@@ -111,9 +91,7 @@ export class MailService {
     color: string,
     hoverColor: string,
   ): string {
-    return `<table role="presentation" width="100%" style="border-collapse:collapse"><tr><td style="text-align:center;padding:8px 0">
-      <a href="${href}" style="display:inline-block;padding:14px 32px;background:${color};color:#ffffff!important;text-decoration:none;border-radius:10px;font-weight:700;font-size:15px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;letter-spacing:0.3px;mso-padding-alt:14px 32px" target="_blank">${label}</a>
-    </td></tr></table>`;
+    return renderBtn(href, label, color, hoverColor);
   }
 
   private baseLayout(
@@ -121,38 +99,12 @@ export class MailService {
     preheaderText: string,
     body: string,
   ): string {
-    return `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">
-<style>
-  @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
-  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
-  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
-  @keyframes glow{0%,100%{box-shadow:0 0 8px rgba(99,102,241,.2)}50%{box-shadow:0 0 20px rgba(99,102,241,.4)}}
-  @media(prefers-color-scheme:dark){
-    .email-bg{background:#18181b!important}
-    .email-card{background:#27272a!important;box-shadow:0 4px 24px rgba(0,0,0,.4)!important}
-    .text-main{color:#fafafa!important}
-    .text-sub{color:#a1a1aa!important}
-    .card-inner{background:#323238!important;border-color:#3f3f46!important}
-  }
-</style>
-</head>
-<body style="margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased">
-${this.preheader(preheaderText)}
-<table role="presentation" width="100%" style="border-collapse:collapse" class="email-bg"><tr><td style="background:#f4f4f5;padding:32px 16px">
-<table role="presentation" style="border-collapse:collapse;max-width:560px;width:100%;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.08)" class="email-card">
-  <!-- Header -->
-  <tr><td style="background:${theme.gradient};padding:32px 24px;text-align:center">
-    <div style="font-size:48px;line-height:1;margin-bottom:12px;animation:float 3s ease-in-out infinite">${theme.emoji}</div>
-    <h1 style="margin:0;color:#ffffff;font-size:22px;font-weight:800;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;letter-spacing:-0.3px">${theme.title}</h1>
-  </td></tr>
-  <!-- Body -->
-  <tr><td style="padding:32px 24px 16px">${body}</td></tr>
-  <!-- Footer -->
-  <tr><td>${this.footer()}</td></tr>
-</table>
-</td></tr></table>
-</body></html>`;
+    return renderBaseLayout(
+      { year: this.year, frontendUrl: this.frontendUrl },
+      theme,
+      preheaderText,
+      body,
+    );
   }
 
   // ─── 0. OTP Verification ──────────────────────────────────────────
@@ -1919,42 +1871,7 @@ ${this.preheader(preheaderText)}
     companyName?: string | null,
     logoUrl?: string | null,
   ): string {
-    const safeLogoUrl = (() => {
-      if (!logoUrl) return null;
-      try {
-        const u = new URL(logoUrl);
-        return u.protocol === 'http:' || u.protocol === 'https:'
-          ? u.toString()
-          : null;
-      } catch {
-        return null;
-      }
-    })();
-    if (!companyName && !safeLogoUrl) return '';
-    const logoImg = safeLogoUrl
-      ? `<img src="${this.escapeAttr(safeLogoUrl)}" alt="" style="max-height:56px;max-width:200px;display:inline-block;border-radius:8px" />`
-      : '';
-    const nameEl = companyName
-      ? `<p style="margin:${safeLogoUrl ? '8px' : '0'} 0 0;font-size:14px;font-weight:600;color:#475569;letter-spacing:0.3px" class="text-sub">${this.escapeHtml(companyName)}</p>`
-      : '';
-    return `<div style="text-align:center;margin:0 0 20px;padding:8px 0">${logoImg}${nameEl}</div>`;
-  }
-
-  private escapeHtml(s: string): string {
-    return s
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
-
-  private escapeAttr(s: string): string {
-    return s
-      .replace(/&/g, '&amp;')
-      .replace(/"/g, '&quot;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
+    return renderCompanyHeader(companyName, logoUrl);
   }
 
   async sendScreeningInviteEmail(
