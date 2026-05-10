@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
 import { Loader2 } from 'lucide-react';
 import api from '@/services/api';
+import { tokenStorage } from '@/lib/tokenStorage';
 
 export function AuthCallbackPage() {
   const [params] = useSearchParams();
@@ -18,8 +19,7 @@ export function AuthCallbackPage() {
     const legacyRefreshToken = params.get('refreshToken');
 
     const finalize = async (accessToken: string, refreshToken: string) => {
-      localStorage.setItem('accessToken', accessToken);
-      localStorage.setItem('refreshToken', refreshToken);
+      tokenStorage.setTokens(accessToken, refreshToken);
 
       // Clear tokens from URL immediately to prevent leaking via history/referrer
       window.history.replaceState({}, '', '/auth/callback');

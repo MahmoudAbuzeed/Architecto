@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { StringListWizard, StringFieldWizard } from '@/components/screening/wizard/StringListWizard';
 import type { WizardTargetType } from '@/components/screening/wizard/wizardTypes';
 import { useConfirm } from '@/components/ui/confirm-dialog';
+import { tokenStorage } from '@/lib/tokenStorage';
 
 const EMPTY_STANDARDS: CompanyStandards = {
   id: '',
@@ -161,7 +162,7 @@ export default function StandardsPage() {
     setUploadingLogo(true);
     setError(null);
     try {
-      const token = localStorage.getItem('accessToken') ?? '';
+      const token = tokenStorage.getAccessToken() ?? '';
       const res = await fetch('/api/upload/logo', {
         method: 'POST',
         headers: { 'Content-Type': logoFile.type, Authorization: `Bearer ${token}` },

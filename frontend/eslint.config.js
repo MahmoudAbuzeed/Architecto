@@ -19,5 +19,25 @@ export default defineConfig([
       ecmaVersion: 2020,
       globals: globals.browser,
     },
+    rules: {
+      // Auth tokens must go through src/lib/tokenStorage so refresh, cross-tab
+      // sync, and storage failures are handled in one place.
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "CallExpression[callee.object.name='localStorage'][callee.property.name=/^(getItem|setItem|removeItem)$/][arguments.0.value=/^(accessToken|refreshToken)$/]",
+          message:
+            'Use tokenStorage from @/lib/tokenStorage instead of localStorage for auth tokens.',
+        },
+      ],
+    },
+  },
+  {
+    // tokenStorage itself is the one place allowed to touch localStorage for tokens.
+    files: ['src/lib/tokenStorage.ts'],
+    rules: {
+      'no-restricted-syntax': 'off',
+    },
   },
 ])

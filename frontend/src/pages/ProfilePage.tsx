@@ -22,6 +22,7 @@ import { AvatarCropModal } from '@/components/profile/AvatarCropModal';
 import { useCategoriesStore } from '@/store/categories.store';
 import { cn } from '@/lib/utils';
 import { LEARNING_TRACKS } from '@/lib/learning-tracks';
+import { tokenStorage } from '@/lib/tokenStorage';
 import { LearningRhythmSettings } from '@/components/learn/LearningRhythmSettings';
 import { SEO } from '@/components/SEO';
 
@@ -55,7 +56,7 @@ const MAX_AVATAR_SIZE_MB = 5;
 const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
 
 async function uploadAvatarToS3(file: File): Promise<string> {
-  const token = localStorage.getItem('accessToken') ?? '';
+  const token = tokenStorage.getAccessToken() ?? '';
   const res = await fetch('/api/upload/image', {
     method: 'POST',
     headers: {
@@ -96,7 +97,7 @@ export function ProfilePage() {
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
-    const token = localStorage.getItem('accessToken') ?? '';
+    const token = tokenStorage.getAccessToken() ?? '';
     fetch('/api/learn/certificates', {
       headers: { Authorization: `Bearer ${token}` },
     })

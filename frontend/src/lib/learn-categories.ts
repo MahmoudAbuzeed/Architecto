@@ -1,5 +1,15 @@
 import type { LearnCategory } from '@/types';
 
+// TECH DEBT: this file holds 4 parallel records keyed by LearnCategory:
+// CATEGORY_GRADIENT_COLORS, CATEGORY_ICON_COLORS, CATEGORY_BADGE_COLORS,
+// CATEGORY_HEX_COLORS. Adding a category requires touching all four.
+// Collapsing into one CATEGORY_METADATA map is non-trivial because the
+// gradient/icon/badge strings are static Tailwind class literals — Tailwind
+// can't extract dynamically composed class names, so the strings have to
+// live as literals somewhere. A future cleanup should cluster the four
+// literals per category in a single object entry; the four maps then
+// become Object.fromEntries derivations.
+
 /** Unique color per category - no overlapping hues across the app */
 export const CATEGORY_GRADIENT_COLORS: Record<LearnCategory, string> = {
   SYSTEM_DESIGN: 'from-blue-500/20 to-blue-600/20 border-blue-500/30',

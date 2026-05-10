@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useCategoriesStore } from '@/store/categories.store';
 import { learnService } from '@/services/learn.service';
+import { tokenStorage } from '@/lib/tokenStorage';
 
 export interface CertificateData {
   userName: string;
@@ -59,7 +60,7 @@ interface CertificateCardProps {
 }
 
 async function uploadCertificateToS3(blob: Blob): Promise<string> {
-  const token = localStorage.getItem('accessToken') ?? '';
+  const token = tokenStorage.getAccessToken() ?? '';
   const res = await fetch('/api/upload/certificate', {
     method: 'POST',
     headers: {
@@ -82,7 +83,7 @@ async function saveCertificateMetadata(data: {
   xpEarned: number;
   performanceRating?: number;
 }): Promise<void> {
-  const token = localStorage.getItem('accessToken') ?? '';
+  const token = tokenStorage.getAccessToken() ?? '';
   const res = await fetch('/api/learn/certificates', {
     method: 'POST',
     headers: {

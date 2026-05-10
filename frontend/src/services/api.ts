@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { tokenStorage } from '../lib/tokenStorage';
 
 const api = axios.create({
   baseURL: '/api',
@@ -9,7 +10,7 @@ const api = axios.create({
 
 // Request interceptor to add auth token
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('accessToken');
+  const token = tokenStorage.getAccessToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -35,8 +36,7 @@ api.interceptors.response.use(
     if (error.response?.status === 403) {
       const msg = error.response?.data?.message || '';
       if (msg.includes('suspended')) {
-        localStorage.removeItem('accessToken');
-        localStorage.removeItem('refreshToken');
+        tokenStorage.clear();
         sessionStorage.setItem('banMessage', msg);
         window.location.href = '/login';
         return Promise.reject(error);
@@ -44,23 +44,20 @@ api.interceptors.response.use(
     }
 
     if (error.response?.status === 401) {
-      const refreshToken = localStorage.getItem('refreshToken');
+      const refreshToken = tokenStorage.getRefreshToken();
       if (refreshToken && !error.config._retry) {
         error.config._retry = true;
         try {
           const { data } = await api.post('/auth/refresh', { refreshToken });
-          localStorage.setItem('accessToken', data.accessToken);
-          localStorage.setItem('refreshToken', data.refreshToken);
+          tokenStorage.setTokens(data.accessToken, data.refreshToken);
           error.config.headers.Authorization = `Bearer ${data.accessToken}`;
           return api(error.config);
         } catch {
-          localStorage.removeItem('accessToken');
-          localStorage.removeItem('refreshToken');
+          tokenStorage.clear();
           window.location.href = '/login';
         }
       } else {
-        localStorage.removeItem('accessToken');
-        localStorage.removeItem('refreshToken');
+        tokenStorage.clear();
         window.location.href = '/login';
       }
     }

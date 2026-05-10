@@ -1,5 +1,6 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
+import { tokenStorage } from '../lib/tokenStorage';
 
 export interface ActiveUser {
   userId: string;
@@ -59,7 +60,7 @@ export function useWhiteboardSocket({
   const [permission, setPermission] = useState<string>('VIEW');
 
   useEffect(() => {
-    const token = localStorage.getItem('accessToken');
+    const token = tokenStorage.getAccessToken();
     if (!token || !whiteboardId) return;
 
     const wsUrl = import.meta.env.VITE_WS_URL || import.meta.env.VITE_API_URL?.replace('/api', '') || '';

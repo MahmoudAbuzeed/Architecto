@@ -18,6 +18,7 @@ import { OjitectoLogo } from '@/components/OjitectoLogo';
 import { cn } from '@/lib/utils';
 import type { AccountType, LearningTrack } from '@/types';
 import { LEARNING_TRACKS } from '@/lib/learning-tracks';
+import { tokenStorage } from '@/lib/tokenStorage';
 
 const TRACK_ICONS: Record<string, React.ReactNode> = {
   Component: <Component className="h-5 w-5" />,
@@ -71,8 +72,7 @@ export function RegisterPage() {
   useEffect(() => {
     clearError();
     // Clear any stale tokens when landing on the register page
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
+    tokenStorage.clear();
     if (refCode) {
       authService.validateReferralCode(refCode)
         .then((res) => setReferrerName(res.referrerName))

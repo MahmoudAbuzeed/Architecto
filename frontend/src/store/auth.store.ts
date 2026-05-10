@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { User } from '../types';
 import { authService } from '../services/auth.service';
+import { tokenStorage } from '../lib/tokenStorage';
 
 // NestJS ValidationPipe returns `message` as `string | string[]`. Flatten so the
 // UI can safely call `.toLowerCase()` and show something readable.
@@ -37,8 +38,8 @@ interface AuthState {
 
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
-  isAuthenticated: !!localStorage.getItem('accessToken'),
-  isLoading: !!localStorage.getItem('accessToken'),
+  isAuthenticated: !!tokenStorage.getAccessToken(),
+  isLoading: !!tokenStorage.getAccessToken(),
   error: null,
   requiresTwoFactor: false,
   twoFactorUserId: null,
@@ -50,8 +51,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       const data = await authService.login(email, password);
       if (data.requiresVerification) {
-        localStorage.removeItem('accessToken');
-        localStorage.removeItem('refreshToken');
+        tokenStorage.clear();
         set({ requiresVerification: true, verificationEmail: data.email || email, isLoading: false, isAuthenticated: false, user: null });
         return;
       }
@@ -59,8 +59,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         set({ requiresTwoFactor: true, twoFactorUserId: data.userId, isLoading: false });
         return;
       }
-      localStorage.setItem('accessToken', data.accessToken);
-      localStorage.setItem('refreshToken', data.refreshToken);
+      tokenStorage.setTokens(data.accessToken, data.refreshToken);
       set({ user: data.user, isAuthenticated: true, isLoading: false });
     } catch (err: unknown) {
       set({ error: extractErrorMessage(err, 'Login failed'), isLoading: false });
@@ -74,8 +73,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const data = await authService.loginWithTwoFactor(userId, token);
-      localStorage.setItem('accessToken', data.accessToken);
-      localStorage.setItem('refreshToken', data.refreshToken);
+      tokenStorage.setTokens(data.accessToken, data.refreshToken);
       set({
         user: data.user,
         isAuthenticated: true,
@@ -96,15 +94,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // OTP verification flow — backend returns requiresVerification without tokens
       if (data.requiresVerification) {
         // Clear any stale tokens so ProtectedRoute won't let them through
-        localStorage.removeItem('accessToken');
-        localStorage.removeItem('refreshToken');
+        tokenStorage.clear();
         set({ requiresVerification: true, verificationEmail: data.email || email, isLoading: false, isAuthenticated: false, user: null });
         return;
       }
       // Fallback: if backend somehow returns tokens (shouldn't happen for manual register)
       if (data.accessToken) {
-        localStorage.setItem('accessToken', data.accessToken);
-        localStorage.setItem('refreshToken', data.refreshToken);
+        tokenStorage.setTokens(data.accessToken, data.refreshToken);
         set({ user: data.user, isAuthenticated: true, isLoading: false });
       }
     } catch (err: unknown) {
@@ -119,8 +115,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const data = await authService.verifyOtp(email, otp);
-      localStorage.setItem('accessToken', data.accessToken);
-      localStorage.setItem('refreshToken', data.refreshToken);
+      tokenStorage.setTokens(data.accessToken, data.refreshToken);
       set({
         user: data.user,
         isAuthenticated: true,
@@ -151,13 +146,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   logout: () => {
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
+    tokenStorage.clear();
     set({ user: null, isAuthenticated: false, requiresTwoFactor: false, twoFactorUserId: null });
   },
 
   loadUser: async () => {
-    if (!localStorage.getItem('accessToken')) {
+    if (!tokenStorage.getAccessToken()) {
       set({ isAuthenticated: false });
       return;
     }
@@ -166,15 +160,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const user = await authService.getProfile();
       if (user && user.isEmailVerified === false) {
         // Unverified user — clear tokens and don't let them in
-        localStorage.removeItem('accessToken');
-        localStorage.removeItem('refreshToken');
+        tokenStorage.clear();
         set({ user: null, isAuthenticated: false, isLoading: false });
         return;
       }
       set({ user, isAuthenticated: true, isLoading: false });
     } catch {
-      localStorage.removeItem('accessToken');
-      localStorage.removeItem('refreshToken');
+      tokenStorage.clear();
       set({ user: null, isAuthenticated: false, isLoading: false });
     }
   },

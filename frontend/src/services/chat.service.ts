@@ -1,5 +1,6 @@
 import api from './api';
 import type { DesignSession, TokenUsage } from '../types';
+import { tokenStorage } from '../lib/tokenStorage';
 
 export interface StreamDoneData {
   usage?: TokenUsage;
@@ -48,7 +49,7 @@ export const chatService = {
     onError: (error: string) => void,
   ): AbortController {
     const controller = new AbortController();
-    const token = localStorage.getItem('accessToken');
+    const token = tokenStorage.getAccessToken();
 
     fetch(`/api/chat/sessions/${sessionId}/stream`, {
       method: 'POST',
@@ -125,7 +126,7 @@ export const chatService = {
     attachmentUrls?: string[],
   ): AbortController {
     const controller = new AbortController();
-    const token = localStorage.getItem('accessToken');
+    const token = tokenStorage.getAccessToken();
 
     const body: Record<string, unknown> = { content };
     if (whiteboardImage) body.whiteboardImage = whiteboardImage;

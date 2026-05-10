@@ -1,11 +1,12 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
+import { tokenStorage } from '@/lib/tokenStorage';
 import { Loader2 } from 'lucide-react';
 
 export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, user, isLoading } = useAuthStore();
   const location = useLocation();
-  const hasToken = !!localStorage.getItem('accessToken');
+  const hasToken = !!tokenStorage.getAccessToken();
 
   // Still loading user data — show spinner instead of flashing login page
   if (hasToken && !user && isLoading) {
@@ -19,8 +20,7 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   // If loadUser hasn't resolved yet but we have a token, wait for it
   if (hasToken && !user && !isLoading) {
     // Token exists but user failed to load — token is stale/invalid
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
+    tokenStorage.clear();
     return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   }
 

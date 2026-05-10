@@ -5,6 +5,7 @@ import type {
   WalkthroughSession,
   WalkthroughStreamEvent,
 } from '../types/walkthrough';
+import { tokenStorage } from '../lib/tokenStorage';
 
 export interface CheckpointResult {
   correct: boolean;
@@ -51,7 +52,7 @@ export const walkthroughService = {
     onError: (message: string) => void,
   ): AbortController {
     const controller = new AbortController();
-    const token = localStorage.getItem('accessToken');
+    const token = tokenStorage.getAccessToken();
 
     fetch(`/api/walkthrough/sessions/${sessionId}/ask`, {
       method: 'POST',
@@ -107,7 +108,7 @@ export const walkthroughService = {
     onError: (message: string) => void,
   ): AbortController {
     const controller = new AbortController();
-    const token = localStorage.getItem('accessToken');
+    const token = tokenStorage.getAccessToken();
 
     fetch(`/api/walkthrough/sessions/${sessionId}/stream`, {
       method: 'POST',

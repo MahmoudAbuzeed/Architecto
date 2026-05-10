@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import { ErrorDialog } from '@/components/ui/error-dialog';
 import { Loader2, FileCheck2 } from 'lucide-react';
 import { screeningService, type CandidateScreening, type InterviewBlueprint } from '@/services/screening.service';
+import { tokenStorage } from '@/lib/tokenStorage';
 
 type Props = {
   open: boolean;
@@ -45,7 +46,7 @@ export function NewCandidateDialog({ open, onOpenChange, teamId, blueprints, def
     setSubmitting(true);
     try {
       setUploading(true);
-      const token = localStorage.getItem('accessToken') ?? '';
+      const token = tokenStorage.getAccessToken() ?? '';
       // NOTE: backend expects raw body with file's Content-Type, not multipart/form-data.
       const res = await fetch('/api/upload/cv', {
         method: 'POST',

@@ -37,6 +37,7 @@ import { SEO } from '@/components/SEO';
 import { cn } from '@/lib/utils';
 import type { AccountType, LearningTrack } from '@/types';
 import { LEARNING_TRACKS } from '@/lib/learning-tracks';
+import { tokenStorage } from '@/lib/tokenStorage';
 
 const GOOGLE_AUTH_URL = '/api/auth/google';
 
@@ -471,8 +472,7 @@ function RegisterForm() {
 
   useEffect(() => {
     clearError();
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
+    tokenStorage.clear();
     if (refCode) {
       authService.validateReferralCode(refCode)
         .then((res) => setReferrerName(res.referrerName))

@@ -13,6 +13,7 @@
  */
 
 import type { WizardTargetType, WizardPatch, WizardDoneFrame } from './wizardTypes';
+import { tokenStorage } from '@/lib/tokenStorage';
 
 export interface WizardStreamCallbacks {
   onChunk: (text: string) => void;
@@ -31,7 +32,7 @@ export function streamWizardChat(args: {
 }): AbortController {
   const { teamId, targetType, targetId, messages, currentValue, callbacks } = args;
   const controller = new AbortController();
-  const token = localStorage.getItem('accessToken');
+  const token = tokenStorage.getAccessToken();
 
   fetch(
     `/api/screening/wizard/${encodeURIComponent(targetType)}/${encodeURIComponent(targetId)}/chat?teamId=${encodeURIComponent(teamId)}`,

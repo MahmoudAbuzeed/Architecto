@@ -5,6 +5,7 @@ import { CandidateDossierCard } from '@/components/screening/CandidateDossierCar
 import { CandidateDossierDrawer } from '@/components/screening/CandidateDossierDrawer';
 import { HairlineRule } from '@/components/screening/atoms/HairlineRule';
 import { screeningService, type ScreeningBatch } from '@/services/screening.service';
+import { tokenStorage } from '@/lib/tokenStorage';
 import { ChevronLeft, Upload, Loader2, Play, Sparkles, Calendar } from 'lucide-react';
 
 export default function BatchDetailPage() {
@@ -60,7 +61,7 @@ export default function BatchDetailPage() {
     if (!ctx.teamId || !batch || !files) return;
     setUploading(true);
     try {
-      const token = localStorage.getItem('accessToken') ?? '';
+      const token = tokenStorage.getAccessToken() ?? '';
       const data: Array<{ candidateName: string; candidateEmail: string; cvUrl: string }> = [];
       for (const f of Array.from(files)) {
         const res = await fetch('/api/upload/cv', {
