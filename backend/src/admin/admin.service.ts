@@ -14,7 +14,9 @@ import { AuditService } from '../audit/audit.service';
 import { MailService } from '../mail/mail.service';
 import { runInBackground } from '../common/utils/run-in-background';
 import { CATEGORY_META, CATEGORY_BRANCHES } from '../learn/learn-prompts';
-import { CreditTransactionType } from '@prisma/client';
+import { CreditTransactionType, Prisma } from '@prisma/client';
+import { parseJson } from '../common/parsers/parse-json';
+import { CreditTransactionMetadataSchema } from './parsers/credit-transaction-metadata.schema';
 
 @Injectable()
 export class AdminService {
@@ -111,7 +113,7 @@ export class AdminService {
     } = params;
     const skip = (page - 1) * limit;
 
-    const where: any = {};
+    const where: Prisma.UserWhereInput = {};
     if (search) {
       where.OR = [
         { email: { contains: search, mode: 'insensitive' } },
@@ -121,14 +123,15 @@ export class AdminService {
 
     if (planFilter) {
       if (planFilter === 'free') {
-        where.subscription = null;
+        where.subscription = { is: null };
       } else {
-        where.subscription = { planSlug: planFilter };
+        where.subscription = { is: { planSlug: planFilter } };
       }
     }
 
-    const orderBy: any = {};
-    orderBy[sortBy] = sortOrder;
+    const orderBy: Prisma.UserOrderByWithRelationInput = {
+      [sortBy]: sortOrder,
+    };
 
     const [users, total] = await Promise.all([
       this.prisma.user.findMany({
@@ -305,7 +308,10 @@ export class AdminService {
       const existing = await this.prisma.subscription.findUnique({
         where: { userId },
       });
-      let subscription;
+      type SubscriptionRow = Awaited<
+        ReturnType<typeof this.prisma.subscription.update>
+      >;
+      let subscription: SubscriptionRow;
 
       if (existing) {
         subscription = await this.prisma.subscription.update({
@@ -543,7 +549,7 @@ export class AdminService {
       where: {
         type: CreditTransactionType.USAGE,
         createdAt: { gte: start, lte: end },
-        metadata: { not: null as any },
+        metadata: { not: Prisma.JsonNull },
       },
       select: {
         amount: true,
@@ -561,12 +567,16 @@ export class AdminService {
     > = {};
 
     for (const tx of transactions) {
-      const meta = tx.metadata as any;
-      if (!meta) continue;
+      const meta = parseJson(
+        CreditTransactionMetadataSchema,
+        tx.metadata,
+        'admin.aiCost.txMetadata',
+        {},
+      );
 
-      const inputTokens = meta.inputTokens || 0;
-      const outputTokens = meta.outputTokens || 0;
-      const model = meta.model || 'unknown';
+      const inputTokens = meta.inputTokens ?? 0;
+      const outputTokens = meta.outputTokens ?? 0;
+      const model = meta.model ?? 'unknown';
 
       totalInputTokens += inputTokens;
       totalOutputTokens += outputTokens;
@@ -1120,9 +1130,10 @@ export class AdminService {
     const { category, level, page = 1, limit = 50 } = params;
     const skip = (page - 1) * limit;
 
-    const where: any = {};
-    if (category) where.category = category;
-    if (level) where.level = level;
+    const where: Prisma.LearnTopicWhereInput = {};
+    if (category)
+      where.category = category as Prisma.LearnTopicWhereInput['category'];
+    if (level) where.level = level as Prisma.LearnTopicWhereInput['level'];
 
     const [topics, total] = await Promise.all([
       this.prisma.learnTopic.findMany({
@@ -1152,8 +1163,8 @@ export class AdminService {
         slug: data.slug,
         title: data.title,
         description: data.description,
-        category: data.category as any,
-        level: data.level as any,
+        category: data.category as Prisma.LearnTopicCreateInput['category'],
+        level: data.level as Prisma.LearnTopicCreateInput['level'],
         order: data.order,
         estimatedMinutes: data.estimatedMinutes,
         learningObjectives: data.learningObjectives,
@@ -1174,11 +1185,14 @@ export class AdminService {
       isActive?: boolean;
     },
   ) {
-    const update: any = {};
+    const update: Prisma.LearnTopicUpdateInput = {};
     if (data.title !== undefined) update.title = data.title;
     if (data.description !== undefined) update.description = data.description;
-    if (data.category !== undefined) update.category = data.category;
-    if (data.level !== undefined) update.level = data.level;
+    if (data.category !== undefined)
+      update.category =
+        data.category as Prisma.LearnTopicUpdateInput['category'];
+    if (data.level !== undefined)
+      update.level = data.level as Prisma.LearnTopicUpdateInput['level'];
     if (data.order !== undefined) update.order = data.order;
     if (data.estimatedMinutes !== undefined)
       update.estimatedMinutes = data.estimatedMinutes;
@@ -1336,8 +1350,9 @@ export class AdminService {
     const { page = 1, limit = 20, status } = params;
     const skip = (page - 1) * limit;
 
-    const where: any = {};
-    if (status) where.status = status;
+    const where: Prisma.EnterpriseAccountWhereInput = {};
+    if (status)
+      where.status = status as Prisma.EnterpriseAccountWhereInput['status'];
 
     const [items, total] = await Promise.all([
       this.prisma.enterpriseAccount.findMany({
@@ -1631,16 +1646,19 @@ export class AdminService {
     if (!enterprise)
       throw new NotFoundException('Enterprise account not found');
 
-    const update: any = {};
+    const update: Prisma.EnterpriseAccountUpdateInput = {};
     if (data.name !== undefined) update.name = data.name;
     if (data.maxSeats !== undefined) update.maxSeats = data.maxSeats;
     if (data.billingCycle !== undefined)
-      update.billingCycle = data.billingCycle;
+      update.billingCycle =
+        data.billingCycle as Prisma.EnterpriseAccountUpdateInput['billingCycle'];
     if (data.contractEndDate !== undefined)
       update.contractEndDate = data.contractEndDate
         ? new Date(data.contractEndDate)
         : null;
-    if (data.status !== undefined) update.status = data.status;
+    if (data.status !== undefined)
+      update.status =
+        data.status as Prisma.EnterpriseAccountUpdateInput['status'];
     if (data.notes !== undefined) update.notes = data.notes;
 
     if (data.creditsPerSeat !== undefined) {

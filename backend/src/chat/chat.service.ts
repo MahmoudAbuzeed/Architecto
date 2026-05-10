@@ -28,6 +28,14 @@ import {
   PROMPT_GUARD_REFUSAL,
 } from '../common/guards/prompt-guard';
 import { assertSessionAccess } from './session-access.helper';
+import { parseJson } from '../common/parsers/parse-json';
+import {
+  AssessmentCompleteSchema,
+  TopicCompleteSchema,
+  MockPhaseCompleteSchema,
+  InterviewCompleteSchema,
+  DesignOutputSchema,
+} from './parsers/learn-completion.schemas';
 
 const SUPPORTED_LANGUAGES: Record<
   string,
@@ -665,7 +673,7 @@ export class ChatService {
       return;
     }
 
-    let state;
+    let state: Awaited<ReturnType<LearnCacheService['getSessionState']>> = null;
     try {
       state = await this.learnCache.getSessionState(sessionId);
     } catch (err) {
@@ -787,14 +795,19 @@ export class ChatService {
       ) {
         const jsonMatch = response.match(/```json\s*([\s\S]*?)\s*```/);
         if (jsonMatch) {
-          const data = JSON.parse(jsonMatch[1]);
+          const data = parseJson(
+            AssessmentCompleteSchema,
+            JSON.parse(jsonMatch[1]),
+            'chat.assessmentComplete',
+            {},
+          );
           if (data.assessmentComplete) {
             await this.learnService.completeAssessment(userId, sessionId, {
-              level: data.level,
-              strengths: data.strengths || [],
-              weaknesses: data.weaknesses || [],
-              recommendedTopics: data.recommendedTopics || [],
-              notes: data.notes || '',
+              level: data.level ?? 'BEGINNER',
+              strengths: data.strengths ?? [],
+              weaknesses: data.weaknesses ?? [],
+              recommendedTopics: data.recommendedTopics ?? [],
+              notes: data.notes ?? '',
             });
             this.logger.log(`Assessment auto-completed for user ${userId}`);
           }
@@ -805,7 +818,12 @@ export class ChatService {
       if (response.includes('"topicComplete"') && response.includes('true')) {
         const jsonMatch = response.match(/```json\s*([\s\S]*?)\s*```/);
         if (jsonMatch) {
-          const data = JSON.parse(jsonMatch[1]);
+          const data = parseJson(
+            TopicCompleteSchema,
+            JSON.parse(jsonMatch[1]),
+            'chat.topicComplete',
+            {},
+          );
           if (data.topicComplete) {
             const session = await this.prisma.designSession.findUnique({
               where: { id: sessionId },
@@ -830,7 +848,7 @@ export class ChatService {
               } else {
                 // Adjust XP based on actual exercise performance (accuracy)
                 const accuracy = exercisesCorrect / exercisesCompleted;
-                const aiXp = data.xpEarned || 75;
+                const aiXp = data.xpEarned ?? 75;
                 // Blend AI-assigned XP with actual accuracy: 60% AI rating, 40% exercise accuracy
                 effectiveXp = Math.round(aiXp * 0.6 + aiXp * 0.4 * accuracy);
                 effectiveXp = Math.max(25, Math.min(effectiveXp, 120));
@@ -873,7 +891,12 @@ export class ChatService {
       if (response.includes('"phaseComplete"') && response.includes('true')) {
         const jsonMatch = response.match(/```json\s*([\s\S]*?)\s*```/);
         if (jsonMatch) {
-          const data = JSON.parse(jsonMatch[1]);
+          const data = parseJson(
+            MockPhaseCompleteSchema,
+            JSON.parse(jsonMatch[1]),
+            'chat.mockPhaseComplete',
+            {},
+          );
           if (data.phaseComplete) {
             const isMock =
               await this.mockInterviewService.isMockInterviewSession(sessionId);
@@ -901,7 +924,12 @@ export class ChatService {
       ) {
         const jsonMatch = response.match(/```json\s*([\s\S]*?)\s*```/);
         if (jsonMatch) {
-          const data = JSON.parse(jsonMatch[1]);
+          const data = parseJson(
+            InterviewCompleteSchema,
+            JSON.parse(jsonMatch[1]),
+            'chat.interviewComplete',
+            {},
+          );
           if (data.interviewComplete) {
             await this.interviewService.completeInterview(sessionId, {
               overallScore: data.overallScore ?? 0,
@@ -1001,17 +1029,22 @@ export class ChatService {
       const jsonMatch = response.match(/```json\s*([\s\S]*?)\s*```/);
       if (!jsonMatch) return;
 
-      const designData = JSON.parse(jsonMatch[1]);
+      const designData = parseJson(
+        DesignOutputSchema,
+        JSON.parse(jsonMatch[1]),
+        'chat.parseAndSaveDesign',
+        {},
+      );
 
       const designFields = {
-        summary: designData.summary || '',
-        components: designData.components || [],
-        diagrams: designData.diagrams || {},
-        databaseDesign: designData.databaseDesign || {},
-        apiContracts: designData.apiContracts || [],
-        scalingNotes: designData.scalingNotes || {},
-        tradeoffs: designData.tradeoffs || [],
-        techStack: designData.techStack || {},
+        summary: designData.summary ?? '',
+        components: (designData.components ?? []) as object,
+        diagrams: (designData.diagrams ?? {}) as object,
+        databaseDesign: (designData.databaseDesign ?? {}) as object,
+        apiContracts: (designData.apiContracts ?? []) as object,
+        scalingNotes: (designData.scalingNotes ?? {}) as object,
+        tradeoffs: (designData.tradeoffs ?? []) as object,
+        techStack: (designData.techStack ?? {}) as object,
       };
 
       const design = await this.prisma.design.upsert({

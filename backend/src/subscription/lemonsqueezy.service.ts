@@ -21,12 +21,14 @@ export interface LsCheckoutResult {
   url: string;
 }
 
+import type { LsWebhookData, LsWebhookMeta } from './types/ls-webhook-payload';
+
 export interface LsWebhookEvent {
   eventName: string;
 
-  data: Record<string, any>;
+  data: LsWebhookData;
 
-  meta: Record<string, any>;
+  meta: LsWebhookMeta;
 }
 
 @Injectable()
@@ -120,14 +122,13 @@ export class LemonSqueezyService {
 
   async getSubscription(
     lsSubscriptionId: string,
-  ): Promise<Record<string, any> | null> {
+  ): Promise<Record<string, unknown> | null> {
     try {
-      const response = await axios.get(
-        `${this.apiBase}/subscriptions/${lsSubscriptionId}`,
-        {
-          headers: this.headers,
-        },
-      );
+      const response = await axios.get<{
+        data?: { attributes?: Record<string, unknown> };
+      }>(`${this.apiBase}/subscriptions/${lsSubscriptionId}`, {
+        headers: this.headers,
+      });
       return response.data?.data?.attributes ?? null;
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Unknown error';
@@ -215,9 +216,12 @@ export class LemonSqueezyService {
    * Parse a webhook event body and return a structured event object.
    */
 
-  parseWebhookEvent(body: Record<string, any>): LsWebhookEvent {
+  parseWebhookEvent(body: {
+    data?: LsWebhookData;
+    meta?: LsWebhookMeta;
+  }): LsWebhookEvent {
     return {
-      eventName: body?.meta?.event_name ?? '',
+      eventName: String(body?.meta?.event_name ?? ''),
       data: body?.data ?? {},
       meta: body?.meta ?? {},
     };
@@ -228,7 +232,7 @@ export class LemonSqueezyService {
    * Returns user_id, plan_slug, billing, is_top_up, top_up_slug.
    */
 
-  extractCustomData(meta: Record<string, any>): {
+  extractCustomData(meta: LsWebhookMeta): {
     userId: string;
     planSlug: string;
     billing: 'monthly' | 'annual';

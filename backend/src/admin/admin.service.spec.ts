@@ -214,7 +214,7 @@ describe('AdminService', () => {
 
       expect(prisma.user.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { subscription: null },
+          where: { subscription: { is: null } },
         }),
       );
     });
@@ -227,7 +227,7 @@ describe('AdminService', () => {
 
       expect(prisma.user.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { subscription: { planSlug: 'pro' } },
+          where: { subscription: { is: { planSlug: 'pro' } } },
         }),
       );
     });

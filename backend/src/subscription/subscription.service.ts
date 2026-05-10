@@ -21,6 +21,7 @@ import {
   getPlanByVariantId,
 } from './plans.config';
 import { LemonSqueezyService, LsWebhookEvent } from './lemonsqueezy.service';
+import type { LsWebhookData, LsWebhookMeta } from './types/ls-webhook-payload';
 import { MailService } from '../mail/mail.service';
 import { runInBackground } from '../common/utils/run-in-background';
 
@@ -102,7 +103,7 @@ export class SubscriptionService {
       throw new NotFoundException('User not found');
     }
 
-    const frontendUrl = this.configService.get(
+    const frontendUrl = this.configService.get<string>(
       'FRONTEND_URL',
       'http://localhost:5173',
     );
@@ -205,7 +206,7 @@ export class SubscriptionService {
       throw new NotFoundException('User not found');
     }
 
-    const frontendUrl = this.configService.get(
+    const frontendUrl = this.configService.get<string>(
       'FRONTEND_URL',
       'http://localhost:5173',
     );
@@ -349,8 +350,8 @@ export class SubscriptionService {
   }
 
   private async handleSubscriptionCreated(
-    data: Record<string, any>,
-    meta: Record<string, any>,
+    data: LsWebhookData,
+    meta: LsWebhookMeta,
   ): Promise<void> {
     const attrs = data?.attributes ?? {};
     const { userId, planSlug, billing } =
@@ -459,8 +460,8 @@ export class SubscriptionService {
   }
 
   private async handleSubscriptionUpdated(
-    data: Record<string, any>,
-    meta: Record<string, any>,
+    data: LsWebhookData,
+    meta: LsWebhookMeta,
   ): Promise<void> {
     const attrs = data?.attributes ?? {};
     const lsSubscriptionId = String(data?.id ?? '');
@@ -553,7 +554,7 @@ export class SubscriptionService {
   }
 
   private async handleSubscriptionPaymentSuccess(
-    data: Record<string, any>,
+    data: LsWebhookData,
   ): Promise<void> {
     const attrs = data?.attributes ?? {};
     const lsSubscriptionId = String(attrs.subscription_id ?? data?.id ?? '');
@@ -611,7 +612,7 @@ export class SubscriptionService {
   }
 
   private async handleSubscriptionPaymentFailed(
-    data: Record<string, any>,
+    data: LsWebhookData,
   ): Promise<void> {
     const attrs = data?.attributes ?? {};
     const lsSubscriptionId = String(attrs.subscription_id ?? data?.id ?? '');
@@ -663,9 +664,7 @@ export class SubscriptionService {
     );
   }
 
-  private async handleSubscriptionExpired(
-    data: Record<string, any>,
-  ): Promise<void> {
+  private async handleSubscriptionExpired(data: LsWebhookData): Promise<void> {
     const lsSubscriptionId = String(data?.id ?? '');
 
     const subscription = await this.prisma.subscription.findFirst({
@@ -707,8 +706,8 @@ export class SubscriptionService {
    */
 
   private async handleOrderCreated(
-    data: Record<string, any>,
-    meta: Record<string, any>,
+    data: LsWebhookData,
+    meta: LsWebhookMeta,
   ): Promise<void> {
     const { userId, isTopUp, topUpSlug } =
       this.lemonSqueezyService.extractCustomData(meta);

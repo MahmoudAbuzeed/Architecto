@@ -13,6 +13,7 @@ import {
   MockInterviewPhaseType,
   MockInterviewStatus,
   SessionMode,
+  Prisma,
 } from '@prisma/client';
 import {
   MOCK_TRACKS,
@@ -29,6 +30,8 @@ import {
   buildLanguageInstruction,
   SUPPORTED_LANGUAGE_CODES,
 } from '../chat/chat.service.js';
+import { parseJson } from '../common/parsers/parse-json.js';
+import { MockRoleValidationSchema } from './parsers/mock-role-validation.schema.js';
 
 export interface CustomRoleValidation {
   valid: boolean;
@@ -153,13 +156,18 @@ If invalid, respond with:
         };
       }
 
-      const data = JSON.parse(jsonMatch[1]);
+      const data = parseJson(
+        MockRoleValidationSchema,
+        JSON.parse(jsonMatch[1]),
+        'mockInterview.validateCustomRole',
+        {},
+      );
 
       if (!data.valid) {
         return {
           valid: false,
           reason:
-            data.reason ||
+            data.reason ??
             'This does not appear to be a valid professional role.',
         };
       }
@@ -168,13 +176,13 @@ If invalid, respond with:
       const validPhaseTypes = Object.values(MockInterviewPhaseType) as string[];
       const validLevels = Object.values(MockInterviewLevel) as string[];
 
-      const phases = (data.phases || [])
-        .filter((p: any) => validPhaseTypes.includes(p.phaseType))
-        .map((p: any) => ({
+      const phases = (data.phases ?? [])
+        .filter((p) => validPhaseTypes.includes(p.phaseType))
+        .map((p) => ({
           phaseType: p.phaseType as MockInterviewPhaseType,
           label: getPhaseLabel(p.phaseType as MockInterviewPhaseType),
-          durationMinutes: Math.min(30, Math.max(5, p.durationMinutes || 15)),
-          weight: Math.min(3, Math.max(1, p.weight || 1)),
+          durationMinutes: Math.min(30, Math.max(5, p.durationMinutes ?? 15)),
+          weight: Math.min(3, Math.max(1, p.weight ?? 1)),
         }));
 
       if (phases.length < 2) {
@@ -185,9 +193,9 @@ If invalid, respond with:
         };
       }
 
-      const filteredLevels = (data.validLevels || [])
-        .filter((l: string) => validLevels.includes(l))
-        .map((l: string) => ({
+      const filteredLevels = (data.validLevels ?? [])
+        .filter((l) => validLevels.includes(l))
+        .map((l) => ({
           level: l as MockInterviewLevel,
           label: LEVEL_LABELS[l as MockInterviewLevel],
         }));
@@ -275,7 +283,7 @@ If invalid, respond with:
       language && SUPPORTED_LANGUAGE_CODES.includes(language) ? language : 'en';
 
     // Count previous attempts for this user+role+level
-    const where: any = { userId, role, level };
+    const where: Prisma.MockInterviewWhereInput = { userId, role, level };
     if (isCustom) where.customRoleTitle = customRoleTitle;
     const previousAttempts = await this.prisma.mockInterview.count({ where });
 
@@ -593,7 +601,7 @@ If invalid, respond with:
       status?: MockInterviewStatus;
     },
   ) {
-    const where: any = { userId };
+    const where: Prisma.MockInterviewWhereInput = { userId };
     if (filters?.role) where.role = filters.role;
     if (filters?.level) where.level = filters.level;
     if (filters?.status) where.status = filters.status;
