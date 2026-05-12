@@ -27,7 +27,7 @@ export function AiWizardInline<T>({ wizard, placeholder, label, compact, classNa
   const {
     submit, stop, undo, retry,
     streaming, streamingPatch, saving, draftDirty, lastSavedAt, error,
-    friendlyName,
+    friendlyName, assistantMessage,
   } = wizard;
 
   const [input, setInput] = useState('');
@@ -73,6 +73,7 @@ export function AiWizardInline<T>({ wizard, placeholder, label, compact, classNa
   }
 
   const showSaved = !streaming && !saving && !error && lastSavedAt !== null && draftDirty;
+  const trimmedAssistantMessage = assistantMessage.trim();
   const idleHelp = streaming
     ? 'AI is editing the form…'
     : saving
@@ -81,7 +82,9 @@ export function AiWizardInline<T>({ wizard, placeholder, label, compact, classNa
         ? 'Saved. The form and database now match.'
         : draftDirty
           ? 'Form has AI edits — submit again or undo to revert.'
-          : `Tell AI what to change in the ${friendlyName}.`;
+          : trimmedAssistantMessage
+            ? 'AI replied without changing the form.'
+            : `Tell AI what to change in the ${friendlyName}.`;
 
   // Surface speech errors in the same status line — wizard error takes priority
   // since it relates to the actual submitted instruction.
@@ -161,6 +164,12 @@ export function AiWizardInline<T>({ wizard, placeholder, label, compact, classNa
           </Button>
         )}
       </div>
+
+      {trimmedAssistantMessage && (
+        <div className="rounded-sm border border-amber-500/20 bg-background/60 px-2 py-1.5 text-[11px] leading-snug text-foreground/90 whitespace-pre-wrap">
+          {trimmedAssistantMessage}
+        </div>
+      )}
 
       <div className="flex items-center justify-between gap-2 text-[10.5px]">
         <div className="flex items-center gap-1.5 text-muted-foreground min-w-0">

@@ -39,6 +39,13 @@ export interface UseAiWizardResult<T> {
   lastSavedAt: number | null;
   error: string | null;
   friendlyName: string;
+  /**
+   * Prose the AI emitted during the most recent turn. Empty until streaming
+   * starts; appended as chunks arrive. Useful when a turn produces no patch
+   * (clarifying question, refusal, etc.) so the UI can show the reply
+   * instead of looking unchanged.
+   */
+  assistantMessage: string;
   /** Manual draft change — keeps snapshot semantics intact for Undo. */
   applyDraft: (next: T) => void;
 }
@@ -53,6 +60,7 @@ export function useAiWizard<T>(args: UseAiWizardArgs<T>): UseAiWizardResult<T> {
   const [draftDirty, setDraftDirty] = useState(false);
   const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [assistantMessage, setAssistantMessage] = useState('');
 
   const aborterRef = useRef<AbortController | null>(null);
   // Snapshot of the draft taken on the FIRST submit of the session. Used by Undo.
@@ -130,6 +138,7 @@ export function useAiWizard<T>(args: UseAiWizardArgs<T>): UseAiWizardResult<T> {
 
     setError(null);
     setLastSavedAt(null);
+    setAssistantMessage('');
     lastInstructionRef.current = trimmed;
     patchedThisRunRef.current = false;
 
@@ -148,9 +157,12 @@ export function useAiWizard<T>(args: UseAiWizardArgs<T>): UseAiWizardResult<T> {
       messages: [{ role: 'user', content: trimmed }],
       currentValue: liveDraftRef.current,
       callbacks: {
-        // We intentionally drop prose chunks — the single-shot UX shows form
-        // changes, not chat. Errors and the done frame are what we care about.
-        onChunk: () => {},
+        // Capture prose so we can surface it when a turn produces no patch
+        // (clarifying question, refusal). When a patch *does* apply, the
+        // accompanying one-line ack is also worth showing.
+        onChunk: (text) => {
+          setAssistantMessage((prev) => prev + text);
+        },
         onPatch: (patch: WizardPatch) => {
           const next = applyPatch(liveDraftRef.current, patch.ops);
           liveDraftRef.current = next;
@@ -198,6 +210,7 @@ export function useAiWizard<T>(args: UseAiWizardArgs<T>): UseAiWizardResult<T> {
     lastSavedAt,
     error,
     friendlyName: labels.friendlyName,
+    assistantMessage,
     applyDraft,
   };
 }

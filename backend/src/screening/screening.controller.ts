@@ -77,6 +77,16 @@ export class ScreeningController {
     return this.screeningService.getBlueprint(userId, teamId, id);
   }
 
+  @Delete('blueprints/:id')
+  @UseGuards(JwtAuthGuard)
+  deleteBlueprint(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+    @Param('id') id: string,
+  ) {
+    return this.screeningService.deleteBlueprint(userId, teamId, id);
+  }
+
   // ─── Job Description ─────────────────────────────────────────
 
   @Post('blueprints/:id/job-description/generate')
@@ -444,6 +454,16 @@ export class ScreeningController {
     @Param('id') id: string,
   ) {
     return this.screeningService.getBatch(userId, teamId, id);
+  }
+
+  @Delete('batches/:id')
+  @UseGuards(JwtAuthGuard)
+  deleteBatch(
+    @CurrentUser('id') userId: string,
+    @Query('teamId') teamId: string,
+    @Param('id') id: string,
+  ) {
+    return this.screeningService.deleteBatch(userId, teamId, id);
   }
 
   @Post('batches/:id/candidates')

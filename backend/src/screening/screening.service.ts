@@ -424,6 +424,32 @@ export class ScreeningService {
     return blueprint;
   }
 
+  async deleteBlueprint(userId: string, teamId: string, blueprintId: string) {
+    await this.ensureTeamMember(userId, teamId);
+    const blueprint = await this.prisma.interviewBlueprint.findFirst({
+      where: { id: blueprintId, teamId },
+      select: {
+        id: true,
+        _count: { select: { batches: true, screenings: true } },
+      },
+    });
+    if (!blueprint) throw new NotFoundException('Blueprint not found');
+
+    const { batches, screenings } = blueprint._count;
+    if (batches > 0 || screenings > 0) {
+      const parts: string[] = [];
+      if (batches > 0) parts.push(`${batches} batch${batches === 1 ? '' : 'es'}`);
+      if (screenings > 0)
+        parts.push(`${screenings} candidate${screenings === 1 ? '' : 's'}`);
+      throw new BadRequestException(
+        `Cannot delete blueprint while it has ${parts.join(' and ')}. Delete those first.`,
+      );
+    }
+
+    await this.prisma.interviewBlueprint.delete({ where: { id: blueprintId } });
+    return { ok: true };
+  }
+
   // ─── Job Description ───────────────────────────────────────
 
   /**
@@ -1610,6 +1636,25 @@ export class ScreeningService {
     });
     if (!batch) throw new NotFoundException('Batch not found');
     return batch;
+  }
+
+  async deleteBatch(userId: string, teamId: string, batchId: string) {
+    await this.ensureTeamMember(userId, teamId);
+    const batch = await this.prisma.screeningBatch.findFirst({
+      where: { id: batchId, teamId },
+      select: { id: true },
+    });
+    if (!batch) throw new NotFoundException('Batch not found');
+
+    // Candidates were bulk-imported for this batch — drop them with the batch
+    // rather than leaving orphans (the FK is SetNull by default).
+    await this.prisma.$transaction([
+      this.prisma.candidateScreening.deleteMany({
+        where: { batchId, teamId },
+      }),
+      this.prisma.screeningBatch.delete({ where: { id: batchId } }),
+    ]);
+    return { ok: true };
   }
 
   async addBatchCandidates(

@@ -2,11 +2,45 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useScreening } from './screening-context';
 import { NewBlueprintDialog } from '@/components/screening/dialogs/NewBlueprintDialog';
-import { Plus, Users, ArrowUpRight } from 'lucide-react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Plus, Users, ArrowUpRight, Trash2, Loader2 } from 'lucide-react';
+import { screeningService, type InterviewBlueprint } from '@/services/screening.service';
+import axios from 'axios';
 
 export default function BlueprintsListPage() {
   const ctx = useScreening();
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<InterviewBlueprint | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  async function handleConfirmDelete() {
+    if (!deleteTarget || !ctx.teamId) return;
+    setIsDeleting(true);
+    setDeleteError(null);
+    try {
+      await screeningService.deleteBlueprint(ctx.teamId, deleteTarget.id);
+      ctx.setBlueprints((prev) => prev.filter((b) => b.id !== deleteTarget.id));
+      setDeleteTarget(null);
+    } catch (err) {
+      const msg =
+        axios.isAxiosError(err) && typeof err.response?.data?.message === 'string'
+          ? err.response.data.message
+          : 'Failed to delete blueprint.';
+      setDeleteError(msg);
+    } finally {
+      setIsDeleting(false);
+    }
+  }
 
   return (
     <section className="atelier-rise">
@@ -34,7 +68,11 @@ export default function BlueprintsListPage() {
           {ctx.blueprints.map((bp, i) => {
             const candCount = bp._count?.screenings ?? 0;
             return (
-              <li key={bp.id} className="atelier-rise" style={{ animationDelay: `${i * 60}ms` }}>
+              <li
+                key={bp.id}
+                className="atelier-rise relative"
+                style={{ animationDelay: `${i * 60}ms` }}
+              >
                 <Link
                   to={`/enterprise/screening/blueprints/${bp.id}`}
                   className="atelier-lift block px-5 py-5 rounded-sm"
@@ -47,7 +85,7 @@ export default function BlueprintsListPage() {
                     >
                       {bp.industry} · {bp.level}
                     </span>
-                    <ArrowUpRight className="h-4 w-4" style={{ color: 'var(--atelier-ink-soft)' }} />
+                    <ArrowUpRight className="h-4 w-4" style={{ color: 'var(--atelier-ink-soft)', marginRight: 24 }} />
                   </div>
                   <h3
                     className="atelier-display text-xl mb-1"
@@ -78,6 +116,17 @@ export default function BlueprintsListPage() {
                     </span>
                   </div>
                 </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeleteError(null);
+                    setDeleteTarget(bp);
+                  }}
+                  className="absolute top-3 right-3 p-1.5 rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+                  aria-label={`Delete ${bp.title}`}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
               </li>
             );
           })}
@@ -91,6 +140,45 @@ export default function BlueprintsListPage() {
         tracks={ctx.tracks}
         onCreated={(bp) => ctx.setBlueprints((prev) => [bp, ...prev])}
       />
+
+      <AlertDialog
+        open={!!deleteTarget}
+        onOpenChange={(open) => {
+          if (!open && !isDeleting) {
+            setDeleteTarget(null);
+            setDeleteError(null);
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete blueprint?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete <strong>"{deleteTarget?.title}"</strong>.
+              Blueprints with batches or candidates can't be deleted — remove those first.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {deleteError && (
+            <p className="text-sm text-destructive border border-destructive/40 bg-destructive/5 rounded px-3 py-2">
+              {deleteError}
+            </p>
+          )}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={isDeleting}
+              onClick={(e) => {
+                e.preventDefault();
+                void handleConfirmDelete();
+              }}
+            >
+              {isDeleting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
+              Delete blueprint
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </section>
   );
 }

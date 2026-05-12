@@ -185,6 +185,11 @@ export const screeningService = {
     return data;
   },
 
+  async deleteBlueprint(teamId: string, id: string): Promise<{ ok: true }> {
+    const { data } = await api.delete<{ ok: true }>(`/screening/blueprints/${id}?teamId=${teamId}`);
+    return data;
+  },
+
   async generateJobDescription(teamId: string, blueprintId: string): Promise<InterviewBlueprint> {
     const { data } = await api.post<InterviewBlueprint>(`/screening/blueprints/${blueprintId}/job-description/generate?teamId=${teamId}`);
     return data;
@@ -381,6 +386,11 @@ export const screeningService = {
 
   async getBatch(teamId: string, batchId: string): Promise<ScreeningBatch> {
     const { data } = await api.get<ScreeningBatch>(`/screening/batches/${batchId}?teamId=${teamId}`);
+    return data;
+  },
+
+  async deleteBatch(teamId: string, batchId: string): Promise<{ ok: true }> {
+    const { data } = await api.delete<{ ok: true }>(`/screening/batches/${batchId}?teamId=${teamId}`);
     return data;
   },
 
