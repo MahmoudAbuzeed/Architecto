@@ -1,21 +1,22 @@
-import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { forwardRef, useImperativeHandle, useState } from 'react';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { ChevronRight, FileQuestion, Loader2, Send } from 'lucide-react';
+import { FileQuestion } from 'lucide-react';
 import type { QuizContent, QuizQuestion } from '../editors/types';
+import type { StepHandle } from './step-handle';
 
 interface Props {
   content: QuizContent;
-  onSubmit: (submission: { answers: Record<string, unknown> }) => Promise<void>;
-  submitting: boolean;
 }
 
-export function QuizStep({ content, onSubmit, submitting }: Props) {
+export const QuizStep = forwardRef<StepHandle, Props>(function QuizStep({ content }, ref) {
   const questions = content.questions ?? [];
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
 
-  const handleSubmit = () => onSubmit({ answers });
+  useImperativeHandle(ref, () => ({
+    getSubmission: () => ({ answers }),
+    hasContent: () => Object.keys(answers).length > 0,
+  }), [answers]);
 
   if (questions.length === 0) {
     return (
@@ -24,17 +25,9 @@ export function QuizStep({ content, onSubmit, submitting }: Props) {
           <FileQuestion className="h-6 w-6 text-muted-foreground" strokeWidth={1.5} />
         </div>
         <h3 className="text-base font-semibold mb-1.5">No questions available</h3>
-        <p className="text-sm text-muted-foreground max-w-sm mb-6">
-          This step has no questions to answer. You can continue to the next step.
+        <p className="text-sm text-muted-foreground max-w-sm">
+          This step has no questions to answer. Continue to the next step.
         </p>
-        <Button onClick={() => onSubmit({ answers: {} })} disabled={submitting} className="gap-2">
-          {submitting ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <ChevronRight className="h-4 w-4" />
-          )}
-          Continue to next step
-        </Button>
       </div>
     );
   }
@@ -55,15 +48,9 @@ export function QuizStep({ content, onSubmit, submitting }: Props) {
           />
         ))}
       </ol>
-      <div className="flex justify-end pt-4 border-t">
-        <Button onClick={handleSubmit} disabled={submitting}>
-          {submitting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Send className="h-4 w-4 mr-2" />}
-          Submit answers
-        </Button>
-      </div>
     </div>
   );
-}
+});
 
 function QuestionItem({
   question, index, value, onChange,

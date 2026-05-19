@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { forwardRef, useImperativeHandle, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2, Send } from 'lucide-react';
 import type { DocumentReviewContent } from '../editors/types';
+import type { StepHandle } from './step-handle';
 
 interface Finding {
   category: string;
@@ -15,14 +15,17 @@ interface Finding {
 
 interface Props {
   content: DocumentReviewContent;
-  onSubmit: (submission: { findings: Finding[]; freeText: string }) => Promise<void>;
-  submitting: boolean;
 }
 
-export function DocumentReviewStep({ content, onSubmit, submitting }: Props) {
+export const DocumentReviewStep = forwardRef<StepHandle, Props>(function DocumentReviewStep({ content }, ref) {
   const [findings, setFindings] = useState<Finding[]>([]);
   const [freeText, setFreeText] = useState('');
   const structured = content.submissionFormat !== 'free-text-review';
+
+  useImperativeHandle(ref, () => ({
+    getSubmission: () => ({ findings, freeText }),
+    hasContent: () => findings.length > 0 || freeText.trim().length > 0,
+  }), [findings, freeText]);
 
   function update(i: number, patch: Partial<Finding>) {
     setFindings((arr) => arr.map((f, idx) => (idx === i ? { ...f, ...patch } : f)));
@@ -84,13 +87,6 @@ export function DocumentReviewStep({ content, onSubmit, submitting }: Props) {
           placeholder="Write your review here…"
         />
       )}
-
-      <div className="flex justify-end pt-3 border-t">
-        <Button onClick={() => onSubmit({ findings, freeText })} disabled={submitting}>
-          {submitting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Send className="h-4 w-4 mr-2" />}
-          Submit review
-        </Button>
-      </div>
     </div>
   );
-}
+});

@@ -1,20 +1,23 @@
-import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { forwardRef, useImperativeHandle, useState } from 'react';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2, Send } from 'lucide-react';
 import type { CustomContent } from '../editors/types';
+import type { StepHandle } from './step-handle';
 
 interface Props {
   content: CustomContent;
-  onSubmit: (submission: { responses: Record<string, string>; notes: string }) => Promise<void>;
-  submitting: boolean;
 }
 
-export function CustomStep({ content, onSubmit, submitting }: Props) {
+export const CustomStep = forwardRef<StepHandle, Props>(function CustomStep({ content }, ref) {
   const prompts = content.prompts ?? [];
   const [responses, setResponses] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState('');
+
+  useImperativeHandle(ref, () => ({
+    getSubmission: () => ({ responses, notes }),
+    hasContent: () =>
+      Object.values(responses).some((v) => v.trim().length > 0) || notes.trim().length > 0,
+  }), [responses, notes]);
 
   return (
     <div className="space-y-4">
@@ -49,13 +52,6 @@ export function CustomStep({ content, onSubmit, submitting }: Props) {
       {content.rubricVisibleToCandidate && (
         <p className="text-xs italic text-muted-foreground">{content.rubricVisibleToCandidate}</p>
       )}
-
-      <div className="flex justify-end pt-3 border-t">
-        <Button onClick={() => onSubmit({ responses, notes })} disabled={submitting}>
-          {submitting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Send className="h-4 w-4 mr-2" />}
-          Submit
-        </Button>
-      </div>
     </div>
   );
-}
+});

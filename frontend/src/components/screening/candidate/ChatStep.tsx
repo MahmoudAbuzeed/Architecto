@@ -1,9 +1,10 @@
-import { useState, useRef, useEffect } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2, Send } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { screeningService } from '@/services/screening.service';
 import type { ChatContent } from '../editors/types';
+import type { StepHandle } from './step-handle';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -13,17 +14,25 @@ interface ChatMessage {
 interface Props {
   content: ChatContent;
   token: string;
-  onSubmit: (submission: { transcript: ChatMessage[] }) => Promise<void>;
-  submitting: boolean;
 }
 
-export function ChatStep({ content, token, onSubmit, submitting }: Props) {
+export const ChatStep = forwardRef<StepHandle, Props>(function ChatStep({ content, token }, ref) {
   const [messages, setMessages] = useState<ChatMessage[]>(() =>
     content.openingPrompt ? [{ role: 'assistant', content: content.openingPrompt }] : [],
   );
   const [draft, setDraft] = useState('');
   const [streaming, setStreaming] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const messagesRef = useRef(messages);
+
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
+
+  useImperativeHandle(ref, () => ({
+    getSubmission: () => ({ transcript: messagesRef.current }),
+    hasContent: () => messagesRef.current.some((m) => m.role === 'user' && m.content.trim().length > 0),
+  }), []);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
@@ -73,18 +82,12 @@ export function ChatStep({ content, token, onSubmit, submitting }: Props) {
             }
           }}
           placeholder="Type your response (Cmd/Ctrl+Enter to send)…"
-          disabled={streaming || submitting}
+          disabled={streaming}
         />
-        <div className="flex flex-col gap-2">
-          <Button onClick={send} disabled={streaming || submitting || !draft.trim()}>
-            {streaming ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Send'}
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => onSubmit({ transcript: messages })} disabled={streaming || submitting}>
-            {submitting ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : <Send className="h-3 w-3 mr-1" />}
-            Finish
-          </Button>
-        </div>
+        <Button onClick={send} disabled={streaming || !draft.trim()}>
+          {streaming ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Send'}
+        </Button>
       </div>
     </div>
   );
-}
+});

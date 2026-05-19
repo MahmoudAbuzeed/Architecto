@@ -24,28 +24,69 @@ interface CodeEditorProps {
  * Skeleton shown while Monaco loads from CDN. Without this the user sees a
  * blank pane and assumes the editor is broken — Monaco's loader can take a
  * couple seconds on first paint, and longer on cold networks.
+ *
+ * Designed to feel like a code surface that already exists, rather than a
+ * "spinner over a dark box" — fake line numbers + shimmering tokens read as
+ * "your editor is about to appear here," not as "something is wrong."
  */
-function EditorSkeleton({ message }: { message: string }) {
+function EditorSkeleton({ stalled }: { stalled: boolean }) {
+  // Deterministic, code-shaped widths — looks like real lines, not random bars.
+  const lines: Array<{ indent: number; tokens: number[] }> = [
+    { indent: 0, tokens: [44, 88] },
+    { indent: 2, tokens: [32, 56, 28] },
+    { indent: 2, tokens: [40, 72, 64] },
+    { indent: 4, tokens: [56, 96] },
+    { indent: 4, tokens: [28, 84] },
+    { indent: 2, tokens: [48] },
+    { indent: 0, tokens: [40, 64] },
+    { indent: 2, tokens: [36, 52, 28] },
+    { indent: 4, tokens: [60, 80, 32] },
+    { indent: 2, tokens: [44] },
+  ];
+
   return (
-    <div className="flex h-full w-full items-center justify-center bg-[#1e1e1e] text-muted-foreground">
-      <div className="flex flex-col items-center gap-3 px-6 text-center">
-        <Loader2 className="h-5 w-5 animate-spin text-foreground/70" />
-        <div className="space-y-1">
-          <p className="text-xs font-medium text-foreground/80">{message}</p>
-          <p className="text-[10px] text-muted-foreground/70">
-            First load fetches the editor — usually under a second.
-          </p>
-        </div>
-        <div className="mt-2 w-full max-w-[260px] space-y-1.5 opacity-60">
-          {[80, 60, 70, 45, 55].map((w, i) => (
+    <div className="relative flex h-full w-full overflow-hidden bg-[#0e1117] font-mono">
+      {/* Gutter */}
+      <div className="flex w-10 shrink-0 flex-col items-end py-3.5 pr-2 text-[10.5px] leading-[20px] text-muted-foreground/40 select-none">
+        {lines.map((_, i) => (
+          <span key={i} className="tabular-nums">{i + 1}</span>
+        ))}
+      </div>
+      {/* Lines */}
+      <div className="relative flex-1 py-3.5 pr-4">
+        <div className="space-y-[6px]">
+          {lines.map((ln, i) => (
             <div
               key={i}
-              className="h-2 rounded bg-foreground/10"
-              style={{ width: `${w}%` }}
-            />
+              className="flex items-center gap-1.5"
+              style={{ paddingLeft: `${ln.indent * 8}px` }}
+            >
+              {ln.tokens.map((w, j) => (
+                <span
+                  key={j}
+                  className="h-2.5 rounded-[3px] bg-foreground/[0.07]"
+                  style={{ width: `${w}px` }}
+                />
+              ))}
+            </div>
           ))}
         </div>
+        {/* Subtle scanning shimmer */}
+        <div className="pointer-events-none absolute inset-0 -translate-x-full animate-[editor-shimmer_2.4s_ease-in-out_infinite] bg-gradient-to-r from-transparent via-foreground/[0.04] to-transparent" />
+        {/* Status pill — non-intrusive, bottom-right */}
+        <div className="absolute bottom-3 right-4 flex items-center gap-1.5 rounded-full border border-border/30 bg-background/80 px-2 py-0.5 text-[10px] font-medium text-muted-foreground backdrop-blur">
+          <Loader2 className="h-2.5 w-2.5 animate-spin" />
+          {stalled ? 'still loading…' : 'preparing editor'}
+        </div>
       </div>
+      {/* Inline keyframes — scoped here so we don't leak into globals. */}
+      <style>{`
+        @keyframes editor-shimmer {
+          0%   { transform: translateX(-100%); }
+          60%  { transform: translateX(100%); }
+          100% { transform: translateX(100%); }
+        }
+      `}</style>
     </div>
   );
 }
@@ -192,15 +233,7 @@ export function CodeEditor({
           beforeMount={handleBeforeMount}
           onMount={handleMount}
           theme="architecto-dark"
-          loading={
-            <EditorSkeleton
-              message={
-                mountState === 'stalled'
-                  ? 'Still loading the editor…'
-                  : 'Preparing your code editor'
-              }
-            />
-          }
+          loading={<EditorSkeleton stalled={mountState === 'stalled'} />}
           options={{
             minimap: { enabled: false },
             fontSize: 13.5,
