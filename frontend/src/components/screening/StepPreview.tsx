@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { Component, useState, useEffect, type ErrorInfo, type ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -134,10 +134,76 @@ export function StepPreview({ step, onSave, teamId, blueprintId }: Props) {
           />
         )}
 
-        {mode === 'view' && <PreviewBody step={step} />}
+        {mode === 'view' && (
+          <PreviewErrorBoundary onEditJson={() => setMode('json')}>
+            <PreviewBody step={step} />
+          </PreviewErrorBoundary>
+        )}
       </div>
     </div>
   );
+}
+
+/**
+ * Renders preview content defensively. If a step's generatedContent is malformed
+ * (e.g. AI returned an object where a string was expected), the boundary surfaces
+ * a clear inline message and lets the user jump straight to the JSON editor to
+ * fix the data — instead of crashing the whole step page.
+ */
+class PreviewErrorBoundary extends Component<
+  { children: ReactNode; onEditJson: () => void },
+  { error: Error | null }
+> {
+  state = { error: null as Error | null };
+
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+
+  componentDidCatch(_error: Error, _info: ErrorInfo) {
+    // Swallowed intentionally — surfaced inline below.
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 space-y-2">
+          <div className="flex items-start gap-2 text-xs">
+            <AlertTriangle className="h-3.5 w-3.5 mt-0.5 text-destructive shrink-0" />
+            <div className="space-y-1">
+              <p className="font-medium text-destructive">Cannot render this step's content.</p>
+              <p className="text-muted-foreground">
+                The saved content doesn't match the expected shape — most likely an
+                AI-generated field is an object where a string was expected. Open
+                <strong> Advanced (JSON)</strong> to inspect and fix it, or regenerate the step.
+              </p>
+              <pre className="text-[10px] text-muted-foreground bg-background border rounded p-1.5 mt-1 overflow-x-auto">
+                {this.state.error.message}
+              </pre>
+            </div>
+          </div>
+          <div className="flex justify-end">
+            <Button size="sm" variant="outline" onClick={this.props.onEditJson} className="h-7 text-[11px]">
+              Open Advanced (JSON)
+            </Button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+/** Coerce arbitrary AI-generated values to a renderable string, never throws. */
+function safeText(v: unknown): string {
+  if (v == null) return '';
+  if (typeof v === 'string') return v;
+  if (typeof v === 'number' || typeof v === 'boolean') return String(v);
+  try {
+    return JSON.stringify(v);
+  } catch {
+    return String(v);
+  }
 }
 
 function ModeToggle({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
@@ -265,7 +331,7 @@ function CodingPreview({ content }: { content: CodingContent }) {
       {content.constraints && content.constraints.length > 0 && (
         <div>
           <Label className="text-[10px] text-muted-foreground">Constraints</Label>
-          <ul className="list-disc list-inside text-[11px]">{content.constraints.map((c, i) => <li key={i}>{c}</li>)}</ul>
+          <ul className="list-disc list-inside text-[11px]">{content.constraints.map((c, i) => <li key={i}>{safeText(c)}</li>)}</ul>
         </div>
       )}
       {content.examples && content.examples.length > 0 && (
@@ -273,7 +339,7 @@ function CodingPreview({ content }: { content: CodingContent }) {
           <Label className="text-[10px] text-muted-foreground">Examples</Label>
           <div className="space-y-1">
             {content.examples.map((ex, i) => (
-              <pre key={i} className="bg-muted/50 rounded p-2 text-[11px] whitespace-pre-wrap">In:  {ex.input}{'\n'}Out: {ex.output}{ex.explanation ? `\n→ ${ex.explanation}` : ''}</pre>
+              <pre key={i} className="bg-muted/50 rounded p-2 text-[11px] whitespace-pre-wrap">In:  {safeText(ex.input)}{'\n'}Out: {safeText(ex.output)}{ex.explanation ? `\n→ ${safeText(ex.explanation)}` : ''}</pre>
             ))}
           </div>
         </div>
@@ -281,14 +347,14 @@ function CodingPreview({ content }: { content: CodingContent }) {
       {content.starterCode && (
         <div>
           <Label className="text-[10px] text-muted-foreground">Starter code</Label>
-          <pre className="bg-muted/50 rounded p-2 text-[11px] font-mono whitespace-pre-wrap overflow-x-auto">{content.starterCode}</pre>
+          <pre className="bg-muted/50 rounded p-2 text-[11px] font-mono whitespace-pre-wrap overflow-x-auto">{safeText(content.starterCode)}</pre>
         </div>
       )}
       <div className="grid grid-cols-2 gap-2">
         {content.publicTestCases && (
           <div>
             <Label className="text-[10px] text-muted-foreground">Public tests ({content.publicTestCases.length})</Label>
-            <pre className="bg-muted/30 rounded p-1.5 text-[10px] font-mono whitespace-pre-wrap max-h-32 overflow-y-auto">{content.publicTestCases.map((t, i) => `${i + 1}: ${t.input} → ${t.expected}`).join('\n')}</pre>
+            <pre className="bg-muted/30 rounded p-1.5 text-[10px] font-mono whitespace-pre-wrap max-h-32 overflow-y-auto">{content.publicTestCases.map((t, i) => `${i + 1}: ${safeText(t.input)} → ${safeText(t.expected)}`).join('\n')}</pre>
           </div>
         )}
         {content.hiddenTestCases && (
@@ -296,7 +362,7 @@ function CodingPreview({ content }: { content: CodingContent }) {
             <Label className="text-[10px] text-muted-foreground flex items-center gap-1">
               Hidden tests ({content.hiddenTestCases.length}) <HrOnlyBadge label="never shown" />
             </Label>
-            <pre className="bg-amber-500/5 border border-amber-500/20 rounded p-1.5 text-[10px] font-mono whitespace-pre-wrap max-h-32 overflow-y-auto">{content.hiddenTestCases.map((t, i) => `${i + 1}: ${t.input} → ${t.expected}`).join('\n')}</pre>
+            <pre className="bg-amber-500/5 border border-amber-500/20 rounded p-1.5 text-[10px] font-mono whitespace-pre-wrap max-h-32 overflow-y-auto">{content.hiddenTestCases.map((t, i) => `${i + 1}: ${safeText(t.input)} → ${safeText(t.expected)}`).join('\n')}</pre>
           </div>
         )}
       </div>
@@ -305,7 +371,7 @@ function CodingPreview({ content }: { content: CodingContent }) {
           <Label className="text-[10px] text-muted-foreground flex items-center gap-1">
             Edge cases the reviewer checks <HrOnlyBadge />
           </Label>
-          <p className="text-[11px]">{content.edgeCases.join(' · ')}</p>
+          <p className="text-[11px]">{content.edgeCases.map(safeText).join(' · ')}</p>
         </div>
       )}
     </div>

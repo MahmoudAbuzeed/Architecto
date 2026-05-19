@@ -6,6 +6,18 @@ import { CodeEditor } from '@/components/code/CodeEditor';
 import { Loader2, Play, Send, CheckCircle2, XCircle } from 'lucide-react';
 import type { CodingContent } from '../editors/types';
 
+/** Coerce arbitrary AI-generated values to a renderable string, never throws. */
+function asText(v: unknown): string {
+  if (v == null) return '';
+  if (typeof v === 'string') return v;
+  if (typeof v === 'number' || typeof v === 'boolean') return String(v);
+  try {
+    return JSON.stringify(v);
+  } catch {
+    return String(v);
+  }
+}
+
 interface RunResult {
   results: Array<{
     order: number;
@@ -76,7 +88,7 @@ export function CodingStep({ content, onRun, onSubmit, submitting }: Props) {
           {content.constraints && content.constraints.length > 0 && (
             <div>
               <Label className="text-xs text-muted-foreground">Constraints</Label>
-              <ul className="list-disc list-inside text-xs">{content.constraints.map((c, i) => <li key={i}>{c}</li>)}</ul>
+              <ul className="list-disc list-inside text-xs">{content.constraints.map((c, i) => <li key={i}>{asText(c)}</li>)}</ul>
             </div>
           )}
           {content.examples && content.examples.length > 0 && (
@@ -84,7 +96,7 @@ export function CodingStep({ content, onRun, onSubmit, submitting }: Props) {
               <Label className="text-xs text-muted-foreground">Examples</Label>
               <div className="space-y-1.5">
                 {content.examples.map((ex, i) => (
-                  <pre key={i} className="bg-muted/50 rounded p-2 text-[11px] whitespace-pre-wrap font-mono">In:  {ex.input}{'\n'}Out: {ex.output}{ex.explanation ? `\n→ ${ex.explanation}` : ''}</pre>
+                  <pre key={i} className="bg-muted/50 rounded p-2 text-[11px] whitespace-pre-wrap font-mono">In:  {asText(ex.input)}{'\n'}Out: {asText(ex.output)}{ex.explanation ? `\n→ ${asText(ex.explanation)}` : ''}</pre>
                 ))}
               </div>
             </div>
