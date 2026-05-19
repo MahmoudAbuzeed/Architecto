@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Loader2, Send } from 'lucide-react';
+import { ChevronRight, FileQuestion, Loader2, Send } from 'lucide-react';
 import type { QuizContent, QuizQuestion } from '../editors/types';
 
 interface Props {
@@ -18,7 +18,25 @@ export function QuizStep({ content, onSubmit, submitting }: Props) {
   const handleSubmit = () => onSubmit({ answers });
 
   if (questions.length === 0) {
-    return <div className="text-sm text-muted-foreground">No questions configured.</div>;
+    return (
+      <div className="flex flex-col items-center text-center py-10 px-4">
+        <div className="mx-auto mb-4 size-12 rounded-full bg-muted grid place-items-center">
+          <FileQuestion className="h-6 w-6 text-muted-foreground" strokeWidth={1.5} />
+        </div>
+        <h3 className="text-base font-semibold mb-1.5">No questions available</h3>
+        <p className="text-sm text-muted-foreground max-w-sm mb-6">
+          This step has no questions to answer. You can continue to the next step.
+        </p>
+        <Button onClick={() => onSubmit({ answers: {} })} disabled={submitting} className="gap-2">
+          {submitting ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <ChevronRight className="h-4 w-4" />
+          )}
+          Continue to next step
+        </Button>
+      </div>
+    );
   }
 
   return (
