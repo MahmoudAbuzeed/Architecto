@@ -1,4 +1,7 @@
-import { CheckCircle2, XCircle, Code2, FileText, MessageSquare, ListChecks, Wrench } from 'lucide-react';
+import {
+  CheckCircle2, XCircle, Code2, FileText, MessageSquare, ListChecks, Wrench,
+  Eye, Clipboard, MousePointer, Keyboard, Activity, Zap, ShieldAlert,
+} from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { ReadOnlyCodeBlock } from '@/components/chat/ReadOnlyCodeBlock';
@@ -101,6 +104,7 @@ export function StepResultRenderer({ stepResult, stepMeta }: { stepResult: StepR
   const type = (stepMeta?.type ?? stepResult.type) as StepType | undefined;
   const submission = stepResult.submission;
   const analysis = (stepResult.analysis ?? null) as AnalysisShape | null;
+  const integrity = extractIntegrity(submission);
 
   return (
     <div className="space-y-4">
@@ -110,6 +114,18 @@ export function StepResultRenderer({ stepResult, stepMeta }: { stepResult: StepR
           {renderSubmission(type, submission)}
         </div>
       </div>
+
+      {integrity && (
+        <>
+          <HairlineRule />
+          <div>
+            <SubsectionLabel Icon={ShieldAlert}>Integrity signals</SubsectionLabel>
+            <div className="mt-2.5">
+              <IntegrityCounters integrity={integrity} />
+            </div>
+          </div>
+        </>
+      )}
 
       {analysis && (
         <>
@@ -690,6 +706,153 @@ function integrityColor(verdict: string) {
   if (v === 'CLEAN') return 'var(--atelier-sage)';
   if (v === 'SUSPICIOUS' || v === 'LIKELY_AI' || v === 'FLAGGED') return 'var(--atelier-rust)';
   return 'var(--atelier-ink)';
+}
+
+// ---------- Per-step integrity counters ----------
+
+type StepIntegrity = {
+  tabSwitches?: number;
+  pasteEvents?: number;
+  rightClicks?: number;
+  keystrokeCount?: number;
+  totalCharsTyped?: number;
+  burstEvents?: number;
+  focusLossDurations?: number[];
+};
+
+/**
+ * The candidate-side integrity monitor attaches its counters to each step's
+ * submission payload as `submission.integrity`. We surface them in the
+ * reviewer view so the "8 flags" badge candidates see while taking the
+ * interview maps to concrete numbers in the audit trail.
+ */
+function extractIntegrity(submission: unknown): StepIntegrity | null {
+  if (!submission || typeof submission !== 'object') return null;
+  const int = (submission as { integrity?: unknown }).integrity;
+  if (!int || typeof int !== 'object') return null;
+  return int as StepIntegrity;
+}
+
+function IntegrityCounters({ integrity }: { integrity: StepIntegrity }) {
+  const focusLosses = integrity.focusLossDurations ?? [];
+  const totalFocusLossMs = focusLosses.reduce((a, b) => a + (b || 0), 0);
+  const items: Array<{
+    icon: React.ElementType;
+    label: string;
+    value: number | string;
+    flagged: boolean;
+  }> = [
+    {
+      icon: Eye,
+      label: 'Tab switches',
+      value: integrity.tabSwitches ?? 0,
+      flagged: (integrity.tabSwitches ?? 0) > 2,
+    },
+    {
+      icon: Clipboard,
+      label: 'Paste events',
+      value: integrity.pasteEvents ?? 0,
+      flagged: (integrity.pasteEvents ?? 0) > 0,
+    },
+    {
+      icon: MousePointer,
+      label: 'Right-clicks',
+      value: integrity.rightClicks ?? 0,
+      flagged: (integrity.rightClicks ?? 0) > 3,
+    },
+    {
+      icon: Keyboard,
+      label: 'Keystrokes',
+      value: integrity.keystrokeCount ?? 0,
+      flagged: false,
+    },
+    {
+      icon: Activity,
+      label: 'Chars typed',
+      value: integrity.totalCharsTyped ?? 0,
+      flagged: false,
+    },
+    {
+      icon: Zap,
+      label: 'Bursts',
+      value: integrity.burstEvents ?? 0,
+      flagged: (integrity.burstEvents ?? 0) > 0,
+    },
+    {
+      icon: ShieldAlert,
+      label: 'Focus loss',
+      value: focusLosses.length > 0
+        ? `${focusLosses.length}× · ${Math.round(totalFocusLossMs / 1000)}s`
+        : '0',
+      flagged: focusLosses.length > 2 || totalFocusLossMs > 5000,
+    },
+  ];
+
+  const flaggedCount = items.filter((i) => i.flagged).length;
+
+  return (
+    <div className="space-y-2">
+      {flaggedCount > 0 && (
+        <div
+          className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm border text-[10.5px] atelier-smallcaps"
+          style={{
+            color: 'var(--atelier-rust)',
+            borderColor: 'var(--atelier-rust)',
+            background: 'var(--atelier-rust-soft)',
+            letterSpacing: '0.12em',
+            fontFamily: 'var(--font-sans)',
+          }}
+        >
+          <ShieldAlert className="h-3 w-3" />
+          {flaggedCount} elevated signal{flaggedCount === 1 ? '' : 's'}
+        </div>
+      )}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+        {items.map((it) => {
+          const Icon = it.icon;
+          return (
+            <div
+              key={it.label}
+              className="flex items-center gap-2 px-2 py-1.5 border"
+              style={{
+                borderColor: it.flagged ? 'var(--atelier-rust)' : 'var(--atelier-rule-strong)',
+                background: it.flagged ? 'var(--atelier-rust-soft)' : 'var(--atelier-parchment-2)',
+                borderRadius: 2,
+              }}
+            >
+              <Icon
+                className="h-3 w-3 shrink-0"
+                style={{
+                  color: it.flagged ? 'var(--atelier-rust)' : 'var(--atelier-ink-soft)',
+                }}
+                strokeWidth={1.75}
+              />
+              <div className="min-w-0">
+                <div
+                  className="atelier-numeric text-[12.5px] font-semibold tabular-nums leading-none"
+                  style={{
+                    color: it.flagged ? 'var(--atelier-rust)' : 'var(--atelier-ink)',
+                  }}
+                >
+                  {it.value}
+                </div>
+                <div
+                  className="atelier-smallcaps text-[9px] mt-0.5"
+                  style={{
+                    color: 'var(--atelier-ink-soft)',
+                    letterSpacing: '0.12em',
+                    fontFamily: 'var(--font-sans)',
+                  }}
+                >
+                  {it.label}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
 }
 
 // ---------- Tiny helpers ----------

@@ -1,12 +1,15 @@
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import {
-  CheckCircle,
+  CheckCircle2,
   XCircle,
   AlertTriangle,
   Clock,
   Timer,
   Zap,
+  Trophy,
+  EyeOff,
+  PlayCircle,
 } from 'lucide-react';
 import type { RunResult, SubmissionSummary } from '@/services/code.service';
 
@@ -19,160 +22,249 @@ interface SubmissionResultsProps {
 
 const STATUS_CONFIG: Record<
   string,
-  { label: string; color: string; icon: React.ElementType; bg: string }
+  {
+    label: string;
+    color: string;
+    icon: React.ElementType;
+    bg: string;
+    ring: string;
+    accent: string;
+  }
 > = {
-  ACCEPTED: { label: 'Accepted', color: 'text-emerald-600', icon: CheckCircle, bg: 'bg-emerald-500/10' },
-  WRONG_ANSWER: { label: 'Wrong Answer', color: 'text-red-600', icon: XCircle, bg: 'bg-red-500/10' },
-  RUNTIME_ERROR: { label: 'Runtime Error', color: 'text-red-600', icon: AlertTriangle, bg: 'bg-red-500/10' },
-  TIME_LIMIT_EXCEEDED: { label: 'Time Limit Exceeded', color: 'text-yellow-600', icon: Clock, bg: 'bg-yellow-500/10' },
-  COMPILATION_ERROR: { label: 'Compilation Error', color: 'text-orange-600', icon: AlertTriangle, bg: 'bg-orange-500/10' },
-  PENDING: { label: 'Pending', color: 'text-muted-foreground', icon: Timer, bg: 'bg-muted/50' },
-  RUNNING: { label: 'Running', color: 'text-blue-600', icon: Zap, bg: 'bg-blue-500/10' },
+  ACCEPTED: {
+    label: 'Accepted',
+    color: 'text-emerald-500',
+    icon: Trophy,
+    bg: 'bg-emerald-500/[0.08]',
+    ring: 'ring-emerald-500/20',
+    accent: '#10b981',
+  },
+  WRONG_ANSWER: {
+    label: 'Wrong Answer',
+    color: 'text-red-500',
+    icon: XCircle,
+    bg: 'bg-red-500/[0.08]',
+    ring: 'ring-red-500/20',
+    accent: '#ef4444',
+  },
+  RUNTIME_ERROR: {
+    label: 'Runtime Error',
+    color: 'text-red-500',
+    icon: AlertTriangle,
+    bg: 'bg-red-500/[0.08]',
+    ring: 'ring-red-500/20',
+    accent: '#ef4444',
+  },
+  TIME_LIMIT_EXCEEDED: {
+    label: 'Time Limit Exceeded',
+    color: 'text-amber-500',
+    icon: Clock,
+    bg: 'bg-amber-500/[0.08]',
+    ring: 'ring-amber-500/20',
+    accent: '#f59e0b',
+  },
+  COMPILATION_ERROR: {
+    label: 'Compilation Error',
+    color: 'text-orange-500',
+    icon: AlertTriangle,
+    bg: 'bg-orange-500/[0.08]',
+    ring: 'ring-orange-500/20',
+    accent: '#f97316',
+  },
+  PENDING: {
+    label: 'Pending',
+    color: 'text-muted-foreground',
+    icon: Timer,
+    bg: 'bg-muted/40',
+    ring: 'ring-border/40',
+    accent: 'var(--muted-foreground)',
+  },
+  RUNNING: {
+    label: 'Running',
+    color: 'text-blue-500',
+    icon: Zap,
+    bg: 'bg-blue-500/[0.08]',
+    ring: 'ring-blue-500/20',
+    accent: '#3b82f6',
+  },
 };
 
 export function SubmissionResults({
   result,
   submissions,
-  onShowTab,
   activeTab = 'result',
 }: SubmissionResultsProps) {
-  return (
-    <div className="flex flex-col h-full">
-      {/* Tab bar */}
-      <div className="flex items-center gap-1 px-2 py-1 border-b bg-muted/20 shrink-0">
-        <button
-          onClick={() => onShowTab?.('result')}
-          className={cn(
-            'px-2.5 py-1 rounded text-xs font-medium transition-colors',
-            activeTab === 'result'
-              ? 'bg-background text-foreground shadow-sm'
-              : 'text-muted-foreground hover:text-foreground',
-          )}
-        >
-          Result
-        </button>
-        <button
-          onClick={() => onShowTab?.('history')}
-          className={cn(
-            'px-2.5 py-1 rounded text-xs font-medium transition-colors',
-            activeTab === 'history'
-              ? 'bg-background text-foreground shadow-sm'
-              : 'text-muted-foreground hover:text-foreground',
-          )}
-        >
-          History ({submissions.length})
-        </button>
-      </div>
+  if (activeTab === 'result') {
+    return (
+      <div className="flex h-full min-h-0 flex-col overflow-y-auto px-3 py-3">
+        {!result ? (
+          <EmptyResult />
+        ) : (
+          <div className="space-y-3">
+            <StatusBanner
+              status={result.status}
+              passed={result.testCasesPassed}
+              total={result.totalTestCases}
+              runtime={result.runtime}
+            />
 
-      {activeTab === 'result' ? (
-        <div className="flex-1 overflow-y-auto p-3">
-          {!result ? (
-            <div className="flex items-center justify-center h-full text-muted-foreground text-sm">
-              Run or Submit your code to see results
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {/* Status Header */}
-              <StatusBanner status={result.status} passed={result.testCasesPassed} total={result.totalTestCases} runtime={result.runtime} />
-
-              {/* Per-test-case results */}
-              <div className="space-y-2">
-                {result.results.map((r, i) => {
-                  if (r.isHidden) {
-                    return (
-                      <div
-                        key={r.testCaseId || i}
-                        className="flex items-center gap-2 px-2 py-1.5 rounded-md bg-muted/30 text-xs"
-                      >
-                        {r.passed ? (
-                          <CheckCircle className="h-3 w-3 text-emerald-500" />
-                        ) : (
-                          <XCircle className="h-3 w-3 text-red-500" />
-                        )}
-                        <span className="text-muted-foreground">
-                          Hidden Test Case {r.order + 1}
-                        </span>
-                        <span className="ml-auto text-muted-foreground/60">{r.runtime}ms</span>
-                      </div>
-                    );
-                  }
+            <div className="space-y-1.5">
+              {result.results.map((r, i) => {
+                if (r.isHidden) {
                   return (
                     <div
                       key={r.testCaseId || i}
-                      className={cn(
-                        'rounded-md border p-2 text-xs space-y-1',
-                        r.passed ? 'border-emerald-500/20' : 'border-red-500/20',
-                      )}
+                      className="flex items-center gap-2 rounded-md border border-border/40 bg-muted/30 px-2.5 py-1.5 text-xs"
                     >
-                      <div className="flex items-center gap-2">
-                        {r.passed ? (
-                          <CheckCircle className="h-3 w-3 text-emerald-500" />
-                        ) : (
-                          <XCircle className="h-3 w-3 text-red-500" />
-                        )}
-                        <span className="font-medium">Test Case {r.order + 1}</span>
-                        <span className="ml-auto text-muted-foreground">{r.runtime}ms</span>
-                      </div>
-                      {!r.passed && (
-                        <div className="grid grid-cols-2 gap-2 mt-1.5">
-                          <div>
-                            <span className="text-muted-foreground block mb-0.5">Expected</span>
-                            <pre className="bg-muted/50 rounded p-1 font-mono text-[11px] overflow-x-auto">
-                              {r.expectedOutput}
-                            </pre>
-                          </div>
-                          <div>
-                            <span className="text-muted-foreground block mb-0.5">Got</span>
-                            <pre className="bg-red-500/5 rounded p-1 font-mono text-[11px] overflow-x-auto">
-                              {r.error || r.actualOutput || '(no output)'}
-                            </pre>
-                          </div>
-                        </div>
+                      {r.passed ? (
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+                      ) : (
+                        <XCircle className="h-3.5 w-3.5 text-red-500" />
                       )}
+                      <EyeOff className="h-3 w-3 text-muted-foreground/70" />
+                      <span className="text-muted-foreground">
+                        Hidden Case {r.order + 1}
+                      </span>
+                      <span className="ml-auto font-mono text-[10px] text-muted-foreground/60 tabular-nums">
+                        {r.runtime}ms
+                      </span>
                     </div>
                   );
-                })}
-              </div>
-            </div>
-          )}
-        </div>
-      ) : (
-        <div className="flex-1 overflow-y-auto p-3">
-          {submissions.length === 0 ? (
-            <div className="flex items-center justify-center h-full text-muted-foreground text-sm">
-              No submissions yet
-            </div>
-          ) : (
-            <div className="space-y-1.5">
-              {submissions.map((s) => {
-                const cfg = STATUS_CONFIG[s.status] || STATUS_CONFIG.PENDING;
-                const Icon = cfg.icon;
+                }
                 return (
                   <div
-                    key={s.id}
-                    className="flex items-center gap-2 px-2 py-1.5 rounded-md bg-muted/30 text-xs"
-                  >
-                    <Icon className={cn('h-3 w-3', cfg.color)} />
-                    <span className={cn('font-medium', cfg.color)}>{cfg.label}</span>
-                    <span className="text-muted-foreground">
-                      {s.testCasesPassed}/{s.totalTestCases}
-                    </span>
-                    <Badge variant="outline" className="text-[10px] ml-auto">
-                      {s.language}
-                    </Badge>
-                    {s.runtime !== null && (
-                      <span className="text-muted-foreground/60">{s.runtime}ms</span>
+                    key={r.testCaseId || i}
+                    className={cn(
+                      'rounded-md border p-2.5 text-xs transition-colors',
+                      r.passed
+                        ? 'border-emerald-500/20 bg-emerald-500/[0.03]'
+                        : 'border-red-500/20 bg-red-500/[0.03]',
                     )}
-                    <span className="text-muted-foreground/40">
-                      {new Date(s.createdAt).toLocaleTimeString()}
-                    </span>
+                  >
+                    <div className="flex items-center gap-2">
+                      {r.passed ? (
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+                      ) : (
+                        <XCircle className="h-3.5 w-3.5 text-red-500" />
+                      )}
+                      <span className="font-semibold text-foreground">
+                        Test Case {r.order + 1}
+                      </span>
+                      <span className="ml-auto font-mono text-[10px] text-muted-foreground tabular-nums">
+                        {r.runtime}ms
+                      </span>
+                    </div>
+                    {!r.passed && (
+                      <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+                        <div className="space-y-1">
+                          <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                            Expected
+                          </span>
+                          <pre className="overflow-x-auto rounded border border-border/50 bg-muted/40 p-1.5 font-mono text-[11px] leading-relaxed">
+                            {r.expectedOutput}
+                          </pre>
+                        </div>
+                        <div className="space-y-1">
+                          <span className="block text-[10px] font-medium uppercase tracking-wider text-red-500/80">
+                            Got
+                          </span>
+                          <pre className="overflow-x-auto rounded border border-red-500/20 bg-red-500/[0.05] p-1.5 font-mono text-[11px] leading-relaxed">
+                            {r.error || r.actualOutput || '(no output)'}
+                          </pre>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 );
               })}
             </div>
-          )}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // History
+  return (
+    <div className="flex h-full min-h-0 flex-col overflow-y-auto px-3 py-3">
+      {submissions.length === 0 ? (
+        <div className="flex h-full flex-col items-center justify-center px-6 text-center">
+          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-muted">
+            <Timer className="h-4 w-4 text-muted-foreground" />
+          </div>
+          <p className="text-xs font-medium text-foreground">No submissions yet</p>
+          <p className="mt-1 text-[11px] text-muted-foreground">
+            Hit Submit to record an attempt.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-1.5">
+          {submissions.map((s) => {
+            const cfg = STATUS_CONFIG[s.status] || STATUS_CONFIG.PENDING;
+            const Icon = cfg.icon;
+            const pct = s.totalTestCases > 0
+              ? Math.round((s.testCasesPassed / s.totalTestCases) * 100)
+              : 0;
+            return (
+              <div
+                key={s.id}
+                className="group flex items-center gap-2.5 rounded-md border border-border/40 bg-card/40 px-2.5 py-2 text-xs transition-all hover:border-border hover:bg-card/80"
+              >
+                <div
+                  className={cn(
+                    'flex h-7 w-7 shrink-0 items-center justify-center rounded-md',
+                    cfg.bg,
+                  )}
+                >
+                  <Icon className={cn('h-3.5 w-3.5', cfg.color)} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className={cn('font-semibold', cfg.color)}>{cfg.label}</span>
+                    <span className="font-mono text-[10.5px] text-muted-foreground tabular-nums">
+                      {s.testCasesPassed}/{s.totalTestCases}
+                    </span>
+                    <span className="font-mono text-[10px] text-muted-foreground/60 tabular-nums">
+                      ({pct}%)
+                    </span>
+                  </div>
+                  <div className="mt-0.5 flex items-center gap-2 text-[10px] text-muted-foreground/70">
+                    <span>{new Date(s.createdAt).toLocaleTimeString()}</span>
+                    {s.runtime !== null && (
+                      <>
+                        <span>·</span>
+                        <span className="font-mono tabular-nums">{s.runtime}ms</span>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <Badge variant="outline" className="h-5 border-border/50 text-[9.5px] font-medium uppercase tracking-wide">
+                  {s.language}
+                </Badge>
+              </div>
+            );
+          })}
         </div>
       )}
+    </div>
+  );
+}
+
+function EmptyResult() {
+  return (
+    <div className="flex h-full flex-col items-center justify-center px-6 text-center">
+      <div className="relative mb-3">
+        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
+          <PlayCircle className="h-4 w-4" />
+        </div>
+        <div className="absolute inset-0 animate-ping rounded-full bg-primary/10 opacity-50" />
+      </div>
+      <p className="text-xs font-medium text-foreground">No results yet</p>
+      <p className="mt-1 max-w-[260px] text-[11px] leading-relaxed text-muted-foreground">
+        Press <span className="font-semibold text-foreground">Run</span> to test against
+        sample cases, or <span className="font-semibold text-foreground">Submit</span> to
+        evaluate against the full suite.
+      </p>
     </div>
   );
 }
@@ -190,21 +282,65 @@ function StatusBanner({
 }) {
   const cfg = STATUS_CONFIG[status] || STATUS_CONFIG.PENDING;
   const Icon = cfg.icon;
+  const pct = total > 0 ? Math.round((passed / total) * 100) : 0;
+  const isAccepted = status === 'ACCEPTED';
 
   return (
-    <div className={cn('rounded-lg p-3 flex items-center gap-3', cfg.bg)}>
-      <Icon className={cn('h-6 w-6', cfg.color)} />
-      <div>
-        <div className={cn('font-semibold text-sm', cfg.color)}>{cfg.label}</div>
-        <div className="text-xs text-muted-foreground">
-          {passed}/{total} test cases passed
-          {runtime !== null && ` • ${runtime}ms total`}
+    <div
+      className={cn(
+        'relative overflow-hidden rounded-lg border p-3',
+        cfg.bg,
+        isAccepted ? 'border-emerald-500/30' : 'border-border/50',
+      )}
+    >
+      {/* Accent edge */}
+      <div
+        className="absolute inset-y-0 left-0 w-0.5"
+        style={{ background: cfg.accent }}
+      />
+      <div className="flex items-center gap-3">
+        <div
+          className={cn(
+            'flex h-9 w-9 shrink-0 items-center justify-center rounded-md',
+            isAccepted ? 'bg-emerald-500/15' : 'bg-background/60',
+          )}
+        >
+          <Icon className={cn('h-4.5 w-4.5', cfg.color)} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className={cn('text-sm font-semibold', cfg.color)}>{cfg.label}</div>
+          <div className="mt-0.5 flex items-center gap-2 text-[11px] text-muted-foreground">
+            <span className="font-mono tabular-nums">
+              {passed}/{total} cases
+            </span>
+            {runtime !== null && (
+              <>
+                <span>·</span>
+                <span className="font-mono tabular-nums">{runtime}ms</span>
+              </>
+            )}
+          </div>
+        </div>
+        <div className="text-right">
+          <div className="font-mono text-xl font-bold tabular-nums leading-none">
+            {pct}
+            <span className="text-xs font-normal text-muted-foreground">%</span>
+          </div>
+          <div className="mt-0.5 text-[9px] font-medium uppercase tracking-wider text-muted-foreground">
+            Passed
+          </div>
         </div>
       </div>
-      <div className="ml-auto text-right">
-        <div className="text-lg font-bold">
-          {total > 0 ? Math.round((passed / total) * 100) : 0}%
-        </div>
+
+      {/* Pass-rate bar */}
+      <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-background/50">
+        <div
+          className="h-full rounded-full transition-all duration-500"
+          style={{
+            width: `${pct}%`,
+            background: cfg.accent,
+          }}
+        />
       </div>
     </div>
   );

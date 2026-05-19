@@ -1152,3 +1152,102 @@ export function buildStepReviewerPrompt(input: ReviewerInput): string {
       return buildCustomStepReviewerPrompt(input);
   }
 }
+
+// ─── Step-based synthesis ───────────────────────────────────────────
+//
+// Step-based screenings ("multi-step interview") accumulate one analysis per
+// step in `stepResults`. The final hiring decision is a synthesis across them.
+// Per-step analyses already include scores, strengths, concerns, and integrity
+// verdicts — we hand all of that to the model and ask for one overall report.
+
+export interface StepSynthesisInput {
+  blueprint: {
+    industry: string;
+    role: string;
+    level: string;
+    scoringCriteria?: object;
+  };
+  cvAnalysis?: object | null;
+  stepResults: Array<{
+    name?: string;
+    type?: string;
+    status?: string;
+    score?: number | null;
+    analysis?: {
+      score?: number | null;
+      summary?: string;
+      strengths?: string[];
+      concerns?: string[];
+      criteriaBreakdown?: Record<string, { score: number; feedback?: string }>;
+      recommendation?: string;
+      integrityVerdict?: string;
+      integrityNotes?: string;
+    } | null;
+  }>;
+  standards?: CompanyStandardsLite;
+}
+
+export function buildStepSynthesisPrompt(input: StepSynthesisInput): string {
+  const completed = input.stepResults.filter((s) => s.status === 'COMPLETED');
+  const stepBlocks = completed.map((s, i) => {
+    const a = s.analysis ?? {};
+    return [
+      `## Step ${i + 1} — ${s.name ?? 'Untitled'} (${s.type ?? 'CUSTOM'})`,
+      `Score: ${typeof s.score === 'number' ? s.score : 'n/a'}/100`,
+      a.summary ? `Summary: ${a.summary}` : '',
+      a.recommendation ? `Recommendation: ${a.recommendation}` : '',
+      a.integrityVerdict ? `Integrity: ${a.integrityVerdict}` : '',
+      a.integrityNotes ? `Integrity notes: ${a.integrityNotes}` : '',
+      a.strengths?.length ? `Strengths: ${a.strengths.join('; ')}` : '',
+      a.concerns?.length ? `Concerns: ${a.concerns.join('; ')}` : '',
+      a.criteriaBreakdown
+        ? `Criteria: ${JSON.stringify(a.criteriaBreakdown)}`
+        : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+  });
+
+  return [
+    `You are the HIRING SYNTHESIST. Produce a single overall hiring report for a candidate who completed a multi-step screening for a ${input.blueprint.level} ${input.blueprint.role} in ${input.blueprint.industry}.`,
+    renderStandardsBlock(input.standards),
+    ``,
+    input.blueprint.scoringCriteria
+      ? `Blueprint scoring criteria: ${JSON.stringify(input.blueprint.scoringCriteria)}`
+      : '',
+    ``,
+    input.cvAnalysis
+      ? `CV analysis context (set during screening setup):\n${JSON.stringify(input.cvAnalysis)}`
+      : '',
+    ``,
+    `Per-step analyses (already produced by specialist reviewers — DO NOT re-grade individual steps, synthesise across them):`,
+    ``,
+    stepBlocks.join('\n\n'),
+    ``,
+    `Synthesis rules:`,
+    `- overallScore should be a weighted average of per-step scores, weighted by step importance for a ${input.blueprint.level} ${input.blueprint.role}. Coding / system-design carry the most weight for technical roles.`,
+    `- If ANY step's integrityVerdict is "FLAGGED" or "LIKELY_AI", the overall integrityVerdict must inherit the most severe one, and the recommendation must NOT exceed "NO".`,
+    `- Recommendations climb: STRONG_NO ≤ NO ≤ MAYBE ≤ YES ≤ STRONG_YES. Use STRONG_YES only when every step is YES/STRONG_YES.`,
+    `- Concerns should be deduplicated across steps and ordered by severity.`,
+    `- summary must be 3-5 sentences — actionable for a hiring manager scanning candidates.`,
+    `- suggestedFollowUp should list 2-4 topics for the human interview round.`,
+    ``,
+    `Return JSON:`,
+    `{`,
+    `  "overallScore": 0-100,`,
+    `  "dimensionScores": { "<dimension>": { "score": 0-10, "feedback": "..." } },`,
+    `  "strengths": ["..."],`,
+    `  "concerns": ["..."],`,
+    `  "recommendation": "STRONG_YES|YES|MAYBE|NO|STRONG_NO",`,
+    `  "summary": "3-5 sentence executive summary",`,
+    `  "suggestedFollowUp": ["topic for human round"],`,
+    `  "integrityScore": 0-100,`,
+    `  "integrityVerdict": "CLEAN|SUSPICIOUS|LIKELY_AI|FLAGGED",`,
+    `  "integrityNotes": "1-2 sentence justification, aggregating per-step signals"`,
+    `}`,
+    ``,
+    `Return ONLY valid JSON.`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+}

@@ -3,9 +3,11 @@ import { CodeEditor } from './CodeEditor';
 import { TestCasePanel } from './TestCasePanel';
 import { SubmissionResults } from './SubmissionResults';
 import { CodeToolbar } from './CodeToolbar';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Badge } from '@/components/ui/badge';
 import { codeService } from '@/services/code.service';
 import { cn } from '@/lib/utils';
-import { Code2, TestTube2, History, FileText } from 'lucide-react';
+import { Code2, TestTube2, History, FileCode2, GripHorizontal } from 'lucide-react';
 import type {
   RunResult,
   SubmissionSummary,
@@ -24,6 +26,10 @@ interface CodingWorkspaceProps {
 
 type BottomTab = 'testcases' | 'result' | 'history';
 
+const MIN_BOTTOM = 140;
+const MAX_BOTTOM = 560;
+const DEFAULT_BOTTOM = 260;
+
 export function CodingWorkspace({
   questionId,
   sessionId,
@@ -39,7 +45,7 @@ export function CodingWorkspace({
   const [isRunning, setIsRunning] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [bottomTab, setBottomTab] = useState<BottomTab>('testcases');
-  const [bottomHeight, setBottomHeight] = useState(35);
+  const [bottomHeight, setBottomHeight] = useState<number>(DEFAULT_BOTTOM);
   const isDragging = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -59,14 +65,11 @@ export function CodingWorkspace({
     codeService.getSubmissions(questionId).then(setSubmissions).catch(() => {});
   }, [questionId]);
 
-  const handleLanguageChange = useCallback(
-    (newLang: string) => {
-      setLanguage(newLang);
-      const starter = initialCode.current[newLang] || '';
-      setCode(starter);
-    },
-    [],
-  );
+  const handleLanguageChange = useCallback((newLang: string) => {
+    setLanguage(newLang);
+    const starter = initialCode.current[newLang] || '';
+    setCode(starter);
+  }, []);
 
   const handleRun = useCallback(async () => {
     if (!questionId) return;
@@ -104,6 +107,7 @@ export function CodingWorkspace({
     setRunResult(null);
   }, [language]);
 
+  // Pixel-based drag (more reliable than percentage heights inside flex)
   const onDragStart = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
     isDragging.current = true;
@@ -113,8 +117,8 @@ export function CodingWorkspace({
     const onMouseMove = (ev: MouseEvent) => {
       if (!isDragging.current || !containerRef.current) return;
       const rect = containerRef.current.getBoundingClientRect();
-      const pct = ((rect.bottom - ev.clientY) / rect.height) * 100;
-      setBottomHeight(Math.min(70, Math.max(15, pct)));
+      const next = rect.bottom - ev.clientY;
+      setBottomHeight(Math.min(MAX_BOTTOM, Math.max(MIN_BOTTOM, next)));
     };
 
     const onMouseUp = () => {
@@ -129,25 +133,44 @@ export function CodingWorkspace({
     window.addEventListener('mouseup', onMouseUp);
   }, []);
 
+  const resultBadge = runResult ? (
+    <span
+      className={cn(
+        'ml-1 rounded-sm px-1 py-px text-[9px] font-semibold tabular-nums',
+        runResult.status === 'ACCEPTED'
+          ? 'bg-emerald-500/15 text-emerald-500'
+          : 'bg-red-500/15 text-red-500',
+      )}
+    >
+      {runResult.testCasesPassed}/{runResult.totalTestCases}
+    </span>
+  ) : null;
+
   return (
-    <div className="flex flex-col h-full" ref={containerRef}>
-      {/* Problem info header */}
+    <div className="flex h-full min-h-0 flex-col bg-background" ref={containerRef}>
+      {/* Problem context strip — function signature + constraints */}
       {(functionSignature || constraints) && (
-        <div className="px-3 py-1.5 border-b bg-muted/20 space-y-1 shrink-0">
+        <div className="shrink-0 border-b border-border/40 bg-card/40 px-3 py-2 backdrop-blur">
           {functionSignature && (
-            <div className="flex items-center gap-1.5">
-              <FileText className="h-3 w-3 text-muted-foreground shrink-0" />
-              <code className="text-xs font-mono text-foreground">{functionSignature}</code>
+            <div className="flex items-center gap-2">
+              <div className="flex h-5 w-5 items-center justify-center rounded-md bg-primary/10 text-primary">
+                <FileCode2 className="h-3 w-3" />
+              </div>
+              <code className="truncate font-mono text-[11.5px] font-medium text-foreground">
+                {functionSignature}
+              </code>
             </div>
           )}
           {constraints && (
-            <p className="text-[10px] text-muted-foreground">{constraints}</p>
+            <p className="mt-1.5 pl-7 text-[10.5px] leading-relaxed text-muted-foreground">
+              {constraints}
+            </p>
           )}
         </div>
       )}
 
-      {/* Editor */}
-      <div style={{ height: `${100 - bottomHeight}%` }} className="min-h-0">
+      {/* Editor — flex-1 grows naturally; no percentage-height surprises */}
+      <div className="min-h-0 flex-1">
         <CodeEditor
           code={code}
           language={language}
@@ -156,92 +179,94 @@ export function CodingWorkspace({
         />
       </div>
 
-      {/* Drag Handle */}
+      {/* Drag handle */}
       <div
         onMouseDown={onDragStart}
-        className="h-1 shrink-0 bg-border hover:bg-primary/40 active:bg-primary/60 cursor-row-resize transition-colors relative group"
+        role="separator"
+        aria-orientation="horizontal"
+        aria-label="Resize bottom panel"
+        className="group relative h-1.5 shrink-0 cursor-row-resize bg-border/60 transition-colors hover:bg-primary/40 active:bg-primary/60"
       >
-        <div className="absolute inset-x-0 -top-1 -bottom-1" />
+        <div className="absolute inset-x-0 -top-1.5 -bottom-1.5" />
+        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 opacity-0 transition-opacity group-hover:opacity-100">
+          <GripHorizontal className="h-3 w-3 text-muted-foreground" />
+        </div>
       </div>
 
-      {/* Bottom Panel */}
+      {/* Bottom panel — explicit pixel height, no percentage trap */}
       <div
-        style={{ height: `${bottomHeight}%` }}
-        className="flex flex-col min-h-0 border-t"
+        style={{ height: bottomHeight }}
+        className="flex shrink-0 flex-col border-t border-border/40 bg-card/30"
       >
         {questionId ? (
-          <>
-            {/* Bottom Tab Bar */}
-            <div className="flex items-center gap-1 px-2 py-1 border-b bg-muted/20 shrink-0">
-              <button
-                onClick={() => setBottomTab('testcases')}
-                className={cn(
-                  'flex items-center gap-1 px-2.5 py-1 rounded text-xs font-medium transition-colors',
-                  bottomTab === 'testcases'
-                    ? 'bg-background text-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                <TestTube2 className="h-3 w-3" />
-                Test Cases
-              </button>
-              <button
-                onClick={() => setBottomTab('result')}
-                className={cn(
-                  'flex items-center gap-1 px-2.5 py-1 rounded text-xs font-medium transition-colors',
-                  bottomTab === 'result'
-                    ? 'bg-background text-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                <Code2 className="h-3 w-3" />
-                Result
-                {runResult && (
-                  <span
-                    className={cn(
-                      'text-[10px] px-1 rounded',
-                      runResult.status === 'ACCEPTED'
-                        ? 'bg-emerald-500/10 text-emerald-600'
-                        : 'bg-red-500/10 text-red-600',
-                    )}
-                  >
-                    {runResult.testCasesPassed}/{runResult.totalTestCases}
-                  </span>
-                )}
-              </button>
-              <button
-                onClick={() => setBottomTab('history')}
-                className={cn(
-                  'flex items-center gap-1 px-2.5 py-1 rounded text-xs font-medium transition-colors',
-                  bottomTab === 'history'
-                    ? 'bg-background text-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                <History className="h-3 w-3" />
-                History ({submissions.length})
-              </button>
-            </div>
+          <Tabs
+            value={bottomTab}
+            onValueChange={(v) => setBottomTab(v as BottomTab)}
+            className="flex h-full min-h-0 flex-col gap-0"
+          >
+            <div className="flex shrink-0 items-center justify-between border-b border-border/40 px-2 py-1.5">
+              <TabsList variant="line" className="h-8">
+                <TabsTrigger value="testcases" className="px-2.5 text-xs">
+                  <TestTube2 className="h-3.5 w-3.5" />
+                  Test Cases
+                  {testCases.length > 0 && (
+                    <Badge
+                      variant="outline"
+                      className="ml-1 h-4 border-border/50 px-1 text-[9px] font-medium tabular-nums"
+                    >
+                      {testCases.length}
+                    </Badge>
+                  )}
+                </TabsTrigger>
+                <TabsTrigger value="result" className="px-2.5 text-xs">
+                  <Code2 className="h-3.5 w-3.5" />
+                  Result
+                  {resultBadge}
+                </TabsTrigger>
+                <TabsTrigger value="history" className="px-2.5 text-xs">
+                  <History className="h-3.5 w-3.5" />
+                  History
+                  {submissions.length > 0 && (
+                    <span className="ml-1 rounded-sm bg-muted px-1 py-px text-[9px] font-medium text-muted-foreground tabular-nums">
+                      {submissions.length}
+                    </span>
+                  )}
+                </TabsTrigger>
+              </TabsList>
 
-            {/* Tab Content */}
-            <div className="flex-1 min-h-0">
-              {bottomTab === 'testcases' ? (
-                <TestCasePanel
-                  testCases={testCases}
-                  results={runResult?.results}
-                  isRunning={isRunning}
-                />
-              ) : (
-                <SubmissionResults
-                  result={runResult}
-                  submissions={submissions}
-                  activeTab={bottomTab === 'result' ? 'result' : 'history'}
-                  onShowTab={(tab) => setBottomTab(tab === 'result' ? 'result' : 'history')}
-                />
+              {/* Inline status chip */}
+              {(isRunning || isSubmitting) && (
+                <span className="hidden items-center gap-1.5 pr-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground sm:flex">
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-blue-500" />
+                  {isSubmitting ? 'Evaluating submission' : 'Running tests'}
+                </span>
               )}
             </div>
 
-            {/* Run/Submit Toolbar */}
+            <TabsContent value="testcases" className="min-h-0 flex-1 mt-0 overflow-hidden">
+              <TestCasePanel
+                testCases={testCases}
+                results={runResult?.results}
+                isRunning={isRunning}
+              />
+            </TabsContent>
+
+            <TabsContent value="result" className="min-h-0 flex-1 mt-0 overflow-hidden">
+              <SubmissionResults
+                result={runResult}
+                submissions={submissions}
+                activeTab="result"
+              />
+            </TabsContent>
+
+            <TabsContent value="history" className="min-h-0 flex-1 mt-0 overflow-hidden">
+              <SubmissionResults
+                result={runResult}
+                submissions={submissions}
+                activeTab="history"
+              />
+            </TabsContent>
+
             <CodeToolbar
               onRun={handleRun}
               onSubmit={handleSubmit}
@@ -249,20 +274,26 @@ export function CodingWorkspace({
               isRunning={isRunning}
               isSubmitting={isSubmitting}
             />
-          </>
+          </Tabs>
         ) : (
-          /* Free-coding mode: no test cases available for this question */
-          <div className="flex flex-col h-full">
-            <div className="flex items-center gap-1 px-2 py-1 border-b bg-muted/20 shrink-0">
-              <span className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-muted-foreground">
-                <Code2 className="h-3 w-3" />
+          // Free-coding mode — AI eval, no automated cases
+          <div className="flex h-full flex-col">
+            <div className="flex shrink-0 items-center gap-2 border-b border-border/40 px-3 py-2">
+              <Code2 className="h-3.5 w-3.5 text-muted-foreground" />
+              <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
                 Free Coding
               </span>
+              <Badge variant="outline" className="ml-auto h-5 text-[9px]">
+                AI-evaluated
+              </Badge>
             </div>
-            <div className="flex-1 flex items-center justify-center">
-              <p className="text-xs text-muted-foreground text-center px-4">
-                Write your code above and share it in the chat.<br />
-                This question uses AI-based evaluation — no automated test cases.
+            <div className="flex flex-1 items-center justify-center px-6">
+              <p className="text-center text-xs leading-relaxed text-muted-foreground">
+                Write your solution above and share it in the chat.
+                <br />
+                <span className="text-muted-foreground/70">
+                  This question uses AI-based evaluation — no automated test cases.
+                </span>
               </p>
             </div>
             <CodeToolbar

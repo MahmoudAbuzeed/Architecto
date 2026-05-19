@@ -41,8 +41,10 @@ import {
   buildStepGenerationPrompt,
   buildStepAiEditPrompt,
   buildStepReviewerPrompt,
+  buildStepSynthesisPrompt,
   buildJobDescriptionPrompt,
   CompanyStandardsLite,
+  type StepSynthesisInput,
 } from './screening-prompts';
 import {
   Industry,
@@ -745,8 +747,21 @@ export class ScreeningService {
       Array.isArray(candidate.chatTranscript) &&
       (candidate.chatTranscript as unknown[]).length > 0
     );
+    const rawStepResults = Array.isArray(candidate.stepResults)
+      ? (candidate.stepResults as Array<{
+          name?: string;
+          type?: string;
+          status?: string;
+          score?: number | null;
+          analysis?: unknown;
+        }>)
+      : [];
+    const completedSteps = rawStepResults.filter(
+      (s) => s.status === 'COMPLETED',
+    );
+    const hasStepResults = completedSteps.length > 0;
 
-    if (!hasQuizData && !hasChatData) {
+    if (!hasQuizData && !hasChatData && !hasStepResults) {
       throw new NotFoundException('No interview data to score');
     }
 
@@ -756,7 +771,21 @@ export class ScreeningService {
     );
 
     let prompt: string;
-    if (hasChatData && !hasQuizData) {
+    if (hasStepResults) {
+      // Step-based interview — synthesise across per-step analyses.
+      prompt = buildStepSynthesisPrompt({
+        blueprint: {
+          industry: candidate.blueprint.industry,
+          role: candidate.blueprint.role,
+          level: candidate.blueprint.level,
+          scoringCriteria:
+            (candidate.blueprint.scoringCriteria as object) ?? {},
+        },
+        cvAnalysis: (candidate.cvAnalysis as object | null) ?? null,
+        stepResults: rawStepResults as StepSynthesisInput['stepResults'],
+        standards,
+      });
+    } else if (hasChatData && !hasQuizData) {
       // Chat-only interview
       prompt = buildChatScoringPrompt(
         candidate.chatTranscript as Array<{ role: string; content: string }>,
@@ -799,12 +828,36 @@ export class ScreeningService {
       });
     }
 
-    let report: { overallScore?: number; recommendation?: string } = {};
+    let report: {
+      overallScore?: number;
+      recommendation?: string;
+      stepResults?: object;
+    } = {};
     try {
       const jsonMatch = text.match(/\{[\s\S]*\}/);
       report = jsonMatch ? (JSON.parse(jsonMatch[0]) as typeof report) : {};
     } catch {
       report = { overallScore: 0 };
+    }
+
+    // For step-based interviews, mirror per-step results into the report so
+    // CandidateDossierDrawer (which reads report.stepResults) can show the
+    // step breakdown alongside the synthesised summary.
+    if (hasStepResults) {
+      report.stepResults = rawStepResults;
+      // If the model returned a missing/zero overall score, fall back to a
+      // simple average of per-step scores so we never persist a 0 by accident.
+      const numericScores = completedSteps
+        .map((s) => (typeof s.score === 'number' ? s.score : null))
+        .filter((n): n is number => n !== null);
+      if (
+        (!report.overallScore || report.overallScore === 0) &&
+        numericScores.length > 0
+      ) {
+        report.overallScore = Math.round(
+          numericScores.reduce((a, b) => a + b, 0) / numericScores.length,
+        );
+      }
     }
 
     return this.prisma.candidateScreening.update({

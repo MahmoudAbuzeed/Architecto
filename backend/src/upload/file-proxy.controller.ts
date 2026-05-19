@@ -17,6 +17,10 @@ import { UploadService } from './upload.service';
 export class FileProxyController {
   constructor(private readonly uploadService: UploadService) {}
 
+  /**
+   * Flat-key files: certificates, avatars, uploads, cvs, team-imports
+   * URL shape: /api/upload/file/{folder}/{filename}
+   */
   @Get('file/:folder/:filename')
   async proxyFile(
     @Param('folder') folder: string,
@@ -33,11 +37,36 @@ export class FileProxyController {
     if (!allowedFolders.includes(folder)) {
       throw new NotFoundException('File not found');
     }
-    if (!/^[a-zA-Z0-9_-]+\.[a-zA-Z0-9]+$/.test(filename)) {
+    if (!FILENAME_RE.test(filename)) {
       throw new BadRequestException('Invalid filename');
     }
 
-    const key = `${folder}/${filename}`;
+    return this.serve(`${folder}/${filename}`, res);
+  }
+
+  /**
+   * Screening artefacts (system-design PNGs, etc.) are stored under a nested
+   * key: screening/{screeningId}/{stepId}/{uuid}.{ext}. The generic two-segment
+   * proxy route can't match this, so it gets its own handler with strict UUID
+   * validation on every path component.
+   */
+  @Get('file/screening/:screeningId/:stepId/:filename')
+  async proxyScreeningFile(
+    @Param('screeningId') screeningId: string,
+    @Param('stepId') stepId: string,
+    @Param('filename') filename: string,
+    @Res() res: Response,
+  ): Promise<void> {
+    if (!UUID_RE.test(screeningId) || !UUID_RE.test(stepId)) {
+      throw new BadRequestException('Invalid screening or step id');
+    }
+    if (!FILENAME_RE.test(filename)) {
+      throw new BadRequestException('Invalid filename');
+    }
+    return this.serve(`screening/${screeningId}/${stepId}/${filename}`, res);
+  }
+
+  private async serve(key: string, res: Response): Promise<void> {
     try {
       const { buffer, contentType } = await this.uploadService.getFile(key);
       res.set({
@@ -50,3 +79,6 @@ export class FileProxyController {
     }
   }
 }
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const FILENAME_RE = /^[a-zA-Z0-9_-]+\.[a-zA-Z0-9]+$/;
