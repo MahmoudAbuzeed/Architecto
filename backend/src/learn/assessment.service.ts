@@ -116,8 +116,8 @@ export class AssessmentService {
     let earned = 0;
     let totalWeight = 0;
     const results: AssessmentSubmitResult['results'] = [];
-    let strengths = 0;
-    let weaknesses = 0;
+    const strengths: string[] = [];
+    const weaknesses: string[] = [];
 
     for (const q of set.questions) {
       const difficulty = (q.difficulty as Difficulty) ?? 'medium';
@@ -127,9 +127,13 @@ export class AssessmentService {
       const correct = userAnswer === q.correctAnswer;
       if (correct) {
         earned += weight;
-        if (difficulty === 'hard' || difficulty === 'medium') strengths += 1;
-      } else if (difficulty === 'easy' || difficulty === 'medium') {
-        weaknesses += 1;
+        if (difficulty === 'hard') {
+          strengths.push(`Aced a hard question: "${this.firstWords(q.question)}"`);
+        } else if (difficulty === 'medium') {
+          strengths.push(`Solid on: "${this.firstWords(q.question)}"`);
+        }
+      } else {
+        weaknesses.push(`Review: "${this.firstWords(q.question)}"`);
       }
       results.push({
         questionId: q.id,
@@ -143,6 +147,8 @@ export class AssessmentService {
     const scorePct =
       totalWeight === 0 ? 0 : Math.round((earned / totalWeight) * 100);
     const level = this.scoreToLevel(scorePct);
+    const correctCount = results.filter((r) => r.correct).length;
+    const notes = `Scored ${scorePct}% (${correctCount}/${results.length}) on your ${level.toLowerCase()} placement.`;
 
     const cat = toLearnCategory(category ?? (set.category as string));
     const lang = (set.language as string) || 'en';
@@ -167,12 +173,13 @@ export class AssessmentService {
           level,
           assessmentCompleted: true,
           assessmentSummary: {
+            mode: 'mcq',
+            level,
             score: scorePct,
             total: 100,
-            level,
             strengths,
             weaknesses,
-            mode: 'mcq',
+            notes,
           },
           language: lang,
           dialect: dial,
@@ -183,12 +190,13 @@ export class AssessmentService {
           level,
           assessmentCompleted: true,
           assessmentSummary: {
+            mode: 'mcq',
+            level,
             score: scorePct,
             total: 100,
-            level,
             strengths,
             weaknesses,
-            mode: 'mcq',
+            notes,
           },
           language: lang,
           ...(dialect !== undefined ? { dialect: dial } : {}),
@@ -201,6 +209,12 @@ export class AssessmentService {
     );
 
     return { score: scorePct, level, results };
+  }
+
+  private firstWords(text: string, wordCount = 8): string {
+    const words = text.trim().split(/\s+/);
+    if (words.length <= wordCount) return text;
+    return words.slice(0, wordCount).join(' ') + '…';
   }
 
   private scoreToLevel(scorePct: number): LearnerLevel {
