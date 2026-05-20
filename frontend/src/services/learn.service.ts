@@ -12,31 +12,58 @@ export const learnService = {
     return data;
   },
 
-  async startAssessment(category?: string): Promise<{ sessionId: string }> {
-    const { data } = await api.post('/learn/assess', { category });
+  async getAssessmentMCQ(
+    category: string,
+    language?: string,
+  ): Promise<{
+    setId: string;
+    category: string;
+    language: string;
+    questions: Array<{
+      id: string;
+      order: number;
+      question: string;
+      options: string[];
+      difficulty: 'easy' | 'medium' | 'hard';
+    }>;
+  }> {
+    const { data } = await api.get('/learn/assess/mcq', {
+      params: { category, language },
+    });
     return data;
   },
 
-  async skipAssessment(category?: string): Promise<{ profile?: unknown; category?: string }> {
-    const { data } = await api.post('/learn/assess/skip', { category });
+  async submitAssessmentMCQ(body: {
+    setId: string;
+    category: string;
+    dialect?: string;
+    answers: Record<string, string>;
+  }): Promise<{
+    score: number;
+    level: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
+    results: Array<{
+      questionId: string;
+      correct: boolean;
+      correctAnswer: string;
+      explanation: string;
+      difficulty: 'easy' | 'medium' | 'hard';
+    }>;
+  }> {
+    const { data } = await api.post('/learn/assess/mcq/submit', body);
+    return data;
+  },
+
+  async skipAssessment(
+    category?: string,
+    language?: string,
+    dialect?: string,
+  ): Promise<{ profile?: unknown; category?: string }> {
+    const { data } = await api.post('/learn/assess/skip', { category, language, dialect });
     return data;
   },
 
   async updatePath(category: string, topicOrder: string[]): Promise<void> {
     await api.patch('/learn/path', { category, topicOrder });
-  },
-
-  async completeAssessment(body: {
-    sessionId: string;
-    level: string;
-    strengths: string[];
-    weaknesses: string[];
-    recommendedTopics: string[];
-    notes: string;
-    category?: string;
-  }) {
-    const { data } = await api.post('/learn/assess/complete', body);
-    return data;
   },
 
   async getTopics(category?: string): Promise<LearningTopic[]> {

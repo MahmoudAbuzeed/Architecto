@@ -526,6 +526,8 @@ export interface LearnerProfile {
   currentStreak?: number;
   longestStreak?: number;
   lastActivityAt?: string | null;
+  language?: string;
+  dialect?: string | null;
 }
 
 export interface LearnerProgress {

@@ -47,7 +47,6 @@ describe('ChatService', () => {
 
   const mockLearnService = {
     getLearnSystemPrompt: jest.fn(),
-    completeAssessment: jest.fn(),
     completeTopic: jest.fn(),
   };
 

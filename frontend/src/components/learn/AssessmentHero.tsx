@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { CATEGORY_ICON_COLORS, CATEGORY_HEX_COLORS } from '@/lib/learn-categories';
 import type { CategoryMeta, LearnCategory } from '@/types';
 import React from 'react';
+import { LanguagePicker } from './LanguagePicker';
 
 // Icon map — same as parent (passed or imported)
 const STEP_ITEMS = [
@@ -33,6 +34,10 @@ interface AssessmentHeroProps {
   onBack: () => void;
   isStarting: boolean;
   error?: string | null;
+  language: string;
+  dialect: string;
+  onLanguageChange: (code: string) => void;
+  onDialectChange: (code: string) => void;
 }
 
 export function AssessmentHero({
@@ -44,6 +49,10 @@ export function AssessmentHero({
   onBack,
   isStarting,
   error,
+  language,
+  dialect,
+  onLanguageChange,
+  onDialectChange,
 }: AssessmentHeroProps) {
   const hex = CATEGORY_HEX_COLORS[category] ?? '#6366f1';
   const iconColor = CATEGORY_ICON_COLORS[category] ?? 'text-primary';
@@ -202,6 +211,15 @@ export function AssessmentHero({
           >
             Skip & Start as Beginner
           </Button>
+          <div className="flex items-center gap-2 mt-1">
+            <span className="text-[11px] text-muted-foreground/60">Language:</span>
+            <LanguagePicker
+              selectedLang={language}
+              selectedDialect={dialect}
+              onLangChange={onLanguageChange}
+              onDialectChange={onDialectChange}
+            />
+          </div>
           {error && (
             <p className="text-sm text-destructive text-center max-w-md">{error}</p>
           )}

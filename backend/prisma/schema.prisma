@@ -54,6 +54,7 @@ model User {
   generatedTopics           GeneratedTopic[]
   learnChallengeSubmissions LearnChallengeSubmission[]
   learnQuizAttempts         LearnQuizAttempt[]
+  assessmentAttempts        AssessmentAttempt[]
   topicMasteries            TopicMastery[]
   learnSchedules            LearnSchedule[]
   learnLeaderboards         LearnLeaderboard[]
@@ -422,10 +423,55 @@ model LearnerProfile {
   currentStreak           Int           @default(0)
   longestStreak           Int           @default(0)
   lastActivityAt          DateTime?
+  language                String        @default("en")
+  dialect                 String?
   createdAt               DateTime      @default(now())
   updatedAt               DateTime      @updatedAt
 
   @@unique([userId, category])
+}
+
+model AssessmentQuestionSet {
+  id        String                @id @default(uuid())
+  category  LearnCategory
+  language  String                @default("en")
+  version   Int                   @default(1)
+  isActive  Boolean               @default(true)
+  questions AssessmentQuestion[]
+  attempts  AssessmentAttempt[]
+  createdAt DateTime              @default(now())
+
+  @@unique([category, language, version])
+  @@index([category, language, isActive])
+}
+
+model AssessmentQuestion {
+  id            String                @id @default(uuid())
+  setId         String
+  set           AssessmentQuestionSet @relation(fields: [setId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  order         Int
+  question      String
+  options       Json
+  correctAnswer String
+  explanation   String
+  difficulty    String
+
+  @@index([setId, order])
+}
+
+model AssessmentAttempt {
+  id          String                @id @default(uuid())
+  userId      String
+  user        User                  @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  setId       String
+  set         AssessmentQuestionSet @relation(fields: [setId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  category    LearnCategory
+  answers     Json
+  score       Int
+  level       LearnerLevel
+  completedAt DateTime              @default(now())
+
+  @@index([userId, category, completedAt])
 }
 
 enum LearnerLevel {

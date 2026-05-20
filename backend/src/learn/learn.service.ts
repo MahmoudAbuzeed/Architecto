@@ -13,7 +13,6 @@ import {
   LearnTopic,
 } from '@prisma/client';
 import {
-  getAssessmentPrompt,
   buildTeachingPrompt,
   buildDeepDivePrompt,
   buildTopicGenerationPrompt,
@@ -74,6 +73,8 @@ export interface LearnerProgress {
     currentStreak: number;
     longestStreak: number;
     lastActivityAt: Date | null;
+    language: string;
+    dialect: string | null;
   };
   stats: {
     topicsCompleted: number;
@@ -83,7 +84,7 @@ export interface LearnerProgress {
   };
 }
 
-function toLearnCategory(cat?: string): LearnCategory {
+export function toLearnCategory(cat?: string): LearnCategory {
   const valid: LearnCategory[] = [
     // Original tracks
     'SYSTEM_DESIGN',
@@ -286,37 +287,15 @@ export class LearnService {
     }
   }
 
-  async startAssessment(userId: string, category?: string) {
+  async skipAssessment(
+    userId: string,
+    category?: string,
+    language?: string,
+    dialect?: string,
+  ) {
     const cat = toLearnCategory(category);
-    const profile = await this.getOrCreateProfile(userId, cat);
-    const meta = CATEGORY_META[cat];
-
-    const session = await this.prisma.designSession.create({
-      data: {
-        title: `${meta.name} Assessment`,
-        description: `AI-guided assessment to determine your ${meta.name.toLowerCase()} knowledge level`,
-        userId,
-        mode: SessionMode.LEARN,
-      },
-    });
-
-    await this.prisma.message.create({
-      data: {
-        role: 'SYSTEM',
-        content: getAssessmentPrompt(cat),
-        sessionId: session.id,
-      },
-    });
-
-    this.logger.log(
-      `Started ${cat} assessment session ${session.id} for user ${userId}`,
-    );
-
-    return { sessionId: session.id, profile, category: cat };
-  }
-
-  async skipAssessment(userId: string, category?: string) {
-    const cat = toLearnCategory(category);
+    const lang = language || 'en';
+    const dial = dialect ?? null;
 
     // Upsert profile as BEGINNER with assessment skipped; no welcome chat — user goes straight to topic list
     const profile = await this.prisma.learnerProfile.upsert({
@@ -329,50 +308,22 @@ export class LearnService {
         assessmentSummary: { skipped: true, level: 'BEGINNER' },
         completedTopics: [],
         customTopicOrder: [],
+        language: lang,
+        dialect: dial,
       },
       update: {
         level: LearnerLevel.BEGINNER,
         assessmentCompleted: true,
         assessmentSummary: { skipped: true, level: 'BEGINNER' },
+        ...(language ? { language: lang } : {}),
+        ...(dialect !== undefined ? { dialect: dial } : {}),
       },
     });
 
     this.logger.log(
-      `User ${userId} skipped ${cat} assessment, started as BEGINNER`,
+      `User ${userId} skipped ${cat} assessment, started as BEGINNER (lang=${profile.language})`,
     );
     return { profile, category: cat };
-  }
-
-  async completeAssessment(
-    userId: string,
-    sessionId: string,
-    assessmentData: {
-      level: string;
-      strengths: string[];
-      weaknesses: string[];
-      recommendedTopics: string[];
-      notes: string;
-    },
-    category?: string,
-  ) {
-    const cat = toLearnCategory(category);
-    const level = this.parseLevel(assessmentData.level);
-
-    await this.getOrCreateProfile(userId, cat);
-
-    const profile = await this.prisma.learnerProfile.update({
-      where: { userId_category: { userId, category: cat } },
-      data: {
-        level,
-        assessmentCompleted: true,
-        assessmentSummary: assessmentData as object,
-      },
-    });
-
-    this.logger.log(
-      `Assessment completed for user ${userId} / ${cat}: level=${level}`,
-    );
-    return profile;
   }
 
   async getTopics(
@@ -933,6 +884,8 @@ export class LearnService {
         currentStreak: profile.currentStreak,
         longestStreak: profile.longestStreak,
         lastActivityAt: profile.lastActivityAt,
+        language: profile.language,
+        dialect: profile.dialect,
       },
       stats: {
         topicsCompleted,

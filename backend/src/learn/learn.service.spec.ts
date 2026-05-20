@@ -421,57 +421,6 @@ describe('LearnService', () => {
     });
   });
 
-  // ─── startAssessment ───────────────────────────────────────────────────────
-
-  describe('startAssessment', () => {
-    it('should create a design session in LEARN mode and return session info', async () => {
-      prisma.learnerProfile.upsert.mockResolvedValue(mockProfile);
-      prisma.designSession.create.mockResolvedValue({ id: 'session-1' });
-      prisma.message.create.mockResolvedValue({});
-
-      const result = await service.startAssessment(mockUserId, mockCategory);
-
-      expect(result.sessionId).toBe('session-1');
-      expect(result.profile).toEqual(mockProfile);
-      expect(result.category).toBe(LearnCategory.SYSTEM_DESIGN);
-      expect(prisma.designSession.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            userId: mockUserId,
-            mode: SessionMode.LEARN,
-          }),
-        }),
-      );
-    });
-
-    it('should get or create learner profile before starting assessment', async () => {
-      prisma.learnerProfile.upsert.mockResolvedValue(mockProfile);
-      prisma.designSession.create.mockResolvedValue({ id: 'session-1' });
-      prisma.message.create.mockResolvedValue({});
-
-      await service.startAssessment(mockUserId, mockCategory);
-
-      expect(prisma.learnerProfile.upsert).toHaveBeenCalled();
-    });
-
-    it('should create a system message with the assessment prompt', async () => {
-      prisma.learnerProfile.upsert.mockResolvedValue(mockProfile);
-      prisma.designSession.create.mockResolvedValue({ id: 'session-1' });
-      prisma.message.create.mockResolvedValue({});
-
-      await service.startAssessment(mockUserId, mockCategory);
-
-      expect(prisma.message.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            role: 'SYSTEM',
-            sessionId: 'session-1',
-          }),
-        }),
-      );
-    });
-  });
-
   // ─── skipAssessment ────────────────────────────────────────────────────────
 
   describe('skipAssessment', () => {

@@ -5,6 +5,7 @@ import { LearnGamificationService } from './learn-gamification.service';
 import { LearnGamificationController } from './learn-gamification.controller';
 import { LearnCacheService } from './learn-cache.service';
 import { LearnCertificateService } from './learn-certificate.service';
+import { AssessmentService } from './assessment.service';
 import { CreditsModule } from '../credits/credits.module';
 import { AiModule } from '../ai/ai.module';
 import { SubscriptionModule } from '../subscription/subscription.module';
@@ -25,12 +26,14 @@ import { LearnScheduleModule } from '../learn-schedule/learn-schedule.module';
     LearnGamificationService,
     LearnCacheService,
     LearnCertificateService,
+    AssessmentService,
   ],
   exports: [
     LearnService,
     LearnGamificationService,
     LearnCacheService,
     LearnCertificateService,
+    AssessmentService,
   ],
 })
 export class LearnModule {}

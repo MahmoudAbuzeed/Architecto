@@ -31,6 +31,7 @@ import { useCategoriesStore } from '@/store/categories.store';
 import { CATEGORY_ICON_COLORS, CATEGORY_HEX_COLORS } from '@/lib/learn-categories';
 import { BranchGallery } from '@/components/learn/BranchGallery';
 import { AssessmentHero } from '@/components/learn/AssessmentHero';
+import { AssessmentMCQ } from '@/components/learn/AssessmentMCQ';
 import { StatRibbon } from '@/components/learn/StatRibbon';
 import { TopicSearchBar } from '@/components/learn/TopicSearchBar';
 import { TopicGrid } from '@/components/learn/TopicGrid';
@@ -87,6 +88,12 @@ export function LearnPage() {
     const d = new Date();
     return { year: d.getFullYear(), month: d.getMonth() };
   });
+  const [assessmentLanguage, setAssessmentLanguage] = useState<string>(() => {
+    const browserLang = typeof navigator !== 'undefined' ? navigator.language?.split('-')[0] : null;
+    return browserLang || 'en';
+  });
+  const [assessmentDialect, setAssessmentDialect] = useState<string>('ar');
+  const [showAssessmentMCQ, setShowAssessmentMCQ] = useState(false);
 
   const { user } = useAuthStore();
   const sub = user?.subscription;
@@ -128,6 +135,12 @@ export function LearnPage() {
       setProgress(progressData);
       setTopics(topicsData);
       setMasteries(masteriesData);
+      if (progressData?.profile.language) {
+        setAssessmentLanguage(progressData.profile.language);
+      }
+      if (progressData?.profile.dialect) {
+        setAssessmentDialect(progressData.profile.dialect);
+      }
     } catch (error) {
       log.error('Failed to load learn data', error);
       setLearnError(error instanceof Error ? error.message : 'Failed to load learn data');
@@ -214,25 +227,33 @@ export function LearnPage() {
     setSearchParams({});
   };
 
-  const handleStartAssessment = useCallback(async () => {
+  const handleStartAssessment = useCallback(() => {
     if (!selectedCategory) return;
+    setLearnError(null);
+    setShowAssessmentMCQ(true);
+  }, [selectedCategory]);
+
+  const handleAssessmentMCQComplete = useCallback(async () => {
+    if (!selectedCategory) return;
+    setShowAssessmentMCQ(false);
     try {
-      setIsStarting(true);
-      const { sessionId } = await learnService.startAssessment(selectedCategory);
-      navigate(`/session/${sessionId}`);
-    } catch (error) {
-      log.error('Failed to start assessment', error);
-    } finally {
-      setIsStarting(false);
+      await loadCategoryData(selectedCategory);
+    } catch (err) {
+      log.error('Failed to refresh after assessment', err);
     }
-  }, [selectedCategory, navigate]);
+  }, [selectedCategory]);
+
+  const handleAssessmentMCQBack = useCallback(() => {
+    setShowAssessmentMCQ(false);
+  }, []);
 
   const handleSkipAssessment = useCallback(async () => {
     if (!selectedCategory) return;
     setLearnError(null);
     try {
       setIsStarting(true);
-      await learnService.skipAssessment(selectedCategory);
+      const dialect = assessmentLanguage.startsWith('ar') ? assessmentDialect : undefined;
+      await learnService.skipAssessment(selectedCategory, assessmentLanguage, dialect);
       setProgress((prev) =>
         prev ? { ...prev, profile: { ...prev.profile, assessmentCompleted: true, level: 'BEGINNER' } } : null,
       );
@@ -249,7 +270,7 @@ export function LearnPage() {
     } finally {
       setIsStarting(false);
     }
-  }, [selectedCategory, setSearchParams]);
+  }, [selectedCategory, setSearchParams, assessmentLanguage, assessmentDialect]);
 
   const handleStartTopic = useCallback(async (slug: string, language?: string, forceNew?: boolean, difficultyTier?: string, isDeepDive?: boolean) => {
     if (!selectedCategory) return;
@@ -363,6 +384,21 @@ export function LearnPage() {
 
   // ─── Assessment welcome ──────────────────────────────────────────
   if (!assessmentDone) {
+    if (showAssessmentMCQ) {
+      return (
+        <div className="learn-page">
+          <AssessmentMCQ
+            category={selectedCategory}
+            language={assessmentLanguage}
+            dialect={assessmentLanguage.startsWith('ar') ? assessmentDialect : undefined}
+            categoryName={meta?.name ?? selectedCategory}
+            categoryHex={categoryHex}
+            onComplete={handleAssessmentMCQComplete}
+            onBack={handleAssessmentMCQBack}
+          />
+        </div>
+      );
+    }
     return (
       <div className="learn-page">
         <AssessmentHero
@@ -374,6 +410,10 @@ export function LearnPage() {
           onBack={handleBack}
           isStarting={isStarting}
           error={learnError}
+          language={assessmentLanguage}
+          dialect={assessmentDialect}
+          onLanguageChange={setAssessmentLanguage}
+          onDialectChange={setAssessmentDialect}
         />
       </div>
     );

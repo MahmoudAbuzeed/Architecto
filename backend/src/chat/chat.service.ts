@@ -30,7 +30,6 @@ import {
 import { assertSessionAccess } from './session-access.helper';
 import { parseJson } from '../common/parsers/parse-json';
 import {
-  AssessmentCompleteSchema,
   TopicCompleteSchema,
   MockPhaseCompleteSchema,
   InterviewCompleteSchema,
@@ -788,32 +787,6 @@ export class ChatService {
     response: string,
   ) {
     try {
-      // Check for assessment completion
-      if (
-        response.includes('"assessmentComplete"') &&
-        response.includes('true')
-      ) {
-        const jsonMatch = response.match(/```json\s*([\s\S]*?)\s*```/);
-        if (jsonMatch) {
-          const data = parseJson(
-            AssessmentCompleteSchema,
-            JSON.parse(jsonMatch[1]),
-            'chat.assessmentComplete',
-            {},
-          );
-          if (data.assessmentComplete) {
-            await this.learnService.completeAssessment(userId, sessionId, {
-              level: data.level ?? 'BEGINNER',
-              strengths: data.strengths ?? [],
-              weaknesses: data.weaknesses ?? [],
-              recommendedTopics: data.recommendedTopics ?? [],
-              notes: data.notes ?? '',
-            });
-            this.logger.log(`Assessment auto-completed for user ${userId}`);
-          }
-        }
-      }
-
       // Check for topic completion
       if (response.includes('"topicComplete"') && response.includes('true')) {
         const jsonMatch = response.match(/```json\s*([\s\S]*?)\s*```/);

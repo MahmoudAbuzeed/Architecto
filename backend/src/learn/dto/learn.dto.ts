@@ -16,39 +16,54 @@ export class CategoryBodyDto {
   @IsOptional()
   @IsString()
   category?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsIn([
+    'en',
+    'ar',
+    'ar-eg',
+    'ar-sa',
+    'ar-lb',
+    'ar-sy',
+    'ar-iq',
+    'ar-ma',
+    'ar-dz',
+    'ar-tn',
+    'ar-jo',
+    'ar-ae',
+    'ar-kw',
+    'ar-sd',
+    'es',
+    'fr',
+    'hi',
+    'de',
+    'pt',
+    'zh',
+    'ja',
+    'ko',
+    'tr',
+  ])
+  language?: string;
+
+  @IsOptional()
+  @IsString()
+  dialect?: string;
 }
 
-export class CompleteAssessmentDto {
-  @IsOptional()
+export class SubmitAssessmentMCQDto {
   @IsString()
-  sessionId?: string;
+  setId: string;
 
-  @IsOptional()
   @IsString()
-  level?: string;
-
-  @IsOptional()
-  @IsArray()
-  @IsString({ each: true })
-  strengths?: string[];
-
-  @IsOptional()
-  @IsArray()
-  @IsString({ each: true })
-  weaknesses?: string[];
-
-  @IsOptional()
-  @IsArray()
-  @IsString({ each: true })
-  recommendedTopics?: string[];
+  category: string;
 
   @IsOptional()
   @IsString()
-  notes?: string;
+  dialect?: string;
 
-  @IsOptional()
-  @IsString()
-  category?: string;
+  @IsObject()
+  answers: Record<string, string>;
 }
 
 export class UpdatePathDto {

@@ -11,13 +11,14 @@ import {
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { LearnService } from './learn.service';
+import { AssessmentService } from './assessment.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
 import {
   CategoryBodyDto,
-  CompleteAssessmentDto,
+  SubmitAssessmentMCQDto,
   UpdatePathDto,
   StartTopicBodyDto,
   CompleteTopicBodyDto,
@@ -40,6 +41,7 @@ export class LearnController {
 
   constructor(
     private learnService: LearnService,
+    private assessmentService: AssessmentService,
     private prisma: PrismaService,
     private planLimitService: PlanLimitService,
   ) {}
@@ -113,14 +115,31 @@ export class LearnController {
     return this.learnService.getProgress(userId, category);
   }
 
-  @Post('assess')
-  startAssessment(
+  @Get('assess/mcq')
+  getAssessmentMCQ(
     @CurrentUser('id') userId: string,
-    @Body() body: CategoryBodyDto,
-    @Query('category') categoryQuery?: string,
+    @Query('category') category?: string,
+    @Query('language') language?: string,
   ) {
-    const category = body.category ?? categoryQuery;
-    return this.learnService.startAssessment(userId, category);
+    return this.assessmentService.getAssessmentForUser(
+      userId,
+      category,
+      language,
+    );
+  }
+
+  @Post('assess/mcq/submit')
+  submitAssessmentMCQ(
+    @CurrentUser('id') userId: string,
+    @Body() body: SubmitAssessmentMCQDto,
+  ) {
+    return this.assessmentService.submitAssessment(
+      userId,
+      body.setId,
+      body.answers,
+      body.category,
+      body.dialect,
+    );
   }
 
   @Post('assess/skip')
@@ -130,25 +149,11 @@ export class LearnController {
     @Query('category') categoryQuery?: string,
   ) {
     const category = body.category ?? categoryQuery;
-    return this.learnService.skipAssessment(userId, category);
-  }
-
-  @Post('assess/complete')
-  completeAssessment(
-    @CurrentUser('id') userId: string,
-    @Body() body: CompleteAssessmentDto,
-  ) {
-    return this.learnService.completeAssessment(
+    return this.learnService.skipAssessment(
       userId,
-      body.sessionId ?? '',
-      {
-        level: body.level ?? 'BEGINNER',
-        strengths: body.strengths ?? [],
-        weaknesses: body.weaknesses ?? [],
-        recommendedTopics: body.recommendedTopics ?? [],
-        notes: body.notes ?? '',
-      },
-      body.category,
+      category,
+      body.language,
+      body.dialect,
     );
   }
 

@@ -2475,6 +2475,70 @@ export function getAssessmentPrompt(category: LearnCategorySlug): string {
 }
 
 // ═══════════════════════════════════════════════════════════════════════
+// MCQ ASSESSMENT — generation prompt for the cached question set
+// ═══════════════════════════════════════════════════════════════════════
+
+const LANGUAGE_NAMES: Record<string, string> = {
+  en: 'English',
+  ar: 'Arabic',
+  es: 'Spanish',
+  fr: 'French',
+  hi: 'Hindi',
+  de: 'German',
+  pt: 'Portuguese',
+  zh: 'Chinese',
+  ja: 'Japanese',
+  ko: 'Korean',
+  tr: 'Turkish',
+};
+
+export function buildAssessmentGenerationPrompt(
+  category: LearnCategorySlug,
+  language: string,
+): string {
+  const meta = CATEGORY_META[category] ?? CATEGORY_META.SYSTEM_DESIGN;
+  const baseLang = language.split('-')[0];
+  const langName = LANGUAGE_NAMES[baseLang] ?? 'English';
+
+  return `You are an expert assessment author for the **${meta.name}** track on Architecto, an AI-powered learning platform.
+
+Write a placement assessment of **exactly 6 multiple-choice questions** for a learner who wants to learn ${meta.name}. The assessment must distinguish BEGINNER / INTERMEDIATE / ADVANCED learners.
+
+## Output requirements
+
+- Return ONLY a valid JSON array of 6 objects. No prose before or after. No code fences.
+- Distribution: **2 easy**, **2 medium**, **2 hard** questions (in this exact order).
+- Each question MUST have exactly 4 options (single-select, only one correct).
+- \`correctAnswer\` MUST be the EXACT text of one of the four options (string-equal).
+- Write everything (question stem, options, explanation) in **${langName}**${baseLang === 'ar' ? ' (use Modern Standard Arabic; questions should read naturally in Arabic)' : ''}.
+- Keep questions practical and scenario-based, not trivia. Each option must be plausible to a non-expert.
+- Each \`explanation\` should be 1–2 sentences that teach *why* — useful even when the learner got it right.
+
+## Content guidance
+
+- **Easy** questions test foundational concepts a beginner who has read introductory material should know.
+- **Medium** questions test applied understanding — choosing between two reasonable options under a constraint.
+- **Hard** questions test advanced reasoning, trade-offs, or edge cases an expert would recognize but a beginner would miss.
+- Cover a spread of sub-topics within ${meta.name} — don't make all 6 about the same concept.
+- Avoid yes/no questions, "all of the above" options, and questions whose answer is the longest option.
+
+## Output schema (exactly this JSON shape)
+
+[
+  {
+    "question": "Question stem as a single sentence or short scenario",
+    "options": ["First option", "Second option", "Third option", "Fourth option"],
+    "correctAnswer": "First option",
+    "explanation": "Why this is correct, and briefly why the distractors are wrong.",
+    "difficulty": "easy"
+  },
+  ... (5 more, ending with two "hard" entries)
+]
+
+Return only the JSON array. Begin your response with \`[\` and end with \`]\`.`;
+}
+
+// ═══════════════════════════════════════════════════════════════════════
 // TEACHING PROMPTS — one builder per category
 // ═══════════════════════════════════════════════════════════════════════
 
