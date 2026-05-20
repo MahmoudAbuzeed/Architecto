@@ -1,4 +1,4 @@
-import { Component, useState, useEffect, type ErrorInfo, type ReactNode } from 'react';
+import { Component, useState, useEffect, type ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -158,10 +158,6 @@ class PreviewErrorBoundary extends Component<
 
   static getDerivedStateFromError(error: Error) {
     return { error };
-  }
-
-  componentDidCatch(_error: Error, _info: ErrorInfo) {
-    // Swallowed intentionally — surfaced inline below.
   }
 
   render() {

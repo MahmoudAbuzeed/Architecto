@@ -143,7 +143,7 @@ export function CandidateStepInterviewPage() {
       next.add(idx);
       return next;
     });
-  }, [data?.steps]);
+  }, [data]);
 
   const runStepCode = useCallback(async (stepId: string, code: string, language: string) => {
     if (!token) throw new Error('No token');
@@ -175,7 +175,7 @@ export function CandidateStepInterviewPage() {
       setState('in-progress');
       setSubmitProgress(null);
     }
-  }, [token, data?.steps, flags]);
+  }, [token, data, flags]);
 
   if (state === 'loading') {
     return (
