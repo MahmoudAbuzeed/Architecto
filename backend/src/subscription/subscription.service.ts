@@ -386,6 +386,38 @@ export class SubscriptionService {
 
     const userCredits = plan.creditsPerSeat ?? plan.credits;
 
+    // If this user already has a renewing LS subscription with a *different*
+    // LS subscription ID, the new webhook represents a parallel checkout (e.g.
+    // the user upgraded by buying a second plan through an external LS link
+    // instead of going through createCheckoutUrl). The old subscription is
+    // still alive in Lemon Squeezy and will bill again on the next renewal,
+    // so cancel it before we overwrite our reference to it.
+    const previous = await this.prisma.subscription.findUnique({
+      where: { userId },
+    });
+    const isUpgradeFromExistingLsSub =
+      !!previous &&
+      !!previous.lemonSqueezySubscriptionId &&
+      previous.lemonSqueezySubscriptionId !== lsSubscriptionId &&
+      (previous.status === SubscriptionStatus.ACTIVE ||
+        previous.status === SubscriptionStatus.PAUSED ||
+        previous.status === SubscriptionStatus.PAST_DUE);
+
+    if (isUpgradeFromExistingLsSub) {
+      const oldLsSubId = previous!.lemonSqueezySubscriptionId;
+      const isInternallyManaged =
+        oldLsSubId.startsWith('admin-') ||
+        oldLsSubId.startsWith('manual-') ||
+        oldLsSubId.startsWith('ent_');
+      if (!isInternallyManaged) {
+        const cancelled =
+          await this.lemonSqueezyService.cancelSubscription(oldLsSubId);
+        this.logger.log(
+          `subscription_created: cancelled previous LS sub ${oldLsSubId} for user=${userId} (replaced by ${lsSubscriptionId}, cancelled=${cancelled})`,
+        );
+      }
+    }
+
     await this.prisma.subscription.upsert({
       where: { userId },
       create: {
@@ -425,11 +457,13 @@ export class SubscriptionService {
         userId,
         userCredits,
         CreditTransactionType.SUBSCRIPTION_GRANT,
-        `Subscribed to ${plan.name} plan`,
+        isUpgradeFromExistingLsSub
+          ? `Plan changed to ${plan.name}`
+          : `Subscribed to ${plan.name} plan`,
       );
 
       this.logger.log(
-        `Subscription activated: user=${userId} plan=${planSlug} credits=${userCredits}`,
+        `Subscription activated: user=${userId} plan=${planSlug} credits=${userCredits} upgrade=${isUpgradeFromExistingLsSub}`,
       );
 
       const user = await this.prisma.user.findUnique({
@@ -446,16 +480,12 @@ export class SubscriptionService {
           'mail.sendSubscriptionActivatedEmail',
           { logger: this.logger },
         );
-        runInBackground(
-          this.mailService.sendAdminNewSubscriptionEmail(
-            { name: user.name, email: user.email },
-            plan.name,
-            userCredits,
-          ),
-          'mail.sendAdminNewSubscriptionEmail',
-          { logger: this.logger },
-        );
       }
+      // Admin "New Subscriber" notification is deferred to
+      // handleSubscriptionPaymentSuccess (billing_reason === 'initial') so it
+      // only fires after the initial invoice is confirmed paid — LS can mark
+      // a subscription `active` optimistically before money actually settles,
+      // which previously caused phantom "New Paying Customer!" alerts.
     }
   }
 
@@ -559,6 +589,17 @@ export class SubscriptionService {
     const attrs = data?.attributes ?? {};
     const lsSubscriptionId = String(attrs.subscription_id ?? data?.id ?? '');
 
+    // Only process confirmed-paid invoices. LS subscription-invoice status
+    // values are pending/paid/void/refunded — anything other than `paid` means
+    // money has not actually moved.
+    const invoiceStatus = String(attrs.status ?? '').toLowerCase();
+    if (invoiceStatus && invoiceStatus !== 'paid') {
+      this.logger.log(
+        `subscription_payment_success: invoice not paid (status=${invoiceStatus}) for LS sub=${lsSubscriptionId} — skipping`,
+      );
+      return;
+    }
+
     const subscription = await this.prisma.subscription.findFirst({
       where: { lemonSqueezySubscriptionId: lsSubscriptionId },
       include: { user: { select: { email: true, name: true } } },
@@ -593,21 +634,42 @@ export class SubscriptionService {
     });
 
     const plan = getPlanBySlug(subscription.planSlug);
+    const billingReason = String(attrs.billing_reason ?? '').toLowerCase();
+    const isInitialPayment = billingReason === 'initial';
+
     if (subscription.user && plan) {
-      runInBackground(
-        this.mailService.sendSubscriptionRenewedEmail(
-          subscription.user.email,
-          subscription.user.name,
-          plan.name,
-          subscription.creditsPerPeriod,
-        ),
-        'mail.sendSubscriptionRenewedEmail',
-        { logger: this.logger },
-      );
+      if (isInitialPayment) {
+        // First confirmed-paid invoice for this subscription — this is when
+        // we know money actually landed in Lemon Squeezy, so this is the
+        // right moment to alert admins about a new paying customer.
+        runInBackground(
+          this.mailService.sendAdminNewSubscriptionEmail(
+            {
+              name: subscription.user.name,
+              email: subscription.user.email,
+            },
+            plan.name,
+            subscription.creditsPerPeriod,
+          ),
+          'mail.sendAdminNewSubscriptionEmail',
+          { logger: this.logger },
+        );
+      } else {
+        runInBackground(
+          this.mailService.sendSubscriptionRenewedEmail(
+            subscription.user.email,
+            subscription.user.name,
+            plan.name,
+            subscription.creditsPerPeriod,
+          ),
+          'mail.sendSubscriptionRenewedEmail',
+          { logger: this.logger },
+        );
+      }
     }
 
     this.logger.log(
-      `Subscription renewed: user=${subscription.userId} credits=${subscription.creditsPerPeriod} reset`,
+      `Subscription payment success: user=${subscription.userId} reason=${billingReason || 'unknown'} credits=${subscription.creditsPerPeriod} reset`,
     );
   }
 

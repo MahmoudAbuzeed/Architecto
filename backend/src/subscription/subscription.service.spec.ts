@@ -633,6 +633,146 @@ describe('SubscriptionService', () => {
         CreditTransactionType.SUBSCRIPTION_GRANT,
         expect.any(String),
       );
+      // Admin "New Subscriber" email is deferred to first paid invoice —
+      // subscription_created alone (LS can set status=active before money
+      // actually settles) must NOT fire it.
+      expect(
+        mailService.sendAdminNewSubscriptionEmail,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('should cancel previous LS subscription on parallel-checkout upgrade', async () => {
+      // User already has an active Pro LS subscription; a new
+      // subscription_created webhook arrives for Pro+ with a different LS ID
+      // — the old one is still alive in Lemon Squeezy and must be cancelled
+      // or the customer is billed for both on the next renewal.
+      lemonSqueezyService.extractCustomData.mockReturnValue({
+        userId: 'user-1',
+        planSlug: 'pro-plus',
+        billing: 'monthly',
+        isTopUp: false,
+        topUpSlug: '',
+      });
+      prisma.subscription.findUnique.mockResolvedValue({
+        id: 'sub-row-1',
+        userId: 'user-1',
+        planSlug: 'pro',
+        status: SubscriptionStatus.ACTIVE,
+        lemonSqueezySubscriptionId: 'ls-sub-old',
+      });
+      prisma.subscription.upsert.mockResolvedValue({});
+      creditsService.addCredits.mockResolvedValue({});
+      prisma.user.findUnique.mockResolvedValue({
+        email: 'test@example.com',
+        name: 'Test',
+      });
+      lemonSqueezyService.cancelSubscription.mockResolvedValue(true);
+
+      await service.handleLemonSqueezyWebhook({
+        eventName: 'subscription_created',
+        data: {
+          id: 'ls-sub-new',
+          attributes: {
+            customer_id: 'cust-1',
+            order_id: 'ord-2',
+            status: 'active',
+          },
+        },
+        meta: {
+          custom_data: { user_id: 'user-1', plan_slug: 'pro-plus' },
+        },
+      });
+
+      expect(lemonSqueezyService.cancelSubscription).toHaveBeenCalledWith(
+        'ls-sub-old',
+      );
+      expect(prisma.subscription.upsert).toHaveBeenCalled();
+      // Admin "New Subscriber" email must NOT fire on upgrades.
+      expect(
+        mailService.sendAdminNewSubscriptionEmail,
+      ).not.toHaveBeenCalled();
+      // User-facing activation email still fires.
+      expect(
+        mailService.sendSubscriptionActivatedEmail,
+      ).toHaveBeenCalled();
+    });
+
+    it('should not cancel previous LS subscription when IDs match (re-delivered webhook)', async () => {
+      lemonSqueezyService.extractCustomData.mockReturnValue({
+        userId: 'user-1',
+        planSlug: 'pro',
+        billing: 'monthly',
+        isTopUp: false,
+        topUpSlug: '',
+      });
+      prisma.subscription.findUnique.mockResolvedValue({
+        id: 'sub-row-1',
+        userId: 'user-1',
+        planSlug: 'pro',
+        status: SubscriptionStatus.ACTIVE,
+        lemonSqueezySubscriptionId: 'ls-sub-1',
+      });
+      prisma.subscription.upsert.mockResolvedValue({});
+      creditsService.addCredits.mockResolvedValue({});
+      prisma.user.findUnique.mockResolvedValue({
+        email: 'test@example.com',
+        name: 'Test',
+      });
+
+      await service.handleLemonSqueezyWebhook({
+        eventName: 'subscription_created',
+        data: {
+          id: 'ls-sub-1',
+          attributes: {
+            customer_id: 'cust-1',
+            order_id: 'ord-1',
+            status: 'active',
+          },
+        },
+        meta: { custom_data: { user_id: 'user-1', plan_slug: 'pro' } },
+      });
+
+      expect(lemonSqueezyService.cancelSubscription).not.toHaveBeenCalled();
+    });
+
+    it('should not call LS cancel for internally managed previous subscriptions', async () => {
+      lemonSqueezyService.extractCustomData.mockReturnValue({
+        userId: 'user-1',
+        planSlug: 'pro-plus',
+        billing: 'monthly',
+        isTopUp: false,
+        topUpSlug: '',
+      });
+      prisma.subscription.findUnique.mockResolvedValue({
+        id: 'sub-row-1',
+        userId: 'user-1',
+        planSlug: 'pro',
+        status: SubscriptionStatus.ACTIVE,
+        lemonSqueezySubscriptionId: 'admin-grant-123',
+      });
+      prisma.subscription.upsert.mockResolvedValue({});
+      creditsService.addCredits.mockResolvedValue({});
+      prisma.user.findUnique.mockResolvedValue({
+        email: 'test@example.com',
+        name: 'Test',
+      });
+
+      await service.handleLemonSqueezyWebhook({
+        eventName: 'subscription_created',
+        data: {
+          id: 'ls-sub-new',
+          attributes: {
+            customer_id: 'cust-1',
+            order_id: 'ord-2',
+            status: 'active',
+          },
+        },
+        meta: {
+          custom_data: { user_id: 'user-1', plan_slug: 'pro-plus' },
+        },
+      });
+
+      expect(lemonSqueezyService.cancelSubscription).not.toHaveBeenCalled();
     });
 
     it('should not grant credits when subscription status is not active', async () => {
@@ -791,6 +931,91 @@ describe('SubscriptionService', () => {
           }),
         }),
       );
+    });
+
+    it('should send admin "New Subscriber" email on initial paid invoice', async () => {
+      prisma.subscription.findFirst.mockResolvedValue({
+        id: 'sub-1',
+        userId: 'user-1',
+        planSlug: 'pro',
+        billingCycle: BillingCycle.MONTHLY,
+        creditsPerPeriod: 1430000,
+        user: { email: 'test@example.com', name: 'Test' },
+      });
+      prisma.subscription.update.mockResolvedValue({});
+      creditsService.resetCredits.mockResolvedValue({});
+
+      await service.handleLemonSqueezyWebhook({
+        eventName: 'subscription_payment_success',
+        data: {
+          id: 'inv-1',
+          attributes: {
+            subscription_id: 'ls-sub-1',
+            status: 'paid',
+            billing_reason: 'initial',
+          },
+        },
+        meta: {},
+      });
+
+      expect(mailService.sendAdminNewSubscriptionEmail).toHaveBeenCalledWith(
+        { name: 'Test', email: 'test@example.com' },
+        expect.any(String),
+        1430000,
+      );
+      expect(mailService.sendSubscriptionRenewedEmail).not.toHaveBeenCalled();
+    });
+
+    it('should send renewal email (not admin email) on renewal paid invoice', async () => {
+      prisma.subscription.findFirst.mockResolvedValue({
+        id: 'sub-1',
+        userId: 'user-1',
+        planSlug: 'pro',
+        billingCycle: BillingCycle.MONTHLY,
+        creditsPerPeriod: 1430000,
+        user: { email: 'test@example.com', name: 'Test' },
+      });
+      prisma.subscription.update.mockResolvedValue({});
+      creditsService.resetCredits.mockResolvedValue({});
+
+      await service.handleLemonSqueezyWebhook({
+        eventName: 'subscription_payment_success',
+        data: {
+          id: 'inv-1',
+          attributes: {
+            subscription_id: 'ls-sub-1',
+            status: 'paid',
+            billing_reason: 'renewal',
+          },
+        },
+        meta: {},
+      });
+
+      expect(mailService.sendSubscriptionRenewedEmail).toHaveBeenCalled();
+      expect(
+        mailService.sendAdminNewSubscriptionEmail,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('should skip subscription_payment_success when invoice status is not paid', async () => {
+      await service.handleLemonSqueezyWebhook({
+        eventName: 'subscription_payment_success',
+        data: {
+          id: 'inv-1',
+          attributes: {
+            subscription_id: 'ls-sub-1',
+            status: 'pending',
+            billing_reason: 'initial',
+          },
+        },
+        meta: {},
+      });
+
+      expect(prisma.subscription.findFirst).not.toHaveBeenCalled();
+      expect(creditsService.resetCredits).not.toHaveBeenCalled();
+      expect(
+        mailService.sendAdminNewSubscriptionEmail,
+      ).not.toHaveBeenCalled();
     });
 
     it('should handle subscription_payment_success when no subscription found', async () => {
