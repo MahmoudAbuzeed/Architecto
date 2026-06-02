@@ -12,27 +12,35 @@ interface FeatureFlagSeed {
   enabled: boolean;
 }
 
+// Launch focus: the product is specialized on the "Learn + AI Design" flagship.
+// Kept enabled: learn (incl. walkthroughs), design (no flag — always on), templates,
+// gallery, career_paths, and the Learn/Design sub-feature enhancers. The standalone
+// leaderboard is interview-powered, so it is disabled alongside interview (Learn keeps
+// its own gamification leaderboard).
+// Everything else is disabled here so fresh environments launch focused. The live DB
+// is flipped by migration 20260602000000_refocus_launch_disable_nonflagship_flags;
+// ongoing toggles happen via the admin Feature Flags UI.
 const FEATURE_FLAGS: FeatureFlagSeed[] = [
   { key: 'learn', label: 'Learning Module', category: 'modules', enabled: true },
-  { key: 'interview', label: 'Interview Mode', category: 'modules', enabled: true },
+  { key: 'interview', label: 'Interview Mode', category: 'modules', enabled: false },
   { key: 'gallery', label: 'Public Gallery', category: 'modules', enabled: true },
-  { key: 'teams', label: 'Team Collaboration', category: 'modules', enabled: true },
-  { key: 'analyze', label: 'Architecture Analysis', category: 'modules', enabled: true },
+  { key: 'teams', label: 'Team Collaboration', category: 'modules', enabled: false },
+  { key: 'analyze', label: 'Architecture Analysis', category: 'modules', enabled: false },
   { key: 'cicd', label: 'CI/CD Integration', category: 'modules', enabled: false },
   { key: 'analytics', label: 'Analytics Features', category: 'modules', enabled: false },
   { key: 'career_paths', label: 'Career Paths', category: 'features', enabled: true },
-  { key: 'leaderboard', label: 'Leaderboard', category: 'features', enabled: true },
-  { key: 'referrals', label: 'Referral System', category: 'features', enabled: true },
+  { key: 'leaderboard', label: 'Leaderboard', category: 'features', enabled: false },
+  { key: 'referrals', label: 'Referral System', category: 'features', enabled: false },
   { key: 'templates', label: 'Template Gallery', category: 'features', enabled: true },
-  { key: 'whiteboard', label: 'Team Whiteboard', category: 'features', enabled: true },
+  { key: 'whiteboard', label: 'Team Whiteboard', category: 'features', enabled: false },
   { key: 'daily_challenges', label: 'Daily Challenges', category: 'features', enabled: true },
   { key: 'certificates', label: 'Certificate Generation', category: 'features', enabled: true },
   { key: 'voice_input', label: 'Voice Input (Speech-to-Text)', category: 'features', enabled: true },
   { key: 'voice_listen', label: 'Voice Listen (Text-to-Speech)', category: 'features', enabled: true },
-  { key: 'enterprise_dashboard', label: 'Enterprise Dashboard', category: 'enterprise', enabled: true },
-  { key: 'company_prep', label: 'Company-Specific Interview Prep', category: 'features', enabled: true },
-  { key: 'candidate_screening', label: 'AI Candidate Screening', category: 'enterprise', enabled: true },
-  { key: 'kpi_dashboard', label: 'Team KPI Dashboard', category: 'enterprise', enabled: true },
+  { key: 'enterprise_dashboard', label: 'Enterprise Dashboard', category: 'enterprise', enabled: false },
+  { key: 'company_prep', label: 'Company-Specific Interview Prep', category: 'features', enabled: false },
+  { key: 'candidate_screening', label: 'AI Candidate Screening', category: 'enterprise', enabled: false },
+  { key: 'kpi_dashboard', label: 'Team KPI Dashboard', category: 'enterprise', enabled: false },
 ];
 
 export async function seedFeatureFlags(prisma: PrismaClient): Promise<void> {

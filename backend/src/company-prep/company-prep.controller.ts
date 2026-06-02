@@ -9,11 +9,14 @@ import {
 } from '@nestjs/common';
 import { CompanyPrepService } from './company-prep.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { FeatureFlagGuard } from '../common/guards/feature-flag.guard';
+import { RequireFeature } from '../common/decorators/require-feature.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { CreateCompanyPrepDto } from './dto/create-company-prep.dto';
 
 @Controller('company-prep')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, FeatureFlagGuard)
+@RequireFeature('company_prep')
 export class CompanyPrepController {
   constructor(private companyPrepService: CompanyPrepService) {}
 

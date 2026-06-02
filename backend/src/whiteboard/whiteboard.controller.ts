@@ -10,11 +10,14 @@ import {
 } from '@nestjs/common';
 import { WhiteboardService } from './whiteboard.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { FeatureFlagGuard } from '../common/guards/feature-flag.guard';
+import { RequireFeature } from '../common/decorators/require-feature.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { WhiteboardPermission } from '@prisma/client';
 
 @Controller()
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, FeatureFlagGuard)
+@RequireFeature('whiteboard')
 export class WhiteboardController {
   constructor(private whiteboardService: WhiteboardService) {}
 

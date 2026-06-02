@@ -14,6 +14,8 @@ import type { Response } from 'express';
 import { SkipThrottle } from '@nestjs/throttler';
 import { ScreeningService } from './screening.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { FeatureFlagGuard } from '../common/guards/feature-flag.guard';
+import { RequireFeature } from '../common/decorators/require-feature.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import {
   CreateBlueprintDto,
@@ -41,6 +43,8 @@ import type { WizardTargetType } from './wizard-targets';
 import { ScreeningStatus } from '@prisma/client';
 
 @Controller('screening')
+@UseGuards(FeatureFlagGuard)
+@RequireFeature('candidate_screening')
 export class ScreeningController {
   constructor(private screeningService: ScreeningService) {}
 

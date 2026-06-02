@@ -9,6 +9,8 @@ import {
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard.js';
+import { FeatureFlagGuard } from '../common/guards/feature-flag.guard.js';
+import { RequireFeature } from '../common/decorators/require-feature.decorator.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { MockInterviewService } from './mock-interview.service.js';
 import {
@@ -19,7 +21,8 @@ import {
 } from '@prisma/client';
 
 @Controller('interview/mock')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, FeatureFlagGuard)
+@RequireFeature('interview')
 export class MockInterviewController {
   constructor(private readonly mockInterviewService: MockInterviewService) {}
 

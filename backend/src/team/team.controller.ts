@@ -9,6 +9,8 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { FeatureFlagGuard } from '../common/guards/feature-flag.guard';
+import { RequireFeature } from '../common/decorators/require-feature.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { TeamService } from './team.service';
 import {
@@ -128,7 +130,8 @@ class UpdateDecisionDto {
 // ─── Controller ──────────────────────────────────────────────────────
 
 @Controller('teams')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, FeatureFlagGuard)
+@RequireFeature('teams')
 export class TeamController {
   constructor(private teamService: TeamService) {}
 

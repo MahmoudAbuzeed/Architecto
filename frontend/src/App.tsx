@@ -142,8 +142,8 @@ function App() {
       <WebMCPRegistrar />
       <Routes>
         {/* Candidate-facing screening routes — standalone, no app navbar */}
-        <Route path="/screening/interview/:token" element={<CandidateInterviewPage />} />
-        <Route path="/screening/v2/interview/:token" element={<CandidateStepInterviewPage />} />
+        <Route path="/screening/interview/:token" element={<FlaggedRoute flag="candidate_screening"><CandidateInterviewPage /></FlaggedRoute>} />
+        <Route path="/screening/v2/interview/:token" element={<FlaggedRoute flag="candidate_screening"><CandidateStepInterviewPage /></FlaggedRoute>} />
 
         <Route element={<Layout />}>
           <Route path="/" element={<LandingPage />} />

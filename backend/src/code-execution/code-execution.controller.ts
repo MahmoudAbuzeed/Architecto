@@ -1,10 +1,13 @@
 import { Controller, Get, Post, Body, Query, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { FeatureFlagGuard } from '../common/guards/feature-flag.guard';
+import { RequireFeature } from '../common/decorators/require-feature.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { CodeExecutionService } from './code-execution.service';
 
 @Controller('code')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, FeatureFlagGuard)
+@RequireFeature('interview')
 export class CodeExecutionController {
   constructor(private codeService: CodeExecutionService) {}
 

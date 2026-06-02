@@ -7,23 +7,12 @@ import { useAuthStore } from '@/store/auth.store';
 import {
   ArrowRight,
   GraduationCap,
-  ScanSearch,
-  Swords,
   PenTool,
   CheckCircle2,
   Globe,
   Trophy,
   Terminal,
-  Target,
-  Users,
-  Code2,
   Route,
-  Shield,
-  FileText,
-  MessagesSquare,
-  Activity,
-  Sparkles,
-  GitBranch,
 } from 'lucide-react';
 import { fadeUp, staggerContainer } from '@/lib/motion';
 
@@ -42,7 +31,6 @@ const featureSections = [
       'Scaling notes and tradeoff analysis',
       'Export to Terraform, Kubernetes, Docker Compose',
       'Design scoring and versioning',
-      'Architecture Decision Records (ADRs)',
       'Public design gallery to share and discover',
       'Template library for common architectures',
     ],
@@ -66,26 +54,6 @@ const featureSections = [
     ],
   },
   {
-    id: 'interview',
-    icon: Swords,
-    title: 'Interview Mode',
-    subtitle: '24 role tracks with multi-phase interviews',
-    color: 'from-orange-500 to-amber-500',
-    description: 'Full mock interview simulations for 24 roles across Engineering, Management, Product, and Design. Multi-phase interviews with AI scoring.',
-    features: [
-      '24 role tracks: Frontend, Backend, DevOps, PM, Scrum Master, and more',
-      '6 seniority levels: Junior through Lead',
-      'Multi-phase interviews: Behavioral → Technical → System Design → Coding',
-      'AI interviewer with human-like conversation style',
-      'Non-repeating questions across attempts',
-      'Per-phase scoring with detailed feedback',
-      'Excalidraw whiteboard for architecture drawing',
-      'Monaco code editor for coding phases',
-      'Custom role validation — can\'t find your role? AI generates one',
-      'Global leaderboard and ranking system',
-    ],
-  },
-  {
     id: 'career-paths',
     icon: Route,
     title: 'AI Career Paths',
@@ -98,47 +66,16 @@ const featureSections = [
       'Mix of curriculum topics and AI-generated content',
       'Phased roadmap: Foundation → Core → Advanced → Specialization',
       'Progress tracking with completion percentage',
-      'Team career path assignment for managers',
       'Estimated weeks to completion',
       'Optional goal context (e.g., "FAANG prep", "career switch")',
-    ],
-  },
-  {
-    id: 'analyze',
-    icon: ScanSearch,
-    title: 'Analyze Mode',
-    subtitle: 'Repository architecture scanning',
-    color: 'from-purple-500 to-pink-500',
-    description: 'Connect any GitHub repository. AI scans the codebase and generates architecture scorecards, identifies risks, and recommends improvements.',
-    features: [
-      'Architecture scorecard with multiple dimensions',
-      'Risk identification and severity ranking',
-      'Improvement recommendations with priority',
-      'CI/CD pipeline integration',
-      'Health trends over time',
-      'Repository management dashboard',
-      'Exportable analysis reports',
     ],
   },
 ];
 
 const platformFeatures = [
   { icon: Globe, title: 'Multi-Language', description: '20+ languages including 13 Arabic dialects. Full RTL support.' },
-  { icon: Trophy, title: 'Gamification', description: 'XP, streaks, achievements, badges, and global leaderboards.' },
-  { icon: Terminal, title: 'CLI Tool', description: 'npm install -g architecto. Analyze repos from your terminal.' },
-  { icon: Code2, title: 'Code Editor', description: 'Built-in Monaco editor for coding challenges and interview phases.' },
-  { icon: Sparkles, title: 'Whiteboard', description: 'Excalidraw whiteboard for architecture diagrams during interviews.' },
-];
-
-const teamFeatures = [
-  { icon: Users, title: 'Shared Workspace', description: 'Collaborate on designs with your engineering team.' },
-  { icon: MessagesSquare, title: 'Comment Threads', description: 'Discuss architecture decisions with inline comments.' },
-  { icon: FileText, title: 'ADRs with AI', description: 'Auto-generated Architecture Decision Records.' },
-  { icon: Route, title: 'Career Path Assignment', description: 'Assign learning paths to team members.' },
-  { icon: Activity, title: 'Activity Feed', description: 'Track team learning and design activity.' },
-  { icon: Shield, title: 'Role Management', description: 'Owner, Admin, and Member roles with permissions.' },
-  { icon: GitBranch, title: 'Design Reviews', description: 'Review and approve architecture designs as a team.' },
-  { icon: Target, title: 'Team Analytics', description: 'Track team progress across learning and interviews.' },
+  { icon: Trophy, title: 'Gamification', description: 'XP, streaks, achievements, and badges to keep you motivated.' },
+  { icon: Terminal, title: 'CLI Tool', description: 'npm install -g architecto. Generate designs from your terminal.' },
 ];
 
 export default function FeaturesPage() {
@@ -152,8 +89,8 @@ export default function FeaturesPage() {
   return (
     <div className="flex flex-col">
       <SEO
-        title="Features — System Design Learning, Interview Prep & AI Architecture"
-        description="Explore Architecto's features: 111 learning categories, AI-powered mock interviews for 24 roles, architecture diagram generation, coding challenges, career path planning, and team collaboration."
+        title="Features — System Design Learning & AI Architecture"
+        description="Explore Architecto's features: 111 learning categories with AI tutors and hands-on challenges, AI-powered architecture diagram generation, design scoring, templates, and personalized career paths."
         path="/features"
       />
 
@@ -164,11 +101,11 @@ export default function FeaturesPage() {
             <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight">
               Everything you need to{' '}
               <span className="bg-gradient-to-r from-primary via-violet-500 to-amber-500 bg-clip-text text-transparent">
-                grow as an engineer
+                master system design
               </span>
             </h1>
             <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto">
-              Design systems, master any tech track, ace interviews, and chart your career path — all powered by AI.
+              Learn the concepts with AI tutors, then design real systems with AI — and chart your career path along the way.
             </p>
           </motion.div>
         </div>
@@ -260,42 +197,13 @@ export default function FeaturesPage() {
         </div>
       </section>
 
-      {/* Team Features */}
-      <section className="py-16 sm:py-20 bg-muted/30">
-        <div className="container mx-auto max-w-6xl px-4">
-          <motion.div className="mb-12 text-center" variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }}>
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">Team & Collaboration</h2>
-            <p className="mt-3 text-lg text-muted-foreground">Everything your engineering team needs to grow together</p>
-          </motion.div>
-
-          <motion.div
-            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
-            variants={staggerContainer}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-          >
-            {teamFeatures.map((f) => {
-              const FIcon = f.icon;
-              return (
-                <motion.div key={f.title} variants={fadeUp} className="rounded-xl border bg-card p-5">
-                  <FIcon className="w-6 h-6 text-primary mb-2" />
-                  <h3 className="font-semibold text-sm mb-1">{f.title}</h3>
-                  <p className="text-xs text-muted-foreground">{f.description}</p>
-                </motion.div>
-              );
-            })}
-          </motion.div>
-        </div>
-      </section>
-
       {/* CTA */}
       <section className="py-16 sm:py-20 bg-gradient-to-br from-primary via-violet-600 to-indigo-700 text-white">
         <div className="container mx-auto max-w-3xl px-4 text-center">
           <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }}>
             <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">Ready to level up?</h2>
             <p className="mt-4 text-lg text-white/80">
-              Start designing, learning, and preparing for your next career move — for free.
+              Start learning system design and building real architectures with AI — for free.
             </p>
             <Button size="lg" variant="secondary" asChild className="mt-8 text-base hover:scale-105 transition-transform">
               <Link to={ctaLink}>
