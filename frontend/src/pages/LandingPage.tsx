@@ -77,14 +77,14 @@ const modes = [
   {
     icon: GraduationCap,
     label: 'Learn',
-    description: 'Master system design and 111 categories across Web, Mobile, DevOps, Data & AI and more — with AI tutors, hands-on challenges, and XP.',
+    description: 'Master system design and 111 categories across Web, Mobile, DevOps, Data & AI and more — with AI tutors that meet you at your level, hands-on challenges, and XP that tracks real progress.',
     color: 'text-green-500 bg-green-500/10 border-green-500/20',
     href: '/learn',
   },
   {
     icon: PenTool,
     label: 'Design',
-    description: 'Then apply it: describe a system and get full architecture with diagrams, DB schemas, API contracts, scoring, and IaC export.',
+    description: 'Then prove it. Describe a system and design it end to end — diagrams, DB schemas, API contracts, scaling strategy, and a score telling you how a senior would rate it.',
     color: 'text-blue-500 bg-blue-500/10 border-blue-500/20',
     href: '/dashboard',
   },
@@ -93,23 +93,23 @@ const modes = [
 const highlights = [
   {
     icon: GraduationCap,
-    title: '111 Learning Categories',
+    title: 'Everything in one place — not five open tabs',
     tag: 'New',
-    description: 'Pick your track — System Design, Mobile Dev, Product Management, Scrum, Web Dev, DevOps, Data & AI, and more. Each track has dedicated categories, AI tutors, and hands-on challenges.',
+    description: 'System Design, Web Dev, DevOps, Data & AI, Mobile, and more — 111 categories, each with an AI tutor that meets you at your level and challenges that make you apply it. Stop scattering your growth across platforms you forget to cancel.',
     features: ['111 categories across 10+ branches', 'AI tutor adapts to your level', 'Coding challenges & quizzes', 'XP, streaks & achievements'],
     color: 'from-green-500 to-emerald-500',
   },
   {
     icon: Route,
-    title: 'AI Career Paths',
-    description: 'Tell AI your current level and target role. It generates a personalized learning path using existing curriculum + AI-generated topics to fill gaps.',
+    title: 'A roadmap to your next title',
+    description: 'Tell the AI where you are and the role you\'re aiming for. It builds a personalized, phased path from your current level to the next — curriculum plus AI-generated topics to fill every gap.',
     features: ['Personalized to your level', 'Phased learning roadmap', 'Mix of curriculum + AI topics', 'Progress tracking'],
     color: 'from-violet-500 to-purple-500',
   },
   {
     icon: Brain,
-    title: 'AI System Design',
-    description: 'Describe any system in plain English. AI generates architecture diagrams, database designs, API contracts, scaling notes, and infrastructure code.',
+    title: 'Practice the exact skill that gets you promoted',
+    description: 'Describe any system in plain English and design it with AI: architecture diagrams, database designs, API contracts, scaling notes, and infra code — scored and versioned so you can watch yourself level up.',
     features: ['Mermaid & React Flow diagrams', 'Export to Terraform, K8s, Docker', 'Design scoring & versioning', 'Public design gallery'],
     color: 'from-blue-500 to-cyan-500',
   },
@@ -165,8 +165,8 @@ export function LandingPage() {
   return (
     <div className="flex flex-col overflow-x-clip">
       <SEO
-        title="Architecto — Learn System Design, Build It with AI"
-        description="Learn system design and 111 engineering categories with AI tutors and hands-on challenges, then design real architectures with an AI partner that diagrams, scores, and critiques your system."
+        title="Architecto — Learn System Design. Then Actually Build It."
+        description="The platform for engineers leveling up. Learn system design and 111 engineering categories with AI tutors, then design real architectures with an AI partner that diagrams, scores, and critiques your work — the skill that gets you to senior, staff, and architect."
         path="/"
       />
 
@@ -200,7 +200,7 @@ export function LandingPage() {
           <motion.div variants={fadeUp} className="mb-5 flex justify-center">
             <span className="inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs sm:text-sm font-medium bg-amber-500/10 border-amber-500/20">
               <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-              AI-Powered Learning Platform for Tech Professionals
+              Built for engineers leveling up to senior, staff & architect
             </span>
           </motion.div>
 
@@ -208,10 +208,10 @@ export function LandingPage() {
             variants={fadeUp}
             className="text-4xl font-extrabold tracking-tight sm:text-5xl md:text-6xl lg:text-7xl"
           >
-            Master system design.
+            The skill that gets you promoted
             <br />
             <span className="bg-gradient-to-r from-primary via-violet-500 to-amber-500 bg-clip-text text-transparent">
-              Learn it. Design it.
+              isn't memorized. It's designed.
             </span>
           </motion.h1>
 
@@ -219,9 +219,9 @@ export function LandingPage() {
             variants={fadeUp}
             className="mx-auto mt-5 max-w-2xl text-lg sm:text-xl text-muted-foreground"
           >
-            Learn system design and 111 engineering categories with AI tutors and hands-on
-            challenges — then design real architectures with an AI partner that diagrams, scores,
-            and critiques your system.
+            Courses and quizzes fade by Monday. Architecto closes the loop: learn a concept with an
+            AI tutor, then immediately design a real architecture with an AI partner that diagrams,
+            scores, and critiques it — the exact skill that moves you to senior, staff, and architect.
           </motion.p>
 
           <motion.div variants={fadeUp} className="mt-8 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
@@ -231,7 +231,7 @@ export function LandingPage() {
               className="text-base transition-all duration-200 hover:scale-105 hover:shadow-xl"
             >
               <Link to={ctaLink}>
-                Start Learning — Free
+                Design your first system free
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
             </Button>
@@ -242,7 +242,7 @@ export function LandingPage() {
               className="text-base transition-all duration-200 hover:scale-105"
             >
               <Link to="/features">
-                See How It Works
+                See how it works
               </Link>
             </Button>
           </motion.div>
@@ -320,9 +320,9 @@ export function LandingPage() {
             whileInView="visible"
             viewport={{ once: true }}
           >
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">Two pillars that complete each other</h2>
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">Knowing it isn't building it. Here you do both.</h2>
             <p className="mt-3 text-lg text-muted-foreground">
-              Learn the concepts with AI tutors, then apply them by designing real systems with AI
+              Passive learning fades. The learn-then-build loop is what makes system design stick — and what separates senior engineers from everyone who just finished the course.
             </p>
           </motion.div>
 
@@ -370,10 +370,10 @@ export function LandingPage() {
             viewport={{ once: true }}
           >
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
-              Pick your track. Start learning today.
+              Every skill the next level demands — in one place.
             </h2>
             <p className="mt-3 text-lg text-muted-foreground">
-              Whether you're a developer, product manager, or scrum master — there's a track for you
+              No more stitching together five subscriptions and a YouTube playlist. Every track you need to grow into a senior, staff, or architect role lives here.
             </p>
           </motion.div>
 
@@ -439,7 +439,7 @@ export function LandingPage() {
               One platform — learn it, then build it
             </h2>
             <p className="mt-3 text-lg text-muted-foreground">
-              Pick your track, master it through AI tutoring and career paths, then design real systems
+              Master your track through AI tutoring and a personalized path, then design real systems to prove you've got it.
             </p>
           </motion.div>
 
@@ -516,7 +516,7 @@ export function LandingPage() {
             viewport={{ once: true }}
           >
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">From idea to architecture in 3 steps</h2>
-            <p className="mt-3 text-lg text-muted-foreground">No whiteboard needed. No hours of planning. Just describe and go.</p>
+            <p className="mt-3 text-lg text-muted-foreground">No whiteboard. No guesswork. Describe a system and build it with an AI partner — the way you'll be expected to in the room.</p>
           </motion.div>
 
           <motion.div
@@ -690,13 +690,13 @@ export function LandingPage() {
         <div className="container relative z-10 mx-auto max-w-3xl px-4 text-center">
           <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }}>
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight">
-              Your next career level
+              The next level
               <br />
-              starts here.
+              won't wait.
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-lg text-white/80">
-              Pick your track, learn from AI tutors, and design real systems with AI —
-              level up whether you're a developer, PM, or aspiring architect.
+              Learn it, build it, and walk into your next review with real systems you've designed —
+              not a stack of half-finished courses. Start free, no card needed.
             </p>
             <Button size="lg" variant="secondary" asChild className="mt-8 text-base hover:scale-105 transition-transform">
               <Link to={ctaLink}>
