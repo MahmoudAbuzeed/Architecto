@@ -14,6 +14,7 @@ import { ScalingPanel } from './ScalingPanel';
 import { TradeoffsPanel } from './TradeoffsPanel';
 import { TechStackPanel } from './TechStackPanel';
 import { ScorePanel } from './ScorePanel';
+import { ReferenceArchitecturePanel } from './ReferenceArchitecturePanel';
 import { VersionHistory } from './VersionHistory';
 import { ExportDialog } from './ExportDialog';
 import type { Design } from '@/types';
@@ -178,6 +179,7 @@ export function DesignPanel({ design }: DesignPanelProps) {
 
           <TabsContent value="score" className="mt-0">
             <ScorePanel sessionId={design.sessionId} />
+            <ReferenceArchitecturePanel sessionId={design.sessionId} />
           </TabsContent>
 
           <TabsContent value="versions" className="mt-0">

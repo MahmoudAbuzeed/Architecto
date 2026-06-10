@@ -8,7 +8,10 @@ const ACHIEVEMENTS = [
   // Learning
   { slug: 'first-steps', title: 'First Steps', description: 'Complete your first topic', icon: '🎯', category: 'LEARNING', xpReward: 25 },
   { slug: 'topic-5', title: 'Getting Started', description: 'Complete 5 topics', icon: '📚', category: 'LEARNING', xpReward: 50 },
+  { slug: 'topic-10', title: 'Momentum', description: 'Complete 10 topics', icon: '📈', category: 'LEARNING', xpReward: 75 },
   { slug: 'topic-20', title: 'Knowledge Seeker', description: 'Complete 20 topics', icon: '🧠', category: 'LEARNING', xpReward: 100 },
+  { slug: 'deep-diver', title: 'Deep Diver', description: 'Complete your first deep dive', icon: '🤿', category: 'LEARNING', xpReward: 60 },
+  { slug: 'sprint-week', title: 'Sprint Week', description: 'Complete 5 topics in a single week', icon: '🏃', category: 'LEARNING', xpReward: 80 },
   { slug: 'topic-50', title: 'Scholar', description: 'Complete 50 topics', icon: '🎓', category: 'LEARNING', xpReward: 200 },
   { slug: 'category-champion', title: 'Category Champion', description: 'Complete all topics in a category', icon: '🏆', category: 'LEARNING', xpReward: 300 },
   { slug: 'speed-demon', title: 'Speed Demon', description: 'Complete a topic in under 15 minutes', icon: '⚡', category: 'LEARNING', xpReward: 50 },
@@ -22,6 +25,7 @@ const ACHIEVEMENTS = [
   // Streaks
   { slug: 'streak-3', title: 'On a Roll', description: 'Maintain a 3-day learning streak', icon: '🔥', category: 'STREAK', xpReward: 30 },
   { slug: 'streak-7', title: 'Week Warrior', description: 'Maintain a 7-day learning streak', icon: '🗓️', category: 'STREAK', xpReward: 75 },
+  { slug: 'streak-14', title: 'Fortnight Focus', description: 'Maintain a 14-day learning streak', icon: '📆', category: 'STREAK', xpReward: 140 },
   { slug: 'streak-30', title: 'Unstoppable', description: 'Maintain a 30-day learning streak', icon: '🚀', category: 'STREAK', xpReward: 250 },
   // Quizzes
   { slug: 'quiz-first', title: 'Quiz Starter', description: 'Complete your first quiz', icon: '❓', category: 'LEARNING', xpReward: 20 },
@@ -30,6 +34,7 @@ const ACHIEVEMENTS = [
   // Mastery
   { slug: 'mastery-silver', title: 'Silver Sage', description: 'Reach Silver mastery on 5 topics', icon: '🥈', category: 'MASTERY', xpReward: 100 },
   { slug: 'mastery-gold', title: 'Golden Mind', description: 'Reach Gold mastery on 5 topics', icon: '🥇', category: 'MASTERY', xpReward: 250 },
+  { slug: 'first-review', title: 'Coming Back', description: 'Complete your first spaced-repetition review', icon: '🔁', category: 'MASTERY', xpReward: 30 },
   { slug: 'review-regular', title: 'Review Regular', description: 'Complete 10 spaced repetition reviews', icon: '🔄', category: 'MASTERY', xpReward: 75 },
   // Special
   { slug: 'xp-1000', title: 'Experience Gained', description: 'Earn 1,000 total XP', icon: '⭐', category: 'SPECIAL', xpReward: 0 },

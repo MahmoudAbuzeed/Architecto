@@ -162,6 +162,19 @@ export class LearnController {
     return this.learnService.getTopicBySlug(slug);
   }
 
+  @Get('design-challenges')
+  listDesignChallenges() {
+    return this.learnService.listDesignChallenges();
+  }
+
+  @Get('capstones')
+  getCapstones(
+    @CurrentUser('id') userId: string,
+    @Query('category') category?: string,
+  ) {
+    return this.learnService.getCapstones(userId, category);
+  }
+
   @Get('topics')
   async getTopics(
     @CurrentUser('id') userId: string,

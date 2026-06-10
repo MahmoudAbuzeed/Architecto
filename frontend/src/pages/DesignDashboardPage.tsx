@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useChatStore } from '@/store/chat.store';
+import { useFeatureFlagStore } from '@/store/feature-flags.store';
 import { galleryService } from '@/services/gallery.service';
+import { ChallengeBrowser } from '@/components/design/ChallengeBrowser';
 import { SEO } from '@/components/SEO';
 import { Button } from '@/components/ui/button';
 import {
@@ -37,6 +39,7 @@ import {
 export function DesignDashboardPage() {
   const { sessions, isLoading, loadSessions, createSession, deleteSession } =
     useChatStore();
+  const learnEnabled = useFeatureFlagStore((s) => s.isEnabled('learn'));
   const navigate = useNavigate();
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<{ title?: string; message: string } | null>(null);
@@ -138,6 +141,8 @@ export function DesignDashboardPage() {
           )}
         </Button>
       </div>
+
+      {learnEnabled && <ChallengeBrowser />}
 
       {isLoading ? (
         <div className="flex items-center justify-center py-20">

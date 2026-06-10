@@ -635,6 +635,28 @@ export class LearnGamificationService {
 
   // ─── LEADERBOARD ───────────────────────────────────────────────────
 
+  /**
+   * Weighted leaderboard score. Rewards demonstrated skill over raw volume:
+   * solved challenges and mastered reviews count for more than topic
+   * completions, which count for more than quiz questions, plus a capped
+   * streak bonus for consistency. Replaces ranking by raw XP.
+   */
+  private leaderboardScore(r: {
+    challengesSolved: number;
+    reviewsMastered: number;
+    topicsCompleted: number;
+    quizCorrect: number;
+    currentStreak: number;
+  }): number {
+    return (
+      r.challengesSolved * 100 +
+      r.reviewsMastered * 60 +
+      r.topicsCompleted * 40 +
+      r.quizCorrect * 5 +
+      Math.min(r.currentStreak, 30) * 10
+    );
+  }
+
   async getLearnLeaderboard(category?: string): Promise<
     Array<{
       rank: number;
@@ -645,20 +667,22 @@ export class LearnGamificationService {
       challengesSolved: number;
       currentStreak: number;
       quizAccuracy: number;
+      score: number;
     }>
   > {
     try {
       const cat = toCategory(category ?? 'SYSTEM_DESIGN');
+      // Fetch a broad candidate set by XP (correlated with the weighted score),
+      // then re-rank by the weighted score and take the top 50.
       const rows = await this.prisma.learnLeaderboard.findMany({
         where: { category: cat },
         orderBy: { totalXp: 'desc' },
-        take: 50,
+        take: 200,
         include: { user: { select: { name: true } } },
       });
 
-      return (rows as Array<(typeof rows)[0] & { user: { name: string } }>).map(
-        (r, i) => ({
-          rank: i + 1,
+      return (rows as Array<(typeof rows)[0] & { user: { name: string } }>)
+        .map((r) => ({
           userId: r.userId,
           name: r.user?.name ?? 'Anonymous',
           totalXp: r.totalXp,
@@ -666,8 +690,11 @@ export class LearnGamificationService {
           challengesSolved: r.challengesSolved,
           currentStreak: r.currentStreak,
           quizAccuracy: r.quizAccuracy,
-        }),
-      );
+          score: this.leaderboardScore(r),
+        }))
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 50)
+        .map((r, i) => ({ rank: i + 1, ...r }));
     } catch (err) {
       this.logger.warn(`getLearnLeaderboard failed: ${err}`);
       return [];
@@ -683,15 +710,22 @@ export class LearnGamificationService {
 
       if (!entry) return null;
 
-      // Get rank
-      const rank = await this.prisma.learnLeaderboard.count({
-        where: {
-          category: cat,
-          totalXp: { gt: entry.totalXp },
+      // Rank by the weighted score: count entries in this category whose
+      // weighted score is strictly higher than the user's.
+      const myScore = this.leaderboardScore(entry);
+      const others = await this.prisma.learnLeaderboard.findMany({
+        where: { category: cat, userId: { not: userId } },
+        select: {
+          challengesSolved: true,
+          reviewsMastered: true,
+          topicsCompleted: true,
+          quizCorrect: true,
+          currentStreak: true,
         },
       });
+      const ahead = others.filter((o) => this.leaderboardScore(o) > myScore).length;
 
-      return { ...entry, rank: rank + 1 };
+      return { ...entry, rank: ahead + 1, score: myScore };
     } catch (err) {
       this.logger.warn(`getUserLeaderboardEntry failed: ${err}`);
       return null;
@@ -780,10 +814,19 @@ export class LearnGamificationService {
       (m) => m.masteryLevel === 'REVIEWED' || m.masteryLevel === 'MASTERED',
     ).length;
     const totalReviews = masteries.reduce((s, m) => s + m.reviewCount, 0);
+    // Granular signals
+    const deepDivesCompleted = profiles.reduce(
+      (s, p) => s + (p.deepDiveCompletedTopics?.length ?? 0),
+      0,
+    );
+    const topicsThisWeek = masteries.filter(
+      (m) => new Date(m.createdAt).getTime() >= Date.now() - 7 * 86400000,
+    ).length;
 
     const conditions: Record<string, boolean> = {
       'first-steps': totalTopics >= 1,
       'topic-5': totalTopics >= 5,
+      'topic-10': totalTopics >= 10,
       'topic-20': totalTopics >= 20,
       'topic-50': totalTopics >= 50,
       'category-champion': profiles.some(() => {
@@ -796,12 +839,16 @@ export class LearnGamificationService {
       'challenge-50': totalChallenges >= 50,
       'streak-3': maxStreak >= 3,
       'streak-7': maxStreak >= 7,
+      'streak-14': maxStreak >= 14,
       'streak-30': maxStreak >= 30,
       'quiz-first': quizAttempts.length >= 1,
       'quiz-master': totalQuizTotal >= 20 && quizAccuracy >= 90,
       'mastery-silver': silverMasteries >= 5,
       'mastery-gold': goldMasteries >= 5,
+      'first-review': totalReviews >= 1,
       'review-regular': totalReviews >= 10,
+      'deep-diver': deepDivesCompleted >= 1,
+      'sprint-week': topicsThisWeek >= 5,
       'xp-1000': totalXp >= 1000,
       'xp-5000': totalXp >= 5000,
     };
@@ -948,6 +995,13 @@ export class LearnGamificationService {
       topicsCompleted: number;
       xpEarned: number;
     }>;
+    velocity: { topicsThisWeek: number; topicsLastWeek: number };
+    learningGaps: Array<{
+      category: string;
+      percentComplete: number;
+      topicsCompleted: number;
+      totalTopics: number;
+    }>;
     reviewsDue: number;
     masteryBreakdown: { learned: number; reviewed: number; mastered: number };
   }> {
@@ -970,6 +1024,8 @@ export class LearnGamificationService {
         topicsCompleted: 0,
         xpEarned: 0,
       })),
+      velocity: { topicsThisWeek: 0, topicsLastWeek: 0 },
+      learningGaps: [],
       reviewsDue: 0,
       masteryBreakdown: { learned: 0, reviewed: 0, mastered: 0 },
     };
@@ -1021,21 +1077,57 @@ export class LearnGamificationService {
         }),
       );
 
-      // Weekly activity (last 7 days) — approximate from profiles updatedAt
+      // Weekly activity (last 7 days) from real first-completion timestamps:
+      // a LEARNED TopicMastery row is created when a topic is first completed.
+      // XP is the app's standard topic-completion award (75) per completion.
+      const TOPIC_COMPLETION_XP = 75;
+      const dayKey = (d: Date) => d.toISOString().split('T')[0];
+      const masteryDayCounts = new Map<string, number>();
+      for (const m of masteries) {
+        masteryDayCounts.set(
+          dayKey(new Date(m.createdAt)),
+          (masteryDayCounts.get(dayKey(new Date(m.createdAt))) ?? 0) + 1,
+        );
+      }
       const weeklyActivity = Array.from({ length: 7 }, (_, i) => {
-        const d = new Date(Date.now() - (6 - i) * 86400000);
+        const key = dayKey(new Date(Date.now() - (6 - i) * 86400000));
+        const topicsCompleted = masteryDayCounts.get(key) ?? 0;
         return {
-          date: d.toISOString().split('T')[0],
-          topicsCompleted: 0,
-          xpEarned: 0,
+          date: key,
+          topicsCompleted,
+          xpEarned: topicsCompleted * TOPIC_COMPLETION_XP,
         };
       });
+
+      // Velocity: topics completed in the last 7 days vs the prior 7 days.
+      const now = Date.now();
+      const within = (m: { createdAt: Date }, fromDaysAgo: number, toDaysAgo: number) => {
+        const t = new Date(m.createdAt).getTime();
+        return t >= now - fromDaysAgo * 86400000 && t < now - toDaysAgo * 86400000;
+      };
+      const velocity = {
+        topicsThisWeek: masteries.filter((m) => within(m, 7, 0)).length,
+        topicsLastWeek: masteries.filter((m) => within(m, 14, 7)).length,
+      };
 
       const masteryBreakdown = {
         learned: masteries.filter((m) => m.masteryLevel === 'LEARNED').length,
         reviewed: masteries.filter((m) => m.masteryLevel === 'REVIEWED').length,
         mastered: masteries.filter((m) => m.masteryLevel === 'MASTERED').length,
       };
+
+      // Learning gaps: categories the learner has started but is least far
+      // through — the best places to focus next. Top 3 by lowest completion.
+      const learningGaps = categoryBreakdown
+        .filter((c) => c.topicsCompleted > 0 && c.percentComplete < 60)
+        .sort((a, b) => a.percentComplete - b.percentComplete)
+        .slice(0, 3)
+        .map((c) => ({
+          category: c.category,
+          percentComplete: c.percentComplete,
+          topicsCompleted: c.topicsCompleted,
+          totalTopics: c.totalTopics,
+        }));
 
       return {
         totalXp,
@@ -1044,6 +1136,8 @@ export class LearnGamificationService {
         quizAccuracy,
         categoryBreakdown,
         weeklyActivity,
+        velocity,
+        learningGaps,
         reviewsDue: dueReviews.length,
         masteryBreakdown,
       };

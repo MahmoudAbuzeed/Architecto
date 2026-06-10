@@ -1196,6 +1196,12 @@ model DesignScore {
   performance     Float
   feedback        Json
   recommendations String[]
+  // Per-requirement evaluation when the design was created from a practice
+  // challenge: [{ requirement, status: 'met'|'partial'|'unmet', note }].
+  rubricResults   Json?
+  // Per-dimension actionable improvement steps to raise the score:
+  // { reliability: ["…"], scalability: ["…"], … }.
+  improvements    Json?
   createdAt       DateTime @default(now())
 }
 

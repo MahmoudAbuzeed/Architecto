@@ -1,6 +1,35 @@
 import api from './api';
 import type { CategoriesResponse, LearnerProgress, LearningTopic, GeneratedTopic, TopicSearchResult, LearnChallenge, QuizWithQuestions, QuizSubmitResult, AchievementWithStatus, LearnLeaderboardEntry, TopicMastery, LearnAnalytics } from '@/types';
 
+/** A design challenge surfaced after completing a topic (Learn → Design bridge). */
+export interface SuggestedChallenge {
+  id: string;
+  title: string;
+  prompt: string;
+  category: string;
+  difficultyTier: 'learn' | 'challenge' | 'expert';
+  relatedTopicSlugs: string[];
+  /** Concrete requirements a strong answer must address. */
+  rubric: string[];
+}
+
+export interface CompleteTopicResult {
+  profile: LearnerProgress;
+  nextTopic: LearningTopic | null;
+  suggestedChallenge: SuggestedChallenge | null;
+}
+
+export interface Capstone {
+  id: string;
+  title: string;
+  description: string;
+  totalTopics: number;
+  completedCount: number;
+  unlocked: boolean;
+  topics: { slug: string; title: string; completed: boolean }[];
+  challenge: SuggestedChallenge | null;
+}
+
 export const learnService = {
   async getCategories(track?: string): Promise<CategoriesResponse> {
     const { data } = await api.get('/learn/categories', { params: track ? { track } : {} });
@@ -81,8 +110,20 @@ export const learnService = {
     return data;
   },
 
-  async completeTopic(slug: string, xpEarned?: number, category?: string) {
+  async completeTopic(slug: string, xpEarned?: number, category?: string): Promise<CompleteTopicResult> {
     const { data } = await api.post(`/learn/topics/${slug}/complete`, { xpEarned, category });
+    return data;
+  },
+
+  /** Catalogue of design practice challenges (Design dashboard browser). */
+  async getDesignChallenges(): Promise<SuggestedChallenge[]> {
+    const { data } = await api.get('/learn/design-challenges');
+    return data;
+  },
+
+  /** Capstone projects for a category, with progress + the build challenge. */
+  async getCapstones(category?: string): Promise<Capstone[]> {
+    const { data } = await api.get('/learn/capstones', { params: { category } });
     return data;
   },
 

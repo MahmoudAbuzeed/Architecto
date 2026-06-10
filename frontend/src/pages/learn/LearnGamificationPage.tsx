@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import {
   Trophy, Flame, Target, BookOpen, Code2,
   Medal, RefreshCw, ChevronRight, ChevronDown,
-  Loader2, Zap, Award, TrendingUp,
+  Loader2, Zap, Award, TrendingUp, TrendingDown, Activity,
   Globe, Smartphone, Component, BarChart3,
   Cloud, FlaskConical, LayoutDashboard,
 } from 'lucide-react';
@@ -230,6 +230,81 @@ export function LearnGamificationPage() {
         <TabsContent value="overview" className="space-y-4 mt-4">
           {analytics && (
             <>
+              {/* Activity, velocity & focus areas */}
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <Activity className="h-4 w-4" /> Your Momentum
+                  </CardTitle>
+                  <CardDescription className="text-xs">Topics completed over the last 7 days</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {/* 7-day bar chart */}
+                  {(() => {
+                    const maxDay = Math.max(1, ...analytics.weeklyActivity.map((d) => d.topicsCompleted));
+                    return (
+                      <div className="flex items-end justify-between gap-1.5 h-24">
+                        {analytics.weeklyActivity.map((d) => {
+                          const heightPct = Math.round((d.topicsCompleted / maxDay) * 100);
+                          const label = new Date(d.date + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'short' });
+                          return (
+                            <div key={d.date} className="flex flex-1 flex-col items-center gap-1">
+                              <div className="flex w-full flex-1 items-end">
+                                <div
+                                  className="w-full rounded-t bg-gradient-to-t from-primary to-violet-500"
+                                  style={{ height: `${Math.max(d.topicsCompleted > 0 ? 8 : 2, heightPct)}%` }}
+                                  title={`${d.topicsCompleted} topic${d.topicsCompleted === 1 ? '' : 's'}`}
+                                />
+                              </div>
+                              <span className="text-[10px] text-muted-foreground">{label}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()}
+
+                  {/* Velocity */}
+                  {(() => {
+                    const { topicsThisWeek, topicsLastWeek } = analytics.velocity;
+                    const up = topicsThisWeek >= topicsLastWeek;
+                    const delta = topicsThisWeek - topicsLastWeek;
+                    return (
+                      <div className="flex items-center justify-between rounded-lg border bg-muted/30 px-3 py-2">
+                        <span className="text-sm">
+                          <span className="font-semibold">{topicsThisWeek}</span>{' '}
+                          <span className="text-muted-foreground">topic{topicsThisWeek === 1 ? '' : 's'} this week</span>
+                        </span>
+                        <span className={`flex items-center gap-1 text-xs font-medium ${up ? 'text-emerald-500' : 'text-orange-500'}`}>
+                          {up ? <TrendingUp className="h-3.5 w-3.5" /> : <TrendingDown className="h-3.5 w-3.5" />}
+                          {delta === 0 ? 'same as last week' : `${delta > 0 ? '+' : ''}${delta} vs last week`}
+                        </span>
+                      </div>
+                    );
+                  })()}
+
+                  {/* Focus areas (learning gaps) */}
+                  {analytics.learningGaps.length > 0 && (
+                    <div>
+                      <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                        <Target className="h-3.5 w-3.5" /> Focus areas — closest to finishing
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {analytics.learningGaps.map((g) => (
+                          <button
+                            key={g.category}
+                            onClick={() => navigate(`/learn?category=${g.category}`)}
+                            className="rounded-full border border-primary/30 bg-primary/5 px-2.5 py-1 text-[11px] font-medium text-primary hover:bg-primary/10"
+                          >
+                            {categoryLabels[g.category] ?? g.category} · {g.percentComplete}%
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
               {/* Category Progress — grouped by branch */}
               <Card>
                 <CardHeader className="pb-2">

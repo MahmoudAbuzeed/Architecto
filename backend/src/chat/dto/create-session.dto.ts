@@ -18,6 +18,17 @@ export class CreateSessionDto {
   @IsIn(['DESIGN', 'LEARN', 'ANALYZE', 'INTERVIEW'])
   mode?: 'DESIGN' | 'LEARN' | 'ANALYZE' | 'INTERVIEW';
 
+  // Provenance for the Learn → Design bridge: records which learn topic /
+  // challenge difficulty seeded this design session.
+  @IsOptional()
+  @IsString()
+  topicSlug?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsIn(['learn', 'challenge', 'expert'])
+  difficultyTier?: 'learn' | 'challenge' | 'expert';
+
   @IsOptional()
   @IsString()
   @IsIn([

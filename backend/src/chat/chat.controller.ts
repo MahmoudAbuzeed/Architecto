@@ -55,6 +55,14 @@ export class ChatController {
     return this.chatService.getSession(sessionId, userId);
   }
 
+  @Get('sessions/:id/reference-architecture')
+  getReferenceArchitecture(
+    @Param('id') sessionId: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.chatService.getReferenceArchitecture(sessionId, userId);
+  }
+
   @Patch('sessions/:id/language')
   async updateSessionLanguage(
     @Param('id') sessionId: string,

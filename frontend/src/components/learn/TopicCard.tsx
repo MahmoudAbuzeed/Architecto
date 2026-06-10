@@ -272,6 +272,19 @@ export function TopicCard({ topic, onStart, onStartGenerated, onStartWalkthrough
               </div>
             </div>
           )}
+
+          {/* Locked because prerequisites aren't complete yet */}
+          {isLocked && topic.lockedByPrerequisites && topic.missingPrerequisites?.length ? (
+            <div className="flex items-start gap-1.5 rounded-md bg-muted/60 px-2.5 py-2 text-[11px] text-muted-foreground">
+              <Lock className="mt-0.5 h-3 w-3 shrink-0" />
+              <span>
+                Complete first:{' '}
+                <span className="font-medium text-foreground">
+                  {topic.missingPrerequisites.map((p) => p.title).join(', ')}
+                </span>
+              </span>
+            </div>
+          ) : null}
         </CardContent>
       </Card>
     </motion.div>

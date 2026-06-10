@@ -22,6 +22,7 @@ import { InterviewService } from '../interview/interview.service';
 import { MockInterviewService } from '../interview/mock-interview.service';
 import { UploadService } from '../upload/upload.service';
 import { CreateSessionDto } from './dto/create-session.dto';
+import { getChallengeForTopic } from '../learn/design-challenges.config';
 import { SessionStatus, SessionMode } from '@prisma/client';
 import {
   checkPromptInjection,
@@ -169,6 +170,9 @@ export class ChatService {
               ? SessionMode.INTERVIEW
               : SessionMode.DESIGN,
         language: dto.language || 'en',
+        // Provenance when launched from the Learn → Design bridge.
+        ...(dto.topicSlug ? { topicSlug: dto.topicSlug } : {}),
+        ...(dto.difficultyTier ? { difficultyTier: dto.difficultyTier } : {}),
       },
     });
 
@@ -227,6 +231,39 @@ export class ChatService {
     }
 
     return session;
+  }
+
+  /**
+   * Reference architecture for a session launched from a practice challenge
+   * (resolved via the session's topicSlug provenance). Returns null otherwise.
+   */
+  async getReferenceArchitecture(sessionId: string, userId: string) {
+    const session = await this.prisma.designSession.findUnique({
+      where: { id: sessionId },
+      select: { userId: true, topicSlug: true },
+    });
+
+    if (!session) {
+      throw new NotFoundException('Session not found');
+    }
+    if (session.userId !== userId) {
+      const teamAccess = await this.prisma.teamSession.findFirst({
+        where: { sessionId, team: { members: { some: { userId } } } },
+      });
+      if (!teamAccess) {
+        throw new ForbiddenException('Access denied');
+      }
+    }
+
+    const challenge = session.topicSlug
+      ? getChallengeForTopic(session.topicSlug)
+      : undefined;
+    if (!challenge) return null;
+
+    return {
+      challengeTitle: challenge.title,
+      referenceArchitecture: challenge.referenceArchitecture,
+    };
   }
 
   async updateSessionLanguage(

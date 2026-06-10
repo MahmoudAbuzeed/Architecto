@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import html2canvas from 'html2canvas';
-import { Download, Share2, Loader2, CheckCircle2, CloudUpload } from 'lucide-react';
+import { Download, Share2, Loader2, CheckCircle2, CloudUpload, PenTool, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useCategoriesStore } from '@/store/categories.store';
-import { learnService } from '@/services/learn.service';
+import { useFeatureFlagStore } from '@/store/feature-flags.store';
+import { learnService, type SuggestedChallenge } from '@/services/learn.service';
+import { chatService } from '@/services/chat.service';
+import { buildChallengeSeedPrompt } from '@/lib/challenge';
 import { tokenStorage } from '@/lib/tokenStorage';
 
 export interface CertificateData {
@@ -99,10 +103,14 @@ export function CertificateCard({ data, className, autoSave = true }: Certificat
   const { labels: categoryLabels, fetchCategories } = useCategoriesStore();
   useEffect(() => { fetchCategories(); }, [fetchCategories]);
 
+  const navigate = useNavigate();
+  const learnEnabled = useFeatureFlagStore((s) => s.isEnabled('learn'));
   const certRef = useRef<HTMLDivElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [downloading, setDownloading] = useState(false);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [suggestedChallenge, setSuggestedChallenge] = useState<SuggestedChallenge | null>(null);
+  const [launching, setLaunching] = useState(false);
   const hasSavedRef = useRef(false);
 
   // Scale certificate to fit container width
@@ -165,10 +173,14 @@ export function CertificateCard({ data, className, autoSave = true }: Certificat
           xpEarned: data.xpEarned,
           performanceRating: data.performanceRating,
         });
-        // Mark topic complete so LearnerProfile + career path progress update
-        await learnService
+        // Mark topic complete so LearnerProfile + career path progress update.
+        // The response carries a matching design challenge (Learn → Design bridge).
+        const result = await learnService
           .completeTopic(data.topicSlug, data.xpEarned, data.category)
-          .catch(() => {});
+          .catch(() => null);
+        if (result?.suggestedChallenge) {
+          setSuggestedChallenge(result.suggestedChallenge);
+        }
         setSaveStatus('saved');
       } catch {
         setSaveStatus('error');
@@ -196,6 +208,29 @@ export function CertificateCard({ data, className, autoSave = true }: Certificat
       setDownloading(false);
     }
   }, [data.topicTitle, html2canvasOpts]);
+
+  // Learn → Design bridge: launch a Design session pre-seeded with the
+  // suggested challenge so the learner immediately builds what they learned.
+  const handlePracticeChallenge = useCallback(async () => {
+    if (!suggestedChallenge || launching) return;
+    setLaunching(true);
+    try {
+      // Fold the rubric into the seed message so the AI architect explicitly
+      // covers every requirement the learner will be evaluated on.
+      const seedMessage = buildChallengeSeedPrompt(suggestedChallenge);
+      const { sessionId } = await chatService.createSession(
+        suggestedChallenge.title,
+        seedMessage,
+        undefined,
+        'DESIGN',
+        undefined,
+        { topicSlug: data.topicSlug, difficultyTier: suggestedChallenge.difficultyTier },
+      );
+      navigate(`/session/${sessionId}`);
+    } catch {
+      setLaunching(false);
+    }
+  }, [suggestedChallenge, launching, data.topicSlug, navigate]);
 
   const handleShare = useCallback(async () => {
     const shareText = `🏆 I earned a Certificate of Completion for "${data.topicTitle}" in ${categoryLabel} on Architecto!\n\n⭐ Performance: ${ratingLabel}\n⚡ +${data.xpEarned} XP earned\n📜 Certificate ID: ${certId}\n\nLevel up your engineering skills at archeticto.com`;
@@ -516,6 +551,51 @@ export function CertificateCard({ data, className, autoSave = true }: Certificat
           Share
         </Button>
       </div>
+
+      {/* Learn → Design bridge: practice what you just learned by designing a real system */}
+      {learnEnabled && suggestedChallenge && (
+        <div className="rounded-xl border bg-gradient-to-br from-primary/5 to-violet-500/5 p-4">
+          <div className="flex items-start gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+              <PenTool className="h-4 w-4 text-primary" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold">Practice this — design a real system</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Put it to work: {suggestedChallenge.title}.
+              </p>
+            </div>
+          </div>
+          {suggestedChallenge.rubric?.length > 0 && (
+            <div className="mt-3">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                You'll be evaluated on
+              </p>
+              <ul className="mt-1.5 space-y-1">
+                {suggestedChallenge.rubric.slice(0, 3).map((req) => (
+                  <li key={req} className="flex items-start gap-1.5 text-xs text-muted-foreground">
+                    <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-primary/70" />
+                    <span>{req}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <Button
+            size="sm"
+            className="mt-3 w-full gap-2 text-xs h-9"
+            onClick={handlePracticeChallenge}
+            disabled={launching}
+          >
+            {launching ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <ArrowRight className="h-3.5 w-3.5" />
+            )}
+            {launching ? 'Opening designer…' : 'Start the design challenge'}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

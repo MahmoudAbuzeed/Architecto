@@ -18,8 +18,14 @@ import {
   Lightbulb,
   BarChart3,
   History,
+  CheckCircle2,
+  MinusCircle,
+  XCircle,
+  ClipboardCheck,
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { scoreService } from '@/services/score.service';
+import { useFeatureFlagStore } from '@/store/feature-flags.store';
 import type { DesignScore } from '@/types';
 
 interface ScorePanelProps {
@@ -36,6 +42,33 @@ const DIMENSIONS = [
 ] as const;
 
 type DimensionKey = (typeof DIMENSIONS)[number]['key'];
+
+// Design → Learn bridge: a low-scoring dimension points back to the Learn
+// categories that strengthen it. Mirrors DIMENSION_TO_CATEGORIES on the backend.
+const REMEDIATION_THRESHOLD = 6;
+
+const DIMENSION_TO_CATEGORIES: Record<DimensionKey, string[]> = {
+  reliability: ['DISTRIBUTED_SYSTEMS', 'SRE'],
+  scalability: ['SYSTEM_DESIGN', 'CACHING_STRATEGIES'],
+  security: ['SECURITY', 'SECURITY_TESTING'],
+  costEfficiency: ['CLOUD_ARCHITECTURE', 'SERVERLESS'],
+  maintainability: ['CLEAN_CODE', 'DESIGN_PATTERNS'],
+  performance: ['WEB_PERFORMANCE', 'CACHING_STRATEGIES'],
+};
+
+const CATEGORY_LABELS: Record<string, string> = {
+  DISTRIBUTED_SYSTEMS: 'Distributed Systems',
+  SRE: 'SRE',
+  SYSTEM_DESIGN: 'System Design',
+  CACHING_STRATEGIES: 'Caching Strategies',
+  SECURITY: 'Security',
+  SECURITY_TESTING: 'Security Testing',
+  CLOUD_ARCHITECTURE: 'Cloud Architecture',
+  SERVERLESS: 'Serverless',
+  CLEAN_CODE: 'Clean Code',
+  DESIGN_PATTERNS: 'Design Patterns',
+  WEB_PERFORMANCE: 'Web Performance',
+};
 
 function getLetterGrade(score: number): string {
   if (score >= 9.5) return 'A+';
@@ -84,6 +117,7 @@ function formatTimestamp(dateStr: string): string {
 }
 
 export function ScorePanel({ sessionId }: ScorePanelProps) {
+  const learnEnabled = useFeatureFlagStore((s) => s.isEnabled('learn'));
   const [scores, setScores] = useState<DesignScore[]>([]);
   const [activeScore, setActiveScore] = useState<DesignScore | null>(null);
   const [loading, setLoading] = useState(false);
@@ -343,10 +377,88 @@ export function ScorePanel({ sessionId }: ScorePanelProps) {
                     {activeScore.feedback[key]}
                   </p>
                 )}
+
+                {/* Actionable improvements for this dimension */}
+                {isExpanded && activeScore.improvements?.[key]?.length ? (
+                  <div className="mt-1.5 rounded-md border border-primary/20 bg-primary/5 px-3 py-2">
+                    <p className="flex items-center gap-1.5 text-[11px] font-medium text-primary">
+                      <Lightbulb className="h-3 w-3" />
+                      How to improve (aim for {Math.min(10, Math.ceil(value + 2))}/10)
+                    </p>
+                    <ul className="mt-1 space-y-1">
+                      {activeScore.improvements[key].map((step, i) => (
+                        <li key={i} className="flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground">
+                          <span className="mt-0.5 h-1 w-1 shrink-0 rounded-full bg-primary" />
+                          <span>{step}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+
+                {/* Design → Learn bridge: strengthen a weak dimension with lessons */}
+                {learnEnabled && value < REMEDIATION_THRESHOLD && (
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                      <Lightbulb className="h-3 w-3 text-yellow-500" />
+                      Strengthen this:
+                    </span>
+                    {DIMENSION_TO_CATEGORIES[key].map((cat) => (
+                      <Link
+                        key={cat}
+                        to={`/learn?category=${cat}`}
+                        className="rounded-full border border-primary/30 bg-primary/5 px-2 py-0.5 text-[11px] font-medium text-primary hover:bg-primary/10"
+                      >
+                        {CATEGORY_LABELS[cat] ?? cat}
+                      </Link>
+                    ))}
+                  </div>
+                )}
               </div>
             );
           })}
         </div>
+
+        {/* Challenge rubric — per-requirement grade when the design came from a practice challenge */}
+        {activeScore.rubricResults && activeScore.rubricResults.length > 0 && (
+          <div className="space-y-2">
+            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+              <ClipboardCheck className="h-3.5 w-3.5 text-primary" />
+              Challenge Rubric
+              <span className="ml-auto normal-case font-semibold text-foreground">
+                {activeScore.rubricResults.filter((r) => r.status === 'met').length}
+                /{activeScore.rubricResults.length} met
+              </span>
+            </p>
+            <ul className="space-y-1.5">
+              {activeScore.rubricResults.map((r, idx) => {
+                const Icon =
+                  r.status === 'met'
+                    ? CheckCircle2
+                    : r.status === 'partial'
+                      ? MinusCircle
+                      : XCircle;
+                const color =
+                  r.status === 'met'
+                    ? 'text-emerald-500'
+                    : r.status === 'partial'
+                      ? 'text-yellow-500'
+                      : 'text-red-500';
+                return (
+                  <li key={idx} className="flex items-start gap-2 text-xs leading-relaxed">
+                    <Icon className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${color}`} />
+                    <span>
+                      <span className="font-medium">{r.requirement}</span>
+                      {r.note && (
+                        <span className="text-muted-foreground"> — {r.note}</span>
+                      )}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
 
         {/* Recommendations */}
         {activeScore.recommendations && activeScore.recommendations.length > 0 && (

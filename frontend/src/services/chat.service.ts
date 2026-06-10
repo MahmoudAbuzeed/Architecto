@@ -7,6 +7,15 @@ export interface StreamDoneData {
   creditsRemaining?: number;
 }
 
+export interface ReferenceArchitectureResponse {
+  challengeTitle: string;
+  referenceArchitecture: {
+    summary: string;
+    keyDecisions: string[];
+    pitfalls: string[];
+  };
+}
+
 export const chatService = {
   async createSession(
     title: string,
@@ -14,12 +23,15 @@ export const chatService = {
     description?: string,
     mode?: string,
     language?: string,
+    provenance?: { topicSlug?: string; difficultyTier?: string },
   ): Promise<{ sessionId: string }> {
     const body: Record<string, string> = { title };
     if (initialMessage) body.initialMessage = initialMessage;
     if (description) body.description = description;
     if (mode) body.mode = mode;
     if (language) body.language = language;
+    if (provenance?.topicSlug) body.topicSlug = provenance.topicSlug;
+    if (provenance?.difficultyTier) body.difficultyTier = provenance.difficultyTier;
     const { data } = await api.post('/chat/sessions', body);
     return data;
   },
@@ -31,6 +43,15 @@ export const chatService = {
 
   async getSession(sessionId: string): Promise<DesignSession> {
     const { data } = await api.get(`/chat/sessions/${sessionId}`);
+    return data;
+  },
+
+  async getReferenceArchitecture(
+    sessionId: string,
+  ): Promise<ReferenceArchitectureResponse | null> {
+    const { data } = await api.get(
+      `/chat/sessions/${sessionId}/reference-architecture`,
+    );
     return data;
   },
 

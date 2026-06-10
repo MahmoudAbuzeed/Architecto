@@ -561,6 +561,44 @@ describe('LearnService', () => {
       ).rejects.toThrow('Topic "non-existent-topic" not found');
     });
 
+    it('should suggest a matching design challenge (Learn → Design bridge)', async () => {
+      // 'scalability-basics' is wired to the 'scalable-url-shortener' challenge
+      // via relatedTopicSlugs in design-challenges.config.ts.
+      prisma.learnTopic.findUnique.mockResolvedValue(mockTopics[0]);
+      prisma.learnerProfile.upsert.mockResolvedValue(mockProfile);
+      prisma.learnerProfile.update.mockResolvedValue(mockProfile);
+      prisma.learnTopic.findMany.mockResolvedValue(mockTopics);
+
+      const result = await service.completeTopic(
+        mockUserId,
+        'scalability-basics',
+        50,
+        mockCategory,
+      );
+
+      expect(result.suggestedChallenge).toBeTruthy();
+      expect(result.suggestedChallenge?.id).toBe('scalable-url-shortener');
+      expect(result.suggestedChallenge?.relatedTopicSlugs).toContain(
+        'scalability-basics',
+      );
+    });
+
+    it('should return null suggestedChallenge for an unmapped topic', async () => {
+      prisma.learnTopic.findUnique.mockResolvedValue(mockTopics[0]);
+      prisma.learnerProfile.upsert.mockResolvedValue(mockProfile);
+      prisma.learnerProfile.update.mockResolvedValue(mockProfile);
+      prisma.learnTopic.findMany.mockResolvedValue(mockTopics);
+
+      const result = await service.completeTopic(
+        mockUserId,
+        'totally-unmapped-slug-xyz',
+        50,
+        mockCategory,
+      );
+
+      expect(result.suggestedChallenge).toBeNull();
+    });
+
     it('should deduplicate completedTopics when topic is already completed', async () => {
       const profileWithExisting = {
         ...mockProfile,

@@ -35,6 +35,8 @@ import { AssessmentMCQ } from '@/components/learn/AssessmentMCQ';
 import { StatRibbon } from '@/components/learn/StatRibbon';
 import { TopicSearchBar } from '@/components/learn/TopicSearchBar';
 import { TopicGrid } from '@/components/learn/TopicGrid';
+import { SkillTree } from '@/components/learn/SkillTree';
+import { CapstoneSection } from '@/components/learn/CapstoneSection';
 import { PathEditor } from '@/components/learn/PathEditor';
 import { AssessmentSummary } from '@/components/learn/AssessmentSummary';
 import { LevelBadge } from '@/components/learn/LevelBadge';
@@ -80,7 +82,7 @@ export function LearnPage() {
   const [masteries, setMasteries] = useState<Record<string, { masteryLevel: string; nextReviewAt: string | null; reviewCount: number }>>({});
   const [learnError, setLearnError] = useState<string | null>(null);
   const [generateError, setGenerateError] = useState('');
-  const [view, setView] = useState<'topics' | 'calendar'>('topics');
+  const [view, setView] = useState<'topics' | 'tree' | 'calendar'>('topics');
   const [schedules, setSchedules] = useState<ScheduleEntry[]>([]);
   const [activity, setActivity] = useState<ActivityPoint[]>([]);
   const [sheetDate, setSheetDate] = useState<string | null>(null);
@@ -547,6 +549,7 @@ export function LearnPage() {
             {(
               [
                 { id: 'topics', label: 'Topics', Icon: LayoutGrid },
+                { id: 'tree', label: 'Skill Tree', Icon: Network },
                 { id: 'calendar', label: 'Calendar', Icon: CalendarDays },
               ] as const
             ).map((v) => (
@@ -575,15 +578,40 @@ export function LearnPage() {
         {isEditingPath ? (
           <PathEditor topics={editTopics} onReorder={setEditTopics} />
         ) : view === 'topics' ? (
-          <TopicGrid
-            topics={topics}
-            isStarting={isStarting}
-            masteries={masteries}
-            categoryHex={categoryHex}
-            onStartTopic={handleStartTopic}
-            onStartGeneratedTopic={handleStartGeneratedTopic}
-            onStartWalkthrough={handleStartWalkthrough}
-          />
+          <>
+            {selectedCategory && <CapstoneSection category={selectedCategory} />}
+            <TopicGrid
+              topics={topics}
+              isStarting={isStarting}
+              masteries={masteries}
+              categoryHex={categoryHex}
+              onStartTopic={handleStartTopic}
+              onStartGeneratedTopic={handleStartGeneratedTopic}
+              onStartWalkthrough={handleStartWalkthrough}
+            />
+          </>
+        ) : view === 'tree' ? (
+          <div className="rounded-2xl border bg-card overflow-hidden" style={{ height: 560 }}>
+            <SkillTree
+              topics={topics}
+              currentSlug={topics.find((t) => t.inProgress)?.slug}
+              completedSlugs={topics.filter((t) => t.status === 'completed').map((t) => t.slug)}
+              masteredSlugs={Object.entries(masteries)
+                .filter(([, m]) => m.masteryLevel === 'MASTERED')
+                .map(([slug]) => slug)}
+              categoryName={
+                branches
+                  .flatMap((b) => b.categories)
+                  .find((c) => c.slug === selectedCategory)?.name ??
+                selectedCategory ??
+                undefined
+              }
+              onTopicClick={(slug) => {
+                const t = topics.find((x) => x.slug === slug);
+                if (t && t.status !== 'locked') handleStartTopic(slug);
+              }}
+            />
+          </div>
         ) : (
           <div className="flex flex-col lg:flex-row gap-6">
             <div className="flex-1 min-w-0">

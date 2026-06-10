@@ -102,6 +102,11 @@ function buildGraphLayout(topics: LearningTopic[], currentSlug?: string, complet
   const beginnerComplete = byLevel.BEGINNER.length > 0 && byLevel.BEGINNER.every((t) => completedSet.has(t.slug));
   const intermediateComplete = byLevel.INTERMEDIATE.length > 0 && byLevel.INTERMEDIATE.every((t) => completedSet.has(t.slug));
 
+  // Use the real prerequisite graph for edges when the category provides one
+  // (e.g. System Design). Otherwise fall back to a sequential level chain.
+  const present = new Set(topics.map((t) => t.slug));
+  const hasPrereqs = topics.some((t) => (t.prerequisites?.length ?? 0) > 0);
+
   levels.forEach((level, levelIdx) => {
     const levelTopics = byLevel[level];
     const totalWidth = (levelTopics.length - 1) * xSpacing;
@@ -114,8 +119,11 @@ function buildGraphLayout(topics: LearningTopic[], currentSlug?: string, complet
 
       let status: TopicStatus = 'locked';
       if (isMastered) status = 'mastered';
-      else if (isCompleted) status = 'completed';
-      else if (isCurrent) status = 'in-progress';
+      else if (isCompleted || topic.status === 'completed') status = 'completed';
+      else if (isCurrent || topic.inProgress) status = 'in-progress';
+      else if (topic.status === 'available') status = 'available';
+      else if (topic.status === 'locked') status = 'locked';
+      // Fallback for callers that don't supply a backend status: derive from level.
       else if (
         level === 'BEGINNER' ||
         (level === 'INTERMEDIATE' && beginnerComplete) ||
@@ -136,7 +144,9 @@ function buildGraphLayout(topics: LearningTopic[], currentSlug?: string, complet
         draggable: false,
       });
 
-      // Connect to next topic in same level
+      if (hasPrereqs) return; // edges built from the prerequisite graph below
+
+      // Fallback layout (no prerequisite data): connect to next topic in level
       if (topicIdx < levelTopics.length - 1) {
         edges.push({
           id: `${topic.slug}->${levelTopics[topicIdx + 1].slug}`,
@@ -164,6 +174,28 @@ function buildGraphLayout(topics: LearningTopic[], currentSlug?: string, complet
       }
     });
   });
+
+  // Real prerequisite edges: prereq → topic, solid once the prerequisite is done.
+  if (hasPrereqs) {
+    topics.forEach((topic) => {
+      (topic.prerequisites ?? []).forEach((pr) => {
+        if (!present.has(pr)) return;
+        const prereqDone = completedSet.has(pr) || masteredSet.has(pr);
+        edges.push({
+          id: `${pr}->${topic.slug}`,
+          source: pr,
+          target: topic.slug,
+          type: 'smoothstep',
+          style: {
+            stroke: prereqDone ? 'hsl(var(--primary) / 0.5)' : 'hsl(var(--border))',
+            strokeWidth: prereqDone ? 1.5 : 1,
+            strokeDasharray: prereqDone ? '0' : '4 3',
+          },
+          animated: topic.slug === currentSlug,
+        });
+      });
+    });
+  }
 
   return { nodes, edges };
 }

@@ -8,7 +8,15 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { AiService } from '../ai/ai.service';
 import { CreditsService } from '../credits/credits.service';
-import { SCORING_SYSTEM_PROMPT } from './scoring-prompt';
+import { Prisma } from '@prisma/client';
+import { buildScoringSystemPrompt } from './scoring-prompt';
+import { getChallengeForTopic } from '../learn/design-challenges.config';
+
+interface RubricResult {
+  requirement: string;
+  status: 'met' | 'partial' | 'unmet';
+  note?: string;
+}
 
 interface ScoreResponse {
   overallScore: number;
@@ -27,6 +35,8 @@ interface ScoreResponse {
     performance: string;
   };
   recommendations: string[];
+  rubricResults?: RubricResult[];
+  improvements?: Record<string, string[]>;
 }
 
 @Injectable()
@@ -76,10 +86,18 @@ export class ScoreService {
       'Here is the architecture design to evaluate:\n\n' +
       JSON.stringify(designData, null, 2);
 
+    // If this design was launched from a practice challenge (provenance stored
+    // on the session as topicSlug), grade it against that challenge's rubric.
+    const challenge = session.topicSlug
+      ? getChallengeForTopic(session.topicSlug)
+      : undefined;
+    const rubric = challenge?.rubric;
+    const systemPrompt = buildScoringSystemPrompt(rubric);
+
     await this.creditsService.checkBalance(userId);
 
     const { text: aiResponse, usage } =
-      await this.aiService.chatWithCustomPrompt(SCORING_SYSTEM_PROMPT, [
+      await this.aiService.chatWithCustomPrompt(systemPrompt, [
         { role: 'user', content: userMessage },
       ]);
 
@@ -92,7 +110,7 @@ export class ScoreService {
       creditMultiplier: usage.creditMultiplier,
     });
 
-    const scoreData = this.parseScoreResponse(aiResponse);
+    const scoreData = this.parseScoreResponse(aiResponse, rubric);
 
     // Persist the score
     const score = await this.prisma.designScore.create({
@@ -107,6 +125,14 @@ export class ScoreService {
         performance: scoreData.performance,
         feedback: scoreData.feedback,
         recommendations: scoreData.recommendations,
+        // Cast: RubricResult[]'s optional `note` isn't directly assignable to
+        // Prisma's InputJsonValue (which disallows `undefined` members).
+        rubricResults: scoreData.rubricResults
+          ? (scoreData.rubricResults as unknown as Prisma.InputJsonValue)
+          : undefined,
+        improvements: scoreData.improvements
+          ? (scoreData.improvements as unknown as Prisma.InputJsonValue)
+          : undefined,
       },
     });
 
@@ -138,7 +164,7 @@ export class ScoreService {
     });
   }
 
-  private parseScoreResponse(raw: string): ScoreResponse {
+  private parseScoreResponse(raw: string, rubric?: string[]): ScoreResponse {
     try {
       // Strip markdown fences if the AI included them despite instructions
       let cleaned = raw.trim();
@@ -180,6 +206,38 @@ export class ScoreService {
         parsed.recommendations.length === 0
       ) {
         throw new Error('Missing or empty recommendations array');
+      }
+
+      // Per-dimension improvements are best-effort: keep only string-array
+      // entries for known dimensions; drop anything malformed rather than fail.
+      if (parsed.improvements && typeof parsed.improvements === 'object') {
+        const clean: Record<string, string[]> = {};
+        for (const field of numericFields) {
+          const steps = parsed.improvements[field];
+          if (Array.isArray(steps)) {
+            const valid = steps.filter((s) => typeof s === 'string' && s.trim());
+            if (valid.length > 0) clean[field] = valid;
+          }
+        }
+        parsed.improvements = Object.keys(clean).length > 0 ? clean : undefined;
+      } else {
+        parsed.improvements = undefined;
+      }
+
+      // Rubric grading is best-effort: if a rubric was requested, keep only
+      // well-formed entries rather than failing the whole score on a bad shape.
+      if (rubric && rubric.length > 0) {
+        const validStatuses = ['met', 'partial', 'unmet'];
+        parsed.rubricResults = Array.isArray(parsed.rubricResults)
+          ? parsed.rubricResults.filter(
+              (r): r is RubricResult =>
+                !!r &&
+                typeof r.requirement === 'string' &&
+                validStatuses.includes(r.status),
+            )
+          : undefined;
+      } else {
+        delete parsed.rubricResults;
       }
 
       return parsed;

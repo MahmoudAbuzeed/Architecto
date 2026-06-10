@@ -63,6 +63,7 @@ Formula: overallScore = round((reliability * 0.20 + scalability * 0.18 + securit
 - Provide specific, actionable feedback for each dimension referencing concrete parts of the design.
 - Recommendations should be prioritized by impact — the most impactful improvement first.
 - Provide exactly 3–5 recommendations.
+- For EACH dimension scoring below 8, provide 2–3 concrete, actionable improvement steps that would raise that specific dimension's score, each referencing a specific part of the design (e.g. "Add read replicas to the orders database and route reads through them"). For dimensions scoring 8 or above, use an empty array. These are imperative next steps, not restatements of the feedback.
 
 ## Response Format
 
@@ -86,9 +87,55 @@ Do NOT include trailing commas. Do NOT include comments. The response MUST be ex
     "maintainability": "Detailed explanation of the maintainability score...",
     "performance": "Detailed explanation of the performance score..."
   },
+  "improvements": {
+    "reliability": ["Concrete step to raise reliability...", "Another step..."],
+    "scalability": ["Concrete step to raise scalability..."],
+    "security": [],
+    "costEfficiency": [],
+    "maintainability": ["Concrete step to raise maintainability..."],
+    "performance": []
+  },
   "recommendations": [
     "Top priority improvement with specific action steps...",
     "Second improvement with specific action steps...",
     "Third improvement with specific action steps..."
   ]
 }`;
+
+/**
+ * When a design was created from a practice challenge, the design is graded
+ * against the challenge's rubric in addition to the six dimensions. This
+ * addendum is appended to the system prompt to make the model evaluate each
+ * requirement and emit a `rubricResults` array.
+ */
+export function buildScoringSystemPrompt(rubric?: string[]): string {
+  if (!rubric || rubric.length === 0) return SCORING_SYSTEM_PROMPT;
+
+  const requirements = rubric.map((r, i) => `${i + 1}. ${r}`).join('\n');
+
+  return `${SCORING_SYSTEM_PROMPT}
+
+## Practice Challenge Rubric
+
+This design was produced for a practice challenge with specific requirements. In ADDITION to the six dimensions above, evaluate the design against EACH requirement below and report whether it is met.
+
+Requirements:
+${requirements}
+
+For each requirement, assign a status:
+- "met" — the design clearly and correctly addresses the requirement.
+- "partial" — the requirement is touched on but is incomplete, vague, or has gaps.
+- "unmet" — the requirement is missing or wrong.
+
+Be strict: a requirement is only "met" if the design genuinely satisfies it. Keep each note to one specific sentence referencing the design.
+
+## Additional Response Field
+
+In addition to ALL the fields specified above, your JSON response MUST also include a "rubricResults" array with exactly one entry per requirement, in the same order:
+
+"rubricResults": [
+  { "requirement": "<the requirement text, verbatim>", "status": "met", "note": "One specific sentence on how the design does or doesn't satisfy it." }
+]
+
+The "rubricResults" field is REQUIRED. Output a single valid JSON object containing every field. No markdown fences, no commentary.`;
+}
