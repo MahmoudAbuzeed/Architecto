@@ -5,6 +5,8 @@ import { tokenStorage } from '../lib/tokenStorage';
 export interface StreamDoneData {
   usage?: TokenUsage;
   creditsRemaining?: number;
+  /** The response contained a design block the backend couldn't save. */
+  designSaveFailed?: boolean;
 }
 
 export interface ReferenceArchitectureResponse {
@@ -105,6 +107,7 @@ export const chatService = {
                   onDone({
                     usage: data.usage,
                     creditsRemaining: data.creditsRemaining,
+                    designSaveFailed: data.designSaveFailed,
                   });
                 } else if (data.error) {
                   onError(data.error);
@@ -187,6 +190,7 @@ export const chatService = {
                   onDone({
                     usage: data.usage,
                     creditsRemaining: data.creditsRemaining,
+                    designSaveFailed: data.designSaveFailed,
                   });
                 } else if (data.error) {
                   onError(data.error);

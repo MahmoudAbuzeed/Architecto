@@ -136,6 +136,7 @@ export class ChatController {
                   }
                 : undefined,
               creditsRemaining: event.creditsRemaining,
+              designSaveFailed: event.designSaveFailed,
             })}\n\n`,
           );
         }
@@ -184,6 +185,7 @@ export class ChatController {
                   }
                 : undefined,
               creditsRemaining: event.creditsRemaining,
+              designSaveFailed: event.designSaveFailed,
             })}\n\n`,
           );
         }

@@ -3,6 +3,7 @@ import {
   Logger,
   NotFoundException,
   BadRequestException,
+  OnModuleInit,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -39,6 +40,7 @@ import {
   getMissingPrerequisites,
   prerequisitesMet,
 } from './topic-prerequisites.config';
+import { validateLearnConfigs } from './learn-config-validation';
 import { LearnGamificationService } from './learn-gamification.service';
 import { MailService } from '../mail/mail.service';
 import { LearnScheduleService } from '../learn-schedule/learn-schedule.service';
@@ -235,7 +237,7 @@ export function toLearnCategory(cat?: string): LearnCategory {
 }
 
 @Injectable()
-export class LearnService {
+export class LearnService implements OnModuleInit {
   private readonly logger = new Logger(LearnService.name);
 
   constructor(
@@ -249,6 +251,21 @@ export class LearnService {
     private cacheService: LearnCacheService,
     private certificateService: LearnCertificateService,
   ) {}
+
+  onModuleInit() {
+    // Cross-check the static learn configs (challenges/capstones/prereqs)
+    // against the topic catalogue — a renamed slug silently breaks the
+    // Learn → Design loop, so make it loud at boot.
+    const issues = validateLearnConfigs();
+    for (const issue of issues) {
+      this.logger.warn(`Learn config issue: ${issue}`);
+    }
+    if (issues.length > 0) {
+      this.logger.warn(
+        `${issues.length} learn config issue(s) found — the Learn → Design bridge may misbehave for the entries above`,
+      );
+    }
+  }
 
   private async getTopicsByCategory(
     category: LearnCategory,

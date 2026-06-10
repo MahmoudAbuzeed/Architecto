@@ -20,6 +20,8 @@ interface LearnSidebarProps {
   learnChallenges: LearnChallenge[];
   learnQuiz: QuizWithQuestions | null;
   flashcards: Flashcard[];
+  /** True once the flashcards request settled — distinguishes "loading" from "none exist". */
+  flashcardsLoaded?: boolean;
   activeTab: LearnSidebarTab;
   onTabChange: (tab: LearnSidebarTab) => void;
   onChallengeAccepted: (challengeId: string, xp: number, totalTestCases: number) => void;
@@ -33,6 +35,7 @@ export function LearnSidebar({
   learnChallenges,
   learnQuiz,
   flashcards,
+  flashcardsLoaded,
   activeTab,
   onTabChange,
   onChallengeAccepted,
@@ -162,6 +165,14 @@ export function LearnSidebar({
               cards={flashcards}
               title={`${topicInfo.title} Flashcards`}
             />
+          ) : flashcardsLoaded ? (
+            <div className="flex flex-col items-center justify-center h-full text-center p-6 space-y-2">
+              <span className="text-3xl">🃏</span>
+              <p className="text-sm font-medium">No flashcards for this topic</p>
+              <p className="text-xs text-muted-foreground">
+                Ask the tutor in the chat for a quick review quiz instead.
+              </p>
+            </div>
           ) : (
             <div className="flex flex-col items-center justify-center h-full text-center p-6 space-y-2">
               <span className="text-3xl">🃏</span>

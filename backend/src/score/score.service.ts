@@ -91,6 +91,13 @@ export class ScoreService {
     const challenge = session.topicSlug
       ? getChallengeForTopic(session.topicSlug)
       : undefined;
+    if (session.topicSlug && !challenge) {
+      // Provenance points at a challenge that no longer exists (renamed slug,
+      // removed config). Don't grade silently without the rubric the user expects.
+      this.logger.warn(
+        `Session ${sessionId} has topicSlug "${session.topicSlug}" but no matching design challenge — scoring without rubric`,
+      );
+    }
     const rubric = challenge?.rubric;
     const systemPrompt = buildScoringSystemPrompt(rubric);
 
@@ -101,6 +108,10 @@ export class ScoreService {
         { role: 'user', content: userMessage },
       ]);
 
+    // Parse BEFORE deducting credits: if the AI returned an unusable
+    // response, the user must not pay for it.
+    const scoreData = this.parseScoreResponse(aiResponse, rubric);
+
     await this.creditsService.deductCredits(userId, usage.creditsUsed, {
       feature: 'score',
       sessionId,
@@ -109,8 +120,6 @@ export class ScoreService {
       model: usage.model,
       creditMultiplier: usage.creditMultiplier,
     });
-
-    const scoreData = this.parseScoreResponse(aiResponse, rubric);
 
     // Persist the score
     const score = await this.prisma.designScore.create({
@@ -243,9 +252,11 @@ export class ScoreService {
       return parsed;
     } catch (error) {
       this.logger.error('Failed to parse AI scoring response', error);
-      this.logger.debug('Raw AI response: ' + raw);
+      // Warn level so the raw response is visible in production logs —
+      // this is the only way to debug what the model actually returned.
+      this.logger.warn('Raw AI scoring response: ' + raw);
       throw new InternalServerErrorException(
-        'Failed to parse the AI scoring response. Please try again.',
+        'The AI scoring response could not be processed. You have not been charged — please try again.',
       );
     }
   }

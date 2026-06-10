@@ -35,6 +35,7 @@ import {
   MockPhaseCompleteSchema,
   InterviewCompleteSchema,
   DesignOutputSchema,
+  DesignOutput,
 } from './parsers/learn-completion.schemas';
 
 const SUPPORTED_LANGUAGES: Record<
@@ -127,6 +128,13 @@ export interface StreamResponseEvent {
   content?: string;
   usage?: TokenUsage;
   creditsRemaining?: number;
+  /**
+   * Set on the 'done' event of DESIGN sessions when the response contained
+   * a design JSON block that could not be parsed/saved. Lets the frontend
+   * tell the user instead of failing silently (user would otherwise hit
+   * "Design not yet generated" when trying to score).
+   */
+  designSaveFailed?: boolean;
 }
 
 @Injectable()
@@ -156,6 +164,18 @@ export class ChatService {
           'Your message could not be processed. Please describe the system you want to design.',
         );
       }
+    }
+
+    // Guard: challenge provenance must resolve to a real design challenge —
+    // a stale/typo'd slug would otherwise silently skip rubric grading and
+    // the reference architecture at score time.
+    if (dto.topicSlug && !getChallengeForTopic(dto.topicSlug)) {
+      this.logger.warn(
+        `Session creation with unresolvable topicSlug "${dto.topicSlug}"`,
+      );
+      throw new BadRequestException(
+        'This practice challenge is no longer available. Please pick another challenge.',
+      );
     }
 
     const session = await this.prisma.designSession.create({
@@ -579,16 +599,18 @@ export class ChatService {
     }
 
     // Retry once if AI returned empty (transient API issue or conversation format glitch)
-    if (
-      !fullResponse.trim() &&
-      (session.mode === SessionMode.LEARN ||
-        session.mode === SessionMode.INTERVIEW)
-    ) {
+    if (!fullResponse.trim()) {
       this.logger.warn(
         `Empty AI response in session ${sessionId}, retrying with nudge...`,
       );
 
       // Add a nudge to the last user message so the AI knows to continue
+      const nudge =
+        session.mode === SessionMode.LEARN
+          ? "\n\n[Please continue the lesson. Respond with the next phase of teaching based on the learner's message above.]"
+          : session.mode === SessionMode.INTERVIEW
+            ? "\n\n[Please continue the interview. Respond based on the candidate's message above.]"
+            : '\n\n[Please respond to the message above and continue the design conversation.]';
       const retryMessages = [...chatMessages];
       if (
         retryMessages.length > 0 &&
@@ -596,9 +618,7 @@ export class ChatService {
       ) {
         retryMessages[retryMessages.length - 1] = {
           ...retryMessages[retryMessages.length - 1],
-          content:
-            retryMessages[retryMessages.length - 1].content +
-            "\n\n[Please continue the lesson. Respond with the next phase of teaching based on the learner's message above.]",
+          content: retryMessages[retryMessages.length - 1].content + nudge,
         };
       }
 
@@ -609,7 +629,7 @@ export class ChatService {
         retryStream = learnPrompt
           ? this.aiService.streamWithCustomPrompt(learnPrompt, retryMessages)
           : this.aiService.streamChat(retryMessages);
-      } else {
+      } else if (session.mode === SessionMode.INTERVIEW) {
         const interviewPrompt =
           await this.interviewService.getInterviewSystemPrompt(sessionId);
         retryStream = interviewPrompt
@@ -618,6 +638,13 @@ export class ChatService {
               retryMessages,
             )
           : this.aiService.streamChat(retryMessages);
+      } else {
+        // DESIGN / ANALYZE: mirror the original stream selection so users
+        // aren't left with a blank response on a transient API glitch.
+        const useDesignModel = session.status === SessionStatus.GENERATING;
+        retryStream = useDesignModel
+          ? this.aiService.streamDesign(retryMessages, langInstruction || undefined)
+          : this.aiService.streamChat(retryMessages, langInstruction || undefined);
       }
 
       for await (const event of retryStream) {
@@ -668,6 +695,7 @@ export class ChatService {
     }
 
     // Mode-specific post-processing
+    let designSaveFailed: boolean | undefined;
     if (session.mode === SessionMode.INTERVIEW) {
       // Detect interview completion JSON
       await this.detectInterviewCompletion(sessionId, fullResponse);
@@ -677,7 +705,8 @@ export class ChatService {
     } else {
       // Check if the response contains a JSON architecture block
       if (this.containsDesignJson(fullResponse)) {
-        await this.parseAndSaveDesign(sessionId, fullResponse);
+        const saved = await this.parseAndSaveDesign(sessionId, fullResponse);
+        if (!saved) designSaveFailed = true;
       }
     }
 
@@ -686,6 +715,7 @@ export class ChatService {
       type: 'done',
       usage: tokenUsage,
       creditsRemaining,
+      designSaveFailed,
     };
   }
 
@@ -1034,17 +1064,60 @@ export class ChatService {
     );
   }
 
-  private async parseAndSaveDesign(sessionId: string, response: string) {
-    try {
-      const jsonMatch = response.match(/```json\s*([\s\S]*?)\s*```/);
-      if (!jsonMatch) return;
+  /**
+   * Extract the design JSON from the AI response and persist it.
+   * Returns true when a design was saved — false means the response looked
+   * like it contained a design but nothing usable could be parsed, and the
+   * caller should surface that to the user (otherwise they hit
+   * "Design not yet generated" when scoring, with no explanation).
+   */
+  private async parseAndSaveDesign(
+    sessionId: string,
+    response: string,
+  ): Promise<boolean> {
+    // The AI sometimes emits more than one ```json block (e.g. an example
+    // snippet before the final design) — try each, last one first, and use
+    // the first block that parses and actually looks like a design.
+    const blocks = [...response.matchAll(/```json\s*([\s\S]*?)\s*```/g)]
+      .map((m) => m[1])
+      .reverse();
 
-      const designData = parseJson(
-        DesignOutputSchema,
-        JSON.parse(jsonMatch[1]),
-        'chat.parseAndSaveDesign',
-        {},
+    let parsedDesign: DesignOutput | undefined;
+    let lastError: unknown;
+    for (const block of blocks) {
+      try {
+        const raw: unknown = JSON.parse(block);
+        // Skip blocks that parse but aren't the design payload
+        // (completion markers, example configs, etc.).
+        if (
+          !raw ||
+          typeof raw !== 'object' ||
+          !('summary' in raw || 'components' in raw)
+        ) {
+          continue;
+        }
+        parsedDesign = parseJson(
+          DesignOutputSchema,
+          raw,
+          'chat.parseAndSaveDesign',
+          {},
+        );
+        break;
+      } catch (error) {
+        lastError = error;
+      }
+    }
+
+    if (!parsedDesign) {
+      this.logger.warn(
+        `Failed to parse design JSON for session ${sessionId} (${blocks.length} json block(s) in response)`,
+        lastError,
       );
+      return false;
+    }
+
+    try {
+      const designData = parsedDesign;
 
       const designFields = {
         summary: designData.summary ?? '',
@@ -1089,11 +1162,13 @@ export class ChatService {
       });
 
       this.logger.log(`Design v${nextVersion} saved for session ${sessionId}`);
+      return true;
     } catch (error) {
       this.logger.warn(
-        `Failed to parse design JSON for session ${sessionId}`,
+        `Failed to save design for session ${sessionId}`,
         error,
       );
+      return false;
     }
   }
 

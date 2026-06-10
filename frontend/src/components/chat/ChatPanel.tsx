@@ -6,7 +6,7 @@ import { chatService } from '@/services/chat.service';
 import { ChatMessage } from './ChatMessage';
 import { ChatInput } from './ChatInput';
 import { TopicSummaryCard } from '@/components/learn/TopicSummaryCard';
-import { Loader2, Cpu, Coins, GraduationCap, BookOpen, Globe, MessageSquare, Volume2, VolumeX } from 'lucide-react';
+import { Loader2, Cpu, Coins, GraduationCap, BookOpen, Globe, MessageSquare, Volume2, VolumeX, AlertTriangle, RefreshCw, X } from 'lucide-react';
 import { getLanguageByCode, SUPPORTED_LANGUAGES, ARABIC_DIALECTS, isArabic, toSpeechLocale } from '@/lib/languages';
 import { cn } from '@/lib/utils';
 import { useSmoothedText } from '@/hooks/useSmoothedText';
@@ -156,6 +156,8 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
   const sendMessage = useChatStore((s) => s.sendMessage);
   const stopStreaming = useChatStore((s) => s.stopStreaming);
   const clearTopicCompletion = useChatStore((s) => s.clearTopicCompletion);
+  const designSaveFailed = useChatStore((s) => s.designSaveFailed);
+  const clearDesignSaveFailed = useChatStore((s) => s.clearDesignSaveFailed);
   const sessionLang = currentSession?.language || 'en';
   const langInfo = getLanguageByCode(sessionLang);
   const isRtl = langInfo.dir === 'rtl';
@@ -562,6 +564,36 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
           </div>
         )}
       </div>
+
+      {/* Design save failure recovery banner */}
+      {designSaveFailed && isDesignMode && !isStreaming && (
+        <div className="shrink-0 flex items-center gap-2 px-3 py-2 border-t bg-destructive/10">
+          <AlertTriangle className="h-4 w-4 text-destructive shrink-0" />
+          <span className="text-xs text-destructive flex-1">
+            The design couldn't be saved from that response, so it won't appear
+            in the design panel or be scorable. Ask me to re-output it.
+          </span>
+          <button
+            onClick={() => {
+              clearDesignSaveFailed();
+              handleSend(
+                'The design JSON from your last response could not be saved. Please re-output the complete final design as a single ```json code block (summary, components, diagrams, databaseDesign, apiContracts, scalingNotes, tradeoffs, techStack) with no other json blocks in the response.',
+              );
+            }}
+            className="flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium bg-destructive text-destructive-foreground hover:opacity-90 transition-opacity shrink-0"
+          >
+            <RefreshCw className="h-3 w-3" />
+            Retry save
+          </button>
+          <button
+            onClick={clearDesignSaveFailed}
+            className="p-1 rounded text-destructive/70 hover:text-destructive transition-colors shrink-0"
+            title="Dismiss"
+          >
+            <X className="h-3 w-3" />
+          </button>
+        </div>
+      )}
 
       {lastUsage && !isStreaming && (
         <div className="shrink-0 flex items-center gap-2 px-3 py-1 border-t bg-muted/20">

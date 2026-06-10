@@ -115,6 +115,7 @@ export function SessionPage() {
   const [activeLearnTab, setActiveLearnTab] = useState<LearnSidebarTab>('objectives');
   const [categoryTopics, setCategoryTopics] = useState<LearningTopic[]>([]);
   const [flashcards, setFlashcards] = useState<Flashcard[]>([]);
+  const [flashcardsLoaded, setFlashcardsLoaded] = useState(false);
   const [interviewResult, setInterviewResult] = useState<InterviewResult | null>(null);
   const [showShareDialog, setShowShareDialog] = useState(false);
 
@@ -244,7 +245,7 @@ export function SessionPage() {
         learnService.getChallenges(topic.slug).then(setLearnChallenges).catch(() => {});
         learnService.getQuiz(topic.slug, 2).then(setLearnQuiz).catch(() => {});
         learnService.getTopics(topic.category).then(setCategoryTopics).catch(() => {});
-        learnService.getFlashcards(topic.slug).then((cards) => setFlashcards(cards.map((c) => ({ ...c, category: topic.category, difficulty: c.difficulty as Flashcard['difficulty'] })))).catch(() => {});
+        learnService.getFlashcards(topic.slug).then((cards) => setFlashcards(cards.map((c) => ({ ...c, category: topic.category, difficulty: c.difficulty as Flashcard['difficulty'] })))).catch(() => {}).finally(() => setFlashcardsLoaded(true));
         return;
       } catch {
         sessionStorage.removeItem(cacheKey);
@@ -258,7 +259,7 @@ export function SessionPage() {
         learnService.getChallenges(topic.slug).then(setLearnChallenges).catch(() => {});
         learnService.getQuiz(topic.slug, 2).then(setLearnQuiz).catch(() => {});
         learnService.getTopics(topic.category).then(setCategoryTopics).catch(() => {});
-        learnService.getFlashcards(topic.slug).then((cards) => setFlashcards(cards.map((c) => ({ ...c, category: topic.category, difficulty: c.difficulty as Flashcard['difficulty'] })))).catch(() => {});
+        learnService.getFlashcards(topic.slug).then((cards) => setFlashcards(cards.map((c) => ({ ...c, category: topic.category, difficulty: c.difficulty as Flashcard['difficulty'] })))).catch(() => {}).finally(() => setFlashcardsLoaded(true));
       }
     }).catch(() => {});
   }, [sessionId, sessionMode, sessionTopicSlug, topicInfo]);
@@ -625,6 +626,7 @@ export function SessionPage() {
                   learnChallenges={learnChallenges}
                   learnQuiz={learnQuiz}
                   flashcards={flashcards}
+                  flashcardsLoaded={flashcardsLoaded}
                   activeTab={activeLearnTab}
                   onTabChange={setActiveLearnTab}
                   className={isMobile ? (showMobileSidebar ? 'flex-1' : 'hidden') : 'w-80'}

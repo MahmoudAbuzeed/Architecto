@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { scoreService } from '@/services/score.service';
+import { chatService } from '@/services/chat.service';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
 import type { DesignScore } from '@/types';
 
@@ -127,6 +128,17 @@ export function ScorePanel({ sessionId }: ScorePanelProps) {
   const [expandedDimensions, setExpandedDimensions] = useState<Set<string>>(
     new Set()
   );
+  // Challenge provenance: when the session was launched from a practice
+  // challenge, surface which rubric the score is graded against.
+  const [challengeTitle, setChallengeTitle] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!sessionId) return;
+    chatService
+      .getReferenceArchitecture(sessionId)
+      .then((data) => setChallengeTitle(data?.challengeTitle ?? null))
+      .catch(() => setChallengeTitle(null));
+  }, [sessionId]);
 
   const fetchScores = useCallback(async () => {
     if (!sessionId) return;
@@ -419,13 +431,33 @@ export function ScorePanel({ sessionId }: ScorePanelProps) {
           })}
         </div>
 
+        {/* Challenge session whose score has no rubric grading — make the
+            gap visible instead of silently showing dimension-only scores */}
+        {challengeTitle &&
+          (!activeScore.rubricResults ||
+            activeScore.rubricResults.length === 0) && (
+          <div className="flex items-start gap-2 text-xs text-yellow-700 dark:text-yellow-400 bg-yellow-500/10 border border-yellow-500/30 rounded-md px-3 py-2 leading-relaxed">
+            <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+            <span>
+              This score wasn't graded against the{' '}
+              <span className="font-medium">{challengeTitle}</span> rubric.
+              Re-score to get per-requirement grading.
+            </span>
+          </div>
+        )}
+
         {/* Challenge rubric — per-requirement grade when the design came from a practice challenge */}
         {activeScore.rubricResults && activeScore.rubricResults.length > 0 && (
           <div className="space-y-2">
             <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
               <ClipboardCheck className="h-3.5 w-3.5 text-primary" />
               Challenge Rubric
-              <span className="ml-auto normal-case font-semibold text-foreground">
+              {challengeTitle && (
+                <span className="normal-case font-normal text-muted-foreground/80 truncate">
+                  — {challengeTitle}
+                </span>
+              )}
+              <span className="ml-auto normal-case font-semibold text-foreground shrink-0">
                 {activeScore.rubricResults.filter((r) => r.status === 'met').length}
                 /{activeScore.rubricResults.length} met
               </span>

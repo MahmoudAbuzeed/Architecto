@@ -91,6 +91,8 @@ interface ChatState {
   showOutOfCredits: boolean;
   topicCompletionData: TopicCompletionData | null;
   exercisePerformance: { correct: number; total: number };
+  /** Last response contained a design that the backend failed to save. */
+  designSaveFailed: boolean;
 
   loadSessions: () => Promise<void>;
   loadSession: (sessionId: string) => Promise<void>;
@@ -104,6 +106,7 @@ interface ChatState {
   setShowOutOfCredits: (show: boolean) => void;
   clearTopicCompletion: () => void;
   recordExerciseResult: (correct: boolean) => void;
+  clearDesignSaveFailed: () => void;
 }
 
 export const useChatStore = create<ChatState>((set, get) => ({
@@ -119,6 +122,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
   showOutOfCredits: false,
   topicCompletionData: null,
   exercisePerformance: { correct: 0, total: 0 },
+  designSaveFailed: false,
 
   loadSessions: async () => {
     set({ isLoading: true });
@@ -194,6 +198,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       streamingContent: '',
       isStreaming: true,
       lastUsage: null,
+      designSaveFailed: false,
     }));
 
     const sessionId = currentSession.id;
@@ -227,6 +232,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
           isStreaming: false,
           abortController: null,
           lastUsage: doneData.usage || null,
+          designSaveFailed: doneData.designSaveFailed === true,
         });
 
         if (doneData.creditsRemaining !== undefined) {
@@ -238,6 +244,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
         }
 
         if (
+          !doneData.designSaveFailed &&
           streamingContent.includes('"summary"') &&
           streamingContent.includes('"components"')
         ) {
@@ -282,7 +289,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     if (!currentSession) return;
 
     const sessionId = currentSession.id;
-    set({ streamingContent: '', isStreaming: true, lastUsage: null });
+    set({ streamingContent: '', isStreaming: true, lastUsage: null, designSaveFailed: false });
 
     const batcher = createChunkBatcher((accumulated) => {
       if (get().currentSession?.id !== sessionId) return;
@@ -313,6 +320,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
           isStreaming: false,
           abortController: null,
           lastUsage: doneData.usage || null,
+          designSaveFailed: doneData.designSaveFailed === true,
         });
 
         if (doneData.creditsRemaining !== undefined) {
@@ -352,6 +360,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
   clearTopicCompletion: () => set({ topicCompletionData: null, exercisePerformance: { correct: 0, total: 0 } }),
 
+  clearDesignSaveFailed: () => set({ designSaveFailed: false }),
+
   recordExerciseResult: (correct: boolean) => {
     const session = get().currentSession;
     set((state) => ({
@@ -377,6 +387,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       lastUsage: null,
       topicCompletionData: null,
       exercisePerformance: { correct: 0, total: 0 },
+      designSaveFailed: false,
     });
   },
 }));
