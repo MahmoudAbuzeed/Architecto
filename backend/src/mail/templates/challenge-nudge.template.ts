@@ -19,7 +19,8 @@ export function challengeNudgeTemplate(
   frontendUrl: string,
 ): BuiltTemplate {
   const unsubscribeUrl = `${frontendUrl}/unsubscribe?token=${unsubscribeToken}`;
-  const deepLink = `${frontendUrl}/dashboard`;
+  // /design hosts the challenge browser
+  const deepLink = `${frontendUrl}/design`;
 
   return {
     theme: {

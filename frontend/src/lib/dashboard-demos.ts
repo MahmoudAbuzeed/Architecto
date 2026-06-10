@@ -18,6 +18,8 @@ export interface DashboardDemo {
   accent: string;
   iconBg: string;
   audience?: DemoAudience;
+  /** Feature flag that must be enabled for this card to show (dead-link guard). */
+  flag?: string;
 }
 
 export const DASHBOARD_DEMOS: DashboardDemo[] = [
@@ -42,6 +44,7 @@ export const DASHBOARD_DEMOS: DashboardDemo[] = [
     icon: GraduationCap,
     accent: 'from-emerald-500/15 via-teal-500/8 to-transparent',
     iconBg: 'bg-emerald-500/10 text-emerald-500',
+    flag: 'learn',
   },
   {
     id: 'interview',
@@ -52,6 +55,7 @@ export const DASHBOARD_DEMOS: DashboardDemo[] = [
     icon: Swords,
     accent: 'from-orange-500/15 via-amber-500/8 to-transparent',
     iconBg: 'bg-orange-500/10 text-orange-500',
+    flag: 'interview',
   },
   {
     id: 'teams',
@@ -63,5 +67,6 @@ export const DASHBOARD_DEMOS: DashboardDemo[] = [
     accent: 'from-blue-500/15 via-indigo-500/8 to-transparent',
     iconBg: 'bg-blue-500/10 text-blue-500',
     audience: 'enterprise',
+    flag: 'teams',
   },
 ];

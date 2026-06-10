@@ -54,6 +54,11 @@ function stripForTTS(text: string): string {
 
 // ── Backend TTS (Google Cloud Chirp3-HD) ────────────────────────────────────
 
+// Circuit breaker: once the backend reports TTS unavailable (5xx), stop
+// calling it for the rest of the page session — otherwise voice mode fires
+// a failing request (and a console error) for every streamed sentence.
+let ttsUnavailable = false;
+
 async function fetchAudioFromBackend(
   text: string,
   lang: string,
@@ -141,7 +146,15 @@ export function useTextToSpeech(options: UseTextToSpeechOptions = {}): UseTextTo
       }
     } catch (err) {
       const message = describeTtsError(err);
-      log.error('[tts] backend synthesis failed', err, { message });
+      const status = (err as { response?: { status?: number } })?.response?.status;
+      // Server-side unavailability (5xx) won't fix itself this session —
+      // trip the breaker so we stop spamming requests and console errors.
+      if (status && status >= 500) {
+        ttsUnavailable = true;
+        log.warn('[tts] backend unavailable — voice disabled for this session', { status });
+      } else {
+        log.error('[tts] backend synthesis failed', err, { message });
+      }
       setError(message);
       queueRef.current = [];
       audioRef.current = null;
@@ -155,6 +168,7 @@ export function useTextToSpeech(options: UseTextToSpeechOptions = {}): UseTextTo
   playNextRef.current = playNext;
 
   const speak = useCallback((text: string) => {
+    if (ttsUnavailable) return; // breaker tripped — degrade silently
     const cleanText = stripForTTS(text);
     if (!cleanText || cleanText.length < 3) return;
 

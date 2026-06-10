@@ -73,6 +73,23 @@ const SUPPORTED_LANGUAGES: Record<
 
 export const SUPPORTED_LANGUAGE_CODES = Object.keys(SUPPORTED_LANGUAGES);
 
+/**
+ * Appended to the design system prompt for sessions launched from a practice
+ * challenge. The challenge seed message already specifies every constraint
+ * (scale, latency, budget, regions) AND the grading rubric — so the usual
+ * multi-round discovery interview is friction, not value. Smoke-tested
+ * reality without this: 4 questionnaire rounds (~15 questions) before any
+ * design appeared.
+ */
+const CHALLENGE_MODE_INSTRUCTION = `
+
+## PRACTICE CHALLENGE MODE (CRITICAL)
+This session was launched from a practice challenge. The user's first message already specifies ALL constraints (scale, latency targets, budget, regions) and the exact rubric they will be graded on. They are here to design and get graded — not to be interviewed.
+- Do NOT run multi-round discovery questionnaires.
+- Ask at most ONE short round of clarification (3 questions max), and ONLY when constraints genuinely conflict (e.g. the latency target is unaffordable at the stated budget). In that case present the tradeoff with your recommendation and proceed with the recommendation unless the user objects.
+- For everything else, make sensible assumptions and state them inline.
+- Deliver the complete final design (the full \`\`\`json design block) by your first or second response.`;
+
 export function buildLanguageInstruction(langCode: string): string {
   if (langCode === 'en') return '';
   const lang = SUPPORTED_LANGUAGES[langCode];
@@ -574,15 +591,14 @@ export class ChatService {
     } else {
       // DESIGN mode: Use Opus when generating, Sonnet for conversation
       const useDesignModel = session.status === SessionStatus.GENERATING;
-      if (langInstruction) {
-        stream = useDesignModel
-          ? this.aiService.streamDesign(chatMessages, langInstruction)
-          : this.aiService.streamChat(chatMessages, langInstruction);
-      } else {
-        stream = useDesignModel
-          ? this.aiService.streamDesign(chatMessages)
-          : this.aiService.streamChat(chatMessages);
-      }
+      // Challenge sessions front-load every constraint in the seed prompt —
+      // compress discovery to one short round instead of an interview.
+      const designExtra =
+        langInstruction +
+        (session.topicSlug ? CHALLENGE_MODE_INSTRUCTION : '');
+      stream = useDesignModel
+        ? this.aiService.streamDesign(chatMessages, designExtra || undefined)
+        : this.aiService.streamChat(chatMessages, designExtra || undefined);
     }
 
     // Stream AI response (with retry on empty)
@@ -642,9 +658,12 @@ export class ChatService {
         // DESIGN / ANALYZE: mirror the original stream selection so users
         // aren't left with a blank response on a transient API glitch.
         const useDesignModel = session.status === SessionStatus.GENERATING;
+        const retryExtra =
+          langInstruction +
+          (session.topicSlug ? CHALLENGE_MODE_INSTRUCTION : '');
         retryStream = useDesignModel
-          ? this.aiService.streamDesign(retryMessages, langInstruction || undefined)
-          : this.aiService.streamChat(retryMessages, langInstruction || undefined);
+          ? this.aiService.streamDesign(retryMessages, retryExtra || undefined)
+          : this.aiService.streamChat(retryMessages, retryExtra || undefined);
       }
 
       for await (const event of retryStream) {

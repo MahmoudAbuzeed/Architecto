@@ -29,6 +29,8 @@ interface BranchGalleryProps {
   title?: string;
   subtitle?: string;
   showCalendarLink?: boolean;
+  /** Branch to open first (e.g. the user's chosen track) — falls back to the first branch. */
+  initialBranch?: string;
 }
 
 export function BranchGallery({
@@ -37,8 +39,13 @@ export function BranchGallery({
   title = 'Academy',
   subtitle = 'Choose your discipline and start learning with an AI tutor',
   showCalendarLink = true,
+  initialBranch,
 }: BranchGalleryProps) {
-  const [activeBranch, setActiveBranch] = useState<string>(branches[0]?.slug ?? '');
+  const [activeBranch, setActiveBranch] = useState<string>(
+    (initialBranch && branches.some((b) => b.slug === initialBranch)
+      ? initialBranch
+      : branches[0]?.slug) ?? '',
+  );
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);

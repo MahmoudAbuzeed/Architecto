@@ -61,9 +61,12 @@ export class TtsController {
       res.setHeader('Cache-Control', 'public, max-age=3600');
       res.send(audioBuffer);
     } catch {
+      // Upstream (Google TTS) failure — a degraded optional feature, not a
+      // server fault. 503 lets clients fall back gracefully and keeps 5xx
+      // alerting meaningful.
       throw new HttpException(
-        'Failed to generate speech',
-        HttpStatus.INTERNAL_SERVER_ERROR,
+        'Speech synthesis is temporarily unavailable',
+        HttpStatus.SERVICE_UNAVAILABLE,
       );
     }
   }

@@ -4,6 +4,7 @@ import Lottie from 'lottie-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, Sparkles, X } from 'lucide-react';
 import { DASHBOARD_DEMOS, type DemoAudience, type DashboardDemo } from '@/lib/dashboard-demos';
+import { useFeatureFlagStore } from '@/store/feature-flags.store';
 
 const DISMISSED_KEY = 'architecto:demos:dismissed';
 
@@ -32,15 +33,20 @@ function writeDismissed(ids: Set<string>) {
 
 export function NewUserDemos({ audience = 'solo' }: Props) {
   const navigate = useNavigate();
+  const flags = useFeatureFlagStore((s) => s.flags);
+  const flagsLoaded = useFeatureFlagStore((s) => s.loaded);
   const [dismissed, setDismissed] = useState<Set<string>>(() => readDismissed());
 
   const visible = useMemo(
     () =>
       DASHBOARD_DEMOS.filter(
         (d) =>
-          (!d.audience || d.audience === 'all' || d.audience === audience) && !dismissed.has(d.id),
+          (!d.audience || d.audience === 'all' || d.audience === audience) &&
+          !dismissed.has(d.id) &&
+          // Hide cards for flag-disabled features (no dead links)
+          (!d.flag || !flagsLoaded || flags[d.flag] !== false),
       ),
-    [audience, dismissed],
+    [audience, dismissed, flags, flagsLoaded],
   );
 
   const dismissCard = (id: string) => {

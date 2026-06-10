@@ -43,3 +43,6 @@ deploy/.bastion-output
 
 # Misc
 *.tsbuildinfo
+
+# Browser-automation artifacts (Playwright MCP snapshots/screenshots)
+.playwright-mcp/

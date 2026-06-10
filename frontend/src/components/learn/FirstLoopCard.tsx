@@ -39,9 +39,10 @@ export function FirstLoopCard() {
 
   if (dismissed || !progress) return null;
 
+  // /design hosts the challenge browser (not /dashboard, the mode overview)
   const sessionTo = progress.challengeSessionId
     ? `/session/${progress.challengeSessionId}`
-    : '/dashboard';
+    : '/design';
 
   const steps = [
     {
@@ -56,7 +57,7 @@ export function FirstLoopCard() {
       label: 'Build the matched challenge',
       hint: 'Design the system your topic unlocked',
       done: progress.built,
-      to: progress.challengeSessionId ? sessionTo : '/dashboard',
+      to: progress.challengeSessionId ? sessionTo : '/design',
     },
     {
       key: 'graded',

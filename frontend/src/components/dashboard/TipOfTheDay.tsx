@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Lightbulb, X, ArrowRight } from 'lucide-react';
 import { pickTip, type DashboardTip, type TipAudience } from '@/lib/dashboard-tips';
+import { useFeatureFlagStore } from '@/store/feature-flags.store';
 
 const DISMISS_KEY = 'architecto:tip:dismissed';
 
@@ -11,6 +12,8 @@ interface Props {
 }
 
 export function TipOfTheDay({ audience = 'solo' }: Props) {
+  const flags = useFeatureFlagStore((s) => s.flags);
+  const flagsLoaded = useFeatureFlagStore((s) => s.loaded);
   const [dismissed, setDismissed] = useState<boolean>(() => {
     try {
       return sessionStorage.getItem(DISMISS_KEY) === '1';
@@ -18,7 +21,15 @@ export function TipOfTheDay({ audience = 'solo' }: Props) {
       return false;
     }
   });
-  const [tip] = useState<DashboardTip | null>(() => (dismissed ? null : pickTip(audience)));
+  const [tip, setTip] = useState<DashboardTip | null>(null);
+
+  // Pick once flags are known, so tips for disabled features (interview,
+  // company prep, teams…) never surface as dead links.
+  useEffect(() => {
+    if (dismissed || !flagsLoaded || tip) return;
+    setTip(pickTip(audience, (flag) => !flag || flags[flag] !== false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dismissed, flagsLoaded, audience]);
 
   const onDismiss = () => {
     try {

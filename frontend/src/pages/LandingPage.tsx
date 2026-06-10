@@ -47,7 +47,9 @@ import {
 function AnimatedCounter({ target, suffix = '' }: { target: number; suffix?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true, margin: '-40px' });
-  const [count, setCount] = useState(0);
+  // Initialize at the real value so crawlers and pre-scroll readers never
+  // see "0"; the count-up animation kicks in once scrolled into view.
+  const [count, setCount] = useState(target);
 
   useEffect(() => {
     if (!inView) return;

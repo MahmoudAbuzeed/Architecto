@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { teamService } from '@/services/team.service';
 import type { Team, TeamSettings } from '@/types';
 import { useAuthStore } from '@/store/auth.store';
+import { useFeatureFlagStore } from '@/store/feature-flags.store';
 
 let cachedSettings: TeamSettings | null = null;
 let cachedTeams: Team[] | null = null;
@@ -9,12 +10,15 @@ let cacheUserId: string | null = null;
 
 export function useTeamSettings() {
   const user = useAuthStore((s) => s.user);
+  const teamsEnabled = useFeatureFlagStore((s) => s.isEnabled('teams'));
   const [settings, setSettings] = useState<TeamSettings | null>(cachedSettings);
   const [teams, setTeams] = useState<Team[]>(cachedTeams ?? []);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!user) {
+    // Teams feature flagged off: don't hit the API at all — the guard
+    // would 403 it on every page (console noise + wasted requests).
+    if (!user || !teamsEnabled) {
       cachedSettings = null;
       cachedTeams = null;
       cacheUserId = null;
@@ -51,7 +55,7 @@ export function useTeamSettings() {
       setLoading(false);
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id, user]);
+  }, [user?.id, user, teamsEnabled]);
 
   return { settings, teams, hasTeams: teams.length > 0, loading };
 }

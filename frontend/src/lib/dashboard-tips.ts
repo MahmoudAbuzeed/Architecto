@@ -30,6 +30,8 @@ export interface DashboardTip {
   href?: string;
   cta?: string;
   audience?: TipAudience;
+  /** Feature flag that must be enabled for this tip to show (dead-link guard). */
+  flag?: string;
 }
 
 export const DASHBOARD_TIPS: DashboardTip[] = [
@@ -48,6 +50,7 @@ export const DASHBOARD_TIPS: DashboardTip[] = [
     icon: Flame,
     href: '/learn',
     cta: 'Continue learning',
+    flag: 'learn',
   },
   {
     id: 'interview-mock',
@@ -56,6 +59,7 @@ export const DASHBOARD_TIPS: DashboardTip[] = [
     icon: Swords,
     href: '/interview',
     cta: 'Start a mock',
+    flag: 'interview',
   },
   {
     id: 'whiteboard',
@@ -64,6 +68,7 @@ export const DASHBOARD_TIPS: DashboardTip[] = [
     icon: PenTool,
     href: '/interview',
     cta: 'Try it',
+    flag: 'interview',
   },
   {
     id: 'flashcards',
@@ -72,6 +77,7 @@ export const DASHBOARD_TIPS: DashboardTip[] = [
     icon: BookMarked,
     href: '/learn',
     cta: 'Browse topics',
+    flag: 'learn',
   },
   {
     id: 'skill-tree',
@@ -80,6 +86,7 @@ export const DASHBOARD_TIPS: DashboardTip[] = [
     icon: GitBranch,
     href: '/learn',
     cta: 'View skill tree',
+    flag: 'learn',
   },
   {
     id: 'achievements',
@@ -96,6 +103,7 @@ export const DASHBOARD_TIPS: DashboardTip[] = [
     icon: Code2,
     href: '/learn',
     cta: 'Try a challenge',
+    flag: 'learn',
   },
   {
     id: 'walkthrough',
@@ -104,6 +112,7 @@ export const DASHBOARD_TIPS: DashboardTip[] = [
     icon: Lightbulb,
     href: '/learn',
     cta: 'Open Learn',
+    flag: 'learn',
   },
   {
     id: 'gallery',
@@ -112,6 +121,7 @@ export const DASHBOARD_TIPS: DashboardTip[] = [
     icon: Sparkles,
     href: '/gallery',
     cta: 'Browse gallery',
+    flag: 'gallery',
   },
   {
     id: 'company-prep',
@@ -120,6 +130,7 @@ export const DASHBOARD_TIPS: DashboardTip[] = [
     icon: Target,
     href: '/company-prep',
     cta: 'Choose a company',
+    flag: 'company_prep',
   },
   {
     id: 'quiz-mode',
@@ -128,6 +139,7 @@ export const DASHBOARD_TIPS: DashboardTip[] = [
     icon: MessageSquare,
     href: '/learn',
     cta: 'Take a quiz',
+    flag: 'learn',
   },
   {
     id: 'calendar',
@@ -136,6 +148,7 @@ export const DASHBOARD_TIPS: DashboardTip[] = [
     icon: Calendar,
     href: '/learn/calendar',
     cta: 'Open calendar',
+    flag: 'learn',
   },
   {
     id: 'team-share',
@@ -145,6 +158,7 @@ export const DASHBOARD_TIPS: DashboardTip[] = [
     href: '/teams',
     cta: 'Open teams',
     audience: 'all',
+    flag: 'teams',
   },
   {
     id: 'team-whiteboard',
@@ -154,6 +168,7 @@ export const DASHBOARD_TIPS: DashboardTip[] = [
     href: '/teams',
     cta: 'Open whiteboard',
     audience: 'all',
+    flag: 'teams',
   },
   {
     id: 'career-paths',
@@ -163,6 +178,7 @@ export const DASHBOARD_TIPS: DashboardTip[] = [
     href: '/career-paths',
     cta: 'Open career paths',
     audience: 'enterprise',
+    flag: 'career_paths',
   },
   {
     id: 'screening',
@@ -172,6 +188,7 @@ export const DASHBOARD_TIPS: DashboardTip[] = [
     href: '/enterprise/screening',
     cta: 'Start hiring',
     audience: 'enterprise',
+    flag: 'candidate_screening',
   },
   {
     id: 'kpi-dashboard',
@@ -181,6 +198,7 @@ export const DASHBOARD_TIPS: DashboardTip[] = [
     href: '/enterprise/kpi',
     cta: 'View KPIs',
     audience: 'enterprise',
+    flag: 'analytics',
   },
 ];
 
@@ -206,9 +224,15 @@ function writeRecent(ids: string[]) {
   }
 }
 
-export function pickTip(audience: TipAudience): DashboardTip | null {
+export function pickTip(
+  audience: TipAudience,
+  /** Returns false when the tip's feature flag is disabled (dead-link guard). */
+  flagAllowed: (flag?: string) => boolean = () => true,
+): DashboardTip | null {
   const eligible = DASHBOARD_TIPS.filter(
-    (t) => !t.audience || t.audience === 'all' || t.audience === audience,
+    (t) =>
+      (!t.audience || t.audience === 'all' || t.audience === audience) &&
+      flagAllowed(t.flag),
   );
   if (eligible.length === 0) return null;
 

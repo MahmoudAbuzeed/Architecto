@@ -377,12 +377,33 @@ export function LearnPage() {
 
   // ─── Category selector ───────────────────────────────────────────
   if (!selectedCategory) {
+    // Open the branch matching the user's chosen track (mirrors the
+    // backend's TRACK_TO_BRANCHES) instead of always landing on the first.
+    const TRACK_TO_BRANCH: Record<string, string> = {
+      SYSTEM_DESIGN: 'architecture',
+      WEB_DEVELOPMENT: 'web-dev',
+      MOBILE_DEVELOPMENT: 'mobile-dev',
+      DATA_AI: 'data-ai',
+      INFRASTRUCTURE: 'infrastructure',
+      QUALITY_TESTING: 'quality',
+      AGILE_PROCESS: 'agile',
+      PRODUCT_MANAGEMENT: 'product',
+      UX_DESIGN: 'ux-design',
+      FUNDAMENTALS: 'fundamentals',
+    };
+    const preferredBranch = user?.primaryTrack
+      ? TRACK_TO_BRANCH[user.primaryTrack]
+      : undefined;
     return (
       <>
         <div className="container mx-auto max-w-6xl px-4 pt-6">
           <FirstLoopCard />
         </div>
-        <BranchGallery branches={branches} onSelect={handleSelectCategory} />
+        <BranchGallery
+          branches={branches}
+          onSelect={handleSelectCategory}
+          initialBranch={preferredBranch}
+        />
       </>
     );
   }
