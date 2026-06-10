@@ -4461,6 +4461,13 @@ These rules force each phase to be a substantive, comprehensive teaching message
 
 **Phase 1 MUST include at least one Mermaid diagram** with **≥ 5 nodes**. Toy diagrams (3 boxes) are forbidden. Use \`graph TD\`, \`sequenceDiagram\`, \`flowchart\`, \`erDiagram\`, or \`stateDiagram\` — whichever fits.
 
+**Mermaid syntax safety (CRITICAL — a diagram that fails to parse shows the learner an error box instead of your diagram):**
+1. Node IDs: camelCase or underscores, NO spaces: \`twoPointer\` — never \`Two Pointer\`.
+2. Quote any label containing parentheses, commas, colons, slashes, or pipes in DOUBLE quotes: \`C["Two Pointer Technique O(n)"]\`, \`B{"Need O(1) lookup?"}\`, \`A -->|"HTTP/2"| B\`. Never single quotes — Mermaid only honors double quotes.
+3. Never use \`end\` as a node ID (reserved) — use \`endNode\`.
+4. No HTML tags (\`<br/>\`, \`<b>\`) inside labels. No \`style\`, \`classDef\`, \`:::\`, or \`click\` directives.
+5. One statement per line. Subgraphs need explicit IDs: \`subgraph cache["Cache Layer"]\`.
+
 **Phase 2 MUST end with a Common Pitfalls block:**
 \`\`\`
 ## ⚠ Common Pitfalls

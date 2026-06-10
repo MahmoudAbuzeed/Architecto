@@ -127,19 +127,38 @@ function sanitizeMermaidCode(raw: string): string {
     },
   );
 
-  // 7. Fix node labels with unquoted special characters inside brackets
-  code = code.replace(/\[([^\]"'][^\]]*)\]/g, (_match, content: string) => {
+  // 7a. Normalize single-quoted labels to double quotes (Mermaid only honors ")
+  code = code.replace(/\['([^'\]\n]*)'\]/g, '["$1"]');
+  code = code.replace(/\{'([^'{}\n]*)'\}/g, '{"$1"}');
+  code = code.replace(/\|'([^'|\n]*)'\|/g, '|"$1"|');
+
+  // 7b. Fix node labels with unquoted special characters inside brackets.
+  //     [^\]\n] keeps each match on ONE line — without it a stray "[" pairs
+  //     with a "]" on a later line and corrupts everything in between.
+  code = code.replace(/\[([^\]\n"'][^\]\n]*)\]/g, (_match, content: string) => {
     if (/[(),:;{}|/\\]/.test(content)) {
       return `["${content.replace(/"/g, "'")}"]`;
     }
     return `[${content}]`;
   });
 
-  // 8. Fix edge labels with unquoted special characters
+  // 7c. Same for decision/rhombus labels: B{Need O(1) lookup?}
+  code = code.replace(/\{([^{}\n"'][^{}\n]*)\}/g, (_match, content: string) => {
+    if (/[(),;]/.test(content)) {
+      return `{"${content.replace(/"/g, "'")}"}`;
+    }
+    return `{${content}}`;
+  });
+
+  // 8. Fix edge labels with unquoted special characters.
+  //    The opening pipe must directly follow an arrow ([->=]) so we never pair
+  //    the CLOSING pipe of one label with the OPENING pipe of the next label —
+  //    that mis-pairing swallowed whole node definitions and injected stray
+  //    quotes into otherwise-fixable diagrams. [^|\n] keeps it on one line.
   code = code.replace(
-    /\|([^|"'][^|]*[(),:;{}][^|]*)\|/g,
-    (_match, content: string) => {
-      return `|"${content.replace(/"/g, "'")}"|`;
+    /([->=]\s*)\|([^|\n"'][^|\n]*[(),:;{}][^|\n]*)\|/g,
+    (_match, arrow: string, content: string) => {
+      return `${arrow}|"${content.replace(/"/g, "'")}"|`;
     },
   );
 

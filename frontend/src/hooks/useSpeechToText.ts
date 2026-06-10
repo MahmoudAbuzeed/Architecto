@@ -28,9 +28,6 @@ function describeSpeechError(code: string): string | null {
     case 'no-speech':
     case 'aborted':
       return null;
-    case 'not-allowed':
-    case 'service-not-allowed':
-      return 'Microphone blocked. Click the lock icon in the address bar and allow microphone access, then try again.';
     case 'audio-capture':
       return 'No microphone detected. Plug one in or check your system audio settings.';
     case 'network':
@@ -40,6 +37,27 @@ function describeSpeechError(code: string): string | null {
     default:
       return `Speech recognition failed (${code}).`;
   }
+}
+
+// `not-allowed` doesn't always mean the user denied the site permission — it
+// also fires when the OS, the browser itself, or a Permissions-Policy header
+// blocks the mic. Check the actual permission state so the advice we give
+// matches the layer that's blocking.
+async function describeMicBlocked(): Promise<string> {
+  try {
+    const status = await navigator.permissions.query({
+      name: 'microphone' as PermissionName,
+    });
+    if (status.state === 'granted') {
+      return 'Microphone access is allowed for this site, but the browser still blocked it. Reload the page and try again — if it persists, allow microphone access for your browser in your operating system settings.';
+    }
+    if (status.state === 'prompt') {
+      return 'Microphone permission was dismissed. Click the mic again and choose "Allow" when the browser asks.';
+    }
+  } catch {
+    // Permissions API unavailable (or "microphone" not queryable) — fall through.
+  }
+  return 'Microphone blocked. Click the lock icon in the address bar and allow microphone access, then try again.';
 }
 
 export function useSpeechToText(options: UseSpeechToTextOptions = {}): UseSpeechToTextReturn {
@@ -87,8 +105,12 @@ export function useSpeechToText(options: UseSpeechToTextOptions = {}): UseSpeech
     };
 
     recognition.onerror = (event) => {
-      const message = describeSpeechError(event.error);
-      if (message) setError(message);
+      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+        void describeMicBlocked().then(setError);
+      } else {
+        const message = describeSpeechError(event.error);
+        if (message) setError(message);
+      }
       if (event.error !== 'no-speech') {
         setIsListening(false);
       }
