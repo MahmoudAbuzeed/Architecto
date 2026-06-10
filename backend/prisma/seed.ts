@@ -63,6 +63,9 @@ async function runSubSeeders(): Promise<void> {
     'prisma/seed-topics.ts',
     'prisma/seed-coding-questions.ts',
     'prisma/seed-gamification.ts',
+    // After gamification: both seed (topicSlug, phase) quizzes and the
+    // SD bank's curated questions must win for overlapping topics.
+    'prisma/seed-sd-quizzes.ts',
   ];
   for (const seeder of subSeeders) {
     try {

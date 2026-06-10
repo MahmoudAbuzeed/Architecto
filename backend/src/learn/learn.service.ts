@@ -41,6 +41,7 @@ import {
   prerequisitesMet,
 } from './topic-prerequisites.config';
 import { validateLearnConfigs } from './learn-config-validation';
+import { SD_FLASHCARDS } from './sd-flashcards.config';
 import { LearnGamificationService } from './learn-gamification.service';
 import { MailService } from '../mail/mail.service';
 import { LearnScheduleService } from '../learn-schedule/learn-schedule.service';
@@ -1488,6 +1489,12 @@ The platform has interactive exercise widgets (MCQ, fill-in-the-blank, drag-to-o
   ): Promise<
     { id: string; front: string; back: string; difficulty: string }[]
   > {
+    // Curated cards first (real recall Q→A, currently the SYSTEM_DESIGN
+    // track) — fall back to the objective-derived template cards.
+    const curated = SD_FLASHCARDS[slug];
+    if (curated?.length) {
+      return curated.map((c, i) => ({ id: `curated-${slug}-${i}`, ...c }));
+    }
     const topic = await this.getTopicBySlug(slug);
     if (!topic) return [];
     return this.buildStaticFlashcards(topic);
