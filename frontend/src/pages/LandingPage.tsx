@@ -19,7 +19,6 @@ import {
   Layers,
   Database,
   FileCode2,
-  Play,
   Smartphone,
   Cloud,
   FlaskConical,
@@ -29,6 +28,9 @@ import {
   BookOpen,
   BarChart3,
   Component,
+  ClipboardCheck,
+  XCircle,
+  GitCompare,
 } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
 import { LottieDogLogo } from '@/components/animations/LottieDogLogo';
@@ -505,9 +507,9 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* =================== HOW IT WORKS =================== */}
+      {/* =================== HOW IT WORKS — THE LOOP =================== */}
       <section id="how-it-works" className="py-14 sm:py-20 bg-muted/30 border-t">
-        <div className="container mx-auto max-w-4xl px-4">
+        <div className="container mx-auto max-w-6xl px-4">
           <motion.div
             className="mb-12 text-center"
             variants={fadeUp}
@@ -515,33 +517,147 @@ export function LandingPage() {
             whileInView="visible"
             viewport={{ once: true }}
           >
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">From idea to architecture in 3 steps</h2>
-            <p className="mt-3 text-lg text-muted-foreground">No whiteboard. No guesswork. Describe a system and build it with an AI partner — the way you'll be expected to in the room.</p>
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
+              Learn it. Build it. Get graded.{' '}
+              <span className="bg-gradient-to-r from-primary via-violet-500 to-amber-500 bg-clip-text text-transparent">Prove it.</span>
+            </h2>
+            <p className="mt-3 text-lg text-muted-foreground max-w-2xl mx-auto">
+              No other platform closes this loop. Courses teach. Mock interviews judge. Architecto
+              does both — every concept ends in a graded, real architecture you designed.
+            </p>
           </motion.div>
 
           <motion.div
-            className="grid gap-6 md:grid-cols-3"
+            className="grid gap-6 md:grid-cols-2 xl:grid-cols-4"
             variants={staggerContainer}
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, margin: '-40px' }}
           >
-            {[
-              { step: '1', icon: MessageSquare, title: 'Describe your system', description: '"Build me a real-time chat app with E2E encryption, media sharing, and read receipts for 5M users."' },
-              { step: '2', icon: Sparkles, title: 'AI architects it', description: 'Get Mermaid diagrams, PostgreSQL schemas, REST/WebSocket APIs, caching layers, and deployment configs.' },
-              { step: '3', icon: Play, title: 'Iterate & export', description: 'Ask follow-ups to refine. Export to Terraform, Kubernetes, or Docker Compose. Share it to the public gallery.' },
-            ].map((item) => (
-              <motion.div key={item.step} variants={fadeUp} className="relative text-center rounded-2xl border bg-card p-6 sm:p-8">
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-7 h-7 rounded-full bg-primary flex items-center justify-center">
-                  <span className="text-xs font-bold text-primary-foreground">{item.step}</span>
+            {/* Step 1 — Learn */}
+            <motion.div variants={fadeUp} className="relative rounded-2xl border bg-card p-5 sm:p-6 flex flex-col">
+              <div className="absolute -top-3 left-5 w-7 h-7 rounded-full bg-green-500 flex items-center justify-center">
+                <span className="text-xs font-bold text-white">1</span>
+              </div>
+              <div className="flex items-center gap-2.5 mb-3 mt-1">
+                <div className="w-9 h-9 rounded-lg bg-green-500/10 border border-green-500/20 flex items-center justify-center">
+                  <GraduationCap className="w-4.5 h-4.5 text-green-500" />
                 </div>
-                <div className="mx-auto mb-4 mt-2 w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
-                  <item.icon className="w-6 h-6 text-primary" />
+                <h3 className="font-bold">Learn</h3>
+              </div>
+              <p className="text-sm text-muted-foreground leading-relaxed mb-4">
+                An AI tutor teaches the concept at your level — Socratic questions, not videos.
+              </p>
+              <div className="mt-auto rounded-lg bg-muted/50 border p-3 text-xs leading-relaxed">
+                <p className="italic text-foreground/80">
+                  "Your redirects are 10:1 reads to writes — what does that tell you about where the cache goes?"
+                </p>
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {['Caching', 'Load Balancing', 'Sharding'].map((t) => (
+                    <span key={t} className="rounded-full border border-green-500/20 bg-green-500/5 px-2 py-0.5 text-[10px] font-medium text-green-600 dark:text-green-400">
+                      {t}
+                    </span>
+                  ))}
                 </div>
-                <h3 className="font-bold text-lg mb-2">{item.title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{item.description}</p>
-              </motion.div>
-            ))}
+              </div>
+            </motion.div>
+
+            {/* Step 2 — Build */}
+            <motion.div variants={fadeUp} className="relative rounded-2xl border bg-card p-5 sm:p-6 flex flex-col">
+              <div className="absolute -top-3 left-5 w-7 h-7 rounded-full bg-blue-500 flex items-center justify-center">
+                <span className="text-xs font-bold text-white">2</span>
+              </div>
+              <div className="flex items-center gap-2.5 mb-3 mt-1">
+                <div className="w-9 h-9 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center">
+                  <PenTool className="w-4.5 h-4.5 text-blue-500" />
+                </div>
+                <h3 className="font-bold">Build</h3>
+              </div>
+              <p className="text-sm text-muted-foreground leading-relaxed mb-4">
+                Finish the topic and a matched challenge unlocks — real constraints, real stakes.
+              </p>
+              <div className="mt-auto rounded-lg bg-muted/50 border p-3 text-xs leading-relaxed">
+                <p className="font-semibold text-foreground/90">Design a scalable URL shortener</p>
+                <p className="mt-1 text-muted-foreground">500M links/mo · &lt;50ms p99 redirects · $2k/mo budget</p>
+                <p className="mt-2 flex items-center gap-1.5 text-[10px] font-medium text-blue-600 dark:text-blue-400">
+                  <ClipboardCheck className="h-3 w-3" />
+                  You'll be graded on 5 requirements
+                </p>
+              </div>
+            </motion.div>
+
+            {/* Step 3 — Get graded */}
+            <motion.div variants={fadeUp} className="relative rounded-2xl border bg-card p-5 sm:p-6 flex flex-col">
+              <div className="absolute -top-3 left-5 w-7 h-7 rounded-full bg-amber-500 flex items-center justify-center">
+                <span className="text-xs font-bold text-white">3</span>
+              </div>
+              <div className="flex items-center gap-2.5 mb-3 mt-1">
+                <div className="w-9 h-9 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center">
+                  <BarChart3 className="w-4.5 h-4.5 text-amber-500" />
+                </div>
+                <h3 className="font-bold">Get graded</h3>
+              </div>
+              <p className="text-sm text-muted-foreground leading-relaxed mb-4">
+                Scored like a senior would: 6 dimensions plus a per-requirement rubric.
+              </p>
+              <div className="mt-auto rounded-lg bg-muted/50 border p-3 text-xs space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-foreground/90">Overall</span>
+                  <span className="font-bold text-emerald-500">8.2 / 10</span>
+                </div>
+                <p className="flex items-center gap-1.5 text-muted-foreground">
+                  <CheckCircle2 className="h-3 w-3 text-emerald-500 shrink-0" /> Collision-free short codes
+                </p>
+                <p className="flex items-center gap-1.5 text-muted-foreground">
+                  <CheckCircle2 className="h-3 w-3 text-emerald-500 shrink-0" /> Caching + CDN read path
+                </p>
+                <p className="flex items-center gap-1.5 text-muted-foreground">
+                  <XCircle className="h-3 w-3 text-red-500 shrink-0" /> Cost check vs the $2k budget
+                </p>
+              </div>
+            </motion.div>
+
+            {/* Step 4 — Compare */}
+            <motion.div variants={fadeUp} className="relative rounded-2xl border bg-card p-5 sm:p-6 flex flex-col">
+              <div className="absolute -top-3 left-5 w-7 h-7 rounded-full bg-violet-500 flex items-center justify-center">
+                <span className="text-xs font-bold text-white">4</span>
+              </div>
+              <div className="flex items-center gap-2.5 mb-3 mt-1">
+                <div className="w-9 h-9 rounded-lg bg-violet-500/10 border border-violet-500/20 flex items-center justify-center">
+                  <GitCompare className="w-4.5 h-4.5 text-violet-500" />
+                </div>
+                <h3 className="font-bold">Compare</h3>
+              </div>
+              <p className="text-sm text-muted-foreground leading-relaxed mb-4">
+                See the reference architecture — the decisions the best make, and the pitfalls you dodged.
+              </p>
+              <div className="mt-auto rounded-lg bg-muted/50 border p-3 text-xs space-y-1.5">
+                <p className="font-semibold text-foreground/90">How the best do it</p>
+                <p className="text-muted-foreground">Base62 counter — no collision checks needed</p>
+                <p className="flex items-center gap-1.5 text-violet-600 dark:text-violet-400 font-medium text-[10px]">
+                  <CheckCircle2 className="h-3 w-3 shrink-0" /> Pitfall you avoided: hash + retry loop on writes
+                </p>
+              </div>
+            </motion.div>
+          </motion.div>
+
+          {/* Loop-back + CTA */}
+          <motion.div
+            className="mt-10 flex flex-col items-center gap-4 text-center"
+            variants={fadeUp}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+          >
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+              <RefreshCw className="h-4 w-4 text-primary" />
+              Then the next topic unlocks the next challenge. Every loop compounds.
+            </p>
+            <Button size="lg" asChild className="transition-all duration-200 hover:scale-105 hover:shadow-xl">
+              <Link to={ctaLink}>
+                Start the loop free <ArrowRight className="ml-2 h-4 w-4" />
+              </Link>
+            </Button>
           </motion.div>
         </div>
       </section>

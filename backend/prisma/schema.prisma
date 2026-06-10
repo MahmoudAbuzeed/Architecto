@@ -65,6 +65,8 @@ model User {
   learningRemindersEnabled  Boolean                        @default(true)
   emailUnsubscribeToken     String                         @unique @default(uuid())
   lastReminderSentAt        DateTime?
+  // One-time "your challenge is waiting" nudge (learned a topic, never built)
+  challengeNudgeSentAt      DateTime?
   createdCareerPaths        CareerPath[]                   @relation("CareerPathCreator")
   careerPathAssignments     CareerPathAssignment[]
   feedbackInquiries         ContactInquiry[]

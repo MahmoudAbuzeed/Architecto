@@ -30,6 +30,7 @@ import {
 import { useCategoriesStore } from '@/store/categories.store';
 import { CATEGORY_ICON_COLORS, CATEGORY_HEX_COLORS } from '@/lib/learn-categories';
 import { BranchGallery } from '@/components/learn/BranchGallery';
+import { FirstLoopCard } from '@/components/learn/FirstLoopCard';
 import { AssessmentHero } from '@/components/learn/AssessmentHero';
 import { AssessmentMCQ } from '@/components/learn/AssessmentMCQ';
 import { StatRibbon } from '@/components/learn/StatRibbon';
@@ -376,7 +377,14 @@ export function LearnPage() {
 
   // ─── Category selector ───────────────────────────────────────────
   if (!selectedCategory) {
-    return <BranchGallery branches={branches} onSelect={handleSelectCategory} />;
+    return (
+      <>
+        <div className="container mx-auto max-w-6xl px-4 pt-6">
+          <FirstLoopCard />
+        </div>
+        <BranchGallery branches={branches} onSelect={handleSelectCategory} />
+      </>
+    );
   }
 
   const assessmentDone = progress?.profile.assessmentCompleted;

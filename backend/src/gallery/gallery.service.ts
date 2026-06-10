@@ -9,6 +9,21 @@ import { MailService } from '../mail/mail.service';
 import { runInBackground } from '../common/utils/run-in-background';
 import { PublishDesignDto } from './dto/publish-design.dto';
 import { Prisma } from '@prisma/client';
+import { getChallengeForTopic } from '../learn/design-challenges.config';
+
+/** Session slice needed to surface a score badge on a published design. */
+const SCORE_PROVENANCE_SELECT = {
+  topicSlug: true,
+  design: {
+    select: {
+      scores: {
+        orderBy: { createdAt: 'desc' as const },
+        take: 1,
+        select: { overallScore: true, rubricResults: true },
+      },
+    },
+  },
+} satisfies Prisma.DesignSessionSelect;
 
 @Injectable()
 export class GalleryService {
@@ -67,13 +82,14 @@ export class GalleryService {
           author: {
             select: { id: true, name: true },
           },
+          session: { select: SCORE_PROVENANCE_SELECT },
         },
       }),
       this.prisma.publishedDesign.count({ where }),
     ]);
 
     return {
-      designs,
+      designs: designs.map((d) => this.withScoreBadge(d)),
       total,
       page,
       limit,
@@ -88,6 +104,7 @@ export class GalleryService {
         author: {
           select: { id: true, name: true },
         },
+        session: { select: SCORE_PROVENANCE_SELECT },
       },
     });
 
@@ -101,7 +118,48 @@ export class GalleryService {
       data: { viewCount: { increment: 1 } },
     });
 
-    return { ...design, viewCount: design.viewCount + 1 };
+    return {
+      ...this.withScoreBadge(design),
+      viewCount: design.viewCount + 1,
+    };
+  }
+
+  /**
+   * Flatten the session → design → latest-score chain into a small `score`
+   * badge (AI grade + rubric result + source challenge) and drop the heavy
+   * session payload. Social proof for the gallery: a graded design is far
+   * more convincing than an ungraded one.
+   */
+  private withScoreBadge<
+    T extends {
+      session: {
+        topicSlug: string | null;
+        design: {
+          scores: { overallScore: number; rubricResults: unknown }[];
+        } | null;
+      } | null;
+    },
+  >(design: T) {
+    const { session, ...rest } = design;
+    const latest = session?.design?.scores?.[0];
+    const rubric = Array.isArray(latest?.rubricResults)
+      ? (latest.rubricResults as { status?: string }[])
+      : [];
+    const challenge = session?.topicSlug
+      ? getChallengeForTopic(session.topicSlug)
+      : undefined;
+
+    return {
+      ...rest,
+      score: latest
+        ? {
+            overallScore: latest.overallScore,
+            rubricMet: rubric.filter((r) => r?.status === 'met').length,
+            rubricTotal: rubric.length,
+            challengeTitle: challenge?.title ?? null,
+          }
+        : null,
+    };
   }
 
   async publish(dto: PublishDesignDto, userId: string) {

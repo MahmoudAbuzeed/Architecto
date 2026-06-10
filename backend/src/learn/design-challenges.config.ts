@@ -420,6 +420,455 @@ export const DESIGN_CHALLENGES: DesignChallenge[] = [
     },
   },
   {
+    id: 'api-platform-design',
+    title: 'Design a public developer API platform',
+    prompt:
+      'Design a public developer API platform (REST plus gRPC for internal ' +
+      'consumers and a GraphQL gateway for web clients). Constraints: 50k ' +
+      'third-party developers, versioning must never break existing ' +
+      'integrations, p99 latency under 150ms, self-serve API keys. Cover ' +
+      'resource modeling, versioning strategy, the protocol choices per ' +
+      'consumer type, and how the gateway composes them.',
+    category: 'SYSTEM_DESIGN',
+    difficultyTier: 'learn',
+    relatedTopicSlugs: [
+      'rest-api-design',
+      'graphql-grpc-protocols',
+      'api-gateway-patterns',
+      'authentication-authorization',
+    ],
+    rubric: [
+      'Clean REST resource modeling with predictable, consistent conventions',
+      'A versioning strategy that never breaks existing integrations',
+      'A justified protocol split: REST vs gRPC vs GraphQL per consumer type',
+      'A gateway design that composes the protocols without duplicating logic',
+      'Self-serve API key issuance with sane auth and scoping',
+    ],
+    referenceArchitecture: {
+      summary:
+        'A resource-oriented REST core with additive-only versioning, gRPC for internal high-throughput calls, and a GraphQL gateway that composes REST resources for web clients.',
+      keyDecisions: [
+        'REST as the canonical public contract; additive changes only, version in the URL or header with long deprecation windows',
+        'gRPC reserved for internal service-to-service calls where latency and typed contracts pay off',
+        'GraphQL as a composition layer at the gateway, not a replacement for the REST core',
+        'Scoped, self-serve API keys with per-key rate limits and audit trails',
+      ],
+      pitfalls: [
+        'Exposing gRPC or GraphQL as the only public contract and breaking simple integrations',
+        'Breaking-change versioning (v1 → v2 rewrites) that strands existing developers',
+        'Gateway logic that duplicates business rules already enforced by the services',
+      ],
+    },
+  },
+  {
+    id: 'edge-proxy-layer',
+    title: 'Design the edge layer for a multi-product company',
+    prompt:
+      'Design the shared edge layer (reverse proxies, load balancing, TLS ' +
+      'termination, routing) for a company running 12 products on shared ' +
+      'infrastructure. Constraints: 80k requests/sec aggregate, per-product ' +
+      'routing and rate limits, zero-downtime config changes, TLS everywhere. ' +
+      'Cover the proxy topology, load-balancing strategy per tier, how ' +
+      'routing config is managed safely, and DDoS basics.',
+    category: 'SYSTEM_DESIGN',
+    difficultyTier: 'learn',
+    relatedTopicSlugs: [
+      'proxies-reverse-proxies',
+      'load-balancing',
+      'rate-limiting-backpressure',
+      'cdn-content-delivery',
+    ],
+    rubric: [
+      'A clear proxy topology (edge LB → reverse proxy → product backends)',
+      'A justified load-balancing algorithm per tier (L4 vs L7, strategy choice)',
+      'Per-product routing + rate limits isolated from each other',
+      'Zero-downtime config rollout (validation, staged apply, instant rollback)',
+      'TLS termination placement and a basic DDoS absorption story',
+    ],
+    referenceArchitecture: {
+      summary:
+        'Anycast L4 load balancers feeding a stateless L7 reverse-proxy fleet with declarative, versioned routing config rolled out in stages, TLS terminated at the edge, and CDN absorbing static + attack traffic.',
+      keyDecisions: [
+        'L4 (connection-level) balancing at the very edge; L7 (request-level) routing in the proxy fleet',
+        'Declarative routing config in version control, validated and canaried before fleet-wide apply',
+        'Per-product virtual hosts with isolated rate-limit buckets so one product cannot starve another',
+        'TLS terminated at the edge with automated cert rotation; re-encrypted to backends where required',
+      ],
+      pitfalls: [
+        'Hand-edited proxy config on live nodes — one typo takes down all 12 products',
+        'A single shared rate-limit pool letting one product exhaust everyone’s capacity',
+        'Terminating TLS deep in the stack, leaving the edge blind to attacks',
+      ],
+    },
+  },
+  {
+    id: 'session-multilevel-cache',
+    title: 'Design a session store and multi-level cache',
+    prompt:
+      'Design the session storage and caching architecture for a web platform ' +
+      'with 2M daily active users. Constraints: sessions must survive a cache ' +
+      'node restart, p99 session lookup under 5ms, cache layers must not serve ' +
+      'stale auth state, warm-up after deploys must not stampede the database. ' +
+      'Cover the session storage choice, the multi-level cache hierarchy ' +
+      '(in-process + distributed), invalidation, and cache warming.',
+    category: 'CACHING_STRATEGIES',
+    difficultyTier: 'learn',
+    relatedTopicSlugs: [
+      'cache-session',
+      'cache-multilevel',
+      'cache-warming',
+      'cache-anti-patterns',
+    ],
+    rubric: [
+      'A session store that survives node restarts (durability vs pure in-memory)',
+      'A coherent L1 (in-process) + L2 (distributed) hierarchy with clear TTLs',
+      'Invalidation that never serves stale auth/session state',
+      'A warm-up strategy after deploys that avoids a database stampede',
+      'Named anti-patterns avoided (cache-as-database, unbounded keys, etc.)',
+    ],
+    referenceArchitecture: {
+      summary:
+        'Sessions in a replicated Redis cluster (AOF persistence) fronted by a small short-TTL in-process L1, with explicit invalidation on auth changes and gradual, jittered warm-up after deploys.',
+      keyDecisions: [
+        'Redis with persistence + replicas as the session source of truth — restartable without logging everyone out',
+        'A tiny in-process L1 with very short TTL (seconds) for hot-session reads; L2 Redis holds the real state',
+        'Auth-changing events (logout, password change) explicitly purge both layers, not TTL-waited',
+        'Post-deploy warm-up reads trickle in with jitter/coalescing rather than bulk-loading',
+      ],
+      pitfalls: [
+        'Pure in-memory sessions that log out every user on deploy or crash',
+        'Long L1 TTLs serving stale auth state after a logout or permission change',
+        'Synchronized cold caches after deploy stampeding the database at once',
+      ],
+    },
+  },
+  {
+    id: 'cicd-deploy-platform',
+    title: 'Design a CI/CD and deployment platform',
+    prompt:
+      'Design the CI/CD and deployment platform for an organization running ' +
+      '200 containerized services. Constraints: every merge deploys to ' +
+      'production the same day, canary + instant rollback required, builds ' +
+      'must be reproducible, platform must survive 400 deploys/day. Cover the ' +
+      'pipeline architecture, artifact management, progressive delivery ' +
+      '(canary/blue-green), and rollback mechanics.',
+    category: 'SYSTEM_DESIGN',
+    difficultyTier: 'challenge',
+    relatedTopicSlugs: [
+      'containers-orchestration',
+      'cicd-deployment-strategies',
+    ],
+    rubric: [
+      'A pipeline architecture that scales to 400 deploys/day without queueing collapse',
+      'Reproducible, immutable build artifacts with provenance',
+      'A progressive delivery strategy (canary or blue-green) with automated health gates',
+      'Rollback that is instant and state-safe (including config and migrations)',
+      'A sane developer experience: one merge → one same-day production deploy',
+    ],
+    referenceArchitecture: {
+      summary:
+        'Immutable container images built once and promoted across environments, deployed by an orchestrator-driven canary with automated metric gates and instant rollback to the previous image.',
+      keyDecisions: [
+        'Build once, promote everywhere: the exact image tested in staging ships to production',
+        'Canary rollout with automated gates on error rate/latency before fleet-wide promotion',
+        'Rollback = repoint to the previous immutable image, never a rebuild',
+        'Database migrations decoupled from deploys (expand-migrate-contract) so rollbacks stay safe',
+      ],
+      pitfalls: [
+        'Rebuilding artifacts per environment — what you tested is not what you shipped',
+        'All-at-once deploys with no health gates, turning every bad merge into an outage',
+        'Coupling schema migrations to the deploy, making rollback destructive',
+      ],
+    },
+  },
+  {
+    id: 'serverless-media-pipeline',
+    title: 'Design a serverless media processing pipeline',
+    prompt:
+      'Design a serverless pipeline that processes user-uploaded images and ' +
+      'short videos (thumbnails, transcodes, moderation). Constraints: bursty ' +
+      'load from 0 to 5k uploads/min, p95 processing under 60s, cost must ' +
+      'scale to zero when idle, poison files must not jam the pipeline. Cover ' +
+      'the event flow, function decomposition, queue/buffer design, retries ' +
+      'and dead-lettering, and the cost model.',
+    category: 'SYSTEM_DESIGN',
+    difficultyTier: 'learn',
+    relatedTopicSlugs: [
+      'serverless-faas',
+      'message-queues',
+      'cost-optimization-finops',
+      'cdn-content-delivery',
+    ],
+    rubric: [
+      'An event-driven flow from upload to processed asset with clear stages',
+      'Sensible function decomposition (per concern, not one mega-function)',
+      'Queues/buffers that absorb the 0→5k/min burst without loss',
+      'Retry + dead-letter handling so poison files never jam the pipeline',
+      'A cost model showing scale-to-zero when idle',
+    ],
+    referenceArchitecture: {
+      summary:
+        'Object-storage upload events fan out through a queue to single-purpose functions (thumbnail, transcode, moderate), with per-stage retries, a dead-letter queue for poison files, and results served via CDN.',
+      keyDecisions: [
+        'Storage-event → queue → function per stage; each function does one thing and is independently retryable',
+        'A buffer queue between upload and processing absorbs bursts and smooths concurrency limits',
+        'Bounded retries with exponential backoff, then dead-letter + alert — poison files exit the main path',
+        'Processed assets go straight to object storage + CDN; functions stay stateless',
+      ],
+      pitfalls: [
+        'One monolithic function doing thumbnail + transcode + moderation — slowest stage blocks all',
+        'Infinite retries on malformed files, silently burning money and blocking the queue',
+        'Synchronous processing in the upload request path instead of event-driven handoff',
+      ],
+    },
+  },
+  {
+    id: 'payments-ledger-system',
+    title: 'Design a double-entry payments ledger',
+    prompt:
+      'Design the ledger at the core of a payments company. Constraints: ' +
+      'every money movement is a double-entry transaction, balances must ' +
+      'never go negative or be double-spent under concurrency, full audit ' +
+      'history forever, 2k transactions/sec peak. Cover the data model, ' +
+      'concurrency control, idempotency, and how you reconcile with external ' +
+      'processors.',
+    category: 'SYSTEM_DESIGN',
+    difficultyTier: 'expert',
+    relatedTopicSlugs: [
+      'distributed-transactions',
+      'sql-vs-nosql',
+      'database-indexing',
+      'distributed-consensus',
+    ],
+    rubric: [
+      'An append-only double-entry data model (debits = credits, always)',
+      'Concurrency control that prevents negative balances and double-spends',
+      'End-to-end idempotency so retried requests never double-post',
+      'An immutable audit trail that supports point-in-time balance reconstruction',
+      'A reconciliation process against external processors with mismatch handling',
+    ],
+    referenceArchitecture: {
+      summary:
+        'An append-only double-entry ledger in a strongly-consistent SQL store, balances enforced via serializable transactions or per-account version checks, idempotency keys on every posting, and daily reconciliation jobs.',
+      keyDecisions: [
+        'Entries are immutable and append-only; corrections are new reversing entries, never updates',
+        'Strong consistency (serializable isolation or optimistic per-account versioning) on the posting path',
+        'Idempotency keys stored with the posting so client retries return the original result',
+        'Balances derivable from the entry log; cached balances are an optimization, never the truth',
+      ],
+      pitfalls: [
+        'Mutable balance columns updated in place — race conditions and no audit trail',
+        'Eventual consistency on the money path, allowing double-spends during partitions',
+        'Trusting cached balances as truth instead of deriving from the ledger',
+      ],
+    },
+  },
+  {
+    id: 'microservices-observability',
+    title: 'Design the observability platform for 40 microservices',
+    prompt:
+      'Design the observability layer for an organization running 40 ' +
+      'microservices. Constraints: a single request crosses up to 12 ' +
+      'services, on-call must find root cause in under 10 minutes, SLOs with ' +
+      'error budgets per service, telemetry cost must stay under 5% of infra ' +
+      'spend. Cover distributed tracing, log aggregation and correlation, ' +
+      'health checks, and the SLO/error-budget model.',
+    category: 'MICROSERVICES',
+    difficultyTier: 'expert',
+    relatedTopicSlugs: [
+      'ms-distributed-tracing',
+      'ms-logging-microservices',
+      'ms-health-checks-readiness',
+      'ms-slo-error-budgets',
+      'ms-service-mesh',
+    ],
+    rubric: [
+      'End-to-end distributed tracing with context propagated across all 12 hops',
+      'Structured, correlated logs (trace ID joins logs ↔ traces ↔ metrics)',
+      'Liveness vs readiness health checks used correctly by the orchestrator',
+      'Per-service SLOs with error budgets that gate releases',
+      'A telemetry sampling/retention strategy that holds the 5% cost ceiling',
+    ],
+    referenceArchitecture: {
+      summary:
+        'OpenTelemetry instrumentation propagating trace context through every service, structured logs keyed by trace ID, tail-based sampling to control cost, and per-service SLO dashboards with error-budget release gates.',
+      keyDecisions: [
+        'One instrumentation standard (OpenTelemetry) and one trace-context header everywhere — no partial adoption',
+        'Logs structured and keyed by trace ID so a single ID walks logs, traces, and metrics',
+        'Tail-based sampling: keep all error/slow traces, sample the boring ones — quality over volume',
+        'Error budgets enforced in CI/CD: a service over budget freezes its own releases, not everyone’s',
+      ],
+      pitfalls: [
+        'Half the services propagating trace context — every investigation dead-ends at the gap',
+        'Liveness checks that hit dependencies, turning one slow database into a restart storm',
+        'Retaining 100% of telemetry, then deleting all of it when the bill arrives',
+      ],
+    },
+  },
+  {
+    id: 'zero-downtime-platform',
+    title: 'Design a zero-downtime deployment platform on Kubernetes',
+    prompt:
+      'Design the Kubernetes-based runtime platform for a company that ' +
+      'cannot tolerate deploy-related downtime. Constraints: 60 services, ' +
+      'rolling + blue-green strategies per service tier, schema changes ' +
+      'without downtime, the platform itself upgrades without dropping ' +
+      'traffic. Cover deployment strategies, readiness/drain behavior, ' +
+      '12-factor conventions, and stateful concerns.',
+    category: 'MICROSERVICES',
+    difficultyTier: 'challenge',
+    relatedTopicSlugs: [
+      'ms-kubernetes-deployment',
+      'ms-zero-downtime-deployments',
+      'ms-12factor-app',
+      'ms-docker-basics',
+    ],
+    rubric: [
+      'A per-tier deployment strategy (rolling for stateless, blue-green where cutover matters)',
+      'Correct readiness gates + connection draining so no request dies mid-deploy',
+      '12-factor discipline: config from env, stateless processes, disposable containers',
+      'Zero-downtime schema changes (expand-migrate-contract)',
+      'A plan for upgrading the platform/cluster itself without dropping traffic',
+    ],
+    referenceArchitecture: {
+      summary:
+        'Stateless 12-factor services on Kubernetes with rolling updates gated by real readiness probes, preStop drain hooks, blue-green for cutover-sensitive tiers, and expand-contract schema migrations.',
+      keyDecisions: [
+        'Readiness probes reflect true serve-ability; pods drain (preStop + grace period) before termination',
+        'Rolling updates with maxUnavailable=0 for stateless tiers; blue-green with instant switchback for payment-critical ones',
+        'Schema changes ship in expand → migrate → contract phases, each independently deployable',
+        'Cluster upgrades via node-pool rotation with pod disruption budgets protecting every service',
+      ],
+      pitfalls: [
+        'Readiness = liveness: pods receive traffic before caches/connections are warm',
+        'Killing pods without drain, dropping in-flight requests on every deploy',
+        'Big-bang schema migrations that lock tables while old and new code disagree',
+      ],
+    },
+  },
+  {
+    id: 'api-security-gateway',
+    title: 'Design the security layer for a public API',
+    prompt:
+      'Design the security architecture for a public API serving mobile, web, ' +
+      'and third-party clients. Constraints: OAuth2/OIDC for users, scoped ' +
+      'machine tokens for partners, defense against OWASP API Top 10, all ' +
+      'traffic TLS, abuse detected within minutes. Cover the auth flows per ' +
+      'client type, token validation at the gateway, transport security, and ' +
+      'abuse monitoring.',
+    category: 'SECURITY',
+    difficultyTier: 'challenge',
+    relatedTopicSlugs: [
+      'sec-api-security',
+      'sec-oauth-oidc',
+      'sec-https-tls',
+      'sec-network-security-basics',
+    ],
+    rubric: [
+      'Correct OAuth2/OIDC flows per client type (auth code + PKCE for apps, client credentials for partners)',
+      'Token validation at the gateway (signature, expiry, scope) before any backend work',
+      'Specific defenses mapped to the OWASP API Top 10 (BOLA, mass assignment, etc.)',
+      'TLS everywhere with sane cipher policy and automated cert rotation',
+      'Abuse/anomaly monitoring that detects misuse within minutes, not days',
+    ],
+    referenceArchitecture: {
+      summary:
+        'A gateway that terminates TLS, validates short-lived JWTs (auth-code + PKCE for users, client-credentials for partners), enforces scopes and object-level authorization hints, and streams access logs into near-real-time abuse detection.',
+      keyDecisions: [
+        'Authorization-code + PKCE for user-facing clients; client-credentials with narrow scopes for partners',
+        'Short-lived access tokens validated at the gateway; revocation via short expiry + refresh rotation',
+        'Object-level authorization (BOLA defense) enforced in services — the gateway checks scopes, services check ownership',
+        'Access logs streamed to rules + anomaly detection with automated key throttling on abuse',
+      ],
+      pitfalls: [
+        'Long-lived bearer tokens that cannot be revoked when leaked',
+        'Scope checks at the gateway mistaken for object-level authorization in the services',
+        'Abuse detection as a weekly batch job — keys leak and drain quota in minutes',
+      ],
+    },
+  },
+  {
+    id: 'zero-trust-internal-platform',
+    title: 'Design a zero-trust internal access platform',
+    prompt:
+      'Design a zero-trust (BeyondCorp-style) access platform replacing the ' +
+      'corporate VPN for a 2,000-person company. Constraints: no network ' +
+      'location grants trust, every request authenticated + device-checked, ' +
+      'engineers reach internal apps and production safely from anywhere, ' +
+      'full audit of who accessed what. Cover identity + device posture, the ' +
+      'access proxy, policy model, and production (SSH/kubectl) access.',
+    category: 'SECURITY',
+    difficultyTier: 'expert',
+    relatedTopicSlugs: [
+      'sec-zero-trust',
+      'security-zero-trust',
+      'authentication-authorization',
+      'sec-network-security-basics',
+    ],
+    rubric: [
+      'Trust derived from identity + device posture, never network location',
+      'An identity-aware access proxy fronting every internal app',
+      'A central, auditable policy model (who + what device + which resource)',
+      'Short-lived, certificate-based production access (SSH/kubectl) — no static keys',
+      'Complete audit trail of access decisions and sessions',
+    ],
+    referenceArchitecture: {
+      summary:
+        'An identity-aware proxy in front of every internal app, issuing access only on verified identity + device posture per request, with short-lived certificates for production access and centralized policy + audit.',
+      keyDecisions: [
+        'Every internal app sits behind the access proxy — no app is reachable by network position alone',
+        'Device posture (managed, patched, disk-encrypted) evaluated alongside identity on each access decision',
+        'Production access via short-lived certificates minted per session after policy checks — nothing static to leak',
+        'One central policy engine and one audit stream — every decision explainable after the fact',
+      ],
+      pitfalls: [
+        'A "zero-trust" proxy bolted next to a still-flat internal network that bypasses it',
+        'Checking identity but not device, so a phished login from any laptop walks in',
+        'Static SSH keys and kubeconfigs surviving the migration as a parallel back door',
+      ],
+    },
+  },
+  {
+    id: 'metrics-analytics-pipeline',
+    title: 'Design a product metrics and analytics pipeline',
+    prompt:
+      'Design the analytics pipeline for a product emitting 150k events/sec ' +
+      'at peak. Constraints: dashboards fresh within one minute, exactly-once ' +
+      'ingestion into the warehouse, raw events replayable for 90 days, ' +
+      'schema changes must not break downstream consumers. Cover the ' +
+      'streaming topology, processing semantics, storage tiers (hot vs ' +
+      'warehouse), and schema evolution.',
+    category: 'SYSTEM_DESIGN',
+    difficultyTier: 'expert',
+    relatedTopicSlugs: [
+      'stream-processing',
+      'message-queues',
+      'database-sharding-replication',
+    ],
+    rubric: [
+      'A streaming topology that sustains 150k events/sec with one-minute freshness',
+      'Clear processing semantics (exactly-once or effectively-once with dedup) into the warehouse',
+      'A durable, replayable raw event log with 90-day retention',
+      'Hot serving store vs warehouse separation with a clear boundary',
+      'Schema evolution (registry, compatibility rules) that never breaks consumers',
+    ],
+    referenceArchitecture: {
+      summary:
+        'Events land in a partitioned durable log (Kafka), stream processors aggregate into a hot store for live dashboards while an exactly-once sink loads the warehouse, with a schema registry enforcing compatible evolution.',
+      keyDecisions: [
+        'The durable log is the source of truth — 90-day retention makes every consumer replayable',
+        'Stream aggregation (windowed) feeds a low-latency store for dashboards; the warehouse gets the full-fidelity copy',
+        'Exactly-once (transactional sink) or idempotent upserts keyed by event ID into the warehouse',
+        'A schema registry with backward-compatibility rules; producers cannot publish breaking changes',
+      ],
+      pitfalls: [
+        'Dual-writing to dashboard store and warehouse from the app — they drift immediately',
+        'At-least-once ingestion with no dedup, silently double-counting revenue metrics',
+        'Unversioned event schemas where one renamed field breaks every downstream job',
+      ],
+    },
+  },
+  {
     id: 'multi-region-failover',
     title: 'Design a multi-region, highly-available service',
     prompt:
@@ -432,8 +881,11 @@ export const DESIGN_CHALLENGES: DesignChallenge[] = [
     category: 'SYSTEM_DESIGN',
     difficultyTier: 'expert',
     relatedTopicSlugs: [
-      'multi-region-architecture',
+      // 'disaster-recovery-ha' first: the leading slug is the session
+      // provenance and must round-trip to THIS challenge (validator-enforced);
+      // 'multi-region-architecture' is claimed by rate-limited-public-api.
       'disaster-recovery-ha',
+      'multi-region-architecture',
       'cap-theorem',
       'distributed-consensus',
     ],

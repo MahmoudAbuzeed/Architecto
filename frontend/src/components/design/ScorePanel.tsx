@@ -22,11 +22,15 @@ import {
   MinusCircle,
   XCircle,
   ClipboardCheck,
+  TrendingUp,
+  TrendingDown,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { scoreService } from '@/services/score.service';
 import { chatService } from '@/services/chat.service';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
+import { ScoreShareDialog } from './ScoreShareDialog';
+import { fireTopicComplete } from '@/lib/confetti';
 import type { DesignScore } from '@/types';
 
 interface ScorePanelProps {
@@ -131,6 +135,7 @@ export function ScorePanel({ sessionId }: ScorePanelProps) {
   // Challenge provenance: when the session was launched from a practice
   // challenge, surface which rubric the score is graded against.
   const [challengeTitle, setChallengeTitle] = useState<string | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
 
   useEffect(() => {
     if (!sessionId) return;
@@ -168,6 +173,12 @@ export function ScorePanel({ sessionId }: ScorePanelProps) {
       const newScore = await scoreService.scoreDesign(sessionId);
       setActiveScore(newScore);
       setScores((prev) => [newScore, ...prev]);
+      // Loop-completion moment: a fresh rubric-graded challenge score is
+      // the end of the learn → build → graded cycle. Celebrate + offer share.
+      if (newScore.rubricResults && newScore.rubricResults.length > 0) {
+        fireTopicComplete();
+        setShareOpen(true);
+      }
     } catch (err: unknown) {
       const message =
         err instanceof Error ? err.message : 'Failed to score design';
@@ -246,6 +257,14 @@ export function ScorePanel({ sessionId }: ScorePanelProps) {
   const grade = getLetterGrade(activeScore.overallScore);
   const gradeColor = getGradeColor(activeScore.overallScore);
   const gradeBg = getGradeBg(activeScore.overallScore);
+
+  // Delta vs the chronologically-previous score (scores are sorted desc):
+  // the visible payoff of the revise → re-score loop.
+  const activeIdx = scores.findIndex((s) => s.id === activeScore.id);
+  const previousScore = activeIdx >= 0 ? scores[activeIdx + 1] : undefined;
+  const delta = previousScore
+    ? activeScore.overallScore - previousScore.overallScore
+    : null;
 
   return (
     <Card>
@@ -329,11 +348,30 @@ export function ScorePanel({ sessionId }: ScorePanelProps) {
             <span className={`text-2xl font-bold ${gradeColor}`}>{grade}</span>
           </div>
           <div className="flex-1 min-w-0">
-            <div className="flex items-baseline gap-2">
+            <div className="flex items-baseline gap-2 flex-wrap">
               <span className="text-2xl font-bold">
                 {activeScore.overallScore.toFixed(1)}
               </span>
               <span className="text-sm text-muted-foreground">/10</span>
+              {delta !== null && (
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                    delta > 0
+                      ? 'bg-emerald-500/10 text-emerald-500'
+                      : delta < 0
+                        ? 'bg-red-500/10 text-red-500'
+                        : 'bg-muted text-muted-foreground'
+                  }`}
+                >
+                  {delta > 0 ? (
+                    <TrendingUp className="h-3 w-3" />
+                  ) : delta < 0 ? (
+                    <TrendingDown className="h-3 w-3" />
+                  ) : null}
+                  {delta > 0 ? '+' : ''}
+                  {delta.toFixed(1)} vs last score
+                </span>
+              )}
             </div>
             <p className="text-xs text-muted-foreground">Overall Score</p>
           </div>
@@ -461,6 +499,13 @@ export function ScorePanel({ sessionId }: ScorePanelProps) {
                 {activeScore.rubricResults.filter((r) => r.status === 'met').length}
                 /{activeScore.rubricResults.length} met
               </span>
+              <button
+                onClick={() => setShareOpen(true)}
+                className="normal-case shrink-0 inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/5 px-2 py-0.5 text-[10px] font-medium text-primary hover:bg-primary/10 transition-colors"
+                title="Share this result"
+              >
+                Share
+              </button>
             </p>
             <ul className="space-y-1.5">
               {activeScore.rubricResults.map((r, idx) => {
@@ -513,6 +558,16 @@ export function ScorePanel({ sessionId }: ScorePanelProps) {
           </div>
         )}
       </CardContent>
+
+      {/* Loop-completion share moment */}
+      {challengeTitle && (
+        <ScoreShareDialog
+          open={shareOpen}
+          onOpenChange={setShareOpen}
+          challengeTitle={challengeTitle}
+          score={activeScore}
+        />
+      )}
     </Card>
   );
 }

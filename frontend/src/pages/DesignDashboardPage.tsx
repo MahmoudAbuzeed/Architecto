@@ -4,6 +4,7 @@ import { useChatStore } from '@/store/chat.store';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
 import { galleryService } from '@/services/gallery.service';
 import { ChallengeBrowser } from '@/components/design/ChallengeBrowser';
+import { FirstLoopCard } from '@/components/learn/FirstLoopCard';
 import { SEO } from '@/components/SEO';
 import { Button } from '@/components/ui/button';
 import {
@@ -141,6 +142,8 @@ export function DesignDashboardPage() {
           )}
         </Button>
       </div>
+
+      {learnEnabled && <FirstLoopCard />}
 
       {learnEnabled && <ChallengeBrowser />}
 

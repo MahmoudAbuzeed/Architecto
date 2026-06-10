@@ -859,6 +859,44 @@ export class LearnService implements OnModuleInit {
     });
   }
 
+  /**
+   * Progress through a new user's first full Learn → Design loop:
+   * learn a topic → build its matched challenge → get graded → compare.
+   * Derived entirely from existing data (no new tables); powers the
+   * first-loop onboarding card on the Learn and Design dashboards.
+   */
+  async getFirstLoopProgress(userId: string) {
+    const [profiles, challengeSession, gradedScore] = await Promise.all([
+      this.prisma.learnerProfile.findMany({
+        where: { userId },
+        select: { completedTopics: true },
+      }),
+      this.prisma.designSession.findFirst({
+        where: { userId, mode: SessionMode.DESIGN, topicSlug: { not: null } },
+        orderBy: { updatedAt: 'desc' },
+        select: { id: true, design: { select: { id: true } } },
+      }),
+      this.prisma.designScore.findFirst({
+        where: { design: { session: { userId, topicSlug: { not: null } } } },
+        orderBy: { createdAt: 'desc' },
+        select: { id: true, design: { select: { sessionId: true } } },
+      }),
+    ]);
+
+    const learned = profiles.some((p) => p.completedTopics.length > 0);
+    const built = !!challengeSession?.design;
+    const graded = !!gradedScore;
+
+    return {
+      learned,
+      built,
+      graded,
+      // The session to continue with for the build → grade → compare steps.
+      challengeSessionId:
+        gradedScore?.design.sessionId ?? challengeSession?.id ?? null,
+    };
+  }
+
   async completeDeepDive(
     userId: string,
     topicSlug: string,

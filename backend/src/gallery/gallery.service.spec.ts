@@ -69,7 +69,8 @@ describe('GalleryService', () => {
       const result = await service.browse({});
 
       expect(result).toEqual({
-        designs,
+        // Unscored designs get a null AI-grade badge appended
+        designs: designs.map((d) => ({ ...d, score: null })),
         total: 1,
         page: 1,
         limit: 12,

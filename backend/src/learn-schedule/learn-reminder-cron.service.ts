@@ -2,8 +2,9 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
 import { MailService } from '../mail/mail.service';
-import { LearnScheduleStatus } from '@prisma/client';
+import { LearnScheduleStatus, SessionMode } from '@prisma/client';
 import { toZonedTime } from 'date-fns-tz';
+import { getChallengeForTopic } from '../learn/design-challenges.config';
 
 interface ReminderPayload {
   reviews: { topicSlug: string; title: string }[];
@@ -106,6 +107,95 @@ export class LearnReminderCronService {
     this.logger.log(
       `Reminders sent=${sent} skipped=${skipped} errors=${errors} missedMarked=${missed.count}`,
     );
+  }
+
+  /**
+   * One-time "your challenge is waiting" nudge — the Learn → Design funnel's
+   * biggest leak is users who complete a topic but never feel the
+   * differentiator (build + get graded). Runs hourly; targets users who:
+   *   - completed a topic 24h–7d ago (TopicMastery row),
+   *   - never started ANY challenge-seeded design session,
+   *   - haven't been nudged before (challengeNudgeSentAt null),
+   *   - have reminders enabled + verified email.
+   * Sends at most one such email per user, ever.
+   */
+  @Cron(CronExpression.EVERY_HOUR)
+  async sendChallengeNudges(): Promise<void> {
+    const now = new Date();
+    const newestEligible = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    const oldestEligible = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+
+    const masteries = await this.prisma.topicMastery.findMany({
+      where: {
+        createdAt: { gte: oldestEligible, lte: newestEligible },
+        user: {
+          challengeNudgeSentAt: null,
+          learningRemindersEnabled: true,
+          isBanned: false,
+          isEmailVerified: true,
+          sessions: {
+            none: { mode: SessionMode.DESIGN, topicSlug: { not: null } },
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        userId: true,
+        topicSlug: true,
+        user: {
+          select: { email: true, name: true, emailUnsubscribeToken: true },
+        },
+      },
+      take: 200,
+    });
+
+    // One nudge per user: keep their most recent completed topic.
+    const byUser = new Map<string, (typeof masteries)[number]>();
+    for (const m of masteries) {
+      if (!byUser.has(m.userId)) byUser.set(m.userId, m);
+    }
+
+    let sent = 0;
+    for (const m of byUser.values()) {
+      try {
+        const challenge = getChallengeForTopic(m.topicSlug);
+        if (!challenge) continue; // topic has no matched challenge — skip
+
+        const topic = await this.prisma.learnTopic.findUnique({
+          where: { slug: m.topicSlug },
+          select: { title: true },
+        });
+
+        await this.mail.sendChallengeNudgeEmail({
+          to: m.user.email,
+          name: m.user.name,
+          unsubscribeToken: m.user.emailUnsubscribeToken,
+          payload: {
+            topicTitle: topic?.title ?? m.topicSlug,
+            challengeTitle: challenge.title,
+            rubricCount: challenge.rubric.length,
+          },
+        });
+
+        // Stamp BEFORE counting success of anything downstream — this email
+        // must never be sent twice.
+        await this.prisma.user.update({
+          where: { id: m.userId },
+          data: { challengeNudgeSentAt: now },
+        });
+        sent++;
+      } catch (err) {
+        this.logger.warn(
+          `Challenge nudge failed for user=${m.userId}: ${String(err)}`,
+        );
+      }
+    }
+
+    if (sent > 0 || byUser.size > 0) {
+      this.logger.log(
+        `Challenge nudges: ${sent} sent of ${byUser.size} candidates`,
+      );
+    }
   }
 
   private localHour(nowUtc: Date, timezone: string): number | null {

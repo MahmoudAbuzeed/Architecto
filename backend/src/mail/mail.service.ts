@@ -81,6 +81,10 @@ import {
   learningReminderTemplate,
   type LearningReminderPayload,
 } from './templates/learning-reminder.template';
+import {
+  challengeNudgeTemplate,
+  type ChallengeNudgePayload,
+} from './templates/challenge-nudge.template';
 
 interface SendMailOptions {
   to: string;
@@ -775,6 +779,21 @@ export class MailService {
         payload,
         this.frontendUrl,
       ),
+    );
+  }
+
+  // ─── One-time Challenge Nudge (Learn → Design funnel) ───────────────
+
+  async sendChallengeNudgeEmail(params: {
+    to: string;
+    name: string;
+    unsubscribeToken: string;
+    payload: ChallengeNudgePayload;
+  }): Promise<void> {
+    const { to, name, unsubscribeToken, payload } = params;
+    await this.sendTemplated(
+      to,
+      challengeNudgeTemplate(name, unsubscribeToken, payload, this.frontendUrl),
     );
   }
 }

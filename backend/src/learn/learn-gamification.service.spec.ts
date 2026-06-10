@@ -500,11 +500,40 @@ describe('LearnGamificationService', () => {
     });
 
     it('should return entry with rank', async () => {
+      // Weighted-score ranking: rank = 1 + (# entries with a strictly
+      // higher weighted score). User scores 1×100 (one challenge solved);
+      // two others score higher → rank 3.
       prisma.learnLeaderboard.findUnique.mockResolvedValue({
         userId: 'u1',
-        totalXp: 100,
+        challengesSolved: 1,
+        reviewsMastered: 0,
+        topicsCompleted: 0,
+        quizCorrect: 0,
+        currentStreak: 0,
       });
-      prisma.learnLeaderboard.count.mockResolvedValue(2); // 2 people have more XP
+      prisma.learnLeaderboard.findMany.mockResolvedValue([
+        {
+          challengesSolved: 5,
+          reviewsMastered: 0,
+          topicsCompleted: 0,
+          quizCorrect: 0,
+          currentStreak: 0,
+        },
+        {
+          challengesSolved: 2,
+          reviewsMastered: 0,
+          topicsCompleted: 0,
+          quizCorrect: 0,
+          currentStreak: 0,
+        },
+        {
+          challengesSolved: 0,
+          reviewsMastered: 0,
+          topicsCompleted: 1,
+          quizCorrect: 0,
+          currentStreak: 0,
+        },
+      ]);
 
       const result = await service.getUserLeaderboardEntry(
         'u1',
@@ -678,12 +707,15 @@ describe('LearnGamificationService', () => {
           masteryLevel: 'MASTERED',
           nextReviewAt: new Date(Date.now() - 86400000),
           reviewCount: 3,
+          // weeklyActivity derives from real first-completion timestamps
+          createdAt: new Date(Date.now() - 86400000),
         },
         {
           topicSlug: 't2',
           masteryLevel: 'LEARNED',
           nextReviewAt: new Date(Date.now() - 86400000),
           reviewCount: 1,
+          createdAt: new Date(Date.now() - 2 * 86400000),
         },
       ]);
       prisma.learnTopic.count.mockResolvedValue(10);

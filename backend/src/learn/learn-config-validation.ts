@@ -1,5 +1,9 @@
 import { ALL_TOPICS } from './topics.config';
-import { DESIGN_CHALLENGES, getChallengeById } from './design-challenges.config';
+import {
+  DESIGN_CHALLENGES,
+  getChallengeById,
+  getChallengeForTopic,
+} from './design-challenges.config';
 import { CAPSTONES } from './capstones.config';
 import { TOPIC_PREREQUISITES } from './topic-prerequisites.config';
 
@@ -20,11 +24,34 @@ export function validateLearnConfigs(): string[] {
   const topicSlugs = new Set(ALL_TOPICS.map((t) => t.slug));
 
   // ── Design challenges: relatedTopicSlugs must exist ────────────────────
+  const challengeIds = new Set<string>();
   for (const challenge of DESIGN_CHALLENGES) {
+    if (challengeIds.has(challenge.id)) {
+      issues.push(`duplicate design challenge id "${challenge.id}"`);
+    }
+    challengeIds.add(challenge.id);
+
     for (const slug of challenge.relatedTopicSlugs) {
       if (!topicSlugs.has(slug)) {
         issues.push(
           `design challenge "${challenge.id}" references unknown topic slug "${slug}"`,
+        );
+      }
+    }
+
+    // Provenance round-trip: the FIRST related slug is stored on the design
+    // session (ChallengeBrowser/CapstoneSection use relatedTopicSlugs[0]) and
+    // resolved back via getChallengeForTopic at scoring time — first match
+    // wins, so it must resolve to THIS challenge or the user gets graded
+    // against the wrong rubric.
+    const first = challenge.relatedTopicSlugs[0];
+    if (!first) {
+      issues.push(`design challenge "${challenge.id}" has no related topic slugs`);
+    } else {
+      const resolved = getChallengeForTopic(first);
+      if (resolved?.id !== challenge.id) {
+        issues.push(
+          `design challenge "${challenge.id}": provenance slug "${first}" resolves to "${resolved?.id ?? 'nothing'}" — reorder relatedTopicSlugs so the first slug round-trips`,
         );
       }
     }

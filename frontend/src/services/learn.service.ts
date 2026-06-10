@@ -30,6 +30,15 @@ export interface Capstone {
   challenge: SuggestedChallenge | null;
 }
 
+/** Progress through the user's first full Learn → Design loop. */
+export interface FirstLoopProgress {
+  learned: boolean;
+  built: boolean;
+  graded: boolean;
+  /** Session to continue with for the build / grade / compare steps. */
+  challengeSessionId: string | null;
+}
+
 export const learnService = {
   async getCategories(track?: string): Promise<CategoriesResponse> {
     const { data } = await api.get('/learn/categories', { params: track ? { track } : {} });
@@ -124,6 +133,12 @@ export const learnService = {
   /** Capstone projects for a category, with progress + the build challenge. */
   async getCapstones(category?: string): Promise<Capstone[]> {
     const { data } = await api.get('/learn/capstones', { params: { category } });
+    return data;
+  },
+
+  /** Progress through the user's first Learn → Build → Graded → Compare loop. */
+  async getFirstLoopProgress(): Promise<FirstLoopProgress> {
+    const { data } = await api.get('/learn/first-loop');
     return data;
   },
 

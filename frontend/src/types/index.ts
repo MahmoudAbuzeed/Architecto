@@ -351,6 +351,13 @@ export interface PublishedDesign {
   author?: { name: string };
   createdAt: string;
   updatedAt: string;
+  /** AI grade badge — present when the design was scored (social proof). */
+  score?: {
+    overallScore: number;
+    rubricMet: number;
+    rubricTotal: number;
+    challengeTitle: string | null;
+  } | null;
 }
 
 // ─── Export ──────────────────────────────────────────────────────────

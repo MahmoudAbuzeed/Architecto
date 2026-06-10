@@ -22,6 +22,8 @@ import {
   Loader2,
   LayoutGrid,
   ChevronDown,
+  Award,
+  ClipboardCheck,
 } from 'lucide-react';
 
 const CATEGORIES = [
@@ -330,6 +332,29 @@ function DesignCard({
             {design.tags.length > 4 && (
               <span className="text-[10px] text-muted-foreground self-center">
                 +{design.tags.length - 4}
+              </span>
+            )}
+          </div>
+        )}
+
+        {/* AI grade badge — social proof for scored designs */}
+        {design.score && (
+          <div className="flex flex-wrap items-center gap-1.5 mb-3">
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+              <Award className="h-3 w-3" />
+              AI score {design.score.overallScore.toFixed(1)}/10
+            </span>
+            {design.score.rubricTotal > 0 && (
+              <span
+                className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/5 px-2 py-0.5 text-[11px] font-medium text-primary"
+                title={
+                  design.score.challengeTitle
+                    ? `Challenge: ${design.score.challengeTitle}`
+                    : undefined
+                }
+              >
+                <ClipboardCheck className="h-3 w-3" />
+                Rubric {design.score.rubricMet}/{design.score.rubricTotal}
               </span>
             )}
           </div>

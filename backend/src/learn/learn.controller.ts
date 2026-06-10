@@ -325,6 +325,11 @@ export class LearnController {
     return this.learnService.getFlashcardsForTopic(userId, slug);
   }
 
+  @Get('first-loop')
+  getFirstLoopProgress(@CurrentUser('id') userId: string) {
+    return this.learnService.getFirstLoopProgress(userId);
+  }
+
   @Post('certificates')
   saveCertificate(
     @CurrentUser('id') userId: string,
