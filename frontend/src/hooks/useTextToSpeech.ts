@@ -86,6 +86,12 @@ function describeTtsError(err: unknown): string {
 
 // ── Hook with audio queue for streaming support ─────────────────────────────
 
+interface QueueItem {
+  text: string;
+  /** Prefetched synthesis — kicked off while the previous chunk plays. */
+  audioPromise?: Promise<HTMLAudioElement>;
+}
+
 export function useTextToSpeech(options: UseTextToSpeechOptions = {}): UseTextToSpeechReturn {
   const { lang = 'en-US', gender, onQueueEmpty } = options;
   const onQueueEmptyRef = useRef(onQueueEmpty);
@@ -100,7 +106,7 @@ export function useTextToSpeech(options: UseTextToSpeechOptions = {}): UseTextTo
   genderRef.current = gender;
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const queueRef = useRef<string[]>([]);
+  const queueRef = useRef<QueueItem[]>([]);
   const playingRef = useRef(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const stoppedRef = useRef(false);
@@ -108,11 +114,29 @@ export function useTextToSpeech(options: UseTextToSpeechOptions = {}): UseTextTo
   const isSupported = typeof window !== 'undefined';
   const playNextRef = useRef<() => Promise<void>>(async () => {});
 
+  // Synthesize the next queued chunk while the current one plays — without
+  // this, every chunk waits a full network round-trip after the previous
+  // one ends, which adds an audible gap between sentences.
+  const prefetchNext = useCallback(() => {
+    const next = queueRef.current[0];
+    if (next && !next.audioPromise) {
+      next.audioPromise = fetchAudioFromBackend(next.text, langRef.current, genderRef.current);
+      next.audioPromise.catch(() => {}); // surfaced when awaited in playNext
+    }
+  }, []);
+
+  const discardQueue = useCallback(() => {
+    for (const item of queueRef.current) {
+      item.audioPromise?.then((a) => URL.revokeObjectURL(a.src)).catch(() => {});
+    }
+    queueRef.current = [];
+  }, []);
+
   const playNext = useCallback(async () => {
     if (playingRef.current || stoppedRef.current) return;
 
-    const text = queueRef.current.shift();
-    if (!text) {
+    const item = queueRef.current.shift();
+    if (!item) {
       setIsSpeaking(false);
       onQueueEmptyRef.current?.();
       return;
@@ -121,16 +145,18 @@ export function useTextToSpeech(options: UseTextToSpeechOptions = {}): UseTextTo
     playingRef.current = true;
     setIsSpeaking(true);
 
-    const truncated = text.length > 4500 ? text.slice(0, 4500) + '...' : text;
-
     try {
-      const audio = await fetchAudioFromBackend(truncated, langRef.current, genderRef.current);
+      const audio = await (item.audioPromise ??
+        fetchAudioFromBackend(item.text, langRef.current, genderRef.current));
       if (stoppedRef.current) {
         URL.revokeObjectURL(audio.src);
         playingRef.current = false;
         return;
       }
       audioRef.current = audio;
+
+      // Overlap the next chunk's synthesis with this chunk's playback.
+      prefetchNext();
 
       await new Promise<void>((resolve, reject) => {
         audio.addEventListener('ended', () => resolve(), { once: true });
@@ -156,13 +182,13 @@ export function useTextToSpeech(options: UseTextToSpeechOptions = {}): UseTextTo
         log.error('[tts] backend synthesis failed', err, { message });
       }
       setError(message);
-      queueRef.current = [];
+      discardQueue();
       audioRef.current = null;
       playingRef.current = false;
       setIsSpeaking(false);
       onQueueEmptyRef.current?.();
     }
-  }, []);
+  }, [prefetchNext, discardQueue]);
 
   // eslint-disable-next-line react-hooks/refs
   playNextRef.current = playNext;
@@ -174,18 +200,22 @@ export function useTextToSpeech(options: UseTextToSpeechOptions = {}): UseTextTo
 
     stoppedRef.current = false;
     setError(null);
-    queueRef.current.push(cleanText);
+    const truncated = cleanText.length > 4500 ? cleanText.slice(0, 4500) + '...' : cleanText;
+    queueRef.current.push({ text: truncated });
     setIsSpeaking(true);
 
     // Start processing queue if not already playing
     if (!playingRef.current) {
       playNext();
+    } else {
+      // Already playing — start synthesizing this chunk now if it's next up.
+      prefetchNext();
     }
-  }, [playNext]);
+  }, [playNext, prefetchNext]);
 
   const stop = useCallback(() => {
     stoppedRef.current = true;
-    queueRef.current = [];
+    discardQueue();
     playingRef.current = false;
 
     if (audioRef.current) {
@@ -193,19 +223,19 @@ export function useTextToSpeech(options: UseTextToSpeechOptions = {}): UseTextTo
       audioRef.current = null;
     }
     setIsSpeaking(false);
-  }, []);
+  }, [discardQueue]);
 
   // Cleanup on unmount
   useEffect(() => {
     return () => {
       stoppedRef.current = true;
-      queueRef.current = [];
+      discardQueue();
       if (audioRef.current) {
         audioRef.current.pause();
         audioRef.current = null;
       }
     };
-  }, []);
+  }, [discardQueue]);
 
   return { isSpeaking, isSupported, speak, stop, error };
 }

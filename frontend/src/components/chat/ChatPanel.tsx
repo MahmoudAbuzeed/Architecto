@@ -241,7 +241,8 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
 
     // Split at sentence boundaries as soon as we have a complete sentence.
     // Send to TTS immediately — the queue handles sequential playback.
-    const sentenceEnd = newText.search(/[.!?؟]\s/);
+    // ؟ = Arabic question mark, ؛ = Arabic semicolon.
+    const sentenceEnd = newText.search(/[.!?؟؛]\s/);
     const paraBreak = newText.search(/\n\n/);
 
     // Pick the earliest split point
@@ -252,6 +253,21 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
       splitIdx = sentenceEnd + 2;
     } else if (paraBreak !== -1) {
       splitIdx = paraBreak + 2;
+    }
+
+    // First chunk: don't hold the voice hostage to a full sentence. Arabic
+    // streams fewer chars/sec (more tokens per word) and chains long clauses
+    // with ، before the first . or ؟ — so once enough text has accumulated,
+    // fall back to a clause boundary, then to a plain word boundary.
+    if (splitIdx === -1 && alreadySpoken === 0) {
+      if (newText.length >= 60) {
+        const clauseEnd = newText.slice(8).search(/[،,:]\s/);
+        if (clauseEnd !== -1) splitIdx = clauseEnd + 8 + 2;
+      }
+      if (splitIdx === -1 && newText.length >= 200) {
+        const lastSpace = newText.lastIndexOf(' ');
+        if (lastSpace > 10) splitIdx = lastSpace + 1;
+      }
     }
 
     if (splitIdx === -1) return;
