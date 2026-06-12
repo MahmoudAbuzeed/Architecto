@@ -3,6 +3,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+# Deploy gate: unit/regression specs must pass before the image builds.
+# (There is no separate CI — this build is the enforcement point.)
+RUN npm run test:run
 RUN npm run build
 
 FROM nginx:alpine

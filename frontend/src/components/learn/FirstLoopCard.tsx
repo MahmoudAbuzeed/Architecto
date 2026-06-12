@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { CheckCircle2, Circle, ArrowRight, RefreshCw, X } from 'lucide-react';
+import { CheckCircle2, ArrowRight, RefreshCw, X } from 'lucide-react';
 import {
   learnService,
   type FirstLoopProgress,
@@ -49,27 +49,31 @@ export function FirstLoopCard() {
       key: 'learn',
       label: 'Learn a topic',
       hint: 'Pick a System Design topic and finish the lesson',
+      cta: 'Pick a topic',
       done: progress.learned,
       to: '/learn',
     },
     {
       key: 'build',
       label: 'Build the matched challenge',
-      hint: 'Design the system your topic unlocked',
+      hint: 'Design the system your topic unlocked, with the AI as your partner',
+      cta: progress.challengeSessionId ? 'Open your challenge' : 'Start the challenge',
       done: progress.built,
       to: progress.challengeSessionId ? sessionTo : '/design',
     },
     {
       key: 'graded',
-      label: 'Get graded against the rubric',
-      hint: 'Score your design — 6 dimensions + requirements',
+      label: 'Get your design scored',
+      hint: 'The AI grades 6 dimensions plus the challenge requirements',
+      cta: 'Score my design',
       done: progress.graded,
       to: sessionTo,
     },
     {
       key: 'compare',
-      label: 'Compare to the reference architecture',
-      hint: 'See how the best solve it, next to yours',
+      label: 'Compare with the reference',
+      hint: 'See how experts solved the same challenge, next to yours',
+      cta: 'See the reference',
       done: progress.graded && compared,
       to: sessionTo,
     },
@@ -131,7 +135,7 @@ export function FirstLoopCard() {
           </div>
 
           <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
-            {steps.map((step) => {
+            {steps.map((step, index) => {
               const isCurrent = step.key === current.key;
               return (
                 <div
@@ -147,16 +151,20 @@ export function FirstLoopCard() {
                   {step.done ? (
                     <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
                   ) : (
-                    <Circle
-                      className={`h-4 w-4 shrink-0 mt-0.5 ${
-                        isCurrent ? 'text-primary' : 'text-muted-foreground/40'
+                    <span
+                      className={`h-4 w-4 shrink-0 mt-0.5 rounded-full border flex items-center justify-center text-[9px] font-semibold tabular-nums ${
+                        isCurrent
+                          ? 'border-primary text-primary'
+                          : 'border-muted-foreground/40 text-muted-foreground/60'
                       }`}
-                    />
+                    >
+                      {index + 1}
+                    </span>
                   )}
                   <div className="min-w-0">
                     <p
                       className={`text-xs font-medium leading-tight ${
-                        step.done ? 'text-muted-foreground line-through' : ''
+                        step.done ? 'text-muted-foreground' : ''
                       }`}
                     >
                       {step.label}
@@ -177,7 +185,7 @@ export function FirstLoopCard() {
             <div className="mt-3 flex justify-end">
               <Button size="sm" asChild onClick={handleContinue}>
                 <Link to={current.to}>
-                  Continue <ArrowRight className="ml-1 h-3.5 w-3.5" />
+                  {current.cta} <ArrowRight className="ml-1 h-3.5 w-3.5" />
                 </Link>
               </Button>
             </div>
