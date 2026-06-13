@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, XCircle, Lightbulb, Code2, RotateCcw, ChevronDown, GripVertical, Zap, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -954,6 +954,8 @@ function ScenarioExercise({ data }: { data: ScenarioData }) {
 
 interface BugInfo {
   line: number;
+  /** Verbatim copy of the buggy line — used to re-verify the AI's line number. */
+  lineContent?: string;
   description: string;
   hint?: string;
 }
@@ -967,6 +969,33 @@ interface DebugData {
   difficulty?: 'easy' | 'medium' | 'hard';
 }
 
+/**
+ * AI-generated line numbers are frequently off by one or two — the model
+ * miscounts lines inside a JSON-escaped code string. When a bug carries
+ * `lineContent`, trust the content instead: find the matching line in the
+ * code, preferring the match closest to the declared number. Bugs without
+ * a usable anchor keep their declared line.
+ */
+function resolveBugLines(code: string, bugs: BugInfo[]): BugInfo[] {
+  const lines = code.split('\n');
+  return bugs.map((bug) => {
+    const target = bug.lineContent?.trim();
+    if (!target) return bug;
+    const matches: number[] = [];
+    lines.forEach((l, i) => {
+      const t = l.trim();
+      if (t && (t === target || t.includes(target) || target.includes(t))) {
+        matches.push(i + 1);
+      }
+    });
+    if (matches.length === 0) return bug;
+    const closest = matches.reduce((best, m) =>
+      Math.abs(m - bug.line) < Math.abs(best - bug.line) ? m : best,
+    );
+    return { ...bug, line: closest };
+  });
+}
+
 function DebugExercise({ data }: { data: DebugData }) {
   const [selectedLines, setSelectedLines] = useState<Set<number>>(new Set());
   const [revealed, setRevealed] = useState(false);
@@ -975,7 +1004,8 @@ function DebugExercise({ data }: { data: DebugData }) {
   const sendMessage = useChatStore((s) => s.sendMessage);
 
   const codeLines = data.code.split('\n');
-  const bugLines = new Set(data.bugs.map(b => b.line));
+  const bugs = useMemo(() => resolveBugLines(data.code, data.bugs), [data.code, data.bugs]);
+  const bugLines = new Set(bugs.map(b => b.line));
   const foundBugs = [...selectedLines].filter(l => bugLines.has(l)).length;
   const falsePositives = [...selectedLines].filter(l => !bugLines.has(l)).length;
 
@@ -1106,7 +1136,7 @@ function DebugExercise({ data }: { data: DebugData }) {
                 {falsePositives > 0 && ` (${falsePositives} false positive${falsePositives > 1 ? 's' : ''})`}
                 {foundBugs === data.bugs.length && falsePositives === 0 && ' — Perfect! +15 XP ⚡'}
               </div>
-              {data.bugs.map((bug, i) => (
+              {bugs.map((bug, i) => (
                 <div key={i} className="px-3 py-2 rounded-lg bg-muted/30 border border-border/30">
                   <p className="text-xs">
                     <span className="font-semibold text-rose-600">Line {bug.line}:</span>{' '}

@@ -875,61 +875,73 @@ export class ChatService {
     try {
       // Check for topic completion
       if (response.includes('"topicComplete"') && response.includes('true')) {
-        const jsonMatch = response.match(/```json\s*([\s\S]*?)\s*```/);
-        if (jsonMatch) {
-          const data = parseJson(
-            TopicCompleteSchema,
-            JSON.parse(jsonMatch[1]),
-            'chat.topicComplete',
-            {},
-          );
-          if (data.topicComplete) {
-            const session = await this.prisma.designSession.findUnique({
-              where: { id: sessionId },
-              select: {
-                topicSlug: true,
-                exercisesCompleted: true,
-                exercisesCorrect: true,
-              },
-            });
-            if (session?.topicSlug) {
-              // Enforce minimum exercise engagement before awarding full XP
-              const exercisesCompleted = session.exercisesCompleted ?? 0;
-              const exercisesCorrect = session.exercisesCorrect ?? 0;
-              let effectiveXp: number;
+        // The completion payload isn't necessarily the FIRST ```json block in
+        // the response (the model may emit examples or other JSON earlier) —
+        // scan every block and tolerate unparseable ones.
+        let data: { topicComplete?: boolean; xpEarned?: number } = {};
+        for (const block of response.matchAll(/```json\s*([\s\S]*?)\s*```/g)) {
+          if (!block[1].includes('"topicComplete"')) continue;
+          try {
+            const candidate = parseJson(
+              TopicCompleteSchema,
+              JSON.parse(block[1]),
+              'chat.topicComplete',
+              {},
+            );
+            if (candidate.topicComplete) {
+              data = candidate;
+              break;
+            }
+          } catch {
+            // malformed block — keep scanning
+          }
+        }
+        if (data.topicComplete) {
+          const session = await this.prisma.designSession.findUnique({
+            where: { id: sessionId },
+            select: {
+              topicSlug: true,
+              exercisesCompleted: true,
+              exercisesCorrect: true,
+            },
+          });
+          if (session?.topicSlug) {
+            // Enforce minimum exercise engagement before awarding full XP
+            const exercisesCompleted = session.exercisesCompleted ?? 0;
+            const exercisesCorrect = session.exercisesCorrect ?? 0;
+            let effectiveXp: number;
 
-              if (exercisesCompleted < 2) {
-                // User bypassed exercises — cap XP to discourage clicking through
-                effectiveXp = 10;
-                this.logger.warn(
-                  `Topic "${session.topicSlug}" bypass detected for user ${userId}: only ${exercisesCompleted} exercises completed. Capping XP to ${effectiveXp}.`,
-                );
-              } else {
-                // Adjust XP based on actual exercise performance (accuracy)
-                const accuracy = exercisesCorrect / exercisesCompleted;
-                const aiXp = data.xpEarned ?? 75;
-                // Blend AI-assigned XP with actual accuracy: 60% AI rating, 40% exercise accuracy
-                effectiveXp = Math.round(aiXp * 0.6 + aiXp * 0.4 * accuracy);
-                effectiveXp = Math.max(25, Math.min(effectiveXp, 120));
-                this.logger.log(
-                  `Topic "${session.topicSlug}" for user ${userId}: ${exercisesCorrect}/${exercisesCompleted} exercises correct (${Math.round(accuracy * 100)}%), AI XP=${aiXp}, effective XP=${effectiveXp}`,
-                );
-              }
-
-              await this.learnService.completeTopic(
-                userId,
-                session.topicSlug,
-                effectiveXp,
+            if (exercisesCompleted < 2) {
+              // User bypassed exercises — cap XP to discourage clicking through
+              effectiveXp = 10;
+              this.logger.warn(
+                `Topic "${session.topicSlug}" bypass detected for user ${userId}: only ${exercisesCompleted} exercises completed. Capping XP to ${effectiveXp}.`,
               );
-              // Mark session as completed so it won't be resumed
-              await this.prisma.designSession.update({
-                where: { id: sessionId },
-                data: { status: SessionStatus.COMPLETED },
-              });
+            } else {
+              // Adjust XP based on actual exercise performance (accuracy)
+              const accuracy = exercisesCorrect / exercisesCompleted;
+              const aiXp = data.xpEarned ?? 75;
+              // Blend AI-assigned XP with actual accuracy: 60% AI rating, 40% exercise accuracy
+              effectiveXp = Math.round(aiXp * 0.6 + aiXp * 0.4 * accuracy);
+              effectiveXp = Math.max(25, Math.min(effectiveXp, 120));
               this.logger.log(
-                `Topic "${session.topicSlug}" auto-completed for user ${userId} with ${effectiveXp} XP`,
+                `Topic "${session.topicSlug}" for user ${userId}: ${exercisesCorrect}/${exercisesCompleted} exercises correct (${Math.round(accuracy * 100)}%), AI XP=${aiXp}, effective XP=${effectiveXp}`,
               );
             }
+
+            await this.learnService.completeTopic(
+              userId,
+              session.topicSlug,
+              effectiveXp,
+            );
+            // Mark session as completed so it won't be resumed
+            await this.prisma.designSession.update({
+              where: { id: sessionId },
+              data: { status: SessionStatus.COMPLETED },
+            });
+            this.logger.log(
+              `Topic "${session.topicSlug}" auto-completed for user ${userId} with ${effectiveXp} XP`,
+            );
           }
         }
       }

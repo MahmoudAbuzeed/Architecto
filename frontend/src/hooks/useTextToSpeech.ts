@@ -14,6 +14,10 @@ interface UseTextToSpeechReturn {
   speak: (text: string) => void;
   stop: () => void;
   error: string | null;
+  /** Stripped text of the chunk currently being voiced, or null when idle. */
+  speakingText: string | null;
+  /** 0..1 playback progress of the current chunk. Stable ref — poll it, no re-renders. */
+  getPlaybackProgress: () => number;
 }
 
 /** Strip markdown/code/stickers/emojis so TTS reads clean natural text. */
@@ -105,6 +109,7 @@ export function useTextToSpeech(options: UseTextToSpeechOptions = {}): UseTextTo
   // eslint-disable-next-line react-hooks/refs
   genderRef.current = gender;
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [speakingText, setSpeakingText] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const queueRef = useRef<QueueItem[]>([]);
   const playingRef = useRef(false);
@@ -138,6 +143,7 @@ export function useTextToSpeech(options: UseTextToSpeechOptions = {}): UseTextTo
     const item = queueRef.current.shift();
     if (!item) {
       setIsSpeaking(false);
+      setSpeakingText(null);
       onQueueEmptyRef.current?.();
       return;
     }
@@ -154,6 +160,7 @@ export function useTextToSpeech(options: UseTextToSpeechOptions = {}): UseTextTo
         return;
       }
       audioRef.current = audio;
+      setSpeakingText(item.text);
 
       // Overlap the next chunk's synthesis with this chunk's playback.
       prefetchNext();
@@ -186,9 +193,16 @@ export function useTextToSpeech(options: UseTextToSpeechOptions = {}): UseTextTo
       audioRef.current = null;
       playingRef.current = false;
       setIsSpeaking(false);
+      setSpeakingText(null);
       onQueueEmptyRef.current?.();
     }
   }, [prefetchNext, discardQueue]);
+
+  const getPlaybackProgress = useCallback(() => {
+    const a = audioRef.current;
+    if (!a || !Number.isFinite(a.duration) || a.duration <= 0) return 0;
+    return Math.min(1, a.currentTime / a.duration);
+  }, []);
 
   // eslint-disable-next-line react-hooks/refs
   playNextRef.current = playNext;
@@ -223,6 +237,7 @@ export function useTextToSpeech(options: UseTextToSpeechOptions = {}): UseTextTo
       audioRef.current = null;
     }
     setIsSpeaking(false);
+    setSpeakingText(null);
   }, [discardQueue]);
 
   // Cleanup on unmount
@@ -237,5 +252,5 @@ export function useTextToSpeech(options: UseTextToSpeechOptions = {}): UseTextTo
     };
   }, [discardQueue]);
 
-  return { isSpeaking, isSupported, speak, stop, error };
+  return { isSpeaking, isSupported, speak, stop, error, speakingText, getPlaybackProgress };
 }

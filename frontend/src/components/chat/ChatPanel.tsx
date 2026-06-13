@@ -11,6 +11,7 @@ import { getLanguageByCode, SUPPORTED_LANGUAGES, ARABIC_DIALECTS, isArabic, toSp
 import { cn } from '@/lib/utils';
 import { useSmoothedText } from '@/hooks/useSmoothedText';
 import { useTextToSpeech } from '@/hooks/useTextToSpeech';
+import { useSpeechHighlight } from '@/hooks/useSpeechHighlight';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
 
 interface ChatPanelProps {
@@ -200,11 +201,20 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
     }
   }, [voiceMode, voiceListenEnabled, voiceInputEnabled]);
 
-  const { speak: autoSpeak, stop: stopAutoSpeak, isSpeaking: isAutoSpeaking } = useTextToSpeech({
+  const {
+    speak: autoSpeak,
+    stop: stopAutoSpeak,
+    isSpeaking: isAutoSpeaking,
+    speakingText,
+    getPlaybackProgress,
+  } = useTextToSpeech({
     lang: toSpeechLocale(sessionLang),
     gender: ttsGender,
     onQueueEmpty: handleTTSQueueEmpty,
   });
+
+  // Karaoke-style highlight: track the sentence + word being voiced
+  useSpeechHighlight(scrollRef, voiceMode ? speakingText : null, getPlaybackProgress);
 
   // Reset triggerMic once ChatInput picks it up
   const handleListeningChange = useCallback((listening: boolean) => {

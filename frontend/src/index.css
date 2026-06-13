@@ -216,3 +216,12 @@
 .streaming-cursor > :last-child:has(> :last-child::after)::after {
   content: none;
 }
+
+/* ─── Live TTS highlight (CSS Custom Highlight API) ────────────────────────── */
+/* Sentence currently being voiced, and the word the voice is on */
+::highlight(tts-sentence) {
+  background-color: color-mix(in oklab, var(--primary) 12%, transparent);
+}
+::highlight(tts-word) {
+  background-color: color-mix(in oklab, var(--primary) 30%, transparent);
+}

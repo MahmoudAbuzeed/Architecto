@@ -78,6 +78,31 @@ function parseTopicCompletion(content: string): TopicCompletionData | null {
   }
 }
 
+// "Review Later" dismissals persist per session so the summary card doesn't
+// resurrect on every reload of a completed session.
+const completionDismissedKey = (sessionId: string) => `learn-completion-dismissed:${sessionId}`;
+
+/**
+ * Recover topic completion from a loaded session's message history.
+ * Without this, the summary card only ever existed during live streaming —
+ * reload the page after finishing a topic and the completion UI (XP, next
+ * topic, certificate) silently vanished.
+ */
+function findCompletionInMessages(
+  session: DesignSession,
+  messages: Message[],
+): TopicCompletionData | null {
+  if (session.mode !== 'LEARN') return null;
+  if (localStorage.getItem(completionDismissedKey(session.id))) return null;
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const msg = messages[i];
+    if (msg.role !== 'ASSISTANT' || !msg.content.includes('"topicComplete"')) continue;
+    const data = parseTopicCompletion(msg.content);
+    if (data) return data;
+  }
+  return null;
+}
+
 interface ChatState {
   sessions: DesignSession[];
   currentSession: DesignSession | null;
@@ -138,10 +163,13 @@ export const useChatStore = create<ChatState>((set, get) => ({
     set({ isLoading: true });
     try {
       const session = await chatService.getSession(sessionId);
+      const messages = session.messages || [];
       set({
         currentSession: session,
-        messages: session.messages || [],
+        messages,
         currentDesign: session.design || null,
+        // Restore (or clear, when switching sessions) the completion card
+        topicCompletionData: findCompletionInMessages(session, messages),
         isLoading: false,
       });
     } catch {
@@ -358,7 +386,14 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
   setShowOutOfCredits: (show) => set({ showOutOfCredits: show }),
 
-  clearTopicCompletion: () => set({ topicCompletionData: null, exercisePerformance: { correct: 0, total: 0 } }),
+  clearTopicCompletion: () => {
+    const sessionId = get().currentSession?.id;
+    if (sessionId) {
+      // Explicit "Review Later" — keep the card dismissed across reloads
+      localStorage.setItem(completionDismissedKey(sessionId), '1');
+    }
+    set({ topicCompletionData: null, exercisePerformance: { correct: 0, total: 0 } });
+  },
 
   clearDesignSaveFailed: () => set({ designSaveFailed: false }),
 

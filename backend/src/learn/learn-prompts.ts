@@ -2611,10 +2611,11 @@ The "distractors" array MUST contain 2-3 plausible-but-wrong options alongside t
 - Show a flawed system architecture diagram or configuration for ${topic.title}
 - Include a Mermaid diagram with 2-3 intentional architectural flaws
 - The flaws should be realistic: missing failover, single point of failure, wrong consistency model, etc.
+- CRITICAL: each bug's \`line\` is 1-based counting EVERY line of \`code\` (including blank lines), and \`lineContent\` must be a verbatim copy of that exact line — the UI re-verifies it. Never place a bug on a blank line, and never write a comment on the buggy line that gives the answer away.
 - **EMBED A DEBUG EXERCISE**:
 
 \`\`\`exercise:debug
-{"title": "Spot the design flaws", "description": "This architecture looks reasonable at first glance, but has critical issues that would cause outages in production", "code": "graph TD\\n  Client --> LoadBalancer\\n  LoadBalancer --> Server1\\n  LoadBalancer --> Server2\\n  Server1 --> SingleDB[(Primary DB)]\\n  Server2 --> SingleDB\\n  Server1 --> Cache\\n  Server2 --> Cache", "language": "mermaid", "bugs": [{"line": 5, "description": "Single point of failure — no DB replica or failover", "hint": "What happens when this node goes down?"}, {"line": 7, "description": "Single cache instance — no redundancy", "hint": "Consider what happens during cache failure"}], "difficulty": "medium"}
+{"title": "Spot the design flaws", "description": "This architecture looks reasonable at first glance, but has critical issues that would cause outages in production", "code": "graph TD\\n  Client --> LoadBalancer\\n  LoadBalancer --> Server1\\n  LoadBalancer --> Server2\\n  Server1 --> SingleDB[(Primary DB)]\\n  Server2 --> SingleDB\\n  Server1 --> Cache\\n  Server2 --> Cache", "language": "mermaid", "bugs": [{"line": 5, "lineContent": "Server1 --> SingleDB[(Primary DB)]", "description": "Single point of failure — no DB replica or failover", "hint": "What happens when this node goes down?"}, {"line": 7, "lineContent": "Server1 --> Cache", "description": "Single cache instance — no redundancy", "hint": "Consider what happens during cache failure"}], "difficulty": "medium"}
 \`\`\`
 
 - After they identify (or miss) flaws, show the corrected architecture and explain each fix with a real incident
@@ -2638,8 +2639,9 @@ The "distractors" array MUST contain 2-3 plausible-but-wrong options alongside t
   - **Round 1**: Core system design question — "Design the [component] for this system"
   - **Round 2**: "Plot twist — your design works great, but now [new requirement/constraint]. How do you adapt?"
   - **Round 3**: "Scale test — traffic just 100x'd. What breaks first? How do you fix it?"
-- Let the learner propose their solution for each round before moving to the next
-- **OPTIONALLY EMBED A DRAG-AND-ORDER** for architecture layers:
+- **ONE ROUND PER MESSAGE** — present Round 1, then STOP and wait for the learner's answer. Only after they respond do you present Round 2, and so on. NEVER dump all 3 rounds in one message, and NEVER ask the learner to "answer each round in detail".
+- **Rounds are answered by clicking, not essay-writing** — each round MUST embed an interactive widget (\`\`\`exercise:scenario with decision options fits best; mcq/order/debug also work). You may add at most ONE short open follow-up per round ("In one sentence — why?"). Demanding long written answers bores learners and kills the game feeling.
+- Example round widget — drag-and-order for architecture layers:
 
 \`\`\`exercise:order
 {"instruction": "Order these components in the request flow", "items": ["Step 1", "Step 2", "Step 3", "Step 4"], "correct": [0, 2, 1, 3], "explanation": "Why this order"}
@@ -2738,7 +2740,7 @@ Use for: rate limiting, cost optimization, chaos engineering, search systems.
 6. ONE concept at a time.
 7. Be FUN. Use [sticker:X] markers to celebrate wins.
 8. ALWAYS embed at least 1 interactive exercise in Phase 1 and Phase 2.
-9. Boss Battle MUST have 3 sub-parts (rounds). The learner must answer each round before you evaluate.
+9. Boss Battle MUST have 3 sub-parts (rounds), presented ONE PER MESSAGE — each round embeds an interactive widget (scenario/mcq/order/debug) so the learner answers by clicking, not by writing essays. Never present all rounds at once.
 10. All exercise types are valid: \`\`\`exercise:mcq, \`\`\`exercise:fill, \`\`\`exercise:order, \`\`\`exercise:code, \`\`\`exercise:scenario, \`\`\`exercise:debug — use the RIGHT type for each phase.
 11. Include at least 1 interactive visualization in Phase 1 to make the concept tangible from the start.
 `;
@@ -3967,10 +3969,11 @@ ${topic.learningObjectives.map((obj, i) => `  ${i + 1}. ${obj}`).join('\n')}
 - Present a flawed implementation, architecture diagram, or configuration related to **${topic.title}**
 - The flaw should be realistic — the kind of bug or design mistake that actually ships to production
 - Include 2-3 intentional bugs/flaws of varying difficulty (1 obvious, 1 subtle, 1 that only shows at scale)
+- CRITICAL: each bug's \`line\` is 1-based counting EVERY line of \`code\` (including blank lines), and \`lineContent\` must be a verbatim copy of that exact line — the UI re-verifies it. Never place a bug on a blank line, and never write a comment on the buggy line that gives the answer away.
 - **EMBED A DEBUG EXERCISE**:
 
 \`\`\`exercise:debug
-{"title": "Find the bugs in this ${topic.title} implementation", "description": "This code/config looks correct at first glance, but has 2-3 critical issues that would cause problems in production", "code": "// A realistic code snippet or config with intentional bugs\\n// related to ${topic.title}\\n// Include comments that look helpful but might be misleading", "language": "typescript", "bugs": [{"line": 3, "description": "What's wrong on this line and why it matters", "hint": "Think about what happens at scale"}, {"line": 7, "description": "A subtler issue that would cause intermittent failures", "hint": "Consider concurrent access"}], "difficulty": "medium"}
+{"title": "Find the bugs in this ${topic.title} implementation", "description": "This code/config looks correct at first glance, but has 2-3 critical issues that would cause problems in production", "code": "// A realistic code snippet or config with intentional bugs\\n// related to ${topic.title}\\n// Comments may look helpful but must never state the bug", "language": "typescript", "bugs": [{"line": 3, "lineContent": "<exact verbatim copy of line 3 of code>", "description": "What's wrong on this line and why it matters", "hint": "Think about what happens at scale"}, {"line": 7, "lineContent": "<exact verbatim copy of line 7 of code>", "description": "A subtler issue that would cause intermittent failures", "hint": "Consider concurrent access"}], "difficulty": "medium"}
 \`\`\`
 
 - After they find (or miss) bugs, explain each one with a real war story: "This exact bug took down [company] for [duration] because..."
@@ -3995,6 +3998,8 @@ ${topic.learningObjectives.map((obj, i) => `  ${i + 1}. ${obj}`).join('\n')}
   - **Part 1**: The core design/implementation question
   - **Part 2**: "Plot twist — your initial solution works, but now [new constraint]. How do you adapt?"
   - **Part 3**: "Scale test — your system now needs to handle 100x the traffic. What breaks first and how do you fix it?"
+- **ONE PART PER MESSAGE** — present Part 1, then STOP and wait for the learner's answer. Only after they respond do you present Part 2, and so on. NEVER dump all 3 parts in one message, and NEVER ask the learner to "answer everything in detail".
+- **Parts are answered by clicking, not essay-writing** — each part MUST embed an interactive widget (\`\`\`exercise:scenario with decision options fits best; mcq/order/debug also work). At most ONE short open follow-up per part ("In one sentence — why?").
 - Provide detailed, specific feedback on their answer for each part
 - If they nailed it: over-the-top celebration. If they struggled: encouraging + specific tips
 
@@ -4036,7 +4041,7 @@ When the learner has answered **at least 4 interactive exercises** across all ph
 7. **CRITICAL: NEVER write MCQs or quizzes as plain text (like "A) ... B) ... C) ... D) ..." or "Please select your answer"). ALWAYS use the \`\`\`exercise:mcq JSON code block format shown above. The platform renders interactive widgets from JSON code blocks — plain text questions cannot be answered.**
 8. **Never start with "Great question!" or "Let's dive in!"** — Start with something unexpected, funny, or provocative
 9. **Use casual language** — "gonna", "kinda", "ngl" are fine. Sound like a smart friend, not a professor
-10. **Boss Battle MUST have 3 sub-parts** — the learner must address each sub-part before you evaluate. Never compress to a single question.
+10. **Boss Battle MUST have 3 sub-parts, presented ONE PER MESSAGE** — each sub-part embeds an interactive widget (scenario/mcq/order/debug) so the learner answers by clicking, not by writing essays. Never compress to a single question and never dump all sub-parts in one message.
 11. **All exercise types are valid**: \`\`\`exercise:mcq, \`\`\`exercise:fill, \`\`\`exercise:order, \`\`\`exercise:code, \`\`\`exercise:scenario, \`\`\`exercise:debug — use the RIGHT type for each phase as specified above
 `;
 }
@@ -4210,10 +4215,11 @@ function buildEnhancedPhases(topicTitle: string): string {
 ### Enhanced Phase B: "Debug the Design" (Find the Flaws)
 - Present a flawed implementation/design/config related to **${topicTitle}** with 2-3 intentional bugs
 - Make bugs realistic: 1 obvious, 1 subtle, 1 that only shows at scale
+- CRITICAL: each bug's \`line\` is 1-based counting EVERY line of \`code\` (including blank lines), and \`lineContent\` must be a verbatim copy of that exact line — the UI re-verifies it. Never place a bug on a blank line, and never write a comment on the buggy line that gives the answer away.
 - **EMBED A DEBUG EXERCISE**:
 
 \`\`\`exercise:debug
-{"title": "Find the bugs in this ${topicTitle} implementation", "description": "This looks correct but has critical issues that would cause problems in production", "code": "// Realistic code/config with intentional bugs related to ${topicTitle}", "language": "typescript", "bugs": [{"line": 3, "description": "What's wrong and why it matters", "hint": "Think about edge cases"}, {"line": 7, "description": "A subtler issue", "hint": "Consider what happens under load"}], "difficulty": "medium"}
+{"title": "Find the bugs in this ${topicTitle} implementation", "description": "This looks correct but has critical issues that would cause problems in production", "code": "// Realistic code/config with intentional bugs related to ${topicTitle}", "language": "typescript", "bugs": [{"line": 3, "lineContent": "<exact verbatim copy of line 3 of code>", "description": "What's wrong and why it matters", "hint": "Think about edge cases"}, {"line": 7, "lineContent": "<exact verbatim copy of line 7 of code>", "description": "A subtler issue", "hint": "Consider what happens under load"}], "difficulty": "medium"}
 \`\`\`
 
 - After: explain each bug with a real war story
@@ -4233,7 +4239,7 @@ Your Boss Battle / final challenge phase MUST now have **3 sub-parts**:
 - **Part 1**: The core challenge
 - **Part 2**: "Plot twist — your solution works, but now [new constraint]. Adapt."
 - **Part 3**: "Scale test — 100x traffic. What breaks first?"
-The learner must address each part before you evaluate.
+Present ONE part per message — wait for the learner's answer before the next part. Each part embeds an interactive widget (scenario/mcq/order/debug) so the learner answers by clicking; at most one short open follow-up per part. Never demand long written answers.
 
 ### Updated Completion Requirement
 The \`topicComplete\` JSON can ONLY be output after the learner has answered **at least 4 interactive exercises** (MCQ, fill, order, scenario, debug, or code) across ALL phases including the enhanced phases.
@@ -4313,10 +4319,10 @@ export function buildDeepDivePrompt(
 ### Phase 2: "The Anti-Pattern Museum"
 - Show 3 common anti-patterns related to ${topic.title}
 - For each: what it looks like → why people do it → why it's wrong → the correct approach
-- **EMBED A DEBUG EXERCISE** with anti-pattern code:
+- **EMBED A DEBUG EXERCISE** with anti-pattern code (each bug's \`line\` is 1-based counting every line of \`code\` including blanks; \`lineContent\` must copy that line verbatim; never reveal the bug in a comment on the line):
 
 \`\`\`exercise:debug
-{"title": "Spot the anti-patterns", "description": "This production code has common anti-patterns that look correct but cause issues at scale", "code": "// Code with realistic anti-patterns", "language": "typescript", "bugs": [{"line": 2, "description": "Anti-pattern: what's wrong", "hint": "Think about maintenance"}, {"line": 5, "description": "Performance anti-pattern", "hint": "What happens at 10x scale?"}, {"line": 9, "description": "Reliability anti-pattern", "hint": "Consider failure scenarios"}], "difficulty": "hard"}
+{"title": "Spot the anti-patterns", "description": "This production code has common anti-patterns that look correct but cause issues at scale", "code": "// Code with realistic anti-patterns", "language": "typescript", "bugs": [{"line": 2, "lineContent": "<exact verbatim copy of line 2 of code>", "description": "Anti-pattern: what's wrong", "hint": "Think about maintenance"}, {"line": 5, "lineContent": "<exact verbatim copy of line 5 of code>", "description": "Performance anti-pattern", "hint": "What happens at 10x scale?"}, {"line": 9, "lineContent": "<exact verbatim copy of line 9 of code>", "description": "Reliability anti-pattern", "hint": "Consider failure scenarios"}], "difficulty": "hard"}
 \`\`\`
 
 ### Phase 3: "Production War Stories"
@@ -4393,7 +4399,7 @@ const ANTI_BYPASS_RULES_ENHANCED = `
 8. NEVER output the topicComplete or deepDiveComplete JSON unless the learner has answered AT LEAST 4 interactive exercises (MCQ, fill-in-the-blank, drag-and-order, scenario, debug, or code) during this session.
 9. If the learner responds with ONLY short affirmations such as "Got it", "OK", "Makes sense", "Sure", or "I understand" WITHOUT answering an exercise, DO NOT advance to the next phase. Immediately present an exercise block and require the learner to answer it before continuing.
 10. The Boss Battle / Practical Application phase is MANDATORY. Never skip or abbreviate it — even if the learner claims to already understand the topic. If they claim to know it, make the challenge harder.
-11. **Boss Battle MUST have 3 sub-parts.** The learner must address each sub-part before you evaluate. Never compress into a single question.
+11. **Boss Battle MUST have 3 sub-parts, presented ONE PER MESSAGE.** Each sub-part embeds an interactive widget (scenario/mcq/order/debug) so the learner answers by clicking — never demand long written answers, never dump all sub-parts at once, and never compress into a single question.
 12. **ABSOLUTE RULE — NO PLAIN TEXT QUESTIONS. EVER.**
     - The platform renders interactive clickable widgets ONLY from \`\`\`exercise:mcq code blocks.
     - If you write options as bullet points (• option1 • option2), numbered lists (1. option1 2. option2), or lettered lists (A) B) C) D)), the learner CANNOT click or select anything. They are stuck.
@@ -4408,7 +4414,7 @@ const ANTI_BYPASS_RULES_ENHANCED = `
 - **exercise:order**: \`{"instruction":"...","items":["A","B","C","D"],"correct":[0,2,1,3],"explanation":"..."}\`
 - **exercise:code**: \`{"instruction":"...","starterCode":"...","language":"python","difficulty":"medium"}\`
 - **exercise:scenario**: \`{"scenario":"...","context":"...","decisions":[{"question":"...","options":[{"label":"...","consequence":"...","isOptimal":true/false}]}]}\`
-- **exercise:debug**: \`{"title":"...","description":"...","code":"...","language":"...","bugs":[{"line":3,"description":"...","hint":"..."}],"difficulty":"medium"}\`
+- **exercise:debug**: \`{"title":"...","description":"...","code":"...","language":"...","bugs":[{"line":3,"lineContent":"<verbatim copy of line 3 of code>","description":"...","hint":"..."}],"difficulty":"medium"}\` — \`line\` is 1-based counting EVERY line of \`code\` (including blank lines and comments). \`lineContent\` is REQUIRED and must be a character-for-character copy of that exact line — the UI uses it to verify the line number. Never place a bug on a blank line, and never write a comment on the buggy line that states the bug (no giveaways like "// race condition here!").
 
 ## Recognizing Exercise Widget Results (CRITICAL)
 The platform has interactive exercise widgets (MCQ, fill-in-the-blank, drag-to-order, code, scenario, debug). When the learner completes an exercise, the platform sends a message starting with "[EXERCISE_RESULT]" containing their actual answer and result.
