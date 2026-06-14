@@ -102,9 +102,14 @@ export function LearnPage() {
   const sub = user?.subscription;
   const canGenerateTopics = sub?.status === 'ACTIVE' && (sub.planSlug === 'pro-plus' || sub.planSlug === 'team' || sub.planSlug === 'enterprise');
 
+  // Keep the selected category in sync with the URL so browser Back/Forward
+  // (which change `?category` without remounting) re-render the correct view.
   useEffect(() => {
     const cat = searchParams.get('category') as LearnCategory | null;
-    if (cat) setSelectedCategory(cat);
+    setSelectedCategory(cat);
+  }, [searchParams]);
+
+  useEffect(() => {
     fetchCategories();
     loadCategories();
   // eslint-disable-next-line react-hooks/exhaustive-deps

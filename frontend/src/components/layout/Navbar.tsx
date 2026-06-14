@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
+import { useChatStore } from '@/store/chat.store';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
 import { useTeamSettings } from '@/hooks/useTeamSettings';
 import { isEnterpriseUser } from '@/components/auth/EnterpriseRoute';
@@ -44,7 +45,7 @@ interface Mode {
 }
 
 const ALL_MODES: Mode[] = [
-  { to: '/dashboard', label: 'Design', icon: PenTool, matchPrefixes: ['/design', '/session/', '/templates', '/gallery'] },
+  { to: '/dashboard', label: 'Design', icon: PenTool, matchPrefixes: ['/design', '/templates', '/gallery'] },
   { to: '/learn', label: 'Learn', icon: GraduationCap, flag: 'learn', matchPrefixes: ['/learn'] },
   { to: '/interview', label: 'Interview', icon: Swords, flag: 'interview', hideWhen: 'hideInterview', matchPrefixes: ['/interview', '/company-prep'] },
   { to: '/teams', label: 'Teams', icon: Users, flag: 'teams', requires: 'enterprise-or-team', matchPrefixes: ['/teams'] },
@@ -55,7 +56,18 @@ const ALL_MODES: Mode[] = [
 
 const MAX_INLINE_MODES = 4;
 
-function isModeActive(pathname: string, mode: Mode): boolean {
+// All session modes share the `/session/:id` URL, so the active tab can't be
+// derived from the path alone — map the session's mode to its owning tab.
+const MODE_TO_PATH: Record<string, string> = {
+  DESIGN: '/dashboard',
+  LEARN: '/learn',
+  INTERVIEW: '/interview',
+  ANALYZE: '/analyze',
+};
+
+function isModeActive(pathname: string, mode: Mode, sessionActiveTo: string | null): boolean {
+  // On a `/session/:id` URL the active tab is decided by the session's mode.
+  if (sessionActiveTo) return mode.to === sessionActiveTo;
   if (pathname === mode.to) return true;
   return (mode.matchPrefixes ?? []).some((p) => pathname.startsWith(p));
 }
@@ -66,6 +78,8 @@ export function Navbar() {
   const { user, isAuthenticated, logout } = useAuthStore();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  // Individual selector keeps the navbar from re-rendering on every store change.
+  const sessionMode = useChatStore((s) => s.currentSession?.mode ?? null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const isFeatureEnabled = useFeatureFlagStore((s) => s.isEnabled);
   const { settings: teamSettings, hasTeams } = useTeamSettings();
@@ -89,7 +103,10 @@ export function Navbar() {
   const needsOverflow = visibleModes.length > MAX_INLINE_MODES + 1;
   const inlineModes = needsOverflow ? visibleModes.slice(0, MAX_INLINE_MODES) : visibleModes;
   const overflowModes = needsOverflow ? visibleModes.slice(MAX_INLINE_MODES) : [];
-  const hasActiveOverflow = overflowModes.some((m) => isModeActive(pathname, m));
+  const sessionActiveTo = pathname.startsWith('/session/') && sessionMode
+    ? MODE_TO_PATH[sessionMode] ?? null
+    : null;
+  const hasActiveOverflow = overflowModes.some((m) => isModeActive(pathname, m, sessionActiveTo));
 
   const credits = Math.max(0, user?.credits ?? 0);
   const isLowCredits = credits > 0 && credits < 10_000;
@@ -158,7 +175,7 @@ export function Navbar() {
             <div className="hidden h-6 w-px bg-border/60 md:block" aria-hidden="true" />
             <nav className="hidden flex-1 items-center gap-0.5 md:flex" aria-label="Main navigation">
               {inlineModes.map((mode) => {
-                const active = isModeActive(pathname, mode);
+                const active = isModeActive(pathname, mode, sessionActiveTo);
                 const Icon = mode.icon;
                 return (
                   <NavLink
@@ -206,7 +223,7 @@ export function Navbar() {
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start" className="w-52">
                     {overflowModes.map((mode) => {
-                      const active = isModeActive(pathname, mode);
+                      const active = isModeActive(pathname, mode, sessionActiveTo);
                       const Icon = mode.icon;
                       return (
                         <DropdownMenuItem
@@ -394,7 +411,7 @@ export function Navbar() {
                   Workspace
                 </p>
                 {visibleModes.map((mode) => {
-                  const active = isModeActive(pathname, mode);
+                  const active = isModeActive(pathname, mode, sessionActiveTo);
                   const Icon = mode.icon;
                   return (
                     <button
