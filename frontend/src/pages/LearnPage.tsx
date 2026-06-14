@@ -413,23 +413,25 @@ export function LearnPage() {
   const CategoryIcon = meta ? (CATEGORY_ICONS[meta.icon] ?? GraduationCap) : GraduationCap;
   const categoryHex = CATEGORY_HEX_COLORS[selectedCategory];
 
+  // ─── Assessment MCQ (initial assessment OR retake) ───────────────
+  if (showAssessmentMCQ) {
+    return (
+      <div className="learn-page">
+        <AssessmentMCQ
+          category={selectedCategory}
+          language={assessmentLanguage}
+          dialect={assessmentLanguage.startsWith('ar') ? assessmentDialect : undefined}
+          categoryName={meta?.name ?? selectedCategory}
+          categoryHex={categoryHex}
+          onComplete={handleAssessmentMCQComplete}
+          onBack={handleAssessmentMCQBack}
+        />
+      </div>
+    );
+  }
+
   // ─── Assessment welcome ──────────────────────────────────────────
   if (!assessmentDone) {
-    if (showAssessmentMCQ) {
-      return (
-        <div className="learn-page">
-          <AssessmentMCQ
-            category={selectedCategory}
-            language={assessmentLanguage}
-            dialect={assessmentLanguage.startsWith('ar') ? assessmentDialect : undefined}
-            categoryName={meta?.name ?? selectedCategory}
-            categoryHex={categoryHex}
-            onComplete={handleAssessmentMCQComplete}
-            onBack={handleAssessmentMCQBack}
-          />
-        </div>
-      );
-    }
     return (
       <div className="learn-page">
         <AssessmentHero
