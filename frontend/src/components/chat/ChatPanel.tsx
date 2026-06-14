@@ -249,6 +249,21 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
     const newText = streamingContent.slice(alreadySpoken);
     if (!newText) return;
 
+    // Code-fence handling: TTS must never read code aloud. stripForTTS only
+    // strips *complete* ```…``` blocks, but during streaming a block arrives
+    // split across chunks, so each fragment slips through. Handle fences here.
+    const fenceStart = newText.indexOf('```');
+    if (fenceStart === 0) {
+      // We're sitting at the start of a code block. Wait for its closing
+      // fence, then skip the whole block without voicing any of it.
+      const close = newText.indexOf('```', 3);
+      if (close === -1) return; // block not finished streaming — wait
+      let skipTo = close + 3;
+      if (newText[skipTo] === '\n') skipTo += 1; // swallow trailing newline
+      spokenLengthRef.current = alreadySpoken + skipTo;
+      return;
+    }
+
     // Split at sentence boundaries as soon as we have a complete sentence.
     // Send to TTS immediately — the queue handles sequential playback.
     // ؟ = Arabic question mark, ؛ = Arabic semicolon.
@@ -263,6 +278,12 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
       splitIdx = sentenceEnd + 2;
     } else if (paraBreak !== -1) {
       splitIdx = paraBreak + 2;
+    }
+
+    // A fence ahead is a hard boundary: speak the prose before it now, then
+    // the next pass (sitting at the fence) skips the block.
+    if (fenceStart > 0 && (splitIdx === -1 || splitIdx > fenceStart)) {
+      splitIdx = fenceStart;
     }
 
     // First chunk: don't hold the voice hostage to a full sentence. Arabic
@@ -283,7 +304,14 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
     if (splitIdx === -1) return;
 
     const chunk = newText.slice(0, splitIdx).trim();
-    if (chunk.length < 10) return;
+    // Too short to be worth voicing. When the boundary is a code fence the
+    // prose can't grow, so still consume it (skip), else we'd loop forever.
+    if (chunk.length < 10) {
+      if (splitIdx === fenceStart && fenceStart > 0) {
+        spokenLengthRef.current = alreadySpoken + splitIdx;
+      }
+      return;
+    }
 
     spokenLengthRef.current = alreadySpoken + splitIdx;
     autoSpeak(chunk);
