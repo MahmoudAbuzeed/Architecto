@@ -201,7 +201,7 @@ Trailing prose.`;
         inputTokens: 500,
         outputTokens: 250,
         totalTokens: 750,
-        modelUsed: 'claude-sonnet-4-20250514',
+        modelUsed: 'claude-sonnet-4-6',
       };
       const events: any[] = [];
       for await (const ev of service.streamFromNode(node)) events.push(ev);
@@ -215,7 +215,7 @@ Trailing prose.`;
       expect(usages[0].usage.inputTokens).toBe(500);
       expect(usages[0].usage.outputTokens).toBe(250);
       expect(usages[0].usage.totalTokens).toBe(750);
-      expect(usages[0].usage.model).toBe('claude-sonnet-4-20250514');
+      expect(usages[0].usage.model).toBe('claude-sonnet-4-6');
       expect(usages[0].usage.creditsUsed).toBe(750);
       expect(usages[0].usage.cacheCreationInputTokens).toBe(0);
       expect(usages[0].usage.cacheReadInputTokens).toBe(0);
@@ -234,7 +234,7 @@ Trailing prose.`;
         inputTokens: 0,
         outputTokens: 0,
         totalTokens: 0,
-        modelUsed: 'claude-sonnet-4-20250514',
+        modelUsed: 'claude-sonnet-4-6',
       });
       expect(result).toBeNull();
       expect(prisma.learnConversationNode.upsert).not.toHaveBeenCalled();
@@ -254,7 +254,7 @@ Trailing prose.`;
         inputTokens: 1000,
         outputTokens: 500,
         totalTokens: 1500,
-        modelUsed: 'claude-sonnet-4-20250514',
+        modelUsed: 'claude-sonnet-4-6',
       });
 
       expect(prisma.learnConversationNode.upsert).toHaveBeenCalledWith(
@@ -283,7 +283,7 @@ Trailing prose.`;
         inputTokens: 800,
         outputTokens: 400,
         totalTokens: 1200,
-        modelUsed: 'claude-sonnet-4-20250514',
+        modelUsed: 'claude-sonnet-4-6',
       });
 
       expect(prisma.learnConversationNode.upsert).toHaveBeenCalledWith(

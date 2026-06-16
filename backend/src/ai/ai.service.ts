@@ -39,7 +39,7 @@ export type StreamEvent =
 export type SystemPromptInput = string | { static: string; dynamic: string };
 
 // Sonnet — fast and cost-effective for conversation / Q&A
-const AI_MODEL_CHAT = 'claude-sonnet-4-20250514';
+const AI_MODEL_CHAT = 'claude-sonnet-4-6';
 const CHAT_CREDIT_MULTIPLIER = 1;
 
 // Haiku — cheapest model for simple content generation
@@ -47,7 +47,7 @@ const AI_MODEL_LIGHT = 'claude-haiku-4-5-20251001';
 const LIGHT_CREDIT_MULTIPLIER = 0.5;
 
 // Opus — most intelligent model for final design generation
-const AI_MODEL_DESIGN = 'claude-opus-4-6';
+const AI_MODEL_DESIGN = 'claude-opus-4-8';
 const DESIGN_CREDIT_MULTIPLIER = 5;
 
 const MAX_TOKENS = 16384;

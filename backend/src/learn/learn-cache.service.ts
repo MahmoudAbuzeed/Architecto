@@ -9,7 +9,7 @@ export const EMPTY_USER_MESSAGE_HASH = createHash('sha256')
   .digest('hex');
 export const ROOT_LOOKUP_KEY = `ROOT:${EMPTY_USER_MESSAGE_HASH}`;
 
-const CHAT_MODEL_FALLBACK = 'claude-sonnet-4-20250514';
+const CHAT_MODEL_FALLBACK = 'claude-sonnet-4-6';
 const CHAT_CREDIT_MULTIPLIER = 1;
 
 // Replay chunk shape — match observed live-stream cadence so the UX is

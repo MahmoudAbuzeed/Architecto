@@ -1027,7 +1027,7 @@ export class AdminService {
       );
       rates = fuzzy
         ? fuzzy[1]
-        : AdminService.AI_PRICING['claude-sonnet-4-20250514'];
+        : AdminService.AI_PRICING['claude-sonnet-4-6'];
     }
     return (
       (inputTokens / 1_000_000) * rates.input +
@@ -1039,6 +1039,9 @@ export class AdminService {
     string,
     { input: number; output: number }
   > = {
+    'claude-sonnet-4-6': { input: 3, output: 15 },
+    'claude-opus-4-8': { input: 5, output: 25 },
+    // Retired/older models — retained so historical usage records still price correctly.
     'claude-sonnet-4-20250514': { input: 3, output: 15 },
     'claude-opus-4-6': { input: 15, output: 75 },
     'claude-haiku-4-5-20251001': { input: 1, output: 5 },
