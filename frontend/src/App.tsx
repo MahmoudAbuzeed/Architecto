@@ -127,6 +127,16 @@ function FlaggedRoute({ flag, children }: { flag: string; children: React.ReactN
   return <>{children}</>;
 }
 
+// Hard gate for the payment path: fail-closed (missing flag = OFF) and NO admin
+// bypass, unlike FlaggedRoute. Used while we migrate off Lemon Squeezy so even
+// admins can't reach checkout. Re-enable via the admin Feature Flags UI.
+function PaymentsRoute({ children }: { children: React.ReactNode }) {
+  const { loaded, isEnabled } = useFeatureFlagStore();
+  if (!loaded) return null;
+  if (!isEnabled('subscription')) return <Navigate to="/dashboard" replace />;
+  return <>{children}</>;
+}
+
 function App() {
   const { loadUser } = useAuthStore();
   const { fetchFlags } = useFeatureFlagStore();
@@ -155,7 +165,7 @@ function App() {
           <Route path="/features" element={<FeaturesPage />} />
           <Route path="/blog" element={<BlogPage />} />
           <Route path="/blog/:slug" element={<BlogPostPage />} />
-          <Route path="/pricing" element={<FlaggedRoute flag="subscription"><PricingPage /></FlaggedRoute>} />
+          <Route path="/pricing" element={<PaymentsRoute><PricingPage /></PaymentsRoute>} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/unsubscribe" element={<UnsubscribePage />} />
           <Route path="/terms" element={<TermsPage />} />

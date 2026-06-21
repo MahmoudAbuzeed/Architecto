@@ -80,8 +80,8 @@ export function ProfilePage() {
 
   const { user, updateProfile, logout } = useAuthStore();
   const isFeatureEnabled = useFeatureFlagStore((s) => s.isEnabled);
-  // Payments gated while migrating payout providers — hide upgrade prompts.
-  const paymentsEnabled = !!user?.isAdmin || isFeatureEnabled('subscription');
+  // Payments gated while migrating payout providers — hide upgrade prompts (fail-closed for all).
+  const paymentsEnabled = isFeatureEnabled('subscription');
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState('');

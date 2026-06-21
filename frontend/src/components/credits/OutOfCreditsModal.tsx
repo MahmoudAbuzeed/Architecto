@@ -1,6 +1,5 @@
 import { useNavigate } from 'react-router-dom';
 import { useChatStore } from '@/store/chat.store';
-import { useAuthStore } from '@/store/auth.store';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
 import { Button } from '@/components/ui/button';
 import {
@@ -17,10 +16,9 @@ export function OutOfCreditsModal() {
   const showOutOfCredits = useChatStore((s) => s.showOutOfCredits);
   const setShowOutOfCredits = useChatStore((s) => s.setShowOutOfCredits);
   const navigate = useNavigate();
-  const isAdmin = useAuthStore((s) => s.user?.isAdmin);
   const isFeatureEnabled = useFeatureFlagStore((s) => s.isEnabled);
   // Payments are gated while we migrate payout providers — hide the purchase CTA.
-  const paymentsEnabled = !!isAdmin || isFeatureEnabled('subscription');
+  const paymentsEnabled = isFeatureEnabled('subscription');
 
   return (
     <Dialog open={showOutOfCredits} onOpenChange={setShowOutOfCredits}>

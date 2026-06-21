@@ -32,6 +32,15 @@ export class FeatureFlagService implements OnModuleInit {
     return this.cache.get(key) ?? true;
   }
 
+  /**
+   * Fail-closed variant: returns true ONLY if the flag exists and is explicitly
+   * enabled. Use for kill-switches (e.g. payments) where an unknown/missing flag
+   * must be treated as OFF rather than defaulting to on.
+   */
+  isExplicitlyEnabled(key: string): boolean {
+    return this.cache.get(key) === true;
+  }
+
   async refreshCache() {
     const flags = await this.prisma.featureFlag.findMany();
     this.cache.clear();

@@ -7,6 +7,7 @@ import {
   HttpCode,
   HttpStatus,
   BadRequestException,
+  ForbiddenException,
   Headers,
   Logger,
   Req,
@@ -15,9 +16,8 @@ import { Request } from 'express';
 import { SkipThrottle } from '@nestjs/throttler';
 import { SubscriptionService } from './subscription.service';
 import { LemonSqueezyService } from './lemonsqueezy.service';
+import { FeatureFlagService } from '../feature-flag/feature-flag.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
-import { FeatureFlagGuard } from '../common/guards/feature-flag.guard';
-import { RequireFeature } from '../common/decorators/require-feature.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 
 @Controller('subscription')
@@ -27,7 +27,20 @@ export class SubscriptionController {
   constructor(
     private subscriptionService: SubscriptionService,
     private lemonSqueezyService: LemonSqueezyService,
+    private featureFlags: FeatureFlagService,
   ) {}
+
+  /**
+   * Hard kill-switch for the payment path while we migrate off Lemon Squeezy.
+   * Fail-closed and NO admin bypass: if the `subscription` flag isn't explicitly
+   * enabled, nobody (including admins) can create a real checkout. Re-enable via
+   * the admin Feature Flags UI once a trusted provider is wired up.
+   */
+  private assertPaymentsEnabled() {
+    if (!this.featureFlags.isExplicitlyEnabled('subscription')) {
+      throw new ForbiddenException('Payments are currently disabled');
+    }
+  }
 
   @Get('plans')
   getPlans() {
@@ -35,13 +48,13 @@ export class SubscriptionController {
   }
 
   @Post('checkout')
-  @UseGuards(JwtAuthGuard, FeatureFlagGuard)
-  @RequireFeature('subscription')
+  @UseGuards(JwtAuthGuard)
   async createCheckout(
     @CurrentUser('id') userId: string,
     @Body('planSlug') planSlug: string,
     @Body('billing') billing?: 'monthly' | 'annual',
   ) {
+    this.assertPaymentsEnabled();
     if (!planSlug) {
       throw new BadRequestException('planSlug is required');
     }
@@ -54,12 +67,12 @@ export class SubscriptionController {
   }
 
   @Post('topup')
-  @UseGuards(JwtAuthGuard, FeatureFlagGuard)
-  @RequireFeature('subscription')
+  @UseGuards(JwtAuthGuard)
   async createTopUpCheckout(
     @CurrentUser('id') userId: string,
     @Body('topUpSlug') topUpSlug: string,
   ) {
+    this.assertPaymentsEnabled();
     if (!topUpSlug) {
       throw new BadRequestException('topUpSlug is required');
     }

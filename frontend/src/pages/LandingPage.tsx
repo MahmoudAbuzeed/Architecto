@@ -164,10 +164,10 @@ const stats = [
 /*  Landing Page                                                        */
 /* ------------------------------------------------------------------ */
 export function LandingPage() {
-  const { isAuthenticated, user } = useAuthStore();
+  const { isAuthenticated } = useAuthStore();
   const isFeatureEnabled = useFeatureFlagStore((s) => s.isEnabled);
-  // Hide pricing while payments are gated (migrating payout providers). Admins preview it.
-  const paymentsEnabled = !!user?.isAdmin || isFeatureEnabled('subscription');
+  // Hide pricing while payments are gated (migrating payout providers). Fail-closed for all.
+  const paymentsEnabled = isFeatureEnabled('subscription');
   const ctaLink = isAuthenticated ? '/dashboard' : '/register';
 
   return (

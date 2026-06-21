@@ -91,8 +91,8 @@ export function Navbar() {
   // personal plan lapsed, and admins (isAdmin already implies isEnterprise).
   const canSeeTeams = (isEnterprise || hasTeams) && (user?.isAdmin || isFeatureEnabled('teams'));
   // Payments are gated behind the `subscription` flag while we migrate payout
-  // providers. Admins keep access for preview.
-  const paymentsEnabled = !!user?.isAdmin || isFeatureEnabled('subscription');
+  // providers. Fail-closed for everyone (incl. admins); toggle in admin UI.
+  const paymentsEnabled = isFeatureEnabled('subscription');
 
   const visibleModes = ALL_MODES.filter((m) => {
     if (m.requires === 'enterprise' && !isEnterprise) return false;
