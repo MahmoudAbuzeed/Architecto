@@ -1,0 +1,31 @@
+# Caddy reverse proxy for the single-box deployment.
+# Auto-provisions + renews Let's Encrypt certs for both hostnames.
+#
+# DNS prerequisite: api.archeticto.com and ws.archeticto.com must both A-record
+# to this box's Elastic IP before Caddy can complete the ACME HTTP/TLS challenge.
+#
+# Traffic:
+#   CloudFront (/api/* behaviour)  -> https://api.archeticto.com  -> backend:3000
+#   Browser websocket (VITE_WS_URL) -> wss://ws.archeticto.com    -> backend:3000
+# Caddy upgrades websockets transparently; the NestJS /api global prefix and the
+# socket.io path are preserved end-to-end.
+
+{
+	# ACME registration email (set to a mailbox you control).
+	email mahmoudabuzeed@archeticto.com
+}
+
+api.archeticto.com {
+	encode gzip
+	reverse_proxy backend:3000 {
+		# Long timeouts for SSE streaming endpoints (chat/design).
+		transport http {
+			read_timeout 300s
+			write_timeout 300s
+		}
+	}
+}
+
+ws.archeticto.com {
+	reverse_proxy backend:3000
+}

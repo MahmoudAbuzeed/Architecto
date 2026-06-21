@@ -13,9 +13,6 @@ concurrency:
 env:
   AWS_REGION: us-east-1
   ECR_REPOSITORY: architecto-backend
-  ECS_CLUSTER: architecto-cluster
-  ECS_SERVICE: architecto-backend-svc
-  CONTAINER_NAME: architecto-backend
 
 jobs:
   test-migrations:
@@ -87,7 +84,7 @@ jobs:
         working-directory: backend
 
   deploy:
-    name: Build, Push & Deploy to ECS Fargate
+    name: Build, Push & Deploy to EC2 box
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: test-migrations
@@ -107,90 +104,50 @@ jobs:
         id: ecr-login
         uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Build, tag and push Docker image
+      # The EC2 box is t4g.small (ARM/Graviton), so build for linux/arm64.
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build, tag and push Docker image (arm64)
         id: build-image
         env:
           ECR_REGISTRY: ${{ steps.ecr-login.outputs.registry }}
           IMAGE_TAG: ${{ github.sha }}
         run: |
-          docker build -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG \
+          docker buildx build --platform linux/arm64 \
+                       -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG \
                        -t $ECR_REGISTRY/$ECR_REPOSITORY:latest \
-                       ./backend --platform linux/amd64
-          docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
-          docker push $ECR_REGISTRY/$ECR_REPOSITORY:latest
+                       ./backend --push
           echo "image=$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" >> $GITHUB_OUTPUT
 
-      - name: Ensure deployment circuit breaker is enabled
-        run: |
-          aws ecs update-service \
-            --cluster ${{ env.ECS_CLUSTER }} \
-            --service ${{ env.ECS_SERVICE }} \
-            --deployment-configuration "deploymentCircuitBreaker={enable=true,rollback=true},maximumPercent=200,minimumHealthyPercent=100" \
-            --region ${{ env.AWS_REGION }} \
-            --no-cli-pager > /dev/null 2>&1 || true
-
-      - name: Download current task definition
-        run: |
-          aws ecs describe-task-definition \
-            --task-definition ${{ env.CONTAINER_NAME }} \
-            --query taskDefinition \
-            > task-definition.json
-
-      - name: Update container image in task definition
-        id: render-task-def
-        uses: aws-actions/amazon-ecs-render-task-definition@v1
+      # Deploy by SSH-ing to the single EC2 box and rolling the compose stack.
+      # Requires repo secrets: EC2_HOST (Elastic IP / api.archeticto.com), EC2_USER
+      # (ec2-user), EC2_SSH_KEY (private key). See deploy/EC2-MIGRATION.md.
+      - name: Deploy to EC2 box
+        uses: appleboy/ssh-action@v1.2.0
         with:
-          task-definition: task-definition.json
-          container-name: ${{ env.CONTAINER_NAME }}
-          image: ${{ steps.build-image.outputs.image }}
-
-      - name: Deploy to ECS
-        id: deploy
-        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
-        with:
-          task-definition: ${{ steps.render-task-def.outputs.task-definition }}
-          service: ${{ env.ECS_SERVICE }}
-          cluster: ${{ env.ECS_CLUSTER }}
-          wait-for-service-stability: true
-          wait-for-minutes: 15
-
-      - name: Dump ECS service events on failure
-        if: failure() && steps.deploy.outcome == 'failure'
-        run: |
-          echo "=== ECS Service Events ==="
-          aws ecs describe-services \
-            --cluster ${{ env.ECS_CLUSTER }} \
-            --services ${{ env.ECS_SERVICE }} \
-            --query "services[0].events[:10]" \
-            --output table --region ${{ env.AWS_REGION }} || true
-
-          echo ""
-          echo "=== Latest Stopped Task ==="
-          TASK_ARN=$(aws ecs list-tasks \
-            --cluster ${{ env.ECS_CLUSTER }} \
-            --service-name ${{ env.ECS_SERVICE }} \
-            --desired-status STOPPED \
-            --query "taskArns[0]" --output text --region ${{ env.AWS_REGION }} 2>/dev/null || echo "")
-
-          if [ -n "$TASK_ARN" ] && [ "$TASK_ARN" != "None" ]; then
-            aws ecs describe-tasks \
-              --cluster ${{ env.ECS_CLUSTER }} \
-              --tasks "$TASK_ARN" \
-              --query "tasks[0].{stopCode:stopCode,stoppedReason:stoppedReason,containerStatus:containers[0].{exitCode:exitCode,reason:reason,lastStatus:lastStatus}}" \
-              --output json --region ${{ env.AWS_REGION }} || true
-          fi
-
-          echo ""
-          echo "=== Recent CloudWatch Logs ==="
-          LOG_STREAM=$(aws logs describe-log-streams \
-            --log-group-name /ecs/architecto \
-            --order-by LastEventTime --descending --limit 1 \
-            --query "logStreams[0].logStreamName" --output text --region ${{ env.AWS_REGION }} 2>/dev/null || echo "")
-
-          if [ -n "$LOG_STREAM" ] && [ "$LOG_STREAM" != "None" ]; then
-            aws logs get-log-events \
-              --log-group-name /ecs/architecto \
-              --log-stream-name "$LOG_STREAM" \
-              --limit 50 \
-              --query "events[*].message" --output text --region ${{ env.AWS_REGION }} || true
-          fi
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          command_timeout: 15m
+          script: |
+            set -euo pipefail
+            cd ~/architecto/deploy
+            # Refresh config from AWS in case secrets/task-def changed, then roll the image.
+            ./fetch-secrets.sh
+            aws ecr get-login-password --region us-east-1 \
+              | docker login --username AWS --password-stdin \
+                ${{ steps.ecr-login.outputs.registry }}
+            docker compose -f docker-compose.box.yml pull
+            docker compose -f docker-compose.box.yml up -d
+            # Wait for the backend container to report healthy.
+            for i in $(seq 1 30); do
+              status=$(docker inspect -f '{{.State.Health.Status}}' architecto-backend 2>/dev/null || echo starting)
+              echo "backend health: $status"
+              [ "$status" = "healthy" ] && break
+              [ "$i" = "30" ] && { docker compose -f docker-compose.box.yml logs --tail=80 backend; exit 1; }
+              sleep 10
+            done
+            docker image prune -f

@@ -40,6 +40,9 @@ backend/generated/
 # Deploy secrets and keys
 deploy/*.pem
 deploy/.bastion-output
+# Single-box env files generated on the host by fetch-secrets.sh
+deploy/secrets.env
+deploy/box.env
 
 # Misc
 *.tsbuildinfo
