@@ -4,6 +4,7 @@ import { SEO } from '@/components/SEO';
 import { motion, useInView } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/store/auth.store';
+import { useFeatureFlagStore } from '@/store/feature-flags.store';
 import {
   ArrowRight,
   GraduationCap,
@@ -163,7 +164,10 @@ const stats = [
 /*  Landing Page                                                        */
 /* ------------------------------------------------------------------ */
 export function LandingPage() {
-  const { isAuthenticated } = useAuthStore();
+  const { isAuthenticated, user } = useAuthStore();
+  const isFeatureEnabled = useFeatureFlagStore((s) => s.isEnabled);
+  // Hide pricing while payments are gated (migrating payout providers). Admins preview it.
+  const paymentsEnabled = !!user?.isAdmin || isFeatureEnabled('subscription');
   const ctaLink = isAuthenticated ? '/dashboard' : '/register';
 
   return (
@@ -724,6 +728,7 @@ export function LandingPage() {
       </section>
 
       {/* =================== PRICING =================== */}
+      {paymentsEnabled && (
       <section className="py-14 sm:py-20 bg-muted/40">
         <div className="container mx-auto max-w-6xl px-4">
           <motion.div
@@ -798,6 +803,7 @@ export function LandingPage() {
           </motion.p>
         </div>
       </section>
+      )}
 
       {/* =================== FINAL CTA =================== */}
       <section className="relative overflow-hidden py-20 sm:py-28 bg-gradient-to-br from-primary via-violet-600 to-indigo-700 text-white">
@@ -836,7 +842,7 @@ export function LandingPage() {
             </div>
             <div className="flex items-center gap-4 text-sm text-muted-foreground">
               <Link to="/features" className="hover:text-primary">Features</Link>
-              <Link to="/pricing" className="hover:text-primary">Pricing</Link>
+              {paymentsEnabled && <Link to="/pricing" className="hover:text-primary">Pricing</Link>}
               <Link to="/contact" className="hover:text-primary">Contact</Link>
             </div>
           </div>

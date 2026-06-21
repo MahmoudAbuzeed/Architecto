@@ -1,5 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useChatStore } from '@/store/chat.store';
+import { useAuthStore } from '@/store/auth.store';
+import { useFeatureFlagStore } from '@/store/feature-flags.store';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -15,6 +17,10 @@ export function OutOfCreditsModal() {
   const showOutOfCredits = useChatStore((s) => s.showOutOfCredits);
   const setShowOutOfCredits = useChatStore((s) => s.setShowOutOfCredits);
   const navigate = useNavigate();
+  const isAdmin = useAuthStore((s) => s.user?.isAdmin);
+  const isFeatureEnabled = useFeatureFlagStore((s) => s.isEnabled);
+  // Payments are gated while we migrate payout providers — hide the purchase CTA.
+  const paymentsEnabled = !!isAdmin || isFeatureEnabled('subscription');
 
   return (
     <Dialog open={showOutOfCredits} onOpenChange={setShowOutOfCredits}>
@@ -25,22 +31,24 @@ export function OutOfCreditsModal() {
           </div>
           <DialogTitle className="text-center">Out of Credits</DialogTitle>
           <DialogDescription className="text-center">
-            You've used all your available credits. To continue designing
-            architectures, you can purchase a credit top-up or upgrade your
-            plan.
+            {paymentsEnabled
+              ? "You've used all your available credits. To continue designing architectures, you can purchase a credit top-up or upgrade your plan."
+              : "You've used all your available credits. Credits will refresh at the start of your next billing period."}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="flex flex-col gap-2 sm:flex-col">
-          <Button
-            className="w-full"
-            onClick={() => {
-              setShowOutOfCredits(false);
-              navigate('/pricing');
-            }}
-          >
-            <ArrowUpCircle className="mr-2 h-4 w-4" />
-            View Plans & Top-Ups
-          </Button>
+          {paymentsEnabled && (
+            <Button
+              className="w-full"
+              onClick={() => {
+                setShowOutOfCredits(false);
+                navigate('/pricing');
+              }}
+            >
+              <ArrowUpCircle className="mr-2 h-4 w-4" />
+              View Plans & Top-Ups
+            </Button>
+          )}
           <Button
             variant="outline"
             className="w-full"

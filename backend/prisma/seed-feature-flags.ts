@@ -37,6 +37,10 @@ const FEATURE_FLAGS: FeatureFlagSeed[] = [
   { key: 'certificates', label: 'Certificate Generation', category: 'features', enabled: true },
   { key: 'voice_input', label: 'Voice Input (Speech-to-Text)', category: 'features', enabled: true },
   { key: 'voice_listen', label: 'Voice Listen (Text-to-Speech)', category: 'features', enabled: true },
+  // Payments are disabled while we migrate off Lemon Squeezy to a new payout
+  // provider (unreceived payouts, Apr–Jun 2026). Re-enable from the admin
+  // Feature Flags UI once a trusted provider is wired up.
+  { key: 'subscription', label: 'Payments & Subscriptions', category: 'features', enabled: false },
   { key: 'enterprise_dashboard', label: 'Enterprise Dashboard', category: 'enterprise', enabled: false },
   { key: 'company_prep', label: 'Company-Specific Interview Prep', category: 'features', enabled: false },
   { key: 'candidate_screening', label: 'AI Candidate Screening', category: 'enterprise', enabled: false },

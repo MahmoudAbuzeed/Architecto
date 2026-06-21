@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
+import { useFeatureFlagStore } from '@/store/feature-flags.store';
 import { authService } from '@/services/auth.service';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -78,6 +79,9 @@ export function ProfilePage() {
   useEffect(() => { fetchCategories(); }, [fetchCategories]);
 
   const { user, updateProfile, logout } = useAuthStore();
+  const isFeatureEnabled = useFeatureFlagStore((s) => s.isEnabled);
+  // Payments gated while migrating payout providers — hide upgrade prompts.
+  const paymentsEnabled = !!user?.isAdmin || isFeatureEnabled('subscription');
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState('');
@@ -502,7 +506,7 @@ export function ProfilePage() {
                   })}
                 </div>
 
-                {isFree && (
+                {isFree && paymentsEnabled && (
                   <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400">
                     <Lock className="h-3.5 w-3.5 shrink-0" />
                     <p className="text-xs">

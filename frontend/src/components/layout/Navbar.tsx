@@ -90,6 +90,9 @@ export function Navbar() {
   // enterprise users — covers team owners on the Team plan, members whose
   // personal plan lapsed, and admins (isAdmin already implies isEnterprise).
   const canSeeTeams = (isEnterprise || hasTeams) && (user?.isAdmin || isFeatureEnabled('teams'));
+  // Payments are gated behind the `subscription` flag while we migrate payout
+  // providers. Admins keep access for preview.
+  const paymentsEnabled = !!user?.isAdmin || isFeatureEnabled('subscription');
 
   const visibleModes = ALL_MODES.filter((m) => {
     if (m.requires === 'enterprise' && !isEnterprise) return false;
@@ -252,22 +255,39 @@ export function Navbar() {
         <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
           {isAuthenticated ? (
             <>
-              {/* Credits pill */}
-              <Link
-                to="/pricing"
-                title={`${credits.toLocaleString()} credits`}
-                className={cn(
-                  'flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold tabular-nums transition-colors sm:px-3 sm:text-sm',
-                  isOutOfCredits
-                    ? 'bg-destructive/10 text-destructive hover:bg-destructive/20'
-                    : isLowCredits
-                      ? 'bg-yellow-500/10 text-yellow-600 hover:bg-yellow-500/20 dark:text-yellow-500'
-                      : 'bg-primary/10 text-primary hover:bg-primary/20',
-                )}
-              >
-                <Coins className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                <span>{formatCredits(credits)}</span>
-              </Link>
+              {/* Credits pill — links to pricing only when payments are enabled */}
+              {paymentsEnabled ? (
+                <Link
+                  to="/pricing"
+                  title={`${credits.toLocaleString()} credits`}
+                  className={cn(
+                    'flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold tabular-nums transition-colors sm:px-3 sm:text-sm',
+                    isOutOfCredits
+                      ? 'bg-destructive/10 text-destructive hover:bg-destructive/20'
+                      : isLowCredits
+                        ? 'bg-yellow-500/10 text-yellow-600 hover:bg-yellow-500/20 dark:text-yellow-500'
+                        : 'bg-primary/10 text-primary hover:bg-primary/20',
+                  )}
+                >
+                  <Coins className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                  <span>{formatCredits(credits)}</span>
+                </Link>
+              ) : (
+                <div
+                  title={`${credits.toLocaleString()} credits`}
+                  className={cn(
+                    'flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold tabular-nums sm:px-3 sm:text-sm',
+                    isOutOfCredits
+                      ? 'bg-destructive/10 text-destructive'
+                      : isLowCredits
+                        ? 'bg-yellow-500/10 text-yellow-600 dark:text-yellow-500'
+                        : 'bg-primary/10 text-primary',
+                  )}
+                >
+                  <Coins className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                  <span>{formatCredits(credits)}</span>
+                </div>
+              )}
 
               {/* Theme toggle (desktop only — mobile has it in the sheet) */}
               <button
@@ -307,10 +327,12 @@ export function Navbar() {
                     <User className="mr-2 h-4 w-4" />
                     Profile
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => navigate('/pricing')}>
-                    <Coins className="mr-2 h-4 w-4" />
-                    Credits & Pricing
-                  </DropdownMenuItem>
+                  {paymentsEnabled && (
+                    <DropdownMenuItem onClick={() => navigate('/pricing')}>
+                      <Coins className="mr-2 h-4 w-4" />
+                      Credits & Pricing
+                    </DropdownMenuItem>
+                  )}
                   {isFeatureEnabled('referrals') && (
                     <DropdownMenuItem onClick={() => navigate('/referrals')}>
                       <Gift className="mr-2 h-4 w-4" />
@@ -357,12 +379,14 @@ export function Navbar() {
               <Button variant="ghost" size="sm" asChild className="hidden sm:inline-flex">
                 <Link to="/blog">Blog</Link>
               </Button>
-              <Button variant="ghost" size="sm" asChild className="hidden sm:inline-flex">
-                <Link to="/pricing">
-                  <CreditCard className="mr-1.5 h-4 w-4" />
-                  Pricing
-                </Link>
-              </Button>
+              {paymentsEnabled && (
+                <Button variant="ghost" size="sm" asChild className="hidden sm:inline-flex">
+                  <Link to="/pricing">
+                    <CreditCard className="mr-1.5 h-4 w-4" />
+                    Pricing
+                  </Link>
+                </Button>
+              )}
               <Button variant="ghost" size="sm" asChild className="hidden sm:inline-flex">
                 <Link to="/login">Log in</Link>
               </Button>
@@ -446,10 +470,12 @@ export function Navbar() {
               <User className="h-4 w-4 text-muted-foreground" />
               Profile
             </button>
-            <button onClick={() => mobileNavigate('/pricing')} className="flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-sm hover:bg-muted">
-              <CreditCard className="h-4 w-4 text-muted-foreground" />
-              Pricing & Credits
-            </button>
+            {paymentsEnabled && (
+              <button onClick={() => mobileNavigate('/pricing')} className="flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-sm hover:bg-muted">
+                <CreditCard className="h-4 w-4 text-muted-foreground" />
+                Pricing & Credits
+              </button>
+            )}
             {isFeatureEnabled('referrals') && (
               <button onClick={() => mobileNavigate('/referrals')} className="flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-sm hover:bg-muted">
                 <Gift className="h-4 w-4 text-muted-foreground" />
@@ -510,10 +536,12 @@ export function Navbar() {
               <FileText className="h-4 w-4 text-muted-foreground" />
               Blog
             </button>
-            <button onClick={() => mobileNavigate('/pricing')} className="flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-sm hover:bg-muted">
-              <CreditCard className="h-4 w-4 text-muted-foreground" />
-              Pricing
-            </button>
+            {paymentsEnabled && (
+              <button onClick={() => mobileNavigate('/pricing')} className="flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-sm hover:bg-muted">
+                <CreditCard className="h-4 w-4 text-muted-foreground" />
+                Pricing
+              </button>
+            )}
             <div className="my-2 border-t border-border/60" />
             <button onClick={() => mobileNavigate('/login')} className="flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-sm hover:bg-muted">
               <User className="h-4 w-4 text-muted-foreground" />

@@ -16,6 +16,8 @@ import { SkipThrottle } from '@nestjs/throttler';
 import { SubscriptionService } from './subscription.service';
 import { LemonSqueezyService } from './lemonsqueezy.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { FeatureFlagGuard } from '../common/guards/feature-flag.guard';
+import { RequireFeature } from '../common/decorators/require-feature.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 
 @Controller('subscription')
@@ -33,7 +35,8 @@ export class SubscriptionController {
   }
 
   @Post('checkout')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, FeatureFlagGuard)
+  @RequireFeature('subscription')
   async createCheckout(
     @CurrentUser('id') userId: string,
     @Body('planSlug') planSlug: string,
@@ -51,7 +54,8 @@ export class SubscriptionController {
   }
 
   @Post('topup')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, FeatureFlagGuard)
+  @RequireFeature('subscription')
   async createTopUpCheckout(
     @CurrentUser('id') userId: string,
     @Body('topUpSlug') topUpSlug: string,

@@ -155,7 +155,7 @@ function App() {
           <Route path="/features" element={<FeaturesPage />} />
           <Route path="/blog" element={<BlogPage />} />
           <Route path="/blog/:slug" element={<BlogPostPage />} />
-          <Route path="/pricing" element={<PricingPage />} />
+          <Route path="/pricing" element={<FlaggedRoute flag="subscription"><PricingPage /></FlaggedRoute>} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/unsubscribe" element={<UnsubscribePage />} />
           <Route path="/terms" element={<TermsPage />} />
