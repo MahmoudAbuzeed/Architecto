@@ -122,9 +122,10 @@ jobs:
                        ./backend --push
           echo "image=$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" >> $GITHUB_OUTPUT
 
-      # Deploy by SSH-ing to the single EC2 box and rolling the compose stack.
-      # Requires repo secrets: EC2_HOST (Elastic IP / api.archeticto.com), EC2_USER
-      # (ec2-user), EC2_SSH_KEY (private key). See deploy/EC2-MIGRATION.md.
+      # Deploy by SSH-ing to the single EC2 box (/opt/architecto) and rolling the stack.
+      # Requires repo secrets: EC2_HOST (Elastic IP 54.165.172.186 or api.archeticto.com),
+      # EC2_USER (ec2-user), EC2_SSH_KEY (the architecto-box private key). The box uses its
+      # instance role for AWS access — no AWS keys in the SSH session. See deploy/BOX-STATE.md.
       - name: Deploy to EC2 box
         uses: appleboy/ssh-action@v1.2.0
         with:
@@ -134,8 +135,9 @@ jobs:
           command_timeout: 15m
           script: |
             set -euo pipefail
-            cd ~/architecto/deploy
-            # Refresh config from AWS in case secrets/task-def changed, then roll the image.
+            export PATH=/usr/local/bin:$PATH
+            cd /opt/architecto
+            # Refresh secrets.env + box.env from AWS in case prod config changed, then roll.
             ./fetch-secrets.sh
             aws ecr get-login-password --region us-east-1 \
               | docker login --username AWS --password-stdin \
