@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiService } from '../ai/ai.service';
+import { buildUsageMetadata } from '../ai/usage-metadata';
 import { CreditsService } from '../credits/credits.service';
 import { Prisma } from '@prisma/client';
 import { buildScoringSystemPrompt } from './scoring-prompt';
@@ -112,14 +113,11 @@ export class ScoreService {
     // response, the user must not pay for it.
     const scoreData = this.parseScoreResponse(aiResponse, rubric);
 
-    await this.creditsService.deductCredits(userId, usage.creditsUsed, {
-      feature: 'score',
-      sessionId,
-      inputTokens: usage.inputTokens,
-      outputTokens: usage.outputTokens,
-      model: usage.model,
-      creditMultiplier: usage.creditMultiplier,
-    });
+    await this.creditsService.deductCredits(
+      userId,
+      usage.creditsUsed,
+      buildUsageMetadata(usage, { feature: 'score', sessionId }),
+    );
 
     // Persist the score
     const score = await this.prisma.designScore.create({

@@ -11,10 +11,16 @@ const CATEGORIES = [
   'Social',
 ];
 
-export function buildTemplateGenerationPrompt(description: string): string {
+/**
+ * Returns the call-invariant template-generation system prompt (instructions +
+ * JSON schema + guidelines). It contains NO per-request data so it stays a
+ * stable, cacheable prefix — the user's description is supplied separately in
+ * the user message. Pass this as the `static` block of `chatWithCustomPrompt`
+ * so Anthropic serves the ~85-line schema from cache instead of re-billing it
+ * on every call.
+ */
+export function buildTemplateGenerationPrompt(): string {
   return `You are a senior solutions architect. The user wants to build a system. Generate a complete architecture template.
-
-User's system description: "${description}"
 
 Respond with ONLY this JSON (no extra text):
 

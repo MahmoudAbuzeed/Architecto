@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiService } from '../ai/ai.service';
+import { buildUsageMetadata } from '../ai/usage-metadata';
 import { CreditsService } from '../credits/credits.service';
 import { CreateTemplateDto } from './dto/create-template.dto';
 import { parseJson } from '../common/parsers/parse-json';
@@ -114,23 +115,25 @@ export class TemplateService {
 
     await this.creditsService.checkBalance(userId);
 
-    const prompt = buildTemplateGenerationPrompt(description.trim());
-
-    const { text, usage } = await this.aiService.chatWithCustomPrompt(prompt, [
-      {
-        role: 'user',
-        content: `Generate an architecture template for: ${description.trim()}`,
-      },
-    ]);
+    // Static schema/instructions go in the cached `static` block; only the
+    // user's description varies (and lives in the user message), so the large
+    // prefix is served from cache instead of re-billed every call.
+    const { text, usage } = await this.aiService.chatWithCustomPrompt(
+      { static: buildTemplateGenerationPrompt(), dynamic: '' },
+      [
+        {
+          role: 'user',
+          content: `Generate an architecture template for: ${description.trim()}`,
+        },
+      ],
+    );
 
     if (usage) {
-      await this.creditsService.deductCredits(userId, usage.creditsUsed, {
-        feature: 'template_generation',
-        inputTokens: usage.inputTokens,
-        outputTokens: usage.outputTokens,
-        model: usage.model,
-        creditMultiplier: usage.creditMultiplier,
-      });
+      await this.creditsService.deductCredits(
+        userId,
+        usage.creditsUsed,
+        buildUsageMetadata(usage, { feature: 'template_generation' }),
+      );
     }
 
     const jsonMatch = text.match(/```json\s*([\s\S]*?)\s*```/);

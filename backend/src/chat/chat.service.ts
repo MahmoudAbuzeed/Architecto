@@ -12,6 +12,7 @@ import {
   TokenUsage,
   StreamEvent,
 } from '../ai/ai.service';
+import { buildUsageMetadata } from '../ai/usage-metadata';
 import { CreditsService } from '../credits/credits.service';
 import { LearnService } from '../learn/learn.service';
 import {
@@ -697,14 +698,10 @@ export class ChatService {
       creditsRemaining = await this.creditsService.deductCredits(
         userId,
         tokenUsage.creditsUsed,
-        {
+        buildUsageMetadata(tokenUsage, {
           feature: `chat_${String(session.mode).toLowerCase()}`,
           sessionId,
-          inputTokens: tokenUsage.inputTokens,
-          outputTokens: tokenUsage.outputTokens,
-          model: tokenUsage.model,
-          creditMultiplier: tokenUsage.creditMultiplier,
-        },
+        }),
       );
     }
 

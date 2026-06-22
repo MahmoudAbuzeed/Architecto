@@ -71,13 +71,15 @@ export class AiService {
     messages: ChatMessage[],
     extraInstruction?: string,
   ): AsyncGenerator<StreamEvent> {
-    const prompt = extraInstruction
-      ? ARCHITECT_SYSTEM_PROMPT + extraInstruction
-      : ARCHITECT_SYSTEM_PROMPT;
+    // Split form so the large, call-invariant ARCHITECT_SYSTEM_PROMPT is a
+    // stable 1h-cached block shared across every chat/design session, while a
+    // per-call extraInstruction (when present) caches separately instead of
+    // busting the whole prefix. Previously this was one concatenated string in
+    // a 5-min block, so any extraInstruction change re-billed the full prompt.
     yield* this.streamWithModel(
       AI_MODEL_CHAT,
       CHAT_CREDIT_MULTIPLIER,
-      prompt,
+      { static: ARCHITECT_SYSTEM_PROMPT, dynamic: extraInstruction ?? '' },
       messages,
     );
   }
@@ -90,13 +92,13 @@ export class AiService {
     messages: ChatMessage[],
     extraInstruction?: string,
   ): AsyncGenerator<StreamEvent> {
-    const prompt = extraInstruction
-      ? ARCHITECT_SYSTEM_PROMPT + extraInstruction
-      : ARCHITECT_SYSTEM_PROMPT;
+    // Same 1h split-cache treatment as streamChat — the architect prompt is the
+    // single largest, most-reused input in the active product, so keeping it
+    // warm for an hour is the biggest prompt-cache win.
     yield* this.streamWithModel(
       AI_MODEL_DESIGN,
       DESIGN_CREDIT_MULTIPLIER,
-      prompt,
+      { static: ARCHITECT_SYSTEM_PROMPT, dynamic: extraInstruction ?? '' },
       messages,
     );
   }
@@ -238,16 +240,22 @@ export class AiService {
     return this.chatWithModel(
       AI_MODEL_CHAT,
       CHAT_CREDIT_MULTIPLIER,
-      ARCHITECT_SYSTEM_PROMPT,
+      { static: ARCHITECT_SYSTEM_PROMPT, dynamic: '' },
       messages,
     );
   }
 
   /**
    * Non-streaming chat with custom prompt using Sonnet. Returns text + usage.
+   *
+   * Accepts either a plain string (single 5-min cache block) or the structured
+   * `{ static, dynamic }` form (two 1-hour cache blocks). Prefer the structured
+   * form when the static skeleton is shared across calls (e.g. a fixed JSON
+   * schema) and only a small part varies — it keeps the skeleton warm for an
+   * hour and avoids cache-busting the prefix with per-call data.
    */
   async chatWithCustomPrompt(
-    systemPrompt: string,
+    systemPrompt: SystemPromptInput,
     messages: ChatMessage[],
   ): Promise<{ text: string; usage: TokenUsage }> {
     return this.chatWithModel(
@@ -270,8 +278,8 @@ export class AiService {
     document: { base64: string; mediaType: string },
     options?: { maxTokens?: number },
   ): Promise<{ text: string; usage: TokenUsage }> {
-    const model = 'claude-haiku-4-5-20251001';
-    const creditMultiplier = 0.5;
+    const model = AI_MODEL_LIGHT;
+    const creditMultiplier = LIGHT_CREDIT_MULTIPLIER;
     try {
       const response = await this.client.messages.create({
         model,
@@ -297,6 +305,10 @@ export class AiService {
       const textBlock = response.content.find((b) => b.type === 'text');
       const inputTokens = response.usage?.input_tokens ?? 0;
       const outputTokens = response.usage?.output_tokens ?? 0;
+      const cacheCreationInputTokens =
+        response.usage?.cache_creation_input_tokens ?? 0;
+      const cacheReadInputTokens =
+        response.usage?.cache_read_input_tokens ?? 0;
       const totalTokens = inputTokens + outputTokens;
       return {
         text: textBlock ? textBlock.text : '',
@@ -307,6 +319,8 @@ export class AiService {
           model,
           creditMultiplier,
           creditsUsed: Math.ceil(totalTokens * creditMultiplier),
+          cacheCreationInputTokens,
+          cacheReadInputTokens,
         },
       };
     } catch (error) {
@@ -317,19 +331,30 @@ export class AiService {
 
   async generateText(
     prompt: string,
-    options?: { maxTokens?: number },
+    options?: { maxTokens?: number; system?: SystemPromptInput },
   ): Promise<{ text: string; usage: TokenUsage }> {
-    const model = 'claude-haiku-4-5-20251001';
-    const creditMultiplier = 0.5;
+    const model = AI_MODEL_LIGHT;
+    const creditMultiplier = LIGHT_CREDIT_MULTIPLIER;
     try {
       const response = await this.client.messages.create({
         model,
         max_tokens: options?.maxTokens ?? 1200,
+        // Optional cached system block. Pass the large, call-invariant skeleton
+        // here (and keep only volatile data in `prompt`) so Haiku can serve it
+        // from cache at ~10% of input price. Haiku's cache floor is ~2048
+        // tokens — smaller skeletons simply won't cache, which is harmless.
+        ...(options?.system
+          ? { system: this.buildCachedSystem(options.system) }
+          : {}),
         messages: [{ role: 'user', content: prompt }],
       });
       const textBlock = response.content.find((b) => b.type === 'text');
       const inputTokens = response.usage?.input_tokens ?? 0;
       const outputTokens = response.usage?.output_tokens ?? 0;
+      const cacheCreationInputTokens =
+        response.usage?.cache_creation_input_tokens ?? 0;
+      const cacheReadInputTokens =
+        response.usage?.cache_read_input_tokens ?? 0;
       const totalTokens = inputTokens + outputTokens;
       const usage: TokenUsage = {
         inputTokens,
@@ -338,6 +363,8 @@ export class AiService {
         model,
         creditMultiplier,
         creditsUsed: Math.ceil(totalTokens * creditMultiplier),
+        cacheCreationInputTokens,
+        cacheReadInputTokens,
       };
       return { text: textBlock ? textBlock.text : '', usage };
     } catch (error) {
@@ -349,7 +376,7 @@ export class AiService {
   private async chatWithModel(
     model: string,
     creditMultiplier: number,
-    systemPrompt: string,
+    systemPrompt: SystemPromptInput,
     messages: ChatMessage[],
   ): Promise<{ text: string; usage: TokenUsage }> {
     try {

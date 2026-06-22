@@ -108,14 +108,20 @@ Do NOT include trailing commas. Do NOT include comments. The response MUST be ex
  * addendum is appended to the system prompt to make the model evaluate each
  * requirement and emit a `rubricResults` array.
  */
-export function buildScoringSystemPrompt(rubric?: string[]): string {
-  if (!rubric || rubric.length === 0) return SCORING_SYSTEM_PROMPT;
+export function buildScoringSystemPrompt(rubric?: string[]): {
+  static: string;
+  dynamic: string;
+} {
+  // The skeleton is identical for every scoring call, so it goes in the cached
+  // `static` block (warm across all users/challenges). The rubric addendum, when
+  // present, varies per challenge and goes in the `dynamic` block — it still
+  // renders after the skeleton, so its "the six dimensions above" references hold.
+  if (!rubric || rubric.length === 0)
+    return { static: SCORING_SYSTEM_PROMPT, dynamic: '' };
 
   const requirements = rubric.map((r, i) => `${i + 1}. ${r}`).join('\n');
 
-  return `${SCORING_SYSTEM_PROMPT}
-
-## Practice Challenge Rubric
+  const dynamic = `## Practice Challenge Rubric
 
 This design was produced for a practice challenge with specific requirements. In ADDITION to the six dimensions above, evaluate the design against EACH requirement below and report whether it is met.
 
@@ -138,4 +144,6 @@ In addition to ALL the fields specified above, your JSON response MUST also incl
 ]
 
 The "rubricResults" field is REQUIRED. Output a single valid JSON object containing every field. No markdown fences, no commentary.`;
+
+  return { static: SCORING_SYSTEM_PROMPT, dynamic };
 }

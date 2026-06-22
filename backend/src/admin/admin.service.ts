@@ -561,6 +561,9 @@ export class AdminService {
     let totalInputTokens = 0;
     let totalOutputTokens = 0;
     let totalCreditsUsed = 0;
+    let totalCacheReadTokens = 0;
+    let totalCacheCreationTokens = 0;
+    let totalEstimatedCacheSavings = 0;
     const byModel: Record<
       string,
       { inputTokens: number; outputTokens: number; cost: number; count: number }
@@ -576,11 +579,19 @@ export class AdminService {
 
       const inputTokens = meta.inputTokens ?? 0;
       const outputTokens = meta.outputTokens ?? 0;
+      const cacheReadTokens = meta.cacheReadInputTokens ?? 0;
+      const cacheCreationTokens = meta.cacheCreationInputTokens ?? 0;
       const model = meta.model ?? 'unknown';
 
       totalInputTokens += inputTokens;
       totalOutputTokens += outputTokens;
+      totalCacheReadTokens += cacheReadTokens;
+      totalCacheCreationTokens += cacheCreationTokens;
       totalCreditsUsed += Math.abs(tx.amount);
+      // What these cache reads would have cost at full input price, minus the
+      // ~10% they actually cost = the savings prompt caching delivered.
+      totalEstimatedCacheSavings +=
+        (cacheReadTokens / 1_000_000) * this.aiRates(model).input * 0.9;
 
       if (!byModel[model]) {
         byModel[model] = { inputTokens: 0, outputTokens: 0, cost: 0, count: 0 };
@@ -592,6 +603,8 @@ export class AdminService {
         inputTokens,
         outputTokens,
         model,
+        cacheReadTokens,
+        cacheCreationTokens,
       );
     }
 
@@ -599,6 +612,15 @@ export class AdminService {
       (sum, m) => sum + m.cost,
       0,
     );
+
+    // Prompt-cache effectiveness. Hit-rate = cached reads / all cacheable input
+    // (fresh input + cache writes + cache reads).
+    const cacheableInputTokens =
+      totalInputTokens + totalCacheCreationTokens + totalCacheReadTokens;
+    const cacheHitRate =
+      cacheableInputTokens > 0
+        ? totalCacheReadTokens / cacheableInputTokens
+        : 0;
 
     const activeSubscriptions = await this.prisma.subscription.findMany({
       where: { status: 'ACTIVE' },
@@ -626,6 +648,14 @@ export class AdminService {
       recommendedTopUp: Math.round(totalEstimatedCost * 1.2 * 100) / 100,
       byModel,
       transactionCount: transactions.length,
+      // Prompt-cache effectiveness for the period.
+      cache: {
+        readTokens: totalCacheReadTokens,
+        creationTokens: totalCacheCreationTokens,
+        hitRate: Math.round(cacheHitRate * 10000) / 10000,
+        estimatedSavings:
+          Math.round(totalEstimatedCacheSavings * 100) / 100,
+      },
     };
   }
 
@@ -1014,23 +1044,34 @@ export class AdminService {
     return { start, end };
   }
 
+  /** Resolve {input, output} $/M-token rates for a model string, with a fuzzy
+   * fallback and a final default of Sonnet pricing for unknown models. */
+  private aiRates(model: string): { input: number; output: number } {
+    const direct = AdminService.AI_PRICING[model];
+    if (direct) return direct;
+    const fuzzy = Object.entries(AdminService.AI_PRICING).find(([key]) =>
+      model.toLowerCase().includes(key.toLowerCase().replace('claude-', '')),
+    );
+    return fuzzy ? fuzzy[1] : AdminService.AI_PRICING['claude-sonnet-4-6'];
+  }
+
   private calculateAiCost(
     inputTokens: number,
     outputTokens: number,
     model: string,
+    cacheReadTokens = 0,
+    cacheCreationTokens = 0,
   ): number {
-    const direct = AdminService.AI_PRICING[model];
-    let rates = direct;
-    if (!rates) {
-      const fuzzy = Object.entries(AdminService.AI_PRICING).find(([key]) =>
-        model.toLowerCase().includes(key.toLowerCase().replace('claude-', '')),
-      );
-      rates = fuzzy
-        ? fuzzy[1]
-        : AdminService.AI_PRICING['claude-sonnet-4-6'];
-    }
+    const rates = this.aiRates(model);
+    // Anthropic prompt-cache pricing (relative to base input rate): cache reads
+    // bill at ~10%, cache writes at a premium (~1.25x for 5m, ~2x for 1h). We
+    // use 1.25x as a simplified write rate. `inputTokens` already excludes
+    // cached tokens, so these are additive — and were previously ignored,
+    // under-counting the true cost when caching is active.
     return (
       (inputTokens / 1_000_000) * rates.input +
+      (cacheReadTokens / 1_000_000) * rates.input * 0.1 +
+      (cacheCreationTokens / 1_000_000) * rates.input * 1.25 +
       (outputTokens / 1_000_000) * rates.output
     );
   }

@@ -25,6 +25,7 @@ import {
 import { LearnCacheService } from './learn-cache.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
 import { AiService } from '../ai/ai.service';
+import { buildUsageMetadata } from '../ai/usage-metadata';
 import { CreditsService } from '../credits/credits.service';
 import { buildLanguageInstruction } from '../chat/chat.service';
 import type { LearnCategorySlug } from './topics.config';
@@ -1210,14 +1211,14 @@ The platform has interactive exercise widgets (MCQ, fill-in-the-blank, drag-to-o
     ]);
 
     if (usage) {
-      await this.creditsService.deductCredits(userId, usage.creditsUsed, {
-        feature: 'learn_topic_generation',
-        sessionId: `learn-topic-gen-${Date.now()}`,
-        inputTokens: usage.inputTokens,
-        outputTokens: usage.outputTokens,
-        model: usage.model,
-        creditMultiplier: usage.creditMultiplier,
-      });
+      await this.creditsService.deductCredits(
+        userId,
+        usage.creditsUsed,
+        buildUsageMetadata(usage, {
+          feature: 'learn_topic_generation',
+          sessionId: `learn-topic-gen-${Date.now()}`,
+        }),
+      );
     }
 
     let topicData: {

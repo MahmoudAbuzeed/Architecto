@@ -276,7 +276,7 @@ describe('AiService', () => {
       });
     });
 
-    it('should append extraInstruction to system prompt', async () => {
+    it('should send extraInstruction as a separate cached system block', async () => {
       mockStream[Symbol.asyncIterator] = jest.fn().mockReturnValue({
         next: jest.fn().mockResolvedValueOnce({ done: true }),
       });
@@ -295,15 +295,14 @@ describe('AiService', () => {
         /* drain */
       }
 
-      expect(mockStreamFn).toHaveBeenCalledWith(
-        expect.objectContaining({
-          system: [
-            expect.objectContaining({
-              type: 'text',
-              text: expect.stringContaining('Extra instruction'),
-            }),
-          ],
-        }),
+      // The large architect prompt is now its own stable cached block (index 0)
+      // and the per-call extraInstruction is a second block, so changing the
+      // instruction no longer busts the cached prefix.
+      const call = mockStreamFn.mock.calls[0][0];
+      expect(call.system).toHaveLength(2);
+      expect(call.system[1].text).toContain('Extra instruction');
+      expect(call.system[1].cache_control).toEqual(
+        expect.objectContaining({ type: 'ephemeral' }),
       );
     });
 
