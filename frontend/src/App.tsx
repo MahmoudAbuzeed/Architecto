@@ -104,6 +104,7 @@ import { ReferralPage } from '@/pages/ReferralPage';
 import { SecuritySettingsPage } from '@/pages/SecuritySettingsPage';
 import { TermsPage } from '@/pages/TermsPage';
 import { PrivacyPage } from '@/pages/PrivacyPage';
+import { RefundPage } from '@/pages/RefundPage';
 import BlogPage from '@/pages/BlogPage';
 import BlogPostPage from '@/pages/BlogPostPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
@@ -170,6 +171,7 @@ function App() {
           <Route path="/unsubscribe" element={<UnsubscribePage />} />
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/refund" element={<RefundPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/verify-otp" element={<VerifyOtpPage />} />

@@ -851,6 +851,7 @@ export function LandingPage() {
             <div className="flex items-center gap-3">
               <Link to="/terms" className="hover:text-primary hover:underline">Terms of Service</Link>
               <Link to="/privacy" className="hover:text-primary hover:underline">Privacy Policy</Link>
+              <Link to="/refund" className="hover:text-primary hover:underline">Refund Policy</Link>
             </div>
           </div>
         </div>
