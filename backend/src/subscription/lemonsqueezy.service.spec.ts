@@ -295,7 +295,9 @@ describe('LemonSqueezyService', () => {
     it('should return false when webhook secret is not set', () => {
       configService.get.mockReturnValue('');
 
-      const result = service.verifyWebhookSignature('body', 'some-sig');
+      const result = service.verifyWebhookSignature('body', {
+        'x-signature': 'some-sig',
+      });
 
       expect(result).toBe(false);
     });
@@ -313,7 +315,9 @@ describe('LemonSqueezyService', () => {
         .update(body)
         .digest('hex');
 
-      const result = service.verifyWebhookSignature(body, expectedSignature);
+      const result = service.verifyWebhookSignature(body, {
+        'x-signature': expectedSignature,
+      });
 
       expect(result).toBe(true);
     });
@@ -324,10 +328,9 @@ describe('LemonSqueezyService', () => {
         return '';
       });
 
-      const result = service.verifyWebhookSignature(
-        'body',
-        'invalid-signature',
-      );
+      const result = service.verifyWebhookSignature('body', {
+        'x-signature': 'invalid-signature',
+      });
 
       expect(result).toBe(false);
     });
@@ -345,15 +348,17 @@ describe('LemonSqueezyService', () => {
         .update(body)
         .digest('hex');
 
-      const result = service.verifyWebhookSignature(body, expectedSignature);
+      const result = service.verifyWebhookSignature(body, {
+        'x-signature': expectedSignature,
+      });
 
       expect(result).toBe(true);
     });
   });
 
-  // ─── parseWebhookEvent ─────────────────────────────────────────────────────
+  // ─── parseLsEvent (LS-shaped parser) ───────────────────────────────────────
 
-  describe('parseWebhookEvent', () => {
+  describe('parseLsEvent', () => {
     it('should parse a valid webhook body', () => {
       const body = {
         meta: {
@@ -366,7 +371,7 @@ describe('LemonSqueezyService', () => {
         },
       };
 
-      const result = service.parseWebhookEvent(body);
+      const result = service.parseLsEvent(body);
 
       expect(result.eventName).toBe('subscription_created');
       expect(result.data).toEqual(body.data);
@@ -374,19 +379,38 @@ describe('LemonSqueezyService', () => {
     });
 
     it('should return defaults for missing fields', () => {
-      const result = service.parseWebhookEvent({});
+      const result = service.parseLsEvent({});
 
       expect(result.eventName).toBe('');
       expect(result.data).toEqual({});
       expect(result.meta).toEqual({});
     });
+  });
 
-    it('should handle null body gracefully', () => {
-      const result = service.parseWebhookEvent(null as any);
+  // ─── parseWebhookEvent (normalized) ────────────────────────────────────────
 
-      expect(result.eventName).toBe('');
-      expect(result.data).toEqual({});
-      expect(result.meta).toEqual({});
+  describe('parseWebhookEvent', () => {
+    it('maps subscription_created to subscription_activated', () => {
+      const result = service.parseWebhookEvent({
+        meta: {
+          event_name: 'subscription_created',
+          custom_data: { user_id: 'user-1', plan_slug: 'pro' },
+        },
+        data: { id: '123', attributes: { status: 'active' } },
+      });
+
+      expect(result.type).toBe('subscription_activated');
+      expect(result.provider).toBe('LEMON_SQUEEZY');
+      expect(result.userId).toBe('user-1');
+      expect(result.providerSubscriptionId).toBe('123');
+    });
+
+    it('returns unhandled for unknown events', () => {
+      const result = service.parseWebhookEvent({
+        meta: { event_name: 'mystery' },
+        data: {},
+      });
+      expect(result.type).toBe('unhandled');
     });
   });
 

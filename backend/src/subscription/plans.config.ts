@@ -1,3 +1,26 @@
+import type { PaymentProviderId } from './providers/payment-provider.interface';
+
+/**
+ * Per-provider price/product identifiers for a plan. The env keys hold the
+ * provider-side ID (LS variant ID / Stripe price ID / Paddle price ID / Paymob
+ * integration ref). `currency`/`*Amount` are only needed when a provider
+ * charges in a non-USD currency (e.g. Paymob in EGP) so the frontend can show
+ * the correct price; when omitted the plan's USD `price`/`annualPrice` apply.
+ */
+export interface ProviderPriceKeys {
+  monthlyEnvKey?: string;
+  annualEnvKey?: string;
+  currency?: string; // ISO code; defaults to 'USD' when omitted
+  monthlyAmount?: number; // minor units in `currency` (display only)
+  annualAmount?: number; // minor units in `currency` (display only)
+}
+
+export interface TopUpProviderKeys {
+  oneTimeEnvKey?: string;
+  currency?: string;
+  amount?: number; // minor units in `currency` (display only)
+}
+
 export interface PlanConfig {
   slug: string;
   name: string;
@@ -25,9 +48,8 @@ export interface PlanConfig {
     companyPrep: boolean; // company-specific interview prep
     candidateScreening: boolean; // AI candidate screening (enterprise)
   };
-  // Lemon Squeezy variant IDs — set via environment variables
-  lsMonthlyVariantIdEnvKey?: string;
-  lsAnnualVariantIdEnvKey?: string;
+  // Per-provider price/product IDs (env-var names), keyed by provider.
+  providerKeys?: Partial<Record<PaymentProviderId, ProviderPriceKeys>>;
 }
 
 export interface TopUpConfig {
@@ -35,8 +57,8 @@ export interface TopUpConfig {
   name: string;
   price: number; // in cents
   credits: number;
-  // Lemon Squeezy variant ID — set via environment variable
-  lsVariantIdEnvKey?: string;
+  // Per-provider one-time product IDs (env-var names), keyed by provider.
+  providerKeys?: Partial<Record<PaymentProviderId, TopUpProviderKeys>>;
 }
 
 export const PLANS: PlanConfig[] = [
@@ -80,8 +102,26 @@ export const PLANS: PlanConfig[] = [
     offerPrice: 1900,
     annualPrice: 29000,
     credits: 1_430_000,
-    lsMonthlyVariantIdEnvKey: 'LS_PRO_MONTHLY_VARIANT_ID',
-    lsAnnualVariantIdEnvKey: 'LS_PRO_ANNUAL_VARIANT_ID',
+    providerKeys: {
+      LEMON_SQUEEZY: {
+        monthlyEnvKey: 'LS_PRO_MONTHLY_VARIANT_ID',
+        annualEnvKey: 'LS_PRO_ANNUAL_VARIANT_ID',
+      },
+      STRIPE: {
+        monthlyEnvKey: 'STRIPE_PRO_MONTHLY_PRICE_ID',
+        annualEnvKey: 'STRIPE_PRO_ANNUAL_PRICE_ID',
+      },
+      PADDLE: {
+        monthlyEnvKey: 'PADDLE_PRO_MONTHLY_PRICE_ID',
+        annualEnvKey: 'PADDLE_PRO_ANNUAL_PRICE_ID',
+      },
+      PAYMOB: {
+        monthlyEnvKey: 'PAYMOB_PRO_INTEGRATION_ID',
+        currency: 'EGP',
+        monthlyAmount: 145000, // ≈ $29 in EGP piastres; tune to live FX
+        annualAmount: 1450000,
+      },
+    },
     features: [
       '1.4M credits/month',
       'All features unlocked',
@@ -116,8 +156,26 @@ export const PLANS: PlanConfig[] = [
     offerPrice: 2900,
     annualPrice: 39000,
     credits: 2_420_000,
-    lsMonthlyVariantIdEnvKey: 'LS_PROPLUS_MONTHLY_VARIANT_ID',
-    lsAnnualVariantIdEnvKey: 'LS_PROPLUS_ANNUAL_VARIANT_ID',
+    providerKeys: {
+      LEMON_SQUEEZY: {
+        monthlyEnvKey: 'LS_PROPLUS_MONTHLY_VARIANT_ID',
+        annualEnvKey: 'LS_PROPLUS_ANNUAL_VARIANT_ID',
+      },
+      STRIPE: {
+        monthlyEnvKey: 'STRIPE_PROPLUS_MONTHLY_PRICE_ID',
+        annualEnvKey: 'STRIPE_PROPLUS_ANNUAL_PRICE_ID',
+      },
+      PADDLE: {
+        monthlyEnvKey: 'PADDLE_PROPLUS_MONTHLY_PRICE_ID',
+        annualEnvKey: 'PADDLE_PROPLUS_ANNUAL_PRICE_ID',
+      },
+      PAYMOB: {
+        monthlyEnvKey: 'PAYMOB_PROPLUS_INTEGRATION_ID',
+        currency: 'EGP',
+        monthlyAmount: 195000, // ≈ $39 in EGP piastres; tune to live FX
+        annualAmount: 1950000,
+      },
+    },
     features: [
       '2.4M credits/month',
       'Everything in Pro',
@@ -153,8 +211,26 @@ export const PLANS: PlanConfig[] = [
     annualPrice: 99000,
     credits: 7_360_000,
     creditsPerSeat: 1_470_000,
-    lsMonthlyVariantIdEnvKey: 'LS_TEAM_MONTHLY_VARIANT_ID',
-    lsAnnualVariantIdEnvKey: 'LS_TEAM_ANNUAL_VARIANT_ID',
+    providerKeys: {
+      LEMON_SQUEEZY: {
+        monthlyEnvKey: 'LS_TEAM_MONTHLY_VARIANT_ID',
+        annualEnvKey: 'LS_TEAM_ANNUAL_VARIANT_ID',
+      },
+      STRIPE: {
+        monthlyEnvKey: 'STRIPE_TEAM_MONTHLY_PRICE_ID',
+        annualEnvKey: 'STRIPE_TEAM_ANNUAL_PRICE_ID',
+      },
+      PADDLE: {
+        monthlyEnvKey: 'PADDLE_TEAM_MONTHLY_PRICE_ID',
+        annualEnvKey: 'PADDLE_TEAM_ANNUAL_PRICE_ID',
+      },
+      PAYMOB: {
+        monthlyEnvKey: 'PAYMOB_TEAM_INTEGRATION_ID',
+        currency: 'EGP',
+        monthlyAmount: 495000, // ≈ $99 in EGP piastres; tune to live FX
+        annualAmount: 4950000,
+      },
+    },
     features: [
       '~1.47M credits per seat/month',
       'Everything in Pro+',
@@ -192,21 +268,48 @@ export const TOP_UPS: TopUpConfig[] = [
     name: 'Small Top-Up',
     price: 499,
     credits: 250_000,
-    lsVariantIdEnvKey: 'LS_TOPUP_SMALL_VARIANT_ID',
+    providerKeys: {
+      LEMON_SQUEEZY: { oneTimeEnvKey: 'LS_TOPUP_SMALL_VARIANT_ID' },
+      STRIPE: { oneTimeEnvKey: 'STRIPE_TOPUP_SMALL_PRICE_ID' },
+      PADDLE: { oneTimeEnvKey: 'PADDLE_TOPUP_SMALL_PRICE_ID' },
+      PAYMOB: {
+        oneTimeEnvKey: 'PAYMOB_TOPUP_SMALL_INTEGRATION_ID',
+        currency: 'EGP',
+        amount: 25000,
+      },
+    },
   },
   {
     slug: 'topup-medium',
     name: 'Medium Top-Up',
     price: 999,
     credits: 500_000,
-    lsVariantIdEnvKey: 'LS_TOPUP_MEDIUM_VARIANT_ID',
+    providerKeys: {
+      LEMON_SQUEEZY: { oneTimeEnvKey: 'LS_TOPUP_MEDIUM_VARIANT_ID' },
+      STRIPE: { oneTimeEnvKey: 'STRIPE_TOPUP_MEDIUM_PRICE_ID' },
+      PADDLE: { oneTimeEnvKey: 'PADDLE_TOPUP_MEDIUM_PRICE_ID' },
+      PAYMOB: {
+        oneTimeEnvKey: 'PAYMOB_TOPUP_MEDIUM_INTEGRATION_ID',
+        currency: 'EGP',
+        amount: 50000,
+      },
+    },
   },
   {
     slug: 'topup-large',
     name: 'Large Top-Up',
     price: 1999,
     credits: 1_000_000,
-    lsVariantIdEnvKey: 'LS_TOPUP_LARGE_VARIANT_ID',
+    providerKeys: {
+      LEMON_SQUEEZY: { oneTimeEnvKey: 'LS_TOPUP_LARGE_VARIANT_ID' },
+      STRIPE: { oneTimeEnvKey: 'STRIPE_TOPUP_LARGE_PRICE_ID' },
+      PADDLE: { oneTimeEnvKey: 'PADDLE_TOPUP_LARGE_PRICE_ID' },
+      PAYMOB: {
+        oneTimeEnvKey: 'PAYMOB_TOPUP_LARGE_INTEGRATION_ID',
+        currency: 'EGP',
+        amount: 100000,
+      },
+    },
   },
 ];
 
@@ -215,28 +318,48 @@ export function getPlanBySlug(slug: string): PlanConfig | undefined {
 }
 
 /**
- * Look up a plan by its Lemon Squeezy variant ID.
+ * Resolve the env-var name holding a plan's provider-side price/product ID.
+ */
+export function getPlanPriceEnvKey(
+  plan: PlanConfig,
+  provider: PaymentProviderId,
+  billing: 'monthly' | 'annual',
+): string | undefined {
+  const keys = plan.providerKeys?.[provider];
+  if (!keys) return undefined;
+  return billing === 'annual' ? keys.annualEnvKey : keys.monthlyEnvKey;
+}
+
+/**
+ * Look up a plan by a provider-side price/product ID (resolved from env).
  * Returns the plan and billing cycle, or undefined if no match.
+ */
+export function getPlanByProviderPriceId(
+  provider: PaymentProviderId,
+  priceId: string,
+  getEnv: (key: string) => string | undefined,
+): { plan: PlanConfig; billing: 'monthly' | 'annual' } | undefined {
+  for (const plan of PLANS) {
+    const monthlyKey = getPlanPriceEnvKey(plan, provider, 'monthly');
+    if (monthlyKey && getEnv(monthlyKey) === priceId) {
+      return { plan, billing: 'monthly' };
+    }
+    const annualKey = getPlanPriceEnvKey(plan, provider, 'annual');
+    if (annualKey && getEnv(annualKey) === priceId) {
+      return { plan, billing: 'annual' };
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Back-compat wrapper: look up a plan by its Lemon Squeezy variant ID.
  */
 export function getPlanByVariantId(
   variantId: string,
   getEnv: (key: string) => string | undefined,
 ): { plan: PlanConfig; billing: 'monthly' | 'annual' } | undefined {
-  for (const plan of PLANS) {
-    if (plan.lsMonthlyVariantIdEnvKey) {
-      const monthlyId = getEnv(plan.lsMonthlyVariantIdEnvKey);
-      if (monthlyId && monthlyId === variantId) {
-        return { plan, billing: 'monthly' };
-      }
-    }
-    if (plan.lsAnnualVariantIdEnvKey) {
-      const annualId = getEnv(plan.lsAnnualVariantIdEnvKey);
-      if (annualId && annualId === variantId) {
-        return { plan, billing: 'annual' };
-      }
-    }
-  }
-  return undefined;
+  return getPlanByProviderPriceId('LEMON_SQUEEZY', variantId, getEnv);
 }
 
 export function getTopUpBySlug(slug: string): TopUpConfig | undefined {

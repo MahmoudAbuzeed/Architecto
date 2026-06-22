@@ -3,19 +3,23 @@ import {
   Get,
   Post,
   Body,
+  Param,
   UseGuards,
   HttpCode,
   HttpStatus,
   BadRequestException,
   ForbiddenException,
-  Headers,
   Logger,
   Req,
 } from '@nestjs/common';
 import { Request } from 'express';
 import { SkipThrottle } from '@nestjs/throttler';
 import { SubscriptionService } from './subscription.service';
-import { LemonSqueezyService } from './lemonsqueezy.service';
+import { PaymentProviderRegistry } from './providers/payment-provider.registry';
+import {
+  PAYMENT_PROVIDER_IDS,
+  PaymentProviderId,
+} from './providers/payment-provider.interface';
 import { FeatureFlagService } from '../feature-flag/feature-flag.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -26,20 +30,27 @@ export class SubscriptionController {
 
   constructor(
     private subscriptionService: SubscriptionService,
-    private lemonSqueezyService: LemonSqueezyService,
+    private registry: PaymentProviderRegistry,
     private featureFlags: FeatureFlagService,
   ) {}
 
   /**
-   * Hard kill-switch for the payment path while we migrate off Lemon Squeezy.
-   * Fail-closed and NO admin bypass: if the `subscription` flag isn't explicitly
-   * enabled, nobody (including admins) can create a real checkout. Re-enable via
-   * the admin Feature Flags UI once a trusted provider is wired up.
+   * Resolve + validate a requested provider, and assert payments are enabled.
+   * Fail-closed: requires BOTH the master `subscription` flag and the chosen
+   * provider's own flag to be explicitly enabled. No admin bypass.
    */
-  private assertPaymentsEnabled() {
+  private assertEnabledProvider(provider: string): PaymentProviderId {
     if (!this.featureFlags.isExplicitlyEnabled('subscription')) {
       throw new ForbiddenException('Payments are currently disabled');
     }
+    if (!PAYMENT_PROVIDER_IDS.includes(provider as PaymentProviderId)) {
+      throw new BadRequestException(`Unknown payment provider: ${provider}`);
+    }
+    const id = provider as PaymentProviderId;
+    if (!this.registry.isProviderEnabled(id)) {
+      throw new ForbiddenException(`Provider ${id} is not available`);
+    }
+    return id;
   }
 
   @Get('plans')
@@ -47,14 +58,21 @@ export class SubscriptionController {
     return this.subscriptionService.getPlans();
   }
 
+  /** Public — the frontend uses this to render the provider picker. */
+  @Get('providers')
+  getProviders() {
+    return { providers: this.registry.getEnabledProviders() };
+  }
+
   @Post('checkout')
   @UseGuards(JwtAuthGuard)
   async createCheckout(
     @CurrentUser('id') userId: string,
     @Body('planSlug') planSlug: string,
+    @Body('provider') provider: string,
     @Body('billing') billing?: 'monthly' | 'annual',
   ) {
-    this.assertPaymentsEnabled();
+    const providerId = this.assertEnabledProvider(provider);
     if (!planSlug) {
       throw new BadRequestException('planSlug is required');
     }
@@ -62,6 +80,7 @@ export class SubscriptionController {
       userId,
       planSlug,
       billing || 'monthly',
+      providerId,
     );
     return { checkoutUrl: url };
   }
@@ -71,14 +90,16 @@ export class SubscriptionController {
   async createTopUpCheckout(
     @CurrentUser('id') userId: string,
     @Body('topUpSlug') topUpSlug: string,
+    @Body('provider') provider: string,
   ) {
-    this.assertPaymentsEnabled();
+    const providerId = this.assertEnabledProvider(provider);
     if (!topUpSlug) {
       throw new BadRequestException('topUpSlug is required');
     }
     const url = await this.subscriptionService.createTopUpCheckout(
       userId,
       topUpSlug,
+      providerId,
     );
     return { checkoutUrl: url };
   }
@@ -102,52 +123,75 @@ export class SubscriptionController {
     return this.subscriptionService.cancelSubscription(userId);
   }
 
-  /**
-   * Lemon Squeezy webhook endpoint.
-   * LS sends a POST with JSON body and HMAC-SHA256 signature in the X-Signature header.
-   * We verify the signature against the raw request body, then process the event.
-   */
+  // ─── Webhooks ──────────────────────────────────────────────────────────────
+  // Webhooks are intentionally NOT feature-flag-gated: a provider can be toggled
+  // off in the admin UI while in-flight transactions still fire callbacks that
+  // must settle credits, otherwise paid users would silently lose them.
+
   @SkipThrottle()
   @Post('webhook')
   @HttpCode(HttpStatus.OK)
-  async handleWebhook(
+  async handleLemonSqueezyWebhookLegacy(
     @Req() req: Request & { rawBody?: Buffer },
-    @Headers('x-signature') signature: string,
     @Body() body: Record<string, unknown>,
   ) {
-    this.logger.log(
-      `Webhook received: hasBody=${!!body}, hasSignature=${!!signature}, hasRawBody=${!!req.rawBody}`,
-    );
+    return this.processWebhook('LEMON_SQUEEZY', req, body);
+  }
 
+  @SkipThrottle()
+  @Post('webhook/:provider')
+  @HttpCode(HttpStatus.OK)
+  async handleProviderWebhook(
+    @Param('provider') providerParam: string,
+    @Req() req: Request & { rawBody?: Buffer },
+    @Body() body: Record<string, unknown>,
+  ) {
+    const map: Record<string, PaymentProviderId> = {
+      lemonsqueezy: 'LEMON_SQUEEZY',
+      stripe: 'STRIPE',
+      paddle: 'PADDLE',
+      paymob: 'PAYMOB',
+    };
+    const providerId = map[providerParam.toLowerCase()];
+    if (!providerId) {
+      throw new BadRequestException(`Unknown webhook provider: ${providerParam}`);
+    }
+    return this.processWebhook(providerId, req, body);
+  }
+
+  private async processWebhook(
+    providerId: PaymentProviderId,
+    req: Request & { rawBody?: Buffer },
+    body: Record<string, unknown>,
+  ) {
     if (!body || Object.keys(body).length === 0) {
-      this.logger.error('Webhook rejected: empty body');
+      this.logger.error(`${providerId} webhook rejected: empty body`);
       throw new BadRequestException('Empty webhook body');
     }
 
-    // Verify HMAC signature if a raw body is available
+    const provider = this.registry.get(providerId);
+    const headers = req.headers as Record<string, string | undefined>;
+    // Paymob delivers its HMAC as a query param; forward it as a header.
+    if (providerId === 'PAYMOB' && typeof req.query?.hmac === 'string') {
+      headers['x-paymob-hmac'] = req.query.hmac;
+    }
+
     const rawBody = req.rawBody;
-    if (rawBody && signature) {
-      const valid = this.lemonSqueezyService.verifyWebhookSignature(
-        rawBody,
-        signature,
-      );
+    if (rawBody) {
+      const valid = provider.verifyWebhookSignature(rawBody, headers, body);
       if (!valid) {
-        this.logger.error(
-          `Webhook rejected: invalid signature (rawBody length=${rawBody.length}, signature=${signature.substring(0, 16)}...)`,
-        );
+        this.logger.error(`${providerId} webhook rejected: invalid signature`);
         throw new BadRequestException('Invalid webhook signature');
       }
-      this.logger.log('Webhook signature verified successfully');
     } else {
       this.logger.warn(
-        `Webhook signature check skipped: rawBody=${!!rawBody}, signature=${!!signature}`,
+        `${providerId} webhook signature check skipped: no rawBody`,
       );
     }
 
-    const event = this.lemonSqueezyService.parseWebhookEvent(body);
-    this.logger.log(`Webhook event: ${event.eventName}`);
-    await this.subscriptionService.handleLemonSqueezyWebhook(event);
-
+    const event = provider.parseWebhookEvent(body, headers);
+    this.logger.log(`${providerId} webhook event: ${event.type}`);
+    await this.subscriptionService.handleProviderWebhook(event);
     return { received: true };
   }
 }

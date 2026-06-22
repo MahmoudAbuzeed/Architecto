@@ -4,6 +4,8 @@ import type {
   TopUp,
   Subscription,
   CreditTransaction,
+  ProviderInfo,
+  PaymentProviderId,
 } from '../types';
 
 export const creditsService = {
@@ -32,13 +34,25 @@ export const creditsService = {
     return data;
   },
 
-  async createCheckout(planSlug: string, billing: 'monthly' | 'annual' = 'monthly'): Promise<{ checkoutUrl: string }> {
-    const { data } = await api.post('/subscription/checkout', { planSlug, billing });
+  async getProviders(): Promise<{ providers: ProviderInfo[] }> {
+    const { data } = await api.get('/subscription/providers');
     return data;
   },
 
-  async createTopUpCheckout(topUpSlug: string): Promise<{ checkoutUrl: string }> {
-    const { data } = await api.post('/subscription/topup', { topUpSlug });
+  async createCheckout(
+    planSlug: string,
+    billing: 'monthly' | 'annual' = 'monthly',
+    provider: PaymentProviderId,
+  ): Promise<{ checkoutUrl: string }> {
+    const { data } = await api.post('/subscription/checkout', { planSlug, billing, provider });
+    return data;
+  },
+
+  async createTopUpCheckout(
+    topUpSlug: string,
+    provider: PaymentProviderId,
+  ): Promise<{ checkoutUrl: string }> {
+    const { data } = await api.post('/subscription/topup', { topUpSlug, provider });
     return data;
   },
 

@@ -98,6 +98,11 @@ GOOGLE_CLIENT_ID
 GOOGLE_CLIENT_SECRET
 LEMONSQUEEZY_API_KEY
 LEMONSQUEEZY_WEBHOOK_SECRET
+# Multi-provider payments (each gated by `subscription` master flag + its own
+# `payment_<provider>` flag). See .env.example for the full per-plan price IDs.
+STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET / STRIPE_*_PRICE_ID
+PADDLE_API_KEY / PADDLE_NOTIFICATION_SECRET / PADDLE_API_BASE / PADDLE_*_PRICE_ID
+PAYMOB_SECRET_KEY / PAYMOB_PUBLIC_KEY / PAYMOB_HMAC_SECRET / PAYMOB_*_INTEGRATION_ID
 SMTP_HOST / SMTP_PORT / SMTP_USER / SMTP_PASS
 MAIL_FROM
 AWS_REGION / AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY / AWS_S3_BUCKET
@@ -112,6 +117,22 @@ AWS_REGION / AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY / AWS_S3_BUCKET
 - **Provider:** `src/ai/ai.service.ts` wraps Anthropic SDK
 - **Streaming:** `@anthropic-ai/sdk` with SSE via `stream()` helper
 - **Model:** Claude (configured via `ANTHROPIC_API_KEY`)
+
+## Multi-Provider Payments
+- Providers: Lemon Squeezy, Stripe, Paddle, Paymob. Each implements the
+  `PaymentProvider` strategy in `src/subscription/providers/` and is resolved via
+  `PaymentProviderRegistry`. Webhooks normalize into `NormalizedSubscriptionEvent`
+  and dispatch through `SubscriptionService.handleProviderWebhook` (provider-agnostic
+  credit logic).
+- A provider is usable only when BOTH the master `subscription` flag AND its own
+  `payment_<provider>` flag are explicitly enabled (admin Feature Flags UI).
+- Checkout creation is flag-gated; **webhooks are NOT** (in-flight callbacks must
+  settle credits even if a provider was just toggled off).
+- `Subscription` columns are provider-agnostic: `provider`, `providerSubscriptionId`,
+  `providerCustomerId`, `providerOrderId`. Managed subs use the `admin-`/`manual-`/`ent_`
+  prefix on `providerSubscriptionId` (provider-independent).
+- Paymob is one-time / manual-renew (no auto-renew, EGP). Per-provider currency/amount
+  lives in `plans.config.ts` `providerKeys`.
 
 ## Subscription Tiers (Lemon Squeezy variant IDs)
 - PRO Monthly: 1360897

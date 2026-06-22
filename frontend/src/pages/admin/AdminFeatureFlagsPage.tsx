@@ -49,6 +49,7 @@ export function AdminFeatureFlagsPage() {
   const categoryLabels: Record<string, string> = {
     modules: 'Modules',
     features: 'Features',
+    payments: 'Payments',
     general: 'General',
   };
 

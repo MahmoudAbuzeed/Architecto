@@ -251,22 +251,32 @@ model ArchitectureBenchmark {
 // ─── Subscriptions & Credits ────────────────────────────────────────
 
 model Subscription {
-  id                         String             @id @default(uuid())
-  userId                     String             @unique
-  user                       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  planSlug                   String
-  status                     SubscriptionStatus @default(ACTIVE)
-  lemonSqueezySubscriptionId String             @unique
-  lemonSqueezyCustomerId     String
-  lemonSqueezyOrderId        String?
-  billingCycle               BillingCycle       @default(MONTHLY)
-  creditsPerPeriod           Int
-  currentPeriodStart         DateTime
-  currentPeriodEnd           DateTime
-  lastCreditResetAt          DateTime?
-  cancelledAt                DateTime?
-  createdAt                  DateTime           @default(now())
-  updatedAt                  DateTime           @updatedAt
+  id                     String             @id @default(uuid())
+  userId                 String             @unique
+  user                   User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planSlug               String
+  status                 SubscriptionStatus @default(ACTIVE)
+  provider               PaymentProvider    @default(LEMON_SQUEEZY)
+  providerSubscriptionId String
+  providerCustomerId     String
+  providerOrderId        String?
+  billingCycle           BillingCycle       @default(MONTHLY)
+  creditsPerPeriod       Int
+  currentPeriodStart     DateTime
+  currentPeriodEnd       DateTime
+  lastCreditResetAt      DateTime?
+  cancelledAt            DateTime?
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+
+  @@unique([provider, providerSubscriptionId])
+}
+
+enum PaymentProvider {
+  LEMON_SQUEEZY
+  STRIPE
+  PADDLE
+  PAYMOB
 }
 
 enum BillingCycle {

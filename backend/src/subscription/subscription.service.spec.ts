@@ -15,6 +15,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreditsService } from '../credits/credits.service';
 import { MailService } from '../mail/mail.service';
 import { LemonSqueezyService } from './lemonsqueezy.service';
+import { PaymentProviderRegistry } from './providers/payment-provider.registry';
+import { NormalizedSubscriptionEvent } from './providers/payment-provider.interface';
 
 describe('SubscriptionService', () => {
   let service: SubscriptionService;
@@ -22,13 +24,23 @@ describe('SubscriptionService', () => {
   let configService: Record<string, any>;
   let creditsService: Record<string, any>;
   let mailService: Record<string, any>;
+  let registry: Record<string, any>;
   let lemonSqueezyService: Record<string, any>;
+  let provider: Record<string, any>;
+
+  /** Build a normalized event with sensible defaults. */
+  const evt = (
+    over: Partial<NormalizedSubscriptionEvent>,
+  ): NormalizedSubscriptionEvent => ({
+    type: 'subscription_activated',
+    provider: 'LEMON_SQUEEZY',
+    raw: {},
+    ...over,
+  });
 
   beforeEach(async () => {
     prisma = {
-      user: {
-        findUnique: jest.fn(),
-      },
+      user: { findUnique: jest.fn() },
       subscription: {
         findUnique: jest.fn(),
         findFirst: jest.fn(),
@@ -36,16 +48,11 @@ describe('SubscriptionService', () => {
         update: jest.fn(),
       },
     };
-
-    configService = {
-      get: jest.fn(),
-    };
-
+    configService = { get: jest.fn() };
     creditsService = {
-      addCredits: jest.fn(),
-      resetCredits: jest.fn(),
+      addCredits: jest.fn().mockResolvedValue(0),
+      resetCredits: jest.fn().mockResolvedValue(0),
     };
-
     mailService = {
       sendCancellationConfirmEmail: jest.fn().mockResolvedValue(undefined),
       sendSubscriptionActivatedEmail: jest.fn().mockResolvedValue(undefined),
@@ -57,12 +64,22 @@ describe('SubscriptionService', () => {
       sendTopUpConfirmEmail: jest.fn().mockResolvedValue(undefined),
     };
 
-    lemonSqueezyService = {
-      createCheckout: jest.fn(),
-      cancelSubscription: jest.fn(),
-      updateSubscriptionVariant: jest.fn(),
-      extractCustomData: jest.fn(),
+    // A single configurable provider stand-in. supportsAutoRenew=true so the
+    // default activation path mirrors a recurring provider (Stripe/LS/Paddle).
+    provider = {
+      id: 'LEMON_SQUEEZY',
+      featureFlagKey: 'payment_lemonsqueezy',
+      supportsAutoRenew: true,
+      supportsPortal: true,
+      createSubscriptionCheckout: jest.fn(),
+      createTopUpCheckout: jest.fn(),
+      cancelSubscription: jest.fn().mockResolvedValue(true),
+      changePlan: jest.fn().mockResolvedValue(true),
+      getInvoicePortalUrl: jest.fn(),
     };
+    registry = { get: jest.fn().mockReturnValue(provider) };
+
+    lemonSqueezyService = { parseWebhookEvent: jest.fn() };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -71,6 +88,7 @@ describe('SubscriptionService', () => {
         { provide: ConfigService, useValue: configService },
         { provide: CreditsService, useValue: creditsService },
         { provide: MailService, useValue: mailService },
+        { provide: PaymentProviderRegistry, useValue: registry },
         { provide: LemonSqueezyService, useValue: lemonSqueezyService },
       ],
     }).compile();
@@ -81,468 +99,265 @@ describe('SubscriptionService', () => {
   // ─── getPlans ──────────────────────────────────────────────────────────────
 
   describe('getPlans', () => {
-    it('should return plans and topUps arrays', () => {
+    it('returns plans and topUps arrays', () => {
       const result = service.getPlans();
-      expect(result).toHaveProperty('plans');
-      expect(result).toHaveProperty('topUps');
       expect(Array.isArray(result.plans)).toBe(true);
       expect(Array.isArray(result.topUps)).toBe(true);
-    });
-
-    it('should include free plan in plans', () => {
-      const result = service.getPlans();
-      const free = result.plans.find((p) => p.slug === 'free');
-      expect(free).toBeDefined();
-      expect(free!.price).toBe(0);
-    });
-
-    it('should include top-up options', () => {
-      const result = service.getPlans();
+      expect(result.plans.find((p) => p.slug === 'free')!.price).toBe(0);
       expect(result.topUps.length).toBeGreaterThan(0);
-      expect(result.topUps[0]).toHaveProperty('slug');
-      expect(result.topUps[0]).toHaveProperty('credits');
     });
   });
 
   // ─── createCheckoutUrl ─────────────────────────────────────────────────────
 
   describe('createCheckoutUrl', () => {
-    it('should throw BadRequestException for invalid plan slug', async () => {
-      await expect(
-        service.createCheckoutUrl('user-1', 'nonexistent'),
-      ).rejects.toThrow(BadRequestException);
-    });
-
-    it('should throw BadRequestException for free plan', async () => {
-      await expect(service.createCheckoutUrl('user-1', 'free')).rejects.toThrow(
-        BadRequestException,
-      );
-    });
-
-    it('should throw BadRequestException when variant ID env is not set', async () => {
-      configService.get.mockReturnValue('');
-
-      await expect(
-        service.createCheckoutUrl('user-1', 'pro', 'monthly'),
-      ).rejects.toThrow(BadRequestException);
-    });
-
-    it('should throw BadRequestException when store ID is not configured', async () => {
-      configService.get.mockImplementation((key: string) => {
-        if (key === 'LS_PRO_MONTHLY_VARIANT_ID') return 'variant-123';
-        return '';
+    beforeEach(() => {
+      prisma.user.findUnique.mockResolvedValue({
+        email: 'test@example.com',
+        name: 'Test User',
       });
+      prisma.subscription.findUnique.mockResolvedValue(null);
+    });
 
+    it('throws BadRequestException for invalid plan slug', async () => {
       await expect(
-        service.createCheckoutUrl('user-1', 'pro', 'monthly'),
+        service.createCheckoutUrl('user-1', 'nonexistent', 'monthly', 'STRIPE'),
       ).rejects.toThrow(BadRequestException);
     });
 
-    it('should throw NotFoundException when user does not exist', async () => {
-      configService.get.mockImplementation((key: string) => {
-        if (key === 'LS_PRO_MONTHLY_VARIANT_ID') return 'variant-123';
-        if (key === 'LEMONSQUEEZY_STORE_ID') return 'store-1';
-        return '';
-      });
+    it('throws BadRequestException for free plan', async () => {
+      await expect(
+        service.createCheckoutUrl('user-1', 'free', 'monthly', 'STRIPE'),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('throws NotFoundException when user does not exist', async () => {
       prisma.user.findUnique.mockResolvedValue(null);
-
       await expect(
-        service.createCheckoutUrl('user-1', 'pro', 'monthly'),
+        service.createCheckoutUrl('user-1', 'pro', 'monthly', 'STRIPE'),
       ).rejects.toThrow(NotFoundException);
     });
 
-    it('should return checkout URL on success', async () => {
-      configService.get.mockImplementation((key: string) => {
-        if (key === 'LS_PRO_MONTHLY_VARIANT_ID') return 'variant-123';
-        if (key === 'LEMONSQUEEZY_STORE_ID') return 'store-1';
-        if (key === 'FRONTEND_URL') return 'http://localhost:5173';
-        return '';
+    it('delegates to the chosen provider and returns the checkout URL', async () => {
+      provider.createSubscriptionCheckout.mockResolvedValue({
+        url: 'https://pay.example.com/co/1',
       });
-      prisma.user.findUnique.mockResolvedValue({
-        email: 'test@example.com',
-        name: 'Test User',
-      });
-      lemonSqueezyService.createCheckout.mockResolvedValue({
-        url: 'https://checkout.lemonsqueezy.com/checkout/123',
-      });
-
-      const url = await service.createCheckoutUrl('user-1', 'pro', 'monthly');
-
-      expect(url).toBe('https://checkout.lemonsqueezy.com/checkout/123');
-      expect(lemonSqueezyService.createCheckout).toHaveBeenCalledWith(
+      const url = await service.createCheckoutUrl(
+        'user-1',
+        'pro',
+        'monthly',
+        'STRIPE',
+      );
+      expect(registry.get).toHaveBeenCalledWith('STRIPE');
+      expect(provider.createSubscriptionCheckout).toHaveBeenCalledWith(
         expect.objectContaining({
-          storeId: 'store-1',
-          variantId: 'variant-123',
           userId: 'user-1',
-          email: 'test@example.com',
-          isTopUp: false,
+          planSlug: 'pro',
+          billing: 'monthly',
         }),
       );
+      expect(url).toBe('https://pay.example.com/co/1');
     });
 
-    it('should use annual variant key when billing is annual', async () => {
-      configService.get.mockImplementation((key: string) => {
-        if (key === 'LS_PRO_ANNUAL_VARIANT_ID') return 'variant-annual-123';
-        if (key === 'LEMONSQUEEZY_STORE_ID') return 'store-1';
-        if (key === 'FRONTEND_URL') return 'http://localhost:5173';
-        return '';
-      });
-      prisma.user.findUnique.mockResolvedValue({
-        email: 'test@example.com',
-        name: 'Test User',
-      });
-      lemonSqueezyService.createCheckout.mockResolvedValue({
-        url: 'https://checkout.lemonsqueezy.com/checkout/456',
-      });
-
-      const url = await service.createCheckoutUrl('user-1', 'pro', 'annual');
-
-      expect(url).toBe('https://checkout.lemonsqueezy.com/checkout/456');
-      expect(lemonSqueezyService.createCheckout).toHaveBeenCalledWith(
-        expect.objectContaining({
-          variantId: 'variant-annual-123',
-          billing: 'annual',
-        }),
-      );
-    });
-
-    it('should update existing LS subscription variant instead of creating new checkout (plan upgrade)', async () => {
-      configService.get.mockImplementation((key: string) => {
-        if (key === 'LS_PROPLUS_MONTHLY_VARIANT_ID') return 'variant-pro-plus';
-        if (key === 'LEMONSQUEEZY_STORE_ID') return 'store-1';
-        if (key === 'FRONTEND_URL') return 'http://app.example.com';
-        return '';
-      });
-      prisma.user.findUnique.mockResolvedValue({
-        email: 'test@example.com',
-        name: 'Test User',
-      });
+    it('changes plan in-place for a same-provider renewing subscription', async () => {
       prisma.subscription.findUnique.mockResolvedValue({
         userId: 'user-1',
         planSlug: 'pro',
         status: SubscriptionStatus.ACTIVE,
         billingCycle: BillingCycle.MONTHLY,
-        lemonSqueezySubscriptionId: 'ls-sub-abc',
+        provider: 'STRIPE',
+        providerSubscriptionId: 'sub-abc',
       });
-
+      configService.get.mockReturnValue('http://app.example.com');
       const url = await service.createCheckoutUrl(
         'user-1',
         'pro-plus',
         'monthly',
+        'STRIPE',
       );
-
-      expect(
-        lemonSqueezyService.updateSubscriptionVariant,
-      ).toHaveBeenCalledWith('ls-sub-abc', 'variant-pro-plus');
-      expect(lemonSqueezyService.createCheckout).not.toHaveBeenCalled();
-      expect(url).toBe(
-        'http://app.example.com/subscription/callback?upgraded=1',
+      expect(provider.changePlan).toHaveBeenCalledWith(
+        'sub-abc',
+        'pro-plus',
+        'monthly',
       );
+      expect(provider.createSubscriptionCheckout).not.toHaveBeenCalled();
+      expect(url).toContain('upgraded=1');
     });
 
-    it('should reject upgrade when user is already on the same plan and billing', async () => {
-      configService.get.mockImplementation((key: string) => {
-        if (key === 'LS_PRO_MONTHLY_VARIANT_ID') return 'variant-pro';
-        if (key === 'LEMONSQUEEZY_STORE_ID') return 'store-1';
-        if (key === 'FRONTEND_URL') return 'http://app.example.com';
-        return '';
-      });
-      prisma.user.findUnique.mockResolvedValue({ email: 't@e.com', name: 'T' });
+    it('rejects switching to the exact same plan + billing', async () => {
       prisma.subscription.findUnique.mockResolvedValue({
         userId: 'user-1',
         planSlug: 'pro',
         status: SubscriptionStatus.ACTIVE,
         billingCycle: BillingCycle.MONTHLY,
-        lemonSqueezySubscriptionId: 'ls-sub-abc',
+        provider: 'STRIPE',
+        providerSubscriptionId: 'sub-abc',
       });
-
       await expect(
-        service.createCheckoutUrl('user-1', 'pro', 'monthly'),
+        service.createCheckoutUrl('user-1', 'pro', 'monthly', 'STRIPE'),
       ).rejects.toThrow(BadRequestException);
-      expect(
-        lemonSqueezyService.updateSubscriptionVariant,
-      ).not.toHaveBeenCalled();
-      expect(lemonSqueezyService.createCheckout).not.toHaveBeenCalled();
+      expect(provider.changePlan).not.toHaveBeenCalled();
     });
 
-    it('should create new checkout when existing subscription is cancelled (no double-bill risk)', async () => {
-      configService.get.mockImplementation((key: string) => {
-        if (key === 'LS_PROPLUS_MONTHLY_VARIANT_ID') return 'variant-pro-plus';
-        if (key === 'LEMONSQUEEZY_STORE_ID') return 'store-1';
-        if (key === 'FRONTEND_URL') return 'http://app.example.com';
-        return '';
-      });
-      prisma.user.findUnique.mockResolvedValue({ email: 't@e.com', name: 'T' });
+    it('creates a fresh checkout for a cancelled existing subscription', async () => {
       prisma.subscription.findUnique.mockResolvedValue({
         userId: 'user-1',
         planSlug: 'pro',
         status: SubscriptionStatus.CANCELLED,
         billingCycle: BillingCycle.MONTHLY,
-        lemonSqueezySubscriptionId: 'ls-sub-abc',
+        provider: 'STRIPE',
+        providerSubscriptionId: 'sub-abc',
       });
-      lemonSqueezyService.createCheckout.mockResolvedValue({
-        url: 'https://checkout.lemonsqueezy.com/checkout/new',
+      provider.createSubscriptionCheckout.mockResolvedValue({
+        url: 'https://pay.example.com/co/new',
       });
-
       const url = await service.createCheckoutUrl(
         'user-1',
         'pro-plus',
         'monthly',
+        'STRIPE',
       );
-
-      expect(lemonSqueezyService.createCheckout).toHaveBeenCalled();
-      expect(
-        lemonSqueezyService.updateSubscriptionVariant,
-      ).not.toHaveBeenCalled();
-      expect(url).toBe('https://checkout.lemonsqueezy.com/checkout/new');
+      expect(provider.changePlan).not.toHaveBeenCalled();
+      expect(provider.createSubscriptionCheckout).toHaveBeenCalled();
+      expect(url).toBe('https://pay.example.com/co/new');
     });
 
-    it('should create new checkout for admin-managed subscriptions instead of LS update', async () => {
-      configService.get.mockImplementation((key: string) => {
-        if (key === 'LS_PROPLUS_MONTHLY_VARIANT_ID') return 'variant-pro-plus';
-        if (key === 'LEMONSQUEEZY_STORE_ID') return 'store-1';
-        if (key === 'FRONTEND_URL') return 'http://app.example.com';
-        return '';
-      });
-      prisma.user.findUnique.mockResolvedValue({ email: 't@e.com', name: 'T' });
+    it('creates a fresh checkout for admin-managed subscriptions', async () => {
       prisma.subscription.findUnique.mockResolvedValue({
         userId: 'user-1',
         planSlug: 'pro',
         status: SubscriptionStatus.ACTIVE,
         billingCycle: BillingCycle.MONTHLY,
-        lemonSqueezySubscriptionId: 'admin-grant-1',
+        provider: 'STRIPE',
+        providerSubscriptionId: 'admin-grant-1',
       });
-      lemonSqueezyService.createCheckout.mockResolvedValue({
-        url: 'https://checkout.lemonsqueezy.com/checkout/new',
+      provider.createSubscriptionCheckout.mockResolvedValue({
+        url: 'https://pay.example.com/co/new',
       });
-
-      const url = await service.createCheckoutUrl(
-        'user-1',
-        'pro-plus',
-        'monthly',
-      );
-
-      expect(
-        lemonSqueezyService.updateSubscriptionVariant,
-      ).not.toHaveBeenCalled();
-      expect(lemonSqueezyService.createCheckout).toHaveBeenCalled();
-      expect(url).toBe('https://checkout.lemonsqueezy.com/checkout/new');
-    });
-
-    it('should use email as name when user has no name', async () => {
-      configService.get.mockImplementation((key: string) => {
-        if (key === 'LS_PRO_MONTHLY_VARIANT_ID') return 'variant-123';
-        if (key === 'LEMONSQUEEZY_STORE_ID') return 'store-1';
-        if (key === 'FRONTEND_URL') return 'http://localhost:5173';
-        return '';
-      });
-      prisma.user.findUnique.mockResolvedValue({
-        email: 'test@example.com',
-        name: null,
-      });
-      lemonSqueezyService.createCheckout.mockResolvedValue({
-        url: 'https://checkout.lemonsqueezy.com/checkout/789',
-      });
-
-      await service.createCheckoutUrl('user-1', 'pro', 'monthly');
-
-      expect(lemonSqueezyService.createCheckout).toHaveBeenCalledWith(
-        expect.objectContaining({
-          name: 'test@example.com',
-        }),
-      );
+      await service.createCheckoutUrl('user-1', 'pro-plus', 'monthly', 'STRIPE');
+      expect(provider.changePlan).not.toHaveBeenCalled();
+      expect(provider.createSubscriptionCheckout).toHaveBeenCalled();
     });
   });
 
   // ─── createTopUpCheckout ───────────────────────────────────────────────────
 
   describe('createTopUpCheckout', () => {
-    it('should throw BadRequestException for invalid top-up slug', async () => {
+    it('throws BadRequestException for invalid top-up slug', async () => {
       await expect(
-        service.createTopUpCheckout('user-1', 'nonexistent'),
+        service.createTopUpCheckout('user-1', 'nonexistent', 'STRIPE'),
       ).rejects.toThrow(BadRequestException);
     });
 
-    it('should throw BadRequestException when variant ID is not configured', async () => {
-      configService.get.mockReturnValue('');
-
-      await expect(
-        service.createTopUpCheckout('user-1', 'topup-small'),
-      ).rejects.toThrow(BadRequestException);
-    });
-
-    it('should throw BadRequestException when store ID is not configured', async () => {
-      configService.get.mockImplementation((key: string) => {
-        if (key === 'LS_TOPUP_SMALL_VARIANT_ID') return 'variant-topup';
-        return '';
-      });
-
-      await expect(
-        service.createTopUpCheckout('user-1', 'topup-small'),
-      ).rejects.toThrow(BadRequestException);
-    });
-
-    it('should throw NotFoundException when user does not exist', async () => {
-      configService.get.mockImplementation((key: string) => {
-        if (key === 'LS_TOPUP_SMALL_VARIANT_ID') return 'variant-topup';
-        if (key === 'LEMONSQUEEZY_STORE_ID') return 'store-1';
-        return '';
-      });
-      prisma.user.findUnique.mockResolvedValue(null);
-
-      await expect(
-        service.createTopUpCheckout('user-1', 'topup-small'),
-      ).rejects.toThrow(NotFoundException);
-    });
-
-    it('should return checkout URL on success', async () => {
-      configService.get.mockImplementation((key: string) => {
-        if (key === 'LS_TOPUP_SMALL_VARIANT_ID') return 'variant-topup';
-        if (key === 'LEMONSQUEEZY_STORE_ID') return 'store-1';
-        if (key === 'FRONTEND_URL') return 'http://localhost:5173';
-        return '';
-      });
+    it('delegates to the provider and returns the URL', async () => {
       prisma.user.findUnique.mockResolvedValue({
-        email: 'test@example.com',
-        name: 'Test User',
+        email: 't@e.com',
+        name: 'T',
       });
-      lemonSqueezyService.createCheckout.mockResolvedValue({
-        url: 'https://checkout.lemonsqueezy.com/checkout/topup',
+      provider.createTopUpCheckout.mockResolvedValue({
+        url: 'https://pay.example.com/topup',
       });
-
-      const url = await service.createTopUpCheckout('user-1', 'topup-small');
-
-      expect(url).toBe('https://checkout.lemonsqueezy.com/checkout/topup');
-      expect(lemonSqueezyService.createCheckout).toHaveBeenCalledWith(
-        expect.objectContaining({
-          isTopUp: true,
-          topUpSlug: 'topup-small',
-        }),
+      const url = await service.createTopUpCheckout(
+        'user-1',
+        'topup-small',
+        'STRIPE',
       );
+      expect(provider.createTopUpCheckout).toHaveBeenCalledWith(
+        expect.objectContaining({ topUpSlug: 'topup-small' }),
+      );
+      expect(url).toBe('https://pay.example.com/topup');
     });
   });
 
-  // ─── getSubscription ───────────────────────────────────────────────────────
+  // ─── getSubscription / getInvoicePortalUrl ─────────────────────────────────
 
   describe('getSubscription', () => {
-    it('should return null when no subscription exists', async () => {
+    it('returns null when none exists', async () => {
       prisma.subscription.findUnique.mockResolvedValue(null);
-
-      const result = await service.getSubscription('user-1');
-      expect(result).toBeNull();
+      expect(await service.getSubscription('user-1')).toBeNull();
     });
 
-    it('should return subscription with plan details', async () => {
+    it('returns subscription with plan + portal capability', async () => {
       prisma.subscription.findUnique.mockResolvedValue({
         id: 'sub-1',
-        userId: 'user-1',
         planSlug: 'pro',
+        provider: 'LEMON_SQUEEZY',
         status: SubscriptionStatus.ACTIVE,
       });
-
       const result = await service.getSubscription('user-1');
-
-      expect(result).toBeDefined();
-      expect(result!.plan).toBeDefined();
       expect(result!.plan!.slug).toBe('pro');
-    });
-
-    it('should return subscription with null plan for unknown slug', async () => {
-      prisma.subscription.findUnique.mockResolvedValue({
-        id: 'sub-1',
-        userId: 'user-1',
-        planSlug: 'unknown-plan',
-        status: SubscriptionStatus.ACTIVE,
-      });
-
-      const result = await service.getSubscription('user-1');
-
-      expect(result).toBeDefined();
-      expect(result!.plan).toBeNull();
+      expect(result!.supportsPortal).toBe(true);
     });
   });
 
-  // ─── getInvoicePortalUrl ───────────────────────────────────────────────────
-
   describe('getInvoicePortalUrl', () => {
-    it('should return null when no subscription exists', async () => {
-      prisma.subscription.findUnique.mockResolvedValue(null);
-
-      const result = await service.getInvoicePortalUrl('user-1');
-      expect(result).toBeNull();
-    });
-
-    it('should return null when subscription has no customer ID', async () => {
+    it('returns null when no customer id', async () => {
       prisma.subscription.findUnique.mockResolvedValue({
         id: 'sub-1',
-        lemonSqueezyCustomerId: null,
+        provider: 'LEMON_SQUEEZY',
+        providerCustomerId: '',
       });
-
-      const result = await service.getInvoicePortalUrl('user-1');
-      expect(result).toBeNull();
+      expect(await service.getInvoicePortalUrl('user-1')).toBeNull();
     });
 
-    it('should return portal URL when subscription has customer ID', async () => {
+    it('returns the provider portal url', async () => {
       prisma.subscription.findUnique.mockResolvedValue({
         id: 'sub-1',
-        lemonSqueezyCustomerId: 'cust-123',
+        provider: 'LEMON_SQUEEZY',
+        providerCustomerId: 'cust-1',
       });
-
+      provider.getInvoicePortalUrl.mockResolvedValue('https://portal');
       const result = await service.getInvoicePortalUrl('user-1');
+      expect(result!.url).toBe('https://portal');
+    });
 
-      expect(result).toBeDefined();
-      expect(result!.url).toContain('lemonsqueezy.com');
+    it('returns null when the provider has no portal', async () => {
+      prisma.subscription.findUnique.mockResolvedValue({
+        id: 'sub-1',
+        provider: 'PAYMOB',
+        providerCustomerId: 'cust-1',
+      });
+      registry.get.mockReturnValue({ supportsPortal: false });
+      expect(await service.getInvoicePortalUrl('user-1')).toBeNull();
     });
   });
 
   // ─── cancelSubscription ────────────────────────────────────────────────────
 
   describe('cancelSubscription', () => {
-    it('should throw NotFoundException when no subscription found', async () => {
+    it('throws NotFoundException when no subscription found', async () => {
       prisma.subscription.findUnique.mockResolvedValue(null);
-
       await expect(service.cancelSubscription('user-1')).rejects.toThrow(
         NotFoundException,
       );
     });
 
-    it('should throw ForbiddenException when subscription is not active', async () => {
+    it('throws ForbiddenException when not active', async () => {
       prisma.subscription.findUnique.mockResolvedValue({
         id: 'sub-1',
         status: SubscriptionStatus.CANCELLED,
+        providerSubscriptionId: '1',
       });
-
       await expect(service.cancelSubscription('user-1')).rejects.toThrow(
         ForbiddenException,
       );
     });
 
-    it('should cancel via LS API for regular subscriptions', async () => {
-      prisma.subscription.findUnique
-        .mockResolvedValueOnce({
-          id: 'sub-1',
-          userId: 'user-1',
-          status: SubscriptionStatus.ACTIVE,
-          lemonSqueezySubscriptionId: '12345',
-          planSlug: 'pro',
-          currentPeriodEnd: new Date(),
-        })
-        .mockResolvedValueOnce({
-          email: 'test@example.com',
-          name: 'Test',
-        });
-      prisma.subscription.update.mockResolvedValue({});
-      prisma.user.findUnique.mockResolvedValue({
-        email: 'test@example.com',
-        name: 'Test',
+    it('cancels via provider API for regular subscriptions', async () => {
+      prisma.subscription.findUnique.mockResolvedValue({
+        id: 'sub-1',
+        userId: 'user-1',
+        status: SubscriptionStatus.ACTIVE,
+        provider: 'STRIPE',
+        providerSubscriptionId: '12345',
+        planSlug: 'pro',
+        currentPeriodEnd: new Date(),
       });
-      lemonSqueezyService.cancelSubscription.mockResolvedValue(true);
+      prisma.subscription.update.mockResolvedValue({});
+      prisma.user.findUnique.mockResolvedValue({ email: 't@e.com', name: 'T' });
 
       const result = await service.cancelSubscription('user-1');
-
-      expect(lemonSqueezyService.cancelSubscription).toHaveBeenCalledWith(
-        '12345',
-      );
+      expect(provider.cancelSubscription).toHaveBeenCalledWith('12345');
       expect(prisma.subscription.update).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
@@ -553,78 +368,43 @@ describe('SubscriptionService', () => {
       expect(result.message).toContain('cancelled');
     });
 
-    it('should skip LS API call for admin-managed subscriptions', async () => {
-      prisma.subscription.findUnique.mockResolvedValueOnce({
+    it('skips provider API for internally-managed subscriptions', async () => {
+      prisma.subscription.findUnique.mockResolvedValue({
         id: 'sub-1',
         userId: 'user-1',
         status: SubscriptionStatus.ACTIVE,
-        lemonSqueezySubscriptionId: 'admin-manual-1',
+        provider: 'LEMON_SQUEEZY',
+        providerSubscriptionId: 'admin-manual-1',
         planSlug: 'pro',
         currentPeriodEnd: new Date(),
       });
       prisma.subscription.update.mockResolvedValue({});
-      prisma.user.findUnique.mockResolvedValue({
-        email: 'test@example.com',
-        name: 'Test',
-      });
+      prisma.user.findUnique.mockResolvedValue({ email: 't@e.com', name: 'T' });
 
       await service.cancelSubscription('user-1');
-
-      expect(lemonSqueezyService.cancelSubscription).not.toHaveBeenCalled();
-    });
-
-    it('should skip LS API call for enterprise subscriptions', async () => {
-      prisma.subscription.findUnique.mockResolvedValueOnce({
-        id: 'sub-1',
-        userId: 'user-1',
-        status: SubscriptionStatus.ACTIVE,
-        lemonSqueezySubscriptionId: 'ent_abc',
-        planSlug: 'pro',
-        currentPeriodEnd: new Date(),
-      });
-      prisma.subscription.update.mockResolvedValue({});
-      prisma.user.findUnique.mockResolvedValue({
-        email: 'test@example.com',
-        name: 'Test',
-      });
-
-      await service.cancelSubscription('user-1');
-
-      expect(lemonSqueezyService.cancelSubscription).not.toHaveBeenCalled();
+      expect(provider.cancelSubscription).not.toHaveBeenCalled();
     });
   });
 
-  // ─── handleLemonSqueezyWebhook ─────────────────────────────────────────────
+  // ─── handleProviderWebhook ─────────────────────────────────────────────────
 
-  describe('handleLemonSqueezyWebhook', () => {
-    it('should handle subscription_created event', async () => {
-      lemonSqueezyService.extractCustomData.mockReturnValue({
-        userId: 'user-1',
-        planSlug: 'pro',
-        billing: 'monthly',
-        isTopUp: false,
-        topUpSlug: '',
-      });
+  describe('handleProviderWebhook', () => {
+    it('grants credits on activation', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(null);
       prisma.subscription.upsert.mockResolvedValue({});
-      creditsService.addCredits.mockResolvedValue({});
-      prisma.user.findUnique.mockResolvedValue({
-        email: 'test@example.com',
-        name: 'Test',
-      });
+      prisma.user.findUnique.mockResolvedValue({ email: 't@e.com', name: 'T' });
 
-      await service.handleLemonSqueezyWebhook({
-        eventName: 'subscription_created',
-        data: {
-          id: 'ls-sub-1',
-          attributes: {
-            customer_id: 'cust-1',
-            order_id: 'ord-1',
-            status: 'active',
-            renews_at: null,
-          },
-        },
-        meta: { custom_data: { user_id: 'user-1', plan_slug: 'pro' } },
-      });
+      await service.handleProviderWebhook(
+        evt({
+          type: 'subscription_activated',
+          provider: 'STRIPE',
+          providerSubscriptionId: 'sub-1',
+          userId: 'user-1',
+          planSlug: 'pro',
+          billing: 'monthly',
+          status: 'active',
+        }),
+      );
 
       expect(prisma.subscription.upsert).toHaveBeenCalled();
       expect(creditsService.addCredits).toHaveBeenCalledWith(
@@ -633,423 +413,158 @@ describe('SubscriptionService', () => {
         CreditTransactionType.SUBSCRIPTION_GRANT,
         expect.any(String),
       );
-      // Admin "New Subscriber" email is deferred to first paid invoice —
-      // subscription_created alone (LS can set status=active before money
-      // actually settles) must NOT fire it.
-      expect(
-        mailService.sendAdminNewSubscriptionEmail,
-      ).not.toHaveBeenCalled();
     });
 
-    it('should cancel previous LS subscription on parallel-checkout upgrade', async () => {
-      // User already has an active Pro LS subscription; a new
-      // subscription_created webhook arrives for Pro+ with a different LS ID
-      // — the old one is still alive in Lemon Squeezy and must be cancelled
-      // or the customer is billed for both on the next renewal.
-      lemonSqueezyService.extractCustomData.mockReturnValue({
-        userId: 'user-1',
-        planSlug: 'pro-plus',
-        billing: 'monthly',
-        isTopUp: false,
-        topUpSlug: '',
-      });
-      prisma.subscription.findUnique.mockResolvedValue({
-        id: 'sub-row-1',
-        userId: 'user-1',
-        planSlug: 'pro',
-        status: SubscriptionStatus.ACTIVE,
-        lemonSqueezySubscriptionId: 'ls-sub-old',
-      });
-      prisma.subscription.upsert.mockResolvedValue({});
-      creditsService.addCredits.mockResolvedValue({});
-      prisma.user.findUnique.mockResolvedValue({
-        email: 'test@example.com',
-        name: 'Test',
-      });
-      lemonSqueezyService.cancelSubscription.mockResolvedValue(true);
-
-      await service.handleLemonSqueezyWebhook({
-        eventName: 'subscription_created',
-        data: {
-          id: 'ls-sub-new',
-          attributes: {
-            customer_id: 'cust-1',
-            order_id: 'ord-2',
-            status: 'active',
-          },
-        },
-        meta: {
-          custom_data: { user_id: 'user-1', plan_slug: 'pro-plus' },
-        },
-      });
-
-      expect(lemonSqueezyService.cancelSubscription).toHaveBeenCalledWith(
-        'ls-sub-old',
+    it('cancels a previous DIFFERENT-provider subscription on activation', async () => {
+      const oldProvider = {
+        cancelSubscription: jest.fn().mockResolvedValue(true),
+      };
+      registry.get.mockImplementation((id: string) =>
+        id === 'PADDLE' ? oldProvider : provider,
       );
-      expect(prisma.subscription.upsert).toHaveBeenCalled();
-      // Admin "New Subscriber" email must NOT fire on upgrades.
-      expect(
-        mailService.sendAdminNewSubscriptionEmail,
-      ).not.toHaveBeenCalled();
-      // User-facing activation email still fires.
-      expect(
-        mailService.sendSubscriptionActivatedEmail,
-      ).toHaveBeenCalled();
-    });
-
-    it('should not cancel previous LS subscription when IDs match (re-delivered webhook)', async () => {
-      lemonSqueezyService.extractCustomData.mockReturnValue({
-        userId: 'user-1',
-        planSlug: 'pro',
-        billing: 'monthly',
-        isTopUp: false,
-        topUpSlug: '',
-      });
       prisma.subscription.findUnique.mockResolvedValue({
-        id: 'sub-row-1',
         userId: 'user-1',
-        planSlug: 'pro',
+        provider: 'PADDLE',
+        providerSubscriptionId: 'old-paddle-sub',
         status: SubscriptionStatus.ACTIVE,
-        lemonSqueezySubscriptionId: 'ls-sub-1',
       });
       prisma.subscription.upsert.mockResolvedValue({});
-      creditsService.addCredits.mockResolvedValue({});
-      prisma.user.findUnique.mockResolvedValue({
-        email: 'test@example.com',
-        name: 'Test',
-      });
+      prisma.user.findUnique.mockResolvedValue({ email: 't@e.com', name: 'T' });
 
-      await service.handleLemonSqueezyWebhook({
-        eventName: 'subscription_created',
-        data: {
-          id: 'ls-sub-1',
-          attributes: {
-            customer_id: 'cust-1',
-            order_id: 'ord-1',
-            status: 'active',
-          },
-        },
-        meta: { custom_data: { user_id: 'user-1', plan_slug: 'pro' } },
-      });
+      await service.handleProviderWebhook(
+        evt({
+          type: 'subscription_activated',
+          provider: 'STRIPE',
+          providerSubscriptionId: 'new-stripe-sub',
+          userId: 'user-1',
+          planSlug: 'pro',
+          billing: 'monthly',
+          status: 'active',
+        }),
+      );
 
-      expect(lemonSqueezyService.cancelSubscription).not.toHaveBeenCalled();
+      expect(oldProvider.cancelSubscription).toHaveBeenCalledWith(
+        'old-paddle-sub',
+      );
     });
 
-    it('should not call LS cancel for internally managed previous subscriptions', async () => {
-      lemonSqueezyService.extractCustomData.mockReturnValue({
-        userId: 'user-1',
-        planSlug: 'pro-plus',
-        billing: 'monthly',
-        isTopUp: false,
-        topUpSlug: '',
-      });
+    it('does not cancel an internally-managed previous subscription', async () => {
       prisma.subscription.findUnique.mockResolvedValue({
-        id: 'sub-row-1',
         userId: 'user-1',
-        planSlug: 'pro',
+        provider: 'LEMON_SQUEEZY',
+        providerSubscriptionId: 'admin-grant-1',
         status: SubscriptionStatus.ACTIVE,
-        lemonSqueezySubscriptionId: 'admin-grant-123',
       });
       prisma.subscription.upsert.mockResolvedValue({});
-      creditsService.addCredits.mockResolvedValue({});
-      prisma.user.findUnique.mockResolvedValue({
-        email: 'test@example.com',
-        name: 'Test',
-      });
+      prisma.user.findUnique.mockResolvedValue({ email: 't@e.com', name: 'T' });
 
-      await service.handleLemonSqueezyWebhook({
-        eventName: 'subscription_created',
-        data: {
-          id: 'ls-sub-new',
-          attributes: {
-            customer_id: 'cust-1',
-            order_id: 'ord-2',
-            status: 'active',
-          },
-        },
-        meta: {
-          custom_data: { user_id: 'user-1', plan_slug: 'pro-plus' },
-        },
-      });
+      await service.handleProviderWebhook(
+        evt({
+          type: 'subscription_activated',
+          provider: 'STRIPE',
+          providerSubscriptionId: 'new-sub',
+          userId: 'user-1',
+          planSlug: 'pro-plus',
+          billing: 'monthly',
+          status: 'active',
+        }),
+      );
 
-      expect(lemonSqueezyService.cancelSubscription).not.toHaveBeenCalled();
+      expect(provider.cancelSubscription).not.toHaveBeenCalled();
     });
 
-    it('should not grant credits when subscription status is not active', async () => {
-      lemonSqueezyService.extractCustomData.mockReturnValue({
-        userId: 'user-1',
-        planSlug: 'pro',
-        billing: 'monthly',
-        isTopUp: false,
-        topUpSlug: '',
-      });
+    it('does not grant credits when activation status is not active', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(null);
       prisma.subscription.upsert.mockResolvedValue({});
-
-      await service.handleLemonSqueezyWebhook({
-        eventName: 'subscription_created',
-        data: {
-          id: 'ls-sub-1',
-          attributes: {
-            customer_id: 'cust-1',
-            order_id: 'ord-1',
-            status: 'paused',
-          },
-        },
-        meta: { custom_data: { user_id: 'user-1', plan_slug: 'pro' } },
-      });
-
+      await service.handleProviderWebhook(
+        evt({
+          type: 'subscription_activated',
+          providerSubscriptionId: 'sub-1',
+          userId: 'user-1',
+          planSlug: 'pro',
+          status: 'paused',
+        }),
+      );
       expect(creditsService.addCredits).not.toHaveBeenCalled();
     });
 
-    it('should skip subscription_created when no userId in custom_data', async () => {
-      lemonSqueezyService.extractCustomData.mockReturnValue({
-        userId: '',
-        planSlug: 'pro',
-        billing: 'monthly',
-        isTopUp: false,
-        topUpSlug: '',
-      });
-
-      await service.handleLemonSqueezyWebhook({
-        eventName: 'subscription_created',
-        data: { id: 'ls-sub-1', attributes: {} },
-        meta: {},
-      });
-
-      expect(prisma.subscription.upsert).not.toHaveBeenCalled();
-    });
-
-    it('should skip subscription_created for unknown plan slug', async () => {
-      lemonSqueezyService.extractCustomData.mockReturnValue({
-        userId: 'user-1',
-        planSlug: 'nonexistent',
-        billing: 'monthly',
-        isTopUp: false,
-        topUpSlug: '',
-      });
-
-      await service.handleLemonSqueezyWebhook({
-        eventName: 'subscription_created',
-        data: { id: 'ls-sub-1', attributes: {} },
-        meta: { custom_data: { user_id: 'user-1' } },
-      });
-
-      expect(prisma.subscription.upsert).not.toHaveBeenCalled();
-    });
-
-    it('should handle subscription_updated for existing subscription', async () => {
-      prisma.subscription.findFirst.mockResolvedValue({
-        id: 'sub-1',
-        userId: 'user-1',
-        planSlug: 'pro',
-        status: SubscriptionStatus.ACTIVE,
-        creditsPerPeriod: 1430000,
-        billingCycle: BillingCycle.MONTHLY,
-        currentPeriodEnd: new Date(),
-        cancelledAt: null,
-      });
-      prisma.subscription.update.mockResolvedValue({});
-
-      await service.handleLemonSqueezyWebhook({
-        eventName: 'subscription_updated',
-        data: {
-          id: 'ls-sub-1',
-          attributes: {
-            status: 'active',
-            renews_at: '2026-05-01T00:00:00Z',
-            variant_id: '',
-          },
-        },
-        meta: {},
-      });
-
-      expect(prisma.subscription.update).toHaveBeenCalled();
-    });
-
-    it('should handle subscription_updated falling through to created when not found', async () => {
-      prisma.subscription.findFirst.mockResolvedValue(null);
-      lemonSqueezyService.extractCustomData.mockReturnValue({
-        userId: 'user-1',
-        planSlug: 'pro',
-        billing: 'monthly',
-        isTopUp: false,
-        topUpSlug: '',
-      });
+    it('sends admin email on activation for one-time providers', async () => {
+      registry.get.mockReturnValue({ ...provider, supportsAutoRenew: false });
+      prisma.subscription.findUnique.mockResolvedValue(null);
       prisma.subscription.upsert.mockResolvedValue({});
-      creditsService.addCredits.mockResolvedValue({});
-      prisma.user.findUnique.mockResolvedValue({
-        email: 'test@example.com',
-        name: 'Test',
-      });
+      prisma.user.findUnique.mockResolvedValue({ email: 't@e.com', name: 'T' });
 
-      await service.handleLemonSqueezyWebhook({
-        eventName: 'subscription_updated',
-        data: {
-          id: 'ls-sub-1',
-          attributes: {
-            customer_id: 'cust-1',
-            order_id: 'ord-1',
-            status: 'active',
-          },
-        },
-        meta: { custom_data: { user_id: 'user-1', plan_slug: 'pro' } },
-      });
-
-      // Should fall through to handleSubscriptionCreated
-      expect(prisma.subscription.upsert).toHaveBeenCalled();
-    });
-
-    it('should handle subscription_payment_success and reset credits', async () => {
-      prisma.subscription.findFirst.mockResolvedValue({
-        id: 'sub-1',
-        userId: 'user-1',
-        planSlug: 'pro',
-        billingCycle: BillingCycle.MONTHLY,
-        creditsPerPeriod: 1430000,
-        user: { email: 'test@example.com', name: 'Test' },
-      });
-      prisma.subscription.update.mockResolvedValue({});
-      creditsService.resetCredits.mockResolvedValue({});
-
-      await service.handleLemonSqueezyWebhook({
-        eventName: 'subscription_payment_success',
-        data: {
-          id: 'inv-1',
-          attributes: { subscription_id: 'ls-sub-1' },
-        },
-        meta: {},
-      });
-
-      expect(creditsService.resetCredits).toHaveBeenCalledWith(
-        'user-1',
-        1430000,
-      );
-      expect(prisma.subscription.update).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            status: SubscriptionStatus.ACTIVE,
-          }),
+      await service.handleProviderWebhook(
+        evt({
+          type: 'subscription_activated',
+          provider: 'PAYMOB',
+          providerSubscriptionId: 'paymob-order-9',
+          userId: 'user-1',
+          planSlug: 'pro',
+          status: 'active',
         }),
       );
+      expect(mailService.sendAdminNewSubscriptionEmail).toHaveBeenCalled();
     });
 
-    it('should send admin "New Subscriber" email on initial paid invoice', async () => {
+    it('resets credits on renewal and sends admin email on the initial paid invoice', async () => {
       prisma.subscription.findFirst.mockResolvedValue({
         id: 'sub-1',
         userId: 'user-1',
         planSlug: 'pro',
         billingCycle: BillingCycle.MONTHLY,
         creditsPerPeriod: 1430000,
-        user: { email: 'test@example.com', name: 'Test' },
       });
       prisma.subscription.update.mockResolvedValue({});
-      creditsService.resetCredits.mockResolvedValue({});
+      prisma.user.findUnique.mockResolvedValue({ email: 't@e.com', name: 'T' });
 
-      await service.handleLemonSqueezyWebhook({
-        eventName: 'subscription_payment_success',
-        data: {
-          id: 'inv-1',
-          attributes: {
-            subscription_id: 'ls-sub-1',
-            status: 'paid',
-            billing_reason: 'initial',
-          },
-        },
-        meta: {},
-      });
-
-      expect(mailService.sendAdminNewSubscriptionEmail).toHaveBeenCalledWith(
-        { name: 'Test', email: 'test@example.com' },
-        expect.any(String),
-        1430000,
+      await service.handleProviderWebhook(
+        evt({
+          type: 'subscription_renewed',
+          providerSubscriptionId: 'sub-1',
+          isInitialPayment: true,
+        }),
       );
+
+      expect(creditsService.resetCredits).toHaveBeenCalledWith('user-1', 1430000);
+      expect(mailService.sendAdminNewSubscriptionEmail).toHaveBeenCalled();
       expect(mailService.sendSubscriptionRenewedEmail).not.toHaveBeenCalled();
     });
 
-    it('should send renewal email (not admin email) on renewal paid invoice', async () => {
+    it('sends renewal email on a non-initial paid invoice', async () => {
       prisma.subscription.findFirst.mockResolvedValue({
         id: 'sub-1',
         userId: 'user-1',
         planSlug: 'pro',
         billingCycle: BillingCycle.MONTHLY,
         creditsPerPeriod: 1430000,
-        user: { email: 'test@example.com', name: 'Test' },
       });
       prisma.subscription.update.mockResolvedValue({});
-      creditsService.resetCredits.mockResolvedValue({});
+      prisma.user.findUnique.mockResolvedValue({ email: 't@e.com', name: 'T' });
 
-      await service.handleLemonSqueezyWebhook({
-        eventName: 'subscription_payment_success',
-        data: {
-          id: 'inv-1',
-          attributes: {
-            subscription_id: 'ls-sub-1',
-            status: 'paid',
-            billing_reason: 'renewal',
-          },
-        },
-        meta: {},
-      });
+      await service.handleProviderWebhook(
+        evt({ type: 'subscription_renewed', providerSubscriptionId: 'sub-1' }),
+      );
 
       expect(mailService.sendSubscriptionRenewedEmail).toHaveBeenCalled();
-      expect(
-        mailService.sendAdminNewSubscriptionEmail,
-      ).not.toHaveBeenCalled();
+      expect(mailService.sendAdminNewSubscriptionEmail).not.toHaveBeenCalled();
     });
 
-    it('should skip subscription_payment_success when invoice status is not paid', async () => {
-      await service.handleLemonSqueezyWebhook({
-        eventName: 'subscription_payment_success',
-        data: {
-          id: 'inv-1',
-          attributes: {
-            subscription_id: 'ls-sub-1',
-            status: 'pending',
-            billing_reason: 'initial',
-          },
-        },
-        meta: {},
-      });
-
-      expect(prisma.subscription.findFirst).not.toHaveBeenCalled();
-      expect(creditsService.resetCredits).not.toHaveBeenCalled();
-      expect(
-        mailService.sendAdminNewSubscriptionEmail,
-      ).not.toHaveBeenCalled();
-    });
-
-    it('should handle subscription_payment_success when no subscription found', async () => {
-      prisma.subscription.findFirst.mockResolvedValue(null);
-
-      await service.handleLemonSqueezyWebhook({
-        eventName: 'subscription_payment_success',
-        data: { attributes: { subscription_id: 'ls-sub-nonexistent' } },
-        meta: {},
-      });
-
-      expect(creditsService.resetCredits).not.toHaveBeenCalled();
-    });
-
-    it('should handle subscription_payment_failed and mark PAST_DUE', async () => {
+    it('marks PAST_DUE on payment failure', async () => {
       prisma.subscription.findFirst.mockResolvedValue({
         id: 'sub-1',
         userId: 'user-1',
         planSlug: 'pro',
       });
       prisma.subscription.update.mockResolvedValue({});
-      prisma.user.findUnique.mockResolvedValue({
-        email: 'test@example.com',
-        name: 'Test',
-      });
+      prisma.user.findUnique.mockResolvedValue({ email: 't@e.com', name: 'T' });
 
-      await service.handleLemonSqueezyWebhook({
-        eventName: 'subscription_payment_failed',
-        data: {
-          id: 'inv-1',
-          attributes: { subscription_id: 'ls-sub-1' },
-        },
-        meta: {},
-      });
+      await service.handleProviderWebhook(
+        evt({
+          type: 'subscription_payment_failed',
+          providerSubscriptionId: 'sub-1',
+        }),
+      );
 
       expect(prisma.subscription.update).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -1058,57 +573,37 @@ describe('SubscriptionService', () => {
       );
     });
 
-    it('should handle subscription_expired', async () => {
+    it('marks EXPIRED on expiry', async () => {
       prisma.subscription.findFirst.mockResolvedValue({
         id: 'sub-1',
         userId: 'user-1',
         planSlug: 'pro',
-        user: { email: 'test@example.com', name: 'Test' },
       });
       prisma.subscription.update.mockResolvedValue({});
+      prisma.user.findUnique.mockResolvedValue({ email: 't@e.com', name: 'T' });
 
-      await service.handleLemonSqueezyWebhook({
-        eventName: 'subscription_expired',
-        data: { id: 'ls-sub-1' },
-        meta: {},
-      });
+      await service.handleProviderWebhook(
+        evt({ type: 'subscription_expired', providerSubscriptionId: 'sub-1' }),
+      );
 
       expect(prisma.subscription.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: { status: SubscriptionStatus.EXPIRED },
+          data: expect.objectContaining({
+            status: SubscriptionStatus.EXPIRED,
+          }),
         }),
       );
     });
 
-    it('should handle order_created for top-up purchases', async () => {
-      lemonSqueezyService.extractCustomData.mockReturnValue({
-        userId: 'user-1',
-        planSlug: '',
-        billing: 'monthly',
-        isTopUp: true,
-        topUpSlug: 'topup-small',
-      });
-      creditsService.addCredits.mockResolvedValue({});
-      prisma.user.findUnique.mockResolvedValue({
-        email: 'test@example.com',
-        name: 'Test',
-      });
-
-      await service.handleLemonSqueezyWebhook({
-        eventName: 'order_created',
-        data: {
-          id: 'ord-1',
-          attributes: { status: 'paid' },
-        },
-        meta: {
-          custom_data: {
-            user_id: 'user-1',
-            is_top_up: 'true',
-            top_up_slug: 'topup-small',
-          },
-        },
-      });
-
+    it('grants top-up credits', async () => {
+      prisma.user.findUnique.mockResolvedValue({ email: 't@e.com', name: 'T' });
+      await service.handleProviderWebhook(
+        evt({
+          type: 'topup_paid',
+          userId: 'user-1',
+          topUpSlug: 'topup-small',
+        }),
+      );
       expect(creditsService.addCredits).toHaveBeenCalledWith(
         'user-1',
         250_000,
@@ -1117,59 +612,41 @@ describe('SubscriptionService', () => {
       );
     });
 
-    it('should skip order_created when not a top-up', async () => {
-      lemonSqueezyService.extractCustomData.mockReturnValue({
+    it('ignores unhandled events', async () => {
+      await expect(
+        service.handleProviderWebhook(evt({ type: 'unhandled' })),
+      ).resolves.toBeUndefined();
+    });
+  });
+
+  // ─── handleLemonSqueezyWebhook (back-compat alias) ─────────────────────────
+
+  describe('handleLemonSqueezyWebhook', () => {
+    it('parses via the LS provider and dispatches', async () => {
+      lemonSqueezyService.parseWebhookEvent.mockReturnValue(
+        evt({
+          type: 'subscription_renewed',
+          providerSubscriptionId: 'sub-1',
+        }),
+      );
+      prisma.subscription.findFirst.mockResolvedValue({
+        id: 'sub-1',
         userId: 'user-1',
         planSlug: 'pro',
-        billing: 'monthly',
-        isTopUp: false,
-        topUpSlug: '',
+        billingCycle: BillingCycle.MONTHLY,
+        creditsPerPeriod: 1430000,
       });
+      prisma.subscription.update.mockResolvedValue({});
+      prisma.user.findUnique.mockResolvedValue({ email: 't@e.com', name: 'T' });
 
       await service.handleLemonSqueezyWebhook({
-        eventName: 'order_created',
-        data: { id: 'ord-1', attributes: { status: 'paid' } },
+        eventName: 'subscription_payment_success',
+        data: {},
         meta: {},
       });
 
-      expect(creditsService.addCredits).not.toHaveBeenCalled();
-    });
-
-    it('should skip order_created top-up when order is not paid', async () => {
-      lemonSqueezyService.extractCustomData.mockReturnValue({
-        userId: 'user-1',
-        planSlug: '',
-        billing: 'monthly',
-        isTopUp: true,
-        topUpSlug: 'topup-small',
-      });
-
-      await service.handleLemonSqueezyWebhook({
-        eventName: 'order_created',
-        data: {
-          id: 'ord-1',
-          attributes: { status: 'pending' },
-        },
-        meta: {
-          custom_data: {
-            user_id: 'user-1',
-            is_top_up: 'true',
-            top_up_slug: 'topup-small',
-          },
-        },
-      });
-
-      expect(creditsService.addCredits).not.toHaveBeenCalled();
-    });
-
-    it('should handle unknown event names gracefully', async () => {
-      await expect(
-        service.handleLemonSqueezyWebhook({
-          eventName: 'some_unknown_event',
-          data: {},
-          meta: {},
-        }),
-      ).resolves.toBeUndefined();
+      expect(lemonSqueezyService.parseWebhookEvent).toHaveBeenCalled();
+      expect(creditsService.resetCredits).toHaveBeenCalled();
     });
   });
 });

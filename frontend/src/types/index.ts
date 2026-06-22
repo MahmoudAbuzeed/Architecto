@@ -50,6 +50,21 @@ export interface PlanLimits {
   priorityAi: boolean;
 }
 
+export type PaymentProviderId = 'LEMON_SQUEEZY' | 'STRIPE' | 'PADDLE' | 'PAYMOB';
+
+export interface ProviderPricing {
+  currency: string;
+  monthlyAmount?: number;
+  annualAmount?: number;
+  amount?: number; // top-ups
+}
+
+export interface ProviderInfo {
+  id: PaymentProviderId;
+  supportsAutoRenew: boolean;
+  supportsPortal: boolean;
+}
+
 export interface Plan {
   slug: string;
   name: string;
@@ -61,6 +76,7 @@ export interface Plan {
   creditsPerSeat?: number;
   features: string[];
   limits?: PlanLimits;
+  providerPricing?: Partial<Record<PaymentProviderId, ProviderPricing>>;
 }
 
 export interface TopUp {
@@ -68,6 +84,7 @@ export interface TopUp {
   name: string;
   price: number;
   credits: number;
+  providerPricing?: Partial<Record<PaymentProviderId, ProviderPricing>>;
 }
 
 export type BillingCycle = 'MONTHLY' | 'ANNUAL';
@@ -77,14 +94,17 @@ export interface Subscription {
   userId: string;
   planSlug: string;
   status: SubscriptionStatus;
-  lemonSqueezySubscriptionId: string;
-  lemonSqueezyCustomerId: string;
-  lemonSqueezyOrderId?: string | null;
+  provider: PaymentProviderId;
+  providerSubscriptionId: string;
+  providerCustomerId: string;
+  providerOrderId?: string | null;
   billingCycle: BillingCycle;
   creditsPerPeriod: number;
   currentPeriodStart: string;
   currentPeriodEnd: string;
   cancelledAt?: string;
+  supportsPortal?: boolean;
+  supportsAutoRenew?: boolean;
   plan?: Plan | null;
   createdAt: string;
   updatedAt: string;

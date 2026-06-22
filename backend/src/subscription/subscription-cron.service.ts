@@ -1,11 +1,16 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
-import { LemonSqueezyService } from './lemonsqueezy.service';
+import { PaymentProviderRegistry } from './providers/payment-provider.registry';
+import { PaymentProviderId } from './providers/payment-provider.interface';
 import { CreditsService } from '../credits/credits.service';
 import { MailService } from '../mail/mail.service';
 import { runInBackground } from '../common/utils/run-in-background';
-import { SubscriptionStatus, BillingCycle } from '@prisma/client';
+import {
+  SubscriptionStatus,
+  BillingCycle,
+  PaymentProvider,
+} from '@prisma/client';
 import { getPlanBySlug } from './plans.config';
 
 /** Number of days a PAST_DUE subscription can remain before being expired */
@@ -17,7 +22,7 @@ export class SubscriptionCronService {
 
   constructor(
     private prisma: PrismaService,
-    private lemonSqueezyService: LemonSqueezyService,
+    private registry: PaymentProviderRegistry,
     private creditsService: CreditsService,
     private mailService: MailService,
   ) {}
@@ -34,7 +39,7 @@ export class SubscriptionCronService {
 
     await Promise.all([
       this.renewManagedSubscriptions(),
-      this.reconcileLemonSqueezySubscriptions(),
+      this.reconcileProviderSubscriptions(),
       this.expirePastDueSubscriptions(),
       this.resetAnnualSubscriptionCreditsMonthly(),
     ]);
@@ -54,9 +59,9 @@ export class SubscriptionCronService {
         status: SubscriptionStatus.ACTIVE,
         currentPeriodEnd: { lt: new Date() },
         OR: [
-          { lemonSqueezySubscriptionId: { startsWith: 'admin-' } },
-          { lemonSqueezySubscriptionId: { startsWith: 'manual-' } },
-          { lemonSqueezySubscriptionId: { startsWith: 'ent_' } },
+          { providerSubscriptionId: { startsWith: 'admin-' } },
+          { providerSubscriptionId: { startsWith: 'manual-' } },
+          { providerSubscriptionId: { startsWith: 'ent_' } },
         ],
       },
       include: { user: { select: { email: true, name: true } } },
@@ -114,13 +119,15 @@ export class SubscriptionCronService {
     }
   }
 
-  // ─── Lemon Squeezy Reconciliation ─────────────────────────────────────
+  // ─── Provider Reconciliation ──────────────────────────────────────────
 
   /**
-   * For real LS subscriptions whose period has passed, check the LS API
-   * to see if they renewed (missed webhook) or expired/cancelled.
+   * For real (non-managed) provider subscriptions whose period has passed,
+   * query the provider API to see if they renewed (missed webhook) or
+   * expired/cancelled. Providers without a status API (e.g. Paymob, which is
+   * one-time / manual-renew) are skipped here and fall through to expiry.
    */
-  private async reconcileLemonSqueezySubscriptions(): Promise<void> {
+  private async reconcileProviderSubscriptions(): Promise<void> {
     const staleSubs = await this.prisma.subscription.findMany({
       where: {
         status: {
@@ -128,9 +135,9 @@ export class SubscriptionCronService {
         },
         currentPeriodEnd: { lt: new Date() },
         NOT: [
-          { lemonSqueezySubscriptionId: { startsWith: 'admin-' } },
-          { lemonSqueezySubscriptionId: { startsWith: 'manual-' } },
-          { lemonSqueezySubscriptionId: { startsWith: 'ent_' } },
+          { providerSubscriptionId: { startsWith: 'admin-' } },
+          { providerSubscriptionId: { startsWith: 'manual-' } },
+          { providerSubscriptionId: { startsWith: 'ent_' } },
         ],
       },
       include: { user: { select: { email: true, name: true } } },
@@ -139,12 +146,12 @@ export class SubscriptionCronService {
     if (staleSubs.length === 0) return;
 
     this.logger.log(
-      `Found ${staleSubs.length} LS subscription(s) to reconcile.`,
+      `Found ${staleSubs.length} provider subscription(s) to reconcile.`,
     );
 
     for (const sub of staleSubs) {
       try {
-        await this.reconcileLsSubscription(sub);
+        await this.reconcileProviderSubscription(sub);
       } catch (error) {
         const message =
           error instanceof Error ? error.message : 'Unknown error';
@@ -155,30 +162,37 @@ export class SubscriptionCronService {
     }
   }
 
-  private async reconcileLsSubscription(sub: {
+  private async reconcileProviderSubscription(sub: {
     id: string;
     userId: string;
     planSlug: string;
     status: SubscriptionStatus;
-    lemonSqueezySubscriptionId: string;
+    provider: PaymentProvider;
+    providerSubscriptionId: string;
     billingCycle: BillingCycle;
     creditsPerPeriod: number;
     currentPeriodEnd: Date;
     user: { email: string; name: string | null } | null;
   }): Promise<void> {
-    const lsSubId = sub.lemonSqueezySubscriptionId;
-    const lsData = await this.lemonSqueezyService.getSubscription(lsSubId);
+    const provider = this.registry.get(sub.provider as PaymentProviderId);
+    if (!provider.fetchSubscriptionStatus) {
+      // One-time provider with no remote status — handled by expiry only.
+      return;
+    }
+    const data = await provider.fetchSubscriptionStatus(
+      sub.providerSubscriptionId,
+    );
 
-    if (!lsData) {
+    if (!data) {
       this.logger.warn(
-        `Could not fetch LS subscription ${lsSubId} — skipping reconciliation for ${sub.id}`,
+        `Could not fetch ${sub.provider} subscription ${sub.providerSubscriptionId} — skipping reconciliation for ${sub.id}`,
       );
       return;
     }
 
-    const lsStatus = lsData.status as string;
-    const renewsAt = lsData.renews_at as string | null;
-    const endsAt = lsData.ends_at as string | null;
+    const lsStatus = data.status;
+    const renewsAt = data.renewsAt ?? null;
+    const endsAt = data.endsAt ?? null;
 
     if (lsStatus === 'active' && renewsAt) {
       // Subscription renewed but we missed the webhook — update period and reset credits

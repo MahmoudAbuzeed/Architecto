@@ -5,7 +5,7 @@ import { creditsService } from '@/services/credits.service';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import type { Plan, TopUp, Subscription } from '@/types';
+import type { Plan, TopUp, Subscription, ProviderInfo, PaymentProviderId } from '@/types';
 import { log } from '@/lib/log';
 import {
   AlertDialog,
@@ -17,6 +17,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Check, X, Coins, Zap, Crown, Users, Loader2, Sparkles, Tag, Receipt, ArrowLeft, Building2, Mail } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { SEO } from '@/components/SEO';
@@ -51,6 +58,19 @@ const planHighlight: Record<string, boolean> = {
   team: false,
 };
 
+const providerLabels: Record<PaymentProviderId, string> = {
+  LEMON_SQUEEZY: 'Lemon Squeezy',
+  STRIPE: 'Card (Stripe)',
+  PADDLE: 'Paddle',
+  PAYMOB: 'Paymob (EGP)',
+};
+
+function formatProviderAmount(amount: number, currency: string): string {
+  if (currency === 'USD') return `$${(amount / 100).toFixed(0)}`;
+  // Minor-unit currencies (EGP piastres etc.) — show whole units with code.
+  return `${(amount / 100).toLocaleString()} ${currency}`;
+}
+
 export function PricingPage() {
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuthStore();
@@ -63,13 +83,21 @@ export function PricingPage() {
   const [invoiceLoading, setInvoiceLoading] = useState(false);
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
+  const [providers, setProviders] = useState<ProviderInfo[]>([]);
+  const [pendingPurchase, setPendingPurchase] = useState<
+    { type: 'plan' | 'topup'; slug: string } | null
+  >(null);
 
   useEffect(() => {
     const load = async () => {
       try {
-        const { plans: p, topUps: t } = await creditsService.getPlans();
+        const [{ plans: p, topUps: t }, { providers: prov }] = await Promise.all([
+          creditsService.getPlans(),
+          creditsService.getProviders(),
+        ]);
         setPlans(p);
         setTopUps(t);
+        setProviders(prov);
 
         if (isAuthenticated) {
           const { subscription: sub } = await creditsService.getSubscription();
@@ -84,16 +112,19 @@ export function PricingPage() {
     load();
   }, [isAuthenticated]);
 
-  const handleSubscribe = async (planSlug: string) => {
-    if (planSlug === 'free') return;
-    if (!isAuthenticated) {
-      window.location.href = '/register';
-      return;
-    }
-
-    setCheckoutLoading(planSlug);
+  // Kick off checkout once a provider is resolved (either the only enabled one
+  // or the one the user picked in the dialog).
+  const startCheckout = async (
+    purchase: { type: 'plan' | 'topup'; slug: string },
+    provider: PaymentProviderId,
+  ) => {
+    setPendingPurchase(null);
+    setCheckoutLoading(purchase.slug);
     try {
-      const { checkoutUrl } = await creditsService.createCheckout(planSlug, billingPeriod);
+      const { checkoutUrl } =
+        purchase.type === 'plan'
+          ? await creditsService.createCheckout(purchase.slug, billingPeriod, provider)
+          : await creditsService.createTopUpCheckout(purchase.slug, provider);
       window.location.href = checkoutUrl;
     } catch (err) {
       log.error('Checkout failed', err);
@@ -102,20 +133,55 @@ export function PricingPage() {
     }
   };
 
-  const handleTopUp = async (topUpSlug: string) => {
+  const beginPurchase = (purchase: { type: 'plan' | 'topup'; slug: string }) => {
     if (!isAuthenticated) {
       window.location.href = '/register';
       return;
     }
-    setCheckoutLoading(topUpSlug);
-    try {
-      const { checkoutUrl } = await creditsService.createTopUpCheckout(topUpSlug);
-      window.location.href = checkoutUrl;
-    } catch (err) {
-      log.error('Top-up checkout failed', err);
-    } finally {
-      setCheckoutLoading(null);
+    if (providers.length === 0) return;
+    if (providers.length === 1) {
+      void startCheckout(purchase, providers[0].id);
+      return;
     }
+    // Multiple providers enabled — let the user choose.
+    setPendingPurchase(purchase);
+  };
+
+  const handleSubscribe = (planSlug: string) => {
+    if (planSlug === 'free') return;
+    if (!isAuthenticated) {
+      window.location.href = '/register';
+      return;
+    }
+    beginPurchase({ type: 'plan', slug: planSlug });
+  };
+
+  const handleTopUp = (topUpSlug: string) => {
+    beginPurchase({ type: 'topup', slug: topUpSlug });
+  };
+
+  // Price label for a given provider, honoring its currency (e.g. Paymob EGP).
+  const providerPriceLabel = (
+    purchase: { type: 'plan' | 'topup'; slug: string },
+    providerId: PaymentProviderId,
+  ): string | null => {
+    if (purchase.type === 'plan') {
+      const plan = plans.find((p) => p.slug === purchase.slug);
+      const pricing = plan?.providerPricing?.[providerId];
+      if (pricing && pricing.currency !== 'USD') {
+        const amt = billingPeriod === 'annual' ? pricing.annualAmount : pricing.monthlyAmount;
+        if (amt != null) return formatProviderAmount(amt, pricing.currency);
+      }
+      if (!plan) return null;
+      const usd = billingPeriod === 'annual' && plan.annualPrice ? plan.annualPrice : plan.price;
+      return formatProviderAmount(usd, 'USD') + (billingPeriod === 'annual' ? '/yr' : '/mo');
+    }
+    const topUp = topUps.find((t) => t.slug === purchase.slug);
+    const pricing = topUp?.providerPricing?.[providerId];
+    if (pricing && pricing.currency !== 'USD' && pricing.amount != null) {
+      return formatProviderAmount(pricing.amount, pricing.currency);
+    }
+    return topUp ? formatProviderAmount(topUp.price, 'USD') : null;
   };
 
   const handleCancel = async () => {
@@ -230,26 +296,28 @@ export function PricingPage() {
             .
           </p>
           <div className="flex items-center justify-center gap-2 mt-2">
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-1.5"
-              disabled={invoiceLoading}
-              onClick={async () => {
-                setInvoiceLoading(true);
-                try {
-                  const { url } = await creditsService.getInvoicePortalUrl();
-                  window.open(url, '_blank');
-                } catch (err) {
-                  log.error('Invoice portal failed', err);
-                } finally {
-                  setInvoiceLoading(false);
-                }
-              }}
-            >
-              {invoiceLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Receipt className="h-3.5 w-3.5" />}
-              View Invoices
-            </Button>
+            {subscription.supportsPortal !== false && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-1.5"
+                disabled={invoiceLoading}
+                onClick={async () => {
+                  setInvoiceLoading(true);
+                  try {
+                    const { url } = await creditsService.getInvoicePortalUrl();
+                    window.open(url, '_blank');
+                  } catch (err) {
+                    log.error('Invoice portal failed', err);
+                  } finally {
+                    setInvoiceLoading(false);
+                  }
+                }}
+              >
+                {invoiceLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Receipt className="h-3.5 w-3.5" />}
+                View Invoices
+              </Button>
+            )}
             <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setShowCancelDialog(true)}>
               Cancel Subscription
             </Button>
@@ -371,7 +439,7 @@ export function PricingPage() {
                   <Button
                     className="w-full"
                     variant={isCurrentPlan ? 'secondary' : isPopular ? 'default' : 'outline'}
-                    disabled={isCurrentPlan || checkoutLoading === plan.slug}
+                    disabled={isCurrentPlan || checkoutLoading === plan.slug || (isAuthenticated && providers.length === 0)}
                     onClick={() => handleSubscribe(plan.slug)}
                   >
                     {checkoutLoading === plan.slug ? (
@@ -416,7 +484,7 @@ export function PricingPage() {
                 <Button
                   variant="outline"
                   className="w-full"
-                  disabled={!isAuthenticated || checkoutLoading === topUp.slug}
+                  disabled={!isAuthenticated || checkoutLoading === topUp.slug || providers.length === 0}
                   onClick={() => handleTopUp(topUp.slug)}
                 >
                   {checkoutLoading === topUp.slug ? (
@@ -548,6 +616,46 @@ export function PricingPage() {
           ))}
         </div>
       </div>
+
+      {/* Payment Provider Picker */}
+      <Dialog open={!!pendingPurchase} onOpenChange={(open) => !open && setPendingPurchase(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Choose a payment method</DialogTitle>
+            <DialogDescription>
+              Select how you'd like to pay. You'll be redirected to the provider's secure checkout.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            {providers.map((p) => {
+              const priceLabel = pendingPurchase
+                ? providerPriceLabel(pendingPurchase, p.id)
+                : null;
+              return (
+                <Button
+                  key={p.id}
+                  variant="outline"
+                  className="w-full justify-between h-auto py-3"
+                  disabled={checkoutLoading !== null}
+                  onClick={() => pendingPurchase && startCheckout(pendingPurchase, p.id)}
+                >
+                  <span className="flex flex-col items-start">
+                    <span className="font-medium">{providerLabels[p.id]}</span>
+                    {!p.supportsAutoRenew && (
+                      <span className="text-[11px] text-muted-foreground">
+                        One-time payment · renew manually
+                      </span>
+                    )}
+                  </span>
+                  {priceLabel && (
+                    <span className="text-sm text-muted-foreground">{priceLabel}</span>
+                  )}
+                </Button>
+              );
+            })}
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Cancel Subscription Dialog */}
       <AlertDialog open={showCancelDialog} onOpenChange={setShowCancelDialog}>

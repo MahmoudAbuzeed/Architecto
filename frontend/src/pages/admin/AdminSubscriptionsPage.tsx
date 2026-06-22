@@ -17,7 +17,8 @@ interface SubscriptionItem {
   creditsPerPeriod: number;
   currentPeriodStart: string;
   currentPeriodEnd: string;
-  lemonSqueezySubscriptionId: string;
+  provider: string;
+  providerSubscriptionId: string;
   user: SubscriptionUser;
 }
 
@@ -156,7 +157,7 @@ export function AdminSubscriptionsPage() {
                       {new Date(s.currentPeriodEnd).toLocaleDateString()}
                     </td>
                     <td className="p-3 text-xs text-muted-foreground font-mono truncate max-w-[150px]">
-                      {s.lemonSqueezySubscriptionId}
+                      {s.provider ? `${s.provider}: ` : ''}{s.providerSubscriptionId}
                     </td>
                   </tr>
                 ))}

@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { SubscriptionCronService } from './subscription-cron.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { LemonSqueezyService } from './lemonsqueezy.service';
+import { PaymentProviderRegistry } from './providers/payment-provider.registry';
 import { CreditsService } from '../credits/credits.service';
 import { MailService } from '../mail/mail.service';
 
@@ -14,8 +14,8 @@ const mockPrisma = () => ({
   },
 });
 
-const mockLemonSqueezy = () => ({
-  getSubscription: jest.fn(),
+const mockProvider = () => ({
+  fetchSubscriptionStatus: jest.fn(),
 });
 
 const mockCreditsService = () => ({
@@ -32,13 +32,15 @@ const mockMailService = () => ({
 describe('SubscriptionCronService', () => {
   let service: SubscriptionCronService;
   let prisma: ReturnType<typeof mockPrisma>;
-  let lemonSqueezy: ReturnType<typeof mockLemonSqueezy>;
+  let provider: ReturnType<typeof mockProvider>;
+  let registry: { get: jest.Mock };
   let creditsService: ReturnType<typeof mockCreditsService>;
   let mailService: ReturnType<typeof mockMailService>;
 
   beforeEach(async () => {
     prisma = mockPrisma();
-    lemonSqueezy = mockLemonSqueezy();
+    provider = mockProvider();
+    registry = { get: jest.fn().mockReturnValue(provider) };
     creditsService = mockCreditsService();
     mailService = mockMailService();
 
@@ -46,7 +48,7 @@ describe('SubscriptionCronService', () => {
       providers: [
         SubscriptionCronService,
         { provide: PrismaService, useValue: prisma },
-        { provide: LemonSqueezyService, useValue: lemonSqueezy },
+        { provide: PaymentProviderRegistry, useValue: registry },
         { provide: CreditsService, useValue: creditsService },
         { provide: MailService, useValue: mailService },
       ],
@@ -84,7 +86,7 @@ describe('SubscriptionCronService', () => {
         planSlug: 'pro-monthly',
         billingCycle: 'MONTHLY',
         creditsPerPeriod: 100,
-        lemonSqueezySubscriptionId: 'admin-123',
+        providerSubscriptionId: 'admin-123',
         currentPeriodEnd: new Date(Date.now() - 86400000), // expired yesterday
         user: { email: 'test@test.com', name: 'Test User' },
       };
@@ -122,7 +124,7 @@ describe('SubscriptionCronService', () => {
         planSlug: 'pro-monthly',
         billingCycle: 'MONTHLY',
         creditsPerPeriod: 100,
-        lemonSqueezySubscriptionId: 'manual-abc',
+        providerSubscriptionId: 'manual-abc',
         currentPeriodEnd: new Date(Date.now() - 86400000),
         user: { email: 'test@test.com', name: 'Test User' },
       };
@@ -148,7 +150,7 @@ describe('SubscriptionCronService', () => {
         planSlug: 'pro-monthly',
         billingCycle: 'MONTHLY',
         creditsPerPeriod: 100,
-        lemonSqueezySubscriptionId: 'admin-123',
+        providerSubscriptionId: 'admin-123',
         currentPeriodEnd: new Date(Date.now() - 86400000),
         user: { email: 'test@test.com', name: 'Test User' },
       };
@@ -179,7 +181,7 @@ describe('SubscriptionCronService', () => {
       userId: 'user1',
       planSlug: 'pro-monthly',
       status: 'ACTIVE',
-      lemonSqueezySubscriptionId: '12345',
+      providerSubscriptionId: '12345',
       billingCycle: 'MONTHLY',
       creditsPerPeriod: 100,
       currentPeriodEnd: new Date(Date.now() - 86400000),
@@ -195,10 +197,10 @@ describe('SubscriptionCronService', () => {
         .mockResolvedValueOnce([makeLsSub()]) // LS
         .mockResolvedValueOnce([]) // past due
         .mockResolvedValueOnce([]); // annual
-      lemonSqueezy.getSubscription.mockResolvedValue({
+      provider.fetchSubscriptionStatus.mockResolvedValue({
         status: 'active',
-        renews_at: renewsAt,
-        ends_at: null,
+        renewsAt: renewsAt,
+        endsAt: null,
       });
       prisma.subscription.update.mockResolvedValue({});
       creditsService.resetCredits.mockResolvedValue(undefined);
@@ -223,10 +225,10 @@ describe('SubscriptionCronService', () => {
         .mockResolvedValueOnce([makeLsSub()])
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([]);
-      lemonSqueezy.getSubscription.mockResolvedValue({
+      provider.fetchSubscriptionStatus.mockResolvedValue({
         status: 'expired',
-        renews_at: null,
-        ends_at: null,
+        renewsAt: null,
+        endsAt: null,
       });
       prisma.subscription.update.mockResolvedValue({});
 
@@ -247,10 +249,10 @@ describe('SubscriptionCronService', () => {
         .mockResolvedValueOnce([makeLsSub()])
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([]);
-      lemonSqueezy.getSubscription.mockResolvedValue({
+      provider.fetchSubscriptionStatus.mockResolvedValue({
         status: 'cancelled',
-        renews_at: null,
-        ends_at: endsAt,
+        renewsAt: null,
+        endsAt: endsAt,
       });
       prisma.subscription.update.mockResolvedValue({});
 
@@ -273,10 +275,10 @@ describe('SubscriptionCronService', () => {
         .mockResolvedValueOnce([makeLsSub({ status: 'CANCELLED' })])
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([]);
-      lemonSqueezy.getSubscription.mockResolvedValue({
+      provider.fetchSubscriptionStatus.mockResolvedValue({
         status: 'cancelled',
-        renews_at: null,
-        ends_at: null,
+        renewsAt: null,
+        endsAt: null,
       });
 
       await service.reconcileSubscriptions();
@@ -291,10 +293,10 @@ describe('SubscriptionCronService', () => {
         .mockResolvedValueOnce([makeLsSub()])
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([]);
-      lemonSqueezy.getSubscription.mockResolvedValue({
+      provider.fetchSubscriptionStatus.mockResolvedValue({
         status: 'past_due',
-        renews_at: null,
-        ends_at: null,
+        renewsAt: null,
+        endsAt: null,
       });
       prisma.subscription.update.mockResolvedValue({});
 
@@ -313,10 +315,10 @@ describe('SubscriptionCronService', () => {
         .mockResolvedValueOnce([makeLsSub()])
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([]);
-      lemonSqueezy.getSubscription.mockResolvedValue({
+      provider.fetchSubscriptionStatus.mockResolvedValue({
         status: 'paused',
-        renews_at: null,
-        ends_at: null,
+        renewsAt: null,
+        endsAt: null,
       });
       prisma.subscription.update.mockResolvedValue({});
 
@@ -335,7 +337,7 @@ describe('SubscriptionCronService', () => {
         .mockResolvedValueOnce([makeLsSub()])
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([]);
-      lemonSqueezy.getSubscription.mockResolvedValue(null);
+      provider.fetchSubscriptionStatus.mockResolvedValue(null);
 
       await service.reconcileSubscriptions();
 
@@ -348,7 +350,7 @@ describe('SubscriptionCronService', () => {
         .mockResolvedValueOnce([makeLsSub()])
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([]);
-      lemonSqueezy.getSubscription.mockRejectedValue(new Error('API error'));
+      provider.fetchSubscriptionStatus.mockRejectedValue(new Error('API error'));
 
       await expect(service.reconcileSubscriptions()).resolves.not.toThrow();
     });
@@ -359,10 +361,10 @@ describe('SubscriptionCronService', () => {
         .mockResolvedValueOnce([makeLsSub()])
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([]);
-      lemonSqueezy.getSubscription.mockResolvedValue({
+      provider.fetchSubscriptionStatus.mockResolvedValue({
         status: 'unknown_status',
-        renews_at: null,
-        ends_at: null,
+        renewsAt: null,
+        endsAt: null,
       });
 
       await expect(service.reconcileSubscriptions()).resolves.not.toThrow();
@@ -528,7 +530,7 @@ describe('SubscriptionCronService', () => {
         planSlug: 'pro-monthly',
         billingCycle: 'MONTHLY',
         creditsPerPeriod: 100,
-        lemonSqueezySubscriptionId: 'admin-123',
+        providerSubscriptionId: 'admin-123',
         currentPeriodEnd: new Date(Date.now() - 86400000),
         user: { email: 'test@test.com', name: 'Test' },
       };
@@ -559,7 +561,7 @@ describe('SubscriptionCronService', () => {
         planSlug: 'pro-annual',
         billingCycle: 'ANNUAL',
         creditsPerPeriod: 200,
-        lemonSqueezySubscriptionId: 'ent_xyz',
+        providerSubscriptionId: 'ent_xyz',
         currentPeriodEnd: new Date(Date.now() - 86400000),
         user: { email: 'test@test.com', name: 'Test' },
       };

@@ -41,6 +41,13 @@ const FEATURE_FLAGS: FeatureFlagSeed[] = [
   // provider (unreceived payouts, Apr–Jun 2026). Re-enable from the admin
   // Feature Flags UI once a trusted provider is wired up.
   { key: 'subscription', label: 'Payments & Subscriptions', category: 'features', enabled: false },
+  // Per-provider payment toggles. A provider is usable only when BOTH the
+  // master `subscription` flag above AND its own flag here are enabled. All
+  // seeded off; flip from the admin Feature Flags UI once credentials are wired.
+  { key: 'payment_lemonsqueezy', label: 'Lemon Squeezy Payments', category: 'payments', enabled: false },
+  { key: 'payment_stripe', label: 'Stripe Payments', category: 'payments', enabled: false },
+  { key: 'payment_paddle', label: 'Paddle Payments', category: 'payments', enabled: false },
+  { key: 'payment_paymob', label: 'Paymob Payments', category: 'payments', enabled: false },
   { key: 'enterprise_dashboard', label: 'Enterprise Dashboard', category: 'enterprise', enabled: false },
   { key: 'company_prep', label: 'Company-Specific Interview Prep', category: 'features', enabled: false },
   { key: 'candidate_screening', label: 'AI Candidate Screening', category: 'enterprise', enabled: false },
