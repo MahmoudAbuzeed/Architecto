@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - 'backend/**'
+  # Manual trigger — lets you re-run the deploy without a backend code change
+  # (e.g. after editing this workflow or rotating secrets).
+  workflow_dispatch:
 
 concurrency:
   group: deploy-backend
@@ -13,6 +16,9 @@ concurrency:
 env:
   AWS_REGION: us-east-1
   ECR_REPOSITORY: architecto-backend
+  # Security group on the EC2 box. Port 22 is normally closed to GitHub runners;
+  # the deploy job opens it for just the runner's IP and revokes it afterwards.
+  EC2_SG_ID: sg-0f2d96f01adaf7885
 
 jobs:
   test-migrations:
@@ -122,6 +128,24 @@ jobs:
                        ./backend --push
           echo "image=$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" >> $GITHUB_OUTPUT
 
+      # The box's security group only allows SSH from a fixed home IP, so the
+      # GitHub runner can't connect. Open port 22 for JUST this runner's public
+      # IP for the duration of the deploy; the revoke step below always closes it.
+      - name: Open SSH ingress for this runner
+        id: ssh-ingress
+        run: |
+          RUNNER_IP=$(curl -s https://checkip.amazonaws.com | tr -d '[:space:]')
+          if [ -z "$RUNNER_IP" ]; then
+            echo "Could not determine runner public IP" >&2
+            exit 1
+          fi
+          echo "runner_ip=$RUNNER_IP" >> "$GITHUB_OUTPUT"
+          aws ec2 authorize-security-group-ingress \
+            --group-id "$EC2_SG_ID" \
+            --ip-permissions "IpProtocol=tcp,FromPort=22,ToPort=22,IpRanges=[{CidrIp=${RUNNER_IP}/32,Description=gha-deploy-temp}]" \
+            >/dev/null 2>&1 || echo "ingress for ${RUNNER_IP}/32 already present — continuing"
+          echo "Opened SSH for ${RUNNER_IP}/32"
+
       # Deploy by SSH-ing to the single EC2 box (/opt/architecto) and rolling the stack.
       # Requires repo secrets: EC2_HOST (Elastic IP 54.165.172.186 or api.archeticto.com),
       # EC2_USER (ec2-user), EC2_SSH_KEY (the architecto-box private key). The box uses its
@@ -153,3 +177,13 @@ jobs:
               sleep 10
             done
             docker image prune -f
+
+      # Always close port 22 again, even if the deploy failed or was cancelled.
+      - name: Revoke SSH ingress for this runner
+        if: always() && steps.ssh-ingress.outputs.runner_ip != ''
+        run: |
+          aws ec2 revoke-security-group-ingress \
+            --group-id "$EC2_SG_ID" \
+            --ip-permissions "IpProtocol=tcp,FromPort=22,ToPort=22,IpRanges=[{CidrIp=${{ steps.ssh-ingress.outputs.runner_ip }}/32}]" \
+            >/dev/null 2>&1 || echo "no matching ingress rule to revoke"
+          echo "Revoked SSH for ${{ steps.ssh-ingress.outputs.runner_ip }}/32"
