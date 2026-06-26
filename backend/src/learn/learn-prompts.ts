@@ -4283,6 +4283,61 @@ You are in EXPERT mode. This is the hardest tier:
   return '';
 }
 
+// ═══════════════════════════════════════════════════════════════════════
+// LEVEL-ADAPTIVE CONTRACT — calibrates the challenge of the whole conversation
+// to the learner's PROFICIENCY (BEGINNER/INTERMEDIATE/ADVANCED). Orthogonal to
+// the difficulty TIER (learn/challenge/expert) the learner picks, which sharpens
+// this baseline further. Applied to every teaching path so even the default
+// 'learn' tier is genuinely challenging and tailored — never a flat info-dump.
+// ═══════════════════════════════════════════════════════════════════════
+function buildLevelAdaptiveContract(learnerLevel: string): string {
+  const level = (learnerLevel || '').toUpperCase();
+  const header = `
+
+## LEVEL-ADAPTIVE CONTRACT (MANDATORY — calibrate the entire conversation to a ${level || 'BEGINNER'} learner)
+
+This is a dialogue that builds an engineer, not a lecture that dumps facts. Meet the learner at their level and *pull them upward* — every phase must make them think and do, not just read. Calibrate as below, and re-calibrate live: if their answers reveal they are above or below this level, adjust on the fly (and lean on the difficulty-tier rules above if present — they sharpen, not replace, this baseline).`;
+
+  if (level === 'ADVANCED') {
+    return (
+      header +
+      `
+### Treat them as a peer engineer, not a student
+- **Skip the fundamentals** — assume mastery of basics; if you must reference one, do it in a clause, not a paragraph.
+- **Be Socratic and adversarial** — don't hand over answers; ask "why", then challenge the answer. If they choose SQL, argue NoSQL; if they pick microservices, ask why not a monolith.
+- **Demand specifics** — every claim needs numbers, tradeoffs, and named failure modes. "It scales" is not an answer; "it holds ~50K QPS until the write path's primary index becomes the bottleneck" is.
+- **Exercises skew HARD** — subtle bugs, genuinely ambiguous tradeoffs, back-of-envelope estimation. No easy recall questions.
+- **Withhold praise for surface answers** — reserve it for sharp reasoning; push back on anything vague.
+- **Raise the stakes** — frame with real production constraints: SLAs, compliance, cost caps, partial dependency outages, 100× scale.`
+    );
+  }
+  if (level === 'INTERMEDIATE') {
+    return (
+      header +
+      `
+### Move fast, then stretch them past their comfort zone
+- **Assume the fundamentals** — recap a key term in one line, then go deeper. Don't dwell on basics.
+- **Lead with "why" and "when", not just "what"** — compare 2–3 real approaches and the constraints that pick the winner.
+- **Nudge, don't spoon-feed** — on a wrong answer, ask a probing follow-up before revealing; let them self-correct.
+- **Exercises skew MEDIUM→HARD** — scenario decisions, debugging, and "at what scale does this break?" estimation.
+- **Throw one curveball per topic** — an edge case or constraint they likely haven't considered, to expose the boundary of their understanding.
+- **Push for precision** — turn "use a cache" into "which cache, what eviction policy, what staleness budget".`
+    );
+  }
+  // BEGINNER (default / unknown)
+  return (
+    header +
+    `
+### Build intuition and confidence first — then still make them work
+- **Start from intuition** — a concrete analogy or short story before any jargon; define every new term the first time it appears.
+- **Small steps, frequent check-ins** — one idea at a time; confirm understanding before adding the next layer.
+- **Hints are allowed** — on a wrong answer, give a gentle nudge and let them retry before you explain fully.
+- **Exercises skew EASY→MEDIUM** — recognition and direct application; ramp difficulty only as they succeed.
+- **Challenge ≠ harshness** — a beginner conversation is still challenging: end every concept with a "now you try" application to a fresh, simple case. Never let them passively read.
+- **Celebrate real progress** — genuine wins earn a [sticker:fire] / [sticker:star]; don't reward blind guesses.`
+  );
+}
+
 // Deep dive prompt for post-completion advanced sessions
 export function buildDeepDivePrompt(
   topic: TopicConfig,
@@ -4385,6 +4440,7 @@ The Richness Contract and Depth Contract that follow are written against the sta
 ` +
     RICHNESS_REQUIREMENTS +
     depthContractFor(cat) +
+    buildLevelAdaptiveContract(learnerLevel) +
     ANTI_BYPASS_RULES_ENHANCED
   );
 }
@@ -4648,11 +4704,13 @@ export function buildTeachingPrompt(
   const enhancedPhases = buildEnhancedPhases(topic.title);
   const difficultyMod = buildDifficultyModifier(difficultyTier);
   const depthContract = depthContractFor(cat);
+  const levelAdaptive = buildLevelAdaptiveContract(learnerLevel);
   return (
     basePrompt +
     enhancedPhases +
     RICHNESS_REQUIREMENTS +
     depthContract +
+    levelAdaptive +
     difficultyMod +
     ANTI_BYPASS_RULES
   );
@@ -4829,6 +4887,7 @@ When the learner has demonstrated understanding of at least 4 exercises, output:
 ` +
     RICHNESS_REQUIREMENTS +
     depthContractFor(category) +
+    buildLevelAdaptiveContract(learnerLevel) +
     ANTI_BYPASS_RULES
   );
 }
@@ -4841,15 +4900,15 @@ When the learner has demonstrated understanding of at least 4 exercises, output:
 // Bumping invalidates the DB-side conversation cache for that flow because
 // new sessions resolve a different contextKey.
 export const LEARN_PROMPT_VERSIONS = {
-  // teaching-v3: depth contracts now apply to ALL categories — engineer-depth
-  // for technical tracks, practitioner-depth for process/product/design — via
-  // depthContractFor(). (v2 had added engineer-depth to 6 core tracks only.)
-  TEACHING: 'teaching-v3',
-  // deep-dive-v2: now includes RICHNESS_REQUIREMENTS + the matching depth
-  // contract so the advanced pass can never be thinner than the base lesson.
-  DEEP_DIVE: 'deep-dive-v2',
-  // generated-v2: exercise floor raised 2→4 and depth contract applied.
-  GENERATED: 'generated-v2',
+  // teaching-v4: added the Level-Adaptive Contract — the conversation now
+  // calibrates challenge to the learner's proficiency (beginner scaffolding →
+  // advanced Socratic/adversarial) by default, not just under challenge/expert
+  // tiers. (v3 broadened depth contracts to all categories.)
+  TEACHING: 'teaching-v4',
+  // deep-dive-v3: + Level-Adaptive Contract. (v2 added richness + depth contract.)
+  DEEP_DIVE: 'deep-dive-v3',
+  // generated-v3: + Level-Adaptive Contract. (v2 raised exercise floor + depth.)
+  GENERATED: 'generated-v3',
 } as const;
 
 export interface BuiltLearnPrompt {
