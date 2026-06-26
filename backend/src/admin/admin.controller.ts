@@ -14,6 +14,10 @@ import { AdminGuard } from '../common/guards/admin.guard';
 import { AdminService } from './admin.service';
 import { AdminAnalyticsService } from './admin-analytics.service';
 import { FeatureFlagService } from '../feature-flag/feature-flag.service';
+import { PlanCapabilityService } from '../subscription/plan-capability.service';
+import { AuditService } from '../audit/audit.service';
+import { runInBackground } from '../common/utils/run-in-background';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
 import {
   LearnCacheService,
   CacheInvalidationScope,
@@ -35,6 +39,8 @@ export class AdminController {
     private readonly analytics: AdminAnalyticsService,
     private readonly contactService: ContactService,
     private readonly featureFlagService: FeatureFlagService,
+    private readonly planCapabilityService: PlanCapabilityService,
+    private readonly auditService: AuditService,
     private readonly learnCache: LearnCacheService,
     private readonly prisma: PrismaService,
   ) {}
@@ -406,6 +412,41 @@ export class AdminController {
     @Body() body: { enabled: boolean },
   ) {
     return this.featureFlagService.update(key, body.enabled);
+  }
+
+  // ─── Plan Capabilities (per-plan feature matrix) ────────────────────
+
+  @Get('plan-capabilities')
+  getPlanCapabilities() {
+    return this.planCapabilityService.getMatrix();
+  }
+
+  @Patch('plan-capabilities')
+  async updatePlanCapability(
+    @CurrentUser('id') adminId: string,
+    @Body()
+    body: { planSlug: string; capabilityKey: string; enabled: boolean },
+  ) {
+    const row = await this.planCapabilityService.update(
+      body.planSlug,
+      body.capabilityKey,
+      body.enabled,
+    );
+    runInBackground(
+      this.auditService.log({
+        userId: adminId,
+        action: 'admin.update_plan_capability',
+        resource: 'plan-capability',
+        resourceId: `${body.planSlug}:${body.capabilityKey}`,
+        metadata: {
+          planSlug: body.planSlug,
+          capabilityKey: body.capabilityKey,
+          enabled: body.enabled,
+        },
+      }),
+      'audit.update_plan_capability',
+    );
+    return row;
   }
 
   // ─── User Ban/Block ──────────────────────────────────────────────────

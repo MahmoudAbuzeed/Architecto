@@ -21,6 +21,7 @@ import path from 'path';
 import { templates } from './seed-templates';
 import { extraTemplates } from './seed-templates-extra';
 import { seedFeatureFlags } from './seed-feature-flags';
+import { seedPlanCapabilities } from './seed-plan-capabilities';
 
 const prisma = new PrismaClient();
 
@@ -83,6 +84,7 @@ async function main(): Promise<void> {
 }
 
 seedFeatureFlags(prisma)
+  .then(() => seedPlanCapabilities(prisma))
   .then(() => main())
   .catch(console.error)
   .finally(() => prisma.$disconnect());

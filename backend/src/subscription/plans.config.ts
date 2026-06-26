@@ -69,11 +69,10 @@ export const PLANS: PlanConfig[] = [
     price: 0,
     credits: 100_000,
     features: [
-      '100K credits',
-      'All features unlocked',
-      'All learning tracks',
-      'Interview prep & mock interviews',
-      'IaC export, career paths & more',
+      'AI tutor across all learning tracks',
+      'Interactive lessons, quizzes & coding challenges',
+      'Learning calendar, streaks & spaced-repetition reviews',
+      '1 free system design',
       'Community gallery access',
     ],
     limits: {
@@ -123,11 +122,10 @@ export const PLANS: PlanConfig[] = [
       },
     },
     features: [
-      '1.4M credits/month',
-      'All features unlocked',
-      'All learning tracks',
-      'Unlimited interview prep',
-      'IaC export, career paths & more',
+      'Everything in Free',
+      'Unlimited system designs',
+      'Full-power AI tutor (advanced model)',
+      '1.4M credits / month',
       'Priority email support',
     ],
     limits: {
@@ -177,11 +175,10 @@ export const PLANS: PlanConfig[] = [
       },
     },
     features: [
-      '2.4M credits/month',
       'Everything in Pro',
-      'Priority AI (Opus for design generation)',
-      'CI/CD integration (1 repo)',
-      'Architecture intelligence benchmarks',
+      'Career Paths — guided role roadmaps',
+      'Top-tier AI (Opus) for design generation',
+      '2.4M credits / month',
       'Priority support',
     ],
     limits: {

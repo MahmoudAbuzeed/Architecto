@@ -139,6 +139,18 @@ export const adminService = {
   updateFeatureFlag: (key: string, enabled: boolean) =>
     api.patch(`/admin/feature-flags/${key}`, { enabled }).then((r) => r.data),
 
+  // Plan Capabilities (per-plan feature matrix)
+  getPlanCapabilities: () =>
+    api.get('/admin/plan-capabilities').then((r) => r.data),
+  updatePlanCapability: (
+    planSlug: string,
+    capabilityKey: string,
+    enabled: boolean,
+  ) =>
+    api
+      .patch('/admin/plan-capabilities', { planSlug, capabilityKey, enabled })
+      .then((r) => r.data),
+
   // User Ban
   toggleUserBan: (id: string, isBanned: boolean, reason?: string) =>
     api.patch(`/admin/users/${id}/ban`, { isBanned, reason }).then((r) => r.data),

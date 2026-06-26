@@ -128,7 +128,7 @@ const pricingPlans = [
     offer: true,
     popular: false,
     description: 'For serious engineers leveling up',
-    highlights: ['1.4M credits/month', 'All features unlocked', 'All learning tracks', 'Priority email support'],
+    highlights: ['Unlimited system designs', 'Full-power AI tutor', '1.4M credits/month', 'Priority email support'],
     cta: 'Get Pro',
   },
   {
@@ -138,18 +138,8 @@ const pricingPlans = [
     offer: true,
     popular: true,
     description: 'Maximum individual power',
-    highlights: ['2.4M credits/month', 'Priority AI (Opus for design)', 'Design version history', 'Priority support'],
+    highlights: ['Everything in Pro', 'Career Paths — role roadmaps', 'Top-tier AI (Opus) for design', '2.4M credits/month'],
     cta: 'Get Pro+',
-  },
-  {
-    name: 'Team',
-    price: 69,
-    originalPrice: 99,
-    offer: true,
-    popular: false,
-    description: 'More credits and seats for your whole org',
-    highlights: ['~1.47M credits/seat/month', '5 seats included', 'Centralized billing', 'Priority support'],
-    cta: 'Get Team',
   },
 ];
 
@@ -743,7 +733,7 @@ export function LandingPage() {
           </motion.div>
 
           <motion.div
-            className="grid gap-5 md:grid-cols-3"
+            className="grid gap-5 sm:grid-cols-2 max-w-3xl mx-auto"
             variants={staggerContainer}
             initial="hidden"
             whileInView="visible"

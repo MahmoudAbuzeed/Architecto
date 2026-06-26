@@ -226,7 +226,7 @@ export function PricingPage() {
     <div className="container mx-auto max-w-7xl px-4 py-8 sm:py-12">
       <SEO
         title="Pricing"
-        description="Choose the right plan. Free tier includes 1 learning track. Upgrade for more tracks, unlimited AI generation, mock interviews, and team features."
+        description="Learn system design free with an AI tutor. Upgrade to Pro to build unlimited system designs, and Pro+ for guided Career Paths."
         path="/pricing"
       />
       {isAuthenticated && (
@@ -240,8 +240,8 @@ export function PricingPage() {
           Choose Your Plan
         </h1>
         <p className="text-sm sm:text-lg text-muted-foreground max-w-2xl mx-auto">
-          Credits power every AI interaction — design, learn, analyze, interview, and score.
-          Pick the plan that matches your workflow.
+          Learning is free. Upgrade to build unlimited system designs with the
+          most advanced AI — and unlock guided Career Paths.
         </p>
 
         {isAuthenticated && user && (
@@ -325,9 +325,9 @@ export function PricingPage() {
         </div>
       )}
 
-      {/* Plan Cards */}
-      <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 mb-10 sm:mb-16">
-        {plans.map((plan) => {
+      {/* Plan Cards — Team is hidden at launch (team collaboration is disabled) */}
+      <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 mb-10 sm:mb-16">
+        {plans.filter((plan) => plan.slug !== 'team').map((plan) => {
           const isCurrentPlan = subscription?.status === 'ACTIVE' && subscription.planSlug === plan.slug;
           const isFreePlan = plan.slug === 'free';
           const isPopular = planHighlight[plan.slug];
@@ -541,22 +541,17 @@ export function PricingPage() {
                 <th className="text-center py-3 px-4 font-medium">Free</th>
                 <th className="text-center py-3 px-4 font-medium text-primary">Pro</th>
                 <th className="text-center py-3 px-4 font-medium">Pro+</th>
-                <th className="text-center py-3 px-4 font-medium">Team</th>
               </tr>
             </thead>
             <tbody>
               {[
-                ['Monthly Credits', '100K', '1.4M', '2.4M', '1.47M/seat'],
-                ['Design Sessions', '3', 'Unlimited', 'Unlimited', 'Unlimited'],
-                ['Architecture Analysis', '1', 'Unlimited', 'Unlimited', 'Unlimited'],
-                ['Learning Curriculum', 'Assessment only', 'Full access', 'Full access', 'Full access'],
-                ['Interview Prep', '--', '5/month', 'Unlimited', 'Unlimited'],
-                ['IaC Export', '--', true, true, true],
-                ['CI/CD Integration', '--', '--', '1 repo', 'Unlimited'],
-                ['Team Workspace', '--', '--', '--', '5 seats'],
-                ['Comments & ADRs', '--', '--', '--', true],
-                ['Priority AI (Opus for design)', '--', '--', true, true],
-                ['Architecture Benchmarks', '--', '--', true, true],
+                ['Learning tracks & AI tutor', 'All · fast', 'All · advanced', 'All · advanced'],
+                ['System designs', '1 free', 'Unlimited', 'Unlimited'],
+                ['Top-tier AI (Opus) for design', '--', '--', true],
+                ['Monthly credits', '--', '1.4M', '2.4M'],
+                ['Career Paths', '--', '--', true],
+                ['Community gallery', true, true, true],
+                ['Priority support', '--', 'Email', true],
               ].map(([feature, ...values], i) => (
                 <tr key={i} className="border-b last:border-0">
                   <td className="py-3 px-4 text-muted-foreground">{feature}</td>
@@ -579,22 +574,18 @@ export function PricingPage() {
 
         {/* Mobile cards (shown only on small screens) */}
         <div className="sm:hidden space-y-4">
-          {(['Free', 'Pro', 'Pro+', 'Team'] as const).map((planName, planIdx) => (
+          {(['Free', 'Pro', 'Pro+'] as const).map((planName, planIdx) => (
             <div key={planName} className={`rounded-lg border p-4 ${planIdx === 1 ? 'border-primary/40 bg-primary/5' : ''}`}>
               <h3 className={`font-semibold text-sm mb-3 ${planIdx === 1 ? 'text-primary' : ''}`}>{planName}</h3>
               <div className="space-y-2">
                 {[
-                  ['Monthly Credits', '100K', '1.4M', '2.4M', '1.47M/seat'],
-                  ['Design Sessions', '3', 'Unlimited', 'Unlimited', 'Unlimited'],
-                  ['Architecture Analysis', '1', 'Unlimited', 'Unlimited', 'Unlimited'],
-                  ['Learning Curriculum', 'Assessment only', 'Full access', 'Full access', 'Full access'],
-                  ['Interview Prep', '--', '5/month', 'Unlimited', 'Unlimited'],
-                  ['IaC Export', '--', true, true, true],
-                  ['CI/CD Integration', '--', '--', '1 repo', 'Unlimited'],
-                  ['Team Workspace', '--', '--', '--', '5 seats'],
-                  ['Comments & ADRs', '--', '--', '--', true],
-                  ['Priority AI (Opus for design)', '--', '--', true, true],
-                  ['Architecture Benchmarks', '--', '--', true, true],
+                  ['Learning tracks & AI tutor', 'All · fast', 'All · advanced', 'All · advanced'],
+                  ['System designs', '1 free', 'Unlimited', 'Unlimited'],
+                  ['Top-tier AI (Opus) for design', '--', '--', true],
+                  ['Monthly credits', '--', '1.4M', '2.4M'],
+                  ['Career Paths', '--', '--', true],
+                  ['Community gallery', true, true, true],
+                  ['Priority support', '--', 'Email', true],
                 ].map(([feature, ...values], i) => {
                   const v = values[planIdx];
                   if (v === '--') return null;

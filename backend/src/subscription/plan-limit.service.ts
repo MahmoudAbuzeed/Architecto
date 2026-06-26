@@ -2,6 +2,8 @@ import { Injectable, ForbiddenException, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SubscriptionStatus, SessionMode } from '@prisma/client';
 import { getPlanBySlug, PLANS, PlanConfig } from './plans.config';
+import { PlanCapabilityService } from './plan-capability.service';
+import { CapabilityKey } from './capabilities.config';
 
 // How many design generations a free user gets in total ("taste once"). Counts
 // DesignVersion rows, so re-generating in the same session also consumes it.
@@ -46,7 +48,10 @@ const LIMIT_LABELS: Record<NumericLimit, string> = {
 export class PlanLimitService {
   private readonly logger = new Logger(PlanLimitService.name);
 
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private capabilities: PlanCapabilityService,
+  ) {}
 
   async getUserPlan(userId: string): Promise<PlanConfig> {
     const subscription = await this.prisma.subscription.findUnique({
@@ -127,7 +132,10 @@ export class PlanLimitService {
     feature: BooleanLimit,
   ): Promise<void> {
     const plan = await this.getUserPlan(userId);
-    const hasAccess = plan.limits[feature];
+    const hasAccess = this.capabilities.isGranted(
+      plan.slug,
+      feature as CapabilityKey,
+    );
 
     if (!hasAccess) {
       const label = FEATURE_LABELS[feature];
@@ -196,7 +204,7 @@ export class PlanLimitService {
 
   async checkRepoLimit(userId: string): Promise<void> {
     const plan = await this.getUserPlan(userId);
-    if (!plan.limits.cicdIntegration) {
+    if (!this.capabilities.isGranted(plan.slug, 'cicdIntegration')) {
       throw new ForbiddenException(
         'CI/CD integration requires Pro+ or Team plan. Please upgrade to access this feature.',
       );

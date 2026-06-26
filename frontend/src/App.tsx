@@ -57,6 +57,7 @@ import { AdminEnterpriseDetailPage } from '@/pages/admin/AdminEnterpriseDetailPa
 import { AdminAuditLogsPage } from '@/pages/admin/AdminAuditLogsPage';
 import { AdminBulkOpsPage } from '@/pages/admin/AdminBulkOpsPage';
 import { AdminFeatureFlagsPage } from '@/pages/admin/AdminFeatureFlagsPage';
+import { AdminPlanFeaturesPage } from '@/pages/admin/AdminPlanFeaturesPage';
 import { AdminLearnCachePage } from '@/pages/admin/AdminLearnCachePage';
 import { AdminSessionsPage } from '@/pages/admin/AdminSessionsPage';
 import { AdminLearnAnalyticsPage } from '@/pages/admin/AdminLearnAnalyticsPage';
@@ -491,6 +492,7 @@ function App() {
             <Route path="content" element={<AdminContentPage />} />
             <Route path="activity" element={<AdminActivityPage />} />
             <Route path="feature-flags" element={<AdminFeatureFlagsPage />} />
+            <Route path="plan-features" element={<AdminPlanFeaturesPage />} />
             <Route path="learn-cache" element={<AdminLearnCachePage />} />
             <Route path="sessions" element={<AdminSessionsPage />} />
             <Route path="learn" element={<AdminLearnAnalyticsPage />} />

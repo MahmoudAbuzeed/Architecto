@@ -1937,6 +1937,23 @@ model FeatureFlag {
   @@index([category])
 }
 
+// Admin-editable mapping of which plan-level capability keys are granted to
+// each subscription plan (free|pro|pro-plus|team). `planSlug` references a
+// PLANS config slug (not a DB table), and `capabilityKey` is one of the fixed
+// keys in capabilities.config.ts. Rows are seeded from plans.config defaults
+// so behavior matches the previous hardcoded matrix until an admin overrides.
+model PlanCapability {
+  id            String   @id @default(uuid())
+  planSlug      String
+  capabilityKey String
+  enabled       Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([planSlug, capabilityKey])
+  @@index([planSlug])
+}
+
 // ─── Learn AI Cache ─────────────────────────────────────────────────
 // DB-side cache of Claude responses for Learn-mode topics. Stored as a
 // tree of conversation nodes so that learners following identical paths

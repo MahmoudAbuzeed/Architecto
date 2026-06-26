@@ -23,6 +23,7 @@ import {
 import { LemonSqueezyService } from './lemonsqueezy.service';
 import { MailService } from '../mail/mail.service';
 import { runInBackground } from '../common/utils/run-in-background';
+import { PlanCapabilityService } from './plan-capability.service';
 
 /** Prefixes marking subscriptions we manage internally (not via a processor). */
 function isInternallyManaged(providerSubscriptionId: string): boolean {
@@ -44,6 +45,7 @@ export class SubscriptionService {
     private mailService: MailService,
     private registry: PaymentProviderRegistry,
     private lemonSqueezyService: LemonSqueezyService,
+    private capabilities: PlanCapabilityService,
   ) {}
 
   getPlans() {
@@ -58,7 +60,7 @@ export class SubscriptionService {
         credits: p.credits,
         creditsPerSeat: p.creditsPerSeat,
         features: p.features,
-        limits: p.limits,
+        limits: this.capabilities.getEffectiveLimitsFor(p),
         providerPricing: p.providerKeys
           ? Object.fromEntries(
               Object.entries(p.providerKeys).map(([provider, keys]) => [

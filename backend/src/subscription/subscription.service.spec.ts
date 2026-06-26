@@ -17,6 +17,7 @@ import { MailService } from '../mail/mail.service';
 import { LemonSqueezyService } from './lemonsqueezy.service';
 import { PaymentProviderRegistry } from './providers/payment-provider.registry';
 import { NormalizedSubscriptionEvent } from './providers/payment-provider.interface';
+import { PlanCapabilityService } from './plan-capability.service';
 
 describe('SubscriptionService', () => {
   let service: SubscriptionService;
@@ -81,6 +82,14 @@ describe('SubscriptionService', () => {
 
     lemonSqueezyService = { parseWebhookEvent: jest.fn() };
 
+    // Capability service stand-in: returns each plan's own hardcoded limits
+    // (i.e. no admin overrides), so getPlans output matches the config defaults.
+    const capabilities = {
+      getEffectiveLimitsFor: jest.fn((plan: { limits: unknown }) => plan.limits),
+      isGranted: jest.fn().mockReturnValue(true),
+      isAssigned: jest.fn().mockReturnValue(true),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SubscriptionService,
@@ -90,6 +99,7 @@ describe('SubscriptionService', () => {
         { provide: MailService, useValue: mailService },
         { provide: PaymentProviderRegistry, useValue: registry },
         { provide: LemonSqueezyService, useValue: lemonSqueezyService },
+        { provide: PlanCapabilityService, useValue: capabilities },
       ],
     }).compile();
 

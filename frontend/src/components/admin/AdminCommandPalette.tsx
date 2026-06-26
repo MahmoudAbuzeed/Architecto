@@ -13,6 +13,7 @@ import {
   FlameIcon,
   GraduationCapIcon,
   HeartPulseIcon,
+  LayersIcon,
   LayoutDashboardIcon,
   MailIcon,
   MessageSquareIcon,
@@ -55,6 +56,7 @@ const NAV: NavItem[] = [
   { to: '/admin/content', label: 'Content', icon: FileTextIcon, group: 'Content' },
   { to: '/admin/audit-logs', label: 'Audit Logs', icon: ScrollTextIcon, group: 'System' },
   { to: '/admin/feature-flags', label: 'Feature Flags', icon: ToggleLeftIcon, group: 'System' },
+  { to: '/admin/plan-features', label: 'Plan Features', icon: LayersIcon, group: 'System', keywords: 'plans capabilities subscription tiers' },
   { to: '/admin/integrations', label: 'Integrations', icon: PlugIcon, group: 'System' },
   { to: '/admin/health', label: 'System Health', icon: HeartPulseIcon, group: 'System' },
 ];

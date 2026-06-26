@@ -3,6 +3,8 @@ import { ForbiddenException } from '@nestjs/common';
 import { SubscriptionStatus } from '@prisma/client';
 import { PlanLimitService } from './plan-limit.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { PlanCapabilityService } from './plan-capability.service';
+import { PLANS } from './plans.config';
 
 describe('PlanLimitService', () => {
   let service: PlanLimitService;
@@ -31,10 +33,23 @@ describe('PlanLimitService', () => {
       },
     };
 
+    // Faithful stand-in: mirrors the hardcoded config defaults (no admin
+    // overrides, no global-flag blocking) so the unified gating collapses to
+    // the previous `plan.limits[feature]` behavior the assertions expect.
+    const capabilities = {
+      isGranted: jest.fn((slug: string, key: string) =>
+        Boolean((PLANS.find((p) => p.slug === slug)?.limits as any)?.[key]),
+      ),
+      isAssigned: jest.fn((slug: string, key: string) =>
+        Boolean((PLANS.find((p) => p.slug === slug)?.limits as any)?.[key]),
+      ),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PlanLimitService,
         { provide: PrismaService, useValue: prisma },
+        { provide: PlanCapabilityService, useValue: capabilities },
       ],
     }).compile();
 
