@@ -143,6 +143,7 @@ export function ArchitectureDiagram({ components, title }: ArchitectureDiagramPr
                             {targets.slice(0, 3).map((t) => (
                               <span
                                 key={t}
+                                title={`Connects to ${t}`}
                                 className="text-[8px] px-1.5 py-0.5 rounded-full border border-border/60 text-muted-foreground flex items-center gap-0.5"
                               >
                                 <span>→</span>
@@ -150,7 +151,10 @@ export function ArchitectureDiagram({ components, title }: ArchitectureDiagramPr
                               </span>
                             ))}
                             {targets.length > 3 && (
-                              <span className="text-[8px] px-1.5 py-0.5 rounded-full border border-border text-muted-foreground">
+                              <span
+                                title={`Also connects to:\n${targets.slice(3).map((t) => `→ ${t}`).join('\n')}`}
+                                className="text-[8px] px-1.5 py-0.5 rounded-full border border-border text-muted-foreground cursor-help"
+                              >
                                 +{targets.length - 3}
                               </span>
                             )}
