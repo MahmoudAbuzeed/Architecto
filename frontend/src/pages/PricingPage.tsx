@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
+import { useFeatureFlagStore } from '@/store/feature-flags.store';
 import { creditsService } from '@/services/credits.service';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -74,6 +75,7 @@ function formatProviderAmount(amount: number, currency: string): string {
 export function PricingPage() {
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuthStore();
+  const teamsEnabled = useFeatureFlagStore((s) => s.isEnabled('teams'));
   const [plans, setPlans] = useState<Plan[]>([]);
   const [topUps, setTopUps] = useState<TopUp[]>([]);
   const [subscription, setSubscription] = useState<Subscription | null>(null);
@@ -214,6 +216,12 @@ export function PricingPage() {
     return { main: plan.price };
   };
 
+  // Team plan is only offered when team collaboration is enabled (the `teams`
+  // feature flag); otherwise it's hidden from the pricing grid.
+  const visiblePlans = plans.filter(
+    (plan) => plan.slug !== 'team' || teamsEnabled,
+  );
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -325,9 +333,13 @@ export function PricingPage() {
         </div>
       )}
 
-      {/* Plan Cards — Team is hidden at launch (team collaboration is disabled) */}
-      <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 mb-10 sm:mb-16">
-        {plans.filter((plan) => plan.slug !== 'team').map((plan) => {
+      {/* Plan Cards — Team shows only when the `teams` feature flag is enabled */}
+      <div
+        className={`grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 mb-10 sm:mb-16 ${
+          visiblePlans.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
+        }`}
+      >
+        {visiblePlans.map((plan) => {
           const isCurrentPlan = subscription?.status === 'ACTIVE' && subscription.planSlug === plan.slug;
           const isFreePlan = plan.slug === 'free';
           const isPopular = planHighlight[plan.slug];
