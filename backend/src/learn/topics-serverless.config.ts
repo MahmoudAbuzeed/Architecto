@@ -161,4 +161,84 @@ export const SERVERLESS_TOPICS: TopicConfig[] = [
       'Debug cold start issues and timeout problems in production',
     ],
   },
+  {
+    slug: 'sl-security-iam',
+    title: 'Serverless Security & Least-Privilege IAM',
+    description:
+      'Secure functions with scoped IAM execution roles, secrets management, and a hardened invocation surface.',
+    level: 'ADVANCED',
+    order: 11,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Scope per-function execution roles to least-privilege IAM policies',
+      'Inject secrets via Secrets Manager and the Parameter Store extension instead of env vars',
+      'Mitigate event-injection and deserialization attacks in handler input parsing',
+      'Apply resource-based policies and SourceArn conditions to lock down invocation',
+      "Run functions inside a VPC and reason about ENI exhaustion and NAT egress trade-offs",
+    ],
+  },
+  {
+    slug: 'sl-cost-optimization',
+    title: 'Serverless Cost Optimization',
+    description:
+      'Model and reduce serverless spend across invocation count, allocated memory, duration, and data egress.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Decompose Lambda billing into GB-seconds, request count, and ARM Graviton2 savings',
+      'Right-size memory using Power Tuning to find the cost-versus-latency sweet spot',
+      'Quantify provisioned-concurrency cost against cold-start SLAs',
+      'Cut hidden charges from CloudWatch Logs ingestion, NAT egress, and Step Functions state transitions',
+      "Decide when sustained traffic makes Fargate or EC2 cheaper than per-invocation pricing",
+    ],
+  },
+  {
+    slug: 'sl-data-layer',
+    title: 'Data Access Patterns for Serverless',
+    description:
+      'Connect functions to data stores without exhausting connections, using DynamoDB, RDS Proxy, and connection-aware design.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Explain why per-invocation scaling exhausts traditional RDBMS connection pools',
+      'Front relational databases with RDS Proxy to multiplex and reuse connections',
+      'Model single-table DynamoDB designs that fit serverless access patterns',
+      'Choose between DynamoDB, Aurora Serverless v2, and provisioned RDS by workload',
+      "Reuse clients across the execution context to avoid reconnecting on every warm invocation",
+    ],
+  },
+  {
+    slug: 'sl-graphql-appsync',
+    title: 'Serverless GraphQL with AppSync',
+    description:
+      'Build managed GraphQL APIs with AWS AppSync, mapping resolvers to data sources and real-time subscriptions.',
+    level: 'INTERMEDIATE',
+    order: 14,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Define a GraphQL schema and wire resolvers to Lambda, DynamoDB, and HTTP data sources',
+      'Write VTL and JavaScript resolvers, including pipeline resolvers for multi-step logic',
+      'Implement real-time subscriptions over the AppSync WebSocket transport',
+      'Secure operations with Cognito, API key, and IAM authorization modes',
+      "Mitigate N+1 fetches and over-fetching with batching and caching strategies",
+    ],
+  },
+  {
+    slug: 'sl-knative-cloud-run',
+    title: 'Container-Based Serverless: Knative & Cloud Run',
+    description:
+      'Run containerized workloads serverlessly with Google Cloud Run and Knative, including scale-to-zero and concurrency tuning.',
+    level: 'ADVANCED',
+    order: 15,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Deploy a container to Cloud Run and configure request-driven autoscaling',
+      'Tune per-instance concurrency to trade throughput against tail latency',
+      'Explain Knative Serving revisions, traffic splitting, and scale-to-zero mechanics',
+      'Contrast the container-based model with FaaS on cold starts, runtime freedom, and portability',
+      "Use Knative Eventing brokers and triggers to drive containers from CloudEvents",
+    ],
+  },
 ];

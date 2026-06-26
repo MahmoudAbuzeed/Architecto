@@ -161,4 +161,84 @@ export const LINUX_TOPICS: TopicConfig[] = [
       'Run Ansible in CI for automated infrastructure configuration',
     ],
   },
+  {
+    slug: 'linux-package-management',
+    title: 'Package Management & Software Builds',
+    description:
+      'Install, pin, and audit software across distros using apt, dnf, and rpm, and build packages from source with reproducible dependency resolution.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Resolve dependencies and pin versions with apt-mark, dnf versionlock, and apt preferences',
+      'Inspect, extract, and verify package contents with dpkg, rpm -qpl, and GPG signature checks',
+      'Compile from source with configure/make and manage parallel installs via the alternatives system',
+      'Build and host private repos with reprepro or createrepo and sign them for integrity',
+      "Diagnose dependency-hell and broken-state failures and recover with apt --fix-broken or dnf history undo",
+    ],
+  },
+  {
+    slug: 'linux-kernel-modules',
+    title: 'Kernel Modules & Boot Internals',
+    description:
+      'Understand how the Linux kernel loads modules and boots, from initramfs through driver probing, and how to tune runtime kernel behavior safely.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Load, unload, and inspect kernel modules with modprobe, insmod, lsmod, and modinfo',
+      'Trace the boot chain from GRUB through initramfs to PID 1 and rebuild initramfs with dracut or update-initramfs',
+      'Tune runtime parameters via sysctl and /proc, distinguishing transient writes from persistent /etc/sysctl.d config',
+      'Diagnose driver and hardware probe failures using dmesg ring buffer and udevadm',
+      'Explain module signing and lockdown trade-offs under Secure Boot and their failure modes',
+    ],
+  },
+  {
+    slug: 'linux-namespaces-cgroups',
+    title: 'Namespaces & Cgroups: Container Primitives',
+    description:
+      'Learn the kernel primitives that power containers — namespaces for isolation and cgroups v2 for resource control — by building isolation by hand.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 35,
+    learningObjectives: [
+      'Create and enter pid, mount, net, uts, and user namespaces with unshare and nsenter',
+      'Constrain CPU, memory, and I/O with cgroups v2 controllers and the unified hierarchy',
+      'Explain how OOM killing and memory.high throttling differ as failure modes under pressure',
+      'Map user-namespace UID/GID remapping to rootless container security trade-offs',
+      'Trace how runc and containerd assemble these primitives into a running container',
+    ],
+  },
+  {
+    slug: 'linux-logging-observability',
+    title: 'Logging & System Observability',
+    description:
+      'Capture, route, and analyze system telemetry using the journal, syslog, and modern eBPF tooling to investigate incidents under load.',
+    level: 'INTERMEDIATE',
+    order: 14,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Query and filter structured logs with journalctl using time, unit, and priority selectors',
+      'Configure persistent journald storage, rate limits, and forwarding to rsyslog or a remote collector',
+      'Rotate and compress logs safely with logrotate to avoid disk-full failure modes',
+      'Capture kernel and userspace events live with bpftrace and bcc tools',
+      'Correlate logs, metrics, and traces to localize a latency regression during an incident',
+    ],
+  },
+  {
+    slug: 'linux-scheduling-cron',
+    title: 'Task Scheduling & Timers',
+    description:
+      'Schedule recurring and deferred work reliably with cron, at, and systemd timers, handling missed runs, overlap, and environment pitfalls.',
+    level: 'INTERMEDIATE',
+    order: 15,
+    estimatedMinutes: 20,
+    learningObjectives: [
+      'Author crontab entries and explain the minimal PATH and environment cron jobs inherit',
+      'Build systemd timers with OnCalendar and contrast them with cron for logging and dependencies',
+      'Guarantee catch-up of missed runs using Persistent timers and anacron semantics',
+      'Prevent overlapping executions with flock-based locking and document the failure mode it avoids',
+      'Schedule one-shot deferred jobs with at and batch and audit pending and failed runs',
+    ],
+  },
 ];

@@ -161,4 +161,84 @@ export const DATA_SCIENCE_TOPICS: TopicConfig[] = [
       'Present model results to non-technical audiences clearly',
     ],
   },
+  {
+    slug: 'ds-clustering-dimensionality',
+    title: 'Clustering & Dimensionality Reduction',
+    description:
+      'Discover structure in unlabeled data with clustering algorithms and compress high-dimensional feature spaces for visualization and modeling.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Compare k-means, DBSCAN, and hierarchical clustering by their assumptions and failure modes on non-convex or varying-density clusters',
+      'Select cluster count using the elbow method, silhouette score, and the gap statistic rather than guessing k',
+      'Apply PCA to decorrelate features and quantify retained variance via the explained-variance ratio',
+      'Use t-SNE and UMAP for nonlinear visualization while avoiding misreading inter-cluster distances and perplexity artifacts',
+      'Diagnose the curse of dimensionality and explain why distance-based methods degrade as feature count grows',
+    ],
+  },
+  {
+    slug: 'ds-data-pipelines-scale',
+    title: 'Data Pipelines & Processing at Scale',
+    description:
+      'Build reproducible, fault-tolerant data pipelines that process datasets larger than memory using distributed engines and workflow orchestrators.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 35,
+    learningObjectives: [
+      'Contrast Spark and Dask execution models, explaining lazy evaluation, the DAG scheduler, and partition-level parallelism',
+      'Diagnose and mitigate data skew and shuffle bottlenecks using partitioning, broadcast joins, and salting',
+      'Orchestrate dependency-aware pipelines in Airflow or Dagster with idempotent tasks, retries, and backfills',
+      'Choose columnar storage (Parquet) and partitioning layouts to enable predicate pushdown and partition pruning',
+      'Design incremental and idempotent ETL to avoid duplicate writes and recover safely from partial failures',
+    ],
+  },
+  {
+    slug: 'ds-mlops-deployment',
+    title: 'Model Deployment & MLOps',
+    description:
+      'Take models from notebook to production with serving infrastructure, experiment tracking, and monitoring for drift and degradation.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 35,
+    learningObjectives: [
+      'Package models as reproducible artifacts and serve them via REST or gRPC with batching to balance latency and throughput',
+      'Track experiments, parameters, and lineage using MLflow or Weights & Biases for reproducibility and rollback',
+      'Detect data drift and concept drift in production using population stability index and prediction-distribution monitoring',
+      'Eliminate training-serving skew by sharing feature-transformation logic, often via a feature store',
+      'Implement safe rollout strategies such as shadow deployments and canary releases with automated rollback triggers',
+    ],
+  },
+  {
+    slug: 'ds-recommender-systems',
+    title: 'Recommender Systems',
+    description:
+      'Build personalized ranking and recommendation systems using collaborative filtering, matrix factorization, and hybrid retrieval-and-ranking architectures.',
+    level: 'ADVANCED',
+    order: 14,
+    estimatedMinutes: 35,
+    learningObjectives: [
+      'Contrast content-based, collaborative-filtering, and hybrid approaches and identify which fits sparse or cold-start data',
+      'Implement matrix factorization with implicit feedback and regularization to learn latent user and item embeddings',
+      'Design a two-stage candidate-generation-then-ranking pipeline to serve recommendations under tight latency budgets',
+      'Mitigate cold-start and popularity-bias failure modes using side features and exploration strategies',
+      'Evaluate ranking quality offline with precision@k, recall@k, and NDCG, and validate gains with online A/B tests',
+    ],
+  },
+  {
+    slug: 'ds-interpretability-fairness',
+    title: 'Model Interpretability & Fairness',
+    description:
+      'Explain model predictions and audit for bias using attribution methods and quantitative fairness metrics.',
+    level: 'ADVANCED',
+    order: 15,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Apply SHAP and LIME to produce local and global feature attributions, and explain their additive and surrogate-model assumptions',
+      'Generate partial dependence and individual conditional expectation plots while accounting for correlated-feature distortions',
+      'Quantify bias with demographic parity, equalized odds, and disparate impact, and explain why they can be mutually unsatisfiable',
+      'Apply pre-, in-, and post-processing mitigation techniques such as reweighting and threshold adjustment, noting accuracy trade-offs',
+      'Detect proxy discrimination where seemingly neutral features encode protected attributes',
+    ],
+  },
 ];

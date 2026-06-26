@@ -158,4 +158,36 @@ export const PRIORITIZATION_TOPICS: TopicConfig[] = [
       'Establish portfolio review cadences that reassess priorities as market conditions and strategic context evolve',
     ],
   },
+  {
+    slug: 'pri-strategy-aligned-roadmapping',
+    title: 'Strategy-Aligned Roadmap Prioritization',
+    description:
+      'Connect feature-level prioritization to strategy using outcome-based roadmaps. Learn to prioritize themes and bets against OKRs and a Now-Next-Later horizon rather than ranking a flat list of features.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Translate company OKRs into prioritization criteria so that each initiative maps to a measurable strategic outcome',
+      'Structure a Now-Next-Later roadmap that communicates commitment levels without implying false delivery-date precision',
+      'Prioritize problem themes and bets ahead of individual features to keep teams focused on outcomes over output',
+      "Apply a strategy-fit filter to reject high-scoring initiatives that do not advance the period's objectives",
+      'Recognize when outcome-based roadmapping is premature (e.g., pre-product-market-fit) and a simpler backlog suffices',
+    ],
+  },
+  {
+    slug: 'pri-operational-triage',
+    title: 'Operational Triage: Bugs, Requests & Incidents',
+    description:
+      'Prioritize the continuous inflow of bug reports, support escalations, and incidents that compete with planned roadmap work. Learn severity classification, SLA-driven triage, and how to protect strategic capacity from reactive churn.',
+    level: 'INTERMEDIATE',
+    order: 12,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Classify incoming issues using a severity-by-priority matrix (e.g., Sev1-Sev4 mapped to P0-P3) to drive consistent triage',
+      'Define and apply SLA and SLO targets that bound response and resolution time for each severity tier',
+      'Allocate protected capacity (e.g., KTLO budget or a rotating triage role) to prevent reactive work from consuming the roadmap',
+      "Distinguish a true incident requiring immediate response from a defect that can be queued into the normal backlog",
+      'Decide when to escalate or interrupt planned work versus deferring, balancing customer impact against context-switching cost',
+    ],
+  },
 ];

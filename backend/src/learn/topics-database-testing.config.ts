@@ -161,4 +161,52 @@ export const DATABASE_TESTING_TOPICS: TopicConfig[] = [
       'Document and regularly run DR drills',
     ],
   },
+  {
+    slug: 'dbtst-test-data-management',
+    title: 'Test Data Management & Masking',
+    description:
+      'Provision realistic, compliant test datasets through subsetting, synthetic generation, and PII masking.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Generate referentially consistent synthetic data with Faker or Snowfakery while preserving FK relationships',
+      'Apply deterministic vs. randomized masking and explain the GDPR/HIPAA trade-offs of each',
+      'Build representative subsets of production data that retain cardinality and value distributions for query planner accuracy',
+      'Seed deterministic fixtures with fixed RNG seeds so tests stay reproducible across CI runs',
+      'Detect masking leaks where reversible transforms or join keys re-expose protected identifiers',
+    ],
+  },
+  {
+    slug: 'dbtst-isolation-concurrency',
+    title: 'Transaction Isolation & Concurrency Testing',
+    description:
+      'Exercise isolation levels and concurrent workloads to surface lost updates, phantom reads, and deadlocks.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 32,
+    learningObjectives: [
+      'Reproduce dirty reads, non-repeatable reads, and phantom reads across READ COMMITTED, REPEATABLE READ, and SERIALIZABLE',
+      'Contrast PostgreSQL MVCC snapshot isolation with lock-based SQL Server isolation and their anomaly profiles',
+      'Construct interleaved transaction schedules that force serialization failures and assert correct retry handling',
+      'Trigger and diagnose deadlocks using lock graphs, then validate timeout and victim-selection behavior',
+      'Stress optimistic vs. pessimistic locking under contention to quantify retry storms and throughput collapse',
+    ],
+  },
+  {
+    slug: 'dbtst-replication-cdc',
+    title: 'Replication & Change-Data-Capture Testing',
+    description:
+      'Validate streaming replication and CDC pipelines for lag, ordering, and exactly-once delivery guarantees.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 33,
+    learningObjectives: [
+      'Measure replication lag on async streaming replicas and assert staleness bounds for read-after-write scenarios',
+      'Test Debezium CDC capture for correct ordering, schema-change propagation, and tombstone handling on deletes',
+      'Verify exactly-once vs. at-least-once semantics across the WAL-to-Kafka path and assert downstream idempotency',
+      'Inject replica failover and network partitions to confirm no committed transactions are silently dropped',
+      'Reconcile source and replica row counts and checksums to detect drift introduced by filtered or transformed replication',
+    ],
+  },
 ];

@@ -161,4 +161,52 @@ export const PERFORMANCE_TESTING_TOPICS: TopicConfig[] = [
       'Define performance SLOs for degraded operation modes',
     ],
   },
+  {
+    slug: 'perf-workload-modeling',
+    title: 'Workload Modeling & Test Data Realism',
+    description:
+      'Build representative workload models from production telemetry so synthetic load reproduces real traffic mixes, arrival patterns, and data distributions.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Derive endpoint mix and weights from production access logs and APM traces',
+      'Model open vs closed workloads and choose arrival-rate (RPS) over fixed-VU pacing',
+      'Apply think time, pacing, and Poisson arrival distributions to avoid coordinated omission',
+      'Generate cardinality-realistic test data to defeat unrealistic cache hit rates and skewed indexes',
+      "Validate a workload model by comparing latency histograms against production's baseline",
+    ],
+  },
+  {
+    slug: 'perf-capacity-planning',
+    title: 'Capacity Planning & Queueing Theory',
+    description:
+      'Translate load test results into capacity headroom and scaling decisions using Little’s Law, the Universal Scalability Law, and utilization-driven knee analysis.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 35,
+    learningObjectives: [
+      "Apply Little's Law (L = λW) to relate concurrency, throughput, and latency",
+      'Locate the saturation knee where queueing delay dominates service time',
+      'Fit the Universal Scalability Law to quantify contention and crosstalk coefficients',
+      'Compute capacity headroom and a scale-out instance count from a target SLO and peak forecast',
+      'Distinguish contention-bound from coherency-bound bottlenecks to choose vertical vs horizontal scaling',
+    ],
+  },
+  {
+    slug: 'perf-observability-correlation',
+    title: 'Observability-Driven Load Analysis',
+    description:
+      'Correlate load generator metrics with distributed traces, server-side RED/USE signals, and continuous profiling to pinpoint the component responsible for tail latency.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Propagate trace context from the load tool into spans to attribute latency per service hop',
+      'Correlate client-observed p99 with server-side RED metrics to detect coordinated omission gaps',
+      'Use exemplars to jump from a latency histogram bucket to the exact slow trace',
+      'Diagnose tail latency causes: GC pauses, lock contention, connection-pool starvation, and head-of-line blocking',
+      'Combine continuous profiling with trace timelines to isolate the dominant on-CPU hotspot under load',
+    ],
+  },
 ];

@@ -164,4 +164,36 @@ export const DESIGN_THINKING_TOPICS: TopicConfig[] = [
       'Build a business case for design thinking investment by connecting human-centered innovation practices to revenue, retention, and competitive advantage metrics',
     ],
   },
+  {
+    slug: 'dt-research-methods-mixing',
+    title: 'Mixing Qualitative & Quantitative Research Methods',
+    description:
+      'Choose and triangulate the right research methods for a given design question — combining generative qualitative inquiry with evaluative quantitative signals while judging when each method is appropriate and when it is not.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Place research methods on the attitudinal-versus-behavioral and qualitative-versus-quantitative axes of the Nielsen Norman landscape to match a method to the research question',
+      'Decide when generative methods (diary studies, contextual inquiry) are warranted versus when evaluative methods (usability testing, surveys) better fit the maturity of the problem',
+      'Triangulate findings across at least two methods to separate a real signal from an artifact of a single biased instrument',
+      'Choose a defensible qualitative sample size using saturation as the stopping rule, and avoid over-interpreting statistically underpowered quantitative samples',
+      'Recognize when NOT to run new research — when existing evidence already answers the question or when the cost of insight exceeds the decision it informs',
+    ],
+  },
+  {
+    slug: 'dt-ethics-bias-inclusive-design',
+    title: 'Ethical, Inclusive & Bias-Aware Design',
+    description:
+      'Surface and counter the cognitive and structural biases that distort human-centered work, and design inclusively for the full range of users — treating ethics and accessibility as first-class design constraints rather than afterthoughts.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Identify how confirmation bias, the false-consensus effect, and survivorship bias contaminate research synthesis, and apply assumption-tracking and devil-advocate roles to counter them',
+      'Apply the Microsoft Inclusive Design principles of recognizing exclusion, solving for one then extending to many, and designing with permanent, temporary, and situational constraints in mind',
+      'Audit a concept against an ethical-risk framework such as consequence scanning to anticipate harms, dark patterns, and disproportionate impact on vulnerable groups',
+      'Use the Persona Spectrum and accessibility heuristics (WCAG perceivable-operable-understandable-robust) to judge when an inclusive variant is required versus optional',
+      'Decide when an ethically risky feature should be reframed, deferred, or killed rather than shipped, and document the tradeoff for stakeholder accountability',
+    ],
+  },
 ];

@@ -164,4 +164,36 @@ export const MOTION_DESIGN_TOPICS: TopicConfig[] = [
       'Evaluate emerging motion standards and browser APIs to assess readiness for production use and progressive enhancement strategies',
     ],
   },
+  {
+    slug: 'md-accessible-inclusive-motion',
+    title: 'Accessible & Inclusive Motion',
+    description:
+      'Design motion that respects vestibular disorders, attention sensitivities, and assistive technology — meeting WCAG requirements while preserving the functional value animation provides.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Apply WCAG 2.1 success criteria 2.3.3 (Animation from Interactions) and 2.2.2 (Pause, Stop, Hide) to decide which animations require a user-controllable off switch',
+      'Map prefers-reduced-motion to a tiered strategy — remove vestibular triggers (parallax, zoom, large translation) while keeping non-triggering fades and color cues that still convey state',
+      'Distinguish motion that triggers vestibular disorders (scaling, spinning, parallax) from motion that is generally safe, and explain why blanket "disable all motion" is the wrong default',
+      'Audit animations against the WCAG 2.3.1 three-flashes threshold and identify flashing or strobing content that risks photosensitive seizures',
+      'Test motion with screen readers and reduced-motion OS settings to confirm state changes remain perceivable when animation is suppressed',
+    ],
+  },
+  {
+    slug: 'md-measuring-motion-impact',
+    title: 'Measuring & Validating Motion Impact',
+    description:
+      'Treat motion as a testable design decision — define metrics, run experiments, and use evidence to justify or remove animations rather than relying on subjective polish.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Define measurable hypotheses for motion changes tied to metrics like task completion time, error rate, perceived performance, and feature discovery',
+      'Design A/B and multivariate tests for animation variants, choosing sample size and duration so results reach statistical significance before shipping',
+      'Apply the perception-of-performance research (Doherty Threshold of 400ms, skeleton vs spinner studies) to decide when motion should mask latency versus get out of the way',
+      'Instrument motion with analytics and session-replay to detect rage interactions, abandoned flows, and animations users skip or interrupt',
+      "Build a decision framework for retiring animations — when motion adds measured friction or fails to move a metric, remove it rather than defending it on aesthetics",
+    ],
+  },
 ];

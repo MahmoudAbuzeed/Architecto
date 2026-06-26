@@ -196,4 +196,20 @@ export const CONCURRENCY_TOPICS: TopicConfig[] = [
       'Apply two-phase locking (2PL) and snapshot isolation',
     ],
   },
+  {
+    slug: 'concurrency-structured-concurrency',
+    title: 'Structured Concurrency & Cancellation',
+    description:
+      'Scope concurrent tasks to a lexical block so child tasks cannot outlive their parent, and propagate cancellation and errors deterministically.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 35,
+    learningObjectives: [
+      'Explain how structured concurrency binds task lifetimes to a scope to eliminate leaked and orphaned tasks',
+      "Use scope abstractions such as Java's StructuredTaskScope (Project Loom), Kotlin coroutineScope, and Trio nurseries",
+      'Propagate cancellation cooperatively and handle cancellation points without leaking resources',
+      'Aggregate child failures with fail-fast vs collect-all (ShutdownOnFailure vs ShutdownOnSuccess) join policies',
+      'Contrast structured concurrency with fire-and-forget thread pools and unscoped futures in terms of error visibility and resource safety',
+    ],
+  },
 ];

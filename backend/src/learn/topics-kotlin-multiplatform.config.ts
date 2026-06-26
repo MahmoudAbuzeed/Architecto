@@ -160,4 +160,52 @@ export const KOTLIN_MULTIPLATFORM_TOPICS: TopicConfig[] = [
       'Evaluate KMP ROI and long-term maintenance',
     ],
   },
+  {
+    slug: 'kmp-native-memory',
+    title: 'Kotlin/Native Memory Management',
+    description:
+      'Understand the Kotlin/Native memory model and garbage collector that backs KMP on iOS, and how object freezing was replaced by the new concurrent GC.',
+    level: 'ADVANCED',
+    order: 11,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Contrast the legacy frozen-object model with the new memory manager and its tracing GC',
+      'Diagnose InvalidMutabilityException and FreezingException failures from the legacy model',
+      "Tune the Kotlin/Native GC via gc.targetUtilization and runtime GC scheduling flags",
+      'Detect and break retain cycles spanning Kotlin objects and Swift ARC references',
+      'Profile native heap usage and GC pauses with Xcode Instruments on iOS',
+    ],
+  },
+  {
+    slug: 'kmp-gradle-build',
+    title: 'Gradle Build Configuration for KMP',
+    description:
+      'Configure the Kotlin Multiplatform Gradle plugin — target hierarchy, source sets, and the cinterop tool for binding native C/Objective-C libraries.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Declare targets and the default hierarchy template to wire intermediate source sets',
+      'Resolve commonMain/iosMain/androidMain dependency scoping and platform-specific artifacts',
+      'Generate Objective-C and C bindings with the cinterop tool and .def files',
+      'Configure XCFramework output and the embedAndSignAppleFrameworkForXcode task',
+      'Speed up builds with Gradle configuration cache and Kotlin/Native compiler caches',
+    ],
+  },
+  {
+    slug: 'kmp-wasm-js-target',
+    title: 'Targeting Web with Wasm and JS',
+    description:
+      'Extend a KMP project to the browser using the Kotlin/Wasm and Kotlin/JS backends, and understand their interop and tooling trade-offs.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Compare the Kotlin/Wasm (wasmJs) and Kotlin/JS (IR) backends and their runtime targets',
+      'Configure the wasmJs and js targets with browser and nodejs execution environments',
+      'Call JavaScript APIs from Kotlin using external declarations and @JsFun interop',
+      'Run Compose Multiplatform UI in the browser on the Kotlin/Wasm canvas renderer',
+      'Weigh bundle size, browser support, and debugging trade-offs of Wasm versus JS output',
+    ],
+  },
 ];

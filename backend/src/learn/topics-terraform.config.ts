@@ -161,4 +161,84 @@ export const TERRAFORM_TOPICS: TopicConfig[] = [
       'Choose IaC tool based on team skills and organizational context',
     ],
   },
+  {
+    slug: 'tf-secrets-management',
+    title: 'Secrets & Sensitive Data',
+    description:
+      'Keep credentials out of state and plans by integrating Terraform with Vault, cloud secret managers, and the sensitive flag.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Mark variables and outputs sensitive to suppress them from CLI and log output',
+      'Explain why secrets still persist in plaintext in state and how to mitigate it',
+      'Source secrets at apply time using the Vault provider and ephemeral resources',
+      'Integrate AWS Secrets Manager and SSM Parameter Store via data sources',
+      'Encrypt remote state at rest and restrict backend access with least-privilege IAM',
+    ],
+  },
+  {
+    slug: 'tf-import-blocks-refactoring',
+    title: 'Import Blocks & Config Refactoring',
+    description:
+      'Adopt existing infrastructure and restructure modules without destroy/recreate using import, moved, and removed blocks.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Declare import blocks to bring existing resources under management at plan time',
+      'Generate starter HCL with the -generate-config-out flag and reconcile drift',
+      'Use moved blocks to rename or relocate resources without recreation',
+      'Apply removed blocks to drop resources from state while leaving them in the cloud',
+      'Contrast declarative import/moved blocks with the imperative terraform state mv workflow',
+    ],
+  },
+  {
+    slug: 'tf-provider-lifecycle',
+    title: 'Provider & Module Version Pinning',
+    description:
+      'Control upgrade blast radius with version constraints, the dependency lock file, and provider source addressing.',
+    level: 'INTERMEDIATE',
+    order: 13,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Write required_providers with explicit source and pessimistic version constraints',
+      'Explain how .terraform.lock.hcl pins provider versions and checksums across runs',
+      'Update locks reproducibly with terraform init -upgrade and platform-specific hashes',
+      'Diagnose provider upgrade breakage and schema-change failure modes',
+      'Adopt a tested promotion strategy for module and provider version bumps',
+    ],
+  },
+  {
+    slug: 'tf-custom-providers',
+    title: 'Building Custom Providers',
+    description:
+      'Extend Terraform to manage unsupported APIs by authoring a provider with the Terraform Plugin Framework in Go.',
+    level: 'ADVANCED',
+    order: 14,
+    estimatedMinutes: 35,
+    learningObjectives: [
+      'Map the resource lifecycle to Create, Read, Update, and Delete CRUD handlers',
+      'Define schemas and implement plan modifiers and validators in the Plugin Framework',
+      'Reconcile remote API state in Read to drive correct drift detection',
+      'Implement import and acceptance tests with the terraform-plugin-testing harness',
+      'Compare the Plugin Framework with the legacy SDKv2 and weigh the migration trade-offs',
+    ],
+  },
+  {
+    slug: 'tf-large-state-performance',
+    title: 'Scaling Large State & Performance',
+    description:
+      'Keep plan and apply fast and safe as state grows by splitting state, tuning parallelism, and managing dependencies between layers.',
+    level: 'ADVANCED',
+    order: 15,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Split a monolithic state into layered states wired with terraform_remote_state',
+      'Use -target and -refresh=false judiciously and understand why they are escape hatches',
+      'Tune the -parallelism flag against provider API rate limits',
+      'Apply -replace to recreate a single resource instead of broad taint operations',
+      'Diagnose slow refresh and large-plan bottlenecks and reduce per-resource overhead',
+    ],
+  },
 ];

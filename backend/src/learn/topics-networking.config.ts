@@ -161,4 +161,84 @@ export const NETWORKING_TOPICS: TopicConfig[] = [
       'Debug microservice networking issues in Kubernetes',
     ],
   },
+  {
+    slug: 'net-tls-mtls',
+    title: 'TLS Handshakes & Mutual TLS',
+    description:
+      'Understand the TLS 1.3 handshake, certificate chains, and how mutual TLS authenticates both peers in zero-trust service-to-service traffic.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Trace the TLS 1.3 handshake and contrast it with the slower 1.2 round trips',
+      'Validate certificate chains, SAN matching, and trust anchors with openssl s_client',
+      'Configure mutual TLS so both client and server present and verify certificates',
+      'Explain session resumption, 0-RTT, and the replay risk 0-RTT introduces',
+      'Diagnose failures like expired certs, hostname mismatch, and cipher mismatch',
+    ],
+  },
+  {
+    slug: 'net-service-mesh',
+    title: 'Service Mesh Data & Control Planes',
+    description:
+      'Learn how Istio and Linkerd inject sidecar or ambient proxies to handle mTLS, retries, and traffic shifting transparently for microservices.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 32,
+    learningObjectives: [
+      'Distinguish the mesh control plane from the per-pod data plane proxies',
+      'Configure Envoy sidecar interception of inbound and outbound pod traffic',
+      'Implement traffic splitting and canary rollouts with weighted routing rules',
+      'Apply automatic mTLS and per-route retry, timeout, and circuit-breaking policies',
+      "Compare sidecar overhead against Istio's ambient mode and eBPF-based meshes",
+    ],
+  },
+  {
+    slug: 'net-grpc-transport',
+    title: 'gRPC & Protobuf Over HTTP/2',
+    description:
+      'Examine how gRPC maps RPC semantics onto HTTP/2 streams, including streaming modes, deadlines, and client-side load balancing.',
+    level: 'INTERMEDIATE',
+    order: 13,
+    estimatedMinutes: 28,
+    learningObjectives: [
+      'Map the four gRPC call types onto HTTP/2 frames and stream multiplexing',
+      'Encode and decode Protobuf wire format and reason about backward compatibility',
+      'Propagate deadlines, cancellation, and metadata across service boundaries',
+      'Configure client-side load balancing and name resolution for gRPC channels',
+      'Debug gRPC traffic with grpcurl and inspect trailers and status codes',
+    ],
+  },
+  {
+    slug: 'net-ipv6-nat',
+    title: 'IPv6, NAT & Dual-Stack Networking',
+    description:
+      'Understand NAT and CGNAT behavior, IPv6 addressing, and the operational tradeoffs of running dual-stack production networks.',
+    level: 'INTERMEDIATE',
+    order: 14,
+    estimatedMinutes: 26,
+    learningObjectives: [
+      'Explain how NAT and CGNAT rewrite addresses and break inbound connectivity',
+      'Decompose IPv6 address structure, SLAAC, and link-local versus global scope',
+      'Configure dual-stack interfaces and reason about Happy Eyeballs selection',
+      'Apply NAT traversal techniques like STUN, TURN, and hole punching for P2P',
+      'Diagnose dual-stack failures using ip, ss, and per-family connectivity tests',
+    ],
+  },
+  {
+    slug: 'net-realtime-transport',
+    title: 'WebSockets, SSE & Realtime Transport',
+    description:
+      'Compare persistent transport options for realtime systems and the proxy, scaling, and backpressure failure modes each one introduces.',
+    level: 'ADVANCED',
+    order: 15,
+    estimatedMinutes: 28,
+    learningObjectives: [
+      'Trace the WebSocket HTTP upgrade handshake and framing over a single TCP connection',
+      'Contrast WebSockets, Server-Sent Events, and long polling by latency and direction',
+      'Configure load balancers and reverse proxies to preserve upgraded connections',
+      'Design heartbeat, reconnect, and backpressure handling for unreliable clients',
+      'Scale fan-out across nodes with a pub/sub backplane like Redis or NATS',
+    ],
+  },
 ];

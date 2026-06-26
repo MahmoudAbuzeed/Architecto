@@ -159,4 +159,36 @@ export const RELEASE_MANAGEMENT_TOPICS: TopicConfig[] = [
       'Evaluate release management maturity using a model that progresses from manual releases through automated pipelines to fully autonomous continuous deployment',
     ],
   },
+  {
+    slug: 'rm-dora-metrics',
+    title: 'Measuring Delivery Performance with DORA Metrics',
+    description:
+      'Use the four DORA metrics to quantify software delivery performance and guide release-process improvement, while avoiding the vanity-metric and gaming traps that come from measuring the wrong things.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Define the four DORA metrics — deployment frequency, lead time for changes, change failure rate, and mean time to restore — and explain what each reveals about delivery health',
+      'Instrument a delivery pipeline to capture DORA metrics reliably from version control, CI/CD, and incident data rather than manual self-reporting',
+      'Benchmark a team against the Elite, High, Medium, and Low performance clusters from the Accelerate State of DevOps research to set realistic improvement targets',
+      'Distinguish throughput metrics from stability metrics and explain why DORA pairs them to prevent teams from optimizing speed at the cost of reliability',
+      "Recognize when DORA metrics are being gamed or misapplied — such as ranking individuals or cross-team comparison — and decide when not to use them as a performance scorecard",
+    ],
+  },
+  {
+    slug: 'rm-change-management-governance',
+    title: 'Change Management & Approval Governance',
+    description:
+      'Apply ITIL-style change management to balance release velocity with risk control, using standard, normal, and emergency change classifications and right-sized approval paths instead of a one-size-fits-all Change Advisory Board.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Classify changes as standard, normal, or emergency using the ITIL change-type model and route each to a proportionate approval path',
+      'Design a pre-approved standard-change catalog so low-risk, repeatable releases bypass manual review without weakening governance',
+      'Run an effective Change Advisory Board (CAB) for high-risk changes and define escalation and emergency change (ECAB) procedures for incidents',
+      'Apply the Accelerate research finding that heavyweight external change approval correlates with worse stability, and decide when peer review and automated gates should replace a CAB',
+      'Map change governance to compliance frameworks such as SOC 2 and ITIL while preserving an auditable record of who approved what and why',
+    ],
+  },
 ];

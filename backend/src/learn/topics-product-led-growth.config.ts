@@ -158,4 +158,36 @@ export const PRODUCT_LED_GROWTH_TOPICS: TopicConfig[] = [
       'Measure and optimize PLG metrics by market to identify which regions need localized growth strategies vs. global defaults',
     ],
   },
+  {
+    slug: 'plg-growth-experimentation',
+    title: 'Growth Experimentation & A/B Testing',
+    description:
+      'Build a disciplined experimentation practice that turns growth into a repeatable process. Learn how to prioritize ideas, design statistically sound A/B tests, and avoid the false-positive traps that lead teams to ship changes that do not move the metric.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Prioritize a growth experiment backlog using the ICE or PIE scoring framework and tie each test to a single primary metric',
+      'Design A/B tests with a pre-registered hypothesis, calculating required sample size and minimum detectable effect before launch',
+      'Apply statistical significance and confidence intervals correctly, and recognize when a result is underpowered or driven by peeking',
+      'Avoid common pitfalls including p-hacking, the multiple-comparisons problem, and stopping tests early on a favorable trend',
+      "Judge when NOT to A/B test (low traffic, irreversible decisions, qualitative-only questions) and choose alternatives like painted-door or holdout tests",
+    ],
+  },
+  {
+    slug: 'plg-pricing-and-packaging',
+    title: 'Pricing & Packaging Strategy',
+    description:
+      'Move beyond pricing mechanics to the strategic decisions of how to package and price a product-led offering. Learn how to choose a value metric, structure plan tiers, and price using customer research rather than guesswork or cost-plus heuristics.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 32,
+    learningObjectives: [
+      'Select a value metric that aligns price with perceived customer value and decouples it from your internal cost structure',
+      'Structure good-better-best plan tiers using fencing and feature differentiation to steer users toward the target plan',
+      'Run willingness-to-pay research using the Van Westendorp Price Sensitivity Meter and conjoint analysis to set defensible price points',
+      'Apply behavioral pricing tactics (anchoring, decoy effect, charm pricing) while recognizing when they erode rather than build trust',
+      "Decide when NOT to reprice (immature product-market fit, thin usage data) and sequence a price change with grandfathering and clear migration communication",
+    ],
+  },
 ];

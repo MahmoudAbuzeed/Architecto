@@ -161,4 +161,84 @@ export const SRE_TOPICS: TopicConfig[] = [
       'Build psychological safety around incident response',
     ],
   },
+  {
+    slug: 'sre-observability',
+    title: 'Observability: Metrics, Logs & Traces',
+    description:
+      'Instrument distributed systems with the three pillars of observability and the four golden signals to diagnose unknown failure modes.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Differentiate metrics, structured logs, and distributed traces and when each is the right tool',
+      'Instrument services for the four golden signals (latency, traffic, errors, saturation) using Prometheus and OpenTelemetry',
+      'Propagate trace context across service boundaries with W3C Trace Context and correlate spans in Jaeger or Tempo',
+      'Choose between push and pull metric collection and reason about cardinality explosion in label sets',
+      "Contrast monitoring (known failure modes) with observability (debugging unknown-unknowns) and explain why high-cardinality data matters",
+    ],
+  },
+  {
+    slug: 'sre-alerting-design',
+    title: 'Symptom-Based Alerting Design',
+    description:
+      'Design alerts that page on user-facing symptoms rather than causes, using SLO burn rates to balance precision and recall.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Distinguish symptom-based from cause-based alerting and justify alerting on SLI violations',
+      'Configure multi-window, multi-burn-rate alerts that trade detection speed against false-positive rate',
+      'Tune alert precision and recall to minimize alert fatigue while preserving coverage',
+      'Implement alert routing, grouping, and inhibition in Alertmanager to suppress dependent-alert storms',
+      "Classify alerts into page, ticket, and log tiers so only actionable signals interrupt an engineer",
+    ],
+  },
+  {
+    slug: 'sre-disaster-recovery',
+    title: 'Disaster Recovery & Backups',
+    description:
+      'Design backup and recovery strategies that meet RTO and RPO targets and validate them with regular restore drills.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Define RTO and RPO targets and map them to backup frequency and replication topology',
+      'Compare backup strategies: full, incremental, snapshot, and continuous WAL/binlog archiving with point-in-time recovery',
+      'Evaluate multi-region DR patterns: backup-restore, pilot light, warm standby, and active-active trade-offs',
+      'Validate recovery readiness with periodic restore drills and game days, measuring actual versus target RTO',
+      "Protect backups against ransomware and operator error with immutability, encryption, and the 3-2-1 rule",
+    ],
+  },
+  {
+    slug: 'sre-progressive-delivery',
+    title: 'Progressive Delivery & Safe Rollouts',
+    description:
+      'Reduce deployment risk with canary releases, feature flags, and automated rollback driven by live SLO signals.',
+    level: 'ADVANCED',
+    order: 14,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Compare rolling, blue-green, and canary deployment strategies and their blast-radius trade-offs',
+      'Drive automated canary analysis from real-time SLI metrics using Argo Rollouts or Flagger',
+      'Decouple deploy from release with feature flags and progressive percentage-based rollouts',
+      'Define automated rollback triggers and bake-time windows tied to error-budget burn',
+      "Design database schema changes for backward and forward compatibility using expand-and-contract migrations",
+    ],
+  },
+  {
+    slug: 'sre-resilience-patterns',
+    title: 'Resilience & Graceful Degradation',
+    description:
+      'Engineer services to survive partial failures using timeouts, retries, circuit breakers, and load shedding.',
+    level: 'ADVANCED',
+    order: 15,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Set deadline-aware timeouts and propagate deadlines across the call graph to prevent resource exhaustion',
+      'Implement retries with exponential backoff, jitter, and budgets to avoid retry-storm amplification',
+      'Apply the circuit breaker pattern and bulkhead isolation to contain cascading failures',
+      'Shed load and apply backpressure at saturation to preserve a healthy subset of traffic',
+      "Design graceful degradation and fallback paths so core functionality survives a dependency's outage",
+    ],
+  },
 ];

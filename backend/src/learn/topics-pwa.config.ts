@@ -177,4 +177,36 @@ export const PWA_TOPICS: TopicConfig[] = [
       'Monitor PWA install rates and engagement metrics',
     ],
   },
+  {
+    slug: 'pwa-storage-quota-management',
+    title: 'Storage Quota & Eviction Management',
+    description:
+      'Manage browser storage budgets across Cache API and IndexedDB, and defend against silent eviction under storage pressure.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Query available and used storage with the StorageManager estimate() API',
+      'Request durable storage with navigator.storage.persist() to avoid best-effort eviction',
+      "Explain the browser's LRU eviction policy and per-origin quota limits",
+      'Implement cache expiration and size caps with Workbox ExpirationPlugin',
+      'Detect and recover from QuotaExceededError when writing to IndexedDB or Cache API',
+    ],
+  },
+  {
+    slug: 'pwa-security-model',
+    title: 'PWA Security & Origin Isolation',
+    description:
+      'Understand the secure-context requirements, origin-scoping, and threat model that govern service workers and PWA storage.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Explain why service workers require HTTPS and a secure context',
+      'Describe how service worker scope and the same-origin policy isolate storage and fetch interception',
+      'Mitigate cache-poisoning and stale-response risks with cache versioning and integrity checks',
+      'Apply a Content-Security-Policy and Subresource Integrity to precached assets',
+      'Identify the attack surface of an installed PWA versus a sandboxed native app',
+    ],
+  },
 ];

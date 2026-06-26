@@ -161,4 +161,84 @@ export const DEEP_LEARNING_TOPICS: TopicConfig[] = [
       'Profile GPU utilization and fix memory bottlenecks',
     ],
   },
+  {
+    slug: 'dl-graph-neural-networks',
+    title: 'Graph Neural Networks',
+    description:
+      'Learn how GNNs operate on graph-structured data via message passing, powering recommendation, molecular, and fraud-detection systems.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 32,
+    learningObjectives: [
+      'Formalize the message-passing framework: aggregate, update, and readout steps',
+      'Contrast GCN, GraphSAGE, and GAT in how they weight and aggregate neighbors',
+      'Diagnose over-smoothing and over-squashing as depth-related failure modes',
+      'Apply neighbor sampling and mini-batching to scale GNNs to large graphs',
+      'Build a node-classification model on a citation graph with PyTorch Geometric',
+    ],
+  },
+  {
+    slug: 'dl-llm-finetuning-peft',
+    title: 'Fine-Tuning LLMs with PEFT',
+    description:
+      'Adapt large language models to downstream tasks using parameter-efficient methods like LoRA and QLoRA instead of full fine-tuning.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 35,
+    learningObjectives: [
+      'Explain how LoRA injects low-rank adapter matrices to cut trainable parameters',
+      'Apply QLoRA 4-bit NF4 quantization to fine-tune large models on a single GPU',
+      'Tune rank, alpha, and target modules to trade adapter capacity against memory',
+      'Compare PEFT against full fine-tuning on cost, quality, and catastrophic forgetting',
+      'Merge and serve trained adapters with the Hugging Face PEFT library',
+    ],
+  },
+  {
+    slug: 'dl-model-calibration-evaluation',
+    title: 'Model Calibration & Evaluation',
+    description:
+      'Move beyond accuracy to evaluate whether model confidence is trustworthy, using calibration metrics and post-hoc correction.',
+    level: 'INTERMEDIATE',
+    order: 13,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Distinguish accuracy from calibration and explain why deep nets are overconfident',
+      'Measure miscalibration with Expected Calibration Error and reliability diagrams',
+      'Apply temperature scaling as a post-hoc calibration step on a validation set',
+      'Select threshold-independent metrics (ROC-AUC, PR-AUC) for imbalanced classes',
+      'Detect evaluation pitfalls: data leakage, label noise, and distribution shift',
+    ],
+  },
+  {
+    slug: 'dl-inference-serving',
+    title: 'Inference Optimization & Model Serving',
+    description:
+      'Optimize trained models for low-latency, high-throughput production serving using quantization, batching, and specialized runtimes.',
+    level: 'ADVANCED',
+    order: 14,
+    estimatedMinutes: 34,
+    learningObjectives: [
+      'Apply post-training quantization (INT8) and contrast it with quantization-aware training',
+      'Export and accelerate models with ONNX Runtime and TensorRT graph optimizations',
+      'Implement continuous (in-flight) batching to raise GPU utilization for LLM serving',
+      'Exploit KV-cache reuse and PagedAttention to cut memory and latency in vLLM',
+      'Balance latency, throughput, and cost trade-offs across batch size and replicas',
+    ],
+  },
+  {
+    slug: 'dl-interpretability',
+    title: 'Model Interpretability & Explainability',
+    description:
+      'Open the black box with attribution and probing techniques that explain why deep models produce a given prediction.',
+    level: 'ADVANCED',
+    order: 15,
+    estimatedMinutes: 32,
+    learningObjectives: [
+      'Compute feature attributions with SHAP and Integrated Gradients and state their axioms',
+      'Generate saliency maps and Grad-CAM heatmaps to localize CNN decision evidence',
+      'Apply LIME to build local surrogate explanations for any black-box model',
+      'Identify failure modes of attribution: gradient saturation and confirmation bias',
+      'Probe transformer internals with attention analysis and activation patching',
+    ],
+  },
 ];

@@ -161,4 +161,52 @@ export const TEST_MANAGEMENT_TOPICS: TopicConfig[] = [
       'Align quality metrics with business outcomes (revenue impact, churn reduction)',
     ],
   },
+  {
+    slug: 'tmgmt-risk-based-testing',
+    title: 'Risk-Based Test Prioritization',
+    description:
+      'Allocate finite test effort by scoring features on failure probability and business impact, then test the highest-risk areas first.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Build a risk matrix scoring likelihood against business and safety impact',
+      'Derive test depth and coverage targets per risk tier from the matrix',
+      'Apply change-impact and code-churn analysis to focus regression on volatile modules',
+      "Trade off test coverage against deadline pressure using residual-risk thresholds",
+      'Re-rank the risk register as defect-density data arrives during a release cycle',
+    ],
+  },
+  {
+    slug: 'tmgmt-test-environment-data',
+    title: 'Test Environment & Data Management',
+    description:
+      'Provision reproducible, isolated test environments and manage test data lifecycle, including synthetic generation and PII masking.',
+    level: 'INTERMEDIATE',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Provision ephemeral environments with Docker Compose, Testcontainers, or Kubernetes namespaces',
+      'Eliminate flakiness from shared-environment contention via per-run isolation and seeding',
+      'Generate synthetic and masked datasets that preserve referential integrity and PII compliance',
+      'Manage environment configuration drift with infrastructure-as-code and version pinning',
+      'Stub or virtualize unavailable third-party dependencies using WireMock or service virtualization',
+    ],
+  },
+  {
+    slug: 'tmgmt-quality-metrics-models',
+    title: 'Quality Metrics & Predictive Models',
+    description:
+      'Select defensible quality metrics and apply defect prediction and reliability models to forecast residual risk before release.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Distinguish leading from lagging quality indicators and detect Goodhart gaming of targets',
+      'Compute defect removal efficiency and defect escape rate across test phases',
+      'Apply software reliability growth models (Goel-Okumoto, Musa) to project residual defects',
+      'Use defect-density and complexity correlation to target high-risk components for review',
+      "Quantify a metric's measurement error before basing a go/no-go decision on it",
+    ],
+  },
 ];

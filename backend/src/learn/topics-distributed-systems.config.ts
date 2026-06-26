@@ -161,4 +161,84 @@ export const DISTRIBUTED_SYSTEMS_TOPICS: TopicConfig[] = [
       'Set up Jaeger or Tempo for trace visualization',
     ],
   },
+  {
+    slug: 'ds-quorums',
+    title: 'Quorum Consistency & Tunable Reads/Writes',
+    description:
+      'Tune consistency vs availability with read/write quorums — the W + R > N rule behind Dynamo-style systems.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Explain the W + R > N quorum rule and what it guarantees',
+      'Tune read/write quorums to trade latency for consistency',
+      'Handle sloppy quorums and hinted handoff during partitions',
+      'Detect and resolve conflicts with read repair and anti-entropy',
+      'Relate quorum tuning to Cassandra and DynamoDB consistency levels',
+    ],
+  },
+  {
+    slug: 'ds-idempotency',
+    title: 'Idempotency & Deduplication',
+    description:
+      'Make distributed operations safe to retry — idempotency keys, dedup windows, and exactly-once illusions.',
+    level: 'INTERMEDIATE',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Explain why at-least-once delivery makes idempotency mandatory',
+      'Design idempotency keys for safe request retries',
+      'Implement a deduplication store with TTL windows',
+      'Distinguish idempotent operations from commutative ones',
+      'Apply idempotency to payment and webhook processing',
+    ],
+  },
+  {
+    slug: 'ds-coordination-services',
+    title: 'Coordination Services: ZooKeeper & etcd',
+    description:
+      'Use coordination services for leader election, distributed locks, configuration, and service discovery.',
+    level: 'INTERMEDIATE',
+    order: 13,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Explain what a coordination service provides and why apps reuse it',
+      'Implement distributed locks and leader election with leases',
+      'Use watches for configuration and membership changes',
+      'Avoid the herd effect and split-brain in lock design',
+      'Compare ZooKeeper, etcd, and Consul for real deployments',
+    ],
+  },
+  {
+    slug: 'ds-metastable-failures',
+    title: 'Metastable Failures & Cascading Collapse',
+    description:
+      'Understand the failure mode where a system stays broken after the trigger is gone — retries, queues, and feedback loops.',
+    level: 'ADVANCED',
+    order: 14,
+    estimatedMinutes: 35,
+    learningObjectives: [
+      'Define metastable failure and how it differs from a transient outage',
+      'Identify sustaining feedback loops (retry storms, queue amplification)',
+      'Apply load shedding, jittered backoff, and circuit breakers as escapes',
+      'Design capacity headroom and admission control to prevent collapse',
+      'Walk through a real cascading outage and its recovery',
+    ],
+  },
+  {
+    slug: 'ds-geo-distribution',
+    title: 'Geo-Distribution & Data Locality',
+    description:
+      'Serve a global user base with low latency — data locality, follow-the-sun replication, and residency constraints.',
+    level: 'ADVANCED',
+    order: 15,
+    estimatedMinutes: 35,
+    learningObjectives: [
+      'Explain the latency floor imposed by the speed of light across regions',
+      'Place data with locality, partitioning, and read replicas',
+      'Handle data residency and compliance (GDPR) in placement decisions',
+      'Compare active-active and active-passive multi-region designs',
+      'Reason about cross-region consistency and conflict resolution',
+    ],
+  },
 ];

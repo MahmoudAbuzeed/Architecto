@@ -161,4 +161,84 @@ export const COMPUTER_VISION_TOPICS: TopicConfig[] = [
       'Explore Neural Radiance Fields (NeRF) for novel view synthesis',
     ],
   },
+  {
+    slug: 'cv-pose-estimation',
+    title: 'Human Pose Estimation',
+    description:
+      'Detect body keypoints and skeletons in images and video — top-down vs bottom-up pipelines and real-time inference.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Contrast top-down (detect-then-estimate) and bottom-up (keypoint-then-group) pose pipelines and their latency trade-offs',
+      'Decode heatmap and offset-regression head outputs into 2D keypoint coordinates',
+      'Run real-time multi-person estimation with MediaPipe BlazePose, OpenPose, or RTMPose',
+      'Evaluate pose models with OKS-based Average Precision on the COCO keypoint benchmark',
+      "Diagnose failure modes from occlusion, truncation, and crowded scenes, and apply temporal smoothing across video frames",
+    ],
+  },
+  {
+    slug: 'cv-ocr-document-ai',
+    title: 'OCR & Document Understanding',
+    description:
+      'Extract structured information from scanned documents — text detection, recognition, and layout-aware transformers.',
+    level: 'INTERMEDIATE',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Separate the detection (DBNet, CRAFT) and recognition (CRNN with CTC loss) stages of an OCR pipeline',
+      'Apply layout-aware models such as LayoutLMv3 and Donut for key-value and table extraction',
+      'Build an end-to-end pipeline with PaddleOCR or Tesseract and post-process with regex and confidence thresholds',
+      'Handle skew, low DPI, and multi-column layouts through deskewing and reading-order reconstruction',
+      'Evaluate extraction with character error rate (CER), word error rate (WER), and field-level F1',
+    ],
+  },
+  {
+    slug: 'cv-diffusion-generative',
+    title: 'Generative Vision: GANs & Diffusion Models',
+    description:
+      'Generate and edit images with GANs and diffusion models — denoising objectives, conditioning, and latent-space sampling.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 35,
+    learningObjectives: [
+      'Explain the forward and reverse diffusion processes and the noise-prediction (epsilon) training objective',
+      'Compare GAN adversarial training instabilities (mode collapse) with the more stable diffusion training loop',
+      'Implement latent diffusion and describe why VAE-compressed latents reduce compute versus pixel-space sampling',
+      'Apply classifier-free guidance and text conditioning to control Stable Diffusion outputs',
+      'Trade off sample quality against speed using DDPM, DDIM, and distilled few-step samplers',
+    ],
+  },
+  {
+    slug: 'cv-adversarial-robustness',
+    title: 'Adversarial Robustness in Vision',
+    description:
+      'Attack and defend vision models — crafting perturbations, adversarial training, and evaluating robustness honestly.',
+    level: 'ADVANCED',
+    order: 14,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Craft white-box adversarial examples with FGSM and PGD under an L-infinity perturbation budget',
+      'Distinguish white-box, black-box (transfer and query-based), and physical-world attack threat models',
+      'Implement adversarial training and quantify its clean-accuracy versus robust-accuracy trade-off',
+      'Detect gradient masking and avoid the obfuscated-gradient pitfall when reporting defenses',
+      'Benchmark robustness reproducibly with AutoAttack and the RobustBench protocol',
+    ],
+  },
+  {
+    slug: 'cv-self-supervised-learning',
+    title: 'Self-Supervised Visual Representation Learning',
+    description:
+      'Pretrain vision encoders without labels — contrastive, distillation, and masked-image-modeling objectives.',
+    level: 'ADVANCED',
+    order: 15,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Explain contrastive learning with InfoNCE and the role of large negative batches in SimCLR',
+      'Describe how MoCo decouples batch size from negatives using a momentum encoder and memory queue',
+      'Compare non-contrastive distillation methods (BYOL, DINO) and explain how they avoid representation collapse',
+      'Implement masked image modeling with a Masked Autoencoder (MAE) and a high mask ratio',
+      'Evaluate learned representations with linear probing and k-NN classification before downstream fine-tuning',
+    ],
+  },
 ];

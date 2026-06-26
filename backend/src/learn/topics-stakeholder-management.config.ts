@@ -158,4 +158,36 @@ export const STAKEHOLDER_MANAGEMENT_TOPICS: TopicConfig[] = [
       'Design an executive engagement cadence that keeps leadership informed and supportive without requiring excessive meeting time',
     ],
   },
+  {
+    slug: 'stm-stakeholder-salience',
+    title: 'Stakeholder Salience & Dynamic Prioritization',
+    description:
+      'Decide whose claims get attention first when stakeholders compete for limited time and capital, and re-prioritize as power, urgency, and legitimacy shift across project phases.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Apply the Mitchell-Agle-Wood salience model to classify stakeholders by power, legitimacy, and urgency into definitive, dominant, dependent, and dormant types',
+      'Re-score salience at phase gates because a stakeholder\'s power and urgency shift between discovery, delivery, and launch rather than staying fixed',
+      'Distinguish legitimate claims that deserve engagement from loud-but-low-legitimacy demands, and decide when NOT to escalate a vocal stakeholder',
+      'Combine the salience model with a power/interest grid to avoid over-investing in dormant stakeholders who hold power but have no current stake',
+      'Set explicit re-prioritization triggers — reorgs, budget cuts, regulatory changes, executive turnover — that force a salience re-assessment',
+    ],
+  },
+  {
+    slug: 'stm-external-vendor-stakeholders',
+    title: 'Managing External & Vendor Stakeholders',
+    description:
+      'Engage stakeholders you do not control — vendors, partners, regulators, and customer organizations — where contracts, SLAs, and misaligned incentives replace shared reporting lines.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Map external stakeholder incentives using a RACI plus contractual-obligation lens to surface where vendor SLAs and your delivery goals diverge',
+      'Negotiate joint working agreements and escalation paths with vendors before delivery starts, not after the first SLA breach',
+      'Apply the Kraljic matrix to segment suppliers by supply risk and spend, and decide when to invest in partnership versus arms-length management',
+      'Manage regulator and compliance stakeholders by documenting decisions for audit and engaging early rather than seeking forgiveness later',
+      'Recognize when an external relationship should be exited or re-contracted rather than salvaged, using objective performance and trust criteria',
+    ],
+  },
 ];

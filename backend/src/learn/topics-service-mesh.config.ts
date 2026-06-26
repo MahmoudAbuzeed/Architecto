@@ -161,4 +161,84 @@ export const SERVICE_MESH_TOPICS: TopicConfig[] = [
       'Compare Ambient Mesh performance vs sidecar mesh',
     ],
   },
+  {
+    slug: 'sm-authorization-policies',
+    title: 'L7 Authorization Policies & RBAC',
+    description:
+      'Enforce fine-grained service-to-service access control with Istio AuthorizationPolicy resources operating on workload identity, HTTP methods, and paths.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 28,
+    learningObjectives: [
+      'Write ALLOW and DENY AuthorizationPolicy rules scoped to namespace, workload, and path',
+      'Bind policies to mTLS-derived SPIFFE principals rather than IP addresses',
+      'Model deny-by-default posture and reason about rule evaluation precedence',
+      "Validate enforcement against Envoy's RBAC filter using istioctl and access logs",
+      'Diagnose common failure modes: missing mTLS, principal mismatch, and ordering bugs',
+    ],
+  },
+  {
+    slug: 'sm-egress-control',
+    title: 'Egress Traffic Control & External Services',
+    description:
+      'Govern outbound traffic leaving the mesh using ServiceEntry, egress gateways, and registry-only outbound policy to enforce allow-lists and observability for third-party calls.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Register external dependencies with ServiceEntry and resolve DNS vs static endpoints',
+      'Route outbound traffic through a dedicated egress gateway for centralized policy',
+      'Switch outboundTrafficPolicy to REGISTRY_ONLY to block undeclared egress',
+      'Apply TLS origination at the egress gateway to offload mTLS to external endpoints',
+      'Trade off egress gateway latency and SPOF risk against audit and firewall requirements',
+    ],
+  },
+  {
+    slug: 'sm-fault-injection',
+    title: 'Fault Injection & Resilience Testing',
+    description:
+      'Use Istio fault injection to inject latency and aborts, then validate retry, timeout, and circuit-breaking behavior under controlled failure as part of chaos engineering.',
+    level: 'INTERMEDIATE',
+    order: 13,
+    estimatedMinutes: 26,
+    learningObjectives: [
+      'Inject HTTP abort and delay faults via VirtualService with percentage targeting',
+      'Verify retry budgets and per-try timeouts interact correctly under injected latency',
+      'Distinguish client-side retries from server overload and avoid retry-storm amplification',
+      'Integrate mesh fault injection into chaos experiments with tools like Litmus or Chaos Mesh',
+      'Measure steady-state SLOs and error budgets before and after fault scenarios',
+    ],
+  },
+  {
+    slug: 'sm-rate-limiting',
+    title: 'Rate Limiting with Envoy',
+    description:
+      'Implement local (token-bucket) and global (Envoy RLS) rate limiting in the mesh to protect upstreams, enforce tenant quotas, and shed load gracefully.',
+    level: 'ADVANCED',
+    order: 14,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Configure local rate limiting with EnvoyFilter using a token-bucket per sidecar',
+      'Deploy a global rate limit service backed by Redis for cross-replica quota enforcement',
+      'Define rate limit descriptors keyed on headers, path, and source identity',
+      'Compare local vs global limiting on accuracy, latency, and shared-state cost',
+      'Return RFC-compliant 429 responses with Retry-After and surface limit metrics',
+    ],
+  },
+  {
+    slug: 'sm-spiffe-spire',
+    title: 'Workload Identity with SPIFFE & SPIRE',
+    description:
+      'Understand how SPIFFE IDs and SPIRE issue short-lived, attested workload identities that underpin mesh mTLS and enable cross-mesh and non-Kubernetes trust federation.',
+    level: 'ADVANCED',
+    order: 15,
+    estimatedMinutes: 32,
+    learningObjectives: [
+      'Explain the SPIFFE ID URI scheme and how SVIDs encode workload identity in X.509 certs',
+      'Describe SPIRE server and agent roles, node attestation, and workload attestation',
+      'Integrate SPIRE as the mesh CA to replace istiod-issued identities',
+      'Federate trust domains across clusters and meshes using SPIFFE bundle endpoints',
+      'Contrast short-lived attested SVIDs with long-lived static credentials on rotation and blast radius',
+    ],
+  },
 ];

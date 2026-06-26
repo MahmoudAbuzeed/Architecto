@@ -161,4 +161,84 @@ export const CLOUD_ARCHITECTURE_TOPICS: TopicConfig[] = [
       'Apply the Platform Product mindset',
     ],
   },
+  {
+    slug: 'ca-infrastructure-as-code',
+    title: 'Infrastructure as Code at Scale',
+    description:
+      'Provision and version cloud infrastructure declaratively with Terraform and Pulumi, managing state, drift, and module reuse across teams.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Model resources declaratively and reason about the Terraform dependency graph and plan/apply lifecycle',
+      'Manage remote state with locking (S3 + DynamoDB) and isolate blast radius with per-environment workspaces',
+      'Detect and reconcile configuration drift between real infrastructure and committed state',
+      'Package reusable modules with versioned inputs/outputs and enforce policy with Sentinel or OPA',
+      "Compare Terraform's HCL model against Pulumi's general-purpose-language and CDK approaches",
+    ],
+  },
+  {
+    slug: 'ca-serverless-architecture',
+    title: 'Serverless & Event-Driven Architecture',
+    description:
+      'Design event-driven systems on FaaS platforms like AWS Lambda, addressing cold starts, concurrency limits, and orchestration trade-offs.',
+    level: 'INTERMEDIATE',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Decompose a workload into functions triggered by events (S3, SQS, EventBridge, API Gateway)',
+      'Mitigate cold-start latency with provisioned concurrency, runtime choice, and package-size reduction',
+      'Reason about reserved vs unreserved concurrency limits and downstream throttling failure modes',
+      'Orchestrate multi-step workflows with Step Functions and choose between choreography and orchestration',
+      'Evaluate cost and operational trade-offs of FaaS versus containers for steady-state vs spiky traffic',
+    ],
+  },
+  {
+    slug: 'ca-observability-slo',
+    title: 'Observability, SLOs & Error Budgets',
+    description:
+      'Instrument distributed systems with metrics, logs, and traces, then drive reliability decisions through SLIs, SLOs, and error budgets.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 35,
+    learningObjectives: [
+      'Distinguish the three observability pillars and instrument code with OpenTelemetry for vendor-neutral export',
+      'Define SLIs from the user journey and set SLO targets with corresponding error budgets',
+      'Propagate trace context across service boundaries to diagnose tail latency in distributed calls',
+      'Build actionable alerts on burn rate rather than static thresholds to reduce alert fatigue',
+      'Use error-budget policy to gate releases and balance feature velocity against reliability',
+    ],
+  },
+  {
+    slug: 'ca-service-mesh',
+    title: 'Service Mesh & Traffic Management',
+    description:
+      'Offload service-to-service security, observability, and traffic control to a sidecar mesh like Istio or Linkerd without changing application code.',
+    level: 'ADVANCED',
+    order: 14,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Explain the sidecar-proxy data plane and control plane split using Envoy and Istio',
+      'Enforce mutual TLS and identity-based authorization between workloads automatically',
+      'Configure traffic shifting for canary and blue-green rollouts with weighted routing rules',
+      'Apply mesh-level retries, timeouts, and circuit breaking, and reason about their interaction with app-level resilience',
+      'Weigh the latency, resource, and operational overhead of a mesh against an SDK or library approach',
+    ],
+  },
+  {
+    slug: 'ca-edge-cdn-architecture',
+    title: 'Edge Computing & CDN Architecture',
+    description:
+      'Push compute and caching to the network edge with CDNs and edge runtimes like Cloudflare Workers to cut latency and origin load.',
+    level: 'INTERMEDIATE',
+    order: 15,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Design cache hierarchies and tune TTLs, cache keys, and stale-while-revalidate behavior at the CDN edge',
+      'Choose correct cache invalidation strategies (purge, versioned URLs, surrogate keys) and reason about propagation delay',
+      'Run logic at the edge with Cloudflare Workers or Lambda@Edge and understand their runtime constraints',
+      'Distinguish edge caching of static assets from dynamic personalization and API acceleration',
+      'Analyze the consistency and observability trade-offs of moving compute away from a central origin',
+    ],
+  },
 ];

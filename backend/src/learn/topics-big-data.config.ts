@@ -160,4 +160,84 @@ export const BIG_DATA_TOPICS: TopicConfig[] = [
       'Use query plan analysis to find slow transformations',
     ],
   },
+  {
+    slug: 'bd-ingestion-cdc',
+    title: 'Data Ingestion & Change Data Capture',
+    description:
+      'Move data from operational systems into the analytics platform using batch ingestion and log-based change data capture.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Contrast batch ingestion, micro-batch, and log-based CDC trade-offs',
+      "Capture row-level changes from Postgres/MySQL WAL/binlog with Debezium",
+      'Stream CDC events into Kafka topics with at-least-once delivery semantics',
+      'Handle schema drift and out-of-order events in ingestion pipelines',
+      'Design idempotent upsert/merge logic to deduplicate replayed CDC records',
+    ],
+  },
+  {
+    slug: 'bd-file-formats',
+    title: 'Columnar File Formats & Partitioning',
+    description:
+      'Choose and tune the on-disk storage layout — Parquet, ORC, and Avro — and partition layouts that minimize scan cost.',
+    level: 'INTERMEDIATE',
+    order: 12,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Compare row-oriented Avro vs columnar Parquet/ORC for read and write paths',
+      'Explain Parquet internals: row groups, column chunks, pages, and dictionary encoding',
+      'Exploit predicate pushdown and column pruning to skip irrelevant data',
+      'Design partition and bucketing schemes that avoid the small-files problem',
+      'Tune compression codecs (Snappy, ZSTD, gzip) for the storage/CPU trade-off',
+    ],
+  },
+  {
+    slug: 'bd-orchestration',
+    title: 'Pipeline Orchestration with Airflow',
+    description:
+      'Schedule, monitor, and recover complex data pipelines using DAG-based orchestrators like Apache Airflow and Dagster.',
+    level: 'INTERMEDIATE',
+    order: 13,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Model dependencies as DAGs and choose schedule intervals and execution dates',
+      'Design idempotent, backfill-safe tasks that tolerate retries and reruns',
+      'Configure retries, SLAs, sensors, and alerting for pipeline failure modes',
+      'Scale task execution with the Celery and KubernetesExecutor backends',
+      'Compare Airflow vs Dagster/Prefect on asset-awareness and data-aware scheduling',
+    ],
+  },
+  {
+    slug: 'bd-distributed-query-engines',
+    title: 'Distributed SQL Query Engines',
+    description:
+      'Run interactive analytics directly over the data lake with massively parallel query engines such as Trino, Presto, and Spark SQL.',
+    level: 'ADVANCED',
+    order: 14,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Explain the coordinator/worker MPP architecture and pipelined execution model',
+      'Trace how a query becomes a distributed plan with exchange and shuffle stages',
+      'Federate queries across heterogeneous sources via Trino connectors',
+      'Diagnose memory pressure, spilling, and stragglers in long-running queries',
+      'Decide between cost-based join reordering and broadcast vs partitioned joins',
+    ],
+  },
+  {
+    slug: 'bd-governance-security',
+    title: 'Data Governance, Privacy & Security',
+    description:
+      'Protect and govern data at scale with access control, lineage-aware policies, PII handling, and regulatory compliance.',
+    level: 'ADVANCED',
+    order: 15,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Enforce column- and row-level access control and dynamic data masking',
+      'Classify and tokenize PII to satisfy GDPR/CCPA deletion and consent requirements',
+      'Implement attribute-based access policies with a central catalog (Unity Catalog, Ranger)',
+      'Audit data access and propagate retention rules through lineage',
+      'Apply encryption at rest and in transit with envelope encryption and KMS key rotation',
+    ],
+  },
 ];

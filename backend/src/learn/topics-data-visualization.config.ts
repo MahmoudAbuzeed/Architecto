@@ -161,4 +161,84 @@ export const DATA_VISUALIZATION_TOPICS: TopicConfig[] = [
       'Embed Observable visualizations in websites and reports',
     ],
   },
+  {
+    slug: 'dataviz-grammar-of-graphics',
+    title: 'Grammar of Graphics with Vega-Lite',
+    description:
+      'Specify visualizations declaratively using the layered grammar of graphics, mapping data fields to encoding channels rather than imperatively drawing marks.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Decompose a chart into data, marks, encodings, scales, and guides',
+      'Map quantitative, nominal, ordinal, and temporal fields to encoding channels with correct scale types',
+      'Compose layered, faceted, and concatenated views with shared scale resolution',
+      'Define interactive selections and parameters that bind to encodings via the Vega-Lite spec',
+      'Compare the declarative Vega-Lite model against imperative D3 in terms of expressiveness and maintainability',
+    ],
+  },
+  {
+    slug: 'dataviz-accessibility',
+    title: 'Accessible Data Visualization',
+    description:
+      'Build charts that remain usable for screen-reader, low-vision, and color-blind users by exposing semantic structure and redundant encodings.',
+    level: 'INTERMEDIATE',
+    order: 12,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Annotate SVG and canvas charts with ARIA roles, labels, and live regions for assistive technology',
+      'Verify foreground/background contrast against WCAG 2.1 ratios (4.5:1 text, 3:1 graphics)',
+      'Encode categories with redundant cues (texture, shape, direct labels) instead of color alone',
+      'Generate accessible data tables and text summaries as non-visual fallbacks',
+      'Audit a chart with axe-core and screen readers to find and fix accessibility failures',
+    ],
+  },
+  {
+    slug: 'dataviz-color-science',
+    title: 'Color Science for Visualization',
+    description:
+      'Choose color scales grounded in perceptual color spaces so that visual differences map faithfully to data differences.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Distinguish sequential, diverging, and qualitative palettes by the data structure each preserves',
+      'Explain why perceptually uniform spaces (CIELAB, CAM02-UCS) beat RGB/HSL for interpolation',
+      'Diagnose the banding and false-boundary artifacts caused by rainbow and jet colormaps',
+      'Generate colorblind-safe scales with tools like ColorBrewer, viridis, and chroma.js',
+      'Quantize continuous scales into classed bins using Jenks, quantile, and equal-interval methods',
+    ],
+  },
+  {
+    slug: 'dataviz-network-graphs',
+    title: 'Network and Graph Visualization',
+    description:
+      'Lay out and render node-link diagrams for relational data, managing readability and performance as graph size grows.',
+    level: 'ADVANCED',
+    order: 14,
+    estimatedMinutes: 35,
+    learningObjectives: [
+      'Compare force-directed, hierarchical, and matrix layouts by the graph topology each reveals',
+      'Tune force-simulation parameters (charge, link distance, alpha decay) to reach stable layouts',
+      'Mitigate hairball clutter with edge bundling, community detection, and level-of-detail filtering',
+      'Scale rendering past tens of thousands of edges using WebGL libraries like Sigma.js or Cytoscape',
+      'Encode node and edge attributes through size, color, and weight without overwhelming the reader',
+    ],
+  },
+  {
+    slug: 'dataviz-streaming-pipelines',
+    title: 'Real-Time Streaming Visualization Pipelines',
+    description:
+      'Architect the data path from a live source to a continuously updating chart, controlling latency, buffering, and backpressure end to end.',
+    level: 'ADVANCED',
+    order: 15,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Choose between WebSocket, SSE, and polling transports by latency and reconnection semantics',
+      'Apply windowing and downsampling (LTTB) so update rate stays within the browser frame budget',
+      'Implement client-side ring buffers and backpressure to bound memory under bursty streams',
+      'Batch DOM/canvas updates with requestAnimationFrame to avoid layout thrash on high-frequency data',
+      'Handle gaps, out-of-order points, and reconnection without corrupting the rendered time axis',
+    ],
+  },
 ];

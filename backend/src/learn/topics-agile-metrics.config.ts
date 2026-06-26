@@ -159,4 +159,36 @@ export const AGILE_METRICS_TOPICS: TopicConfig[] = [
       'Facilitate metrics review sessions that focus on learning and improvement rather than judgment and accountability',
     ],
   },
+  {
+    slug: 'am-estimation-and-sizing',
+    title: 'Estimation & Relative Sizing Practices',
+    description:
+      'Compare estimation approaches — story points, Planning Poker, T-shirt sizing, and #NoEstimates — and decide which fits a given team and forecasting need without turning estimates into commitments.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Facilitate a Planning Poker session and use the Fibonacci scale to surface hidden assumptions through estimate divergence rather than to produce precise numbers',
+      'Contrast relative sizing (story points, T-shirt sizing) with absolute time estimates and explain why relative estimates are more stable across a team',
+      'Evaluate when a #NoEstimates approach using throughput and item-count forecasting is more appropriate than point-based estimation',
+      "Recognize estimation anti-patterns — anchoring, converting points to hours, and treating estimates as deadlines — and apply Goodhart's Law to avoid them",
+      'Decide when NOT to estimate at all (spikes, well-understood repetitive work, or when the cost of estimation exceeds its forecasting value)',
+    ],
+  },
+  {
+    slug: 'am-scaled-program-metrics',
+    title: 'Scaled & Program-Level Metrics',
+    description:
+      'Measure delivery across multiple teams using program-level metrics such as PI predictability, feature cycle time, and cross-team dependency flow, while avoiding the rollup distortions that plague aggregated team data.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Calculate SAFe Program Increment (PI) predictability as a percentage of committed business value delivered and interpret a healthy range across teams',
+      'Track feature and epic cycle time across team boundaries to expose end-to-end value flow rather than isolated team velocity',
+      'Visualize cross-team dependencies and measure dependency wait time as a leading indicator of program-level delays',
+      'Explain why summing or averaging individual team velocities produces meaningless program metrics and use normalized or flow-based alternatives instead',
+      'Decide when scaled metrics add value versus when they create reporting overhead that should be left at the team level',
+    ],
+  },
 ];

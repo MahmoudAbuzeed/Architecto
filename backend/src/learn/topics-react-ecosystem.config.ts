@@ -177,4 +177,36 @@ export const REACT_ECOSYSTEM_TOPICS: TopicConfig[] = [
       'Deploy and version micro-frontends independently',
     ],
   },
+  {
+    slug: 're-data-fetching-tanstack-query',
+    title: 'Server-State Data Fetching with TanStack Query',
+    description:
+      'Manage asynchronous server state with TanStack Query — caching, deduplication, background refetching, and cache invalidation.',
+    level: 'INTERMEDIATE',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Distinguish server state from client state and explain why they need different tools',
+      'Configure queryKey, staleTime, and gcTime to control caching and garbage collection',
+      'Deduplicate concurrent requests and trigger background refetching on focus and reconnect',
+      'Implement optimistic updates with useMutation and roll back on error via onError context',
+      'Invalidate and prefetch queries with the QueryClient to keep cache consistency across mutations',
+    ],
+  },
+  {
+    slug: 're-error-boundaries-resilience',
+    title: 'Error Boundaries and Render-Time Resilience',
+    description:
+      'Contain render-time failures with error boundaries, coordinate them with Suspense, and design graceful recovery and reporting.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 28,
+    learningObjectives: [
+      'Implement an error boundary with getDerivedStateFromError and componentDidCatch and explain why hooks cannot catch render errors',
+      "Identify failures error boundaries cannot catch — event handlers, async callbacks, and SSR — and handle them explicitly",
+      'Compose error boundaries with Suspense fallbacks to isolate failing subtrees without crashing the app',
+      'Provide reset and retry recovery using react-error-boundary resetKeys and onReset',
+      'Report captured errors to a monitoring backend like Sentry with component stack and request context',
+    ],
+  },
 ];

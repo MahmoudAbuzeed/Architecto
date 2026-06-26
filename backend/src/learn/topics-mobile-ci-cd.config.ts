@@ -161,4 +161,52 @@ export const MOBILE_CI_CD_TOPICS: TopicConfig[] = [
       'Coordinate mobile releases with backend API versioning',
     ],
   },
+  {
+    slug: 'mcd-managed-ci-platforms',
+    title: 'Managed Mobile CI Platforms',
+    description:
+      'Compare hosted mobile CI services like Bitrise, Xcode Cloud, and Expo EAS Build against self-hosted macOS runners on cost, throughput, and maintenance.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Map the trade-offs between Bitrise, Xcode Cloud, EAS Build, and self-hosted macOS runners on cost, concurrency, and OS-image lock-in',
+      "Provision macOS hardware (Mac mini fleets, MacStadium) and explain Apple's per-device virtualization licensing limits",
+      'Configure ephemeral vs. persistent build agents and reason about cache warmth versus state-leakage failure modes',
+      'Tune build-queue concurrency and runner pools to bound p95 pipeline latency under bursty PR load',
+      'Migrate a workflow off a managed platform by externalizing signing, caching, and secrets to avoid vendor lock-in',
+    ],
+  },
+  {
+    slug: 'mcd-fastlane-match-secrets',
+    title: 'Signing Secrets at Scale with Fastlane Match',
+    description:
+      'Use Fastlane match to store iOS certificates and provisioning profiles in an encrypted git or cloud-storage repo, enabling reproducible signing across a CI fleet.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Explain how match centralizes certificates and profiles in an encrypted git, S3, or Google Cloud Storage backend with a shared passphrase',
+      'Compare match (shared certificates) against App Store Connect API cloud-managed signing on revocation blast radius and team scaling',
+      'Inject the match decryption passphrase and App Store Connect API key into CI without leaking them in logs or build artifacts',
+      'Diagnose signing failures from certificate-limit exhaustion, profile drift, and concurrent match nuke operations',
+      'Design a credential-rotation and least-privilege key-scoping strategy that rotates leaked secrets without breaking running pipelines',
+    ],
+  },
+  {
+    slug: 'mcd-build-time-optimization',
+    title: 'Mobile Build-Time Optimization',
+    description:
+      'Profile and shrink iOS and Android build times in CI using remote caching, module-level incremental compilation, and parallelization.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Profile Gradle builds with build scans and Xcode builds with build-timing reports to locate critical-path bottlenecks',
+      'Configure Gradle remote build cache and configuration cache, and reason about cache-key correctness versus stale-artifact risk',
+      'Apply module decomposition and parallel task execution to exploit multi-core runners while avoiding task-dependency races',
+      'Speed iOS builds with precompiled CocoaPods/Carthage binaries, derived-data caching, and incremental Swift compilation trade-offs',
+      'Quantify the cost-versus-speed trade-off of larger runners, sharded test matrices, and cache hit-rate targets for a CI budget',
+    ],
+  },
 ];

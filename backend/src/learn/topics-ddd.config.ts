@@ -161,4 +161,84 @@ export const DDD_TOPICS: TopicConfig[] = [
       'Evaluate when to split and when to keep a monolith',
     ],
   },
+  {
+    slug: 'ddd-event-sourcing',
+    title: 'Event Sourcing for Aggregates',
+    description:
+      'Persist aggregate state as an append-only stream of domain events instead of current-state rows, and rebuild state by replaying that stream.',
+    level: 'ADVANCED',
+    order: 11,
+    estimatedMinutes: 35,
+    learningObjectives: [
+      'Model aggregate mutations as immutable events appended to a per-stream log in an event store such as EventStoreDB or Marten',
+      'Rehydrate aggregate state by folding the event stream and apply snapshots to bound replay cost on long-lived streams',
+      'Enforce optimistic concurrency using expected-version checks on append to prevent lost updates under concurrent writers',
+      'Evolve event schemas safely with upcasting, weak-schema serialization, and explicit version tags to avoid breaking historical replay',
+      "Compare event sourcing's audit and temporal-query benefits against its operational costs versus CRUD persistence",
+    ],
+  },
+  {
+    slug: 'ddd-cqrs-read-models',
+    title: 'CQRS Read Models & Projections',
+    description:
+      'Separate the write model from denormalized read models built by projecting domain events into query-optimized stores.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Build asynchronous projections that subscribe to the event stream and materialize denormalized views in Postgres, Elasticsearch, or Redis',
+      'Reason about eventual consistency between write and read sides and surface read-your-writes guarantees with checkpoints or version tokens',
+      'Make projections idempotent and replayable by tracking the last-processed event position to recover from crashes and rebuilds',
+      'Diagnose and mitigate projection lag and poison-message failures using dead-letter handling and monitoring',
+      'Decide when CQRS read/write separation pays off versus when a single shared model is simpler',
+    ],
+  },
+  {
+    slug: 'ddd-sagas-process-managers',
+    title: 'Sagas & Process Managers',
+    description:
+      'Coordinate long-running, multi-aggregate business processes across bounded contexts using sagas with compensating actions instead of distributed transactions.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 35,
+    learningObjectives: [
+      'Distinguish choreography-based sagas from orchestration-based process managers and select one based on coupling and observability needs',
+      'Design compensating transactions that semantically undo prior steps when a later step in a saga fails',
+      'Guarantee at-least-once delivery safely with idempotency keys and the inbox/outbox pattern to avoid duplicate side effects',
+      'Persist saga state and handle timeouts, retries, and stuck instances using tools like Temporal or a transactional outbox',
+      'Analyze the consistency and isolation trade-offs of sagas relative to two-phase commit',
+    ],
+  },
+  {
+    slug: 'ddd-hexagonal-architecture',
+    title: 'Hexagonal Architecture & Dependency Inversion',
+    description:
+      'Structure a DDD application with ports and adapters so the domain core depends on no infrastructure, isolating frameworks, databases, and transports at the edges.',
+    level: 'INTERMEDIATE',
+    order: 14,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Define driving (inbound) and driven (outbound) ports as domain-owned interfaces and implement adapters at the application boundary',
+      'Apply the dependency inversion principle so the domain layer points inward and infrastructure depends on domain abstractions',
+      'Keep the domain pure by pushing transactions, HTTP, and ORM mapping concerns into adapters rather than entities',
+      'Test the domain core in isolation with in-memory fake adapters and reserve integration tests for real adapters',
+      'Compare hexagonal, onion, and clean architecture layering and their trade-offs against a layered monolith',
+    ],
+  },
+  {
+    slug: 'ddd-aggregate-concurrency',
+    title: 'Aggregate Concurrency & Consistency',
+    description:
+      'Protect aggregate invariants under concurrent access using optimistic and pessimistic strategies, and reason about consistency boundaries across aggregates.',
+    level: 'ADVANCED',
+    order: 15,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Implement optimistic concurrency with a version column and detect write conflicts via compare-and-swap on persistence',
+      'Apply pessimistic locking with SELECT FOR UPDATE and reason about its deadlock and throughput failure modes',
+      'Keep one aggregate per transaction and reach cross-aggregate consistency eventually through domain events',
+      'Resolve write conflicts with retry-on-conflict loops or domain-specific merge rules instead of last-writer-wins',
+      'Quantify how aggregate sizing affects contention, lock duration, and transaction throughput under load',
+    ],
+  },
 ];

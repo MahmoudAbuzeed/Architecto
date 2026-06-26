@@ -161,4 +161,52 @@ export const SECURITY_TESTING_TOPICS: TopicConfig[] = [
       'Integrate threat modeling into the SDLC for new features',
     ],
   },
+  {
+    slug: 'sectst-fuzzing',
+    title: 'Fuzz Testing for Security',
+    description:
+      'Discover memory-corruption and parsing bugs by feeding malformed input with coverage-guided fuzzers.',
+    level: 'ADVANCED',
+    order: 11,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Distinguish mutation-based, generation-based, and coverage-guided fuzzing strategies',
+      'Instrument a target with AFL++ or libFuzzer and write an effective fuzz harness',
+      'Combine fuzzing with AddressSanitizer to surface use-after-free and buffer overflows',
+      'Build and minimize a seed corpus and apply structure-aware fuzzing for typed protocols',
+      'Triage crashes by deduplicating stack traces and reproducing minimized test cases',
+    ],
+  },
+  {
+    slug: 'sectst-ssrf',
+    title: 'SSRF Testing & Cloud Metadata Exploitation',
+    description:
+      'Test for server-side request forgery and the cloud metadata escalation paths it unlocks.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 28,
+    learningObjectives: [
+      'Identify SSRF sinks in URL fetchers, webhooks, PDF renderers, and image proxies',
+      'Exploit SSRF to reach IMDSv1 cloud metadata endpoints and harvest temporary credentials',
+      'Bypass naive allowlists using DNS rebinding, redirects, and IPv6/decimal IP encodings',
+      'Explain why IMDSv2 hop-limit and token requirements mitigate metadata theft',
+      'Mitigate SSRF with egress firewalls, metadata blocking, and post-resolution IP validation',
+    ],
+  },
+  {
+    slug: 'sectst-container-iac-scanning',
+    title: 'Container & Infrastructure-as-Code Scanning',
+    description:
+      'Scan container images and IaC definitions for vulnerable layers and insecure cloud configuration.',
+    level: 'INTERMEDIATE',
+    order: 13,
+    estimatedMinutes: 27,
+    learningObjectives: [
+      'Scan container images for CVEs and OS package vulnerabilities with Trivy and Grype',
+      'Detect insecure Terraform and Kubernetes manifests using Checkov and tfsec',
+      'Enforce least-privilege Dockerfiles: non-root users, pinned digests, and minimal base images',
+      'Gate CI pipelines on severity thresholds while suppressing accepted-risk findings',
+      'Sign and verify image provenance with cosign to defend against tampered artifacts',
+    ],
+  },
 ];

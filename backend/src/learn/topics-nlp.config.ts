@@ -161,4 +161,84 @@ export const NLP_TOPICS: TopicConfig[] = [
       'Build an NLP data labeling and feedback loop pipeline',
     ],
   },
+  {
+    slug: 'nlp-machine-translation',
+    title: 'Neural Machine Translation',
+    description:
+      'Build sequence-to-sequence translation systems with encoder-decoder transformers, handling subword vocabularies and decoding constraints.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 32,
+    learningObjectives: [
+      'Train an encoder-decoder transformer (e.g. MarianMT, T5) for translation with cross-attention',
+      'Build shared subword vocabularies using BPE and SentencePiece to handle rare and OOV tokens',
+      'Apply beam search with length normalization and coverage penalties to reduce repetition and truncation',
+      'Evaluate translation quality with BLEU, chrF, and COMET, and explain why BLEU misjudges paraphrase',
+      "Diagnose failure modes like hallucinated content, exposure bias, and degradation on low-resource language pairs",
+    ],
+  },
+  {
+    slug: 'nlp-topic-modeling',
+    title: 'Topic Modeling & Document Clustering',
+    description:
+      'Discover latent themes in large document collections using probabilistic and embedding-based clustering, then evaluate and label the resulting topics.',
+    level: 'INTERMEDIATE',
+    order: 12,
+    estimatedMinutes: 28,
+    learningObjectives: [
+      'Fit Latent Dirichlet Allocation and explain the generative process behind document-topic and topic-word distributions',
+      'Build embedding-based topic models with BERTopic combining UMAP dimensionality reduction and HDBSCAN clustering',
+      'Tune topic count and granularity using coherence (c_v, UMass) instead of perplexity',
+      "Apply c-TF-IDF to extract representative keywords and human-readable labels per cluster",
+      'Compare trade-offs between LDA interpretability and embedding-model semantic quality on short noisy text',
+    ],
+  },
+  {
+    slug: 'nlp-evaluation-benchmarking',
+    title: 'NLP Evaluation & Benchmarking',
+    description:
+      'Design rigorous evaluation for NLP and LLM systems beyond accuracy, covering benchmark leakage, statistical significance, and model-graded scoring.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Select task-appropriate metrics (F1, ROUGE, BERTScore, exact match) and explain what each over- and under-penalizes',
+      'Detect and mitigate train-test contamination and benchmark leakage in pretrained-model evaluation',
+      'Apply bootstrap resampling and paired significance tests to decide whether a model delta is real',
+      'Build LLM-as-judge pipelines and quantify their bias, position effects, and agreement with human raters',
+      "Interpret aggregate suites like GLUE, SuperGLUE, and MMLU while accounting for their saturation and construct-validity limits",
+    ],
+  },
+  {
+    slug: 'nlp-attention-long-context',
+    title: 'Attention Internals & Long-Context Models',
+    description:
+      'Examine the mechanics and quadratic cost of self-attention, and the architectural techniques that extend transformers to long sequences efficiently.',
+    level: 'ADVANCED',
+    order: 14,
+    estimatedMinutes: 34,
+    learningObjectives: [
+      'Derive the O(n^2) time and memory cost of scaled dot-product attention and locate the KV-cache bottleneck during decoding',
+      'Compare sparse and linear attention variants (Longformer, BigBird, Performer) and the approximations each makes',
+      'Explain FlashAttention tiling and recomputation to cut HBM traffic without changing the output',
+      'Contrast positional schemes (absolute, ALiBi, RoPE) and how each affects extrapolation beyond training length',
+      "Apply GQA and multi-query attention to shrink KV-cache size and analyze the resulting quality-throughput trade-off",
+    ],
+  },
+  {
+    slug: 'nlp-alignment-rlhf',
+    title: 'LLM Alignment, RLHF & Safety',
+    description:
+      'Understand how base language models are aligned to human preferences via reward modeling, RLHF, and DPO, plus the safety failure modes that remain.',
+    level: 'ADVANCED',
+    order: 15,
+    estimatedMinutes: 35,
+    learningObjectives: [
+      'Trace the alignment pipeline from supervised fine-tuning through preference data collection to policy optimization',
+      'Train a reward model from pairwise preferences and explain reward hacking and over-optimization (Goodhart) risks',
+      'Compare PPO-based RLHF against DPO and explain why DPO removes the explicit reward model and rollout loop',
+      'Apply the KL penalty to the reference policy and reason about the alignment-tax trade-off it controls',
+      "Identify residual safety failures such as jailbreaks, sycophancy, and prompt injection, and design red-teaming evaluations for them",
+    ],
+  },
 ];

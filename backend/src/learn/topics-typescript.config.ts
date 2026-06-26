@@ -193,4 +193,20 @@ export const TYPESCRIPT_TOPICS: TopicConfig[] = [
       'Combine Zod with tRPC for end-to-end type safety',
     ],
   },
+  {
+    slug: 'ts-satisfies-const-assertions',
+    title: 'The satisfies Operator & const Assertions',
+    description:
+      "Preserve precise literal types while still validating against a wider contract using the satisfies operator and as const, avoiding the type-widening that plain annotations cause.",
+    level: 'INTERMEDIATE',
+    order: 13,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      "Explain how a colon annotation widens literals and discards excess-property info, and why satisfies retains the narrow inferred type instead",
+      'Use as const to freeze object and array literals into readonly tuples with literal element types',
+      'Apply satisfies to validate a config object against a Record contract while keeping per-key literal types for downstream inference',
+      'Derive a union of valid keys from a satisfies-checked const map using keyof typeof, avoiding manual duplication',
+      'Contrast satisfies, as casts, and annotations by their failure modes: silent unsoundness, deferred runtime errors, and lost narrowing',
+    ],
+  },
 ];

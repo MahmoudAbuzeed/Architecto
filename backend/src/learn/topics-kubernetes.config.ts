@@ -161,4 +161,84 @@ export const KUBERNETES_TOPICS: TopicConfig[] = [
       'Use Kiali for service mesh observability',
     ],
   },
+  {
+    slug: 'k8s-storage',
+    title: 'Persistent Storage & CSI',
+    description:
+      'Provide durable storage to stateful workloads with PersistentVolumes, dynamic provisioning, and the Container Storage Interface.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Distinguish PersistentVolumes, PersistentVolumeClaims, and the binding lifecycle',
+      'Configure StorageClasses for dynamic provisioning with CSI drivers (EBS, GCE PD)',
+      'Choose access modes (RWO, ROX, RWX) and reclaim policies for a workload\'s durability needs',
+      'Diagnose volume attach/detach failures and stuck terminating pods on node loss',
+      'Implement volume snapshots and expansion using CSI VolumeSnapshot and allowVolumeExpansion',
+    ],
+  },
+  {
+    slug: 'k8s-observability',
+    title: 'Cluster Observability with Prometheus & Grafana',
+    description:
+      'Instrument clusters and workloads for metrics, logs, and traces using the kube-prometheus stack and OpenTelemetry.',
+    level: 'INTERMEDIATE',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Scrape pod and node metrics with Prometheus ServiceMonitors and kube-state-metrics',
+      'Write PromQL queries and alerting rules with Alertmanager routing and silencing',
+      'Build Grafana dashboards for the USE and RED method signals',
+      'Aggregate container logs with Loki or Fluent Bit and correlate them with metrics',
+      'Export distributed traces via the OpenTelemetry Collector to Tempo or Jaeger',
+    ],
+  },
+  {
+    slug: 'k8s-scheduling',
+    title: 'Advanced Scheduling & Affinity',
+    description:
+      'Control pod placement with the kube-scheduler using node affinity, taints, topology spread, and priority-based preemption.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Trace the kube-scheduler filter and score phases that select a node for a pod',
+      'Apply node affinity, pod affinity, and anti-affinity to co-locate or isolate workloads',
+      'Use taints and tolerations to reserve nodes for specific workload classes',
+      'Spread replicas across zones and nodes with topologySpreadConstraints to limit failure-domain impact',
+      'Configure PriorityClasses and preemption to protect critical pods under resource pressure',
+    ],
+  },
+  {
+    slug: 'k8s-cni-networking',
+    title: 'Cluster Networking Internals & CNI',
+    description:
+      'Understand how pod networking actually works under the hood — the CNI contract, overlay vs native routing, and kube-proxy data paths.',
+    level: 'ADVANCED',
+    order: 14,
+    estimatedMinutes: 35,
+    learningObjectives: [
+      'Explain the Kubernetes flat-network model and the CNI plugin contract for pod IP allocation',
+      'Compare overlay encapsulation (VXLAN) with native routing and eBPF dataplanes (Calico, Cilium)',
+      'Trace how kube-proxy programs Service VIPs via iptables versus IPVS modes',
+      'Diagnose cross-node pod connectivity failures using MTU, routing tables, and packet captures',
+      'Evaluate trade-offs of replacing kube-proxy with Cilium eBPF for performance and observability',
+    ],
+  },
+  {
+    slug: 'k8s-multi-cluster',
+    title: 'Multi-Cluster & Fleet Management',
+    description:
+      'Operate workloads across many clusters for resilience and locality using federation, fleet tooling, and cross-cluster service connectivity.',
+    level: 'ADVANCED',
+    order: 15,
+    estimatedMinutes: 35,
+    learningObjectives: [
+      'Compare multi-cluster topologies: regional isolation, active-active, and hub-and-spoke control',
+      'Distribute workloads and policy across clusters with Karmada or the Cluster API',
+      'Connect services across cluster boundaries using Submariner or Istio multi-cluster mesh',
+      'Design failover and traffic steering with global load balancing and health-based DNS',
+      'Reason about split-brain, config drift, and credential-sprawl failure modes in fleets',
+    ],
+  },
 ];

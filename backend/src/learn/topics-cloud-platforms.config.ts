@@ -161,4 +161,84 @@ export const CLOUD_PLATFORMS_TOPICS: TopicConfig[] = [
       'Design event-driven cloud architectures with EventBridge',
     ],
   },
+  {
+    slug: 'cloud-iac-terraform',
+    title: 'Infrastructure as Code with Terraform',
+    description:
+      'Provision and manage cloud infrastructure declaratively with Terraform, covering state management, modules, and drift detection.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 32,
+    learningObjectives: [
+      'Model resources with HCL and the provider/resource/data-source graph',
+      'Manage remote state with S3 + DynamoDB locking or Terraform Cloud backends',
+      'Compose reusable modules with input variables, outputs, and version pinning',
+      'Detect and reconcile drift using plan, refresh, and import workflows',
+      "Avoid state corruption from concurrent applies and partial-apply failure modes",
+    ],
+  },
+  {
+    slug: 'cloud-observability',
+    title: 'Cloud Observability & Telemetry',
+    description:
+      'Instrument cloud systems with metrics, logs, and distributed traces using OpenTelemetry and provider-native pipelines.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 33,
+    learningObjectives: [
+      'Distinguish metrics, logs, and traces and when each surfaces a failure',
+      'Instrument services with OpenTelemetry SDKs and the OTel Collector',
+      'Propagate trace context across async boundaries (queues, Lambda, gRPC)',
+      'Define SLIs/SLOs and burn-rate alerts in CloudWatch, Cloud Monitoring, or Prometheus',
+      'Control telemetry cost via sampling, cardinality limits, and retention tiers',
+    ],
+  },
+  {
+    slug: 'cloud-containers-orchestration',
+    title: 'Container Orchestration on Managed Kubernetes',
+    description:
+      'Run production workloads on EKS, GKE, or AKS, covering scheduling, autoscaling, networking, and rollout strategies.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 34,
+    learningObjectives: [
+      'Configure requests, limits, and the scheduler to bin-pack nodes efficiently',
+      'Scale workloads with HPA, VPA, and Cluster Autoscaler / Karpenter',
+      'Secure pod-to-pod traffic with NetworkPolicies and IRSA/Workload Identity',
+      'Execute zero-downtime rollouts and rollbacks with readiness probes and PDBs',
+      'Diagnose CrashLoopBackOff, OOMKilled, and node-pressure eviction failures',
+    ],
+  },
+  {
+    slug: 'cloud-disaster-recovery',
+    title: 'Disaster Recovery & Resilience',
+    description:
+      'Design cloud disaster-recovery strategies around defined RTO/RPO targets, backup mechanisms, and tested failover.',
+    level: 'ADVANCED',
+    order: 14,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Define RTO and RPO and map them to backup, pilot-light, warm-standby, or active-active strategies',
+      'Implement cross-region replication for object storage and managed databases',
+      'Automate failover with health checks, Route 53 routing, and quorum-aware promotion',
+      'Validate recovery with game days and restore-from-backup drills',
+      'Mitigate split-brain and data-divergence risks during regional failover',
+    ],
+  },
+  {
+    slug: 'cloud-edge-cdn',
+    title: 'Edge Computing & CDN Architecture',
+    description:
+      'Push compute and caching to the edge with CDNs and edge runtimes to cut latency and offload origin infrastructure.',
+    level: 'INTERMEDIATE',
+    order: 15,
+    estimatedMinutes: 28,
+    learningObjectives: [
+      'Configure cache keys, TTLs, and invalidation across CloudFront, Cloud CDN, or Fastly',
+      'Run logic at the edge with Lambda@Edge, CloudFront Functions, or Cloudflare Workers',
+      'Apply cache-control, stale-while-revalidate, and origin-shield strategies',
+      'Terminate TLS and route requests geographically with anycast and edge POPs',
+      'Reason about edge consistency, cold starts, and cache-stampede failure modes',
+    ],
+  },
 ];

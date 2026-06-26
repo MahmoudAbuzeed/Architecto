@@ -161,4 +161,52 @@ export const API_TESTING_TOPICS: TopicConfig[] = [
       'Document API failure modes and test coverage',
     ],
   },
+  {
+    slug: 'apitst-test-data-management',
+    title: 'API Test Data Management & Isolation',
+    description:
+      'Provision, isolate, and tear down test data so API suites stay deterministic and parallel-safe across runs.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Build deterministic fixtures with factories and seeders instead of shared mutable state',
+      'Isolate parallel test runs using per-worker tenants, schemas, or transactional rollbacks',
+      'Manage referential integrity and FK ordering when seeding and cleaning up entities',
+      'Trade off setup via API calls versus direct DB seeding for speed and fidelity',
+      'Detect and eliminate test pollution and order-dependent flakiness across CI shards',
+    ],
+  },
+  {
+    slug: 'apitst-async-event-driven',
+    title: 'Testing Async & Event-Driven APIs',
+    description:
+      'Verify webhooks, message queues, and eventually-consistent flows where the response is decoupled from the request.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Capture and assert outbound webhooks with request bins and signature verification',
+      'Test Kafka and RabbitMQ producers and consumers with embedded brokers and Testcontainers',
+      'Poll and await eventual consistency without flaky fixed sleeps using bounded retries',
+      'Validate idempotency keys and at-least-once delivery handling for duplicate events',
+      'Assert dead-letter routing and ordering guarantees under consumer failure',
+    ],
+  },
+  {
+    slug: 'apitst-versioning-compatibility',
+    title: 'API Versioning & Backward Compatibility Testing',
+    description:
+      'Guard against breaking changes across API versions by testing compatibility, deprecation, and migration paths.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Classify breaking versus non-breaking changes for fields, enums, and status codes',
+      'Run old-client-against-new-server compatibility suites to catch silent regressions',
+      'Diff OpenAPI specs across versions with openapi-diff to gate releases in CI',
+      'Test deprecation signals such as Sunset headers and dual-write migration windows',
+      'Verify default and unknown-field handling so additive changes stay backward compatible',
+    ],
+  },
 ];

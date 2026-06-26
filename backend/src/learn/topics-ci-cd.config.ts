@@ -161,4 +161,52 @@ export const CI_CD_TOPICS: TopicConfig[] = [
       'Use LinearB, Sleuth, or custom dashboards for DORA metrics',
     ],
   },
+  {
+    slug: 'cicd-reusable-workflows',
+    title: 'Reusable Workflows and Pipeline Templating',
+    description:
+      'Eliminate copy-paste pipeline sprawl with reusable workflows, composite actions, and shared templates across many repositories.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 28,
+    learningObjectives: [
+      'Factor shared logic into GitHub reusable workflows (workflow_call) with typed inputs, outputs, and secrets: inherit',
+      'Build composite actions to package multi-step logic and compare them against reusable workflows for granularity and isolation',
+      'Pin third-party and shared actions to a full commit SHA to mitigate tag-mutation supply-chain attacks',
+      'Centrally govern pipelines with GitLab includes or Azure DevOps template extends to enforce required stages',
+      'Version and roll out template changes safely so a breaking edit cannot simultaneously brick every consuming pipeline',
+    ],
+  },
+  {
+    slug: 'cicd-artifact-release-management',
+    title: 'Artifact and Release Management',
+    description:
+      'Treat build outputs as immutable, traceable artifacts: version, store, promote, and release them with provenance instead of rebuilding per environment.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Enforce build-once-promote-many so the exact artifact tested in staging is the bit-identical artifact shipped to production',
+      'Apply semantic versioning and immutable, content-addressed tags (digests) instead of mutable tags like latest',
+      'Manage repositories and retention in Artifactory, Nexus, GHCR, or ECR including lifecycle and cleanup policies',
+      'Generate a CycloneDX or SPDX SBOM and attach signed provenance attestations with Sigstore cosint and SLSA',
+      "Automate changelogs and release notes from Conventional Commits, and reason about a bad artifact's blast radius across consumers",
+    ],
+  },
+  {
+    slug: 'cicd-runner-infrastructure',
+    title: 'CI Runner Infrastructure and Scaling',
+    description:
+      'Design the compute behind pipelines: self-hosted versus hosted runners, autoscaling fleets, and isolation for untrusted workloads.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 32,
+    learningObjectives: [
+      'Compare hosted and self-hosted runners across cost, cold-start latency, network access, and maintenance burden',
+      'Autoscale ephemeral runners on Kubernetes with Actions Runner Controller (ARC) or GitLab Kubernetes executor to absorb bursty load',
+      'Harden runners against poisoned-pipeline and cache-poisoning attacks by isolating untrusted fork PRs and scoping credentials',
+      'Tune concurrency, queue depth, and per-job resource limits to bound CI cost while protecting p95 pipeline latency',
+      'Diagnose flaky and slow builds caused by noisy-neighbor contention, runner disk pressure, and stale or unbounded caches',
+    ],
+  },
 ];

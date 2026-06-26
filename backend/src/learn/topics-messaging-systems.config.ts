@@ -161,4 +161,84 @@ export const MESSAGING_SYSTEMS_TOPICS: TopicConfig[] = [
       'Back up and restore Kafka topics with MirrorMaker 2',
     ],
   },
+  {
+    slug: 'msg-cdc-debezium',
+    title: 'Change Data Capture with Debezium',
+    description:
+      'Stream database changes into message systems using log-based CDC with Debezium and Kafka Connect, capturing inserts, updates, and deletes from the transaction log.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Contrast log-based CDC against query-based polling and trigger-based capture',
+      'Deploy a Debezium source connector reading the PostgreSQL WAL or MySQL binlog',
+      'Decode Debezium change-event envelopes (before, after, op, source) into downstream sinks',
+      'Handle snapshot-then-stream cutover and connector restarts without data loss',
+      'Diagnose replication slot growth, schema-change events, and connector lag failure modes',
+    ],
+  },
+  {
+    slug: 'msg-dlq-poison-pill',
+    title: 'Dead-Letter Queues & Poison-Pill Handling',
+    description:
+      'Design retry and dead-letter topologies that isolate unprocessable messages without stalling a partition or queue, and build replay tooling for recovery.',
+    level: 'INTERMEDIATE',
+    order: 12,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Identify poison-pill messages that block head-of-line progress on a partition',
+      'Design tiered retry topics with exponential backoff and bounded redelivery counts',
+      'Route exhausted messages to a dead-letter queue with failure-context headers',
+      'Build a replay path that re-injects repaired DLQ messages without duplication',
+      'Trade off blocking retries versus parking-lot patterns under throughput pressure',
+    ],
+  },
+  {
+    slug: 'msg-event-sourcing-cqrs',
+    title: 'Event Sourcing & CQRS over a Log',
+    description:
+      'Persist state as an append-only event log and derive read models through CQRS projections, treating the broker log as the system of record.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 35,
+    learningObjectives: [
+      'Model aggregate state as an ordered, immutable sequence of domain events',
+      'Rebuild current state by folding events and accelerate with periodic snapshots',
+      'Project events into denormalized read models under the CQRS split',
+      'Enforce optimistic concurrency with expected-version checks on the event stream',
+      'Mitigate eventual-consistency lag and idempotency hazards in projection rebuilds',
+    ],
+  },
+  {
+    slug: 'msg-pulsar',
+    title: 'Apache Pulsar Architecture',
+    description:
+      "Explore Pulsar's segment-based storage separating compute from storage via BookKeeper, and its multi-tenant, geo-replicated messaging model.",
+    level: 'ADVANCED',
+    order: 14,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Explain the broker/BookKeeper separation of serving from durable segment storage',
+      'Compare exclusive, shared, failover, and key_shared subscription modes',
+      'Configure tiered storage offloading cold segments to S3 or GCS',
+      'Set up geo-replication and multi-tenancy with namespaces and isolation policies',
+      'Weigh Pulsar against Kafka on partition rebalancing, scaling, and operational cost',
+    ],
+  },
+  {
+    slug: 'msg-transactional-outbox',
+    title: 'Transactional Outbox & Idempotent Delivery',
+    description:
+      'Guarantee atomic state change and event publication by writing events to an outbox table in the same transaction, then relaying them to the broker.',
+    level: 'ADVANCED',
+    order: 15,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Explain the dual-write problem between a database and a message broker',
+      'Persist domain events to an outbox table within the business transaction',
+      'Relay outbox rows via a polling publisher or CDC-driven tail',
+      'Guarantee at-least-once relay paired with consumer-side idempotency keys',
+      'Compare the outbox pattern against listen-to-yourself and two-phase commit trade-offs',
+    ],
+  },
 ];

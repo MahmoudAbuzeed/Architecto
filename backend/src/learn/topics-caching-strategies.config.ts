@@ -176,4 +176,68 @@ export const CACHING_STRATEGIES_TOPICS: TopicConfig[] = [
       'Measure latency improvements at each cache level',
     ],
   },
+  {
+    slug: 'cache-eviction-policies',
+    title: 'Eviction Policies & Memory Management',
+    description:
+      'Tune how a memory-bounded cache decides what to evict, and how eviction interacts with TTLs and working-set size.',
+    level: 'INTERMEDIATE',
+    order: 12,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Compare LRU, LFU, FIFO, and random eviction and their access-pattern fit',
+      'Configure Redis maxmemory with allkeys-lru, volatile-ttl, and allkeys-lfu policies',
+      'Explain how Redis approximates LRU/LFU via sampling rather than exact ordering',
+      'Diagnose eviction storms and key churn using INFO memory and evicted_keys metrics',
+      'Size cache capacity against the working set to avoid thrashing under load',
+    ],
+  },
+  {
+    slug: 'cache-penetration-defense',
+    title: 'Cache Penetration & Bloom Filter Defense',
+    description:
+      'Stop requests for non-existent keys from bypassing the cache and hammering the origin datastore.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Explain how cache penetration lets missing-key lookups overwhelm the database',
+      'Cache negative (null) results with short TTLs to absorb repeated misses',
+      'Front the cache with a Bloom or Cuckoo filter to reject impossible keys',
+      'Reason about Bloom filter false-positive rate versus memory and hash-count trade-offs',
+      'Combine RedisBloom modules with request coalescing to harden the miss path',
+    ],
+  },
+  {
+    slug: 'cache-http-conditional',
+    title: 'HTTP Conditional & Client-Side Caching',
+    description:
+      'Use HTTP caching semantics so browsers and intermediaries revalidate efficiently instead of refetching full payloads.',
+    level: 'INTERMEDIATE',
+    order: 14,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Differentiate ETag/If-None-Match from Last-Modified/If-Modified-Since revalidation',
+      'Return 304 Not Modified responses to skip transferring unchanged bodies',
+      'Choose between strong and weak ETags and compute them deterministically',
+      'Control caching with Cache-Control directives like no-store, private, and immutable',
+      'Avoid stale client caches during deploys using content-hashed asset URLs',
+    ],
+  },
+  {
+    slug: 'cache-persistence-durability',
+    title: 'Redis Persistence & Cache Durability',
+    description:
+      'Decide whether and how a cache survives restarts using RDB snapshots, AOF logs, and replication trade-offs.',
+    level: 'ADVANCED',
+    order: 15,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Contrast RDB point-in-time snapshots with AOF append-only logging for recovery',
+      'Tune AOF fsync policies (always, everysec, no) against durability versus throughput',
+      'Estimate data-loss windows after a crash for each persistence configuration',
+      'Use AOF rewrite and RDB-AOF hybrid mode to bound file size and restart time',
+      'Plan replication and failover so a warm replica avoids a cold-cache thundering herd',
+    ],
+  },
 ];

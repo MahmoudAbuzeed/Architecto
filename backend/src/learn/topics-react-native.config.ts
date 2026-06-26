@@ -177,4 +177,36 @@ export const REACT_NATIVE_TOPICS: TopicConfig[] = [
       'Manage platform-specific code with .native.ts files',
     ],
   },
+  {
+    slug: 'rn-gestures-worklets',
+    title: 'Gestures & Worklets on the UI Thread',
+    description:
+      'Build interruptible, 60fps gesture interactions with Gesture Handler and Reanimated worklets that run entirely on the UI thread.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Compose pan, pinch, and simultaneous gestures with the Gesture Handler v2 API',
+      'Explain how Reanimated worklets execute on the UI thread to avoid bridge round-trips',
+      'Drive shared values with useAnimatedStyle and physics-based withSpring/withDecay',
+      'Marshal data across threads safely with runOnJS and runOnUI, avoiding stale closures',
+      'Diagnose dropped-frame and JS-thread-blocking failure modes with the Reanimated performance monitor',
+    ],
+  },
+  {
+    slug: 'rn-offline-sync',
+    title: 'Offline-First Data Sync',
+    description:
+      'Design a local-first React Native data layer that queues mutations offline and reconciles with the server, handling conflicts and network transitions.',
+    level: 'INTERMEDIATE',
+    order: 13,
+    estimatedMinutes: 32,
+    learningObjectives: [
+      'Persist a normalized local store with WatermelonDB or MMKV-backed caches',
+      'Queue and replay write mutations with TanStack Query offline mutation persistence',
+      'Implement last-write-wins and CRDT-based conflict resolution and compare their trade-offs',
+      "Detect connectivity transitions with NetInfo and trigger background sync on reconnect",
+      'Reproduce and handle partial-sync failure modes such as duplicate replays and orphaned records',
+    ],
+  },
 ];

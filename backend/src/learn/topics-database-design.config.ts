@@ -161,4 +161,84 @@ export const DATABASE_DESIGN_TOPICS: TopicConfig[] = [
       'Build a Retrieval-Augmented Generation (RAG) pipeline',
     ],
   },
+  {
+    slug: 'dbdesign-transaction-isolation',
+    title: 'Transaction Isolation & Concurrency Control',
+    description:
+      'Reason about isolation levels, the anomalies they permit, and how MVCC and locking resolve concurrent access conflicts.',
+    level: 'ADVANCED',
+    order: 11,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Distinguish dirty reads, non-repeatable reads, phantom reads, and write skew across SQL isolation levels',
+      'Explain how PostgreSQL MVCC implements snapshot isolation with transaction ID visibility',
+      'Choose between optimistic and pessimistic locking based on contention and retry cost',
+      "Diagnose and resolve serialization failures and deadlocks using SELECT ... FOR UPDATE and SAVEPOINT retries",
+      'Compare PostgreSQL Serializable Snapshot Isolation with MySQL InnoDB next-key locking',
+    ],
+  },
+  {
+    slug: 'dbdesign-caching-layers',
+    title: 'Database Caching & Cache Invalidation',
+    description:
+      'Design read-through and write-through caching tiers in front of the database and handle the consistency and invalidation failure modes they introduce.',
+    level: 'INTERMEDIATE',
+    order: 12,
+    estimatedMinutes: 28,
+    learningObjectives: [
+      'Compare cache-aside, read-through, write-through, and write-behind strategies and their consistency guarantees',
+      'Apply TTL, versioned keys, and event-driven invalidation to keep Redis or Memcached coherent with the source of truth',
+      'Mitigate cache stampede with request coalescing, jittered TTLs, and probabilistic early expiration',
+      'Diagnose cache penetration and cache avalanche failure modes and apply bloom filters or negative caching',
+      'Decide what to cache by measuring hit ratio, key cardinality, and read/write skew',
+    ],
+  },
+  {
+    slug: 'dbdesign-table-partitioning',
+    title: 'Table Partitioning at Scale',
+    description:
+      'Partition large tables to bound index size, enable partition pruning, and make bulk retention operations cheap.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Choose range, list, or hash partitioning based on query predicates and data distribution',
+      'Configure PostgreSQL declarative partitioning and verify partition pruning in EXPLAIN output',
+      'Automate rolling time-based partitions with pg_partman and detach-and-drop retention',
+      'Contrast native partitioning with application-level sharding in trade-offs and operational cost',
+      'Avoid partition-key pitfalls such as cross-partition unique constraints and global index gaps',
+    ],
+  },
+  {
+    slug: 'dbdesign-encryption-security',
+    title: 'Data Encryption & Access Control',
+    description:
+      'Protect data at rest and in transit and enforce least-privilege access using row-level security and column-level encryption.',
+    level: 'ADVANCED',
+    order: 14,
+    estimatedMinutes: 28,
+    learningObjectives: [
+      'Configure TLS for client connections and transparent data-at-rest encryption with managed KMS-backed keys',
+      'Implement PostgreSQL row-level security policies for multi-tenant isolation',
+      'Apply column-level encryption and envelope encryption for PII while preserving queryability trade-offs',
+      'Design least-privilege role hierarchies and audit access with pgAudit',
+      'Mitigate SQL injection and credential leakage with parameterized queries and short-lived rotated secrets',
+    ],
+  },
+  {
+    slug: 'dbdesign-observability',
+    title: 'Database Observability & Performance Tuning',
+    description:
+      'Instrument a database with metrics, slow-query analysis, and statistics to find and fix performance regressions before they page you.',
+    level: 'INTERMEDIATE',
+    order: 15,
+    estimatedMinutes: 27,
+    learningObjectives: [
+      'Identify top offenders by total time and call count using pg_stat_statements',
+      'Interpret buffer cache hit ratio, table bloat, and dead-tuple counts to tune autovacuum',
+      'Detect lock contention and long-running transactions via pg_stat_activity and pg_locks',
+      'Set SLO-driven alerts on replication lag, connection saturation, and p99 query latency',
+      'Track index usage with pg_stat_user_indexes to drop unused indexes and add missing ones',
+    ],
+  },
 ];

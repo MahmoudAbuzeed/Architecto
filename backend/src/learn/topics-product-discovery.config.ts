@@ -158,4 +158,36 @@ export const PRODUCT_DISCOVERY_TOPICS: TopicConfig[] = [
       'Evaluate organizational discovery maturity and create a roadmap for improving discovery capabilities',
     ],
   },
+  {
+    slug: 'pd-opportunity-prioritization',
+    title: 'Prioritizing Discovery Opportunities',
+    description:
+      'Learn how to prioritize opportunities and feature bets surfaced during discovery using structured scoring frameworks. Understand when quantitative scoring helps and when it creates false precision that hides real judgment calls.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Score opportunities with the RICE framework (Reach, Impact, Confidence, Effort) and interpret the confidence multiplier honestly',
+      'Apply the Kano model to classify features as basic, performance, or delighter needs and avoid over-investing in delighters too early',
+      'Use weighted scoring and the MoSCoW method to align stakeholders when criteria are subjective',
+      "Recognize when prioritization frameworks produce false precision and a leadership judgment call is the better tool",
+      'Tie every prioritized opportunity back to a measurable desired outcome rather than output volume',
+    ],
+  },
+  {
+    slug: 'pd-insight-synthesis-storytelling',
+    title: 'Synthesizing Insights & Research Storytelling',
+    description:
+      'Turn raw discovery data into shared understanding that drives decisions. Learn synthesis techniques and how to communicate findings so stakeholders act on evidence instead of opinion.',
+    level: 'INTERMEDIATE',
+    order: 12,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Synthesize qualitative data into themes using affinity diagramming and thematic coding without forcing premature conclusions',
+      'Build evidence-based personas and journey maps grounded in real research rather than stakeholder assumptions',
+      'Distinguish observations from interpretations so claims stay traceable to source evidence',
+      'Craft a research narrative using the situation-complication-resolution structure to drive a specific decision',
+      "Decide when a lightweight insight memo beats a polished report, and when investing in a research repository pays off",
+    ],
+  },
 ];

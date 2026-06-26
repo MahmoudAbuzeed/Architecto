@@ -164,4 +164,36 @@ export const ACCESSIBILITY_DESIGN_TOPICS: TopicConfig[] = [
       'Evaluate emerging accessibility standards including WCAG 3.0 draft guidelines and their potential impact on current compliance strategies',
     ],
   },
+  {
+    slug: 'ad-motion-animation-accessibility',
+    title: 'Motion, Animation & Vestibular Safety',
+    description:
+      'Design animation and motion that does not trigger vestibular disorders, seizures, or distraction — honoring user motion preferences while preserving meaningful interaction feedback.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Apply WCAG 2.3.1 (Three Flashes) and 2.3.3 (Animation from Interactions) to identify motion that risks seizures or vestibular discomfort',
+      'Honor the prefers-reduced-motion preference to provide reduced or static alternatives without removing essential meaning',
+      "Decide when motion is functional (orienting, status feedback) versus decorative, and pare back only the latter rather than disabling all animation",
+      'Audit parallax, autoplay carousels, and large-area transitions against vestibular safety thresholds for amplitude, speed, and trigger',
+      'Define team motion-design tokens and guidelines that bound duration, easing, and scale so accessibility is enforced by default',
+    ],
+  },
+  {
+    slug: 'ad-procurement-vendor-accessibility',
+    title: 'Procurement & Third-Party Accessibility Governance',
+    description:
+      'Embed accessibility into vendor selection and procurement so purchased software, plugins, and embedded services do not silently break organizational conformance.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Evaluate vendor VPAT and Accessibility Conformance Reports critically, distinguishing tested claims from boilerplate "supports" assertions',
+      'Write accessibility acceptance criteria and WCAG 2.2 AA conformance clauses into RFPs, contracts, and statements of work',
+      'Decide when to accept a partially conformant vendor with a remediation roadmap versus rejecting or wrapping it with compensating controls',
+      'Establish an intake review process that tests third-party widgets and embeds in context before they ship to production',
+      'Track third-party accessibility debt in a risk register and assign ownership for ongoing vendor reassessment',
+    ],
+  },
 ];

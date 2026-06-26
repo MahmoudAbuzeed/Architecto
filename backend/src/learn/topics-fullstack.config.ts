@@ -177,4 +177,36 @@ export const FULLSTACK_TOPICS: TopicConfig[] = [
       'Scale horizontally with load balancing and stateless services',
     ],
   },
+  {
+    slug: 'fs-realtime-sync',
+    title: 'Real-Time Data Sync',
+    description:
+      'Build live, bidirectional features with WebSockets, Server-Sent Events, and managed realtime backends, handling reconnection and consistency.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 32,
+    learningObjectives: [
+      'Compare WebSockets, SSE, and long-polling by latency, direction, and proxy/firewall behavior',
+      'Implement reconnection with exponential backoff, heartbeats, and resumable event IDs',
+      'Scale WebSocket fan-out across instances using a Redis pub/sub or NATS broker',
+      'Reconcile optimistic client mutations with authoritative server state to avoid drift',
+      "Apply CRDTs or OT for conflict-free collaborative editing and explain each model's trade-offs",
+    ],
+  },
+  {
+    slug: 'fs-observability',
+    title: 'Full-Stack Observability',
+    description:
+      'Instrument the entire request path with structured logs, metrics, and distributed traces, then propagate context from browser to database.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 33,
+    learningObjectives: [
+      'Instrument frontend and backend with OpenTelemetry and propagate trace context via W3C traceparent headers',
+      'Emit structured JSON logs with correlation IDs and ship them to Loki or an ELK pipeline',
+      'Define RED and USE metrics and visualize them with Prometheus and Grafana dashboards',
+      'Capture client-side errors, source-map symbolication, and session replay with Sentry',
+      'Configure SLO-based alerting with burn-rate windows to reduce false-positive paging',
+    ],
+  },
 ];

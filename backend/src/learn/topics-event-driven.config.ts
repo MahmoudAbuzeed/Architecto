@@ -161,4 +161,84 @@ export const EVENT_DRIVEN_TOPICS: TopicConfig[] = [
       'Replay events to rebuild read models or fix bugs',
     ],
   },
+  {
+    slug: 'eda-kafka-internals',
+    title: 'Kafka Internals: Partitions, Offsets & Consumer Groups',
+    description:
+      'Dive into how Apache Kafka durably stores and distributes events across partitions, brokers, and consumer groups.',
+    level: 'ADVANCED',
+    order: 11,
+    estimatedMinutes: 35,
+    learningObjectives: [
+      'Explain how partitions, the partition leader, and ISR replicas provide durability and ordering',
+      'Choose partition keys that balance throughput against per-key ordering guarantees',
+      'Reason about consumer group rebalancing, partition assignment strategies, and the impact of cooperative-sticky rebalancing',
+      'Tune offset commit semantics (auto vs manual) and retention to control redelivery and storage cost',
+      "Compare acks=all, min.insync.replicas, and idempotent producers to understand Kafka's delivery guarantees",
+    ],
+  },
+  {
+    slug: 'eda-idempotency-exactly-once',
+    title: 'Idempotency & Exactly-Once Semantics',
+    description:
+      'Build consumers that tolerate duplicate and reordered deliveries, and understand what exactly-once processing really guarantees.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Distinguish at-most-once, at-least-once, and effectively-exactly-once delivery and when each is achievable',
+      'Implement idempotent consumers using deduplication keys and an idempotency store',
+      'Apply the inbox pattern to atomically record processed message IDs alongside state changes',
+      "Explain how Kafka transactions and the transactional outbox combine for end-to-end exactly-once",
+      'Detect and recover from duplicate side effects in non-idempotent downstream systems',
+    ],
+  },
+  {
+    slug: 'eda-stream-processing',
+    title: 'Stream Processing & Stateful Operators',
+    description:
+      'Process unbounded event streams with windowing, joins, and aggregations using engines like Kafka Streams and Flink.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 35,
+    learningObjectives: [
+      'Differentiate event time from processing time and handle late and out-of-order events with watermarks',
+      'Implement tumbling, sliding, and session windows for streaming aggregations',
+      'Maintain fault-tolerant operator state with changelog-backed state stores and checkpointing',
+      'Perform stream-stream and stream-table joins while bounding state growth',
+      'Compare Kafka Streams, Apache Flink, and ksqlDB for stateful stream processing workloads',
+    ],
+  },
+  {
+    slug: 'eda-event-carried-state',
+    title: 'Event-Carried State Transfer vs Event Notification',
+    description:
+      'Decide how much data an event should carry — thin notifications versus fat state-transfer events — and the coupling each implies.',
+    level: 'INTERMEDIATE',
+    order: 14,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Contrast event notification, event-carried state transfer, and event sourcing as integration styles',
+      'Evaluate the trade-off between callback coupling and payload duplication for each style',
+      'Design fat events that let consumers maintain local read replicas without querying the source',
+      'Mitigate stale local state with version stamps and reconciliation strategies',
+      'Choose an integration style based on consumer count, data freshness needs, and source-system load',
+    ],
+  },
+  {
+    slug: 'eda-backpressure-flow-control',
+    title: 'Backpressure & Flow Control in Event Pipelines',
+    description:
+      'Prevent fast producers from overwhelming slow consumers using backpressure, buffering, and load-shedding strategies.',
+    level: 'ADVANCED',
+    order: 15,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Identify backpressure failure modes: unbounded queues, memory exhaustion, and cascading latency',
+      'Apply pull-based consumption and bounded buffers to bound in-flight work',
+      'Implement load shedding and rate limiting to protect downstream systems under overload',
+      'Use Reactive Streams demand signaling to propagate backpressure across pipeline stages',
+      'Tune consumer concurrency, prefetch, and max.poll.records to match downstream throughput',
+    ],
+  },
 ];

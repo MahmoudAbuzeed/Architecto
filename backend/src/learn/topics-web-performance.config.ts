@@ -193,4 +193,20 @@ export const WEB_PERFORMANCE_TOPICS: TopicConfig[] = [
       'Measure cold start and execution latency at the edge',
     ],
   },
+  {
+    slug: 'wp-third-party-scripts',
+    title: 'Taming Third-Party Scripts',
+    description:
+      'Quantify and contain the performance cost of analytics, tag managers, ads, and widgets that you do not control.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Attribute main-thread blocking and bytes to specific third-party origins using DevTools and WebPageTest request maps',
+      'Apply async, defer, and on-interaction lazy injection to remove third-party scripts from the critical path',
+      'Offload analytics and tag managers to a web worker with Partytown and reason about its proxied DOM trade-offs',
+      'Isolate untrusted embeds with sandboxed iframes and a facade/click-to-load pattern to defer their cost',
+      "Enforce a third-party budget in CI and detect supply-chain and CWV regressions when a vendor ships new code",
+    ],
+  },
 ];

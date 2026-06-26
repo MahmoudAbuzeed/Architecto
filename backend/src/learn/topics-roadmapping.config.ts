@@ -158,4 +158,36 @@ export const ROADMAPPING_TOPICS: TopicConfig[] = [
       'Establish roadmap hygiene practices including regular grooming, archiving completed items, and versioning',
     ],
   },
+  {
+    slug: 'road-prioritization-frameworks',
+    title: 'Prioritization Frameworks for Roadmaps',
+    description:
+      'Apply scoring frameworks like RICE, WSJF, and Kano to rank competing roadmap initiatives objectively. Learn how each framework weights value, effort, and risk, and develop the judgment to know when a lightweight gut-check beats a heavyweight scoring exercise.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Calculate RICE scores (Reach, Impact, Confidence, Effort) and interpret the relative ranking they produce',
+      'Apply Weighted Shortest Job First (WSJF) to sequence initiatives by cost of delay divided by job size',
+      'Use the Kano model to classify features as basic, performance, or delighter and weight them accordingly',
+      'Recognize when scoring frameworks add false precision and a simpler value-versus-effort matrix is sufficient',
+      "Combine quantitative scores with strategic judgment so frameworks inform decisions rather than dictate them",
+    ],
+  },
+  {
+    slug: 'road-sunsetting-and-deprecation',
+    title: 'Sunsetting & Deprecation Roadmaps',
+    description:
+      'Plan the deliberate retirement of features, products, and capabilities as a first-class part of roadmapping. Learn how to evaluate candidates for sunset, sequence migration paths, and communicate end-of-life decisions to minimize customer churn and support burden.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Evaluate sunset candidates using usage analytics, maintenance cost, and strategic fit against retention risk',
+      'Build a deprecation timeline with clear phases: announcement, migration window, read-only, and shutdown',
+      'Design customer migration paths and incentives that reduce churn when a capability is retired',
+      'Apply RACI and stakeholder mapping to coordinate sunset decisions across support, sales, and legal',
+      "Recognize when keeping a low-usage feature alive is cheaper than the political and migration cost of killing it",
+    ],
+  },
 ];

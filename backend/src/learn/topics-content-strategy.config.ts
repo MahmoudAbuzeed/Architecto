@@ -164,4 +164,36 @@ export const CONTENT_STRATEGY_TOPICS: TopicConfig[] = [
       'Develop a multi-year content roadmap that phases capability building, tool adoption, governance maturity, and team growth',
     ],
   },
+  {
+    slug: 'cs-accessible-plain-language',
+    title: 'Accessible & Plain-Language Content',
+    description:
+      'Write content that meets WCAG 2.2 success criteria and plain-language standards so it is usable by people with disabilities, low literacy, and limited time, while knowing when readability scores mislead.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Apply WCAG 2.2 content-relevant criteria (3.1.5 Reading Level, 2.4.6 Headings and Labels, 1.1.1 Non-text Content) to evaluate and remediate copy',
+      'Rewrite dense content using plain-language techniques from the Federal Plain Language Guidelines: short sentences, common words, active voice, and one idea per paragraph',
+      'Write meaningful alt text and link text that conveys purpose out of context, distinguishing decorative from informative images',
+      "Judge when readability metrics like Flesch-Kincaid mislead — technical audiences, jargon-required domains, or localized text — and not optimize for the score alone",
+      'Test content accessibility with screen reader walkthroughs and comprehension testing with representative users rather than relying solely on automated checkers',
+    ],
+  },
+  {
+    slug: 'cs-information-architecture-taxonomy',
+    title: 'Information Architecture & Content Taxonomy',
+    description:
+      'Organize, label, and structure content collections using taxonomies, metadata, and navigation models so users can find what they need, validated through card sorting and tree testing.',
+    level: 'INTERMEDIATE',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      "Design a content taxonomy and controlled vocabulary, distinguishing flat tags, hierarchical categories, and faceted classification per Rosenfeld and Morville's IA model",
+      'Run open and closed card sorting to derive user mental models, and interpret similarity matrices and dendrograms to inform grouping',
+      'Validate navigation labels and hierarchy with tree testing, measuring success rate, directness, and time to locate target content',
+      'Define a metadata schema and governance rules that keep tags consistent and support filtering, search, and content reuse',
+      'Decide when to invest in formal IA versus lightweight tagging based on content volume, findability complaints, and search log evidence',
+    ],
+  },
 ];

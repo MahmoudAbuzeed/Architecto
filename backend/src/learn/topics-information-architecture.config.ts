@@ -161,4 +161,36 @@ export const INFORMATION_ARCHITECTURE_TOPICS: TopicConfig[] = [
       'Evaluate IA decisions for complex applications using task analysis, cognitive walkthrough, and first-click testing methodologies',
     ],
   },
+  {
+    slug: 'ia-validation-tree-testing',
+    title: 'Validating IA: Tree Testing & First-Click Studies',
+    description:
+      'Run quantitative IA validation studies — tree tests, first-click tests, and reverse card sorts — to measure findability and decide whether a structure is ready to ship or needs another iteration.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Design an unmoderated tree test with realistic task scenarios and interpret success rate, directness, and time-to-locate metrics from tools like Treejack',
+      'Set a defensible findability benchmark and decide when results justify shipping versus a structural redesign rather than chasing a perfect score',
+      "Run a first-click test and apply Bob Bailey's research linking first-click accuracy to overall task success to prioritize fixes",
+      'Distinguish when tree testing is the right method versus when usability testing or analytics will answer the question better and cheaper',
+      'Segment validation results by user role and prior knowledge to detect when one structure cannot serve distinct audiences equally',
+    ],
+  },
+  {
+    slug: 'ia-semantic-structure-seo',
+    title: 'Semantic Structure, Metadata & Discoverability',
+    description:
+      'Connect IA decisions to external discoverability — URL structure, structured data, internal linking, and metadata — so that information is findable through search engines and AI assistants, not only on-site navigation.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Map a content hierarchy to a clean, stable URL structure and design redirect strategies that preserve link equity during IA changes',
+      'Apply Schema.org structured data and breadcrumb markup so search engines and AI agents can interpret content relationships',
+      'Design internal linking and pillar-cluster models that reinforce topical authority while matching the navigational IA users experience',
+      'Judge when SEO-driven structure conflicts with user-centered IA and decide which constraint wins for a given page type',
+      'Measure discoverability impact using metrics such as organic landing-page coverage, crawl depth, and zero-click search exposure',
+    ],
+  },
 ];

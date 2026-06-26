@@ -193,4 +193,20 @@ export const ACCESSIBILITY_TOPICS: TopicConfig[] = [
       'Create an accessibility roadmap and track progress',
     ],
   },
+  {
+    slug: 'a11y-spa-focus-management',
+    title: 'Focus Management in Single-Page Apps',
+    description:
+      'Manage focus across client-side route transitions and dynamic content updates so assistive technology users stay oriented in SPAs built with React Router, Vue Router, or similar.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Programmatically move focus to a route heading or main landmark on client-side navigation, since SPA route changes do not reset focus like full page loads',
+      'Announce route changes to screen readers using an aria-live="polite" region or a dedicated focusable route-status element',
+      "Implement focus restoration that returns focus to the triggering control after dismissing modals, drawers, and toasts using stored element references",
+      'Apply tabindex="-1" with .focus() to non-interactive containers correctly, avoiding the focus-loss failure mode when DOM nodes unmount mid-transition',
+      'Diagnose lost or trapped focus during async data loads and Suspense boundaries using browser devtools document.activeElement inspection',
+    ],
+  },
 ];

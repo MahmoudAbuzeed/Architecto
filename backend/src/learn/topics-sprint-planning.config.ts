@@ -159,4 +159,36 @@ export const SPRINT_PLANNING_TOPICS: TopicConfig[] = [
       'Use retrospective data to identify and implement one targeted improvement to the planning process each quarter',
     ],
   },
+  {
+    slug: 'sp-definition-of-done',
+    title: 'Definition of Done in Sprint Planning',
+    description:
+      'Establish a shared Definition of Done that makes sprint commitments unambiguous, and learn how to factor done-criteria work into capacity so teams stop carrying hidden completion debt.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Distinguish the Definition of Done from acceptance criteria and the Definition of Ready, and explain why each operates at a different scope',
+      'Build a Definition of Done checklist that covers code review, testing, documentation, and deployment so planning estimates include the full cost of "done"',
+      'Account for Definition of Done activities in capacity planning to avoid the trap of estimating only happy-path coding effort',
+      'Apply distinct Definition of Done levels for story, sprint, and release to clarify what increments are potentially shippable',
+      "Recognize when an evolving or aspirational Definition of Done helps a maturing team versus when it just masks unfinished work and inflates carryover",
+    ],
+  },
+  {
+    slug: 'sp-prioritization-frameworks',
+    title: 'Prioritization Frameworks for Sprint Selection',
+    description:
+      'Apply value-based prioritization frameworks during sprint planning to decide which backlog items earn a place in the sprint, balancing business value, effort, and risk against the sprint goal.',
+    level: 'INTERMEDIATE',
+    order: 12,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Apply WSJF (Weighted Shortest Job First) by scoring Cost of Delay against job size to sequence backlog items economically',
+      'Use the MoSCoW method (Must, Should, Could, Won\'t) to protect the sprint goal while leaving negotiable scope',
+      'Compare value-versus-effort matrix prioritization with RICE scoring and choose the right tool for the decision at hand',
+      'Translate prioritization outputs into concrete sprint selection that respects capacity and the Product Owner\'s ordering authority',
+      "Recognize when prioritization frameworks add false precision and a quick stakeholder conversation is the better call",
+    ],
+  },
 ];

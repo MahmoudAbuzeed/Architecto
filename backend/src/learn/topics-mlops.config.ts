@@ -160,4 +160,84 @@ export const MLOPS_TOPICS: TopicConfig[] = [
       'Measure ML platform value with time-to-production metrics',
     ],
   },
+  {
+    slug: 'mlops-model-packaging',
+    title: 'Model Packaging & Reproducible Containers',
+    description:
+      'Package models and their runtime as portable, reproducible artifacts using ONNX, Docker, and dependency pinning.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 28,
+    learningObjectives: [
+      'Export models to portable formats (ONNX, TorchScript, SavedModel) and explain operator-coverage trade-offs',
+      'Pin Python, CUDA, and system dependencies so a training image reproduces byte-identical inference',
+      'Build slim multi-stage Docker images that separate build deps from the serving runtime',
+      'Diagnose framework-version drift and CUDA/cuDNN mismatch failure modes between training and serving',
+      'Attach reproducibility metadata (git SHA, data hash, environment lockfile) to each packaged artifact',
+    ],
+  },
+  {
+    slug: 'mlops-distributed-training',
+    title: 'Distributed & Large-Scale Training',
+    description:
+      'Scale model training across multiple GPUs and nodes with data, model, and pipeline parallelism.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 35,
+    learningObjectives: [
+      'Contrast data parallelism, tensor/model parallelism, and pipeline parallelism and when each applies',
+      'Implement multi-GPU training with PyTorch DDP and explain the all-reduce gradient-sync mechanism',
+      'Apply ZeRO/FSDP sharding to fit models that exceed single-GPU memory',
+      'Diagnose stragglers, communication bottlenecks, and gradient-staleness failure modes in distributed jobs',
+      'Configure checkpointing and elastic restart so multi-node runs survive spot-instance preemption',
+    ],
+  },
+  {
+    slug: 'mlops-inference-cost-optimization',
+    title: 'Inference Cost & Latency Optimization',
+    description:
+      'Cut GPU inference cost and tail latency through quantization, batching, and right-sized autoscaling.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 32,
+    learningObjectives: [
+      'Apply INT8/FP16 quantization and measure the accuracy-vs-throughput trade-off',
+      'Tune dynamic batching and max-batch-delay to balance p99 latency against GPU utilization',
+      'Use distillation and pruning to shrink model footprint without retraining from scratch',
+      'Configure request-queue-aware autoscaling (KEDA, GPU sharing) to avoid cold-start and over-provisioning',
+      'Build a cost-per-1k-inferences dashboard and identify the dominant cost driver',
+    ],
+  },
+  {
+    slug: 'mlops-model-governance',
+    title: 'Model Governance, Lineage & Audit',
+    description:
+      'Establish lineage, approval gates, and audit trails so production models meet compliance and reproducibility requirements.',
+    level: 'ADVANCED',
+    order: 14,
+    estimatedMinutes: 32,
+    learningObjectives: [
+      'Capture end-to-end lineage linking a deployed model to its data, code, and hyperparameters',
+      'Design approval gates and role-based promotion workflows in a model registry',
+      'Generate model cards and datasheets documenting intended use, limitations, and fairness metrics',
+      'Implement immutable audit logs that answer "which model served this prediction" after the fact',
+      'Map governance controls to regulatory regimes (EU AI Act, GDPR right-to-explanation)',
+    ],
+  },
+  {
+    slug: 'mlops-shadow-online-testing',
+    title: 'Shadow Deployment & Online Testing',
+    description:
+      'Validate new models against live traffic using shadow, canary, and interleaving techniques before full rollout.',
+    level: 'ADVANCED',
+    order: 15,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Mirror production traffic to a shadow model and compare predictions without affecting users',
+      'Design canary rollouts with automated rollback triggered by guardrail metrics',
+      'Run online A/B and interleaving experiments and compute statistical significance correctly',
+      'Detect and mitigate feedback loops where model outputs corrupt future training data',
+      'Define business and ML guardrail metrics that gate promotion from shadow to live',
+    ],
+  },
 ];

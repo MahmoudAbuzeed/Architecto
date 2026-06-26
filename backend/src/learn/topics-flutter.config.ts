@@ -193,4 +193,20 @@ export const FLUTTER_TOPICS: TopicConfig[] = [
       'Implement offline-first with local database + remote sync',
     ],
   },
+  {
+    slug: 'flutter-custom-rendering',
+    title: 'Custom Rendering: CustomPainter & RenderObject',
+    description:
+      "Drop below the widget layer to draw and lay out pixels directly with the Canvas API, CustomPainter, and bespoke RenderObjects when standard widgets can't express the design.",
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 35,
+    learningObjectives: [
+      'Draw vector graphics with CustomPainter using Canvas paths, gradients, and clips',
+      'Gate repaints precisely by implementing shouldRepaint and isolating work behind a RepaintBoundary layer',
+      "Walk the render tree's layout-then-paint phases and the parent-passes-constraints, child-returns-size contract",
+      'Author a RenderBox subclass implementing performLayout, paint, and hitTest for a custom layout widget',
+      "Trade off CustomPaint, picture caching, and saveLayer against GPU overdraw and rasterization cost",
+    ],
+  },
 ];

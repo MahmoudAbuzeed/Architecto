@@ -161,4 +161,52 @@ export const ACCESSIBILITY_TESTING_TOPICS: TopicConfig[] = [
       'Build relationships with disabled users for user research',
     ],
   },
+  {
+    slug: 'a11y-mobile-native',
+    title: 'Mobile and Native App Accessibility Testing',
+    description:
+      'Test accessibility on iOS and Android native apps using platform accessibility APIs and assistive technologies.',
+    level: 'ADVANCED',
+    order: 11,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Test iOS apps with VoiceOver and the Accessibility Inspector, verifying accessibilityLabel, accessibilityHint, and accessibilityTraits',
+      'Test Android apps with TalkBack and Accessibility Scanner, validating contentDescription and the accessibility node tree',
+      'Map mobile gesture navigation (rotor, swipe, explore-by-touch) to focus order and grouped semantics',
+      'Automate native a11y assertions with XCUITest/Espresso and detect missing labels or unreachable elements as failure modes',
+      "Reconcile WCAG criteria with platform-specific guidance (Apple HIG, Material) where native semantics diverge from web ARIA",
+    ],
+  },
+  {
+    slug: 'a11y-ci-regression-gating',
+    title: 'Accessibility CI Gating and Regression Tracking',
+    description:
+      'Engineer a CI pipeline that scans for accessibility violations, baselines known issues, and blocks regressions without flaky failures.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Configure axe-core rule sets and tags (wcag2a, wcag2aa, best-practice) to scope CI scans and reduce noise',
+      'Establish a violation baseline (snapshot of known issues) and fail the build only on net-new regressions',
+      'Diagnose and mitigate flaky a11y scans caused by async rendering, animations, and unstable focus timing',
+      'Aggregate violations across pages into trend dashboards and enforce per-team SLAs on remediation',
+      'Compare trade-offs between blocking gates and non-blocking advisory reporting for adoption versus enforcement',
+    ],
+  },
+  {
+    slug: 'a11y-data-visualization',
+    title: 'Accessible Data Visualization Testing',
+    description:
+      'Test charts, graphs, and complex data displays for screen reader access, color independence, and keyboard interaction.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Verify charts convey data without relying on color alone using patterns, labels, and direct annotation',
+      'Test SVG-based visualizations for accessible structure with role="img", title/desc, and equivalent data tables',
+      'Validate that interactive charts expose keyboard navigation and announce data points via aria-live or focusable elements',
+      'Measure non-text contrast (3:1) for chart strokes, gridlines, and UI affordances per WCAG 1.4.11',
+      'Evaluate the trade-offs between live-region announcements, summary text, and downloadable data as alternative formats',
+    ],
+  },
 ];

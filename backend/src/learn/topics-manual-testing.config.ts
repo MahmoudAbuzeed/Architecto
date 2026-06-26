@@ -177,4 +177,36 @@ export const MANUAL_TESTING_TOPICS: TopicConfig[] = [
       'Balance testing debt with feature testing in sprints',
     ],
   },
+  {
+    slug: 'mt-api-testing',
+    title: 'Manual API Testing with Postman',
+    description:
+      'Validate REST APIs by hand using Postman — crafting requests, asserting on status codes and payloads, and chaining authenticated flows.',
+    level: 'INTERMEDIATE',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Construct GET, POST, PUT, PATCH, and DELETE requests with correct headers and bodies in Postman',
+      'Verify HTTP status codes, response schemas, and error envelopes against the API contract',
+      'Chain requests using Postman environments and variables to pass tokens and IDs between calls',
+      'Test authentication and authorization flows including bearer tokens, refresh, and 401/403 boundaries',
+      "Probe negative and edge cases such as malformed payloads, missing fields, and pagination limits",
+    ],
+  },
+  {
+    slug: 'mt-accessibility-testing',
+    title: 'Manual Accessibility Testing',
+    description:
+      'Evaluate web interfaces against WCAG 2.1 using keyboard navigation, screen readers, and contrast checks to surface barriers automated scans miss.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Map WCAG 2.1 success criteria to concrete manual test steps at levels A and AA',
+      'Navigate and operate full workflows using only the keyboard to detect focus traps and missing focus order',
+      'Verify semantics and announcements with screen readers such as NVDA and VoiceOver',
+      'Assess color contrast ratios and non-text alternatives for images, icons, and media',
+      "Distinguish defects automated tools like axe miss from those they catch, and document remediation guidance",
+    ],
+  },
 ];

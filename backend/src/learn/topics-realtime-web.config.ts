@@ -177,4 +177,36 @@ export const REALTIME_WEB_TOPICS: TopicConfig[] = [
       'Load test WebSocket servers with artillery or k6',
     ],
   },
+  {
+    slug: 'rt-websocket-security',
+    title: 'Securing WebSocket Connections',
+    description:
+      'Authenticate, authorize, and harden WebSocket and SSE endpoints against hijacking, CSWSH, and resource-exhaustion attacks.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Authenticate the WebSocket handshake using short-lived tokens passed via subprotocol or query param, and re-validate on reconnect',
+      'Prevent Cross-Site WebSocket Hijacking (CSWSH) by enforcing strict Origin header allowlists since CORS does not protect the upgrade',
+      'Enforce per-connection and per-message authorization checks rather than trusting the handshake alone',
+      'Mitigate DoS by capping concurrent connections per user, applying per-IP rate limits, and bounding inbound frame and message size',
+      'Defend against Slowloris-style and ping-flood abuse with idle timeouts, backpressure limits, and heartbeat-based dead-connection eviction',
+    ],
+  },
+  {
+    slug: 'rt-binary-protocols-compression',
+    title: 'Binary Protocols & Message Compression',
+    description:
+      'Reduce real-time bandwidth and latency with binary serialization, WebSocket frame fragmentation, and per-message deflate trade-offs.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Contrast text frames (JSON) with binary frames using MessagePack, Protobuf, or FlatBuffers and measure payload-size reductions',
+      'Explain the WebSocket framing layer: opcodes, FIN bit, masking, and how fragmentation splits large messages across frames',
+      'Configure permessage-deflate and reason about its CPU cost, context-takeover memory trade-off, and CRIME-style compression risks',
+      'Design delta encoding and field-level diffing to send only changed state instead of full snapshots',
+      "Profile serialization and compression overhead under load to decide when binary protocols actually beat gzipped JSON",
+    ],
+  },
 ];

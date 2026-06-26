@@ -177,4 +177,36 @@ export const CSS_ARCHITECTURE_TOPICS: TopicConfig[] = [
       'Measure CSS impact on CLS and LCP',
     ],
   },
+  {
+    slug: 'css-scalable-architecture',
+    title: 'Scalable CSS Architecture at Scale',
+    description:
+      'Tame specificity and cascade in large codebases using ITCSS layering, the inverted-triangle import order, and cascade layers to keep selector weight predictable.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Structure styles with ITCSS layers (settings, tools, generic, elements, objects, components, utilities)',
+      'Diagnose and resolve specificity wars without resorting to !important',
+      'Enforce a deterministic cascade with @layer ordering across vendor and app styles',
+      'Quantify selector weight using the specificity algorithm to predict override behavior',
+      "Choose between utility-first, BEM, and layered approaches based on a team's scale and churn",
+    ],
+  },
+  {
+    slug: 'css-rendering-internals',
+    title: 'Browser Rendering Internals & CSS Performance',
+    description:
+      'Understand how the browser turns CSS into pixels through style, layout, paint, and composite, and exploit containment and compositing to avoid layout thrash and forced synchronous reflows.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Trace a frame through the rendering pipeline: style recalculation, layout, paint, and composite',
+      'Identify forced synchronous layout (layout thrashing) caused by interleaved reads and writes',
+      'Apply CSS containment (contain, content-visibility) to scope layout and paint work',
+      'Promote elements to the compositor with will-change and transform without exhausting GPU memory',
+      'Profile rendering bottlenecks using Chrome DevTools Performance and Layers panels',
+    ],
+  },
 ];

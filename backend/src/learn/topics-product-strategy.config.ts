@@ -158,4 +158,36 @@ export const PRODUCT_STRATEGY_TOPICS: TopicConfig[] = [
       'Build a platform ecosystem strategy that attracts third-party developers and creates network effects',
     ],
   },
+  {
+    slug: 'ps-roadmap-prioritization',
+    title: 'Roadmap Prioritization & Tradeoffs',
+    description:
+      'Learn how to turn strategy into a defensible roadmap by scoring and sequencing initiatives. Compare prioritization frameworks, manage stakeholder pressure, and decide when a prioritization model helps versus when it gives false precision.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Score competing initiatives using RICE (Reach, Impact, Confidence, Effort) and weighted scoring models',
+      'Apply the Kano model to separate must-have, performance, and delighter features when sequencing a roadmap',
+      'Use cost of delay and WSJF to prioritize time-sensitive bets over lower-urgency work',
+      "Recognize when prioritization frameworks add false precision and a strategy-driven judgment call is the right move instead",
+      'Communicate roadmap tradeoffs and de-prioritization decisions to stakeholders using a now/next/later horizon view',
+    ],
+  },
+  {
+    slug: 'ps-discovery-and-experimentation',
+    title: 'Product Discovery & Experimentation',
+    description:
+      'Master continuous product discovery to validate strategic bets before committing engineering effort. Learn to design experiments, define success metrics, and judge when an experiment is worthwhile versus when to just ship and learn.',
+    level: 'INTERMEDIATE',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Map assumptions onto the opportunity solution tree to structure continuous discovery against a desired outcome',
+      'Design and run assumption tests (fake door, concierge, Wizard of Oz) to validate demand before building',
+      'Define a single primary success metric and guardrail metrics for each experiment to avoid local optimization',
+      'Calculate the sample size and runtime an A/B test needs for statistical significance given a baseline conversion rate',
+      "Decide when an experiment is justified versus when low reversibility cost makes shipping and learning the faster path",
+    ],
+  },
 ];

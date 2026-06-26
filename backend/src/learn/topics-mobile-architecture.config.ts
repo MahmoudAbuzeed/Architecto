@@ -145,4 +145,68 @@ export const MOBILE_ARCHITECTURE_TOPICS: TopicConfig[] = [
       'Document architecture decisions with ADRs',
     ],
   },
+  {
+    slug: 'ma-kmp-shared-core',
+    title: 'Kotlin Multiplatform Shared Core',
+    description:
+      'Architect a shared business-logic core with Kotlin Multiplatform, exposing it to native Android and iOS UIs via expect/actual and platform interop.',
+    level: 'ADVANCED',
+    order: 10,
+    estimatedMinutes: 35,
+    learningObjectives: [
+      'Partition code into commonMain shared logic and platform-specific actual implementations',
+      'Bridge KMP coroutines and Flow to Swift via SKIE or suspend wrappers',
+      'Configure CocoaPods or XCFramework packaging for the iOS consumer',
+      'Resolve platform APIs (storage, networking) through expect/actual declarations',
+      'Evaluate trade-offs of KMP versus full-native or Flutter for a given team',
+    ],
+  },
+  {
+    slug: 'ma-startup-performance',
+    title: 'App Startup & Launch Performance',
+    description:
+      'Diagnose and optimize cold, warm, and hot start latency by deferring initialization, controlling the dependency graph, and measuring time-to-first-frame.',
+    level: 'ADVANCED',
+    order: 11,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Distinguish cold, warm, and hot starts and their measurement on Android and iOS',
+      'Defer non-critical work using Android App Startup, lazy DI, and background dispatch',
+      'Profile launch traces with Macrobenchmark, Perfetto, or Instruments Time Profiler',
+      'Apply Baseline Profiles and dex layout to reduce JIT and class-load cost',
+      'Set and monitor startup SLOs to catch regressions in CI and production',
+    ],
+  },
+  {
+    slug: 'ma-networking-resilience',
+    title: 'Resilient Networking Layer',
+    description:
+      'Build a fault-tolerant network layer with retries, exponential backoff, circuit breakers, request coalescing, and disciplined timeout and cancellation handling.',
+    level: 'INTERMEDIATE',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Implement exponential backoff with jitter to avoid retry thundering herds',
+      'Add a circuit breaker to fail fast when an endpoint is degraded',
+      'Coalesce and deduplicate concurrent identical requests in flight',
+      'Configure connection, read, and call timeouts with structured cancellation',
+      'Layer interceptors for auth-token refresh, logging, and offline detection',
+    ],
+  },
+  {
+    slug: 'ma-secure-storage',
+    title: 'Secure Storage & Key Management',
+    description:
+      'Protect secrets and tokens on-device using the platform Keychain and Keystore, hardware-backed keys, and biometric gating against rooted or jailbroken threats.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Store credentials in iOS Keychain and Android Keystore with appropriate access controls',
+      'Generate hardware-backed keys via the Secure Enclave or StrongBox',
+      'Gate sensitive operations behind biometric authentication with key invalidation',
+      'Assess threats from rooted, jailbroken, and reverse-engineered builds',
+      'Mitigate token theft with short-lived tokens, attestation, and certificate pinning',
+    ],
+  },
 ];

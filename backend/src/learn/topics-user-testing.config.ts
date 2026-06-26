@@ -162,4 +162,36 @@ export const USER_TESTING_TOPICS: TopicConfig[] = [
       'Evaluate organizational research maturity and create a roadmap for moving from ad-hoc testing to embedded continuous discovery',
     ],
   },
+  {
+    slug: 'ut-information-architecture-validation',
+    title: 'Information Architecture Validation',
+    description:
+      'Validate navigation and content structure using card sorting and tree testing — discovering how users mentally group content and whether they can find it in your proposed hierarchy.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Run open, closed, and hybrid card sorts and analyze results with similarity matrices and dendrograms',
+      'Design tree testing studies that isolate findability from visual design and measure success rate, directness, and time',
+      "Interpret a tree test's first-click data to pinpoint the exact node where users diverge from the expected path",
+      'Decide when card sorting is appropriate (generative IA design) versus tree testing (evaluative IA validation)',
+      'Recognize when IA testing is the wrong tool and a usability test or analytics review would yield better evidence',
+    ],
+  },
+  {
+    slug: 'ut-accessibility-usability-testing',
+    title: 'Accessibility Usability Testing',
+    description:
+      'Test products with disabled participants and assistive technologies to uncover barriers that automated WCAG checkers miss, ensuring real-world usability beyond compliance.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 35,
+    learningObjectives: [
+      'Recruit and ethically compensate participants who use screen readers, switch access, magnification, and voice control',
+      'Facilitate sessions with assistive technology users without coaching, while observing real navigation strategies',
+      'Distinguish WCAG 2.2 conformance failures from genuine usability barriers that pass automated audits',
+      'Map findings to specific success criteria and prioritize fixes by severity and the breadth of users affected',
+      'Judge when accessibility testing with users is warranted versus when an expert audit or automated scan suffices',
+    ],
+  },
 ];

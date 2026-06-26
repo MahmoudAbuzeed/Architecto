@@ -161,4 +161,84 @@ export const GENERATIVE_AI_TOPICS: TopicConfig[] = [
       'Apply LLM gateway patterns (Kong AI Gateway, Portkey)',
     ],
   },
+  {
+    slug: 'genai-embeddings-deep-dive',
+    title: 'Embeddings & Semantic Chunking',
+    description:
+      'Choose, generate, and operate text embeddings — covering model selection, dimensionality, and chunking strategies that determine retrieval quality.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Compare embedding models (OpenAI text-embedding-3, Cohere, BGE, E5) on the MTEB benchmark',
+      'Explain cosine vs dot-product vs Euclidean distance and when each is valid for a given model',
+      'Apply recursive, semantic, and sentence-window chunking and quantify recall trade-offs',
+      'Use Matryoshka embeddings and dimensionality truncation to cut storage and latency',
+      'Diagnose retrieval failures caused by domain shift and mitigate with embedding fine-tuning',
+    ],
+  },
+  {
+    slug: 'genai-multimodal-models',
+    title: 'Multimodal LLMs',
+    description:
+      'Build applications on vision-language and audio models that reason over images, documents, and speech alongside text.',
+    level: 'INTERMEDIATE',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Explain how vision encoders (CLIP, SigLIP) project images into the LLM token space',
+      'Send image and document inputs to GPT-4o and Claude vision APIs with correct encoding',
+      'Design multimodal RAG that embeds and retrieves images alongside text chunks',
+      'Handle high-resolution image tiling and its impact on token cost and latency',
+      'Evaluate hallucination and OCR failure modes specific to vision-language models',
+    ],
+  },
+  {
+    slug: 'genai-inference-optimization',
+    title: 'LLM Inference Optimization',
+    description:
+      'Serve open-weight LLMs efficiently using batching, attention optimizations, and modern inference engines.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 35,
+    learningObjectives: [
+      'Explain the prefill vs decode phases and how the KV cache dominates memory at inference',
+      'Apply continuous batching and PagedAttention in vLLM to raise throughput',
+      'Use speculative decoding and FlashAttention to reduce decode latency',
+      'Tune tensor parallelism and GPU memory utilization for a target context length',
+      'Benchmark time-to-first-token, inter-token latency, and throughput under concurrent load',
+    ],
+  },
+  {
+    slug: 'genai-quantization-distillation',
+    title: 'Quantization & Model Distillation',
+    description:
+      'Shrink LLMs for cheaper, faster deployment using post-training quantization and knowledge distillation while controlling accuracy loss.',
+    level: 'ADVANCED',
+    order: 14,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Compare INT8, INT4, GPTQ, AWQ, and GGUF quantization schemes and their accuracy trade-offs',
+      'Explain weight-only vs activation quantization and why outlier activations break naive INT8',
+      'Quantize a model with bitsandbytes or llama.cpp and measure perplexity regression',
+      'Apply knowledge distillation to train a smaller student from a larger teacher model',
+      'Decide between quantization, distillation, and a smaller base model for a latency budget',
+    ],
+  },
+  {
+    slug: 'genai-mcp-context-protocols',
+    title: 'Model Context Protocol & Agent Memory',
+    description:
+      'Standardize how agents access tools and data with the Model Context Protocol, and engineer durable memory across sessions.',
+    level: 'ADVANCED',
+    order: 15,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Explain the Model Context Protocol (MCP) client-server architecture and its transport layer',
+      'Build an MCP server exposing tools and resources to multiple agent clients',
+      'Design short-term, episodic, and semantic memory layers backed by a vector store',
+      'Apply context compaction and summarization to stay within the model context window',
+      'Mitigate stale-memory and context-poisoning failure modes in long-running agents',
+    ],
+  },
 ];

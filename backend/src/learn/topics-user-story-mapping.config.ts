@@ -158,4 +158,36 @@ export const USER_STORY_MAPPING_TOPICS: TopicConfig[] = [
       'Establish governance practices for maintaining story map consistency and currency across a large organization',
     ],
   },
+  {
+    slug: 'usm-prioritization-frameworks',
+    title: 'Prioritizing Story Map Slices with WSJF, RICE & Kano',
+    description:
+      'Apply structured prioritization frameworks to decide which story map slices to build first. Learn how WSJF, RICE, MoSCoW, and the Kano model produce different rankings, and develop judgment about which framework fits a given product context.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Calculate Weighted Shortest Job First (WSJF) scores using cost of delay over job size to sequence slices',
+      'Rank stories with the RICE model (Reach, Impact, Confidence, Effort) and interpret confidence as a discount factor',
+      'Classify features with the Kano model into basic, performance, and delighter categories to balance a release',
+      'Distinguish when MoSCoW is appropriate for fixed-deadline commitments versus when WSJF better fits continuous flow',
+      "Recognize when quantitative scoring masks real uncertainty and a discovery spike beats a prioritization number",
+    ],
+  },
+  {
+    slug: 'usm-outcome-mapping-and-validation',
+    title: 'Outcome-Based Mapping & Slice Validation',
+    description:
+      'Tie story map slices to measurable user and business outcomes rather than output. Learn to attach leading and lagging metrics to slices, define success thresholds before building, and validate whether a delivered slice actually moved the intended metric.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Frame each release slice around a target outcome using the North Star Metric and supporting input metrics',
+      'Define leading versus lagging indicators for a slice and set explicit success thresholds before development starts',
+      "Apply pirate metrics (AARRR) or HEART to choose the right signal for the slice's stage in the user journey",
+      'Design a lightweight experiment or A/B test to validate whether a delivered slice changed the target metric',
+      'Decide when to persevere, iterate, or remove a slice based on validated learning rather than effort sunk into it',
+    ],
+  },
 ];

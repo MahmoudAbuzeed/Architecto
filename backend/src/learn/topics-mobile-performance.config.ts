@@ -161,4 +161,52 @@ export const MOBILE_PERFORMANCE_TOPICS: TopicConfig[] = [
       'Profile recompositions with Compose compiler metrics',
     ],
   },
+  {
+    slug: 'mp-concurrency-threading',
+    title: 'Concurrency & Main-Thread Offloading',
+    description:
+      'Move blocking work off the UI thread using structured concurrency, and reason about dispatchers, thread pools, and back-pressure.',
+    level: 'ADVANCED',
+    order: 11,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Offload I/O and CPU work using Kotlin Coroutines dispatchers and Swift async/await with Tasks',
+      'Choose between serial and concurrent GCD queues and avoid main-queue blocking',
+      'Diagnose priority inversion and thread-pool starvation under contention',
+      'Apply structured concurrency to cancel orphaned work and propagate failures',
+      "Detect and fix data races with Thread Sanitizer and Kotlin's coroutine debugger",
+    ],
+  },
+  {
+    slug: 'mp-baseline-profiles-aot',
+    title: 'Baseline Profiles & AOT Compilation',
+    description:
+      'Cut interpreter and JIT warm-up cost on Android by shipping Baseline Profiles and understanding the ART AOT/JIT pipeline.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Explain the ART interpreter, JIT, and AOT compilation stages and where warm-up cost arises',
+      'Generate Baseline Profiles with Macrobenchmark and the Jetpack profile-generator',
+      'Measure startup and jank improvements from Cloud Profiles aggregated via Play',
+      'Compare Baseline Profiles against full AOT (speed) for size and install-time trade-offs',
+      'Validate profile coverage and detect stale profiles after major code changes',
+    ],
+  },
+  {
+    slug: 'mp-thermal-adaptive',
+    title: 'Thermal Throttling & Adaptive Performance',
+    description:
+      'Sustain frame rate under thermal pressure by reacting to throttling signals and scaling workload across heterogeneous device tiers.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Read thermal state from PowerManager.getThermalHeadroom and ProcessInfo.thermalState',
+      'Explain how SoC frequency scaling and DVFS cause sustained-performance degradation',
+      'Downgrade resolution, frame rate, or effects in response to thermal and battery signals',
+      'Segment devices into performance tiers and gate expensive features per tier',
+      'Reproduce throttling in CI using sustained-load benchmarks and thermal simulation',
+    ],
+  },
 ];

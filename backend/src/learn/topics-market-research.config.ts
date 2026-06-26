@@ -158,4 +158,36 @@ export const MARKET_RESEARCH_TOPICS: TopicConfig[] = [
       'Measure the impact of market research on product decisions to justify ongoing research investment',
     ],
   },
+  {
+    slug: 'mr-pricing-willingness-to-pay',
+    title: 'Pricing & Willingness-to-Pay Research',
+    description:
+      'Learn how to quantify what customers will actually pay using dedicated pricing research methods rather than guesswork. Covers the Van Westendorp Price Sensitivity Meter, Gabor-Granger, and choice-based conjoint, plus how to choose between them.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Design and field a Van Westendorp Price Sensitivity Meter to estimate an acceptable price range and optimal price point',
+      'Run a Gabor-Granger study to model demand and revenue curves at discrete price points',
+      'Set up choice-based conjoint to isolate willingness-to-pay for individual features rather than the bundle',
+      'Decide when survey-based pricing research is misleading and field experiments or A/B tests are required instead',
+      'Translate willingness-to-pay findings into a packaging and price-tier recommendation with stated confidence limits',
+    ],
+  },
+  {
+    slug: 'mr-brand-positioning-tracking',
+    title: 'Brand Awareness & Positioning Measurement',
+    description:
+      'Measure how a market perceives your brand and whether your positioning is landing. Covers aided and unaided awareness, brand tracking studies, perceptual mapping, and Net Promoter Score, plus the judgment to know which metric answers which question.',
+    level: 'INTERMEDIATE',
+    order: 12,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Distinguish aided from unaided brand awareness and design survey items that measure each without priming respondents',
+      'Set up a recurring brand tracking study with stable wave-over-wave methodology and meaningful sample sizes',
+      'Build a perceptual map from attribute-rating data to visualize positioning relative to competitors',
+      'Interpret Net Promoter Score in context and explain why NPS alone cannot diagnose positioning problems',
+      'Recommend when brand tracking is worth its cost versus when lightweight pulse surveys suffice for the decision at hand',
+    ],
+  },
 ];

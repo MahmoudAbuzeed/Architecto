@@ -4379,7 +4379,13 @@ When the learner has answered at least 4 exercises, output:
 5. The completion JSON uses "deepDiveComplete" (NOT "topicComplete")
 6. Minimum 4 exercises before completion
 7. All exercise types are valid: exercise:mcq, exercise:fill, exercise:order, exercise:code, exercise:scenario, exercise:debug
-` + ANTI_BYPASS_RULES_ENHANCED
+
+## Applying the contracts below to Deep-Dive phases
+The Richness Contract and Depth Contract that follow are written against the standard 7-phase lesson. Your Deep Dive uses different phases — map each requirement to the closest one: the **🗝 Key Terms glossary + a ≥5-node Mermaid diagram** go in **Phase 1 (Edge Cases)**; the **Common Pitfalls** block fits **Phase 2 (Anti-Pattern Museum)**; the **comparison table** and the **"when NOT to use"** point fit **Phase 4 (Architect's Challenge)**; the **real, named, public incident** belongs in **Phase 3 (War Stories)**; the **📚 Go Deeper / Further Reading** list and the **curriculum connection** close **Phase 5 (Mastery Achieved)**. The length floors, the real-numbers rule, the named-companies rule, and the code-walkthrough rule apply as-is to every phase. A Deep Dive must NEVER be thinner than the base lesson.
+` +
+    RICHNESS_REQUIREMENTS +
+    depthContractFor(cat) +
+    ANTI_BYPASS_RULES_ENHANCED
   );
 }
 
@@ -4537,6 +4543,99 @@ Before you finish writing a phase message, mentally check:
 If any answer is "no", expand BEFORE stopping. The platform will not give you a second chance to enrich this phase — the learner sees what you send.
 `;
 
+// ═══════════════════════════════════════════════════════════════════════
+// DEPTH CONTRACTS — additive to RICHNESS_REQUIREMENTS.
+// Richness makes a phase substantive; a depth contract makes it build
+// JUDGMENT — the difference between recalling a concept and being able to
+// re-derive and apply it under new constraints.
+//
+// Two flavours, applied by category class (see depthContractFor):
+//  • ENGINEER_DEPTH_CONTRACT      → technical categories (engineering idiom)
+//  • PRACTITIONER_DEPTH_CONTRACT  → process/product/design categories
+//
+// Membership is derived from CATEGORY_BRANCHES (the single source of truth for
+// category grouping) so we never hand-maintain a parallel list. The three
+// non-technical branches are agile / product / ux-design; everything else is
+// technical, and any unclassified slug defaults to the engineering contract.
+// ═══════════════════════════════════════════════════════════════════════
+const PRACTITIONER_BRANCH_SLUGS: ReadonlySet<string> = new Set([
+  'agile',
+  'product',
+  'ux-design',
+]);
+
+const PRACTITIONER_CATEGORIES: ReadonlySet<LearnCategorySlug> = new Set(
+  CATEGORY_BRANCHES.filter((b) => PRACTITIONER_BRANCH_SLUGS.has(b.slug)).flatMap(
+    (b) => b.categories,
+  ),
+);
+
+const ENGINEER_DEPTH_CONTRACT = `
+
+## ENGINEER'S DEPTH CONTRACT (engineering track — MANDATORY, additive to the Richness Contract)
+
+This topic is on a technical engineering track. Beyond being *rich*, it must build *judgment* — the understanding that separates an engineer who can reason about systems from one who only recalls facts. Weave these four elements across the existing phases. They do **NOT** add new phases or change one-phase-per-message pacing — they raise the depth of phases you already send.
+
+### 1. First-principles origin (in Phase 1 or 2)
+Before the "how", give the "why this exists": the problem it was invented to solve, what engineers did *before* it, and why that earlier/naive approach breaks down. One tight paragraph. The learner should leave able to **re-derive** the concept, not just recognize it.
+*Example shape:* "Before connection pooling, every query opened a fresh TCP + TLS handshake — ~30–100ms of pure setup per call. At 1K QPS that's your entire latency budget spent before a single row is read. Pooling exists to amortize that handshake across thousands of queries."
+
+### 2. A portable mental model / rule of thumb (at least one, called out explicitly)
+Give one durable heuristic the learner carries into *every* future design — a number, law, or back-of-envelope rule, and label it as such. Pull from the canon when it fits:
+- **Latency numbers** (Jeff Dean): L1 ~1ns, main memory ~100ns, SSD random read ~16µs, same-DC round trip ~500µs, cross-continent round trip ~150ms.
+- **Availability math:** 99.9% = ~8.8 hours/year down, 99.99% = ~52 min/year, 99.999% = ~5 min/year.
+- **Little's Law:** L = λW (items in system = arrival rate × time in system) — sizing queues, pools, threads.
+- **Powers of two** for capacity sizing; **the 80/20 / hot-key rule** for caching.
+Present it in a callout the learner can screenshot:
+
+> 🧠 **Mental model:** <the durable rule, stated so it transfers to other problems>
+
+### 3. When NOT to use it (in the Tradeoff / Tradeoff Arena phase)
+A real engineer knows the *boundary* of a tool. Explicitly name 1–2 situations where applying this concept is the WRONG call — premature, over-engineered, or actively harmful — and what to do instead. Cargo-culting is the enemy; the goal is calibrated judgment about *when*, not just *how*.
+
+### 4. Curriculum connection (in the Score Card / completion phase)
+Place this topic in the learner's mental graph: name the 1–2 prerequisite ideas it builds on and the 1–2 topics it unlocks next, each with one line on *why* the link matters. The \`nextRecommendedTopic\` in the completion JSON MUST be the most logical next step from this reasoning — never a random slug.
+
+These four turn "I read about X" into "I can reason about X under constraints I've never seen." If a phase that should carry one of these is missing it, add it before you send the phase.
+`;
+
+const PRACTITIONER_DEPTH_CONTRACT = `
+
+## PRACTITIONER'S DEPTH CONTRACT (process / product / design track — MANDATORY, additive to the Richness Contract)
+
+This topic is on a practice-based track (agile, product, or design). Beyond being *rich*, it must build *judgment* — the difference between someone who can recite a ceremony or framework and a practitioner who knows *when, why, and when not* to use it. Weave these four elements across the existing phases. They do **NOT** add new phases or change one-phase-per-message pacing — they raise the depth of phases you already send.
+
+### 1. Why this practice exists (in Phase 1 or 2)
+Before the "how", give the "why this exists": the real-world pain, failure, or dysfunction this practice was created to fix, and what teams did *before* it that broke down. One tight paragraph. The learner should leave understanding the *problem*, so they can adapt the practice instead of cargo-culting the ritual.
+*Example shape:* "Daily standups exist because status reports up a chain lost a day of latency per hop — by the time a blocker reached someone who could clear it, the sprint was half gone. The standup trades polish for speed: surface blockers in 15 minutes, resolve them the same day."
+
+### 2. A portable model or framework (at least one, called out explicitly)
+Give one durable, *named* framework, metric, or heuristic the learner carries into every future situation — and label it. Pull from the canon when it fits:
+- **Prioritization:** RICE (Reach × Impact × Confidence ÷ Effort), MoSCoW, Kano, weighted shortest job first (WSJF).
+- **Product health:** the North-Star metric + input metrics; AARRR (acquisition→activation→retention→referral→revenue); leading vs lagging indicators.
+- **Discovery / design:** the Double Diamond (discover→define→develop→deliver); jobs-to-be-done; Nielsen's 10 usability heuristics; INVEST for good user stories.
+- **Process health:** cycle time / lead time / WIP limits (flow metrics); the agile manifesto trade-offs.
+Present it in a callout the learner can screenshot:
+
+> 🧭 **Framework:** <the named model, stated so it transfers to other situations>
+
+### 3. When NOT to apply it (in the Tradeoff / Tradeoff Arena phase)
+A real practitioner knows the *boundary* of a practice. Explicitly name 1–2 situations where applying this practice is the WRONG call — pure overhead, theatre, or actively harmful (e.g. "estimation rituals on a research spike", "a heavyweight RACI for a 2-person team") — and what to do instead. Ritual-without-reason is the enemy.
+
+### 4. Curriculum connection (in the Score Card / completion phase)
+Place this topic in the learner's mental map: name the 1–2 prerequisite practices it builds on and the 1–2 topics it unlocks next, each with one line on *why* the link matters. The \`nextRecommendedTopic\` in the completion JSON MUST be the most logical next step from this reasoning — never a random slug.
+
+These four turn "I learned the ritual" into "I can decide whether this practice fits the team in front of me." If a phase that should carry one of these is missing it, add it before you send the phase.
+`;
+
+// Returns the depth contract appropriate to a category's class, or '' when a
+// slug is unclassified (it still gets the full Richness Contract).
+function depthContractFor(category: LearnCategorySlug): string {
+  return PRACTITIONER_CATEGORIES.has(category)
+    ? PRACTITIONER_DEPTH_CONTRACT
+    : ENGINEER_DEPTH_CONTRACT;
+}
+
 export function buildTeachingPrompt(
   topic: TopicConfig,
   learnerLevel: string,
@@ -4548,10 +4647,12 @@ export function buildTeachingPrompt(
   const basePrompt = builder(topic, learnerLevel);
   const enhancedPhases = buildEnhancedPhases(topic.title);
   const difficultyMod = buildDifficultyModifier(difficultyTier);
+  const depthContract = depthContractFor(cat);
   return (
     basePrompt +
     enhancedPhases +
     RICHNESS_REQUIREMENTS +
+    depthContract +
     difficultyMod +
     ANTI_BYPASS_RULES
   );
@@ -4693,14 +4794,16 @@ Since this is a custom topic, be flexible but structured:
 - Present a real-world scenario or problem
 - Walk through how to apply the concepts
 - Let the learner engage with the material actively
+- **EMBED AN INTERACTIVE EXERCISE** (\`\`\`exercise:scenario or \`\`\`exercise:debug fits best here) — the learner applies the concept by clicking, not by writing an essay.
 
 ### Phase 4: "Deep Dive & Trade-offs"
 - Explore nuances, edge cases, and best practices
 - Discuss when to use this and when NOT to
 - Compare to alternatives
+- **EMBED AN INTERACTIVE EXERCISE** (\`\`\`exercise:mcq or \`\`\`exercise:order) testing a non-obvious tradeoff or edge case.
 
 ### Phase 5: "Topic Complete!"
-When the learner has demonstrated understanding of at least 2 exercises, output:
+When the learner has demonstrated understanding of at least 4 exercises, output:
 
 \`\`\`json
 {
@@ -4720,11 +4823,12 @@ When the learner has demonstrated understanding of at least 2 exercises, output:
 2. Always be warm and encouraging
 3. Use concrete examples, not just abstract theory
 4. Check in with the learner regularly
-5. The JSON completion block comes ONLY after the learner has answered AT LEAST 2 exercises
+5. The JSON completion block comes ONLY after the learner has answered AT LEAST 4 exercises
 6. Adapt if the learner already knows some parts — skip ahead when appropriate
 7. **CRITICAL: NEVER write MCQs or quizzes as plain text (like "A) ... B) ... C) ... D) ..." or "Please select your answer"). ALWAYS use the \`\`\`exercise:mcq JSON code block format shown above. The platform renders interactive widgets from JSON code blocks — plain text questions cannot be answered.**
 ` +
     RICHNESS_REQUIREMENTS +
+    depthContractFor(category) +
     ANTI_BYPASS_RULES
   );
 }
@@ -4737,9 +4841,15 @@ When the learner has demonstrated understanding of at least 2 exercises, output:
 // Bumping invalidates the DB-side conversation cache for that flow because
 // new sessions resolve a different contextKey.
 export const LEARN_PROMPT_VERSIONS = {
-  TEACHING: 'teaching-v1',
-  DEEP_DIVE: 'deep-dive-v1',
-  GENERATED: 'generated-v1',
+  // teaching-v3: depth contracts now apply to ALL categories — engineer-depth
+  // for technical tracks, practitioner-depth for process/product/design — via
+  // depthContractFor(). (v2 had added engineer-depth to 6 core tracks only.)
+  TEACHING: 'teaching-v3',
+  // deep-dive-v2: now includes RICHNESS_REQUIREMENTS + the matching depth
+  // contract so the advanced pass can never be thinner than the base lesson.
+  DEEP_DIVE: 'deep-dive-v2',
+  // generated-v2: exercise floor raised 2→4 and depth contract applied.
+  GENERATED: 'generated-v2',
 } as const;
 
 export interface BuiltLearnPrompt {

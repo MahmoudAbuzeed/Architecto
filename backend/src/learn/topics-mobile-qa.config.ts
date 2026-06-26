@@ -161,4 +161,52 @@ export const MOBILE_QA_TOPICS: TopicConfig[] = [
       'Implement parallel test sharding for faster mobile CI',
     ],
   },
+  {
+    slug: 'mqa-security-testing',
+    title: 'Mobile Security & Privacy Testing',
+    description:
+      'Validate mobile app security — insecure storage, TLS pinning bypass, and permission abuse against the OWASP MASVS standard.',
+    level: 'ADVANCED',
+    order: 11,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Inspect on-device data at rest for secrets leaked in SharedPreferences, NSUserDefaults, and SQLite',
+      'Bypass certificate pinning with Frida and objection to verify pinning is correctly enforced',
+      'Audit runtime permission requests and detect over-broad scopes that violate least privilege',
+      'Run static and dynamic analysis with MobSF and map findings to OWASP MASVS controls',
+      "Detect insecure inter-process communication via exported Android components and iOS URL scheme handlers",
+    ],
+  },
+  {
+    slug: 'mqa-deeplink-state-testing',
+    title: 'Deep Link & App State Testing',
+    description:
+      'Test deep links, universal links, and app-state transitions including process death, configuration changes, and cold-start restoration.',
+    level: 'INTERMEDIATE',
+    order: 12,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Trigger Android App Links and iOS Universal Links via adb and xcrun to verify routing and association files',
+      'Reproduce process death with the "Don\'t keep activities" setting and validate saved-instance-state restoration',
+      'Verify state survival across configuration changes such as rotation, locale, and dark-mode switches',
+      'Test foreground, background, and warm/cold-start transitions for data consistency and re-authentication',
+      'Diagnose navigation back-stack corruption when entering the app from a deep link versus the launcher',
+    ],
+  },
+  {
+    slug: 'mqa-crash-observability',
+    title: 'Crash Reporting & Mobile Observability',
+    description:
+      'Instrument and triage production mobile failures using crash reporters, symbolication, and release-health metrics.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Integrate Firebase Crashlytics or Sentry to capture native crashes, ANRs, and unhandled exceptions',
+      'Symbolicate stack traces by uploading dSYM and ProGuard/R8 mapping files for readable reports',
+      'Define and monitor release-health metrics such as crash-free sessions and crash-free users per build',
+      'Correlate crashes with breadcrumbs, device attributes, and OS versions to isolate root cause',
+      'Gate staged rollouts on crash-rate thresholds and trigger automated halt or rollback on regression',
+    ],
+  },
 ];

@@ -161,4 +161,52 @@ export const AR_VR_TOPICS: TopicConfig[] = [
       'Apply voice chat with Vivox or Agora',
     ],
   },
+  {
+    slug: 'arvr-slam-tracking',
+    title: 'SLAM & Inside-Out Tracking Internals',
+    description:
+      'Dissect how XR headsets localize themselves with visual-inertial SLAM — feature tracking, map building, loop closure, and relocalization.',
+    level: 'ADVANCED',
+    order: 11,
+    estimatedMinutes: 35,
+    learningObjectives: [
+      'Explain the visual-inertial SLAM pipeline: feature detection, tracking, mapping, and loop closure',
+      'Compare sparse feature-based (ORB-SLAM) vs direct/dense (DSO, KinectFusion) approaches and their trade-offs',
+      'Implement keyframe selection and bundle adjustment to bound drift and compute cost',
+      'Diagnose tracking failure modes: textureless surfaces, motion blur, dynamic scenes, and relocalization gaps',
+      "Map ARKit and ARCore world-tracking states (limited, normal, not-available) to the underlying SLAM mechanisms",
+    ],
+  },
+  {
+    slug: 'arvr-sensor-fusion-latency',
+    title: 'Sensor Fusion & Motion-to-Photon Latency',
+    description:
+      'Engineer low-latency 6DoF pose estimation by fusing IMU and camera data, and drive motion-to-photon latency below the ~20ms comfort threshold.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Fuse high-rate IMU integration with lower-rate visual updates using a complementary or Kalman/EKF filter',
+      'Quantify the motion-to-photon budget across sensor sampling, fusion, render, scanout, and display persistence',
+      'Apply predictive head-pose extrapolation to mask render latency and explain its overshoot failure mode',
+      'Correlate excess latency and pose jitter with simulator sickness and the vestibular mismatch that causes it',
+      "Instrument and measure end-to-end latency with photodiode or high-speed-camera methods rather than frame counts",
+    ],
+  },
+  {
+    slug: 'arvr-stereo-reprojection',
+    title: 'Stereo Rendering & Late-Stage Reprojection',
+    description:
+      'Build the XR display pipeline — stereo rendering, lens distortion correction, and asynchronous timewarp/spacewarp that decouple display rate from render rate.',
+    level: 'ADVANCED',
+    order: 13,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Implement stereo rendering with single-pass instancing and per-eye view/projection matrices',
+      'Apply barrel distortion and chromatic aberration correction to counter the headset optics',
+      'Explain Asynchronous Timewarp (ATW) and how it resamples a rendered frame against a fresh pose',
+      'Contrast Asynchronous Spacewarp (ASW) motion-vector synthesis with ATW and identify its artifact modes',
+      "Tune reprojection and frame pacing to hold the compositor's deadline when the app drops below native refresh",
+    ],
+  },
 ];

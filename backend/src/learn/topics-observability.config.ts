@@ -161,4 +161,84 @@ export const OBSERVABILITY_TOPICS: TopicConfig[] = [
       'Use Sloth or OpenSLO for SLO-as-code',
     ],
   },
+  {
+    slug: 'obs-cardinality-cost',
+    title: 'Metric Cardinality & Cost Control',
+    description:
+      'Diagnose and contain the cardinality explosions that blow up time-series storage and query cost in Prometheus-style systems.',
+    level: 'ADVANCED',
+    order: 11,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Explain why each unique label-value combination creates a separate time series and drives memory and TSDB index growth',
+      'Identify unbounded labels (user IDs, request paths, UUIDs) as the primary source of cardinality explosions',
+      'Use Prometheus tsdb analysis and topk by __name__ to locate the most expensive metrics and labels',
+      'Apply metric_relabel_configs, recording rules, and aggregation-at-write to bound cardinality before ingestion',
+      "Compare downsampling and retention trade-offs across Thanos, Cortex, Mimir, and VictoriaMetrics for long-term cost",
+    ],
+  },
+  {
+    slug: 'obs-continuous-profiling',
+    title: 'Continuous Profiling with eBPF',
+    description:
+      'Capture always-on CPU and memory profiles in production using eBPF-based profilers and flame graphs to find regressions invisible to metrics and traces.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Contrast continuous profiling with sampling-based APM and explain what each pillar misses',
+      'Describe how eBPF stack-sampling collects whole-system profiles with low overhead and no recompilation',
+      'Instrument services with Parca, Pyroscope, or Polar Signals and read differential flame graphs',
+      'Correlate profiles with traces and deploys to attribute a CPU or allocation regression to a code change',
+      "Reason about the overhead, kernel-version, and symbolization trade-offs of eBPF profiling in production",
+    ],
+  },
+  {
+    slug: 'obs-frontend-rum',
+    title: 'Frontend Observability & Real User Monitoring',
+    description:
+      'Measure real client-side performance and errors using Core Web Vitals, RUM, and browser instrumentation rather than backend signals alone.',
+    level: 'INTERMEDIATE',
+    order: 13,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Capture Core Web Vitals (LCP, INP, CLS) with the web-vitals library and the browser Performance API',
+      'Explain how Real User Monitoring differs from synthetic monitoring and lab benchmarks like Lighthouse',
+      'Propagate trace context from the browser into backend spans for full end-to-end traces',
+      'Instrument JavaScript error and unhandled-rejection capture with source-map-based symbolication',
+      "Analyze RUM data by percentile, device, and geography to find segments that aggregate dashboards hide",
+    ],
+  },
+  {
+    slug: 'obs-incident-management',
+    title: 'Incident Response & Blameless Postmortems',
+    description:
+      'Run production incidents with clear command roles and turn them into systemic fixes through blameless postmortems and action tracking.',
+    level: 'INTERMEDIATE',
+    order: 14,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Apply the Incident Command System roles (commander, scribe, comms, operations) to coordinate a response',
+      'Distinguish MTTD, MTTA, MTTR, and MTBF and explain which observability investments move each',
+      'Drive a blameless postmortem that separates contributing causes from human error',
+      'Write a timeline-based incident report with detection gaps, remediation, and tracked action items',
+      "Identify how missing alerts, logs, or traces lengthened an incident and feed those gaps back into coverage",
+    ],
+  },
+  {
+    slug: 'obs-synthetic-monitoring',
+    title: 'Synthetic Monitoring & Health Checks',
+    description:
+      'Proactively detect outages and SLA violations with scripted probes, uptime checks, and health endpoints before real users are affected.',
+    level: 'INTERMEDIATE',
+    order: 15,
+    estimatedMinutes: 22,
+    learningObjectives: [
+      'Distinguish liveness, readiness, and startup probes and explain how each affects orchestrator routing decisions',
+      'Build multi-step synthetic transactions with Grafana Synthetic Monitoring, Checkly, or Playwright probes',
+      'Run probes from multiple geographic regions to separate network-path failures from service failures',
+      'Define blackbox uptime SLAs and alert on synthetic failures distinctly from blackbox-vs-whitebox signals',
+      "Explain why synthetic checks catch silent failures that traffic-dependent metrics miss during low-traffic windows",
+    ],
+  },
 ];

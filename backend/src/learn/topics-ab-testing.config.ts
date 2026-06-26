@@ -158,4 +158,36 @@ export const AB_TESTING_TOPICS: TopicConfig[] = [
       'Measure experimentation program health using metrics like test velocity, decision rate, and cumulative impact',
     ],
   },
+  {
+    slug: 'abt-experiment-prioritization',
+    title: 'Prioritizing the Experiment Backlog',
+    description:
+      'Learn how to decide which experiments to run first when ideas outnumber traffic and engineering capacity. Apply scoring frameworks to rank a backlog and protect statistical power by limiting concurrent tests.',
+    level: 'INTERMEDIATE',
+    order: 11,
+    estimatedMinutes: 25,
+    learningObjectives: [
+      'Score and rank a backlog using ICE (Impact, Confidence, Ease), PIE, and RICE frameworks, and explain where each fits',
+      'Estimate the traffic budget an experiment consumes and decide how many tests can run concurrently without starving sample size',
+      'Recognize when prioritization scores are false precision and should defer to strategic bets or qualitative evidence instead',
+      'Sequence dependent experiments so that learnings from one test feed the design of the next rather than running them in parallel',
+      'Balance the portfolio across quick wins, big-bet swings, and risk-reduction tests to sustain both momentum and learning',
+    ],
+  },
+  {
+    slug: 'abt-alternatives-to-ab-testing',
+    title: "When Not to A/B Test: Alternatives & Quasi-Experiments",
+    description:
+      'Many changes cannot be cleanly randomized or do not justify a controlled test. Learn to recognize those situations and choose quasi-experimental and qualitative methods that still produce trustworthy evidence.',
+    level: 'ADVANCED',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Identify situations where A/B testing is inappropriate: low traffic, one-way-door decisions, strong network effects, or ethical concerns',
+      'Apply difference-in-differences and interrupted time series analysis to estimate impact when randomization is impossible',
+      'Use switchback and geo-based experiments to handle marketplace and two-sided network interference',
+      'Combine long-running holdout groups with synthetic control methods to measure cumulative and long-term effects',
+      "Decide when qualitative methods (usability tests, surveys) beat a statistically underpowered experiment that can't reach significance",
+    ],
+  },
 ];

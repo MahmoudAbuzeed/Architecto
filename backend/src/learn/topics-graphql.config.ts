@@ -177,4 +177,36 @@ export const GRAPHQL_TOPICS: TopicConfig[] = [
       'Apply field-level masking for sensitive data in responses',
     ],
   },
+  {
+    slug: 'gql-error-handling',
+    title: 'Error Handling & Partial Responses',
+    description:
+      'Model errors in GraphQL where a single response can carry both data and errors, and design resilient client and server error semantics.',
+    level: 'INTERMEDIATE',
+    order: 12,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Explain how the spec returns partial data alongside the top-level errors array',
+      'Distinguish nullable vs non-null field failures and how non-null errors bubble up the response path',
+      'Design typed domain errors using error unions and the errors-as-data pattern instead of throwing',
+      'Populate extensions with stable error codes and classify request vs field errors for clients',
+      'Implement formatError to mask stack traces while preserving codes for observability tools like Sentry',
+    ],
+  },
+  {
+    slug: 'gql-testing',
+    title: 'Testing GraphQL APIs',
+    description:
+      'Build a reliable test suite for GraphQL servers and clients using schema mocking, resolver unit tests, and integration tests against an in-memory executor.',
+    level: 'INTERMEDIATE',
+    order: 13,
+    estimatedMinutes: 30,
+    learningObjectives: [
+      'Unit test resolvers in isolation by stubbing context, DataLoaders, and data sources',
+      'Run integration tests by executing operations against the schema with executeOperation rather than over HTTP',
+      'Generate automatic and custom schema mocks with @graphql-tools/mock for frontend tests',
+      'Mock Apollo Client operations with MockedProvider to test loading, error, and success states',
+      'Enforce schema and operation safety in CI using graphql-inspector breaking-change checks',
+    ],
+  },
 ];
