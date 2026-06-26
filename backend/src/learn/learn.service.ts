@@ -12,6 +12,7 @@ import {
   SessionMode,
   SessionStatus,
   LearnTopic,
+  Prisma,
 } from '@prisma/client';
 import {
   buildTeachingPrompt,
@@ -736,6 +737,7 @@ export class LearnService implements OnModuleInit {
     topicSlug: string,
     xpEarned: number,
     category?: string,
+    performanceRating?: number,
   ) {
     const topic = await this.getTopicBySlug(topicSlug);
     if (!topic) {
@@ -803,11 +805,42 @@ export class LearnService implements OnModuleInit {
     );
 
     const catTopics = await this.getTopicsByCategory(cat);
-    const levelTopics = catTopics.filter((t) => t.level === profile.level);
     const completedAfter = new Set(completedTopics);
+
+    // ── Track B: dynamic level progression ──────────────────────────────
+    // Fold this completion's performance into a rolling window and promote the
+    // learner's level once they've shown sustained mastery at the current one.
+    const completedAtLevel = catTopics.filter(
+      (t) => t.level === profile.level && completedAfter.has(t.slug),
+    ).length;
+    const { levelProgress, newLevel } = this.evaluateLevelProgress(
+      profile.level,
+      profile.levelProgress,
+      performanceRating,
+      completedAtLevel,
+    );
+    let finalProfile = updated;
+    if (newLevel || performanceRating !== undefined) {
+      finalProfile = await this.prisma.learnerProfile.update({
+        where: { userId_category: { userId, category: cat } },
+        data: {
+          levelProgress,
+          ...(newLevel ? { level: newLevel } : {}),
+        },
+      });
+      if (newLevel) {
+        this.logger.log(
+          `Learner ${userId} / ${cat} promoted ${profile.level} → ${newLevel} after ${completedAtLevel} topics at level`,
+        );
+      }
+    }
+
     // Recommend the next topic the learner can actually start: uncompleted and
-    // with its prerequisites met. Fall back to any uncompleted topic so we
-    // never return null while topics remain.
+    // with its prerequisites met, at the learner's (possibly just-promoted)
+    // level. Fall back to any uncompleted topic so we never return null while
+    // topics remain.
+    const effectiveLevel = newLevel ?? profile.level;
+    const levelTopics = catTopics.filter((t) => t.level === effectiveLevel);
     const nextTopic =
       levelTopics.find(
         (t) =>
@@ -818,7 +851,82 @@ export class LearnService implements OnModuleInit {
     // can immediately practice what they just learned by building a real system.
     const suggestedChallenge = getChallengeForTopic(topicSlug) ?? null;
 
-    return { profile: updated, nextTopic: nextTopic || null, suggestedChallenge };
+    return {
+      profile: finalProfile,
+      nextTopic: nextTopic || null,
+      suggestedChallenge,
+      levelUp: newLevel ? { from: profile.level, to: newLevel } : null,
+    };
+  }
+
+  /**
+   * Track B — evaluate whether a learner should advance a proficiency level.
+   *
+   * Keeps a rolling window (max 8) of recent 1-5 performance ratings AT the
+   * current level. Promotes one level when the learner has both completed
+   * enough topics at that level AND sustained a high average rating. The window
+   * resets on promotion so mastery must be re-earned at the new level.
+   * Promotion-only by design — we never demote.
+   */
+  private evaluateLevelProgress(
+    currentLevel: LearnerLevel,
+    rawProgress: unknown,
+    performanceRating: number | undefined,
+    completedAtLevel: number,
+  ): { levelProgress: Prisma.InputJsonValue; newLevel: LearnerLevel | null } {
+    const LEVEL_ORDER: LearnerLevel[] = [
+      LearnerLevel.BEGINNER,
+      LearnerLevel.INTERMEDIATE,
+      LearnerLevel.ADVANCED,
+    ];
+    const WINDOW = 8;
+
+    const prog =
+      rawProgress && typeof rawProgress === 'object'
+        ? (rawProgress as { ratings?: unknown; promotions?: unknown })
+        : {};
+    let ratings: number[] = Array.isArray(prog.ratings)
+      ? prog.ratings.filter((r): r is number => typeof r === 'number')
+      : [];
+    const promotions =
+      typeof prog.promotions === 'number' ? prog.promotions : 0;
+
+    if (typeof performanceRating === 'number') {
+      ratings = [...ratings, Math.max(1, Math.min(5, performanceRating))].slice(
+        -WINDOW,
+      );
+    }
+
+    const idx = LEVEL_ORDER.indexOf(currentLevel);
+    const next = idx >= 0 ? LEVEL_ORDER[idx + 1] : undefined;
+
+    // Thresholds tighten as the learner climbs.
+    const gate =
+      currentLevel === LearnerLevel.BEGINNER
+        ? { topics: 4, ratedMin: 3, avg: 3.5 }
+        : { topics: 6, ratedMin: 4, avg: 4.0 };
+
+    const avg = ratings.length
+      ? ratings.reduce((a, b) => a + b, 0) / ratings.length
+      : 0;
+
+    const shouldPromote =
+      !!next &&
+      completedAtLevel >= gate.topics &&
+      ratings.length >= gate.ratedMin &&
+      avg >= gate.avg;
+
+    if (shouldPromote) {
+      return {
+        newLevel: next as LearnerLevel,
+        levelProgress: {
+          ratings: [],
+          promotions: promotions + 1,
+          lastPromotedAt: new Date().toISOString(),
+        },
+      };
+    }
+    return { newLevel: null, levelProgress: { ...prog, ratings, promotions } };
   }
 
   /** Catalogue of design practice challenges for the Design dashboard browser. */

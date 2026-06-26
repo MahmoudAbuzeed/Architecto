@@ -427,6 +427,7 @@ model LearnerProfile {
   level                   LearnerLevel  @default(BEGINNER)
   assessmentCompleted     Boolean       @default(false)
   assessmentSummary       Json?
+  levelProgress           Json?
   completedTopics         String[]      @default([])
   currentTopicSlug        String?
   customTopicOrder        String[]      @default([])

@@ -23,6 +23,12 @@ export type AssessmentComplete = z.infer<typeof AssessmentCompleteSchema>;
 export const TopicCompleteSchema = z.object({
   topicComplete: z.boolean().optional(),
   xpEarned: z.number().optional(),
+  // Self-assessed mastery (1-5) the tutor emits at completion. Used to advance
+  // the learner's proficiency level over time (Track B). Optional/permissive.
+  performanceRating: z.number().optional(),
+  // Tutor's suggested next topic slug. Informational; the server still computes
+  // its own prerequisite-aware recommendation.
+  nextRecommendedTopic: z.string().optional(),
 });
 export type TopicComplete = z.infer<typeof TopicCompleteSchema>;
 

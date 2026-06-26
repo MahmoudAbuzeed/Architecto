@@ -626,6 +626,102 @@ describe('LearnService', () => {
     });
   });
 
+  // ─── evaluateLevelProgress (Track B: dynamic level progression) ─────────────
+
+  describe('evaluateLevelProgress', () => {
+    // Private helper — exercised directly so the promotion math is deterministic.
+    const evalProgress = (
+      level: LearnerLevel,
+      raw: unknown,
+      rating: number | undefined,
+      completedAtLevel: number,
+    ) =>
+      (
+        service as unknown as {
+          evaluateLevelProgress: (
+            l: LearnerLevel,
+            r: unknown,
+            p: number | undefined,
+            c: number,
+          ) => { levelProgress: any; newLevel: LearnerLevel | null };
+        }
+      ).evaluateLevelProgress(level, raw, rating, completedAtLevel);
+
+    it('appends the rating to the rolling window without promoting when below thresholds', () => {
+      const { newLevel, levelProgress } = evalProgress(
+        LearnerLevel.BEGINNER,
+        { ratings: [4, 5], promotions: 0 },
+        4,
+        2, // only 2 topics at level — below the gate of 4
+      );
+      expect(newLevel).toBeNull();
+      expect(levelProgress.ratings).toEqual([4, 5, 4]);
+    });
+
+    it('promotes BEGINNER → INTERMEDIATE on sustained mastery and resets the window', () => {
+      const { newLevel, levelProgress } = evalProgress(
+        LearnerLevel.BEGINNER,
+        { ratings: [4, 4], promotions: 0 },
+        5, // → avg 4.33 over 3 ratings, ≥ 3.5
+        4, // ≥ 4 topics at level
+      );
+      expect(newLevel).toBe(LearnerLevel.INTERMEDIATE);
+      expect(levelProgress.ratings).toEqual([]);
+      expect(levelProgress.promotions).toBe(1);
+      expect(typeof levelProgress.lastPromotedAt).toBe('string');
+    });
+
+    it('does NOT promote when average rating is too low even with enough topics', () => {
+      const { newLevel } = evalProgress(
+        LearnerLevel.BEGINNER,
+        { ratings: [2, 3, 3], promotions: 0 },
+        3, // avg 2.75 < 3.5
+        6,
+      );
+      expect(newLevel).toBeNull();
+    });
+
+    it('applies the tighter gate for INTERMEDIATE → ADVANCED', () => {
+      // 4 topics is below the INTERMEDIATE gate of 6 — no promotion yet.
+      const notYet = evalProgress(
+        LearnerLevel.INTERMEDIATE,
+        { ratings: [5, 5, 5], promotions: 1 },
+        5,
+        4,
+      );
+      expect(notYet.newLevel).toBeNull();
+
+      const promoted = evalProgress(
+        LearnerLevel.INTERMEDIATE,
+        { ratings: [5, 4, 4], promotions: 1 },
+        4, // avg 4.25 ≥ 4.0 over 4 ratings
+        6,
+      );
+      expect(promoted.newLevel).toBe(LearnerLevel.ADVANCED);
+    });
+
+    it('never promotes past ADVANCED', () => {
+      const { newLevel } = evalProgress(
+        LearnerLevel.ADVANCED,
+        { ratings: [5, 5, 5, 5], promotions: 2 },
+        5,
+        20,
+      );
+      expect(newLevel).toBeNull();
+    });
+
+    it('treats null/garbage progress as an empty window', () => {
+      const { newLevel, levelProgress } = evalProgress(
+        LearnerLevel.BEGINNER,
+        null,
+        undefined,
+        1,
+      );
+      expect(newLevel).toBeNull();
+      expect(levelProgress.ratings).toEqual([]);
+    });
+  });
+
   // ─── recordExerciseResult ──────────────────────────────────────────────────
 
   describe('recordExerciseResult', () => {

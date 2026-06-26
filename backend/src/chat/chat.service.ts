@@ -875,7 +875,11 @@ export class ChatService {
         // The completion payload isn't necessarily the FIRST ```json block in
         // the response (the model may emit examples or other JSON earlier) —
         // scan every block and tolerate unparseable ones.
-        let data: { topicComplete?: boolean; xpEarned?: number } = {};
+        let data: {
+          topicComplete?: boolean;
+          xpEarned?: number;
+          performanceRating?: number;
+        } = {};
         for (const block of response.matchAll(/```json\s*([\s\S]*?)\s*```/g)) {
           if (!block[1].includes('"topicComplete"')) continue;
           try {
@@ -907,6 +911,9 @@ export class ChatService {
             const exercisesCompleted = session.exercisesCompleted ?? 0;
             const exercisesCorrect = session.exercisesCorrect ?? 0;
             let effectiveXp: number;
+            // Performance signal (1-5) that feeds level progression. Left
+            // undefined on a bypass so clicking through never promotes a level.
+            let performanceRating: number | undefined;
 
             if (exercisesCompleted < 2) {
               // User bypassed exercises — cap XP to discourage clicking through
@@ -921,8 +928,13 @@ export class ChatService {
               // Blend AI-assigned XP with actual accuracy: 60% AI rating, 40% exercise accuracy
               effectiveXp = Math.round(aiXp * 0.6 + aiXp * 0.4 * accuracy);
               effectiveXp = Math.max(25, Math.min(effectiveXp, 120));
+              // Prefer the tutor's self-assessed rating; otherwise derive a 1-5
+              // rating from exercise accuracy (0% → 1, 100% → 5).
+              const accuracyRating = Math.round(1 + accuracy * 4);
+              const rawRating = data.performanceRating ?? accuracyRating;
+              performanceRating = Math.max(1, Math.min(5, Math.round(rawRating)));
               this.logger.log(
-                `Topic "${session.topicSlug}" for user ${userId}: ${exercisesCorrect}/${exercisesCompleted} exercises correct (${Math.round(accuracy * 100)}%), AI XP=${aiXp}, effective XP=${effectiveXp}`,
+                `Topic "${session.topicSlug}" for user ${userId}: ${exercisesCorrect}/${exercisesCompleted} exercises correct (${Math.round(accuracy * 100)}%), AI XP=${aiXp}, effective XP=${effectiveXp}, rating=${performanceRating}`,
               );
             }
 
@@ -930,6 +942,8 @@ export class ChatService {
               userId,
               session.topicSlug,
               effectiveXp,
+              undefined,
+              performanceRating,
             );
             // Mark session as completed so it won't be resumed
             await this.prisma.designSession.update({
