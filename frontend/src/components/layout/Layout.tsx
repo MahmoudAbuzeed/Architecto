@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router-dom';
 import { Navbar } from './Navbar';
 import { OutOfCreditsModal } from '@/components/credits/OutOfCreditsModal';
+import { UpgradeToProModal } from '@/components/credits/UpgradeToProModal';
 import { SandyLoader } from '@/components/animations/SandyLoader';
 import { useAuthStore } from '@/store/auth.store';
 
@@ -15,6 +16,7 @@ export function Layout() {
         <Outlet />
       </main>
       <OutOfCreditsModal />
+      <UpgradeToProModal />
     </div>
   );
 }

@@ -69,7 +69,7 @@ export const chatService = {
     sessionId: string,
     onChunk: (text: string) => void,
     onDone: (data: StreamDoneData) => void,
-    onError: (error: string) => void,
+    onError: (error: string, code?: string) => void,
   ): AbortController {
     const controller = new AbortController();
     const token = tokenStorage.getAccessToken();
@@ -110,7 +110,7 @@ export const chatService = {
                     designSaveFailed: data.designSaveFailed,
                   });
                 } else if (data.error) {
-                  onError(data.error);
+                  onError(data.error, data.code);
                 }
               } catch {
                 // ignore parse errors
@@ -145,7 +145,7 @@ export const chatService = {
     content: string,
     onChunk: (text: string) => void,
     onDone: (data: StreamDoneData) => void,
-    onError: (error: string) => void,
+    onError: (error: string, code?: string) => void,
     whiteboardImage?: string,
     attachmentUrls?: string[],
   ): AbortController {
@@ -193,7 +193,7 @@ export const chatService = {
                     designSaveFailed: data.designSaveFailed,
                   });
                 } else if (data.error) {
-                  onError(data.error);
+                  onError(data.error, data.code);
                 }
               } catch {
                 // ignore parse errors

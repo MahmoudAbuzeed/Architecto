@@ -22,6 +22,8 @@ import {
 import { InterviewService } from '../interview/interview.service';
 import { MockInterviewService } from '../interview/mock-interview.service';
 import { UploadService } from '../upload/upload.service';
+import { PlanLimitService } from '../subscription/plan-limit.service';
+import { UpgradeRequiredException } from '../common/exceptions/upgrade-required.exception';
 import { CreateSessionDto } from './dto/create-session.dto';
 import { getChallengeForTopic } from '../learn/design-challenges.config';
 import { SessionStatus, SessionMode } from '@prisma/client';
@@ -168,6 +170,7 @@ export class ChatService {
     private interviewService: InterviewService,
     private mockInterviewService: MockInterviewService,
     private uploadService: UploadService,
+    private planLimitService: PlanLimitService,
   ) {}
 
   async createSession(userId: string, dto: CreateSessionDto) {
@@ -364,8 +367,28 @@ export class ChatService {
       }
     }
 
-    // Check credits before proceeding
-    await this.creditsService.checkBalance(userId);
+    // ── Freemium gating ────────────────────────────────────────────────
+    // Free users: Learn is creditless (no balance check, no deduction) and they
+    // get ONE free system-design "taste". Every other AI feature needs credits —
+    // and free users have 0 — so it locks naturally via checkBalance below.
+    const isFreeUser =
+      (await this.planLimitService.getLearnModelTier(userId)) === 'light';
+    let creditless = false;
+    if (isFreeUser && session.mode === SessionMode.LEARN) {
+      creditless = true; // Learn is always free
+    } else if (isFreeUser && session.mode === SessionMode.DESIGN) {
+      if (await this.planLimitService.hasUsedFreeDesign(userId)) {
+        throw new UpgradeRequiredException(
+          "You've used your free design. Upgrade to Pro to keep building systems.",
+        );
+      }
+      creditless = true; // the one free design
+    }
+
+    // Check credits before proceeding (skipped for creditless free usage)
+    if (!creditless) {
+      await this.creditsService.checkBalance(userId);
+    }
 
     // Design/Analyze require a non-empty message OR existing messages (template case);
     // Learn/Interview allow empty (we inject "Begin")
@@ -569,19 +592,22 @@ export class ChatService {
         stream = this.aiService.streamChat(chatMessages);
       }
     } else if (session.mode === SessionMode.LEARN) {
-      // LEARN mode: always use Sonnet with the learn system prompt.
-      // Wrap the live Claude call with the DB-side conversation cache so
-      // repeat learners on the same path serve from DB instead of Claude.
+      // LEARN mode: model tier follows the subscription — free plans get the
+      // light tutor (Haiku), paid plans the full-power tutor (Sonnet). The DB
+      // cache is keyed on this tier (see learn.service.resolveContext) so the
+      // two never cross-contaminate. (isFreeUser resolved once above.)
+      const useLight = isFreeUser;
       const learnPrompt =
         await this.learnService.getLearnSystemPrompt(sessionId);
       if (learnPrompt) {
         this.logger.debug(
-          `Learn prompt found for session ${sessionId} (${learnPrompt.length} chars)`,
+          `Learn prompt found for session ${sessionId} (${learnPrompt.length} chars, model tier=${useLight ? 'light' : 'standard'})`,
         );
         stream = this.learnStreamWithCache(
           sessionId,
           withLang(learnPrompt),
           chatMessages,
+          useLight,
         );
       } else {
         this.logger.warn(
@@ -641,10 +667,13 @@ export class ChatService {
 
       let retryStream: AsyncGenerator<StreamEvent>;
       if (session.mode === SessionMode.LEARN) {
+        const retryUseLight = isFreeUser;
         const learnPrompt =
           await this.learnService.getLearnSystemPrompt(sessionId);
         retryStream = learnPrompt
-          ? this.aiService.streamWithCustomPrompt(learnPrompt, retryMessages)
+          ? this.aiService.streamWithCustomPrompt(learnPrompt, retryMessages, {
+              useLight: retryUseLight,
+            })
           : this.aiService.streamChat(retryMessages);
       } else if (session.mode === SessionMode.INTERVIEW) {
         const interviewPrompt =
@@ -692,9 +721,10 @@ export class ChatService {
       );
     }
 
-    // Deduct credits based on token usage (skip if response was empty — don't charge for failed responses)
+    // Deduct credits based on token usage (skip if response was empty — don't
+    // charge for failed responses; skip entirely for creditless free usage).
     let creditsRemaining = 0;
-    if (tokenUsage && fullResponse.trim().length > 0) {
+    if (!creditless && tokenUsage && fullResponse.trim().length > 0) {
       creditsRemaining = await this.creditsService.deductCredits(
         userId,
         tokenUsage.creditsUsed,
@@ -748,10 +778,13 @@ export class ChatService {
     sessionId: string,
     systemPrompt: string,
     chatMessages: ChatMessage[],
+    useLight: boolean,
   ): AsyncGenerator<StreamEvent> {
     const cacheEnabled = process.env.LEARN_CACHE_ENABLED !== 'false';
     if (!cacheEnabled) {
-      yield* this.aiService.streamWithCustomPrompt(systemPrompt, chatMessages);
+      yield* this.aiService.streamWithCustomPrompt(systemPrompt, chatMessages, {
+        useLight,
+      });
       return;
     }
 
@@ -762,12 +795,16 @@ export class ChatService {
       this.logger.warn(
         `Cache state lookup failed for session ${sessionId}: ${(err as Error).message}`,
       );
-      yield* this.aiService.streamWithCustomPrompt(systemPrompt, chatMessages);
+      yield* this.aiService.streamWithCustomPrompt(systemPrompt, chatMessages, {
+        useLight,
+      });
       return;
     }
     if (!state) {
       // Session was started before the cache feature was wired up — fall through.
-      yield* this.aiService.streamWithCustomPrompt(systemPrompt, chatMessages);
+      yield* this.aiService.streamWithCustomPrompt(systemPrompt, chatMessages, {
+        useLight,
+      });
       return;
     }
 
@@ -788,6 +825,7 @@ export class ChatService {
         yield* this.aiService.streamWithCustomPrompt(
           systemPrompt,
           chatMessages,
+          { useLight },
         );
         return;
       }
@@ -831,6 +869,7 @@ export class ChatService {
     for await (const ev of this.aiService.streamWithCustomPrompt(
       systemPrompt,
       chatMessages,
+      { useLight },
     )) {
       if (ev.type === 'chunk') buffered += ev.text;
       else if (ev.type === 'usage') usage = ev.usage;

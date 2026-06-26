@@ -5,6 +5,7 @@ import { useFeatureFlagStore } from '@/store/feature-flags.store';
 import { galleryService } from '@/services/gallery.service';
 import { ChallengeBrowser } from '@/components/design/ChallengeBrowser';
 import { FirstLoopCard } from '@/components/learn/FirstLoopCard';
+import { FreeTierBanner } from '@/components/credits/FreeTierBanner';
 import { SEO } from '@/components/SEO';
 import { Button } from '@/components/ui/button';
 import {
@@ -120,6 +121,8 @@ export function DesignDashboardPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <FreeTierBanner context="design" />
 
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>

@@ -3,6 +3,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SubscriptionStatus, SessionMode } from '@prisma/client';
 import { getPlanBySlug, PLANS, PlanConfig } from './plans.config';
 
+// How many design generations a free user gets in total ("taste once"). Counts
+// DesignVersion rows, so re-generating in the same session also consumes it.
+const FREE_DESIGN_GENERATION_LIMIT = Number(process.env.FREE_DESIGN_LIMIT ?? 1);
+
 type BooleanLimit =
   | 'learnTopics'
   | 'iacExport'
@@ -65,6 +69,38 @@ export class PlanLimitService {
 
     // If subscription was active but slug unrecognized and not enterprise, still treat as free
     return FREE_PLAN;
+  }
+
+  /**
+   * Which Learn AI model tier a plan maps to. Single source of truth shared by
+   * the cache-context key (learn.service) and the model selection (chat.service)
+   * so the two can never drift:
+   *  - 'light'    → free plans → Haiku (cheaper, validated as acceptable quality)
+   *  - 'standard' → any paid plan → Sonnet (the full-power tutor)
+   * (A future 'premium' → Opus for Pro+/Deep-Dive slots in here.)
+   */
+  getLearnModelTierForPlan(plan: PlanConfig): 'light' | 'standard' {
+    return plan.price === 0 ? 'light' : 'standard';
+  }
+
+  async getLearnModelTier(userId: string): Promise<'light' | 'standard'> {
+    const plan = await this.getUserPlan(userId);
+    return this.getLearnModelTierForPlan(plan);
+  }
+
+  /**
+   * Freemium "taste once, then lock": a free user gets a fixed number of design
+   * GENERATIONS ever (default 1). We count DesignVersion rows — one is written
+   * per produced design (parseAndSaveDesign) — rather than sessions, so the cap
+   * can't be bypassed by re-generating inside the same session or by spinning up
+   * many never-"completed" sessions. Returns true once the allowance is spent,
+   * which is the signal to lock further generation behind an upgrade.
+   */
+  async hasUsedFreeDesign(userId: string): Promise<boolean> {
+    const generations = await this.prisma.designVersion.count({
+      where: { design: { session: { userId } } },
+    });
+    return generations >= FREE_DESIGN_GENERATION_LIMIT;
   }
 
   /**

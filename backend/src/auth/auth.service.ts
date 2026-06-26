@@ -119,7 +119,7 @@ export class AuthService {
       user.id,
       0,
       CreditTransactionType.INITIAL_GRANT,
-      'Welcome bonus: 100,000 free credits',
+      'Account created — free plan (Learn is free; credits arrive with a subscription)',
     );
 
     // Generate referral code and handle referral bonus
@@ -837,7 +837,7 @@ export class AuthService {
         user.id,
         0,
         CreditTransactionType.INITIAL_GRANT,
-        'Welcome bonus: 100,000 free credits',
+        'Account created — free plan (Learn is free; credits arrive with a subscription)',
       );
 
       runInBackground(

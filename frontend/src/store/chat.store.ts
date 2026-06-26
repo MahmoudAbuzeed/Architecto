@@ -114,6 +114,8 @@ interface ChatState {
   abortController: AbortController | null;
   lastUsage: TokenUsage | null;
   showOutOfCredits: boolean;
+  /** Free user hit a Pro-gated action (e.g. a 2nd design) — show upgrade prompt. */
+  showUpgradeToPro: boolean;
   topicCompletionData: TopicCompletionData | null;
   exercisePerformance: { correct: number; total: number };
   /** Last response contained a design that the backend failed to save. */
@@ -129,6 +131,7 @@ interface ChatState {
   setCurrentDesign: (design: Design | null) => void;
   clearCurrentSession: () => void;
   setShowOutOfCredits: (show: boolean) => void;
+  setShowUpgradeToPro: (show: boolean) => void;
   clearTopicCompletion: () => void;
   recordExerciseResult: (correct: boolean) => void;
   clearDesignSaveFailed: () => void;
@@ -145,6 +148,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
   abortController: null,
   lastUsage: null,
   showOutOfCredits: false,
+  showUpgradeToPro: false,
   topicCompletionData: null,
   exercisePerformance: { correct: 0, total: 0 },
   designSaveFailed: false,
@@ -295,13 +299,15 @@ export const useChatStore = create<ChatState>((set, get) => ({
           }
         }
       },
-      (error) => {
+      (error, code) => {
         log.error('Stream error', error);
         batcher.cancel();
         if (get().currentSession?.id !== sessionId) return;
         set({ isStreaming: false, abortController: null });
 
-        if (error.includes('credits') || error.includes('subscribe')) {
+        if (code === 'UPGRADE_REQUIRED') {
+          set({ showUpgradeToPro: true });
+        } else if (error.includes('credits') || error.includes('subscribe')) {
           set({ showOutOfCredits: true });
         }
       },
@@ -359,13 +365,15 @@ export const useChatStore = create<ChatState>((set, get) => ({
           set({ showOutOfCredits: true });
         }
       },
-      (error) => {
+      (error, code) => {
         log.error('Stream error', error);
         batcher.cancel();
         if (get().currentSession?.id !== sessionId) return;
         set({ isStreaming: false, abortController: null });
 
-        if (error.includes('credits') || error.includes('subscribe')) {
+        if (code === 'UPGRADE_REQUIRED') {
+          set({ showUpgradeToPro: true });
+        } else if (error.includes('credits') || error.includes('subscribe')) {
           set({ showOutOfCredits: true });
         }
       },
@@ -385,6 +393,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
   setCurrentDesign: (design) => set({ currentDesign: design }),
 
   setShowOutOfCredits: (show) => set({ showOutOfCredits: show }),
+  setShowUpgradeToPro: (show) => set({ showUpgradeToPro: show }),
 
   clearTopicCompletion: () => {
     const sessionId = get().currentSession?.id;

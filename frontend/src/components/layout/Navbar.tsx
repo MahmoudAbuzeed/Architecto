@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
 import { useChatStore } from '@/store/chat.store';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
+import { useIsFreeUser } from '@/hooks/useSubscription';
 import { useTeamSettings } from '@/hooks/useTeamSettings';
 import { isEnterpriseUser } from '@/components/auth/EnterpriseRoute';
 import { Button } from '@/components/ui/button';
@@ -18,6 +19,7 @@ import {
   LogOut, User, Coins, CreditCard, Menu, X, Shield, Gift, FileText, Users,
   Sun, Moon, Monitor, ChevronDown,
   PenTool, GraduationCap, Swords, Route, ClipboardCheck, BarChart3,
+  Sparkles,
 } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
 import { useThemeStore } from '@/store/theme.store';
@@ -114,6 +116,9 @@ export function Navbar() {
   const credits = Math.max(0, user?.credits ?? 0);
   const isLowCredits = credits > 0 && credits < 10_000;
   const isOutOfCredits = credits <= 0;
+  // Freemium: credits are a subscriber-only concept. Free users see a quiet
+  // "Free · Upgrade" affordance instead of a credit counter.
+  const isFreeUser = useIsFreeUser();
 
   const handleLogout = () => {
     logout();
@@ -255,8 +260,25 @@ export function Navbar() {
         <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
           {isAuthenticated ? (
             <>
-              {/* Credits pill — links to pricing only when payments are enabled */}
-              {paymentsEnabled ? (
+              {/* Free users: credits are a subscriber-only concept — show a quiet
+                  "Free · Upgrade" affordance. Subscribers: the credits pill. */}
+              {isFreeUser ? (
+                paymentsEnabled ? (
+                  <Link
+                    to="/pricing"
+                    title="You're on the free plan — upgrade to Pro"
+                    className="flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/20 sm:px-3 sm:text-sm"
+                  >
+                    <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                    <span>Upgrade</span>
+                  </Link>
+                ) : (
+                  <span className="flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1.5 text-xs font-semibold text-muted-foreground sm:px-3 sm:text-sm">
+                    <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                    <span>Free</span>
+                  </span>
+                )
+              ) : paymentsEnabled ? (
                 <Link
                   to="/pricing"
                   title={`${credits.toLocaleString()} credits`}

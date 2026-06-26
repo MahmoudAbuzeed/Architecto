@@ -48,6 +48,7 @@ import { LearnGamificationService } from './learn-gamification.service';
 import { MailService } from '../mail/mail.service';
 import { LearnScheduleService } from '../learn-schedule/learn-schedule.service';
 import { runInBackground } from '../common/utils/run-in-background';
+import { UpgradeRequiredException } from '../common/exceptions/upgrade-required.exception';
 import {
   LearnCertificateService,
   SaveCertificateInput,
@@ -238,6 +239,12 @@ export function toLearnCategory(cat?: string): LearnCategory {
   const upper = (cat ?? 'SYSTEM_DESIGN').toUpperCase() as LearnCategory;
   return valid.includes(upper) ? upper : LearnCategory.SYSTEM_DESIGN;
 }
+
+// Fair-use guard: free Learn is creditless, so cap how many NEW lessons a free
+// user can START per day (continuing an in-progress lesson is always allowed).
+// Cache hits are free, so this only bounds fresh Claude generations / abuse.
+// Subscribers are exempt. Set to 0 to disable.
+const FREE_LEARN_DAILY_LIMIT = Number(process.env.FREE_LEARN_DAILY_LIMIT ?? 20);
 
 @Injectable()
 export class LearnService implements OnModuleInit {
@@ -534,6 +541,32 @@ export class LearnService implements OnModuleInit {
     return profile;
   }
 
+  /**
+   * Fair-use cap for the creditless free tier: limit NEW lessons started per
+   * day. Subscribers are exempt; continuing an existing session is unaffected
+   * (this only fires on starting a new topic). Throws UpgradeRequiredException
+   * so the client can show the upgrade prompt.
+   */
+  private async assertFreeLearnDailyQuota(userId: string): Promise<void> {
+    if (FREE_LEARN_DAILY_LIMIT <= 0) return;
+    const tier = await this.planLimitService.getLearnModelTier(userId);
+    if (tier !== 'light') return; // subscribers exempt
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+    const todayCount = await this.prisma.designSession.count({
+      where: {
+        userId,
+        mode: SessionMode.LEARN,
+        createdAt: { gte: startOfDay },
+      },
+    });
+    if (todayCount >= FREE_LEARN_DAILY_LIMIT) {
+      throw new UpgradeRequiredException(
+        `You've reached today's free learning limit (${FREE_LEARN_DAILY_LIMIT} lessons). Upgrade to Pro for unlimited learning, or come back tomorrow.`,
+      );
+    }
+  }
+
   async startTopic(
     userId: string,
     topicSlug: string,
@@ -547,6 +580,7 @@ export class LearnService implements OnModuleInit {
     if (!topic) {
       throw new NotFoundException(`Topic "${topicSlug}" not found`);
     }
+    await this.assertFreeLearnDailyQuota(userId);
 
     const cat = toLearnCategory(category);
     const profile = await this.getOrCreateProfile(userId, cat);
@@ -643,6 +677,7 @@ export class LearnService implements OnModuleInit {
     // Wire up the DB-side conversation cache: register a context and a
     // session pointer so chat.service can do hit/miss lookups on each turn.
     try {
+      const modelTier = await this.planLimitService.getLearnModelTier(userId);
       const ctx = await this.cacheService.resolveContext({
         promptVersion: isDeepDive
           ? LEARN_PROMPT_VERSIONS.DEEP_DIVE
@@ -654,6 +689,7 @@ export class LearnService implements OnModuleInit {
         difficulty: difficultyTier ?? null,
         isDeepDive: isDeepDive ?? false,
         isGeneratedTopic: false,
+        modelTier,
       });
       await this.cacheService.ensureSessionState(session.id, ctx.id);
     } catch (err) {
@@ -1464,6 +1500,7 @@ The platform has interactive exercise widgets (MCQ, fill-in-the-blank, drag-to-o
     category: LearnCategory;
     levelWarning: string | null;
   }> {
+    await this.assertFreeLearnDailyQuota(userId);
     const topic = await this.prisma.generatedTopic.findUnique({
       where: { slug },
     });
@@ -1519,6 +1556,7 @@ The platform has interactive exercise widgets (MCQ, fill-in-the-blank, drag-to-o
     });
 
     try {
+      const modelTier = await this.planLimitService.getLearnModelTier(userId);
       const ctx = await this.cacheService.resolveContext({
         promptVersion: LEARN_PROMPT_VERSIONS.GENERATED,
         category: cat,
@@ -1528,6 +1566,7 @@ The platform has interactive exercise widgets (MCQ, fill-in-the-blank, drag-to-o
         difficulty: null,
         isDeepDive: false,
         isGeneratedTopic: true,
+        modelTier,
       });
       await this.cacheService.ensureSessionState(session.id, ctx.id);
     } catch (err) {

@@ -13,6 +13,7 @@ import { LearnCacheService } from '../learn/learn-cache.service';
 import { InterviewService } from '../interview/interview.service';
 import { MockInterviewService } from '../interview/mock-interview.service';
 import { UploadService } from '../upload/upload.service';
+import { PlanLimitService } from '../subscription/plan-limit.service';
 
 describe('ChatService', () => {
   let service: ChatService;
@@ -73,6 +74,10 @@ describe('ChatService', () => {
   const mockUploadService = {
     getFile: jest.fn(),
   };
+  const mockPlanLimitService = {
+    getLearnModelTier: jest.fn().mockResolvedValue('standard'),
+    getUserPlan: jest.fn(),
+  };
 
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -88,6 +93,7 @@ describe('ChatService', () => {
         { provide: InterviewService, useValue: mockInterviewService },
         { provide: MockInterviewService, useValue: mockMockInterviewService },
         { provide: UploadService, useValue: mockUploadService },
+        { provide: PlanLimitService, useValue: mockPlanLimitService },
       ],
     }).compile();
 

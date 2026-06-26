@@ -13,6 +13,7 @@ import {
   UseInterceptors,
   UploadedFile,
   BadRequestException,
+  HttpException,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
@@ -142,8 +143,20 @@ export class ChatController {
         }
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'An error occurred';
-      res.write(`data: ${JSON.stringify({ error: message })}\n\n`);
+      let message = 'An error occurred';
+      let code: string | undefined;
+      if (err instanceof HttpException) {
+        const r = err.getResponse();
+        if (r && typeof r === 'object') {
+          message = (r as { message?: string }).message ?? message;
+          code = (r as { code?: string }).code;
+        } else if (typeof r === 'string') {
+          message = r;
+        }
+      } else if (err instanceof Error) {
+        message = err.message;
+      }
+      res.write(`data: ${JSON.stringify({ error: message, code })}\n\n`);
     } finally {
       res.end();
     }
@@ -191,8 +204,20 @@ export class ChatController {
         }
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'An error occurred';
-      res.write(`data: ${JSON.stringify({ error: message })}\n\n`);
+      let message = 'An error occurred';
+      let code: string | undefined;
+      if (err instanceof HttpException) {
+        const r = err.getResponse();
+        if (r && typeof r === 'object') {
+          message = (r as { message?: string }).message ?? message;
+          code = (r as { code?: string }).code;
+        } else if (typeof r === 'string') {
+          message = r;
+        }
+      } else if (err instanceof Error) {
+        message = err.message;
+      }
+      res.write(`data: ${JSON.stringify({ error: message, code })}\n\n`);
     } finally {
       res.end();
     }

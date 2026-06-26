@@ -26,6 +26,11 @@ export interface LearnContextInputs {
   difficulty: string | null;
   isDeepDive: boolean;
   isGeneratedTopic: boolean;
+  // AI model tier the lesson is generated with ('light' = Haiku for free,
+  // 'standard' = Sonnet for paid). MUST be part of the key so free and paid
+  // content never cross-contaminate the cache. Optional for backward-compat;
+  // unset is treated as 'standard'.
+  modelTier?: string;
 }
 
 export interface RecordMissArgs {
@@ -80,6 +85,7 @@ export class LearnCacheService {
       d: inputs.difficulty ?? '',
       dd: inputs.isDeepDive,
       gt: inputs.isGeneratedTopic,
+      m: inputs.modelTier ?? 'standard',
     });
     return createHash('sha256').update(canonical).digest('hex');
   }

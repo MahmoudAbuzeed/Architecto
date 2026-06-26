@@ -28,9 +28,11 @@ import {
 } from 'lucide-react';
 
 import { useCategoriesStore } from '@/store/categories.store';
+import { useChatStore } from '@/store/chat.store';
 import { CATEGORY_ICON_COLORS, CATEGORY_HEX_COLORS } from '@/lib/learn-categories';
 import { BranchGallery } from '@/components/learn/BranchGallery';
 import { FirstLoopCard } from '@/components/learn/FirstLoopCard';
+import { FreeTierBanner } from '@/components/credits/FreeTierBanner';
 import { AssessmentHero } from '@/components/learn/AssessmentHero';
 import { AssessmentMCQ } from '@/components/learn/AssessmentMCQ';
 import { StatRibbon } from '@/components/learn/StatRibbon';
@@ -288,7 +290,15 @@ export function LearnPage() {
       if (topic) sessionStorage.setItem(`learn-topic-${sessionId}`, JSON.stringify(topic));
       navigate(`/session/${sessionId}`);
     } catch (error) {
-      log.error('Failed to start topic', error);
+      // Free daily-limit hit (or other Pro gate) → show the upgrade prompt
+      // instead of a generic error.
+      const code = (error as { response?: { data?: { code?: string } } })
+        ?.response?.data?.code;
+      if (code === 'UPGRADE_REQUIRED') {
+        useChatStore.getState().setShowUpgradeToPro(true);
+      } else {
+        log.error('Failed to start topic', error);
+      }
     } finally {
       setIsStarting(false);
     }
@@ -462,6 +472,7 @@ export function LearnPage() {
     <div className="learn-page">
       <SEO title="Learn" description="Interactive system design learning with AI tutors across 111 topics." path="/learn" />
       <div className="container mx-auto max-w-6xl px-4 py-8">
+        <FreeTierBanner context="learn" />
         {/* Error banner */}
         {learnError && (
           <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">

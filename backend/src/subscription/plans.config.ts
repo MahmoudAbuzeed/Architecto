@@ -77,7 +77,7 @@ export const PLANS: PlanConfig[] = [
       'Community gallery access',
     ],
     limits: {
-      designs: -1,
+      designs: 1, // one free design "taste"; enforced via hasUsedFreeDesign()
       interviewsPerMonth: -1,
       mockInterviewsPerMonth: -1,
       learnTopics: true,
