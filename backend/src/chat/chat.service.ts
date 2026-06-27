@@ -750,7 +750,9 @@ export class ChatService {
 
     // Deduct credits based on token usage (skip if response was empty — don't
     // charge for failed responses; skip entirely for creditless free usage).
-    let creditsRemaining = 0;
+    // Stays `undefined` for creditless responses so the client doesn't read a
+    // hardcoded 0 as "out of credits" — free Learn must never trip that modal.
+    let creditsRemaining: number | undefined;
     if (!creditless && tokenUsage && fullResponse.trim().length > 0) {
       creditsRemaining = await this.creditsService.deductCredits(
         userId,

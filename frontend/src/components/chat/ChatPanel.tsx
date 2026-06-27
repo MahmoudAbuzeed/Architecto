@@ -680,7 +680,10 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
         </div>
       )}
 
-      {lastUsage && !isStreaming && (
+      {/* Credit/usage footer is hidden for free users — their usage is
+          creditless (free Learn + the one free Design taste), so showing a
+          credit cost and a 0 balance is misleading. */}
+      {lastUsage && !isStreaming && !isFreeUser && (
         <div className="shrink-0 flex items-center gap-2 px-3 py-1 border-t bg-muted/20">
           <Coins className="h-3 w-3 text-muted-foreground/60 shrink-0" />
           <span className="text-[10px] text-muted-foreground/70">

@@ -48,9 +48,9 @@ function buildModules(track: LearningTrack): ModuleCard[] {
     },
     {
       key: 'learn',
-      title: `Learn ${info.label}`,
+      title: 'Start Learning',
       subtitle: 'Interactive Learning',
-      description: info.description,
+      description: `Interactive lessons, quizzes, and coding challenges — ${info.label.toLowerCase()} and beyond.`,
       icon: <GraduationCap className="h-6 w-6" />,
       gradient: 'from-emerald-500/10 via-teal-500/5 to-transparent',
       iconBg: 'bg-emerald-500/10 text-emerald-500',
