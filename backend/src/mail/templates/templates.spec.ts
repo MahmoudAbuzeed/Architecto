@@ -76,7 +76,7 @@ describe('Email templates', () => {
       const t = welcomeTemplate('Dave', 'https://app.example.com');
       expect(t.body).toContain('https://app.example.com/dashboard');
       expect(t.text).toContain('https://app.example.com/dashboard');
-      expect(t.body).toContain('100,000');
+      expect(t.body).toContain('Free to start');
     });
   });
 

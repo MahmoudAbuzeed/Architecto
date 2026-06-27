@@ -7,24 +7,24 @@ export function welcomeTemplate(
 ): BuiltTemplate {
   const features = [
     {
+      emoji: '\u{1F4DA}',
+      label: 'Learn',
+      desc: 'AI tutor across 111 tracks',
+    },
+    {
       emoji: '\u{1F3D7}\u{FE0F}',
       label: 'Design',
       desc: 'AI-guided system architecture',
     },
     {
       emoji: '\u{1F3AF}',
-      label: 'Interview',
-      desc: 'Mock system design interviews',
+      label: 'Get graded',
+      desc: 'Designs scored like a senior would',
     },
     {
-      emoji: '\u{1F50D}',
-      label: 'Analyze',
-      desc: 'Scan your codebase architecture',
-    },
-    {
-      emoji: '\u{1F4DA}',
-      label: 'Learn',
-      desc: 'Interactive design concepts',
+      emoji: '\u{1F3C6}',
+      label: 'Level up',
+      desc: 'XP, streaks & achievements',
     },
   ];
   const featuresHtml = features
@@ -52,7 +52,7 @@ export function welcomeTemplate(
       accentColor: '#6366f1',
     },
     subject: '\u{1F680} Houston, we have a developer! Welcome to Architecto',
-    preheader: `${name} just joined Architecto! 100,000 free credits are ready to go.`,
+    preheader: `${name} just joined Architecto! Start learning system design free.`,
     body: `
         <h2 style="margin:0 0 8px;font-size:22px;color:#18181b;font-weight:800" class="text-main">Houston, we have ${name}! \u{1F468}\u{200D}\u{1F680}</h2>
         <p style="margin:0 0 24px;color:#52525b;line-height:1.7;font-size:15px" class="text-sub">
@@ -65,8 +65,8 @@ export function welcomeTemplate(
         </div>
 
         <div style="background:linear-gradient(135deg,#ecfdf5,#d1fae5);border-radius:12px;padding:16px;text-align:center;margin:0 0 20px">
-          <p style="margin:0;font-size:36px;font-weight:800;color:#059669;letter-spacing:-1px">100,000</p>
-          <p style="margin:4px 0 0;font-size:13px;color:#065f46;font-weight:600">free credits to get you started \u{26A1}</p>
+          <p style="margin:0;font-size:30px;font-weight:800;color:#059669;letter-spacing:-1px">Free to start</p>
+          <p style="margin:4px 0 0;font-size:13px;color:#065f46;font-weight:600">All 111 learning tracks + your first system design \u{26A1}</p>
         </div>
 
         ${btn(`${frontendUrl}/dashboard`, '\u{1F3AF} Launch Dashboard', '#6366f1', '#4f46e5')}
@@ -75,6 +75,6 @@ export function welcomeTemplate(
           Pro tip: Try "Design a ride-sharing platform" to see the magic \u{2728}
         </p>
       `,
-    text: `Welcome to Architecto, ${name}! You have 100,000 free credits. Start designing: ${frontendUrl}/dashboard`,
+    text: `Welcome to Architecto, ${name}! Learn system design free across 111 tracks, then design your first system: ${frontendUrl}/dashboard`,
   };
 }

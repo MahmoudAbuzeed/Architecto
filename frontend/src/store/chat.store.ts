@@ -3,7 +3,20 @@ import type { Message, DesignSession, Design, TokenUsage } from '../types';
 import { chatService } from '../services/chat.service';
 import { learnService } from '../services/learn.service';
 import { useAuthStore } from './auth.store';
+import { getUserTier } from '../hooks/useSubscription';
 import { fireTopicComplete } from '../lib/confetti';
+
+/**
+ * After a DESIGN generation completes for a free-tier user, optimistically lock
+ * the Design tool so the UI "closes" it without waiting for a profile refetch.
+ * The server (getProfile.freeDesignLocked) is authoritative on the next load.
+ */
+function lockFreeDesignIfSpent(mode: string | undefined) {
+  if (mode !== 'DESIGN') return;
+  if (getUserTier(useAuthStore.getState().user) === 'free') {
+    useAuthStore.getState().lockFreeDesign();
+  }
+}
 import { log } from '../lib/log';
 import type { TopicCompletionData } from '../components/learn/TopicSummaryCard';
 
@@ -280,6 +293,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
           streamingContent.includes('"summary"') &&
           streamingContent.includes('"components"')
         ) {
+          lockFreeDesignIfSpent(get().currentSession?.mode);
           get().loadSession(sessionId);
         }
 
@@ -363,6 +377,10 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
         if (doneData.creditsRemaining !== undefined && doneData.creditsRemaining <= 0) {
           set({ showOutOfCredits: true });
+        }
+
+        if (!doneData.designSaveFailed) {
+          lockFreeDesignIfSpent(get().currentSession?.mode);
         }
       },
       (error, code) => {

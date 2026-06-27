@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useChatStore } from '@/store/chat.store';
+import { useAuthStore } from '@/store/auth.store';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
 import { galleryService } from '@/services/gallery.service';
 import { ChallengeBrowser } from '@/components/design/ChallengeBrowser';
@@ -28,6 +29,7 @@ import {
   Trash2,
   Share2,
   Users,
+  Lock,
 } from 'lucide-react';
 import {
   Dialog,
@@ -41,6 +43,8 @@ import {
 export function DesignDashboardPage() {
   const { sessions, isLoading, loadSessions, createSession, deleteSession } =
     useChatStore();
+  const setShowUpgradeToPro = useChatStore((s) => s.setShowUpgradeToPro);
+  const designLocked = useAuthStore((s) => s.user?.freeDesignLocked ?? false);
   const learnEnabled = useFeatureFlagStore((s) => s.isEnabled('learn'));
   const navigate = useNavigate();
   const [isCreating, setIsCreating] = useState(false);
@@ -54,6 +58,12 @@ export function DesignDashboardPage() {
 
   const handleNewDesign = async () => {
     if (isCreating) return;
+    // Free user who already spent their one design: close the door here instead
+    // of creating a session that would fail mid-stream. Server still enforces.
+    if (designLocked) {
+      setShowUpgradeToPro(true);
+      return;
+    }
     setIsCreating(true);
     try {
       const sessionId = await createSession('New Chat');
@@ -131,11 +141,23 @@ export function DesignDashboardPage() {
             Create and manage your system architecture designs
           </p>
         </div>
-        <Button size="lg" onClick={handleNewDesign} disabled={isCreating} className="w-full sm:w-auto">
+        <Button
+          size="lg"
+          onClick={handleNewDesign}
+          disabled={isCreating}
+          variant={designLocked ? 'outline' : 'default'}
+          className="w-full sm:w-auto"
+          title={designLocked ? 'Upgrade to Pro to design more systems' : undefined}
+        >
           {isCreating ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               Creating...
+            </>
+          ) : designLocked ? (
+            <>
+              <Lock className="mr-2 h-4 w-4" />
+              Upgrade to design more
             </>
           ) : (
             <>

@@ -26,9 +26,9 @@ export function subscriptionCancelledTemplate(
         <div style="background:#fafafa;border:1px solid #e4e4e7;border-radius:12px;padding:16px;margin:0 0 20px">
           <p style="margin:0 0 8px;font-size:13px;color:#71717a;font-weight:600">\u{2728} You'll still have access to:</p>
           <table role="presentation" style="border-collapse:collapse;width:100%">
-            <tr><td style="padding:3px 0;font-size:14px;color:#52525b" class="text-sub">\u{2705} Free-tier design sessions</td></tr>
+            <tr><td style="padding:3px 0;font-size:14px;color:#52525b" class="text-sub">\u{2705} Free learning across all 111 tracks</td></tr>
             <tr><td style="padding:3px 0;font-size:14px;color:#52525b" class="text-sub">\u{2705} Public gallery browsing</td></tr>
-            <tr><td style="padding:3px 0;font-size:14px;color:#52525b" class="text-sub">\u{2705} Leaderboard participation</td></tr>
+            <tr><td style="padding:3px 0;font-size:14px;color:#52525b" class="text-sub">\u{2705} Your saved designs &amp; progress</td></tr>
           </table>
         </div>
 

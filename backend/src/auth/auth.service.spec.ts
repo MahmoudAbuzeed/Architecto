@@ -15,6 +15,7 @@ import { MailService } from '../mail/mail.service';
 import { UploadService } from '../upload/upload.service';
 import { AuditService } from '../audit/audit.service';
 import { SubscriptionService } from '../subscription/subscription.service';
+import { PlanLimitService } from '../subscription/plan-limit.service';
 import { AccountType, CreditTransactionType } from '@prisma/client';
 
 jest.mock('bcrypt');
@@ -124,6 +125,10 @@ describe('AuthService', () => {
       cancelSubscription: jest.fn().mockResolvedValue(undefined),
     };
 
+    const planLimitService = {
+      isFreeDesignLocked: jest.fn().mockResolvedValue(false),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
@@ -135,6 +140,7 @@ describe('AuthService', () => {
         { provide: UploadService, useValue: uploadService },
         { provide: AuditService, useValue: auditService },
         { provide: SubscriptionService, useValue: subscriptionService },
+        { provide: PlanLimitService, useValue: planLimitService },
       ],
     }).compile();
 
@@ -241,7 +247,7 @@ describe('AuthService', () => {
         'user-new',
         0,
         CreditTransactionType.INITIAL_GRANT,
-        'Welcome bonus: 100,000 free credits',
+        'Account created — free plan (Learn is free; credits arrive with a subscription)',
       );
     });
 
@@ -1021,7 +1027,7 @@ describe('AuthService', () => {
         'new-google-user',
         0,
         CreditTransactionType.INITIAL_GRANT,
-        'Welcome bonus: 100,000 free credits',
+        'Account created — free plan (Learn is free; credits arrive with a subscription)',
       );
     });
 

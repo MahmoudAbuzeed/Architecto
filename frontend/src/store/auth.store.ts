@@ -33,6 +33,8 @@ interface AuthState {
   clearTwoFactor: () => void;
   clearVerification: () => void;
   updateCredits: (credits: number) => void;
+  /** Mark the free user's one design as spent so the UI locks Design immediately (server confirms on next loadUser). */
+  lockFreeDesign: () => void;
   updateProfile: (payload: { name?: string; avatarUrl?: string | null; gender?: 'male' | 'female' | null; primaryTrack?: string; additionalTracks?: string[] }) => Promise<void>;
 }
 
@@ -181,6 +183,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     const clamped = Math.max(0, credits);
     set((state) => ({
       user: state.user ? { ...state.user, credits: clamped } : null,
+    }));
+  },
+
+  lockFreeDesign: () => {
+    set((state) => ({
+      user: state.user ? { ...state.user, freeDesignLocked: true } : null,
     }));
   },
 

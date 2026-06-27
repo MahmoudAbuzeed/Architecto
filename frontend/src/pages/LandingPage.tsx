@@ -138,7 +138,7 @@ const pricingPlans = [
     offer: true,
     popular: false,
     description: 'For serious engineers leveling up',
-    highlights: ['Unlimited system designs', 'Full-power AI tutor', '1.4M credits/month', 'Priority email support'],
+    highlights: ['Unlimited system designs', 'Full-power AI tutor', 'Career Paths — role roadmaps', '1.4M credits/month'],
     cta: 'Get Pro',
   },
   {
@@ -148,7 +148,7 @@ const pricingPlans = [
     offer: true,
     popular: true,
     description: 'Maximum individual power',
-    highlights: ['Everything in Pro', 'Career Paths — role roadmaps', 'Top-tier AI (Opus) for design', '2.4M credits/month'],
+    highlights: ['Everything in Pro', 'Top-tier AI (Opus) for design', '2.4M credits/month', 'Priority support'],
     cta: 'Get Pro+',
   },
 ];

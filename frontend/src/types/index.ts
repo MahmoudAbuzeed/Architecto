@@ -29,6 +29,8 @@ export interface User {
   createdAt?: string;
   /** Present when profile is loaded from /auth/me or login; used for plan-gated features (e.g. generateTopics). */
   subscription?: { planSlug: string; status: string } | null;
+  /** True for a free-tier user who has spent their one free design — the Design tool is locked behind an upgrade. */
+  freeDesignLocked?: boolean;
 }
 
 // ─── Credits & Subscriptions ────────────────────────────────────────

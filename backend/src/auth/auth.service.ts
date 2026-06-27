@@ -15,6 +15,7 @@ import { MailService } from '../mail/mail.service';
 import { UploadService } from '../upload/upload.service';
 import { AuditService } from '../audit/audit.service';
 import { SubscriptionService } from '../subscription/subscription.service';
+import { PlanLimitService } from '../subscription/plan-limit.service';
 import { runInBackground } from '../common/utils/run-in-background';
 import { CreditTransactionType, AccountType } from '@prisma/client';
 import { RegisterDto } from './dto/register.dto';
@@ -67,6 +68,7 @@ export class AuthService {
     private uploadService: UploadService,
     private auditService: AuditService,
     private subscriptionService: SubscriptionService,
+    private planLimitService: PlanLimitService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -713,8 +715,14 @@ export class AuthService {
       },
     });
     if (!user) return null;
+    // Proactive "one free design, then locked" signal for the client. True only
+    // for free-tier users who've spent their free design; mirrors the server-side
+    // enforcement in chat.service so the UI can close Design before a doomed try.
+    const freeDesignLocked =
+      await this.planLimitService.isFreeDesignLocked(userId);
     return {
       ...user,
+      freeDesignLocked,
       subscription: user.subscription
         ? {
             planSlug: user.subscription.planSlug,

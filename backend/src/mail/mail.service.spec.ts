@@ -94,7 +94,7 @@ describe('MailService', () => {
   });
 
   describe('sendWelcomeEmail', () => {
-    it('should send welcome email with features and credits', async () => {
+    it('should send welcome email with features and free-tier value', async () => {
       await service.sendWelcomeEmail('user@test.com', 'Alice');
 
       expect(mockSendMail).toHaveBeenCalledTimes(1);
@@ -102,7 +102,7 @@ describe('MailService', () => {
       expect(call.to).toBe('user@test.com');
       expect(call.subject).toContain('Welcome');
       expect(call.html).toContain('Alice');
-      expect(call.html).toContain('100,000');
+      expect(call.html).toContain('Free to start');
     });
   });
 

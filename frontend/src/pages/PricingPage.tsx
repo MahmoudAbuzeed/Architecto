@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
+import { useIsFreeUser } from '@/hooks/useSubscription';
 import { creditsService } from '@/services/credits.service';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -76,6 +77,7 @@ export function PricingPage() {
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuthStore();
   const teamsEnabled = useFeatureFlagStore((s) => s.isEnabled('teams'));
+  const isFreeUser = useIsFreeUser();
   const [plans, setPlans] = useState<Plan[]>([]);
   const [topUps, setTopUps] = useState<TopUp[]>([]);
   const [subscription, setSubscription] = useState<Subscription | null>(null);
@@ -252,7 +254,9 @@ export function PricingPage() {
           most advanced AI — and unlock guided Career Paths.
         </p>
 
-        {isAuthenticated && user && (
+        {/* Credits are subscriber-only — hide the balance pill for free users so
+            "0 credits" never shows (still shown if they hold top-up credits). */}
+        {isAuthenticated && user && (!isFreeUser || user.credits > 0) && (
           <div className="mt-6 inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-2 text-sm">
             <Coins className="h-4 w-4 text-primary" />
             <span>
@@ -561,7 +565,7 @@ export function PricingPage() {
                 ['System designs', '1 free', 'Unlimited', 'Unlimited'],
                 ['Top-tier AI (Opus) for design', '--', '--', true],
                 ['Monthly credits', '--', '1.4M', '2.4M'],
-                ['Career Paths', '--', '--', true],
+                ['Career Paths', '--', true, true],
                 ['Community gallery', true, true, true],
                 ['Priority support', '--', 'Email', true],
               ].map(([feature, ...values], i) => (
@@ -595,7 +599,7 @@ export function PricingPage() {
                   ['System designs', '1 free', 'Unlimited', 'Unlimited'],
                   ['Top-tier AI (Opus) for design', '--', '--', true],
                   ['Monthly credits', '--', '1.4M', '2.4M'],
-                  ['Career Paths', '--', '--', true],
+                  ['Career Paths', '--', true, true],
                   ['Community gallery', true, true, true],
                   ['Priority support', '--', 'Email', true],
                 ].map(([feature, ...values], i) => {

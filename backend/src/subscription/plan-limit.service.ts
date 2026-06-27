@@ -109,6 +109,19 @@ export class PlanLimitService {
   }
 
   /**
+   * Whether the Design tool is locked for this user RIGHT NOW: true only for a
+   * FREE-tier user who has already spent their one free design. Paid/enterprise
+   * tiers (price > 0, resolved via getUserPlan incl. team-enterprise) are never
+   * locked. This is the proactive signal the client uses to "close" Design —
+   * the same condition chat.service enforces at generation time.
+   */
+  async isFreeDesignLocked(userId: string): Promise<boolean> {
+    const plan = await this.getUserPlan(userId);
+    if (plan.price !== 0) return false;
+    return this.hasUsedFreeDesign(userId);
+  }
+
+  /**
    * Check if a user belongs to any team with an active enterprise account.
    */
   private async isEnterpriseUser(userId: string): Promise<boolean> {

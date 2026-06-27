@@ -5,6 +5,21 @@ import * as Sentry from '@sentry/react';
 import './index.css';
 import App from './App';
 
+// After a new deploy, Vite rotates hashed chunk filenames. A tab still holding a
+// stale index.html requests an old chunk (e.g. MermaidDiagram-<hash>.js) that no
+// longer exists, so the dynamic import fails with "Failed to fetch dynamically
+// imported module". Vite dispatches `vite:preloadError` in that case — reload once
+// to pick up the fresh asset manifest. A short time-based guard prevents a reload
+// loop if the asset is genuinely unreachable (offline, real 500, etc.).
+window.addEventListener('vite:preloadError', () => {
+  const KEY = 'vite-preload-reloaded-at';
+  const last = Number(sessionStorage.getItem(KEY) || 0);
+  if (Date.now() - last > 10_000) {
+    sessionStorage.setItem(KEY, String(Date.now()));
+    window.location.reload();
+  }
+});
+
 if (import.meta.env.VITE_SENTRY_DSN) {
   Sentry.init({
     dsn: import.meta.env.VITE_SENTRY_DSN,

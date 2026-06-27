@@ -5,8 +5,9 @@ import { useAuthStore } from '@/store/auth.store';
 import { chatService } from '@/services/chat.service';
 import { ChatMessage } from './ChatMessage';
 import { ChatInput } from './ChatInput';
+import { Button } from '@/components/ui/button';
 import { TopicSummaryCard } from '@/components/learn/TopicSummaryCard';
-import { Loader2, Cpu, Coins, GraduationCap, BookOpen, Globe, MessageSquare, Volume2, VolumeX, AlertTriangle, RefreshCw, X } from 'lucide-react';
+import { Loader2, Cpu, Coins, GraduationCap, BookOpen, Globe, MessageSquare, Volume2, VolumeX, AlertTriangle, RefreshCw, X, Lock, Sparkles } from 'lucide-react';
 import { getLanguageByCode, SUPPORTED_LANGUAGES, ARABIC_DIALECTS, isArabic, toSpeechLocale } from '@/lib/languages';
 import { cn } from '@/lib/utils';
 import { useSmoothedText } from '@/hooks/useSmoothedText';
@@ -163,6 +164,8 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
   const langInfo = getLanguageByCode(sessionLang);
   const isRtl = langInfo.dir === 'rtl';
   const credits = useAuthStore((s) => Math.max(0, s.user?.credits ?? 0));
+  const designLocked = useAuthStore((s) => s.user?.freeDesignLocked ?? false);
+  const setShowUpgradeToPro = useChatStore((s) => s.setShowUpgradeToPro);
   const userAvatarUrl = useAuthStore((s) => s.user?.avatarUrl ?? null);
   const smoothedStreaming = useSmoothedText(streamingContent, isStreaming);
   const handleSend = onSendOverride ?? sendMessage;
@@ -678,6 +681,23 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
             <span className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">
               Topic complete! Start the next topic or review your notes above.
             </span>
+          </div>
+        ) : isDesignMode && designLocked ? (
+          // Free user has spent their one design — keep this one viewable (read-only)
+          // but close further generation behind an upgrade.
+          <div className="px-4 py-3 border-t bg-primary/5 flex flex-col sm:flex-row sm:items-center gap-2">
+            <Lock className="h-4 w-4 text-primary shrink-0" />
+            <span className="text-xs text-muted-foreground">
+              You've used your free design. Upgrade to Pro to keep building systems.
+            </span>
+            <Button
+              size="sm"
+              className="sm:ml-auto h-7 gap-1.5"
+              onClick={() => setShowUpgradeToPro(true)}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Upgrade to keep building
+            </Button>
           </div>
         ) : (
           <ChatInput
