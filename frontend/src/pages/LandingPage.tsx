@@ -122,6 +122,16 @@ const highlights = [
 
 const pricingPlans = [
   {
+    name: 'Free',
+    price: 0,
+    originalPrice: undefined as number | undefined,
+    offer: false,
+    popular: false,
+    description: 'Learn system design, free forever',
+    highlights: ['All learning tracks · fast AI tutor', '1 free system design', 'Community gallery'],
+    cta: 'Get Started Free',
+  },
+  {
     name: 'Pro',
     price: 19,
     originalPrice: 29,
@@ -145,7 +155,7 @@ const pricingPlans = [
 
 const stats = [
   { value: 111, suffix: '', label: 'Categories' },
-  { value: 100, suffix: 'k', label: 'Free Credits' },
+  { value: 100, suffix: '%', label: 'Free to Learn' },
   { value: 6, suffix: '', label: 'Languages' },
   { value: 10, suffix: '+', label: 'Learning Branches' },
 ];
@@ -246,7 +256,7 @@ export function LandingPage() {
           </motion.div>
 
           <motion.p variants={fadeUp} className="mt-4 text-xs text-muted-foreground">
-            No credit card required. Free tier with 100,000 credits.
+            No credit card required. Learn every track free with an AI tutor.
           </motion.p>
         </motion.div>
       </section>
@@ -417,7 +427,7 @@ export function LandingPage() {
             viewport={{ once: true }}
           >
             <p className="text-sm text-muted-foreground">
-              All tracks accessible on the free tier. Upgrade for more credits and features.
+              Every track is free with an AI tutor. Upgrade to Pro to build unlimited system designs with the most advanced AI.
             </p>
           </motion.div>
         </div>
@@ -733,7 +743,7 @@ export function LandingPage() {
           </motion.div>
 
           <motion.div
-            className="grid gap-5 sm:grid-cols-2 max-w-3xl mx-auto"
+            className="grid gap-5 sm:grid-cols-3 max-w-5xl mx-auto"
             variants={staggerContainer}
             initial="hidden"
             whileInView="visible"
@@ -762,8 +772,14 @@ export function LandingPage() {
                   {plan.originalPrice && (
                     <span className="text-lg text-muted-foreground line-through mr-2">${plan.originalPrice}</span>
                   )}
-                  <span className="text-4xl font-extrabold">${plan.price}</span>
-                  <span className="text-muted-foreground">/mo</span>
+                  {plan.price === 0 ? (
+                    <span className="text-4xl font-extrabold">Free</span>
+                  ) : (
+                    <>
+                      <span className="text-4xl font-extrabold">${plan.price}</span>
+                      <span className="text-muted-foreground">/mo</span>
+                    </>
+                  )}
                 </div>
                 <p className="mt-3 text-sm text-muted-foreground">{plan.description}</p>
                 <ul className="mt-5 space-y-2">
