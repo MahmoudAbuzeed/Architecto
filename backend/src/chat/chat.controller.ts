@@ -14,6 +14,7 @@ import {
   UploadedFile,
   BadRequestException,
   HttpException,
+  Logger,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
@@ -25,13 +26,65 @@ import { SendMessageDto } from './dto/send-message.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 
+// Upload guardrails for chat attachments. Only images are ever sent to the
+// model, so reject anything else at the boundary; cap the size to match the
+// send-time MAX_IMAGE_BYTES so a too-large file is refused before it's buffered
+// into memory or stored to S3 (cost/abuse vector).
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+const ALLOWED_UPLOAD_MIME = /^image\/(jpeg|png|gif|webp)$/;
+
+const UPLOAD_INTERCEPTOR_OPTIONS = {
+  limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 },
+  fileFilter: (
+    _req: unknown,
+    file: { mimetype: string },
+    cb: (error: Error | null, acceptFile: boolean) => void,
+  ) => {
+    if (!ALLOWED_UPLOAD_MIME.test(file.mimetype)) {
+      cb(
+        new BadRequestException(
+          'Unsupported file type. Only JPEG, PNG, GIF, or WebP images are allowed.',
+        ),
+        false,
+      );
+      return;
+    }
+    cb(null, true);
+  },
+};
+
 @Controller('chat')
 @UseGuards(JwtAuthGuard)
 export class ChatController {
+  private readonly logger = new Logger(ChatController.name);
+
   constructor(
     private chatService: ChatService,
     private uploadService: UploadService,
   ) {}
+
+  /**
+   * Write an error frame to an SSE stream. Our own HttpExceptions carry curated,
+   * user-facing messages (and a code) — pass those through. Any other error is
+   * logged in full server-side but reported to the client as a generic message,
+   * so internal details (e.g. Anthropic SDK errors) never leak.
+   */
+  private writeStreamError(res: Response, err: unknown): void {
+    let message = 'Something went wrong. Please try again.';
+    let code: string | undefined = 'INTERNAL';
+    if (err instanceof HttpException) {
+      const r = err.getResponse();
+      if (r && typeof r === 'object') {
+        message = (r as { message?: string }).message ?? message;
+        code = (r as { code?: string }).code;
+      } else if (typeof r === 'string') {
+        message = r;
+      }
+    } else {
+      this.logger.error('Unhandled chat stream error', err as Error);
+    }
+    res.write(`data: ${JSON.stringify({ error: message, code })}\n\n`);
+  }
 
   @Post('sessions')
   async createSession(
@@ -83,7 +136,7 @@ export class ChatController {
   }
 
   @Post('sessions/:id/upload')
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file', UPLOAD_INTERCEPTOR_OPTIONS))
   async uploadAttachment(
     @Param('id') sessionId: string,
     @CurrentUser('id') userId: string,
@@ -143,20 +196,7 @@ export class ChatController {
         }
       }
     } catch (err: unknown) {
-      let message = 'An error occurred';
-      let code: string | undefined;
-      if (err instanceof HttpException) {
-        const r = err.getResponse();
-        if (r && typeof r === 'object') {
-          message = (r as { message?: string }).message ?? message;
-          code = (r as { code?: string }).code;
-        } else if (typeof r === 'string') {
-          message = r;
-        }
-      } else if (err instanceof Error) {
-        message = err.message;
-      }
-      res.write(`data: ${JSON.stringify({ error: message, code })}\n\n`);
+      this.writeStreamError(res, err);
     } finally {
       res.end();
     }
@@ -204,20 +244,7 @@ export class ChatController {
         }
       }
     } catch (err: unknown) {
-      let message = 'An error occurred';
-      let code: string | undefined;
-      if (err instanceof HttpException) {
-        const r = err.getResponse();
-        if (r && typeof r === 'object') {
-          message = (r as { message?: string }).message ?? message;
-          code = (r as { code?: string }).code;
-        } else if (typeof r === 'string') {
-          message = r;
-        }
-      } else if (err instanceof Error) {
-        message = err.message;
-      }
-      res.write(`data: ${JSON.stringify({ error: message, code })}\n\n`);
+      this.writeStreamError(res, err);
     } finally {
       res.end();
     }

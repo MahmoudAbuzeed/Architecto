@@ -5,6 +5,15 @@ import { Send, Square, Paperclip, X, Mic, MicOff } from 'lucide-react';
 import { useSpeechToText } from '@/hooks/useSpeechToText';
 import { log } from '@/lib/log';
 
+// Mirrors the backend SendMessageDto cap (MAX_MESSAGE_CONTENT_LENGTH). Prevents
+// composing an over-limit message that the server would reject with a 400.
+const MAX_MESSAGE_LENGTH = 20_000;
+
+// Mirrors the backend upload guardrails (MAX_UPLOAD_BYTES / ALLOWED_UPLOAD_MIME)
+// so we reject early with a friendly message instead of a failed request.
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+const ALLOWED_UPLOAD_MIME = /^image\/(jpeg|png|gif|webp)$/;
+
 interface UploadedFile {
   url: string;
   fileName: string;
@@ -47,6 +56,7 @@ export function ChatInput({
   const [message, setMessage] = useState('');
   const [pendingAttachments, setPendingAttachments] = useState<UploadedFile[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const autoSendTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -144,6 +154,21 @@ export function ChatInput({
     const files = e.target.files;
     if (!files || !onUpload) return;
 
+    setUploadError(null);
+    // Validate up front so we reject locally instead of on a failed request.
+    for (const file of Array.from(files)) {
+      if (!ALLOWED_UPLOAD_MIME.test(file.type)) {
+        setUploadError('Only JPEG, PNG, GIF, or WebP images are allowed.');
+        if (fileInputRef.current) fileInputRef.current.value = '';
+        return;
+      }
+      if (file.size > MAX_UPLOAD_BYTES) {
+        setUploadError('Images must be 5 MB or smaller.');
+        if (fileInputRef.current) fileInputRef.current.value = '';
+        return;
+      }
+    }
+
     setUploading(true);
     try {
       for (const file of Array.from(files)) {
@@ -152,6 +177,7 @@ export function ChatInput({
       }
     } catch (err) {
       log.error('Upload failed', err);
+      setUploadError('Upload failed. Please try again.');
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -164,6 +190,11 @@ export function ChatInput({
 
   return (
     <div className="border-t bg-background p-2 sm:p-4">
+      {uploadError && (
+        <div className="mb-2 max-w-4xl mx-auto text-xs text-destructive">
+          {uploadError}
+        </div>
+      )}
       {pendingAttachments.length > 0 && (
         <div className="flex gap-2 flex-wrap mb-2 max-w-4xl mx-auto">
           {pendingAttachments.map((att, i) => (
@@ -222,6 +253,7 @@ export function ChatInput({
             onKeyDown={handleKeyDown}
             placeholder={voiceMode && isListening ? 'Speak now...' : isListening ? 'Listening...' : uploading ? 'Uploading...' : placeholder}
             disabled={isStreaming || disabled || uploading}
+            maxLength={MAX_MESSAGE_LENGTH}
             className={`min-h-[44px] max-h-[200px] resize-none ${isListening ? 'border-red-400 ring-1 ring-red-400/30' : ''}`}
             rows={1}
           />

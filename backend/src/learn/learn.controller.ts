@@ -31,6 +31,7 @@ import {
 import {
   TRACK_TO_BRANCHES,
   UNIVERSAL_BRANCHES,
+  getAllowedBranchesForTracks,
 } from '../common/constants/learning-tracks';
 import { AccountType, LearningTrack } from '@prisma/client';
 
@@ -94,12 +95,7 @@ export class LearnController {
       ...(user?.additionalTracks ?? []),
     ];
 
-    const allowedBranches = new Set<string>(UNIVERSAL_BRANCHES);
-    for (const track of userTracks) {
-      for (const branch of TRACK_TO_BRANCHES[track] ?? []) {
-        allowedBranches.add(branch);
-      }
-    }
+    const allowedBranches = getAllowedBranchesForTracks(userTracks);
 
     const filteredBranches = result.branches
       .filter((branch) => allowedBranches.has(branch.slug))

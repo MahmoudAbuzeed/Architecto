@@ -1084,6 +1084,7 @@ export interface PlanLimits {
   priorityAi: boolean;
   generateTopics: boolean;
   careerPaths: boolean;
+  voiceListen?: boolean;
 }
 
 // ─── Enterprise Accounts ────────────────────────────────────────────

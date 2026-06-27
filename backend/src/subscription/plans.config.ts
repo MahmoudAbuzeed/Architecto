@@ -47,6 +47,7 @@ export interface PlanConfig {
     careerPaths: boolean; // career path creation
     companyPrep: boolean; // company-specific interview prep
     candidateScreening: boolean; // AI candidate screening (enterprise)
+    voiceListen: boolean; // paid TTS "Listen" (Google Cloud TTS) — costs money, so paid-tier only
   };
   // Per-provider price/product IDs (env-var names), keyed by provider.
   providerKeys?: Partial<Record<PaymentProviderId, ProviderPriceKeys>>;
@@ -91,6 +92,7 @@ export const PLANS: PlanConfig[] = [
       careerPaths: false,
       companyPrep: true,
       candidateScreening: false,
+      voiceListen: false,
     },
   },
   {
@@ -145,6 +147,7 @@ export const PLANS: PlanConfig[] = [
       careerPaths: true,
       companyPrep: true,
       candidateScreening: false,
+      voiceListen: true,
     },
   },
   {
@@ -197,6 +200,7 @@ export const PLANS: PlanConfig[] = [
       careerPaths: true,
       companyPrep: true,
       candidateScreening: false,
+      voiceListen: true,
     },
   },
   {
@@ -255,6 +259,7 @@ export const PLANS: PlanConfig[] = [
       careerPaths: true,
       companyPrep: true,
       candidateScreening: true,
+      voiceListen: true,
     },
   },
 ];

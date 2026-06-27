@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { InterviewService } from './interview.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { MailService } from '../mail/mail.service';
+import { PlanLimitService } from '../subscription/plan-limit.service';
 import { NotFoundException } from '@nestjs/common';
 
 describe('InterviewService', () => {
@@ -48,12 +49,17 @@ describe('InterviewService', () => {
     sendInterviewCompleteEmail: jest.fn().mockResolvedValue(undefined),
   };
 
+  const mockPlanLimitService = {
+    checkUsageLimit: jest.fn(),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         InterviewService,
         { provide: PrismaService, useValue: mockPrisma },
         { provide: MailService, useValue: mockMailService },
+        { provide: PlanLimitService, useValue: mockPlanLimitService },
       ],
     }).compile();
 

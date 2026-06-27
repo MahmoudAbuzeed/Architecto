@@ -313,8 +313,16 @@ export function LearnPage() {
         return;
       }
       navigate(`/session/${result.sessionId}`);
-    } catch { /* ignore */ }
-    finally { setIsStarting(false); }
+    } catch (error) {
+      // Free daily-limit / track gate → show the upgrade prompt, mirroring handleStartTopic.
+      const code = (error as { response?: { data?: { code?: string } } })
+        ?.response?.data?.code;
+      if (code === 'UPGRADE_REQUIRED') {
+        useChatStore.getState().setShowUpgradeToPro(true);
+      } else {
+        log.error('Failed to start generated topic', error);
+      }
+    } finally { setIsStarting(false); }
   };
 
   const handleStartWalkthrough = async (slug: string, language: string) => {

@@ -17,6 +17,8 @@ import {
 import { SkipThrottle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard.js';
+import { CurrentUser } from '../common/decorators/current-user.decorator.js';
+import { PlanLimitService } from '../subscription/plan-limit.service.js';
 import { TtsService } from './tts.service.js';
 
 class SynthesizeDto {
@@ -37,11 +39,23 @@ class SynthesizeDto {
 @Controller('tts')
 @UseGuards(JwtAuthGuard)
 export class TtsController {
-  constructor(private ttsService: TtsService) {}
+  constructor(
+    private ttsService: TtsService,
+    private planLimit: PlanLimitService,
+  ) {}
 
   @SkipThrottle()
   @Post('synthesize')
-  async synthesize(@Body() body: SynthesizeDto, @Res() res: Response) {
+  async synthesize(
+    @CurrentUser('id') userId: string,
+    @Body() body: SynthesizeDto,
+    @Res() res: Response,
+  ) {
+    // Paid TTS (Google Cloud, metered) is a paid-tier capability. Enforce here
+    // so the cost can't be incurred by a free user even if the UI is bypassed.
+    // Throws ForbiddenException (403) for free plans — the UI gates it upstream.
+    await this.planLimit.checkFeatureAccess(userId, 'voiceListen');
+
     if (!this.ttsService.isConfigured()) {
       throw new HttpException(
         'Text-to-speech is not available',

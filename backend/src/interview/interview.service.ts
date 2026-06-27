@@ -5,6 +5,7 @@ import { runInBackground } from '../common/utils/run-in-background';
 import { SessionMode, LearnCategory, Prisma } from '@prisma/client';
 import { buildInterviewPrompt } from './interview-prompts';
 import { buildLanguageInstruction } from '../chat/chat.service';
+import { PlanLimitService } from '../subscription/plan-limit.service';
 
 export interface InterviewQuestion {
   slug: string;
@@ -55,6 +56,7 @@ export class InterviewService {
   constructor(
     private prisma: PrismaService,
     private mailService: MailService,
+    private planLimitService: PlanLimitService,
   ) {}
 
   async getQuestions(
@@ -194,6 +196,9 @@ export class InterviewService {
     questionSlug: string,
     language?: string,
   ): Promise<{ sessionId: string; question: InterviewQuestion }> {
+    // Enforce the plan's monthly interview allowance before creating a session.
+    await this.planLimitService.checkUsageLimit(userId, 'interviewsPerMonth');
+
     const dbQuestion = await this.prisma.interviewQuestion.findUnique({
       where: { slug: questionSlug, isActive: true },
     });

@@ -566,6 +566,7 @@ export function PricingPage() {
                 ['Top-tier AI (Opus) for design', '--', '--', true],
                 ['Monthly credits', '--', '1.4M', '2.4M'],
                 ['Career Paths', '--', true, true],
+                ['Voice — AI reads aloud', '--', true, true],
                 ['Community gallery', true, true, true],
                 ['Priority support', '--', 'Email', true],
               ].map(([feature, ...values], i) => (
@@ -600,6 +601,7 @@ export function PricingPage() {
                   ['Top-tier AI (Opus) for design', '--', '--', true],
                   ['Monthly credits', '--', '1.4M', '2.4M'],
                   ['Career Paths', '--', true, true],
+                  ['Voice — AI reads aloud', '--', true, true],
                   ['Community gallery', true, true, true],
                   ['Priority support', '--', 'Email', true],
                 ].map(([feature, ...values], i) => {

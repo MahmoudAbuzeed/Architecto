@@ -3,6 +3,7 @@ import { MockInterviewService } from './mock-interview.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiService } from '../ai/ai.service';
 import { CreditsService } from '../credits/credits.service';
+import { PlanLimitService } from '../subscription/plan-limit.service';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import {
   MockInterviewRole,
@@ -116,6 +117,10 @@ describe('MockInterviewService', () => {
     deductCredits: jest.fn(),
   };
 
+  const mockPlanLimitService = {
+    checkUsageLimit: jest.fn(),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -123,6 +128,7 @@ describe('MockInterviewService', () => {
         { provide: PrismaService, useValue: mockPrisma },
         { provide: AiService, useValue: mockAiService },
         { provide: CreditsService, useValue: mockCreditsService },
+        { provide: PlanLimitService, useValue: mockPlanLimitService },
       ],
     }).compile();
 

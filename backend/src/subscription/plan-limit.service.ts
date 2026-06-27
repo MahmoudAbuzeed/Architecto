@@ -1,5 +1,6 @@
 import { Injectable, ForbiddenException, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { UpgradeRequiredException } from '../common/exceptions/upgrade-required.exception';
 import { SubscriptionStatus, SessionMode } from '@prisma/client';
 import { getPlanBySlug, PLANS, PlanConfig } from './plans.config';
 import { PlanCapabilityService } from './plan-capability.service';
@@ -19,7 +20,8 @@ type BooleanLimit =
   | 'generateTopics'
   | 'careerPaths'
   | 'companyPrep'
-  | 'candidateScreening';
+  | 'candidateScreening'
+  | 'voiceListen';
 
 type NumericLimit = 'designs' | 'interviewsPerMonth' | 'mockInterviewsPerMonth';
 
@@ -36,6 +38,7 @@ const FEATURE_LABELS: Record<BooleanLimit, string> = {
   careerPaths: 'Career path creation',
   companyPrep: 'Company-specific interview prep',
   candidateScreening: 'AI candidate screening',
+  voiceListen: 'Voice (AI reads aloud)',
 };
 
 const LIMIT_LABELS: Record<NumericLimit, string> = {
@@ -169,12 +172,15 @@ export class PlanLimitService {
 
     if (currentUsage >= limit) {
       const label = LIMIT_LABELS[feature];
+      // UpgradeRequiredException (a ForbiddenException subclass) carries the
+      // UPGRADE_REQUIRED code so the client shows the upgrade prompt rather than
+      // a generic error — hitting a usage cap is a conversion moment.
       if (limit === 0) {
-        throw new ForbiddenException(
+        throw new UpgradeRequiredException(
           `${label} are not available on your current plan. Please upgrade to access this feature.`,
         );
       }
-      throw new ForbiddenException(
+      throw new UpgradeRequiredException(
         `You've reached the limit of ${limit} ${label} on your current plan. Please upgrade for more.`,
       );
     }

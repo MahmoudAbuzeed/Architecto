@@ -138,7 +138,7 @@ const pricingPlans = [
     offer: true,
     popular: false,
     description: 'For serious engineers leveling up',
-    highlights: ['Unlimited system designs', 'Full-power AI tutor', 'Career Paths — role roadmaps', '1.4M credits/month'],
+    highlights: ['Unlimited system designs', 'Full-power AI tutor', 'Career Paths — role roadmaps', 'Voice mode — AI reads aloud', '1.4M credits/month'],
     cta: 'Get Pro',
   },
   {

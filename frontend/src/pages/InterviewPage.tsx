@@ -16,6 +16,7 @@ import type { QuestionSortBy } from '@/services/interview.service';
 import { BranchGallery } from '@/components/learn/BranchGallery';
 import { LanguagePicker } from '@/components/learn/LanguagePicker';
 import { useCategoriesStore } from '@/store/categories.store';
+import { useChatStore } from '@/store/chat.store';
 import { isArabic as isArabicLang } from '@/lib/languages';
 import { SEO } from '@/components/SEO';
 
@@ -126,7 +127,13 @@ export function InterviewPage() {
         setStartError((res as { message?: string })?.message || 'Could not start interview.');
       }
     } catch (error: unknown) {
-      setStartError((error as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to start interview.');
+      // Monthly interview limit / Pro gate → show the upgrade prompt instead of a generic error.
+      const data = (error as { response?: { data?: { message?: string; code?: string } } })?.response?.data;
+      if (data?.code === 'UPGRADE_REQUIRED') {
+        useChatStore.getState().setShowUpgradeToPro(true);
+      } else {
+        setStartError(data?.message || 'Failed to start interview.');
+      }
     } finally {
       setStarting(null);
     }

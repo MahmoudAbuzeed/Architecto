@@ -12,6 +12,8 @@ import {
   SessionMode,
   SessionStatus,
   LearnTopic,
+  LearningTrack,
+  AccountType,
   Prisma,
 } from '@prisma/client';
 import {
@@ -21,8 +23,10 @@ import {
   buildGeneratedTopicTeachingPrompt,
   CATEGORY_META,
   CATEGORY_BRANCHES,
+  getBranchSlugForCategory,
   LEARN_PROMPT_VERSIONS,
 } from './learn-prompts';
+import { getAllowedBranchesForTracks } from '../common/constants/learning-tracks';
 import { LearnCacheService } from './learn-cache.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
 import { AiService } from '../ai/ai.service';
@@ -567,6 +571,51 @@ export class LearnService implements OnModuleInit {
     }
   }
 
+  /**
+   * Per-track access gate: the catalogue (getCategories) only shows branches in
+   * the user's tracks, but a direct POST to topics/:slug/start could still target
+   * an out-of-track topic. This enforces the same allowed-branch set server-side.
+   * Enterprise users and plans with unlimited tracks (learnTracks === -1) bypass.
+   */
+  private async assertTrackAccess(
+    userId: string,
+    topicCategory: string,
+  ): Promise<void> {
+    const branch = getBranchSlugForCategory(topicCategory);
+    if (!branch) return; // unmapped category — don't block
+
+    const [user, plan] = await Promise.all([
+      this.prisma.user.findUnique({
+        where: { id: userId },
+        select: {
+          accountType: true,
+          primaryTrack: true,
+          additionalTracks: true,
+        },
+      }),
+      this.planLimitService.getUserPlan(userId),
+    ]);
+
+    if (
+      user?.accountType === AccountType.ENTERPRISE ||
+      plan.limits.learnTracks === -1
+    ) {
+      return;
+    }
+
+    const userTracks: LearningTrack[] = [
+      user?.primaryTrack ?? LearningTrack.SYSTEM_DESIGN,
+      ...(user?.additionalTracks ?? []),
+    ];
+    const allowedBranches = getAllowedBranchesForTracks(userTracks);
+
+    if (!allowedBranches.has(branch)) {
+      throw new UpgradeRequiredException(
+        'This topic is outside your learning tracks. Upgrade or add this track to access it.',
+      );
+    }
+  }
+
   async startTopic(
     userId: string,
     topicSlug: string,
@@ -581,6 +630,7 @@ export class LearnService implements OnModuleInit {
       throw new NotFoundException(`Topic "${topicSlug}" not found`);
     }
     await this.assertFreeLearnDailyQuota(userId);
+    await this.assertTrackAccess(userId, topic.category);
 
     const cat = toLearnCategory(category);
     const profile = await this.getOrCreateProfile(userId, cat);

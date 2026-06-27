@@ -156,11 +156,13 @@ export class CompleteDeepDiveDto {
 
 export class SearchTopicsDto {
   @IsString()
+  @MaxLength(500)
   query: string;
 }
 
 export class GenerateTopicDto {
   @IsString()
+  @MaxLength(2000)
   topicRequest: string;
 
   @IsString()

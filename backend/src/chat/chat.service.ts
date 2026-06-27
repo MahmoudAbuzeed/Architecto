@@ -41,6 +41,15 @@ import {
   DesignOutput,
 } from './parsers/learn-completion.schemas';
 
+// Cap how many prior turns we replay to the model on each request. The full
+// history is always persisted in the DB; this only bounds the per-call payload
+// so input tokens (and cost) stay flat regardless of how long a session grows.
+const MAX_HISTORY_MESSAGES = 30;
+
+// Skip attaching any single image larger than this into the prompt — a large
+// upload would otherwise base64-balloon a single call's token cost.
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
 const SUPPORTED_LANGUAGES: Record<
   string,
   { name: string; nativeName: string; dir: 'ltr' | 'rtl' }
@@ -488,6 +497,12 @@ export class ChatService {
               if (key) {
                 const { buffer } = await this.uploadService.getFile(key);
                 this.logger.log(`Loaded image from S3: ${buffer.length} bytes`);
+                if (buffer.length > MAX_IMAGE_BYTES) {
+                  this.logger.warn(
+                    `Skipping oversized attachment ${att.url}: ${buffer.length} bytes > ${MAX_IMAGE_BYTES} cap`,
+                  );
+                  continue;
+                }
                 images.push({
                   base64: buffer.toString('base64'),
                   mediaType: att.mimeType,
@@ -509,6 +524,18 @@ export class ChatService {
         }
       }
       delete (msg as unknown as Record<string, unknown>)._attachments;
+    }
+
+    // Sliding window: only replay the most recent turns to the model. Keeps
+    // input tokens flat as a session grows (full history stays in the DB). If
+    // the trimmed window now begins with an assistant turn, drop it so the
+    // payload starts with a user message (Anthropic requirement; the
+    // Learn/Interview block below also re-asserts this with a "Begin" prefix).
+    if (chatMessages.length > MAX_HISTORY_MESSAGES) {
+      chatMessages = chatMessages.slice(-MAX_HISTORY_MESSAGES);
+      while (chatMessages.length > 0 && chatMessages[0].role === 'assistant') {
+        chatMessages.shift();
+      }
     }
 
     // For Learn/Interview mode: the first request has no saved user message, so the

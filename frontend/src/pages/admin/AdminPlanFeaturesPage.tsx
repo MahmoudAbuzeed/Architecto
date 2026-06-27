@@ -27,6 +27,7 @@ const categoryLabels: Record<string, string> = {
   design: 'Design',
   team: 'Team',
   enterprise: 'Enterprise',
+  features: 'Features',
   general: 'General',
 };
 

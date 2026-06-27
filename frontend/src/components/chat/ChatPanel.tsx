@@ -14,6 +14,7 @@ import { useSmoothedText } from '@/hooks/useSmoothedText';
 import { useTextToSpeech } from '@/hooks/useTextToSpeech';
 import { useSpeechHighlight } from '@/hooks/useSpeechHighlight';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
+import { useIsFreeUser } from '@/hooks/useSubscription';
 
 interface ChatPanelProps {
   onSendOverride?: (content: string) => void;
@@ -178,6 +179,10 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
   const isInterviewMode = currentSession?.mode === 'INTERVIEW';
   const voiceInputEnabled = useFeatureFlagStore((s) => s.isEnabled('voice_input'));
   const voiceListenEnabled = useFeatureFlagStore((s) => s.isEnabled('voice_listen'));
+  // Paid TTS "Listen" (Google Cloud, metered) is a paid-tier perk. Free users
+  // see the button as an upsell; it never actually synthesizes for them.
+  const isFreeUser = useIsFreeUser();
+  const voiceListenAllowed = voiceListenEnabled && !isFreeUser;
   const [voiceMode, setVoiceMode] = useState(() => localStorage.getItem('voice-mode') !== 'false');
   const [triggerMic, setTriggerMic] = useState(false);
   const userGender = useAuthStore((s) => s.user?.gender);
@@ -198,11 +203,11 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
 
   // When TTS queue is empty (finished speaking), trigger mic for next turn
   const handleTTSQueueEmpty = useCallback(() => {
-    if (voiceMode && voiceListenEnabled && voiceInputEnabled) {
+    if (voiceMode && voiceListenAllowed && voiceInputEnabled) {
       // Small delay to avoid mic picking up the last TTS audio
       setTimeout(() => setTriggerMic(true), 500);
     }
-  }, [voiceMode, voiceListenEnabled, voiceInputEnabled]);
+  }, [voiceMode, voiceListenAllowed, voiceInputEnabled]);
 
   const {
     speak: autoSpeak,
@@ -225,6 +230,11 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
   }, []);
 
   const toggleVoiceMode = useCallback(() => {
+    // Free tier: paid TTS is locked — turn the toggle into an upgrade prompt.
+    if (isFreeUser) {
+      setShowUpgradeToPro(true);
+      return;
+    }
     setVoiceMode((prev) => {
       const next = !prev;
       localStorage.setItem('voice-mode', String(next));
@@ -234,7 +244,7 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
       }
       return next;
     });
-  }, [stopAutoSpeak]);
+  }, [stopAutoSpeak, isFreeUser, setShowUpgradeToPro]);
 
   // ── Streaming voice: speak sentences as they arrive ──────────────
   const spokenLengthRef = useRef(0);
@@ -246,7 +256,7 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
   }, [isStreaming]);
 
   useEffect(() => {
-    if (!voiceMode || !voiceListenEnabled || !isStreaming || !streamingContent) return;
+    if (!voiceMode || !voiceListenAllowed || !isStreaming || !streamingContent) return;
 
     const alreadySpoken = spokenLengthRef.current;
     const newText = streamingContent.slice(alreadySpoken);
@@ -318,12 +328,12 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
 
     spokenLengthRef.current = alreadySpoken + splitIdx;
     autoSpeak(chunk);
-  }, [streamingContent, isStreaming, voiceMode, voiceListenEnabled, autoSpeak]);
+  }, [streamingContent, isStreaming, voiceMode, voiceListenAllowed, autoSpeak]);
 
   // When streaming ends, speak remaining text
   const prevIsStreamingRef = useRef(false);
   useEffect(() => {
-    if (prevIsStreamingRef.current && !isStreaming && voiceMode && voiceListenEnabled) {
+    if (prevIsStreamingRef.current && !isStreaming && voiceMode && voiceListenAllowed) {
       const lastMsg = messages[messages.length - 1];
       if (lastMsg && lastMsg.role === 'ASSISTANT' && lastMsg.content) {
         const remaining = lastMsg.content.slice(spokenLengthRef.current).trim();
@@ -334,7 +344,7 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
       spokenLengthRef.current = 0;
     }
     prevIsStreamingRef.current = isStreaming;
-  }, [isStreaming, voiceMode, voiceListenEnabled, messages, autoSpeak]);
+  }, [isStreaming, voiceMode, voiceListenAllowed, messages, autoSpeak]);
 
   const visibleMessages = useMemo(() => messages.filter((msg) => {
     if (msg.role === 'SYSTEM') return false;
@@ -458,15 +468,33 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
               onClick={toggleVoiceMode}
               className={cn(
                 'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-medium transition-all',
-                voiceMode
+                voiceMode && voiceListenAllowed
                   ? 'bg-primary/10 text-primary border border-primary/30'
                   : 'bg-muted text-muted-foreground hover:text-foreground',
                 isAutoSpeaking && 'animate-pulse',
               )}
-              title={voiceMode ? 'Voice mode on — click to disable' : 'Enable voice conversation mode'}
+              title={
+                isFreeUser
+                  ? 'Voice mode is a Pro feature — upgrade to have the AI read responses aloud'
+                  : voiceMode
+                    ? 'Voice mode on — click to disable'
+                    : 'Enable voice conversation mode'
+              }
             >
-              {voiceMode ? <Volume2 className="h-3 w-3" /> : <VolumeX className="h-3 w-3" />}
-              {voiceMode ? (isAutoSpeaking ? 'Speaking...' : 'Voice mode') : 'Voice mode'}
+              {isFreeUser ? (
+                <Lock className="h-3 w-3" />
+              ) : voiceMode ? (
+                <Volume2 className="h-3 w-3" />
+              ) : (
+                <VolumeX className="h-3 w-3" />
+              )}
+              {isFreeUser
+                ? 'Voice mode · Pro'
+                : voiceMode
+                  ? isAutoSpeaking
+                    ? 'Speaking...'
+                    : 'Voice mode'
+                  : 'Voice mode'}
             </button>
           )}
         </div>
@@ -708,7 +736,7 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
             showAttachButton={canAttach}
             showMicButton={voiceInputEnabled}
             speechLang={toSpeechLocale(sessionLang)}
-            voiceMode={voiceMode && voiceListenEnabled && voiceInputEnabled}
+            voiceMode={voiceMode && voiceListenAllowed && voiceInputEnabled}
             triggerMic={triggerMic}
             onListeningChange={handleListeningChange}
             placeholder={isNewDesignChat

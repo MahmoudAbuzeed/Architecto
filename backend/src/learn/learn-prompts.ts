@@ -1045,6 +1045,19 @@ export interface BranchMeta {
   categories: LearnCategorySlug[];
 }
 
+/**
+ * Resolve which branch slug a given category belongs to, using CATEGORY_BRANCHES
+ * (the single source of truth). Returns undefined if the category is unmapped.
+ */
+export function getBranchSlugForCategory(
+  category: string,
+): string | undefined {
+  const upper = category.toUpperCase();
+  return CATEGORY_BRANCHES.find((b) =>
+    b.categories.some((c) => c.toUpperCase() === upper),
+  )?.slug;
+}
+
 export const CATEGORY_BRANCHES: BranchMeta[] = [
   {
     slug: 'fundamentals',

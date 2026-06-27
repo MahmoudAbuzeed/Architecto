@@ -5,6 +5,8 @@ import { ArrowLeft, Download, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { exportWalkthroughJson } from '@/lib/walkthrough-diagram';
 import { useWalkthroughStore } from '@/store/walkthrough.store';
+import { useChatStore } from '@/store/chat.store';
+import { useIsFreeUser } from '@/hooks/useSubscription';
 import { useWalkthroughStream } from '@/hooks/useWalkthroughStream';
 import { useWalkthroughTts } from '@/hooks/useWalkthroughTts';
 import { NarrationPanel } from '@/components/walkthrough/NarrationPanel';
@@ -43,6 +45,13 @@ export function WalkthroughPage() {
   const [isMuted, setIsMuted] = useState(false);
   const [gender, setGender] = useState<'male' | 'female'>('female');
 
+  // Paid TTS narration (Google Cloud, metered) is a paid-tier perk. Free users
+  // read the narration text instead; effectiveMuted reuses the existing muted
+  // path (timed, audio-free step advance) so the walkthrough still flows.
+  const isFreeUser = useIsFreeUser();
+  const setShowUpgradeToPro = useChatStore((s) => s.setShowUpgradeToPro);
+  const effectiveMuted = isMuted || isFreeUser;
+
   const currentStep = steps[currentStepIndex] ?? null;
   const isPlaying = status === 'playing';
   const isCheckpointActive = status === 'checkpoint';
@@ -78,7 +87,7 @@ export function WalkthroughPage() {
     if (!currentStep) return;
     const currentKey = `${currentStep.stepIndex}|${gender}|${language}`;
 
-    if (isMuted) {
+    if (effectiveMuted) {
       // Mute drops audio entirely — invalidate any cached playback so unmuting
       // on the same step re-synthesizes cleanly.
       stop();
@@ -103,7 +112,7 @@ export function WalkthroughPage() {
     speak(currentStep.narration);
     lastSpokenKeyRef.current = currentKey;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentStep?.stepIndex, isPlaying, isMuted, gender, language]);
+  }, [currentStep?.stepIndex, isPlaying, effectiveMuted, gender, language]);
 
   // Safety nets: if checkpoint or ask flips on without the main effect having
   // run yet (race on a single commit), make sure we pause rather than fully
@@ -293,7 +302,7 @@ export function WalkthroughPage() {
           step={currentStep}
           stepNumber={steps.length === 0 ? 0 : currentStepIndex + 1}
           totalSteps={steps.length}
-          isSpeaking={isSpeaking && !isMuted}
+          isSpeaking={isSpeaking && !effectiveMuted}
           isWaitingForMore={
             !isGenerationDone &&
             currentStep !== null &&
@@ -310,13 +319,21 @@ export function WalkthroughPage() {
           isPlaying={isPlaying}
           canPrev={canPrev}
           canNext={canNext}
-          isMuted={isMuted}
+          isMuted={effectiveMuted}
           gender={gender}
           onPlayPause={() => (isPlaying ? pause() : play())}
           onPrev={prev}
           onNext={next}
           onReplay={replayCurrent}
-          onToggleMute={() => setIsMuted((m) => !m)}
+          onToggleMute={() => {
+            // Free tier: narration audio is locked — the mute control becomes
+            // an upgrade prompt instead of toggling.
+            if (isFreeUser) {
+              setShowUpgradeToPro(true);
+              return;
+            }
+            setIsMuted((m) => !m);
+          }}
           onToggleGender={() => setGender((g) => (g === 'male' ? 'female' : 'male'))}
         />
       </div>

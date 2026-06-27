@@ -7,6 +7,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AiService } from '../ai/ai.service.js';
 import { CreditsService } from '../credits/credits.service.js';
+import { PlanLimitService } from '../subscription/plan-limit.service.js';
 import {
   MockInterviewRole,
   MockInterviewLevel,
@@ -58,6 +59,7 @@ export class MockInterviewService {
     private readonly prisma: PrismaService,
     private readonly aiService: AiService,
     private readonly creditsService: CreditsService,
+    private readonly planLimitService: PlanLimitService,
   ) {}
 
   // ─── Get Available Tracks ──────────────────────────────────────
@@ -258,12 +260,20 @@ If invalid, respond with:
       }[];
     },
   ) {
+    // Enforce the plan's monthly mock-interview allowance before creating one.
+    // The limit is defined per plan (free = capped) but was previously unenforced.
+    await this.planLimitService.checkUsageLimit(userId, 'mockInterviewsPerMonth');
+
     // For custom roles, validate we have the custom track config
     if (role === MockInterviewRole.CUSTOM) {
       if (!customRoleTitle || !customTrack || !customTrack.phases?.length) {
         throw new BadRequestException(
           'Custom role requires customRoleTitle and customTrack with phases',
         );
+      }
+      // customRoleTitle is free text that reaches the model — bound its length.
+      if (customRoleTitle.length > 200) {
+        throw new BadRequestException('customRoleTitle is too long (max 200).');
       }
     } else {
       // Validate role+level combination for predefined roles

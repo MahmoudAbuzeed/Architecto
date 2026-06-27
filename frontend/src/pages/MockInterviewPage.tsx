@@ -5,6 +5,7 @@ import { mockInterviewService } from '@/services/mock-interview.service';
 import { useTeamSettings } from '@/hooks/useTeamSettings';
 import { useAuthStore } from '@/store/auth.store';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
+import { useChatStore } from '@/store/chat.store';
 import { isEnterpriseUser } from '@/components/auth/EnterpriseRoute';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -142,8 +143,13 @@ export default function MockInterviewPage() {
       );
       navigate(`/interview/mock/${result.id}`);
     } catch (err: unknown) {
-      const axiosErr = err as { response?: { data?: { message?: string } } };
-      setError(axiosErr.response?.data?.message || 'Failed to start mock interview');
+      // Monthly mock-interview limit / Pro gate → show the upgrade prompt instead of a generic error.
+      const data = (err as { response?: { data?: { message?: string; code?: string } } })?.response?.data;
+      if (data?.code === 'UPGRADE_REQUIRED') {
+        useChatStore.getState().setShowUpgradeToPro(true);
+      } else {
+        setError(data?.message || 'Failed to start mock interview');
+      }
       setStarting(false);
     }
   }

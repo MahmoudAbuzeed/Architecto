@@ -25,6 +25,7 @@ export type CapabilityKey = Extract<
   | 'careerPaths'
   | 'companyPrep'
   | 'candidateScreening'
+  | 'voiceListen'
 >;
 
 export interface CapabilityDef {
@@ -100,6 +101,14 @@ export const CAPABILITY_CATALOG: CapabilityDef[] = [
     description: 'Enterprise AI candidate screening.',
     category: 'enterprise',
     featureFlagKey: 'candidate_screening',
+  },
+  {
+    key: 'voiceListen',
+    label: 'Voice — AI reads aloud',
+    description:
+      'Text-to-speech "Listen" / voice mode (Google Cloud TTS). Paid metered API, so reserved for paid plans. Also requires the global voice_listen flag.',
+    category: 'features',
+    featureFlagKey: 'voice_listen',
   },
 ];
 
