@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useChatStore } from '@/store/chat.store';
 import { useAuthStore } from '@/store/auth.store';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
+import { getUserTier } from '@/hooks/useSubscription';
 import { galleryService } from '@/services/gallery.service';
 import { ChallengeBrowser } from '@/components/design/ChallengeBrowser';
 import { FirstLoopCard } from '@/components/learn/FirstLoopCard';
@@ -44,6 +45,8 @@ export function DesignDashboardPage() {
   const { sessions, isLoading, loadSessions, createSession, deleteSession } =
     useChatStore();
   const setShowUpgradeToPro = useChatStore((s) => s.setShowUpgradeToPro);
+  const user = useAuthStore((s) => s.user);
+  const lockFreeDesign = useAuthStore((s) => s.lockFreeDesign);
   const designLocked = useAuthStore((s) => s.user?.freeDesignLocked ?? false);
   const learnEnabled = useFeatureFlagStore((s) => s.isEnabled('learn'));
   const navigate = useNavigate();
@@ -67,9 +70,22 @@ export function DesignDashboardPage() {
     setIsCreating(true);
     try {
       const sessionId = await createSession('New Chat');
+      // Free tier gets a single design — optimistically lock the door now so the
+      // dashboard reflects it immediately; server's freeDesignLocked is
+      // authoritative on the next profile load.
+      if (getUserTier(user) === 'free') lockFreeDesign();
       navigate(`/session/${sessionId}`);
     } catch (error) {
-      log.error('Failed to create session', error);
+      // Server may reject (free user already used their design) — surface the
+      // upgrade prompt instead of a silent failure.
+      const code = (error as { response?: { data?: { code?: string } } })
+        ?.response?.data?.code;
+      if (code === 'UPGRADE_REQUIRED') {
+        lockFreeDesign();
+        setShowUpgradeToPro(true);
+      } else {
+        log.error('Failed to create session', error);
+      }
     } finally {
       setIsCreating(false);
     }

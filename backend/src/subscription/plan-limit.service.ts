@@ -112,16 +112,31 @@ export class PlanLimitService {
   }
 
   /**
-   * Whether the Design tool is locked for this user RIGHT NOW: true only for a
-   * FREE-tier user who has already spent their one free design. Paid/enterprise
-   * tiers (price > 0, resolved via getUserPlan incl. team-enterprise) are never
-   * locked. This is the proactive signal the client uses to "close" Design —
-   * the same condition chat.service enforces at generation time.
+   * Whether the Design tool is locked for this user RIGHT NOW: true for a
+   * FREE-tier user who has already either (a) created their one Design session
+   * or (b) spent their one design generation — whichever comes first. Locking on
+   * session count (not just generations) is what stops a free user from spinning
+   * up many Design sessions before generating; the dashboard "New Design" button
+   * and chat.service.createSession both gate on this. Paid/enterprise tiers
+   * (price > 0, resolved via getUserPlan incl. team-enterprise) are never locked.
    */
   async isFreeDesignLocked(userId: string): Promise<boolean> {
     const plan = await this.getUserPlan(userId);
     if (plan.price !== 0) return false;
-    return this.hasUsedFreeDesign(userId);
+
+    const [sessions, generations] = await Promise.all([
+      this.prisma.designSession.count({
+        where: { userId, mode: SessionMode.DESIGN },
+      }),
+      this.prisma.designVersion.count({
+        where: { design: { session: { userId } } },
+      }),
+    ]);
+
+    return (
+      sessions >= FREE_DESIGN_GENERATION_LIMIT ||
+      generations >= FREE_DESIGN_GENERATION_LIMIT
+    );
   }
 
   /**

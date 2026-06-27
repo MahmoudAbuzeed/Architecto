@@ -208,17 +208,31 @@ export class ChatService {
       );
     }
 
+    const mode =
+      dto.mode === 'LEARN'
+        ? SessionMode.LEARN
+        : dto.mode === 'INTERVIEW'
+          ? SessionMode.INTERVIEW
+          : SessionMode.DESIGN;
+
+    // Freemium "taste once": a free user gets exactly ONE Design session. Block
+    // creating additional ones here (the client locks the "New Design" button on
+    // the same signal, but this is the authoritative server-side enforcement —
+    // without it a free user could spin up unlimited Design sessions).
+    if (mode === SessionMode.DESIGN) {
+      if (await this.planLimitService.isFreeDesignLocked(userId)) {
+        throw new UpgradeRequiredException(
+          'Free includes one design to try it out. Upgrade to Pro to build more systems.',
+        );
+      }
+    }
+
     const session = await this.prisma.designSession.create({
       data: {
         title: dto.title,
         description: dto.description,
         userId,
-        mode:
-          dto.mode === 'LEARN'
-            ? SessionMode.LEARN
-            : dto.mode === 'INTERVIEW'
-              ? SessionMode.INTERVIEW
-              : SessionMode.DESIGN,
+        mode,
         language: dto.language || 'en',
         // Provenance when launched from the Learn → Design bridge.
         ...(dto.topicSlug ? { topicSlug: dto.topicSlug } : {}),
