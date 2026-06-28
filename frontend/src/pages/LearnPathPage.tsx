@@ -1,8 +1,17 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { careerPathService } from '@/services/career-path.service';
-import { learnService } from '@/services/learn.service';
+import { learnService, getTopicLockedMessage } from '@/services/learn.service';
 import { Button } from '@/components/ui/button';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { motion } from 'framer-motion';
 import {
@@ -28,6 +37,7 @@ export function LearnPathPage() {
   const [progress, setProgress] = useState<CareerPathAssignment | null>(null);
   const [loading, setLoading] = useState(true);
   const [startingSlug, setStartingSlug] = useState<string | null>(null);
+  const [lockedMessage, setLockedMessage] = useState<string | null>(null);
 
   // Language selection (persisted in localStorage)
   const [lang, setLang] = useState(() => localStorage.getItem('preferred-learn-language') || 'en');
@@ -83,8 +93,10 @@ export function LearnPathPage() {
     try {
       const { sessionId } = await learnService.startTopic(topicSlug, category, effectiveLang !== 'en' ? effectiveLang : undefined);
       navigate(`/session/${sessionId}`, { state: { fromPathId: id, fromPathName: path?.name } });
-    } catch {
+    } catch (error) {
       setStartingSlug(null);
+      const lockedMsg = getTopicLockedMessage(error);
+      if (lockedMsg) setLockedMessage(lockedMsg);
     }
   };
 
@@ -100,6 +112,19 @@ export function LearnPathPage() {
 
   return (
     <div className="container mx-auto max-w-3xl px-4 py-8">
+      {/* Locked topic dialog — shown when a path topic is still curriculum-locked */}
+      <AlertDialog open={!!lockedMessage} onOpenChange={(open) => { if (!open) setLockedMessage(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Topic Locked</AlertDialogTitle>
+            <AlertDialogDescription>{lockedMessage}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setLockedMessage(null)}>Got it</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       {/* Back button */}
       <Button
         variant="ghost"

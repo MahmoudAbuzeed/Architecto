@@ -22,6 +22,7 @@ async function bootstrap() {
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
+          frameAncestors: ["'none'"], // explicit clickjacking protection
           scriptSrc: ["'self'"],
           workerSrc: ["'self'", 'blob:'],
           styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],

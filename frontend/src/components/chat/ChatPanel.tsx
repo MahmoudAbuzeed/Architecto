@@ -262,76 +262,110 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
   useEffect(() => {
     if (!voiceMode || !voiceListenAllowed || !isStreaming || !streamingContent) return;
 
-    const alreadySpoken = spokenLengthRef.current;
-    const newText = streamingContent.slice(alreadySpoken);
-    if (!newText) return;
+    // Drain *every* complete phrase available this pass — don't stop after one.
+    // Cached Learn content replays fast (≈80 chars / frame), so a single render
+    // can carry several finished sentences; voicing only one per render (and,
+    // worse, stalling forever on a short opener like "يا هلا!") meant nothing
+    // played until the stream ended and the whole reply was then read as one
+    // chunk. The TTS hook queues + prefetches, so queuing many phrases here is
+    // cheap and the first phrase starts playing immediately.
+    let guard = 0;
+    while (guard++ < 100) {
+      const alreadySpoken = spokenLengthRef.current;
+      const newText = streamingContent.slice(alreadySpoken);
+      if (!newText) break;
 
-    // Code-fence handling: TTS must never read code aloud. stripForTTS only
-    // strips *complete* ```…``` blocks, but during streaming a block arrives
-    // split across chunks, so each fragment slips through. Handle fences here.
-    const fenceStart = newText.indexOf('```');
-    if (fenceStart === 0) {
-      // We're sitting at the start of a code block. Wait for its closing
-      // fence, then skip the whole block without voicing any of it.
-      const close = newText.indexOf('```', 3);
-      if (close === -1) return; // block not finished streaming — wait
-      let skipTo = close + 3;
-      if (newText[skipTo] === '\n') skipTo += 1; // swallow trailing newline
-      spokenLengthRef.current = alreadySpoken + skipTo;
-      return;
-    }
-
-    // Split at sentence boundaries as soon as we have a complete sentence.
-    // Send to TTS immediately — the queue handles sequential playback.
-    // ؟ = Arabic question mark, ؛ = Arabic semicolon.
-    const sentenceEnd = newText.search(/[.!?؟؛]\s/);
-    const paraBreak = newText.search(/\n\n/);
-
-    // Pick the earliest split point
-    let splitIdx = -1;
-    if (sentenceEnd !== -1 && paraBreak !== -1) {
-      splitIdx = Math.min(sentenceEnd, paraBreak) + 2;
-    } else if (sentenceEnd !== -1) {
-      splitIdx = sentenceEnd + 2;
-    } else if (paraBreak !== -1) {
-      splitIdx = paraBreak + 2;
-    }
-
-    // A fence ahead is a hard boundary: speak the prose before it now, then
-    // the next pass (sitting at the fence) skips the block.
-    if (fenceStart > 0 && (splitIdx === -1 || splitIdx > fenceStart)) {
-      splitIdx = fenceStart;
-    }
-
-    // First chunk: don't hold the voice hostage to a full sentence. Arabic
-    // streams fewer chars/sec (more tokens per word) and chains long clauses
-    // with ، before the first . or ؟ — so once enough text has accumulated,
-    // fall back to a clause boundary, then to a plain word boundary.
-    if (splitIdx === -1 && alreadySpoken === 0) {
-      if (newText.length >= 60) {
-        const clauseEnd = newText.slice(8).search(/[،,:]\s/);
-        if (clauseEnd !== -1) splitIdx = clauseEnd + 8 + 2;
+      // Code-fence handling: TTS must never read code aloud. stripForTTS only
+      // strips *complete* ```…``` blocks, but during streaming a block arrives
+      // split across chunks, so each fragment slips through. Handle fences here.
+      const fenceStart = newText.indexOf('```');
+      if (fenceStart === 0) {
+        // We're sitting at the start of a code block. Wait for its closing
+        // fence, then skip the whole block without voicing any of it.
+        const close = newText.indexOf('```', 3);
+        if (close === -1) break; // block not finished streaming — wait
+        let skipTo = close + 3;
+        if (newText[skipTo] === '\n') skipTo += 1; // swallow trailing newline
+        spokenLengthRef.current = alreadySpoken + skipTo;
+        continue;
       }
-      if (splitIdx === -1 && newText.length >= 200) {
-        const lastSpace = newText.lastIndexOf(' ');
-        if (lastSpace > 10) splitIdx = lastSpace + 1;
+
+      // Split at sentence boundaries as soon as we have a complete sentence.
+      // Send to TTS immediately — the queue handles sequential playback.
+      // ؟ = Arabic question mark, ؛ = Arabic semicolon.
+      const sentenceEnd = newText.search(/[.!?؟؛]\s/);
+      const paraBreak = newText.search(/\n\n/);
+
+      // Pick the earliest split point
+      let splitIdx = -1;
+      if (sentenceEnd !== -1 && paraBreak !== -1) {
+        splitIdx = Math.min(sentenceEnd, paraBreak) + 2;
+      } else if (sentenceEnd !== -1) {
+        splitIdx = sentenceEnd + 2;
+      } else if (paraBreak !== -1) {
+        splitIdx = paraBreak + 2;
       }
-    }
 
-    if (splitIdx === -1) return;
+      // A fence ahead is a hard boundary: speak the prose before it now, then
+      // the next pass (sitting at the fence) skips the block.
+      if (fenceStart > 0 && (splitIdx === -1 || splitIdx > fenceStart)) {
+        splitIdx = fenceStart;
+      }
 
-    const chunk = newText.slice(0, splitIdx).trim();
-    // Too short to be worth voicing. When the boundary is a code fence the
-    // prose can't grow, so still consume it (skip), else we'd loop forever.
-    if (chunk.length < 10) {
-      if (splitIdx === fenceStart && fenceStart > 0) {
+      // First chunk: don't hold the voice hostage to a full sentence. Arabic
+      // streams fewer chars/sec (more tokens per word) and chains long clauses
+      // with ، before the first . or ؟ — so once enough text has accumulated,
+      // fall back to a clause boundary, then to a plain word boundary.
+      if (splitIdx === -1 && alreadySpoken === 0) {
+        if (newText.length >= 60) {
+          const clauseEnd = newText.slice(8).search(/[،,:]\s/);
+          if (clauseEnd !== -1) splitIdx = clauseEnd + 8 + 2;
+        }
+        if (splitIdx === -1 && newText.length >= 200) {
+          const lastSpace = newText.lastIndexOf(' ');
+          if (lastSpace > 10) splitIdx = lastSpace + 1;
+        }
+      }
+
+      if (splitIdx === -1) break; // no complete phrase yet — wait for more text
+
+      const isFenceBoundary = splitIdx === fenceStart && fenceStart > 0;
+      let chunk = newText.slice(0, splitIdx).trim();
+
+      // A boundary that carries no speakable characters — a `---` separator,
+      // blank lines, stray markdown — must be CONSUMED, not skipped. Otherwise
+      // the offset never advances past it and the voice stalls here.
+      if (!/[\p{L}\p{N}]/u.test(chunk)) {
         spokenLengthRef.current = alreadySpoken + splitIdx;
+        continue;
       }
-      return;
-    }
 
-    spokenLengthRef.current = alreadySpoken + splitIdx;
-    autoSpeak(chunk);
+      // Too short to voice on its own (e.g. a "يا هلا!" greeting). Don't bail —
+      // that would re-find this same boundary forever and stall the stream.
+      // Merge the short opener with the *next* phrase instead.
+      if (chunk.length < 10 && !isFenceBoundary) {
+        const rest = newText.slice(splitIdx);
+        const nextEnd = rest.search(/[.!?؟؛]\s/);
+        const nextPara = rest.search(/\n\n/);
+        let ext = -1;
+        if (nextEnd !== -1 && nextPara !== -1) ext = Math.min(nextEnd, nextPara) + 2;
+        else if (nextEnd !== -1) ext = nextEnd + 2;
+        else if (nextPara !== -1) ext = nextPara + 2;
+        if (ext === -1) break; // next phrase hasn't arrived yet — wait
+        splitIdx += ext;
+        chunk = newText.slice(0, splitIdx).trim();
+      }
+
+      // Still too short (e.g. a tiny fragment right before a code fence) —
+      // consume it so the offset advances, but don't bother voicing it.
+      if (chunk.length < 10) {
+        spokenLengthRef.current = alreadySpoken + splitIdx;
+        continue;
+      }
+
+      spokenLengthRef.current = alreadySpoken + splitIdx;
+      autoSpeak(chunk);
+    }
   }, [streamingContent, isStreaming, voiceMode, voiceListenAllowed, autoSpeak]);
 
   // When streaming ends, speak remaining text

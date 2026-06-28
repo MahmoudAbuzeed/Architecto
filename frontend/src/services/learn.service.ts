@@ -1,6 +1,21 @@
 import api from './api';
 import type { CategoriesResponse, LearnerProgress, LearningTopic, GeneratedTopic, TopicSearchResult, LearnChallenge, QuizWithQuestions, QuizSubmitResult, AchievementWithStatus, LearnLeaderboardEntry, TopicMastery, LearnAnalytics } from '@/types';
 
+/**
+ * If the error is a curriculum-lock 403 (TOPIC_LOCKED) thrown by startTopic,
+ * return its user-facing message; otherwise null. Keeps the "why is this
+ * locked?" message consistent across every entry point (search, career path,
+ * next-topic) instead of each caller swallowing the 403 silently.
+ */
+export function getTopicLockedMessage(error: unknown): string | null {
+  const data = (error as { response?: { data?: { code?: string; message?: string } } })
+    ?.response?.data;
+  if (data?.code === 'TOPIC_LOCKED') {
+    return data.message ?? 'This topic is locked. Keep progressing to unlock it.';
+  }
+  return null;
+}
+
 /** A design challenge surfaced after completing a topic (Learn → Design bridge). */
 export interface SuggestedChallenge {
   id: string;

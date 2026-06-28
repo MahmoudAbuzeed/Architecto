@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { learnService } from '@/services/learn.service';
+import { learnService, getTopicLockedMessage } from '@/services/learn.service';
 import { SEO } from '@/components/SEO';
 import { useAuthStore } from '@/store/auth.store';
 import type { CategoryMeta, LearnCategory, LearnerProgress, LearningTopic } from '@/types';
@@ -295,10 +295,11 @@ export function LearnPage() {
       // instead of a generic error.
       const data = (error as { response?: { data?: { code?: string; message?: string } } })
         ?.response?.data;
+      const lockedMsg = getTopicLockedMessage(error);
       if (data?.code === 'UPGRADE_REQUIRED') {
         useChatStore.getState().setShowUpgradeToPro(true);
-      } else if (data?.code === 'TOPIC_LOCKED') {
-        setLockedMessage(data.message ?? 'This topic is locked. Keep progressing to unlock it.');
+      } else if (lockedMsg) {
+        setLockedMessage(lockedMsg);
       } else {
         log.error('Failed to start topic', error);
       }
