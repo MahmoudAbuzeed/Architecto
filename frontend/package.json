@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run build:skills-index && tsc -b && vite build",
+    "build": "npm run build:skills-index && tsc -b && NODE_OPTIONS=--max-old-space-size=4096 vite build",
     "build:skills-index": "node scripts/build-skills-index.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
