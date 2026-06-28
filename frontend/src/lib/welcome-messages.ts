@@ -1,0 +1,166 @@
+/**
+ * Playful welcome copy shown by WelcomeModal right after auth. Two flavors:
+ * `signup` ("welcome aboard") and `login` ("welcome back"). One is picked at
+ * random on every login/signup, never repeating the previous line, so the
+ * greeting stays fun instead of getting stale. Tone matches lib/pro-nudges.ts:
+ * light, honest, no internal model names.
+ *
+ * `{name}` is replaced at render time with the user's first name. Write lines so
+ * they still read cleanly when the name (and its surrounding punctuation) is
+ * stripped for users without a name — see formatWelcomeLine().
+ */
+export type WelcomeKind = 'login' | 'signup';
+
+export type WelcomeMessage = {
+  id: string;
+  emoji: string;
+  title: string;
+  line: string;
+  /** Small rotated call-to-action label for the single footer button. */
+  cta: string;
+};
+
+export const SIGNUP_WELCOMES: WelcomeMessage[] = [
+  {
+    id: 'aboard',
+    emoji: '🎉',
+    title: "You're in, {name}!",
+    line: "Welcome aboard. Your future self is already bragging about the systems you're about to design.",
+    cta: "Let's build",
+  },
+  {
+    id: 'blankcanvas',
+    emoji: '🧑‍🎨',
+    title: 'Fresh account, {name}',
+    line: 'Blank canvas, infinite architectures. No pressure, but the whiteboard has been waiting its whole life for you.',
+    cta: 'Start designing',
+  },
+  {
+    id: 'firstday',
+    emoji: '🚀',
+    title: 'Day one, {name}',
+    line: 'New here? Perfect. We promise more "aha" moments and fewer 3am production incidents.',
+    cta: "Let's go",
+  },
+  {
+    id: 'rubberduck',
+    emoji: '🦆',
+    title: 'Welcome, {name}',
+    line: "Think of this as a rubber duck that actually talks back — and knows what a load balancer is.",
+    cta: 'Meet my duck',
+  },
+  {
+    id: 'snacks',
+    emoji: '🍿',
+    title: 'Grab a snack, {name}',
+    line: "You just signed up for the good kind of system design — the kind where nothing pages you at midnight.",
+    cta: "I'm ready",
+  },
+  {
+    id: 'genius',
+    emoji: '✨',
+    title: 'Welcome aboard, {name}',
+    line: "Your first design is on the house. Spoiler: you're going to want to make more.",
+    cta: 'Show me',
+  },
+];
+
+export const LOGIN_WELCOMES: WelcomeMessage[] = [
+  {
+    id: 'missedyou',
+    emoji: '👋',
+    title: 'Welcome back, {name}',
+    line: 'The diagrams missed you. The arrows were starting to point in random directions.',
+    cta: "Let's go",
+  },
+  {
+    id: 'coffee',
+    emoji: '☕',
+    title: 'Good to see you, {name}',
+    line: 'Coffee in hand? Excellent. The architecture is not going to design itself (yet).',
+    cta: 'Back to it',
+  },
+  {
+    id: 'streak',
+    emoji: '🔥',
+    title: "You're back, {name}",
+    line: "Look who couldn't stay away. The whiteboard lit up the second you logged in.",
+    cta: 'Resume',
+  },
+  {
+    id: 'sequel',
+    emoji: '🎬',
+    title: 'Welcome back, {name}',
+    line: 'Round two. Same brilliant you, hopefully fewer single points of failure this time.',
+    cta: "Let's build",
+  },
+  {
+    id: 'hero',
+    emoji: '🦸',
+    title: 'There you are, {name}',
+    line: 'The systems were stable while you were gone. Suspiciously stable. Let’s change that.',
+    cta: 'Dive in',
+  },
+  {
+    id: 'returns',
+    emoji: '🪃',
+    title: 'Welcome back, {name}',
+    line: "You came back like a well-tuned cache — fast and right when we needed you.",
+    cta: 'Continue',
+  },
+];
+
+/**
+ * Tiny, funny system-design "did you know?" lines shown under the greeting.
+ * Shared across login/signup and rotated independently, so the greeting + fact
+ * combo stays fresh. Keep them short and self-contained (one sentence).
+ */
+export type WelcomeFact = { id: string; text: string };
+
+export const WELCOME_FACTS: WelcomeFact[] = [
+  { id: 'cache', text: "There are only two hard things in computer science: cache invalidation, naming things, and off-by-one errors." },
+  { id: 'cloud', text: "The 'cloud' is just someone else's computer having a worse day than you." },
+  { id: 'micro', text: 'A microservice is a monolith that learned to make phone calls.' },
+  { id: 'dns', text: "It's never the code. It's DNS. It's always DNS." },
+  { id: 'queue', text: 'Adding a queue solves your problem and politely hands you two new ones.' },
+  { id: 'fastquery', text: 'The fastest database query is the one you never make.' },
+  { id: 'logging', text: 'Every distributed system is a haunted house until someone adds logging.' },
+  { id: 'scale', text: 'Scalability is the fine art of failing in more places at once — gracefully.' },
+];
+
+function listFor(kind: WelcomeKind): WelcomeMessage[] {
+  return kind === 'signup' ? SIGNUP_WELCOMES : LOGIN_WELCOMES;
+}
+
+/**
+ * Pick a welcome message for `kind`, avoiding `lastId` so the same line never
+ * shows twice in a row. Pure — caller owns the persisted lastId. Mirrors
+ * pickNudge() in hooks/useProNudge.ts.
+ */
+export function pickWelcome(kind: WelcomeKind, lastId: string): WelcomeMessage {
+  const all = listFor(kind);
+  const candidates = all.filter((m) => m.id !== lastId);
+  const pool = candidates.length > 0 ? candidates : all;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+/** Pick a fun fact, avoiding `lastId` so it never repeats twice in a row. */
+export function pickFact(lastId: string): WelcomeFact {
+  const candidates = WELCOME_FACTS.filter((f) => f.id !== lastId);
+  const pool = candidates.length > 0 ? candidates : WELCOME_FACTS;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+/**
+ * Replace the `{name}` token with the user's first name. When no name is
+ * available, drop the token along with any orphaned punctuation/whitespace so
+ * the sentence still reads naturally (e.g. "You're in, {name}!" → "You're in!").
+ */
+export function formatWelcomeText(text: string, firstName?: string | null): string {
+  const name = firstName?.trim();
+  if (name) return text.replace(/\{name\}/g, name);
+  return text
+    .replace(/,?\s*\{name\}/g, '') // ", {name}" or " {name}" → ""
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}

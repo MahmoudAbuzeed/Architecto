@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { User } from '../types';
 import { authService } from '../services/auth.service';
 import { tokenStorage } from '../lib/tokenStorage';
+import type { WelcomeKind } from '../lib/welcome-messages';
 
 // NestJS ValidationPipe returns `message` as `string | string[]`. Flatten so the
 // UI can safely call `.toLowerCase()` and show something readable.
@@ -22,6 +23,10 @@ interface AuthState {
   twoFactorUserId: string | null;
   requiresVerification: boolean;
   verificationEmail: string | null;
+  /** Which welcome modal to show after a successful auth (null = none). */
+  welcomeKind: WelcomeKind | null;
+  showWelcome: (kind: WelcomeKind) => void;
+  dismissWelcome: () => void;
   login: (email: string, password: string) => Promise<void>;
   loginWithTwoFactor: (token: string) => Promise<void>;
   register: (name: string, email: string, password: string, referralCode?: string, gender?: string, accountType?: string, companyName?: string, primaryTrack?: string) => Promise<void>;
@@ -35,6 +40,8 @@ interface AuthState {
   updateCredits: (credits: number) => void;
   /** Mark the free user's one design as spent so the UI locks Design immediately (server confirms on next loadUser). */
   lockFreeDesign: () => void;
+  /** Mark the free user's one AI career path as spent so the UI locks the generator immediately (server confirms on next loadUser). */
+  lockFreeCareerPath: () => void;
   updateProfile: (payload: { name?: string; avatarUrl?: string | null; gender?: 'male' | 'female' | null; primaryTrack?: string; additionalTracks?: string[] }) => Promise<void>;
 }
 
@@ -47,6 +54,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   twoFactorUserId: null,
   requiresVerification: false,
   verificationEmail: null,
+  welcomeKind: null,
+
+  showWelcome: (kind) => set({ welcomeKind: kind }),
+  dismissWelcome: () => set({ welcomeKind: null }),
 
   login: async (email, password) => {
     set({ isLoading: true, error: null, requiresTwoFactor: false, twoFactorUserId: null, requiresVerification: false, verificationEmail: null });
@@ -62,7 +73,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         return;
       }
       tokenStorage.setTokens(data.accessToken, data.refreshToken);
-      set({ user: data.user, isAuthenticated: true, isLoading: false });
+      set({ user: data.user, isAuthenticated: true, isLoading: false, welcomeKind: 'login' });
     } catch (err: unknown) {
       set({ error: extractErrorMessage(err, 'Login failed'), isLoading: false });
       throw err;
@@ -82,6 +93,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         isLoading: false,
         requiresTwoFactor: false,
         twoFactorUserId: null,
+        welcomeKind: 'login',
       });
     } catch (err: unknown) {
       set({ error: extractErrorMessage(err, 'Invalid code'), isLoading: false });
@@ -103,7 +115,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // Fallback: if backend somehow returns tokens (shouldn't happen for manual register)
       if (data.accessToken) {
         tokenStorage.setTokens(data.accessToken, data.refreshToken);
-        set({ user: data.user, isAuthenticated: true, isLoading: false });
+        set({ user: data.user, isAuthenticated: true, isLoading: false, welcomeKind: 'signup' });
       }
     } catch (err: unknown) {
       set({ error: extractErrorMessage(err, 'Registration failed'), isLoading: false });
@@ -124,6 +136,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         isLoading: false,
         requiresVerification: false,
         verificationEmail: null,
+        welcomeKind: 'signup',
       });
     } catch (err: unknown) {
       set({ error: extractErrorMessage(err, 'Invalid OTP'), isLoading: false });
@@ -149,7 +162,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   logout: () => {
     tokenStorage.clear();
-    set({ user: null, isAuthenticated: false, requiresTwoFactor: false, twoFactorUserId: null });
+    set({ user: null, isAuthenticated: false, requiresTwoFactor: false, twoFactorUserId: null, welcomeKind: null });
   },
 
   loadUser: async () => {
@@ -189,6 +202,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   lockFreeDesign: () => {
     set((state) => ({
       user: state.user ? { ...state.user, freeDesignLocked: true } : null,
+    }));
+  },
+
+  lockFreeCareerPath: () => {
+    set((state) => ({
+      user: state.user ? { ...state.user, freeCareerPathLocked: true } : null,
     }));
   },
 

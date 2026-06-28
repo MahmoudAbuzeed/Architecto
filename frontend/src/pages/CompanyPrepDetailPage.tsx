@@ -8,6 +8,9 @@ import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, Loader2, Sparkles, Target, Lightbulb, BarChart3, GraduationCap, CheckCircle2, ArrowRight, BookOpen } from 'lucide-react';
 import type {  LearnerProgress } from '@/types';
 import { useCategoriesStore } from '@/store/categories.store';
+import { useAuthStore } from '@/store/auth.store';
+import { useChatStore } from '@/store/chat.store';
+import { getUserTier } from '@/hooks/useSubscription';
 
 interface FocusArea {
   topic: string;
@@ -42,6 +45,9 @@ export function CompanyPrepDetailPage() {
   const [categoryProgress, setCategoryProgress] = useState<Record<string, LearnerProgress>>({});
   const [loadingProgress, setLoadingProgress] = useState(false);
   const { labels: categoryLabels, fetchCategories } = useCategoriesStore();
+  const user = useAuthStore((s) => s.user);
+  const setShowUpgradeToPro = useChatStore((s) => s.setShowUpgradeToPro);
+  const isFreeUser = getUserTier(user) === 'free';
 
   useEffect(() => {
     fetchCategories();
@@ -76,13 +82,24 @@ export function CompanyPrepDetailPage() {
       setProfile(updated);
       loadProgress(updated.prepPlan as PrepPlan);
     } catch (err) {
-      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
-        || (err as Error)?.message
-        || 'Failed to generate plan. Please try again.';
-      setError(msg);
+      const data = (err as { response?: { data?: { message?: string; code?: string } } })?.response?.data;
+      if (data?.code === 'UPGRADE_REQUIRED') {
+        setShowUpgradeToPro(true);
+      } else {
+        setError(data?.message || (err as Error)?.message || 'Failed to generate plan. Please try again.');
+      }
     } finally {
       setGenerating(false);
     }
+  }
+
+  // Regenerating an existing plan is Pro-only — free users get one generation.
+  function handleRegenerate() {
+    if (isFreeUser) {
+      setShowUpgradeToPro(true);
+      return;
+    }
+    generatePlan();
   }
 
   const loadProgress = useCallback(async (plan: PrepPlan) => {
@@ -165,7 +182,7 @@ export function CompanyPrepDetailPage() {
             )}
           </div>
         </div>
-        <Button onClick={generatePlan} disabled={generating} variant="outline" className="shrink-0">
+        <Button onClick={handleRegenerate} disabled={generating} variant="outline" className="shrink-0">
           {generating ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Regenerating...</> : <><Sparkles className="h-4 w-4 mr-2" />Regenerate Plan</>}
         </Button>
       </div>
@@ -215,7 +232,7 @@ export function CompanyPrepDetailPage() {
             <p className="text-muted-foreground text-sm mb-4">
               Click below to generate a tailored prep plan with learning recommendations for {profile.companyName}.
             </p>
-            <Button onClick={generatePlan} disabled={generating}>
+            <Button onClick={handleRegenerate} disabled={generating}>
               <Sparkles className="h-4 w-4 mr-2" />
               Generate Plan
             </Button>

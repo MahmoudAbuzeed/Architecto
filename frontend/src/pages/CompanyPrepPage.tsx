@@ -7,6 +7,9 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Building2, Plus, ArrowRight, Loader2, Trash2 } from 'lucide-react';
 import { SEO } from '@/components/SEO';
+import { useAuthStore } from '@/store/auth.store';
+import { useChatStore } from '@/store/chat.store';
+import { getUserTier } from '@/hooks/useSubscription';
 
 const INDUSTRIES = [
   { value: 'FINTECH', label: 'Fintech' },
@@ -25,10 +28,24 @@ const INDUSTRIES = [
 
 export function CompanyPrepPage() {
   const navigate = useNavigate();
+  const user = useAuthStore((s) => s.user);
+  const setShowUpgradeToPro = useChatStore((s) => s.setShowUpgradeToPro);
+  const isFreeUser = getUserTier(user) === 'free';
   const [profiles, setProfiles] = useState<CompanyPrepProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [creating, setCreating] = useState(false);
+
+  // Free tier gets one company prep; once they have one, prompt the upgrade.
+  const prepLocked = isFreeUser && profiles.length >= 1;
+
+  const handleNewPrep = () => {
+    if (prepLocked) {
+      setShowUpgradeToPro(true);
+      return;
+    }
+    setShowForm((v) => !v);
+  };
 
   // Form state
   const [companyName, setCompanyName] = useState('');
@@ -63,7 +80,12 @@ export function CompanyPrepPage() {
         ...(industry && { industry }),
       });
       navigate(`/company-prep/${profile.id}`);
-    } catch {
+    } catch (err: unknown) {
+      const code = (err as { response?: { data?: { code?: string } } })?.response?.data?.code;
+      if (code === 'UPGRADE_REQUIRED') {
+        setShowForm(false);
+        setShowUpgradeToPro(true);
+      }
       setCreating(false);
     }
   }
@@ -91,7 +113,7 @@ export function CompanyPrepPage() {
             Prepare for interviews at specific companies with AI-tailored plans
           </p>
         </div>
-        <Button onClick={() => setShowForm(!showForm)} variant={showForm ? 'outline' : 'default'}>
+        <Button onClick={handleNewPrep} variant={showForm ? 'outline' : 'default'}>
           <Plus className="h-4 w-4 mr-2" />
           {showForm ? 'Cancel' : 'New Prep'}
         </Button>

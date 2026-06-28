@@ -6,6 +6,7 @@ import { SessionMode, LearnCategory, Prisma } from '@prisma/client';
 import { buildInterviewPrompt } from './interview-prompts';
 import { buildLanguageInstruction } from '../chat/chat.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
+import { UpgradeRequiredException } from '../common/exceptions/upgrade-required.exception';
 
 export interface InterviewQuestion {
   slug: string;
@@ -196,6 +197,13 @@ export class InterviewService {
     questionSlug: string,
     language?: string,
   ): Promise<{ sessionId: string; question: InterviewQuestion }> {
+    // Freemium "taste once": a free user gets one interview, then it's locked
+    // behind an upgrade. Paid tiers get unlimited interviews.
+    if (await this.planLimitService.isFreeInterviewLocked(userId)) {
+      throw new UpgradeRequiredException(
+        "You've used your free interview. Upgrade to Pro to keep practicing.",
+      );
+    }
     // Enforce the plan's monthly interview allowance before creating a session.
     await this.planLimitService.checkUsageLimit(userId, 'interviewsPerMonth');
 

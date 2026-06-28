@@ -2,6 +2,9 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { careerPathService } from '@/services/career-path.service';
 import { teamService } from '@/services/team.service';
+import { useAuthStore } from '@/store/auth.store';
+import { useChatStore } from '@/store/chat.store';
+import { getUserTier } from '@/hooks/useSubscription';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -82,6 +85,11 @@ export default function GenerateCareerPathPage() {
 
   const [searchParams] = useSearchParams();
 
+  const user = useAuthStore((s) => s.user);
+  const lockFreeCareerPath = useAuthStore((s) => s.lockFreeCareerPath);
+  const setShowUpgradeToPro = useChatStore((s) => s.setShowUpgradeToPro);
+  const isFreeUser = getUserTier(user) === 'free';
+
   const [step, setStep] = useState(0);
   const [selectedTrack, setSelectedTrack] = useState<LearnCategory | null>(null);
   const [currentLevel, setCurrentLevel] = useState<CareerLevel | null>(null);
@@ -129,6 +137,15 @@ export default function GenerateCareerPathPage() {
     }
   }, [searchParams]);
 
+  // Entry gate: a free user who already spent their one AI career path can't
+  // open the generator — surface the upgrade modal and bounce to the list.
+  useEffect(() => {
+    if (user?.freeCareerPathLocked) {
+      setShowUpgradeToPro(true);
+      navigate('/career-paths');
+    }
+  }, [user?.freeCareerPathLocked, setShowUpgradeToPro, navigate]);
+
   // Fetch full team details (with members) when selection changes
   useEffect(() => {
     for (const teamId of selectedTeamIds) {
@@ -155,7 +172,13 @@ export default function GenerateCareerPathPage() {
       setPreview(result);
       setStep(3);
     } catch (err: unknown) {
-      const axiosErr = err as { response?: { data?: { message?: string } } };
+      const axiosErr = err as { response?: { data?: { message?: string; code?: string } } };
+      if (axiosErr.response?.data?.code === 'UPGRADE_REQUIRED') {
+        lockFreeCareerPath();
+        setShowUpgradeToPro(true);
+        navigate('/career-paths');
+        return;
+      }
       setError(axiosErr.response?.data?.message || 'Failed to generate path. Please try again.');
     } finally {
       setGenerating(false);
@@ -172,9 +195,18 @@ export default function GenerateCareerPathPage() {
         isTeamMode && selectedTeamIds.length > 0 ? selectedTeamIds[0] : undefined,
         isTeamMode && selectedMemberIds.length > 0 ? selectedMemberIds : undefined,
       );
+      // Free user just spent their one free AI career path — lock optimistically
+      // so the generator is gated immediately (server confirms on next load).
+      if (isFreeUser) lockFreeCareerPath();
       navigate('/career-paths');
     } catch (err: unknown) {
-      const axiosErr = err as { response?: { data?: { message?: string } } };
+      const axiosErr = err as { response?: { data?: { message?: string; code?: string } } };
+      if (axiosErr.response?.data?.code === 'UPGRADE_REQUIRED') {
+        lockFreeCareerPath();
+        setShowUpgradeToPro(true);
+        navigate('/career-paths');
+        return;
+      }
       setError(axiosErr.response?.data?.message || 'Failed to save path.');
       setSaving(false);
     }
@@ -768,10 +800,17 @@ export default function GenerateCareerPathPage() {
               {/* Actions */}
               <div className="sticky bottom-0 bg-background/95 backdrop-blur border-t mt-8 -mx-4 px-4 py-4">
                 <div className="max-w-3xl mx-auto flex items-center justify-between">
-                  <Button variant="outline" onClick={() => { setPreview(null); setStep(2); }}>
-                    <ArrowLeft className="w-4 h-4 mr-1" />
-                    Regenerate
-                  </Button>
+                  {isFreeUser ? (
+                    <Button variant="outline" onClick={() => setShowUpgradeToPro(true)}>
+                      <Sparkles className="w-4 h-4 mr-1" />
+                      Upgrade to refine
+                    </Button>
+                  ) : (
+                    <Button variant="outline" onClick={() => { setPreview(null); setStep(2); }}>
+                      <ArrowLeft className="w-4 h-4 mr-1" />
+                      Regenerate
+                    </Button>
+                  )}
                   <div className="flex items-center gap-3">
                     {error && <p className="text-sm text-destructive">{error}</p>}
                     <Button size="lg" onClick={handleSave} disabled={saving || (isTeamMode && selectedMemberIds.length === 0)}>

@@ -51,7 +51,7 @@ const ALL_MODES: Mode[] = [
   { to: '/learn', label: 'Learn', icon: GraduationCap, flag: 'learn', matchPrefixes: ['/learn'] },
   { to: '/interview', label: 'Interview', icon: Swords, flag: 'interview', hideWhen: 'hideInterview', matchPrefixes: ['/interview', '/company-prep'] },
   { to: '/teams', label: 'Teams', icon: Users, flag: 'teams', requires: 'enterprise-or-team', matchPrefixes: ['/teams'] },
-  { to: '/career-paths', label: 'Careers', icon: Route, flag: 'career_paths', requires: 'enterprise', matchPrefixes: ['/career-paths'] },
+  { to: '/career-paths', label: 'Careers', icon: Route, flag: 'career_paths', matchPrefixes: ['/career-paths'] },
   { to: '/enterprise/screening', label: 'Hiring', icon: ClipboardCheck, flag: 'candidate_screening', requires: 'enterprise', matchPrefixes: ['/enterprise/screening'] },
   { to: '/enterprise/kpi', label: 'KPI', icon: BarChart3, flag: 'kpi_dashboard', requires: 'enterprise', matchPrefixes: ['/enterprise/kpi'] },
 ];

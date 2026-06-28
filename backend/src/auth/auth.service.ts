@@ -720,9 +720,13 @@ export class AuthService {
     // enforcement in chat.service so the UI can close Design before a doomed try.
     const freeDesignLocked =
       await this.planLimitService.isFreeDesignLocked(userId);
+    // Same "one free, then locked" signal for the AI career-path generator.
+    const freeCareerPathLocked =
+      await this.planLimitService.isFreeCareerPathLocked(userId);
     return {
       ...user,
       freeDesignLocked,
+      freeCareerPathLocked,
       subscription: user.subscription
         ? {
             planSlug: user.subscription.planSlug,

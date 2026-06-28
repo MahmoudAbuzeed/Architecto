@@ -9,6 +9,8 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { AiService } from '../ai/ai.service';
 import { CreditsService } from '../credits/credits.service';
+import { PlanLimitService } from '../subscription/plan-limit.service';
+import { UpgradeRequiredException } from '../common/exceptions/upgrade-required.exception';
 import { CareerLevel, LearnCategory } from '@prisma/client';
 import { parseJson } from '../common/parsers/parse-json';
 import { GeneratedPathSchema } from './parsers/path-generation.schema';
@@ -77,6 +79,7 @@ export class CareerPathService {
     private prisma: PrismaService,
     private aiService: AiService,
     private creditsService: CreditsService,
+    private planLimit: PlanLimitService,
   ) {}
 
   // ─── Create ──────────────────────────────────────────────────────────
@@ -528,7 +531,20 @@ export class CareerPathService {
       orderBy: [{ level: 'asc' }, { order: 'asc' }],
     });
 
-    await this.creditsService.checkBalance(userId);
+    // Freemium "taste once": a free user gets one AI career path with no credit
+    // cost. Once spent, the generator is locked behind an upgrade. Paid tiers
+    // keep the normal credit check + deduction.
+    const plan = await this.planLimit.getUserPlan(userId);
+    const isFreeUser = plan.price === 0;
+    if (isFreeUser) {
+      if (await this.planLimit.hasUsedFreeCareerPath(userId)) {
+        throw new UpgradeRequiredException(
+          "You've used your free career path. Upgrade to Pro to build more.",
+        );
+      }
+    } else {
+      await this.creditsService.checkBalance(userId);
+    }
 
     const prompt = buildPathGenerationPrompt(
       track,
@@ -549,7 +565,7 @@ export class CareerPathService {
       },
     ]);
 
-    if (usage) {
+    if (usage && !isFreeUser) {
       await this.creditsService.deductCredits(userId, usage.creditsUsed, {
         feature: 'career_path_generation',
         inputTokens: usage.inputTokens,
@@ -618,6 +634,15 @@ export class CareerPathService {
     },
   ) {
     const isTeamPath = !!pathData.teamId;
+
+    // Defense-in-depth: a free user who already spent their one AI career path
+    // can't save a second, even if the client gate is bypassed.
+    const plan = await this.planLimit.getUserPlan(userId);
+    if (plan.price === 0 && (await this.planLimit.hasUsedFreeCareerPath(userId))) {
+      throw new UpgradeRequiredException(
+        "You've used your free career path. Upgrade to Pro to build more.",
+      );
+    }
 
     // Validate team access if team path
     if (isTeamPath) {

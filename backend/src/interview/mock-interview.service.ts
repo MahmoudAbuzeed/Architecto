@@ -8,6 +8,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { AiService } from '../ai/ai.service.js';
 import { CreditsService } from '../credits/credits.service.js';
 import { PlanLimitService } from '../subscription/plan-limit.service.js';
+import { UpgradeRequiredException } from '../common/exceptions/upgrade-required.exception.js';
 import {
   MockInterviewRole,
   MockInterviewLevel,
@@ -260,6 +261,13 @@ If invalid, respond with:
       }[];
     },
   ) {
+    // Freemium "taste once": a free user gets one interview (regular or mock),
+    // then it's locked behind an upgrade. Paid tiers get unlimited.
+    if (await this.planLimitService.isFreeInterviewLocked(userId)) {
+      throw new UpgradeRequiredException(
+        "You've used your free interview. Upgrade to Pro to keep practicing.",
+      );
+    }
     // Enforce the plan's monthly mock-interview allowance before creating one.
     // The limit is defined per plan (free = capped) but was previously unenforced.
     await this.planLimitService.checkUsageLimit(userId, 'mockInterviewsPerMonth');

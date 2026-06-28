@@ -357,9 +357,7 @@ function App() {
             path="/career-paths"
             element={
               <ProtectedRoute>
-                <SubscriptionRoute minPlan="pro-plus">
-                  <FlaggedRoute flag="career_paths"><CareerPathsPage /></FlaggedRoute>
-                </SubscriptionRoute>
+                <FlaggedRoute flag="career_paths"><CareerPathsPage /></FlaggedRoute>
               </ProtectedRoute>
             }
           />
@@ -387,9 +385,7 @@ function App() {
             path="/career-paths/:id/learn"
             element={
               <ProtectedRoute>
-                <SubscriptionRoute minPlan="pro-plus">
-                  <FlaggedRoute flag="career_paths"><LearnPathPage /></FlaggedRoute>
-                </SubscriptionRoute>
+                <FlaggedRoute flag="career_paths"><LearnPathPage /></FlaggedRoute>
               </ProtectedRoute>
             }
           />
@@ -397,9 +393,7 @@ function App() {
             path="/learn/paths/generate"
             element={
               <ProtectedRoute>
-                <SubscriptionRoute minPlan="pro-plus">
-                  <FlaggedRoute flag="career_paths"><GenerateCareerPathPage /></FlaggedRoute>
-                </SubscriptionRoute>
+                <FlaggedRoute flag="career_paths"><GenerateCareerPathPage /></FlaggedRoute>
               </ProtectedRoute>
             }
           />
@@ -411,14 +405,12 @@ function App() {
               </ProtectedRoute>
             }
           />
-          {/* Company-Specific Interview Prep (Pro+) */}
+          {/* Company-Specific Interview Prep — free tier gets one; Pro+ unlimited */}
           <Route
             path="/company-prep"
             element={
               <ProtectedRoute>
-                <SubscriptionRoute minPlan="pro">
-                  <FlaggedRoute flag="company_prep"><CompanyPrepPage /></FlaggedRoute>
-                </SubscriptionRoute>
+                <FlaggedRoute flag="company_prep"><CompanyPrepPage /></FlaggedRoute>
               </ProtectedRoute>
             }
           />
@@ -426,9 +418,7 @@ function App() {
             path="/company-prep/:id"
             element={
               <ProtectedRoute>
-                <SubscriptionRoute minPlan="pro">
-                  <FlaggedRoute flag="company_prep"><CompanyPrepDetailPage /></FlaggedRoute>
-                </SubscriptionRoute>
+                <FlaggedRoute flag="company_prep"><CompanyPrepDetailPage /></FlaggedRoute>
               </ProtectedRoute>
             }
           />

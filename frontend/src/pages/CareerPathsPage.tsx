@@ -35,6 +35,9 @@ import {
   ArrowLeft,
 } from 'lucide-react';
 import { useCategoriesStore } from '@/store/categories.store';
+import { useAuthStore } from '@/store/auth.store';
+import { useChatStore } from '@/store/chat.store';
+import { getUserTier } from '@/hooks/useSubscription';
 
 function getProgressStats(path: CareerPath) {
   const myAssignment = path.assignments?.[0];
@@ -80,6 +83,11 @@ export function CareerPathsPage() {
   const { fetchCategories } = useCategoriesStore();
   useEffect(() => { fetchCategories(); }, [fetchCategories]);
 
+  const user = useAuthStore((s) => s.user);
+  const setShowUpgradeToPro = useChatStore((s) => s.setShowUpgradeToPro);
+  const isFreeUser = getUserTier(user) === 'free';
+  const careerPathLocked = user?.freeCareerPathLocked ?? false;
+
   const navigate = useNavigate();
   const [paths, setPaths] = useState<CareerPath[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -102,7 +110,21 @@ export function CareerPathsPage() {
   };
 
   const openCreateDialog = () => {
+    // Manual path creation stays Pro+ — free users get the upgrade prompt.
+    if (isFreeUser) {
+      setShowUpgradeToPro(true);
+      return;
+    }
     navigate('/career-paths/new');
+  };
+
+  const handleAiGenerate = () => {
+    // Free tier gets one free AI path; once spent, prompt the upgrade instead.
+    if (careerPathLocked) {
+      setShowUpgradeToPro(true);
+      return;
+    }
+    navigate('/learn/paths/generate');
   };
 
   const handleConfirmDelete = async () => {
@@ -143,7 +165,7 @@ export function CareerPathsPage() {
           </p>
         </div>
         <div className="flex gap-2 w-full sm:w-auto">
-          <Button variant="outline" onClick={() => navigate('/learn/paths/generate')} className="flex-1 sm:flex-none">
+          <Button variant="outline" onClick={handleAiGenerate} className="flex-1 sm:flex-none">
             <Sparkles className="h-4 w-4 mr-2" />
             AI Generate
           </Button>
@@ -162,10 +184,17 @@ export function CareerPathsPage() {
             <p className="text-muted-foreground mb-6">
               Create a personalized learning path by combining topics from any category.
             </p>
-            <Button onClick={openCreateDialog}>
-              <Plus className="h-4 w-4 mr-2" />
-              Create Your First Path
-            </Button>
+            {isFreeUser ? (
+              <Button onClick={handleAiGenerate}>
+                <Sparkles className="h-4 w-4 mr-2" />
+                Generate Your First Path
+              </Button>
+            ) : (
+              <Button onClick={openCreateDialog}>
+                <Plus className="h-4 w-4 mr-2" />
+                Create Your First Path
+              </Button>
+            )}
           </CardContent>
         </Card>
       ) : (

@@ -20,6 +20,7 @@ import { JwtAuthGuard } from '../common/guards/jwt-auth.guard.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { PlanLimitService } from '../subscription/plan-limit.service.js';
 import { TtsService } from './tts.service.js';
+import { WELCOME_FACT_TEXT } from './welcome-facts.js';
 
 class SynthesizeDto {
   @IsString()
@@ -34,6 +35,18 @@ class SynthesizeDto {
   @IsOptional()
   @IsIn(['male', 'female'])
   gender?: 'male' | 'female';
+}
+
+class WelcomeFactDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(64)
+  factId!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(16)
+  lang?: string;
 }
 
 @Controller('tts')
@@ -78,6 +91,42 @@ export class TtsController {
       // Upstream (Google TTS) failure — a degraded optional feature, not a
       // server fault. 503 lets clients fall back gracefully and keeps 5xx
       // alerting meaningful.
+      throw new HttpException(
+        'Speech synthesis is temporarily unavailable',
+        HttpStatus.SERVICE_UNAVAILABLE,
+      );
+    }
+  }
+
+  /**
+   * Speaks a single welcome-modal fun fact in the premium voice — intentionally
+   * NOT gated by the `voiceListen` capability so it works for free users too,
+   * as a taste/advertisement of the paid voice feature. Abuse is bounded: it
+   * only synthesizes the fixed marketing sentences in WELCOME_FACT_TEXT (takes
+   * a factId, never arbitrary text) and stays throttled (no @SkipThrottle).
+   */
+  @Post('welcome')
+  async welcome(@Body() body: WelcomeFactDto, @Res() res: Response) {
+    const text = WELCOME_FACT_TEXT[body.factId];
+    if (!text) {
+      throw new HttpException('Unknown fact', HttpStatus.BAD_REQUEST);
+    }
+
+    if (!this.ttsService.isConfigured()) {
+      throw new HttpException(
+        'Text-to-speech is not available',
+        HttpStatus.SERVICE_UNAVAILABLE,
+      );
+    }
+
+    try {
+      const audioBuffer = await this.ttsService.synthesize(text, body.lang);
+      res.setHeader('Content-Type', 'audio/mpeg');
+      res.setHeader('Content-Length', audioBuffer.length);
+      // Deterministic (factId + lang) → safe to cache aggressively.
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.send(audioBuffer);
+    } catch {
       throw new HttpException(
         'Speech synthesis is temporarily unavailable',
         HttpStatus.SERVICE_UNAVAILABLE,

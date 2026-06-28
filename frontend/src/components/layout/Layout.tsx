@@ -4,6 +4,7 @@ import { OutOfCreditsModal } from '@/components/credits/OutOfCreditsModal';
 import { UpgradeToProModal } from '@/components/credits/UpgradeToProModal';
 import { DesignValueRevealModal } from '@/components/credits/DesignValueRevealModal';
 import { ProTipWidget } from '@/components/credits/ProTipWidget';
+import { WelcomeModal } from '@/components/auth/WelcomeModal';
 import { SandyLoader } from '@/components/animations/SandyLoader';
 import { useAuthStore } from '@/store/auth.store';
 
@@ -21,6 +22,7 @@ export function Layout() {
       <UpgradeToProModal />
       <DesignValueRevealModal />
       <ProTipWidget />
+      <WelcomeModal />
     </div>
   );
 }

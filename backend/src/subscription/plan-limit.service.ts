@@ -10,6 +10,15 @@ import { CapabilityKey } from './capabilities.config';
 // DesignVersion rows, so re-generating in the same session also consumes it.
 const FREE_DESIGN_GENERATION_LIMIT = Number(process.env.FREE_DESIGN_LIMIT ?? 1);
 
+// How many AI-generated career paths a free user gets in total ("taste once").
+// Counts saved CareerPath rows (isAIGenerated), the produced artifact — mirrors
+// the design free-taste model.
+const FREE_CAREER_PATH_LIMIT = Number(process.env.FREE_CAREER_PATH_LIMIT ?? 1);
+
+// How many interviews a free user gets in total ("taste once"). Counts INTERVIEW
+// sessions + mock interviews together, so one of either spends the allowance.
+const FREE_INTERVIEW_LIMIT = Number(process.env.FREE_INTERVIEW_LIMIT ?? 1);
+
 type BooleanLimit =
   | 'learnTopics'
   | 'iacExport'
@@ -154,6 +163,58 @@ export class PlanLimitService {
       sessions >= FREE_DESIGN_GENERATION_LIMIT ||
       generations >= FREE_DESIGN_GENERATION_LIMIT
     );
+  }
+
+  /**
+   * Freemium "taste once" for AI career paths: a free user gets a fixed number
+   * of AI-GENERATED career paths ever (default 1). Counts saved CareerPath rows
+   * flagged isAIGenerated — the produced artifact — so the cap survives across
+   * sessions. Returns true once the allowance is spent.
+   */
+  async hasUsedFreeCareerPath(userId: string): Promise<boolean> {
+    const generated = await this.prisma.careerPath.count({
+      where: { createdById: userId, isAIGenerated: true },
+    });
+    return generated >= FREE_CAREER_PATH_LIMIT;
+  }
+
+  /**
+   * Whether the AI career-path generator is locked for this user RIGHT NOW:
+   * true for a FREE-tier user who has already spent their free AI career path.
+   * Paid/enterprise tiers (price > 0) are never locked. Mirrors
+   * isFreeDesignLocked; used by the profile flag and the in-page upsell gate.
+   */
+  async isFreeCareerPathLocked(userId: string): Promise<boolean> {
+    const plan = await this.getUserPlan(userId);
+    if (plan.price !== 0) return false;
+    return this.hasUsedFreeCareerPath(userId);
+  }
+
+  /**
+   * Freemium "taste once" for interviews: a free user gets a fixed number of
+   * interviews ever (default 1), counting regular INTERVIEW sessions and mock
+   * interviews together so one of either spends the allowance. Returns true once
+   * spent.
+   */
+  async hasUsedFreeInterview(userId: string): Promise<boolean> {
+    const [interviews, mocks] = await Promise.all([
+      this.prisma.designSession.count({
+        where: { userId, mode: SessionMode.INTERVIEW },
+      }),
+      this.prisma.mockInterview.count({ where: { userId } }),
+    ]);
+    return interviews + mocks >= FREE_INTERVIEW_LIMIT;
+  }
+
+  /**
+   * Whether interviews are locked for this user RIGHT NOW: true for a FREE-tier
+   * user who has spent their one free interview. Paid tiers (price > 0) get
+   * unlimited interviews and are never locked. Mirrors isFreeDesignLocked.
+   */
+  async isFreeInterviewLocked(userId: string): Promise<boolean> {
+    const plan = await this.getUserPlan(userId);
+    if (plan.price !== 0) return false;
+    return this.hasUsedFreeInterview(userId);
   }
 
   /**

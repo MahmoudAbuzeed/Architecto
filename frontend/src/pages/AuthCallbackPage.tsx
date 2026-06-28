@@ -38,8 +38,11 @@ export function AuthCallbackPage() {
       }
       await loadUser();
       if (isNewUser) {
+        // New OAuth users are greeted by the onboarding flow — skip the welcome
+        // modal here to avoid a double-greeting.
         navigate('/onboarding/track', { replace: true });
       } else {
+        useAuthStore.getState().showWelcome('login');
         navigate(returnTo, { replace: true });
       }
     };
