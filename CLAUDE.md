@@ -98,7 +98,7 @@ It builds a payload from `backend/.env.prod` and does a **full `put-secret-value
 **Safe way to add/change one prod secret:** edit it in the **AWS Console** (Secrets Manager → `architecto/prod` → Retrieve → Edit → add key → Save — this merges), OR `get-secret-value` → merge with `jq` → `put-secret-value`. Then re-run the deploy workflow so the box re-fetches.
 
 ### TTS provider note
-Arabic TTS routes to **Azure** (`AZURE_SPEECH_KEY`/`AZURE_SPEECH_REGION` in Secrets Manager) for per-dialect neural voices; all other languages use Google. Falls back to Google `ar-XA` if Azure unset. See `backend/src/tts/tts.service.ts`.
+**Azure is the PRIMARY TTS provider for ALL languages** (`AZURE_SPEECH_KEY`/`AZURE_SPEECH_REGION` in Secrets Manager) — Google billing was closed so the Google key is dead. Azure gives per-dialect Arabic neural voices + neural voices for en/es/fr/hi/de/pt/zh/ja/ko/tr. Google remains only a last-resort fallback if Azure is unconfigured (currently non-functional). Every voice feature (chat, interview, learn, walkthrough/"watch", welcome teaser) funnels through `TtsService.synthesize()` → Azure. See `backend/src/tts/tts.service.ts`.
 
 ---
 
