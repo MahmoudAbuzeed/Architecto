@@ -90,15 +90,17 @@ const DEFAULT_PAIR: VoicePair = {
 };
 
 /**
- * Azure Cognitive Services neural voices — one entry per Arabic dialect.
- * These are dialect-native (not MSA), so colloquial replies are pronounced
+ * Azure Cognitive Services neural voices — the PRIMARY provider for all
+ * languages (Google billing was closed, so the Google key is dead). Arabic
+ * entries are dialect-native (not MSA), so colloquial replies are pronounced
  * naturally. The map key is the BCP-47 locale the frontend already sends
- * (case-preserved, e.g. `ar-EG`). `languageCode` is the Azure locale used in
- * the SSML `xml:lang`.
+ * (case-preserved, e.g. `ar-EG`, `en-US`). `languageCode` is the Azure locale
+ * used in the SSML `xml:lang`.
  *
  * Voice names verified against Azure's public neural voice list.
  */
-const AZURE_ARABIC_VOICE_MAP: Record<string, VoicePair> = {
+const AZURE_VOICE_MAP: Record<string, VoicePair> = {
+  // Arabic — per-dialect (native, not MSA)
   'ar-EG': { languageCode: 'ar-EG', male: 'ar-EG-ShakirNeural', female: 'ar-EG-SalmaNeural' },
   'ar-SA': { languageCode: 'ar-SA', male: 'ar-SA-HamedNeural', female: 'ar-SA-ZariyahNeural' },
   'ar-LB': { languageCode: 'ar-LB', male: 'ar-LB-RamiNeural', female: 'ar-LB-LaylaNeural' },
@@ -112,11 +114,30 @@ const AZURE_ARABIC_VOICE_MAP: Record<string, VoicePair> = {
   'ar-KW': { languageCode: 'ar-KW', male: 'ar-KW-FahedNeural', female: 'ar-KW-NouraNeural' },
   // Azure has no Sudanese voice — Egyptian is the closest widely-understood neighbour.
   'ar-SD': { languageCode: 'ar-EG', male: 'ar-EG-ShakirNeural', female: 'ar-EG-SalmaNeural' },
+  // Other languages (warm, conversational neural voices)
+  'en-US': { languageCode: 'en-US', male: 'en-US-AndrewNeural', female: 'en-US-AvaNeural' },
+  'es-ES': { languageCode: 'es-ES', male: 'es-ES-AlvaroNeural', female: 'es-ES-ElviraNeural' },
+  'fr-FR': { languageCode: 'fr-FR', male: 'fr-FR-HenriNeural', female: 'fr-FR-DeniseNeural' },
+  'hi-IN': { languageCode: 'hi-IN', male: 'hi-IN-MadhurNeural', female: 'hi-IN-SwaraNeural' },
+  'de-DE': { languageCode: 'de-DE', male: 'de-DE-ConradNeural', female: 'de-DE-KatjaNeural' },
+  'pt-BR': { languageCode: 'pt-BR', male: 'pt-BR-AntonioNeural', female: 'pt-BR-FranciscaNeural' },
+  'zh-CN': { languageCode: 'zh-CN', male: 'zh-CN-YunxiNeural', female: 'zh-CN-XiaoxiaoNeural' },
+  'ja-JP': { languageCode: 'ja-JP', male: 'ja-JP-KeitaNeural', female: 'ja-JP-NanamiNeural' },
+  'ko-KR': { languageCode: 'ko-KR', male: 'ko-KR-InJoonNeural', female: 'ko-KR-SunHiNeural' },
+  'tr-TR': { languageCode: 'tr-TR', male: 'tr-TR-AhmetNeural', female: 'tr-TR-EmelNeural' },
 };
 
 // MSA / unknown-Arabic default: Saudi voice is the most neutral choice and
 // matches the frontend's `ar` → `ar-SA` mapping.
-const AZURE_ARABIC_DEFAULT: VoicePair = AZURE_ARABIC_VOICE_MAP['ar-SA'];
+const AZURE_ARABIC_DEFAULT: VoicePair = AZURE_VOICE_MAP['ar-SA'];
+// Non-Arabic unknown-locale default.
+const AZURE_DEFAULT: VoicePair = AZURE_VOICE_MAP['en-US'];
+
+/** Resolve the Azure voice pair for a locale, with sensible per-family fallback. */
+function azurePairFor(lang?: string): VoicePair {
+  if (lang && AZURE_VOICE_MAP[lang]) return AZURE_VOICE_MAP[lang];
+  return isArabicLocale(lang) ? AZURE_ARABIC_DEFAULT : AZURE_DEFAULT;
+}
 
 function isArabicLocale(lang?: string): boolean {
   return !!lang && (lang === 'ar' || lang.toLowerCase().startsWith('ar-'));
@@ -158,14 +179,12 @@ export class TtsService {
     this.apiKey = this.configService.get<string>('GOOGLE_TTS_API_KEY');
     this.azureKey = this.configService.get<string>('AZURE_SPEECH_KEY');
     this.azureRegion = this.configService.get<string>('AZURE_SPEECH_REGION');
-    if (!this.apiKey) {
-      this.logger.warn(
-        'GOOGLE_TTS_API_KEY not set — TTS endpoint will return 503',
-      );
-    }
     if (!this.azureConfigured()) {
       this.logger.warn(
-        'AZURE_SPEECH_KEY/REGION not set — Arabic TTS will fall back to Google ar-XA (MSA, lower dialect quality)',
+        'AZURE_SPEECH_KEY/REGION not set — Azure is the primary TTS provider for ALL languages; ' +
+          (this.apiKey
+            ? 'falling back to Google (note: Google billing closed, key likely dead).'
+            : 'TTS will return 503.'),
       );
     }
   }
@@ -175,7 +194,12 @@ export class TtsService {
   }
 
   isConfigured(): boolean {
-    return !!this.apiKey && this.featureFlagService.isEnabled('voice_listen');
+    // Azure is primary (Google billing closed). Configured if either provider
+    // has credentials and the feature flag is on.
+    return (
+      (this.azureConfigured() || !!this.apiKey) &&
+      this.featureFlagService.isEnabled('voice_listen')
+    );
   }
 
   async synthesize(
@@ -183,14 +207,15 @@ export class TtsService {
     lang?: string,
     gender?: 'male' | 'female',
   ): Promise<Buffer> {
-    // Arabic → Azure (true per-dialect neural voices). Falls back to Google
-    // ar-XA below when Azure isn't configured.
-    if (isArabicLocale(lang) && this.azureConfigured()) {
-      return this.synthesizeAzure(text, lang!, gender);
+    // Azure is the primary provider for ALL languages. Google is only a
+    // last-resort fallback if Azure is unconfigured (its key is currently dead
+    // anyway, since the Google billing account was closed).
+    if (this.azureConfigured()) {
+      return this.synthesizeAzure(text, lang, gender);
     }
 
     if (!this.apiKey) {
-      throw new Error('Google TTS API key not configured');
+      throw new Error('No TTS provider configured (set AZURE_SPEECH_KEY)');
     }
 
     const pair = isArabicLocale(lang)
@@ -243,15 +268,16 @@ export class TtsService {
   }
 
   /**
-   * Azure Cognitive Services TTS for Arabic — dialect-native neural voices.
-   * Returns MP3 (audio/mpeg) so the existing frontend playback is unchanged.
+   * Azure Cognitive Services TTS — primary provider for all languages
+   * (dialect-native for Arabic). Returns MP3 (audio/mpeg) so the existing
+   * frontend playback is unchanged.
    */
   private async synthesizeAzure(
     text: string,
-    lang: string,
+    lang?: string,
     gender?: 'male' | 'female',
   ): Promise<Buffer> {
-    const pair = AZURE_ARABIC_VOICE_MAP[lang] || AZURE_ARABIC_DEFAULT;
+    const pair = azurePairFor(lang);
     const voiceName = gender === 'female' ? pair.female : pair.male;
     const cleaned = prepareInput(text).text;
 
