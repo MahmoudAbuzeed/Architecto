@@ -6,6 +6,13 @@
 #   ./deploy/rotate-secrets.sh                 # push secrets + force redeploy
 #   ./deploy/rotate-secrets.sh --no-redeploy   # push only, don't touch ECS
 #   ./deploy/rotate-secrets.sh --dry-run       # show which keys would be sent
+#   ./deploy/rotate-secrets.sh --allow-incomplete  # push even if keys missing (DANGER)
+#
+# SAFETY: put-secret-value REPLACES the entire secret (it does NOT merge). If
+# backend/.env.prod is missing/empty for any expected key, this script ABORTS by
+# default rather than silently dropping that key from prod. To add a single key
+# without a complete .env.prod, edit the secret in the AWS Console instead (that
+# merges), or get-secret-value | jq merge | put-secret-value.
 #
 # Requires: aws CLI, python3, jq, and AWS creds in the shell env.
 
@@ -21,12 +28,14 @@ ECS_SERVICE="${ECS_SERVICE:-architecto-backend-svc}"
 
 REDEPLOY=1
 DRY_RUN=0
+ALLOW_INCOMPLETE=0
 for arg in "$@"; do
   case "$arg" in
-    --no-redeploy) REDEPLOY=0 ;;
-    --dry-run)     DRY_RUN=1 ;;
+    --no-redeploy)      REDEPLOY=0 ;;
+    --dry-run)          DRY_RUN=1 ;;
+    --allow-incomplete) ALLOW_INCOMPLETE=1 ;;
     -h|--help)
-      sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *) echo "Unknown arg: $arg" >&2; exit 2 ;;
@@ -98,6 +107,32 @@ if [ "$DRY_RUN" = "1" ]; then
   echo "--- Dry run: payload summary ---"
   python3 -c "import json,sys; d=json.load(open('$TMP_JSON')); print('keys:', list(d))"
   exit 0
+fi
+
+# SAFETY GUARD: put-secret-value REPLACES the whole secret. Refuse to push if any
+# expected sensitive key is missing/empty in $ENV_FILE — that would silently DROP it
+# from prod (e.g. an incomplete .env.prod wiping JWT_*/ANTHROPIC_API_KEY/etc → outage).
+MISSING=()
+for k in "${SENSITIVE_KEYS[@]}"; do
+  if ! jq -e --arg k "$k" 'has($k) and (.[$k] | tostring | length > 0)' "$TMP_JSON" >/dev/null 2>&1; then
+    MISSING+=("$k")
+  fi
+done
+if [ "${#MISSING[@]}" -gt 0 ]; then
+  if [ "$ALLOW_INCOMPLETE" = "1" ]; then
+    echo "WARN: --allow-incomplete set; pushing despite ${#MISSING[@]} missing/empty key(s):" >&2
+    printf '  - %s\n' "${MISSING[@]}" >&2
+  else
+    echo "ERROR: refusing to push — these expected secrets are missing/empty in $ENV_FILE:" >&2
+    printf '  - %s\n' "${MISSING[@]}" >&2
+    echo "" >&2
+    echo "put-secret-value REPLACES the whole secret, so pushing now would DROP the above" >&2
+    echo "key(s) from '$SECRET_ID' in prod (likely an outage)." >&2
+    echo "Fix $ENV_FILE so every expected key has a real value, OR add a single key via the" >&2
+    echo "AWS Console (Secrets Manager → $SECRET_ID → Edit — that merges). Override only if" >&2
+    echo "you truly intend to drop keys: --allow-incomplete." >&2
+    exit 1
+  fi
 fi
 
 echo "Pushing new version to Secrets Manager ($SECRET_ID)..."
