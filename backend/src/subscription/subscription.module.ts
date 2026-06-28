@@ -9,9 +9,10 @@ import { PaymentProviderRegistry } from './providers/payment-provider.registry';
 import { PlanLimitService } from './plan-limit.service';
 import { SubscriptionCronService } from './subscription-cron.service';
 import { CreditsModule } from '../credits/credits.module';
+import { AnalyticsModule } from '../analytics/analytics.module';
 
 @Module({
-  imports: [CreditsModule],
+  imports: [CreditsModule, AnalyticsModule],
   controllers: [SubscriptionController],
   providers: [
     SubscriptionService,

@@ -39,6 +39,7 @@ import { WebhookModule } from './webhook/webhook.module';
 import { WhiteboardModule } from './whiteboard/whiteboard.module';
 import { FeatureFlagModule } from './feature-flag/feature-flag.module';
 import { PlanCapabilityModule } from './subscription/plan-capability.module';
+import { AnalyticsModule } from './analytics/analytics.module';
 import { McpModule } from './mcp/mcp.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -113,6 +114,7 @@ import { AppService } from './app.service';
     WhiteboardModule,
     FeatureFlagModule,
     PlanCapabilityModule,
+    AnalyticsModule,
     TtsModule,
     McpModule,
   ],

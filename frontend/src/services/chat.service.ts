@@ -7,6 +7,8 @@ export interface StreamDoneData {
   creditsRemaining?: number;
   /** The response contained a design block the backend couldn't save. */
   designSaveFailed?: boolean;
+  /** A free-tier user just spent their one free design "taste" (server truth). */
+  freeDesignJustUsed?: boolean;
 }
 
 export interface ReferenceArchitectureResponse {
@@ -108,6 +110,7 @@ export const chatService = {
                     usage: data.usage,
                     creditsRemaining: data.creditsRemaining,
                     designSaveFailed: data.designSaveFailed,
+                    freeDesignJustUsed: data.freeDesignJustUsed,
                   });
                 } else if (data.error) {
                   onError(data.error, data.code);
@@ -191,6 +194,7 @@ export const chatService = {
                     usage: data.usage,
                     creditsRemaining: data.creditsRemaining,
                     designSaveFailed: data.designSaveFailed,
+                    freeDesignJustUsed: data.freeDesignJustUsed,
                   });
                 } else if (data.error) {
                   onError(data.error, data.code);

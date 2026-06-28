@@ -2,6 +2,7 @@ import { Outlet } from 'react-router-dom';
 import { Navbar } from './Navbar';
 import { OutOfCreditsModal } from '@/components/credits/OutOfCreditsModal';
 import { UpgradeToProModal } from '@/components/credits/UpgradeToProModal';
+import { DesignValueRevealModal } from '@/components/credits/DesignValueRevealModal';
 import { ProTipWidget } from '@/components/credits/ProTipWidget';
 import { SandyLoader } from '@/components/animations/SandyLoader';
 import { useAuthStore } from '@/store/auth.store';
@@ -18,6 +19,7 @@ export function Layout() {
       </main>
       <OutOfCreditsModal />
       <UpgradeToProModal />
+      <DesignValueRevealModal />
       <ProTipWidget />
     </div>
   );

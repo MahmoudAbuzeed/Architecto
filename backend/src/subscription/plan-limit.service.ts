@@ -112,6 +112,23 @@ export class PlanLimitService {
   }
 
   /**
+   * Whether the user just spent their LAST free design generation — i.e. a
+   * free-tier user whose total generation count now exactly equals the free
+   * allowance. This is the "post-taste" conversion moment: call it right after a
+   * successful design save to decide whether to surface the value-reveal upsell.
+   * Returns false for paid tiers (never gated) and for any later generation.
+   */
+  async didJustUseFreeDesign(userId: string): Promise<boolean> {
+    const plan = await this.getUserPlan(userId);
+    if (plan.price !== 0) return false;
+
+    const generations = await this.prisma.designVersion.count({
+      where: { design: { session: { userId } } },
+    });
+    return generations === FREE_DESIGN_GENERATION_LIMIT;
+  }
+
+  /**
    * Whether the Design tool is locked for this user RIGHT NOW: true for a
    * FREE-tier user who has already either (a) created their one Design session
    * or (b) spent their one design generation — whichever comes first. Locking on

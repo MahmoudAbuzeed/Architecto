@@ -7,6 +7,7 @@ import { SubscriptionModule } from '../subscription/subscription.module';
 import { LearnModule } from '../learn/learn.module';
 import { InterviewModule } from '../interview/interview.module';
 import { UploadModule } from '../upload/upload.module';
+import { AnalyticsModule } from '../analytics/analytics.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { UploadModule } from '../upload/upload.module';
     LearnModule,
     InterviewModule,
     UploadModule,
+    AnalyticsModule,
   ],
   controllers: [ChatController],
   providers: [ChatService],

@@ -1,6 +1,8 @@
+import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useChatStore } from '@/store/chat.store';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
+import { trackConversion } from '@/services/analytics';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -23,6 +25,12 @@ export function UpgradeToProModal() {
   const navigate = useNavigate();
   const isFeatureEnabled = useFeatureFlagStore((s) => s.isEnabled);
   const paymentsEnabled = isFeatureEnabled('subscription');
+
+  useEffect(() => {
+    if (showUpgradeToPro) {
+      trackConversion('upgrade_modal_shown', { source: 'upgrade_to_pro' });
+    }
+  }, [showUpgradeToPro]);
 
   return (
     <Dialog open={showUpgradeToPro} onOpenChange={setShowUpgradeToPro}>

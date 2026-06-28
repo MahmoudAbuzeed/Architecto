@@ -14,6 +14,7 @@ import { InterviewService } from '../interview/interview.service';
 import { MockInterviewService } from '../interview/mock-interview.service';
 import { UploadService } from '../upload/upload.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
+import { AnalyticsService } from '../analytics/analytics.service';
 
 describe('ChatService', () => {
   let service: ChatService;
@@ -77,6 +78,11 @@ describe('ChatService', () => {
   const mockPlanLimitService = {
     getLearnModelTier: jest.fn().mockResolvedValue('standard'),
     getUserPlan: jest.fn(),
+    isFreeDesignLocked: jest.fn().mockResolvedValue(false),
+    didJustUseFreeDesign: jest.fn().mockResolvedValue(false),
+  };
+  const mockAnalyticsService = {
+    track: jest.fn().mockResolvedValue(undefined),
   };
 
   beforeEach(async () => {
@@ -94,6 +100,7 @@ describe('ChatService', () => {
         { provide: MockInterviewService, useValue: mockMockInterviewService },
         { provide: UploadService, useValue: mockUploadService },
         { provide: PlanLimitService, useValue: mockPlanLimitService },
+        { provide: AnalyticsService, useValue: mockAnalyticsService },
       ],
     }).compile();
 

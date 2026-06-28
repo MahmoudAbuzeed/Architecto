@@ -1,6 +1,8 @@
+import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useChatStore } from '@/store/chat.store';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
+import { trackConversion } from '@/services/analytics';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -19,6 +21,12 @@ export function OutOfCreditsModal() {
   const isFeatureEnabled = useFeatureFlagStore((s) => s.isEnabled);
   // Payments are gated while we migrate payout providers — hide the purchase CTA.
   const paymentsEnabled = isFeatureEnabled('subscription');
+
+  useEffect(() => {
+    if (showOutOfCredits) {
+      trackConversion('upgrade_modal_shown', { source: 'out_of_credits' });
+    }
+  }, [showOutOfCredits]);
 
   return (
     <Dialog open={showOutOfCredits} onOpenChange={setShowOutOfCredits}>

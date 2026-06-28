@@ -23,6 +23,8 @@ import { InterviewService } from '../interview/interview.service';
 import { MockInterviewService } from '../interview/mock-interview.service';
 import { UploadService } from '../upload/upload.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
+import { AnalyticsService } from '../analytics/analytics.service';
+import { CONVERSION_EVENTS } from '../analytics/conversion-events';
 import { UpgradeRequiredException } from '../common/exceptions/upgrade-required.exception';
 import { CreateSessionDto } from './dto/create-session.dto';
 import { getChallengeForTopic } from '../learn/design-challenges.config';
@@ -164,6 +166,12 @@ export interface StreamResponseEvent {
    * "Design not yet generated" when trying to score).
    */
   designSaveFailed?: boolean;
+  /**
+   * Set on the 'done' event when a free-tier user just spent their one free
+   * design "taste". Signals the frontend to surface the post-taste value-reveal
+   * upsell (DesignValueRevealModal). Server-truth — can't be faked client-side.
+   */
+  freeDesignJustUsed?: boolean;
 }
 
 @Injectable()
@@ -180,6 +188,7 @@ export class ChatService {
     private mockInterviewService: MockInterviewService,
     private uploadService: UploadService,
     private planLimitService: PlanLimitService,
+    private analyticsService: AnalyticsService,
   ) {}
 
   async createSession(userId: string, dto: CreateSessionDto) {
@@ -785,6 +794,7 @@ export class ChatService {
 
     // Mode-specific post-processing
     let designSaveFailed: boolean | undefined;
+    let freeDesignJustUsed: boolean | undefined;
     if (session.mode === SessionMode.INTERVIEW) {
       // Detect interview completion JSON
       await this.detectInterviewCompletion(sessionId, fullResponse);
@@ -795,7 +805,21 @@ export class ChatService {
       // Check if the response contains a JSON architecture block
       if (this.containsDesignJson(fullResponse)) {
         const saved = await this.parseAndSaveDesign(sessionId, fullResponse);
-        if (!saved) designSaveFailed = true;
+        if (!saved) {
+          designSaveFailed = true;
+        } else {
+          // Post-taste conversion moment: a free user who just spent their one
+          // allowance. Record the funnel event and flag it for the value-reveal.
+          freeDesignJustUsed =
+            await this.planLimitService.didJustUseFreeDesign(userId);
+          if (freeDesignJustUsed) {
+            await this.analyticsService.track(
+              userId,
+              CONVERSION_EVENTS.FREE_DESIGN_USED,
+              { sessionId },
+            );
+          }
+        }
       }
     }
 
@@ -805,6 +829,7 @@ export class ChatService {
       usage: tokenUsage,
       creditsRemaining,
       designSaveFailed,
+      freeDesignJustUsed,
     };
   }
 

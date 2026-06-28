@@ -17,6 +17,25 @@ function lockFreeDesignIfSpent(mode: string | undefined) {
     useAuthStore.getState().lockFreeDesign();
   }
 }
+
+/**
+ * The post-taste conversion moment: a free user just generated their one free
+ * design. The backend is authoritative (doneData.freeDesignJustUsed) — we only
+ * surface the value-reveal upsell once ever per user (persisted), so it never
+ * nags across reloads or return visits.
+ */
+const VALUE_REVEAL_SEEN_KEY = 'architecto.valueRevealSeen';
+function shouldShowValueReveal(freeDesignJustUsed: boolean | undefined): boolean {
+  if (!freeDesignJustUsed) return false;
+  if (getUserTier(useAuthStore.getState().user) !== 'free') return false;
+  try {
+    if (localStorage.getItem(VALUE_REVEAL_SEEN_KEY) === '1') return false;
+    localStorage.setItem(VALUE_REVEAL_SEEN_KEY, '1');
+  } catch {
+    /* localStorage unavailable — still show this session */
+  }
+  return true;
+}
 import { log } from '../lib/log';
 import type { TopicCompletionData } from '../components/learn/TopicSummaryCard';
 
@@ -129,6 +148,8 @@ interface ChatState {
   showOutOfCredits: boolean;
   /** Free user hit a Pro-gated action (e.g. a 2nd design) — show upgrade prompt. */
   showUpgradeToPro: boolean;
+  /** Free user just spent their one free design — show the value-reveal upsell. */
+  showValueReveal: boolean;
   topicCompletionData: TopicCompletionData | null;
   exercisePerformance: { correct: number; total: number };
   /** Last response contained a design that the backend failed to save. */
@@ -145,6 +166,7 @@ interface ChatState {
   clearCurrentSession: () => void;
   setShowOutOfCredits: (show: boolean) => void;
   setShowUpgradeToPro: (show: boolean) => void;
+  setShowValueReveal: (show: boolean) => void;
   clearTopicCompletion: () => void;
   recordExerciseResult: (correct: boolean) => void;
   clearDesignSaveFailed: () => void;
@@ -162,6 +184,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
   lastUsage: null,
   showOutOfCredits: false,
   showUpgradeToPro: false,
+  showValueReveal: false,
   topicCompletionData: null,
   exercisePerformance: { correct: 0, total: 0 },
   designSaveFailed: false,
@@ -294,6 +317,9 @@ export const useChatStore = create<ChatState>((set, get) => ({
           streamingContent.includes('"components"')
         ) {
           lockFreeDesignIfSpent(get().currentSession?.mode);
+          if (shouldShowValueReveal(doneData.freeDesignJustUsed)) {
+            set({ showValueReveal: true });
+          }
           get().loadSession(sessionId);
         }
 
@@ -381,6 +407,9 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
         if (!doneData.designSaveFailed) {
           lockFreeDesignIfSpent(get().currentSession?.mode);
+          if (shouldShowValueReveal(doneData.freeDesignJustUsed)) {
+            set({ showValueReveal: true });
+          }
         }
       },
       (error, code) => {
@@ -412,6 +441,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
   setShowOutOfCredits: (show) => set({ showOutOfCredits: show }),
   setShowUpgradeToPro: (show) => set({ showUpgradeToPro: show }),
+  setShowValueReveal: (show) => set({ showValueReveal: show }),
 
   clearTopicCompletion: () => {
     const sessionId = get().currentSession?.id;

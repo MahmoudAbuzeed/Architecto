@@ -18,6 +18,7 @@ import { LemonSqueezyService } from './lemonsqueezy.service';
 import { PaymentProviderRegistry } from './providers/payment-provider.registry';
 import { NormalizedSubscriptionEvent } from './providers/payment-provider.interface';
 import { PlanCapabilityService } from './plan-capability.service';
+import { AnalyticsService } from '../analytics/analytics.service';
 
 describe('SubscriptionService', () => {
   let service: SubscriptionService;
@@ -100,6 +101,7 @@ describe('SubscriptionService', () => {
         { provide: PaymentProviderRegistry, useValue: registry },
         { provide: LemonSqueezyService, useValue: lemonSqueezyService },
         { provide: PlanCapabilityService, useValue: capabilities },
+        { provide: AnalyticsService, useValue: { track: jest.fn() } },
       ],
     }).compile();
 

@@ -4,6 +4,7 @@ import { useAuthStore } from '@/store/auth.store';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
 import { useIsFreeUser } from '@/hooks/useSubscription';
 import { creditsService } from '@/services/credits.service';
+import { trackConversion } from '@/services/analytics';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -91,6 +92,14 @@ export function PricingPage() {
   const [pendingPurchase, setPendingPurchase] = useState<
     { type: 'plan' | 'topup'; slug: string } | null
   >(null);
+
+  // Conversion funnel: pricing page viewed (authenticated users only — the
+  // track endpoint is auth-gated and anon hits would just 401).
+  useEffect(() => {
+    if (isAuthenticated) {
+      trackConversion('pricing_viewed');
+    }
+  }, [isAuthenticated]);
 
   useEffect(() => {
     const load = async () => {

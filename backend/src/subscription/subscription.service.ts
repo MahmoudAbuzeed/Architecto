@@ -24,6 +24,8 @@ import { LemonSqueezyService } from './lemonsqueezy.service';
 import { MailService } from '../mail/mail.service';
 import { runInBackground } from '../common/utils/run-in-background';
 import { PlanCapabilityService } from './plan-capability.service';
+import { AnalyticsService } from '../analytics/analytics.service';
+import { CONVERSION_EVENTS } from '../analytics/conversion-events';
 
 /** Prefixes marking subscriptions we manage internally (not via a processor). */
 function isInternallyManaged(providerSubscriptionId: string): boolean {
@@ -46,6 +48,7 @@ export class SubscriptionService {
     private registry: PaymentProviderRegistry,
     private lemonSqueezyService: LemonSqueezyService,
     private capabilities: PlanCapabilityService,
+    private analyticsService: AnalyticsService,
   ) {}
 
   getPlans() {
@@ -177,6 +180,13 @@ export class SubscriptionService {
       billing,
       redirectUrl,
     });
+    // Conversion funnel: intent-to-pay captured the moment a fresh checkout is
+    // created (in-place plan changes above are switches, not new conversions).
+    await this.analyticsService.track(
+      userId,
+      CONVERSION_EVENTS.CHECKOUT_STARTED,
+      { planSlug, billing, provider },
+    );
     return result.url;
   }
 
@@ -434,6 +444,12 @@ export class SubscriptionService {
       );
       this.logger.log(
         `Subscription activated: user=${userId} provider=${provider} plan=${plan.slug} credits=${userCredits} replace=${replacesExisting}`,
+      );
+      // Conversion funnel: the bottom of the funnel — a paid conversion.
+      await this.analyticsService.track(
+        userId,
+        CONVERSION_EVENTS.SUBSCRIPTION_ACTIVATED,
+        { plan: plan.slug, provider, replacesExisting },
       );
       const user = await this.prisma.user.findUnique({
         where: { id: userId },

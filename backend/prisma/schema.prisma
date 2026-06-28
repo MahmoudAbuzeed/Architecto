@@ -70,6 +70,7 @@ model User {
   createdCareerPaths        CareerPath[]                   @relation("CareerPathCreator")
   careerPathAssignments     CareerPathAssignment[]
   feedbackInquiries         ContactInquiry[]
+  conversionEvents          ConversionEvent[]
   certificates              Certificate[]
   learnFeedbacks            LearnFeedback[]
   walkthroughAttempts       WalkthroughCheckpointAttempt[]
@@ -1286,6 +1287,22 @@ model ContactInquiry {
 
   @@index([status, createdAt])
   @@index([source])
+}
+
+// ─── Conversion Analytics ───────────────────────────────────────────────
+// Lightweight funnel event log. `type` is a free-form string (see
+// CONVERSION_EVENTS in src/analytics/conversion-events.ts) so new funnel steps
+// can be added without a migration. `userId` is nullable for anonymous events.
+model ConversionEvent {
+  id        String   @id @default(uuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  @@index([type, createdAt])
+  @@index([userId, createdAt])
 }
 
 // ─── Enterprise Accounts ────────────────────────────────────────────────
