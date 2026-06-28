@@ -58,11 +58,47 @@ npm run db:migrate:seed   # Both at once
 npm run db:studio         # Prisma Studio GUI
 ```
 
-### Build & Deploy
+### Build & Deploy (local)
 ```bash
 docker compose build      # Build all images
 docker compose up         # Start all services
 ```
+
+---
+
+## Production Infrastructure (READ BEFORE DEPLOYING)
+
+Prod migrated **off ECS/Fargate onto a single EC2 box** (cost reduction). The
+`deploy/SECRETS.md` and `setup-ecs.sh` ECS references are legacy — **the live
+runtime is the EC2 box**, not ECS.
+
+### Topology
+- **Backend:** one EC2 box (`t4g.small`, **ARM/Graviton → images built `linux/arm64`**) at `/opt/architecto`, inside the RDS VPC.
+- **TLS / entrypoint:** Caddy (auto-TLS) is the sole public entrypoint; backend is internal-only on `:3000`. Box at Elastic IP `54.165.172.186` / `api.archeticto.com`.
+- **DB:** PostgreSQL on **RDS** (reached over private SG; no Postgres container in prod).
+- **Frontend:** S3 + CloudFront (see `.github/workflows/deploy-frontend.yml`).
+- **AWS:** account `390926054705`, region `us-east-1`. ECR repo `architecto-backend`. Backend SG `sg-0f2d96f01adaf7885`.
+
+### Deploy flow — `.github/workflows/deploy-backend.yml`
+Triggers on **push to `main` touching `backend/**`** (or manual `workflow_dispatch`). Steps:
+1. Validate migrations/seeds against a fresh Postgres.
+2. Build `linux/arm64` image → push to ECR (`:<sha>` + `:latest`).
+3. Temporarily open box SG port 22 for the runner IP (revoked at end).
+4. SSH to box → `./fetch-secrets.sh` → `docker compose -f docker-compose.box.yml pull && up -d` → wait healthy.
+
+So: **to ship a backend change, push to `main`.** To re-deploy without a code change (e.g. after a secret update), run the workflow via `workflow_dispatch`.
+
+### Secrets — AWS Secrets Manager `architecto/prod` (JSON)
+- `deploy/fetch-secrets.sh` (runs on box during deploy) dumps the **entire** secret JSON → `deploy/secrets.env`, and the ECS task-def `environment` block → `deploy/box.env`. `docker-compose.box.yml` loads **both** via `env_file`. ⇒ **Any key added to the `architecto/prod` secret automatically reaches the container** on the next deploy — no compose edit needed.
+- Local files: `backend/.env` (dev), `backend/.env.prod` (gitignored prod *seed* snapshot — NOT read by the running box).
+
+### ⚠️ DANGER: do NOT run `deploy/rotate-secrets.sh` blindly
+It builds a payload from `backend/.env.prod` and does a **full `put-secret-value` REPLACE** of the secret. The local `.env.prod` currently has **empty values for ~11 critical keys** (JWT_*, ANTHROPIC_API_KEY, GOOGLE_CLIENT_SECRET, LEMONSQUEEZY_*, SMTP_PASS, AWS_*, SENTRY_DSN), so running it would **wipe those from prod → full outage**. The script's "will not overwrite" comment is wrong (put-secret-value does not merge).
+
+**Safe way to add/change one prod secret:** edit it in the **AWS Console** (Secrets Manager → `architecto/prod` → Retrieve → Edit → add key → Save — this merges), OR `get-secret-value` → merge with `jq` → `put-secret-value`. Then re-run the deploy workflow so the box re-fetches.
+
+### TTS provider note
+Arabic TTS routes to **Azure** (`AZURE_SPEECH_KEY`/`AZURE_SPEECH_REGION` in Secrets Manager) for per-dialect neural voices; all other languages use Google. Falls back to Google `ar-XA` if Azure unset. See `backend/src/tts/tts.service.ts`.
 
 ---
 
