@@ -183,18 +183,25 @@ export function TopicSearchBar({
       transition={{ delay: 0.25 }}
     >
       <div
-        className={`relative flex items-center gap-2 rounded-2xl border bg-card/80 backdrop-blur-xl px-4 py-2.5 transition-all duration-200 ${
+        className={`group relative overflow-hidden rounded-2xl p-px transition-shadow duration-200 ${
           canGenerateTopics
             ? isFocused
-              ? 'border-violet-500/50 shadow-lg shadow-violet-500/20 py-3 px-5 ring-1 ring-violet-500/20'
-              : 'border-violet-500/30 shadow-md shadow-violet-500/10 hover:border-violet-500/50 hover:shadow-violet-500/15'
+              ? 'shadow-lg shadow-violet-500/20'
+              : 'shadow-md shadow-violet-500/10 hover:shadow-violet-500/15'
             : isFocused
-              ? 'border-primary/30 shadow-lg shadow-primary/5 py-3 px-5'
-              : 'border-border/40 shadow-sm hover:border-border/60'
+              ? 'shadow-lg shadow-primary/5'
+              : 'shadow-sm'
         }`}
       >
+        {/* Moving light gradient that travels around the border */}
+        <div
+          className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[180%] -translate-x-1/2 -translate-y-1/2 bg-[conic-gradient(from_0deg,transparent_0deg,#c4b5fd_50deg,#7dd3fc_110deg,#f0abfc_170deg,transparent_220deg,transparent_360deg)] opacity-80"
+          style={{ animation: 'border-spin 4s linear infinite' }}
+          aria-hidden="true"
+        />
+        <div className="relative flex items-center gap-2 rounded-[15px] bg-card/95 backdrop-blur-xl px-4 py-2.5 transition-all duration-200">
         {canGenerateTopics && (
-          <div className="pointer-events-none absolute inset-0 rounded-2xl bg-gradient-to-r from-violet-500/5 via-blue-500/5 to-transparent" />
+          <div className="pointer-events-none absolute inset-0 rounded-[15px] bg-gradient-to-r from-violet-500/5 via-blue-500/5 to-transparent" />
         )}
         {canGenerateTopics ? (
           <Sparkles
@@ -232,6 +239,7 @@ export function TopicSearchBar({
             )}
           </Button>
         )}
+        </div>
       </div>
 
       {/* Results dropdown */}
