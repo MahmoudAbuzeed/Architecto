@@ -16,6 +16,8 @@ interface TopicSearchBarProps {
   onGenerate: (query: string) => Promise<GeneratedTopic | null>;
   onStartTopic: (slug: string) => void;
   onStartGeneratedTopic: (slug: string, language?: string) => void;
+  /** Called when a free user tries to generate — parent shows the upgrade modal. */
+  onUpgradeNeeded: () => void;
   generateError: string;
 }
 
@@ -112,6 +114,7 @@ export function TopicSearchBar({
   onGenerate,
   onStartTopic,
   onStartGeneratedTopic,
+  onUpgradeNeeded,
   generateError,
 }: TopicSearchBarProps) {
   const examples = getExamplesForCategory(category);
@@ -149,6 +152,11 @@ export function TopicSearchBar({
 
   const handleGenerate = async () => {
     if (!query.trim()) return;
+    // Free users see the generate affordance, but the action routes to upgrade.
+    if (!canGenerateTopics) {
+      onUpgradeNeeded();
+      return;
+    }
     try {
       setIsGenerating(true);
       const topic = await onGenerate(query.trim());
@@ -210,21 +218,19 @@ export function TopicSearchBar({
           onBlur={() => setTimeout(() => setIsFocused(false), 200)}
           className="relative flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground/40"
         />
-        {canGenerateTopics && query.trim() && (
+        {query.trim() && (
           <Button
             size="sm"
             onClick={handleGenerate}
             disabled={isGenerating}
-            className="relative h-7 px-3 text-xs bg-gradient-to-r from-violet-600 to-blue-600 hover:from-violet-500 hover:to-blue-500 text-white border-0 rounded-xl shadow-sm"
+            className="relative h-7 px-3 text-xs bg-gradient-to-r from-violet-600 to-blue-600 hover:from-violet-500 hover:to-blue-500 text-white border-0 rounded-xl shadow-sm gap-1"
           >
-            {isGenerating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5 mr-1" />}
+            {isGenerating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
             {!isGenerating && 'Generate'}
+            {!isGenerating && !canGenerateTopics && (
+              <span className="rounded bg-white/20 px-1 text-[9px] font-semibold leading-tight">Pro+</span>
+            )}
           </Button>
-        )}
-        {!canGenerateTopics && query.trim() && (
-          <Badge variant="outline" className="relative text-[10px] text-violet-500 border-violet-500/30 shrink-0">
-            Pro+ to generate
-          </Badge>
         )}
       </div>
 
@@ -248,9 +254,26 @@ export function TopicSearchBar({
             {hasResults && (
               <div className="max-h-[280px] overflow-y-auto">
                 {searchResults.topics.length === 0 && searchResults.generatedTopics.length === 0 ? (
-                  <div className="px-4 py-3 text-sm text-muted-foreground">
-                    No topics found for "{query}".
-                    {canGenerateTopics && <span className="text-violet-500 ml-1">Click Generate to create it!</span>}
+                  <div className="px-4 py-4">
+                    <p className="text-sm text-muted-foreground mb-3">
+                      No topic found for "{query}". Let AI build a lesson on it for you.
+                    </p>
+                    <Button
+                      size="sm"
+                      onClick={handleGenerate}
+                      disabled={isGenerating}
+                      className="w-full h-8 text-xs bg-gradient-to-r from-violet-600 to-blue-600 hover:from-violet-500 hover:to-blue-500 text-white border-0 rounded-xl shadow-sm gap-1.5"
+                    >
+                      {isGenerating ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Sparkles className="h-3.5 w-3.5" />
+                      )}
+                      {isGenerating ? 'Generating…' : `Generate "${query}" with AI`}
+                      {!isGenerating && !canGenerateTopics && (
+                        <span className="rounded bg-white/20 px-1 text-[9px] font-semibold leading-tight">Pro+</span>
+                      )}
+                    </Button>
                   </div>
                 ) : (
                   <>

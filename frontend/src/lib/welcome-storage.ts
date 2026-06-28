@@ -13,10 +13,16 @@ const STORAGE_KEY = 'architecto:welcome';
 // logins don't get spammed with greetings.
 const MAX_PER_DAY = 10;
 
+// How many recently-shown fun facts to remember and avoid re-showing. Kept well
+// below the WELCOME_FACTS pool size so there's always a fresh fact to pick — a
+// daily user won't see a repeat for ~this many logins (weeks), by which point
+// they've forgotten it.
+const RECENT_FACTS_WINDOW = 20;
+
 type WelcomeState = {
   loginLastId: string;
   signupLastId: string;
-  factLastId: string;
+  factRecentIds: string[];
   shownDate: string; // YYYY-MM-DD of the last day we counted shows
   shownCount: number; // shows so far on shownDate
 };
@@ -33,7 +39,7 @@ function readState(): WelcomeState {
       return {
         loginLastId: parsed.loginLastId ?? '',
         signupLastId: parsed.signupLastId ?? '',
-        factLastId: parsed.factLastId ?? '',
+        factRecentIds: Array.isArray(parsed.factRecentIds) ? parsed.factRecentIds : [],
         shownDate: parsed.shownDate ?? '',
         shownCount: parsed.shownCount ?? 0,
       };
@@ -41,7 +47,7 @@ function readState(): WelcomeState {
   } catch {
     // ignore malformed/blocked storage
   }
-  return { loginLastId: '', signupLastId: '', factLastId: '', shownDate: '', shownCount: 0 };
+  return { loginLastId: '', signupLastId: '', factRecentIds: [], shownDate: '', shownCount: 0 };
 }
 
 function writeState(patch: Partial<WelcomeState>): void {
@@ -62,12 +68,15 @@ export function writeWelcomeLastId(kind: WelcomeKind, id: string): void {
   writeState(kind === 'signup' ? { signupLastId: id } : { loginLastId: id });
 }
 
-export function readFactLastId(): string {
-  return readState().factLastId;
+export function readFactRecentIds(): string[] {
+  return readState().factRecentIds;
 }
 
-export function writeFactLastId(id: string): void {
-  writeState({ factLastId: id });
+/** Record a fact as just-shown, keeping only the last RECENT_FACTS_WINDOW ids. */
+export function pushFactShown(id: string): void {
+  const recent = readState().factRecentIds.filter((x) => x !== id);
+  recent.push(id);
+  writeState({ factRecentIds: recent.slice(-RECENT_FACTS_WINDOW) });
 }
 
 /** True if the welcome modal hasn't hit its daily cap yet (resets each day). */

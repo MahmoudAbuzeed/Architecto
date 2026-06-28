@@ -158,6 +158,10 @@ export class SearchTopicsDto {
   @IsString()
   @MaxLength(500)
   query: string;
+
+  @IsString()
+  @IsOptional()
+  category?: string;
 }
 
 export class GenerateTopicDto {

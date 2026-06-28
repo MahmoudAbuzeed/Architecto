@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import {
   ArrowLeft, Loader2, RefreshCw, Pencil, Save, RotateCcw, X,
-  Flame, Medal, Star,
+  Flame, Medal, Star, Sparkles,
   Server, Puzzle, Boxes, Blocks, Container, Monitor, Smartphone, Brain,
   Shield, Database, GitBranch, Code2, Layers, Cpu, Network, FileCode,
   Workflow, Globe, Gauge, Accessibility, Braces, Layout, Radio, Wind,
@@ -371,7 +371,7 @@ export function LearnPage() {
   };
 
   const handleSearch = async (query: string) => {
-    return learnService.searchTopics(query);
+    return learnService.searchTopics(query, selectedCategory || undefined);
   };
 
   const handleGenerate = async (query: string) => {
@@ -574,6 +574,15 @@ export function LearnPage() {
               <Medal className="h-3 w-3 text-amber-500" />
               Progress & Leaderboard
             </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate('/learn/generated')}
+              className="gap-1.5 text-[11px] h-7"
+            >
+              <Sparkles className="h-3 w-3 text-violet-500" />
+              My AI Topics
+            </Button>
           </div>
         </div>
 
@@ -595,6 +604,7 @@ export function LearnPage() {
           onGenerate={handleGenerate}
           onStartTopic={(slug) => handleStartTopic(slug)}
           onStartGeneratedTopic={handleStartGeneratedTopic}
+          onUpgradeNeeded={() => useChatStore.getState().setShowUpgradeToPro(true)}
           generateError={generateError}
         />
 

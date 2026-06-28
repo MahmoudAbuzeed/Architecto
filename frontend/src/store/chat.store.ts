@@ -4,7 +4,7 @@ import { chatService } from '../services/chat.service';
 import { learnService } from '../services/learn.service';
 import { useAuthStore } from './auth.store';
 import { getUserTier } from '../hooks/useSubscription';
-import { fireTopicComplete } from '../lib/confetti';
+import { fireTopicComplete, fireMiniCelebration } from '../lib/confetti';
 
 /**
  * After a DESIGN generation completes for a free-tier user, optimistically lock
@@ -320,6 +320,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
           if (shouldShowValueReveal(doneData.freeDesignJustUsed)) {
             set({ showValueReveal: true });
           }
+          // Celebrate a freshly generated design (reduced-motion guarded inside).
+          fireMiniCelebration();
           get().loadSession(sessionId);
         }
 

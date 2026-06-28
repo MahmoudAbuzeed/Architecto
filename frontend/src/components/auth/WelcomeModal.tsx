@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
 import { Button } from '@/components/ui/button';
 import {
@@ -12,15 +13,15 @@ import {
 import {
   pickWelcome,
   pickFact,
-  formatWelcomeText,
+  categoryForFact,
   type WelcomeMessage,
   type WelcomeFact,
 } from '@/lib/welcome-messages';
 import {
   readWelcomeLastId,
   writeWelcomeLastId,
-  readFactLastId,
-  writeFactLastId,
+  readFactRecentIds,
+  pushFactShown,
   canShowWelcomeToday,
   recordWelcomeShown,
 } from '@/lib/welcome-storage';
@@ -29,16 +30,16 @@ import { useFeatureFlagStore } from '@/store/feature-flags.store';
 import { Lightbulb, Sparkles, Square, Volume2 } from 'lucide-react';
 
 /**
- * A short, funny greeting shown after every login and signup. Two flavors
- * (login = "welcome back", signup = "welcome aboard") chosen by `welcomeKind`
- * in the auth store. The line rotates each time (never the same twice in a row,
- * persisted per-kind in localStorage) so it stays fresh. Structure mirrors
- * DesignValueRevealModal.tsx; copy tone matches lib/pro-nudges.ts.
+ * A small "did you know?" card shown after every login and signup. A funny
+ * system-design fact rotates each time (recently-shown ids avoided, persisted in
+ * localStorage) so it stays fresh, with a CTA that dives into the Learn topics
+ * the fact riffs on. The greeting copy is intentionally omitted — just the fact.
+ * `welcomeKind` in the auth store gates whether it shows.
  */
 export function WelcomeModal() {
+  const navigate = useNavigate();
   const welcomeKind = useAuthStore((s) => s.welcomeKind);
   const dismissWelcome = useAuthStore((s) => s.dismissWelcome);
-  const user = useAuthStore((s) => s.user);
 
   const [message, setMessage] = useState<WelcomeMessage | null>(null);
   const [fact, setFact] = useState<WelcomeFact | null>(null);
@@ -59,7 +60,7 @@ export function WelcomeModal() {
     setPickedForKind(welcomeKind);
     if (welcomeKind && canShowWelcomeToday()) {
       setMessage(pickWelcome(welcomeKind, readWelcomeLastId(welcomeKind)));
-      setFact(pickFact(readFactLastId()));
+      setFact(pickFact(readFactRecentIds()));
     } else if (welcomeKind) {
       // Over today's cap — suppress this appearance (keep last values untouched).
       setMessage(null);
@@ -71,7 +72,7 @@ export function WelcomeModal() {
   useEffect(() => {
     if (!welcomeKind || !message) return;
     writeWelcomeLastId(welcomeKind, message.id);
-    if (fact) writeFactLastId(fact.id);
+    if (fact) pushFactShown(fact.id);
     recordWelcomeShown();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [welcomeKind, message]);
@@ -83,7 +84,14 @@ export function WelcomeModal() {
 
   if (!message) return null;
 
-  const firstName = user?.name?.trim().split(/\s+/)[0];
+  // The CTA dives into the Learn topics related to the fun fact we just showed
+  // ("learn the thing the joke is about"). Facts without a clean category match
+  // fall back to the Learn hub. Always dismiss so the modal closes behind them.
+  const diveIn = () => {
+    const category = fact ? categoryForFact(fact.id) : undefined;
+    navigate(category ? `/learn?category=${category}` : '/learn');
+    dismissWelcome();
+  };
 
   return (
     <Dialog
@@ -93,16 +101,12 @@ export function WelcomeModal() {
       }}
     >
       <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-2xl">
-            <span aria-hidden>{message.emoji}</span>
-          </div>
-          <DialogTitle className="text-center">
-            {formatWelcomeText(message.title, firstName)}
-          </DialogTitle>
-          <DialogDescription className="text-center">
-            {formatWelcomeText(message.line, firstName)}
-          </DialogDescription>
+        {/* Greeting copy intentionally omitted — the fact card is the content.
+            Radix still needs a labelled title/description for a11y, so keep them
+            screen-reader only. */}
+        <DialogHeader className="sr-only">
+          <DialogTitle>Did you know?</DialogTitle>
+          <DialogDescription>A quick system-design fact.</DialogDescription>
         </DialogHeader>
 
         {fact && (
@@ -143,8 +147,15 @@ export function WelcomeModal() {
           </div>
         )}
 
-        <DialogFooter className="sm:justify-center">
-          <Button className="w-full sm:w-auto" onClick={dismissWelcome}>
+        <DialogFooter className="gap-2 sm:justify-center">
+          <Button
+            variant="ghost"
+            className="w-full sm:w-auto"
+            onClick={dismissWelcome}
+          >
+            Maybe later
+          </Button>
+          <Button className="w-full sm:w-auto" onClick={diveIn}>
             {message.cta}
           </Button>
         </DialogFooter>

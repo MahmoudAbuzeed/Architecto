@@ -4,6 +4,7 @@ import { CheckCircle2, XCircle, Lightbulb, Code2, RotateCcw, ChevronDown, GripVe
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { fireMiniCelebration } from '@/lib/confetti';
+import { WRONG_ANSWER_QUIPS, pickQuip } from '@/lib/quips';
 import { useChatStore } from '@/store/chat.store';
 import {
   DndContext,
@@ -48,6 +49,7 @@ function MCQExercise({ data }: { data: MCQData }) {
   const [revealed, setRevealed] = useState(false);
   const [showHint, setShowHint] = useState(false);
   const [result, setResult] = useState<ExerciseResult | null>(null);
+  const [wrongQuip] = useState(() => pickQuip(WRONG_ANSWER_QUIPS));
   const recordExerciseResult = useChatStore((s) => s.recordExerciseResult);
   const sendMessage = useChatStore((s) => s.sendMessage);
 
@@ -159,7 +161,7 @@ function MCQExercise({ data }: { data: MCQData }) {
               )}
               <div className="flex-1">
                 <p className={cn('text-xs font-semibold', result.correct ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400')}>
-                  {result.correct ? `Correct! +${result.xpEarned} XP ⚡` : `Not quite — the answer is "${data.options[data.correct]}"`}
+                  {result.correct ? `Correct! +${result.xpEarned} XP ⚡` : `${wrongQuip} The answer is "${data.options[data.correct]}"`}
                 </p>
                 {data.explanation && (
                   <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{data.explanation}</p>
@@ -260,6 +262,7 @@ function FillExercise({ data }: { data: FillData }) {
   const [results, setResults] = useState<boolean[]>([]);
   const [showHint, setShowHint] = useState(false);
   const [activeSlot, setActiveSlot] = useState<number | null>(null);
+  const [wrongQuip] = useState(() => pickQuip(WRONG_ANSWER_QUIPS));
   const recordExerciseResult = useChatStore((s) => s.recordExerciseResult);
   const sendMessage = useChatStore((s) => s.sendMessage);
 
@@ -422,7 +425,7 @@ function FillExercise({ data }: { data: FillData }) {
             >
               {allCorrect
                 ? `Perfect! All ${blanks.length} slots correct! +${blanks.length * 5} XP ⚡`
-                : `${correctCount}/${blanks.length} correct. Answers: ${blanks.join(', ')}`}
+                : `${wrongQuip} ${correctCount}/${blanks.length} correct. Answers: ${blanks.join(', ')}`}
               {data.explanation && <p className="mt-1 text-muted-foreground">{data.explanation}</p>}
             </motion.div>
           )}
@@ -512,6 +515,7 @@ function OrderExercise({ data }: { data: OrderData }) {
   const [order, setOrder] = useState<string[]>(data.items.map((_, i) => String(i)));
   const [revealed, setRevealed] = useState(false);
   const [correct, setCorrect] = useState(false);
+  const [wrongQuip] = useState(() => pickQuip(WRONG_ANSWER_QUIPS));
   const recordExerciseResult = useChatStore((s) => s.recordExerciseResult);
   const sendMessage = useChatStore((s) => s.sendMessage);
 
@@ -596,7 +600,7 @@ function OrderExercise({ data }: { data: OrderData }) {
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
             >
-              {correct ? 'Perfect order! +10 XP ⚡' : `Correct order: ${data.correct.map((i) => data.items[i]).join(' → ')}`}
+              {correct ? 'Perfect order! +10 XP ⚡' : `${wrongQuip} Correct order: ${data.correct.map((i) => data.items[i]).join(' → ')}`}
               {data.explanation && <p className="mt-1 text-muted-foreground">{data.explanation}</p>}
             </motion.div>
           )}
@@ -1000,6 +1004,7 @@ function DebugExercise({ data }: { data: DebugData }) {
   const [selectedLines, setSelectedLines] = useState<Set<number>>(new Set());
   const [revealed, setRevealed] = useState(false);
   const [showHints, setShowHints] = useState(false);
+  const [wrongQuip] = useState(() => pickQuip(WRONG_ANSWER_QUIPS));
   const recordExerciseResult = useChatStore((s) => s.recordExerciseResult);
   const sendMessage = useChatStore((s) => s.sendMessage);
 
@@ -1132,6 +1137,7 @@ function DebugExercise({ data }: { data: DebugData }) {
                   ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                   : 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400',
               )}>
+                {foundBugs === data.bugs.length && falsePositives === 0 ? '' : `${wrongQuip} `}
                 Found {foundBugs}/{data.bugs.length} bugs
                 {falsePositives > 0 && ` (${falsePositives} false positive${falsePositives > 1 ? 's' : ''})`}
                 {foundBugs === data.bugs.length && falsePositives === 0 && ' — Perfect! +15 XP ⚡'}

@@ -157,8 +157,8 @@ export const learnService = {
     return data;
   },
 
-  async searchTopics(query: string): Promise<TopicSearchResult> {
-    const { data } = await api.post('/learn/topics/search', { query });
+  async searchTopics(query: string, category?: string): Promise<TopicSearchResult> {
+    const { data } = await api.post('/learn/topics/search', { query, category });
     return data;
   },
 

@@ -29,6 +29,15 @@ if (import.meta.env.VITE_SENTRY_DSN) {
   });
 }
 
+// A little hello for the curious engineer who opens DevTools.
+if (import.meta.env.PROD) {
+  console.log(
+    '%cArchitecto%c\nPoking around the console? You\'d probably enjoy designing systems here too.\nThere are only two hard things in CS: cache invalidation, naming things, and off-by-one errors.',
+    'font-size:20px;font-weight:bold;color:#6366f1',
+    'font-size:12px;color:#888',
+  );
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <HelmetProvider>

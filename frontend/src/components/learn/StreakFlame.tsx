@@ -1,5 +1,6 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { useEffect, useState } from 'react';
+import { fireStreakCelebration } from '@/lib/confetti';
 
 interface StreakFlameProps {
   streak: number;
@@ -24,6 +25,8 @@ export function StreakFlame({ streak, atRisk = false, size = 48 }: StreakFlamePr
 
   useEffect(() => {
     if (!bump) return;
+    // The streak just grew — celebrate (reduced-motion guarded inside).
+    fireStreakCelebration();
     const t = setTimeout(() => setBump(false), 600);
     return () => clearTimeout(t);
   }, [bump]);

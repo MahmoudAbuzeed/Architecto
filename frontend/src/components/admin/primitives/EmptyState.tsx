@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Loader2 } from 'lucide-react';
+import { GENERATING_QUIPS, pickQuip } from '@/lib/quips';
 
 interface Props {
   icon?: ReactNode;
@@ -42,10 +43,13 @@ export function TableSkeleton({ rows = 8 }: { rows?: number }) {
   );
 }
 
-export function PageLoader() {
+export function PageLoader({ witty = false }: { witty?: boolean }) {
+  // Picked once per mount so the line stays stable while the spinner shows.
+  const quip = witty ? pickQuip(GENERATING_QUIPS) : null;
   return (
-    <div className="flex items-center justify-center min-h-[50vh]">
+    <div className="flex flex-col items-center justify-center gap-3 min-h-[50vh]">
       <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      {quip && <p className="text-sm text-muted-foreground">{quip}</p>}
     </div>
   );
 }

@@ -108,6 +108,13 @@ export function SoloDashboardPage() {
     });
   }
   const firstName = user?.name?.split(' ')[0] || 'there';
+  const greeting = (() => {
+    const h = new Date().getHours();
+    if (h < 5) return `Burning the midnight oil, ${firstName}`;
+    if (h < 12) return `Good morning, ${firstName}`;
+    if (h < 18) return `Good afternoon, ${firstName}`;
+    return `Good evening, ${firstName}`;
+  })();
 
   return (
     <div className="container mx-auto max-w-6xl px-4 py-8 sm:py-12">
@@ -135,7 +142,7 @@ export function SoloDashboardPage() {
           <span className="text-sm font-medium text-primary">{trackInfo.label} Track</span>
         </div>
         <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">
-          Welcome back, {firstName}
+          {greeting}
         </h1>
         <p className="text-muted-foreground mt-2 text-base sm:text-lg max-w-2xl">
           Design, learn, and practice — all powered by AI.

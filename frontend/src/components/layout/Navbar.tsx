@@ -44,11 +44,13 @@ interface Mode {
   requires?: 'enterprise' | 'enterprise-or-team';
   hideWhen?: 'hideInterview';
   matchPrefixes?: string[];
+  // Visually elevate this tab — the flagship destination we want to spotlight.
+  highlight?: boolean;
 }
 
 const ALL_MODES: Mode[] = [
+  { to: '/learn', label: 'Learn', icon: GraduationCap, flag: 'learn', matchPrefixes: ['/learn'], highlight: true },
   { to: '/dashboard', label: 'Design', icon: PenTool, matchPrefixes: ['/design', '/templates', '/gallery'] },
-  { to: '/learn', label: 'Learn', icon: GraduationCap, flag: 'learn', matchPrefixes: ['/learn'] },
   { to: '/interview', label: 'Interview', icon: Swords, flag: 'interview', hideWhen: 'hideInterview', matchPrefixes: ['/interview', '/company-prep'] },
   { to: '/teams', label: 'Teams', icon: Users, flag: 'teams', requires: 'enterprise-or-team', matchPrefixes: ['/teams'] },
   { to: '/career-paths', label: 'Careers', icon: Route, flag: 'career_paths', matchPrefixes: ['/career-paths'] },
@@ -191,13 +193,21 @@ export function Navbar() {
                     to={mode.to}
                     className={cn(
                       'relative flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors',
-                      active
-                        ? 'text-foreground'
-                        : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
+                      mode.highlight
+                        ? cn(
+                            'bg-gradient-to-r from-primary/15 to-primary/5 ring-1 ring-inset ring-primary/30 hover:from-primary/25 hover:to-primary/10 hover:ring-primary/40',
+                            active ? 'text-primary' : 'text-primary/90',
+                          )
+                        : active
+                          ? 'text-foreground'
+                          : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
                     )}
                   >
-                    <Icon className="h-4 w-4 shrink-0" />
+                    <Icon className={cn('h-4 w-4 shrink-0', mode.highlight && 'text-primary')} />
                     <span>{mode.label}</span>
+                    {mode.highlight && (
+                      <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                    )}
                     {active && (
                       <span
                         className="absolute inset-x-3 -bottom-[17px] h-[2px] rounded-full bg-primary"
@@ -465,13 +475,18 @@ export function Navbar() {
                       onClick={() => mobileNavigate(mode.to)}
                       className={cn(
                         'flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-sm transition-colors',
-                        active
-                          ? 'bg-primary/10 font-medium text-primary'
-                          : 'hover:bg-muted',
+                        mode.highlight
+                          ? 'bg-gradient-to-r from-primary/15 to-primary/5 font-medium text-primary ring-1 ring-inset ring-primary/30'
+                          : active
+                            ? 'bg-primary/10 font-medium text-primary'
+                            : 'hover:bg-muted',
                       )}
                     >
                       <Icon className="h-4 w-4" />
                       {mode.label}
+                      {mode.highlight && (
+                        <Sparkles className="ml-auto h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                      )}
                       {mode.requires === 'enterprise' && (
                         <span className="ml-auto text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">
                           ENT

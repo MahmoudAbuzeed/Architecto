@@ -271,7 +271,7 @@ export class LearnController {
 
   @Post('topics/search')
   searchTopics(@Body() body: SearchTopicsDto) {
-    return this.learnService.searchTopics(body.query ?? '');
+    return this.learnService.searchTopics(body.query ?? '', body.category);
   }
 
   @Post('topics/generate')

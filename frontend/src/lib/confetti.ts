@@ -1,6 +1,13 @@
 import confetti from 'canvas-confetti';
 
+/** Honor the user's "reduce motion" preference — canvas-confetti doesn't on its own. */
+function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined'
+    && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+}
+
 export function fireTopicComplete() {
+  if (prefersReducedMotion()) return;
   confetti({
     particleCount: 120,
     spread: 80,
@@ -13,6 +20,7 @@ export function fireTopicComplete() {
 }
 
 export function fireMiniCelebration() {
+  if (prefersReducedMotion()) return;
   confetti({
     particleCount: 40,
     spread: 60,
@@ -25,6 +33,7 @@ export function fireMiniCelebration() {
 }
 
 export function fireStreakCelebration() {
+  if (prefersReducedMotion()) return;
   const duration = 1500;
   const end = Date.now() + duration;
 

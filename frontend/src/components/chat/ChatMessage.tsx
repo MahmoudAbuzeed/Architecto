@@ -12,6 +12,7 @@ const MermaidDiagram = lazy(() =>
 import { DiscoveryQuestionnaire, parseDiscoveryBlock } from './DiscoveryQuestionnaire';
 import { InteractiveBlock, isExerciseLanguage } from './InteractiveBlock';
 import { ReadOnlyCodeBlock } from './ReadOnlyCodeBlock';
+import { GENERATING_QUIPS, pickQuip } from '@/lib/quips';
 import { VisualizationBlock } from '@/components/visualizations/VisualizationBlock';
 import type { MessageRole } from '@/types';
 
@@ -161,6 +162,11 @@ function splitDiscoveryBlocks(text: string): { type: 'text' | 'discovery'; conte
 // ─── DESIGN INDICATORS ───────────────────────────────────────────────────────
 
 function DesignGeneratingIndicator({ percent, stage }: { percent: number; stage: string }) {
+  const [quip, setQuip] = useState(() => pickQuip(GENERATING_QUIPS));
+  useEffect(() => {
+    const t = setInterval(() => setQuip((q) => pickQuip(GENERATING_QUIPS, q)), 4000);
+    return () => clearInterval(t);
+  }, []);
   return (
     <div className="my-4 rounded-xl overflow-hidden border border-primary/20 bg-gradient-to-br from-primary/5 via-background to-blue-500/5">
       <div className="px-4 pt-4 pb-3">
@@ -190,7 +196,7 @@ function DesignGeneratingIndicator({ percent, stage }: { percent: number; stage:
         </div>
         <div className="flex items-center justify-between mt-1.5">
           <p className="text-[10px] text-muted-foreground">{percent}% complete</p>
-          <p className="text-[10px] text-muted-foreground">Building your system design</p>
+          <p className="text-[10px] text-muted-foreground transition-all duration-500">{quip}</p>
         </div>
       </div>
       <div className="px-4 pb-3 flex flex-wrap gap-1.5">

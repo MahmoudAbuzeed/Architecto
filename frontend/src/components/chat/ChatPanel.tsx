@@ -10,6 +10,7 @@ import { TopicSummaryCard } from '@/components/learn/TopicSummaryCard';
 import { Loader2, Cpu, Coins, GraduationCap, BookOpen, Globe, MessageSquare, Volume2, VolumeX, AlertTriangle, RefreshCw, X, Lock, Sparkles } from 'lucide-react';
 import { getLanguageByCode, SUPPORTED_LANGUAGES, ARABIC_DIALECTS, isArabic, toSpeechLocale } from '@/lib/languages';
 import { cn } from '@/lib/utils';
+import { GENERATING_QUIPS } from '@/lib/quips';
 import { useSmoothedText } from '@/hooks/useSmoothedText';
 import { useTextToSpeech } from '@/hooks/useTextToSpeech';
 import { useSpeechHighlight } from '@/hooks/useSpeechHighlight';
@@ -99,14 +100,17 @@ const ARCHITECTURE_TIPS = [
 ];
 
 function StreamingPlaceholder({ isLearnMode }: { isLearnMode?: boolean }) {
-  const [tipIdx, setTipIdx] = useState(() => Math.floor(Math.random() * ARCHITECTURE_TIPS.length));
+  // Learn mode keeps the genuinely-educational tips; Design/chat gets the witty
+  // "we're working on it" quips so the wait feels alive instead of sterile.
+  const lines = isLearnMode ? ARCHITECTURE_TIPS : GENERATING_QUIPS;
+  const [tipIdx, setTipIdx] = useState(() => Math.floor(Math.random() * lines.length));
   const [dots, setDots] = useState('');
 
   useEffect(() => {
     const dotTimer = setInterval(() => setDots((d) => (d.length >= 3 ? '' : d + '.')), 500);
-    const tipTimer = setInterval(() => setTipIdx((i) => (i + 1) % ARCHITECTURE_TIPS.length), 4000);
+    const tipTimer = setInterval(() => setTipIdx((i) => (i + 1) % lines.length), 4000);
     return () => { clearInterval(dotTimer); clearInterval(tipTimer); };
-  }, []);
+  }, [lines.length]);
 
   return (
     <motion.div
@@ -137,9 +141,9 @@ function StreamingPlaceholder({ isLearnMode }: { isLearnMode?: boolean }) {
         </div>
         <div className="text-[11px] text-muted-foreground/70 px-3 py-2 rounded-lg bg-muted/60 border border-border/30 max-w-md">
           <span className="font-medium text-amber-600 dark:text-amber-400 mr-1">
-            {isLearnMode ? '💡 Tip:' : '📡 Tip:'}
+            {isLearnMode ? '💡 Tip:' : '⚙️'}
           </span>
-          {ARCHITECTURE_TIPS[tipIdx]}
+          {lines[tipIdx]}
         </div>
       </div>
     </motion.div>

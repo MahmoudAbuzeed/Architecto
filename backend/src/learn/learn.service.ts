@@ -1310,37 +1310,51 @@ The platform has interactive exercise widgets (MCQ, fill-in-the-blank, drag-to-o
     return { branches };
   }
 
-  async searchTopics(query: string): Promise<{
+  async searchTopics(
+    query: string,
+    category?: string,
+  ): Promise<{
     topics: TopicWithStatus[];
     generatedTopics: GeneratedTopicResult[];
   }> {
     const normalizedQuery = query.toLowerCase().trim();
+    const scopedCategory = category ? toLearnCategory(category) : undefined;
+    const matchClause = {
+      isActive: true,
+      OR: [
+        { title: { contains: normalizedQuery, mode: 'insensitive' as const } },
+        { slug: { contains: normalizedQuery, mode: 'insensitive' as const } },
+        {
+          description: {
+            contains: normalizedQuery,
+            mode: 'insensitive' as const,
+          },
+        },
+      ],
+    };
 
     const [topics, generatedTopics] = await Promise.all([
       this.prisma.learnTopic.findMany({
-        where: {
-          isActive: true,
-          OR: [
-            { title: { contains: normalizedQuery, mode: 'insensitive' } },
-            { slug: { contains: normalizedQuery, mode: 'insensitive' } },
-            { description: { contains: normalizedQuery, mode: 'insensitive' } },
-          ],
-        },
+        where: matchClause,
+        // When a category is selected, surface its topics first while still
+        // letting strong cross-category matches through underneath.
         orderBy: [{ level: 'asc' }, { order: 'asc' }],
-        take: 10,
+        take: 20,
       }),
       this.prisma.generatedTopic.findMany({
-        where: {
-          isActive: true,
-          OR: [
-            { title: { contains: normalizedQuery, mode: 'insensitive' } },
-            { slug: { contains: normalizedQuery, mode: 'insensitive' } },
-            { description: { contains: normalizedQuery, mode: 'insensitive' } },
-          ],
-        },
+        where: matchClause,
         take: 5,
       }),
     ]);
+
+    if (scopedCategory) {
+      topics.sort((a, b) => {
+        const aIn = a.category === scopedCategory ? 0 : 1;
+        const bIn = b.category === scopedCategory ? 0 : 1;
+        return aIn - bIn;
+      });
+    }
+    topics.splice(10);
 
     return {
       topics: topics.map((t) => ({

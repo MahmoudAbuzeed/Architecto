@@ -20,6 +20,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { ErrorDialog } from '@/components/ui/error-dialog';
 import { log } from '@/lib/log';
+import { EMPTY_QUIPS, pickQuip } from '@/lib/quips';
 import { ShareWithTeamDialog } from '@/components/team/ShareWithTeamDialog';
 import {
   Plus,
@@ -54,6 +55,7 @@ export function DesignDashboardPage() {
   const [error, setError] = useState<{ title?: string; message: string } | null>(null);
   const [successDialog, setSuccessDialog] = useState<{ title: string; message: string } | null>(null);
   const [shareTarget, setShareTarget] = useState<{ id: string; title: string } | null>(null);
+  const [emptyQuip] = useState(() => pickQuip(EMPTY_QUIPS));
 
   useEffect(() => {
     loadSessions();
@@ -196,7 +198,8 @@ export function DesignDashboardPage() {
         <Card className="text-center py-16">
           <CardContent>
             <MessageSquare className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-            <h3 className="text-xl font-semibold mb-2">No sessions yet</h3>
+            <h3 className="text-xl font-semibold mb-1">No sessions yet</h3>
+            <p className="text-sm text-muted-foreground/80 mb-3 italic">{emptyQuip}</p>
             <p className="text-muted-foreground mb-6 max-w-md mx-auto">
               Start your first session — design a system from scratch, solve a
               specific problem, compare technologies, or get an architecture review.
