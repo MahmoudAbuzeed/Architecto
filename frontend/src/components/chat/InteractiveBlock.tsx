@@ -1,11 +1,34 @@
 import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { CheckCircle2, XCircle, Lightbulb, Code2, RotateCcw, ChevronDown, GripVertical, Zap, ArrowRight } from 'lucide-react';
+import { CheckCircle2, XCircle, Lightbulb, Code2, RotateCcw, ChevronDown, GripVertical, Zap, ArrowRight, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { fireMiniCelebration } from '@/lib/confetti';
 import { WRONG_ANSWER_QUIPS, pickQuip } from '@/lib/quips';
+import { getLanguageByCode } from '@/lib/languages';
+import { getExerciseStrings } from '@/lib/exercise-i18n';
 import { useChatStore } from '@/store/chat.store';
+
+/**
+ * "Continue / next" arrow that respects the session's reading direction.
+ * In RTL languages (Arabic dialects) the forward arrow must point left.
+ */
+function ForwardArrow({ className }: { className?: string }) {
+  const lang = useChatStore((s) => s.currentSession?.language);
+  const isRtl = lang ? getLanguageByCode(lang).dir === 'rtl' : false;
+  const Icon = isRtl ? ArrowLeft : ArrowRight;
+  return <Icon className={className} />;
+}
+
+/**
+ * Localized UI chrome for exercises, keyed off the active session's language.
+ * `wrongQuips` is the language-appropriate wrong-answer quip pool (null → use
+ * the default English pool).
+ */
+function useExerciseStrings() {
+  const lang = useChatStore((s) => s.currentSession?.language);
+  return getExerciseStrings(lang);
+}
 import {
   DndContext,
   closestCenter,
@@ -49,7 +72,8 @@ function MCQExercise({ data }: { data: MCQData }) {
   const [revealed, setRevealed] = useState(false);
   const [showHint, setShowHint] = useState(false);
   const [result, setResult] = useState<ExerciseResult | null>(null);
-  const [wrongQuip] = useState(() => pickQuip(WRONG_ANSWER_QUIPS));
+  const { s: t, wrongQuips } = useExerciseStrings();
+  const [wrongQuip] = useState(() => pickQuip(wrongQuips ?? WRONG_ANSWER_QUIPS));
   const recordExerciseResult = useChatStore((s) => s.recordExerciseResult);
   const sendMessage = useChatStore((s) => s.sendMessage);
 
@@ -91,10 +115,10 @@ function MCQExercise({ data }: { data: MCQData }) {
           </div>
           <div className="flex-1">
             <div className="flex items-center gap-2 mb-1">
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Quick Check</span>
+              <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{t.quickCheck}</span>
               {data.difficulty && (
                 <span className={cn('text-[9px] font-semibold px-1.5 py-0.5 rounded-full border', diffColor)}>
-                  {data.difficulty}
+                  {t.difficulty(data.difficulty)}
                 </span>
               )}
             </div>
@@ -161,7 +185,7 @@ function MCQExercise({ data }: { data: MCQData }) {
               )}
               <div className="flex-1">
                 <p className={cn('text-xs font-semibold', result.correct ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400')}>
-                  {result.correct ? `Correct! +${result.xpEarned} XP ⚡` : `${wrongQuip} The answer is "${data.options[data.correct]}"`}
+                  {result.correct ? t.correctXp(result.xpEarned) : `${wrongQuip} ${t.theAnswerIs(data.options[data.correct])}`}
                 </p>
                 {data.explanation && (
                   <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{data.explanation}</p>
@@ -186,7 +210,7 @@ function MCQExercise({ data }: { data: MCQData }) {
                 );
               }}
             >
-              Continue <ArrowRight className="h-3 w-3" />
+              {t.continue} <ForwardArrow className="h-3 w-3" />
             </Button>
           </div>
         )}
@@ -198,7 +222,7 @@ function MCQExercise({ data }: { data: MCQData }) {
               className="flex items-center gap-1.5 text-[11px] text-amber-600 hover:text-amber-500 font-medium"
             >
               <Lightbulb className="h-3 w-3" />
-              {showHint ? 'Hide hint' : 'Show hint'}
+              {showHint ? t.hideHint : t.showHint}
               <ChevronDown className={cn('h-3 w-3 transition-transform', showHint && 'rotate-180')} />
             </button>
             <AnimatePresence>
@@ -262,7 +286,8 @@ function FillExercise({ data }: { data: FillData }) {
   const [results, setResults] = useState<boolean[]>([]);
   const [showHint, setShowHint] = useState(false);
   const [activeSlot, setActiveSlot] = useState<number | null>(null);
-  const [wrongQuip] = useState(() => pickQuip(WRONG_ANSWER_QUIPS));
+  const { s: t, wrongQuips } = useExerciseStrings();
+  const [wrongQuip] = useState(() => pickQuip(wrongQuips ?? WRONG_ANSWER_QUIPS));
   const recordExerciseResult = useChatStore((s) => s.recordExerciseResult);
   const sendMessage = useChatStore((s) => s.sendMessage);
 
@@ -346,7 +371,7 @@ function FillExercise({ data }: { data: FillData }) {
           <div className="w-7 h-7 rounded-lg bg-amber-500/10 flex items-center justify-center shrink-0">
             <span className="text-xs font-bold text-amber-600">🧩</span>
           </div>
-          <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Word Bank</span>
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{t.wordBank}</span>
         </div>
 
         {/* Sentence with clickable slots */}
@@ -385,7 +410,7 @@ function FillExercise({ data }: { data: FillData }) {
         {/* Word bank chips */}
         {!revealed && (
           <div className="flex flex-wrap gap-2 mt-4 pt-3 border-t border-dashed border-muted-foreground/20">
-            <span className="text-[10px] text-muted-foreground uppercase tracking-wider self-center mr-1">Pick:</span>
+            <span className="text-[10px] text-muted-foreground uppercase tracking-wider self-center mr-1">{t.pick}</span>
             {wordBank.map((word, i) => {
               const usedCount = usedWords.filter((w) => w === word).length;
               const thisWordIndex = wordBank.slice(0, i).filter((w) => w === word).length;
@@ -424,8 +449,8 @@ function FillExercise({ data }: { data: FillData }) {
               animate={{ opacity: 1, height: 'auto' }}
             >
               {allCorrect
-                ? `Perfect! All ${blanks.length} slots correct! +${blanks.length * 5} XP ⚡`
-                : `${wrongQuip} ${correctCount}/${blanks.length} correct. Answers: ${blanks.join(', ')}`}
+                ? t.fillPerfect(blanks.length, blanks.length * 5)
+                : `${wrongQuip} ${t.fillPartial(correctCount, blanks.length, blanks.join(', '))}`}
               {data.explanation && <p className="mt-1 text-muted-foreground">{data.explanation}</p>}
             </motion.div>
           )}
@@ -434,12 +459,12 @@ function FillExercise({ data }: { data: FillData }) {
         <div className="flex items-center gap-2 mt-3">
           {!revealed ? (
             <Button size="sm" className="h-7 text-xs" onClick={submit} disabled={!allFilled}>
-              Check Answers
+              {t.checkAnswers}
             </Button>
           ) : (
             <>
               <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={reset}>
-                <RotateCcw className="h-3 w-3" /> Try Again
+                <RotateCcw className="h-3 w-3" /> {t.tryAgain}
               </Button>
               <Button
                 size="sm"
@@ -451,7 +476,7 @@ function FillExercise({ data }: { data: FillData }) {
                   );
                 }}
               >
-                Continue <ArrowRight className="h-3 w-3" />
+                {t.continue} <ForwardArrow className="h-3 w-3" />
               </Button>
             </>
           )}
@@ -461,7 +486,7 @@ function FillExercise({ data }: { data: FillData }) {
               className="flex items-center gap-1 text-[11px] text-amber-600 hover:text-amber-500 font-medium"
             >
               <Lightbulb className="h-3 w-3" />
-              Hint
+              {t.hint}
             </button>
           )}
         </div>
@@ -515,7 +540,8 @@ function OrderExercise({ data }: { data: OrderData }) {
   const [order, setOrder] = useState<string[]>(data.items.map((_, i) => String(i)));
   const [revealed, setRevealed] = useState(false);
   const [correct, setCorrect] = useState(false);
-  const [wrongQuip] = useState(() => pickQuip(WRONG_ANSWER_QUIPS));
+  const { s: t, wrongQuips } = useExerciseStrings();
+  const [wrongQuip] = useState(() => pickQuip(wrongQuips ?? WRONG_ANSWER_QUIPS));
   const recordExerciseResult = useChatStore((s) => s.recordExerciseResult);
   const sendMessage = useChatStore((s) => s.sendMessage);
 
@@ -562,7 +588,7 @@ function OrderExercise({ data }: { data: OrderData }) {
             <span className="text-xs font-bold text-teal-600">↕</span>
           </div>
           <div>
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Drag to Order</span>
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{t.dragToOrder}</span>
             <p className="text-sm font-medium">{data.instruction}</p>
           </div>
         </div>
@@ -600,7 +626,7 @@ function OrderExercise({ data }: { data: OrderData }) {
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
             >
-              {correct ? 'Perfect order! +10 XP ⚡' : `${wrongQuip} Correct order: ${data.correct.map((i) => data.items[i]).join(' → ')}`}
+              {correct ? t.orderPerfect : `${wrongQuip} ${t.orderCorrect(data.correct.map((i) => data.items[i]).join(' → '))}`}
               {data.explanation && <p className="mt-1 text-muted-foreground">{data.explanation}</p>}
             </motion.div>
           )}
@@ -608,11 +634,11 @@ function OrderExercise({ data }: { data: OrderData }) {
 
         <div className="flex items-center gap-2 mt-3">
           {!revealed ? (
-            <Button size="sm" className="h-7 text-xs" onClick={submit}>Check Order</Button>
+            <Button size="sm" className="h-7 text-xs" onClick={submit}>{t.checkOrder}</Button>
           ) : (
             <>
               <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={reset}>
-                <RotateCcw className="h-3 w-3" /> Try Again
+                <RotateCcw className="h-3 w-3" /> {t.tryAgain}
               </Button>
               <Button
                 size="sm"
@@ -624,7 +650,7 @@ function OrderExercise({ data }: { data: OrderData }) {
                   );
                 }}
               >
-                Continue <ArrowRight className="h-3 w-3" />
+                {t.continue} <ForwardArrow className="h-3 w-3" />
               </Button>
             </>
           )}
@@ -650,6 +676,7 @@ function CodeExercise({ data }: { data: CodeExerciseData }) {
   const [showHints, setShowHints] = useState(false);
   const [hintIdx, setHintIdx] = useState(0);
   const [submitted, setSubmitted] = useState(false);
+  const { s: t } = useExerciseStrings();
   const sendMessage = useChatStore((s) => s.sendMessage);
 
   const submit = () => {
@@ -669,7 +696,7 @@ function CodeExercise({ data }: { data: CodeExerciseData }) {
             <Code2 className="h-3.5 w-3.5 text-blue-600" />
           </div>
           <div>
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Code Challenge</span>
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{t.codeChallenge}</span>
             {data.difficulty && (
               <span className={cn(
                 'ml-2 text-[9px] font-semibold px-1.5 py-0.5 rounded-full border',
@@ -677,7 +704,7 @@ function CodeExercise({ data }: { data: CodeExerciseData }) {
                 data.difficulty === 'hard' ? 'text-red-500 bg-red-500/10 border-red-500/20' :
                 'text-amber-500 bg-amber-500/10 border-amber-500/20',
               )}>
-                {data.difficulty}
+                {t.difficulty(data.difficulty)}
               </span>
             )}
             <p className="text-sm font-medium mt-0.5">{data.instruction}</p>
@@ -687,7 +714,7 @@ function CodeExercise({ data }: { data: CodeExerciseData }) {
         <div dir="ltr" className="rounded-lg overflow-hidden border border-border/50">
           <div className="flex items-center justify-between bg-muted/80 px-3 py-1.5">
             <span className="text-[10px] font-mono text-muted-foreground">{data.language || 'code'}</span>
-            <span className="text-[10px] text-muted-foreground">Edit below</span>
+            <span className="text-[10px] text-muted-foreground">{t.editBelow}</span>
           </div>
           <textarea
             value={code}
@@ -699,7 +726,7 @@ function CodeExercise({ data }: { data: CodeExerciseData }) {
 
         {data.expectedOutput && (
           <div className="mt-2 px-3 py-2 rounded-lg bg-muted/30 border border-border/30">
-            <p className="text-[10px] text-muted-foreground font-mono">Expected: <span className="text-foreground/70">{data.expectedOutput}</span></p>
+            <p className="text-[10px] text-muted-foreground font-mono">{t.expected} <span className="text-foreground/70">{data.expectedOutput}</span></p>
           </div>
         )}
 
@@ -710,7 +737,7 @@ function CodeExercise({ data }: { data: CodeExerciseData }) {
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
             >
-              <span className="font-semibold">Submitted! +15 XP ⚡</span> Share your solution with the tutor by continuing the conversation.
+              {t.codeSubmitted}
             </motion.div>
           )}
         </AnimatePresence>
@@ -718,12 +745,12 @@ function CodeExercise({ data }: { data: CodeExerciseData }) {
         <div className="flex items-center gap-2 mt-3">
           {!submitted ? (
             <Button size="sm" className="h-7 text-xs gap-1" onClick={submit}>
-              <Zap className="h-3 w-3" /> Submit Solution
+              <Zap className="h-3 w-3" /> {t.submitSolution}
             </Button>
           ) : (
             <>
               <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={() => setSubmitted(false)}>
-                <RotateCcw className="h-3 w-3" /> Edit
+                <RotateCcw className="h-3 w-3" /> {t.edit}
               </Button>
               <Button
                 size="sm"
@@ -734,7 +761,7 @@ function CodeExercise({ data }: { data: CodeExerciseData }) {
                   )
                 }
               >
-                Share & Continue <ArrowRight className="h-3 w-3" />
+                {t.shareAndContinue} <ForwardArrow className="h-3 w-3" />
               </Button>
             </>
           )}
@@ -749,7 +776,7 @@ function CodeExercise({ data }: { data: CodeExerciseData }) {
               }}
             >
               <Lightbulb className="h-3 w-3" />
-              Hint {hintIdx + 1}/{data.hints.length}
+              {t.hintXofY(hintIdx + 1, data.hints.length)}
             </Button>
           )}
         </div>
@@ -794,6 +821,7 @@ function ScenarioExercise({ data }: { data: ScenarioData }) {
   const [selections, setSelections] = useState<number[]>([]);
   const [showConsequence, setShowConsequence] = useState(false);
   const [completed, setCompleted] = useState(false);
+  const { s: t } = useExerciseStrings();
   const recordExerciseResult = useChatStore((s) => s.recordExerciseResult);
   const sendMessage = useChatStore((s) => s.sendMessage);
 
@@ -838,9 +866,9 @@ function ScenarioExercise({ data }: { data: ScenarioData }) {
             <span className="text-xs font-bold text-purple-600">🎭</span>
           </div>
           <div>
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Scenario Challenge</span>
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{t.scenarioChallenge}</span>
             {!completed && (
-              <span className="text-[10px] text-muted-foreground ml-2">Step {currentStep + 1}/{decisions.length}</span>
+              <span className="text-[10px] text-muted-foreground ml-2">{t.stepOf(currentStep + 1, decisions.length)}</span>
             )}
           </div>
         </div>
@@ -908,7 +936,7 @@ function ScenarioExercise({ data }: { data: ScenarioData }) {
             {showConsequence && (
               <div className="mt-3 flex justify-end">
                 <Button size="sm" className="h-7 text-xs gap-1" onClick={handleNext}>
-                  {currentStep + 1 < decisions.length ? 'Next Decision' : 'See Results'} <ArrowRight className="h-3 w-3" />
+                  {currentStep + 1 < decisions.length ? t.nextDecision : t.seeResults} <ForwardArrow className="h-3 w-3" />
                 </Button>
               </div>
             )}
@@ -927,13 +955,13 @@ function ScenarioExercise({ data }: { data: ScenarioData }) {
                 optimalCount === decisions.length ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400',
               )}>
                 {optimalCount === decisions.length
-                  ? `All ${decisions.length} decisions optimal! +10 XP ⚡`
-                  : `${optimalCount}/${decisions.length} optimal decisions. Good thinking!`}
+                  ? t.scenarioAllOptimal(decisions.length)
+                  : t.scenarioPartial(optimalCount, decisions.length)}
               </p>
             </div>
             <div className="mt-2 flex items-center gap-2">
               <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={reset}>
-                <RotateCcw className="h-3 w-3" /> Retry
+                <RotateCcw className="h-3 w-3" /> {t.retry}
               </Button>
               <Button
                 size="sm"
@@ -944,7 +972,7 @@ function ScenarioExercise({ data }: { data: ScenarioData }) {
                   );
                 }}
               >
-                Continue <ArrowRight className="h-3 w-3" />
+                {t.continue} <ForwardArrow className="h-3 w-3" />
               </Button>
             </div>
           </motion.div>
@@ -1004,7 +1032,8 @@ function DebugExercise({ data }: { data: DebugData }) {
   const [selectedLines, setSelectedLines] = useState<Set<number>>(new Set());
   const [revealed, setRevealed] = useState(false);
   const [showHints, setShowHints] = useState(false);
-  const [wrongQuip] = useState(() => pickQuip(WRONG_ANSWER_QUIPS));
+  const { s: t, wrongQuips } = useExerciseStrings();
+  const [wrongQuip] = useState(() => pickQuip(wrongQuips ?? WRONG_ANSWER_QUIPS));
   const recordExerciseResult = useChatStore((s) => s.recordExerciseResult);
   const sendMessage = useChatStore((s) => s.sendMessage);
 
@@ -1057,10 +1086,10 @@ function DebugExercise({ data }: { data: DebugData }) {
           </div>
           <div className="flex-1">
             <div className="flex items-center gap-2 mb-1">
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Debug Challenge</span>
+              <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{t.debugChallenge}</span>
               {data.difficulty && (
                 <span className={cn('text-[9px] font-semibold px-1.5 py-0.5 rounded-full border', diffColor)}>
-                  {data.difficulty}
+                  {t.difficulty(data.difficulty)}
                 </span>
               )}
             </div>
@@ -1069,14 +1098,14 @@ function DebugExercise({ data }: { data: DebugData }) {
           </div>
         </div>
 
-        <p className="text-xs text-muted-foreground mb-2">Click on lines you think contain bugs ({data.bugs.length} bugs to find)</p>
+        <p className="text-xs text-muted-foreground mb-2">{t.bugsToFind(data.bugs.length)}</p>
 
         {/* Code display with clickable lines */}
         <div dir="ltr" className="rounded-lg overflow-hidden border border-border/50">
           <div className="flex items-center justify-between bg-muted/80 px-3 py-1.5">
             <span className="text-[10px] font-mono text-muted-foreground">{data.language || 'code'}</span>
             <span className="text-[10px] text-muted-foreground">
-              {selectedLines.size} line{selectedLines.size !== 1 ? 's' : ''} selected
+              {t.linesSelected(selectedLines.size)}
             </span>
           </div>
           <div className="bg-muted/30 overflow-x-auto">
@@ -1115,7 +1144,7 @@ function DebugExercise({ data }: { data: DebugData }) {
                     <XCircle className="h-3 w-3 text-red-500 shrink-0 mr-2" />
                   )}
                   {showMissed && (
-                    <span className="text-[10px] text-amber-600 shrink-0 mr-2">missed</span>
+                    <span className="text-[10px] text-amber-600 shrink-0 mr-2">{t.missed}</span>
                   )}
                 </button>
               );
@@ -1138,14 +1167,14 @@ function DebugExercise({ data }: { data: DebugData }) {
                   : 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400',
               )}>
                 {foundBugs === data.bugs.length && falsePositives === 0 ? '' : `${wrongQuip} `}
-                Found {foundBugs}/{data.bugs.length} bugs
-                {falsePositives > 0 && ` (${falsePositives} false positive${falsePositives > 1 ? 's' : ''})`}
-                {foundBugs === data.bugs.length && falsePositives === 0 && ' — Perfect! +15 XP ⚡'}
+                {t.foundBugs(foundBugs, data.bugs.length)}
+                {falsePositives > 0 && t.falsePositives(falsePositives)}
+                {foundBugs === data.bugs.length && falsePositives === 0 && t.bugsPerfect}
               </div>
               {bugs.map((bug, i) => (
                 <div key={i} className="px-3 py-2 rounded-lg bg-muted/30 border border-border/30">
                   <p className="text-xs">
-                    <span className="font-semibold text-rose-600">Line {bug.line}:</span>{' '}
+                    <span className="font-semibold text-rose-600">{t.lineLabel(bug.line)}</span>{' '}
                     <span className="text-muted-foreground">{bug.description}</span>
                   </p>
                 </div>
@@ -1158,20 +1187,20 @@ function DebugExercise({ data }: { data: DebugData }) {
           {!revealed ? (
             <>
               <Button size="sm" className="h-7 text-xs" onClick={submit} disabled={selectedLines.size === 0}>
-                Check for Bugs
+                {t.checkForBugs}
               </Button>
               <button
                 onClick={() => setShowHints(!showHints)}
                 className="flex items-center gap-1 text-[11px] text-amber-600 hover:text-amber-500 font-medium"
               >
                 <Lightbulb className="h-3 w-3" />
-                {showHints ? 'Hide hints' : 'Show hints'}
+                {showHints ? t.hideHints : t.showHints}
               </button>
             </>
           ) : (
             <>
               <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={reset}>
-                <RotateCcw className="h-3 w-3" /> Try Again
+                <RotateCcw className="h-3 w-3" /> {t.tryAgain}
               </Button>
               <Button
                 size="sm"
@@ -1182,7 +1211,7 @@ function DebugExercise({ data }: { data: DebugData }) {
                   );
                 }}
               >
-                Continue <ArrowRight className="h-3 w-3" />
+                {t.continue} <ForwardArrow className="h-3 w-3" />
               </Button>
             </>
           )}
@@ -1200,7 +1229,7 @@ function DebugExercise({ data }: { data: DebugData }) {
               {data.bugs.map((bug, i) => (
                 bug.hint && (
                   <p key={i} className="text-[11px] text-amber-700 dark:text-amber-400 italic pl-2">
-                    Hint {i + 1}: {bug.hint}
+                    {t.hintN(i + 1)} {bug.hint}
                   </p>
                 )
               ))}

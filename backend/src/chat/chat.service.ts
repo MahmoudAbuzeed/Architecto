@@ -110,17 +110,27 @@ export function buildLanguageInstruction(langCode: string): string {
   if (!lang) return '';
 
   const isArabicDialect = langCode.startsWith('ar-');
-  const dialectInstruction = isArabicDialect
-    ? `\n\n### Arabic Dialect — ${lang.name} (${lang.nativeName}):
-- You MUST write in the ${lang.name} dialect, NOT in Modern Standard Arabic (الفصحى).
-- Use the everyday spoken expressions, slang, and phrasing that people from this region actually use in conversation.
-- The tone should sound like a ${lang.name}-speaking friend explaining tech over coffee — natural, casual, and authentic.
-- Use dialect-specific greetings, reactions, and expressions (e.g., Egyptian: "يا سلام!", "تمام", "كده"; Saudi: "يا حلوه", "وش رايك"; Lebanese: "كتير حلو", "هلق").
-- Technical terms: keep English term + explain naturally in dialect. Don't force formal Arabic translations.
-- It's OK to mix in commonly-used English words that ${lang.name} speakers naturally use (like "design", "server", "database") — this is how real developers talk.`
-    : '';
+  const isArabicMSA = langCode === 'ar';
 
-  const baseLangName = isArabicDialect ? lang.name : lang.name;
+  const dialectInstruction = isArabicDialect
+    ? `\n\n### Arabic Dialect — ${lang.name} (${lang.nativeName}) — STRICT:
+- Write EVERYTHING in the ${lang.name} dialect (${lang.nativeName}) — explanations, questions, options, hints, feedback, exercise JSON string values. NOT Modern Standard Arabic (الفصحى).
+- Be CONSISTENT: stay in ${lang.name} from the first word to the last. Do NOT drift into فصحى or switch dialect mid-sentence. The whole reply must read as one native ${lang.name} speaker talking.
+- Use the everyday spoken expressions, phrasing, and sentence structure people from this specific region actually use — not a "lightly colloquialized" فصحى.
+- Match the region precisely. Egyptian ≠ Gulf ≠ Levantine ≠ Iraqi ≠ Maghrebi. Use ${lang.name}-specific markers and do NOT borrow another region's markers — e.g. Egyptian: "عايز", "كده", "إزاي", "تمام"; Saudi: "أبغى", "وش رايك", "كذا", "كيف"; Lebanese/Syrian: "بدي", "هلّق", "كتير حلو"; Iraqi: "أريد", "شلون", "هواية". If the dialect is NOT Egyptian, do NOT use Egyptian markers like "عايز/إزاي/كده".
+- The tone should sound like a ${lang.name}-speaking friend explaining tech over coffee — natural, casual, authentic.
+- Technical terms: keep the English term + explain naturally in dialect. Don't force formal Arabic translations.
+- It's OK to mix in commonly-used English words that ${lang.name} speakers naturally use (like "design", "server", "database") — this is how real developers talk.`
+    : isArabicMSA
+      ? `\n\n### Modern Standard Arabic (العربية الفصحى) — STRICT:
+- Write EVERYTHING in correct Modern Standard Arabic (الفصحى) — explanations, questions, options, hints, feedback, exercise JSON string values.
+- Do NOT slip into ANY regional colloquial (عامية): no Egyptian, Gulf, Levantine, Iraqi, or Maghrebi dialect words or grammar. Avoid colloquial markers such as "عايز", "كده", "إزاي", "بدي", "هلّق", "وش", "ليش", "شلون".
+- Be CONSISTENT فصحى throughout — do NOT mix فصحى with عامية within a sentence or across the reply.
+- The "fun & engaging" personality below MUST be expressed THROUGH lively, vivid فصحى word choice and analogies — NOT by switching to dialect. Fun فصحى is the goal, never casual عامية.
+- Technical terms: keep the English term + a natural فصحى explanation. Don't force awkward literal translations.`
+      : '';
+
+  const baseLangName = lang.name;
 
   return `\n\n## LANGUAGE INSTRUCTION (CRITICAL — OVERRIDE ALL OTHER LANGUAGE DEFAULTS)
 You MUST respond ENTIRELY in ${baseLangName} (${lang.nativeName}). This applies to ALL content: explanations, questions, feedback, summaries, hints, and follow-ups.
