@@ -79,6 +79,7 @@ export function LearnPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isStarting, setIsStarting] = useState(false);
   const [levelWarningData, setLevelWarningData] = useState<{ warning: string; sessionId: string } | null>(null);
+  const [lockedMessage, setLockedMessage] = useState<string | null>(null);
   const [isEditingPath, setIsEditingPath] = useState(false);
   const [editTopics, setEditTopics] = useState<LearningTopic[]>([]);
   const [isSavingPath, setIsSavingPath] = useState(false);
@@ -292,10 +293,12 @@ export function LearnPage() {
     } catch (error) {
       // Free daily-limit hit (or other Pro gate) → show the upgrade prompt
       // instead of a generic error.
-      const code = (error as { response?: { data?: { code?: string } } })
-        ?.response?.data?.code;
-      if (code === 'UPGRADE_REQUIRED') {
+      const data = (error as { response?: { data?: { code?: string; message?: string } } })
+        ?.response?.data;
+      if (data?.code === 'UPGRADE_REQUIRED') {
         useChatStore.getState().setShowUpgradeToPro(true);
+      } else if (data?.code === 'TOPIC_LOCKED') {
+        setLockedMessage(data.message ?? 'This topic is locked. Keep progressing to unlock it.');
       } else {
         log.error('Failed to start topic', error);
       }
@@ -742,6 +745,19 @@ export function LearnPage() {
               }}>
                 Continue Anyway
               </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        {/* Locked topic dialog — shown when a topic reached via search/deep-link is still curriculum-locked */}
+        <AlertDialog open={!!lockedMessage} onOpenChange={(open) => { if (!open) setLockedMessage(null); }}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Topic Locked</AlertDialogTitle>
+              <AlertDialogDescription>{lockedMessage}</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogAction onClick={() => setLockedMessage(null)}>Got it</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>

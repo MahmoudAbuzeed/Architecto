@@ -53,6 +53,7 @@ import { MailService } from '../mail/mail.service';
 import { LearnScheduleService } from '../learn-schedule/learn-schedule.service';
 import { runInBackground } from '../common/utils/run-in-background';
 import { UpgradeRequiredException } from '../common/exceptions/upgrade-required.exception';
+import { TopicLockedException } from '../common/exceptions/topic-locked.exception';
 import {
   LearnCertificateService,
   SaveCertificateInput,
@@ -616,6 +617,52 @@ export class LearnService implements OnModuleInit {
     }
   }
 
+  /**
+   * Curriculum lock gate: mirrors the per-topic `status` logic in getTopics so a
+   * topic shown as "locked" in the catalogue cannot be entered through another
+   * path (search results, deep links, a direct POST). getTopics only controls
+   * what the UI *renders*; this is the server-side enforcement. Generated topics
+   * are never curriculum-locked, so callers skip this for them.
+   */
+  private async assertTopicUnlocked(
+    userId: string,
+    topic: {
+      slug: string;
+      level: LearnerLevel;
+      category: string;
+    },
+  ): Promise<void> {
+    const cat = toLearnCategory(topic.category);
+    const profile = await this.getOrCreateProfile(userId, cat);
+    const completedSet = new Set(profile.completedTopics);
+
+    // Already completed → always replayable.
+    if (completedSet.has(topic.slug)) return;
+
+    const levelOrder = { BEGINNER: 0, INTERMEDIATE: 1, ADVANCED: 2 };
+    if (!profile.assessmentCompleted) {
+      if (topic.level !== LearnerLevel.BEGINNER) {
+        throw new TopicLockedException(
+          'Complete the skill assessment to unlock this topic.',
+        );
+      }
+    } else if (levelOrder[topic.level] > levelOrder[profile.level]) {
+      throw new TopicLockedException(
+        'This topic is above your current level. Keep progressing to unlock it.',
+      );
+    }
+
+    // Prerequisite gating (same rules as getTopics).
+    if (getPrerequisitesForSlug(topic.slug).length > 0) {
+      const missing = getMissingPrerequisites(topic.slug, completedSet);
+      if (missing.length > 0) {
+        throw new TopicLockedException(
+          "Complete this topic's prerequisites before starting it.",
+        );
+      }
+    }
+  }
+
   async startTopic(
     userId: string,
     topicSlug: string,
@@ -631,6 +678,7 @@ export class LearnService implements OnModuleInit {
     }
     await this.assertFreeLearnDailyQuota(userId);
     await this.assertTrackAccess(userId, topic.category);
+    await this.assertTopicUnlocked(userId, topic);
 
     const cat = toLearnCategory(category);
     const profile = await this.getOrCreateProfile(userId, cat);
