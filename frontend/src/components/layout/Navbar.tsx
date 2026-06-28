@@ -50,10 +50,10 @@ interface Mode {
 
 const ALL_MODES: Mode[] = [
   { to: '/learn', label: 'Learn', icon: GraduationCap, flag: 'learn', matchPrefixes: ['/learn'], highlight: true },
-  { to: '/dashboard', label: 'Design', icon: PenTool, matchPrefixes: ['/design', '/templates', '/gallery'] },
-  { to: '/interview', label: 'Interview', icon: Swords, flag: 'interview', hideWhen: 'hideInterview', matchPrefixes: ['/interview', '/company-prep'] },
-  { to: '/teams', label: 'Teams', icon: Users, flag: 'teams', requires: 'enterprise-or-team', matchPrefixes: ['/teams'] },
   { to: '/career-paths', label: 'Careers', icon: Route, flag: 'career_paths', matchPrefixes: ['/career-paths'] },
+  { to: '/interview', label: 'Interview', icon: Swords, flag: 'interview', hideWhen: 'hideInterview', matchPrefixes: ['/interview', '/company-prep'] },
+  { to: '/dashboard', label: 'Design', icon: PenTool, matchPrefixes: ['/design', '/templates', '/gallery'] },
+  { to: '/teams', label: 'Teams', icon: Users, flag: 'teams', requires: 'enterprise-or-team', matchPrefixes: ['/teams'] },
   { to: '/enterprise/screening', label: 'Hiring', icon: ClipboardCheck, flag: 'candidate_screening', requires: 'enterprise', matchPrefixes: ['/enterprise/screening'] },
   { to: '/enterprise/kpi', label: 'KPI', icon: BarChart3, flag: 'kpi_dashboard', requires: 'enterprise', matchPrefixes: ['/enterprise/kpi'] },
 ];
@@ -192,27 +192,16 @@ export function Navbar() {
                     key={mode.to}
                     to={mode.to}
                     className={cn(
-                      'relative flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors',
-                      mode.highlight
-                        ? cn(
-                            'bg-gradient-to-r from-primary/15 to-primary/5 ring-1 ring-inset ring-primary/30 hover:from-primary/25 hover:to-primary/10 hover:ring-primary/40',
-                            active ? 'text-primary' : 'text-primary/90',
-                          )
-                        : active
-                          ? 'text-foreground'
-                          : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
+                      'flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                      active
+                        ? 'bg-gradient-to-r from-primary/15 to-primary/5 text-primary ring-1 ring-inset ring-primary/30 hover:from-primary/25 hover:to-primary/10 hover:ring-primary/40'
+                        : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
                     )}
                   >
-                    <Icon className={cn('h-4 w-4 shrink-0', mode.highlight && 'text-primary')} />
+                    <Icon className={cn('h-4 w-4 shrink-0', active && 'text-primary')} />
                     <span>{mode.label}</span>
-                    {mode.highlight && (
+                    {mode.highlight && active && (
                       <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-                    )}
-                    {active && (
-                      <span
-                        className="absolute inset-x-3 -bottom-[17px] h-[2px] rounded-full bg-primary"
-                        aria-hidden="true"
-                      />
                     )}
                   </NavLink>
                 );
@@ -223,20 +212,14 @@ export function Navbar() {
                   <DropdownMenuTrigger asChild>
                     <button
                       className={cn(
-                        'relative flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                        'flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium transition-colors',
                         hasActiveOverflow
-                          ? 'text-foreground'
+                          ? 'bg-gradient-to-r from-primary/15 to-primary/5 text-primary ring-1 ring-inset ring-primary/30 hover:from-primary/25 hover:to-primary/10 hover:ring-primary/40'
                           : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
                       )}
                     >
                       <span>More</span>
                       <ChevronDown className="h-3.5 w-3.5 opacity-60" />
-                      {hasActiveOverflow && (
-                        <span
-                          className="absolute inset-x-3 -bottom-[17px] h-[2px] rounded-full bg-primary"
-                          aria-hidden="true"
-                        />
-                      )}
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start" className="w-52">
@@ -475,16 +458,14 @@ export function Navbar() {
                       onClick={() => mobileNavigate(mode.to)}
                       className={cn(
                         'flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-sm transition-colors',
-                        mode.highlight
+                        active
                           ? 'bg-gradient-to-r from-primary/15 to-primary/5 font-medium text-primary ring-1 ring-inset ring-primary/30'
-                          : active
-                            ? 'bg-primary/10 font-medium text-primary'
-                            : 'hover:bg-muted',
+                          : 'hover:bg-muted',
                       )}
                     >
                       <Icon className="h-4 w-4" />
                       {mode.label}
-                      {mode.highlight && (
+                      {mode.highlight && active && (
                         <Sparkles className="ml-auto h-3.5 w-3.5 text-primary" aria-hidden="true" />
                       )}
                       {mode.requires === 'enterprise' && (
