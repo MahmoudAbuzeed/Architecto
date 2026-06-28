@@ -267,6 +267,8 @@ cat > "/tmp/${APP_NAME}-task-def.json" <<TASKDEF
       { "name": "ANTHROPIC_API_KEY",            "valueFrom": "${SECRET_ARN}:ANTHROPIC_API_KEY::" },
       { "name": "GOOGLE_CLIENT_SECRET",         "valueFrom": "${SECRET_ARN}:GOOGLE_CLIENT_SECRET::" },
       { "name": "GOOGLE_TTS_API_KEY",           "valueFrom": "${SECRET_ARN}:GOOGLE_TTS_API_KEY::" },
+      { "name": "AZURE_SPEECH_KEY",             "valueFrom": "${SECRET_ARN}:AZURE_SPEECH_KEY::" },
+      { "name": "AZURE_SPEECH_REGION",          "valueFrom": "${SECRET_ARN}:AZURE_SPEECH_REGION::" },
       { "name": "LEMONSQUEEZY_API_KEY",         "valueFrom": "${SECRET_ARN}:LEMONSQUEEZY_API_KEY::" },
       { "name": "LEMONSQUEEZY_WEBHOOK_SECRET",  "valueFrom": "${SECRET_ARN}:LEMONSQUEEZY_WEBHOOK_SECRET::" },
       { "name": "SMTP_PASS",                    "valueFrom": "${SECRET_ARN}:SMTP_PASS::" },
