@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { HelmetProvider } from 'react-helmet-async';
 import * as Sentry from '@sentry/react';
 import './index.css';
+// Self-host Monaco (loader.config) before any editor mounts — see lib/monaco-setup.
+import './lib/monaco-setup';
 import App from './App';
 
 // After a new deploy, Vite rotates hashed chunk filenames. A tab still holding a

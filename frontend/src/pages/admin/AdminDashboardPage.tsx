@@ -247,7 +247,7 @@ export function AdminDashboardPage() {
           title="Sessions by mode"
           trailing={`${period}`}
         >
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
             <AreaChart data={data.series.sessionsByDay}>
               <CartesianGrid {...adminChartTheme.grid} />
               <XAxis
@@ -278,7 +278,7 @@ export function AdminDashboardPage() {
           title="Token economy"
           trailing={`${formatCompact(totalCredits)} burned`}
         >
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
             <LineChart data={data.series.creditsByDay}>
               <CartesianGrid {...adminChartTheme.grid} />
               <XAxis
@@ -363,7 +363,7 @@ export function AdminDashboardPage() {
               No active subscriptions
             </div>
           ) : (
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
               <PieChart>
                 <Pie
                   data={subPie}

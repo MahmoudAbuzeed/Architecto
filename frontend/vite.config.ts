@@ -15,7 +15,7 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
-          'editor': ['@monaco-editor/react'],
+          'editor': ['@monaco-editor/react', 'monaco-editor'],
           'diagrams': ['mermaid'],
           'whiteboard': ['@excalidraw/excalidraw'],
           'reactflow': ['@xyflow/react'],

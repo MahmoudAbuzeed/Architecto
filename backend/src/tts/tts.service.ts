@@ -9,6 +9,12 @@ import { FeatureFlagService } from '../feature-flag/feature-flag.service.js';
  * Best voices picked from listening tests:
  *   Male:   Puck  (warm, conversational)
  *   Female: Kore  (clear, natural)
+ *
+ * ARABIC EXCEPTION: Google only offers `ar-XA` (Modern Standard Arabic), which
+ * mispronounces colloquial dialect (Egyptian/Saudi/Levantine عامية) and sounds
+ * unnatural. For Arabic we instead route to Azure TTS, which has true
+ * per-dialect neural voices (ar-EG, ar-SA, ar-LB, ...). See AZURE_VOICE_MAP.
+ * If Azure is not configured we transparently fall back to Google ar-XA.
  */
 interface VoicePair {
   languageCode: string;
@@ -16,68 +22,14 @@ interface VoicePair {
   female: string;
 }
 
+// Google ar-XA fallback used only when Azure is not configured.
+const GOOGLE_ARABIC_PAIR: VoicePair = {
+  languageCode: 'ar-XA',
+  male: 'ar-XA-Chirp3-HD-Puck',
+  female: 'ar-XA-Chirp3-HD-Kore',
+};
+
 const VOICE_MAP: Record<string, VoicePair> = {
-  // Arabic (all dialects use ar-XA)
-  'ar-SA': {
-    languageCode: 'ar-XA',
-    male: 'ar-XA-Chirp3-HD-Puck',
-    female: 'ar-XA-Chirp3-HD-Kore',
-  },
-  'ar-EG': {
-    languageCode: 'ar-XA',
-    male: 'ar-XA-Chirp3-HD-Puck',
-    female: 'ar-XA-Chirp3-HD-Kore',
-  },
-  'ar-LB': {
-    languageCode: 'ar-XA',
-    male: 'ar-XA-Chirp3-HD-Puck',
-    female: 'ar-XA-Chirp3-HD-Kore',
-  },
-  'ar-SY': {
-    languageCode: 'ar-XA',
-    male: 'ar-XA-Chirp3-HD-Puck',
-    female: 'ar-XA-Chirp3-HD-Kore',
-  },
-  'ar-IQ': {
-    languageCode: 'ar-XA',
-    male: 'ar-XA-Chirp3-HD-Puck',
-    female: 'ar-XA-Chirp3-HD-Kore',
-  },
-  'ar-MA': {
-    languageCode: 'ar-XA',
-    male: 'ar-XA-Chirp3-HD-Puck',
-    female: 'ar-XA-Chirp3-HD-Kore',
-  },
-  'ar-DZ': {
-    languageCode: 'ar-XA',
-    male: 'ar-XA-Chirp3-HD-Puck',
-    female: 'ar-XA-Chirp3-HD-Kore',
-  },
-  'ar-TN': {
-    languageCode: 'ar-XA',
-    male: 'ar-XA-Chirp3-HD-Puck',
-    female: 'ar-XA-Chirp3-HD-Kore',
-  },
-  'ar-JO': {
-    languageCode: 'ar-XA',
-    male: 'ar-XA-Chirp3-HD-Puck',
-    female: 'ar-XA-Chirp3-HD-Kore',
-  },
-  'ar-AE': {
-    languageCode: 'ar-XA',
-    male: 'ar-XA-Chirp3-HD-Puck',
-    female: 'ar-XA-Chirp3-HD-Kore',
-  },
-  'ar-KW': {
-    languageCode: 'ar-XA',
-    male: 'ar-XA-Chirp3-HD-Puck',
-    female: 'ar-XA-Chirp3-HD-Kore',
-  },
-  'ar-SD': {
-    languageCode: 'ar-XA',
-    male: 'ar-XA-Chirp3-HD-Puck',
-    female: 'ar-XA-Chirp3-HD-Kore',
-  },
   // Other languages
   'en-US': {
     languageCode: 'en-US',
@@ -138,6 +90,49 @@ const DEFAULT_PAIR: VoicePair = {
 };
 
 /**
+ * Azure Cognitive Services neural voices — one entry per Arabic dialect.
+ * These are dialect-native (not MSA), so colloquial replies are pronounced
+ * naturally. The map key is the BCP-47 locale the frontend already sends
+ * (case-preserved, e.g. `ar-EG`). `languageCode` is the Azure locale used in
+ * the SSML `xml:lang`.
+ *
+ * Voice names verified against Azure's public neural voice list.
+ */
+const AZURE_ARABIC_VOICE_MAP: Record<string, VoicePair> = {
+  'ar-EG': { languageCode: 'ar-EG', male: 'ar-EG-ShakirNeural', female: 'ar-EG-SalmaNeural' },
+  'ar-SA': { languageCode: 'ar-SA', male: 'ar-SA-HamedNeural', female: 'ar-SA-ZariyahNeural' },
+  'ar-LB': { languageCode: 'ar-LB', male: 'ar-LB-RamiNeural', female: 'ar-LB-LaylaNeural' },
+  'ar-SY': { languageCode: 'ar-SY', male: 'ar-SY-LaithNeural', female: 'ar-SY-AmanyNeural' },
+  'ar-IQ': { languageCode: 'ar-IQ', male: 'ar-IQ-BasselNeural', female: 'ar-IQ-RanaNeural' },
+  'ar-MA': { languageCode: 'ar-MA', male: 'ar-MA-JamalNeural', female: 'ar-MA-MounaNeural' },
+  'ar-DZ': { languageCode: 'ar-DZ', male: 'ar-DZ-IsmaelNeural', female: 'ar-DZ-AminaNeural' },
+  'ar-TN': { languageCode: 'ar-TN', male: 'ar-TN-HediNeural', female: 'ar-TN-ReemNeural' },
+  'ar-JO': { languageCode: 'ar-JO', male: 'ar-JO-TaimNeural', female: 'ar-JO-SanaNeural' },
+  'ar-AE': { languageCode: 'ar-AE', male: 'ar-AE-HamdanNeural', female: 'ar-AE-FatimaNeural' },
+  'ar-KW': { languageCode: 'ar-KW', male: 'ar-KW-FahedNeural', female: 'ar-KW-NouraNeural' },
+  // Azure has no Sudanese voice — Egyptian is the closest widely-understood neighbour.
+  'ar-SD': { languageCode: 'ar-EG', male: 'ar-EG-ShakirNeural', female: 'ar-EG-SalmaNeural' },
+};
+
+// MSA / unknown-Arabic default: Saudi voice is the most neutral choice and
+// matches the frontend's `ar` → `ar-SA` mapping.
+const AZURE_ARABIC_DEFAULT: VoicePair = AZURE_ARABIC_VOICE_MAP['ar-SA'];
+
+function isArabicLocale(lang?: string): boolean {
+  return !!lang && (lang === 'ar' || lang.toLowerCase().startsWith('ar-'));
+}
+
+/** Escape text for safe inclusion inside an SSML document. */
+function escapeXml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+/**
  * Convert plain text to SSML with natural pauses at punctuation.
  * This makes the voice sound significantly more conversational.
  */
@@ -153,17 +148,30 @@ function prepareInput(text: string): { text: string } {
 export class TtsService {
   private readonly logger = new Logger(TtsService.name);
   private readonly apiKey: string | undefined;
+  private readonly azureKey: string | undefined;
+  private readonly azureRegion: string | undefined;
 
   constructor(
     private configService: ConfigService,
     private featureFlagService: FeatureFlagService,
   ) {
     this.apiKey = this.configService.get<string>('GOOGLE_TTS_API_KEY');
+    this.azureKey = this.configService.get<string>('AZURE_SPEECH_KEY');
+    this.azureRegion = this.configService.get<string>('AZURE_SPEECH_REGION');
     if (!this.apiKey) {
       this.logger.warn(
         'GOOGLE_TTS_API_KEY not set — TTS endpoint will return 503',
       );
     }
+    if (!this.azureConfigured()) {
+      this.logger.warn(
+        'AZURE_SPEECH_KEY/REGION not set — Arabic TTS will fall back to Google ar-XA (MSA, lower dialect quality)',
+      );
+    }
+  }
+
+  private azureConfigured(): boolean {
+    return !!this.azureKey && !!this.azureRegion;
   }
 
   isConfigured(): boolean {
@@ -175,11 +183,19 @@ export class TtsService {
     lang?: string,
     gender?: 'male' | 'female',
   ): Promise<Buffer> {
+    // Arabic → Azure (true per-dialect neural voices). Falls back to Google
+    // ar-XA below when Azure isn't configured.
+    if (isArabicLocale(lang) && this.azureConfigured()) {
+      return this.synthesizeAzure(text, lang!, gender);
+    }
+
     if (!this.apiKey) {
       throw new Error('Google TTS API key not configured');
     }
 
-    const pair = (lang && VOICE_MAP[lang]) || DEFAULT_PAIR;
+    const pair = isArabicLocale(lang)
+      ? GOOGLE_ARABIC_PAIR
+      : (lang && VOICE_MAP[lang]) || DEFAULT_PAIR;
     const voiceName = gender === 'female' ? pair.female : pair.male;
     const input = prepareInput(text);
 
@@ -223,6 +239,58 @@ export class TtsService {
 
     const buffer = Buffer.from(data.audioContent, 'base64');
     this.logger.log(`Generated ${buffer.length} bytes of audio`);
+    return buffer;
+  }
+
+  /**
+   * Azure Cognitive Services TTS for Arabic — dialect-native neural voices.
+   * Returns MP3 (audio/mpeg) so the existing frontend playback is unchanged.
+   */
+  private async synthesizeAzure(
+    text: string,
+    lang: string,
+    gender?: 'male' | 'female',
+  ): Promise<Buffer> {
+    const pair = AZURE_ARABIC_VOICE_MAP[lang] || AZURE_ARABIC_DEFAULT;
+    const voiceName = gender === 'female' ? pair.female : pair.male;
+    const cleaned = prepareInput(text).text;
+
+    // Slight rate bump mirrors the Google path's speakingRate: 1.05.
+    const ssml =
+      `<speak version='1.0' xml:lang='${pair.languageCode}'>` +
+      `<voice xml:lang='${pair.languageCode}' name='${voiceName}'>` +
+      `<prosody rate='+5%'>${escapeXml(cleaned)}</prosody>` +
+      `</voice></speak>`;
+
+    this.logger.log(
+      `Synthesizing ${text.length} chars with Azure ${voiceName} (lang: ${lang}, gender: ${gender})`,
+    );
+
+    const response = await fetch(
+      `https://${this.azureRegion}.tts.speech.microsoft.com/cognitiveservices/v1`,
+      {
+        method: 'POST',
+        headers: {
+          'Ocp-Apim-Subscription-Key': this.azureKey!,
+          'Content-Type': 'application/ssml+xml',
+          'X-Microsoft-OutputFormat': 'audio-24khz-48kbitrate-mono-mp3',
+          'User-Agent': 'architecto-tts',
+        },
+        body: ssml,
+      },
+    );
+
+    if (!response.ok) {
+      const errorBody = await response.text().catch(() => 'unknown');
+      this.logger.error(
+        `Azure TTS API error ${response.status}: ${errorBody}`,
+      );
+      throw new Error(`Azure TTS API error: ${response.status}`);
+    }
+
+    const arrayBuffer = await response.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+    this.logger.log(`Generated ${buffer.length} bytes of audio (Azure)`);
     return buffer;
   }
 }

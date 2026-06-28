@@ -171,7 +171,7 @@ export function AdminInterviewAnalyticsPage() {
           eyebrow="Score Distribution · All interviews"
           title="Where candidates land"
         >
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
             <BarChart data={scoreChart}>
               <CartesianGrid {...adminChartTheme.grid} />
               <XAxis dataKey="bucket" {...adminChartTheme.axis} />
@@ -200,7 +200,7 @@ export function AdminInterviewAnalyticsPage() {
               No mock interview data yet.
             </div>
           ) : (
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
               <BarChart data={phaseChart} layout="vertical">
                 <CartesianGrid {...adminChartTheme.grid} />
                 <XAxis type="number" {...adminChartTheme.axis} domain={[0, 100]} />

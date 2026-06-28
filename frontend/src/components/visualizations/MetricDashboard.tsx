@@ -106,7 +106,7 @@ function ChartRenderer({
         )}
       </div>
       <div className="h-[140px]">
-        <ResponsiveContainer width="100%" height="100%">
+        <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
           {chart.type === 'bar' ? (
             <BarChart {...commonProps}>
               <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} strokeOpacity={0.3} />
