@@ -432,10 +432,32 @@ export const useChatStore = create<ChatState>((set, get) => ({
   },
 
   stopStreaming: () => {
-    const { abortController } = get();
-    if (abortController) {
-      abortController.abort();
-      set({ isStreaming: false, abortController: null });
+    const { abortController, streamingContent, messages, currentSession } = get();
+    if (!abortController) return;
+    abortController.abort();
+
+    // Commit whatever streamed so far as an assistant message. The streaming
+    // block in <ChatPanel> only renders while `isStreaming` is true, so if we
+    // just flip the flag off without committing `streamingContent`, every
+    // visible token disappears — the screen goes blank (the reported "white,
+    // content vanishes" bug, most painful for Learn lessons streamed via
+    // streamInitial()). Preserve the partial response instead.
+    if (streamingContent.trim()) {
+      const assistantMessage: Message = {
+        id: `temp-${Date.now()}`,
+        role: 'ASSISTANT',
+        content: streamingContent,
+        sessionId: currentSession?.id ?? '',
+        createdAt: new Date().toISOString(),
+      };
+      set({
+        messages: [...messages, assistantMessage],
+        streamingContent: '',
+        isStreaming: false,
+        abortController: null,
+      });
+    } else {
+      set({ streamingContent: '', isStreaming: false, abortController: null });
     }
   },
 

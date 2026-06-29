@@ -252,6 +252,10 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
 
   // ── Streaming voice: speak sentences as they arrive ──────────────
   const spokenLengthRef = useRef(0);
+  // Set when the user explicitly hits Stop, so the "speak remaining text on
+  // stream end" effect below knows not to start reading the (now-committed)
+  // partial reply aloud — Stop means stop, including the voice.
+  const userStoppedRef = useRef(false);
 
   useEffect(() => {
     if (isStreaming) {
@@ -372,17 +376,32 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
   const prevIsStreamingRef = useRef(false);
   useEffect(() => {
     if (prevIsStreamingRef.current && !isStreaming && voiceMode && voiceListenAllowed) {
-      const lastMsg = messages[messages.length - 1];
-      if (lastMsg && lastMsg.role === 'ASSISTANT' && lastMsg.content) {
-        const remaining = lastMsg.content.slice(spokenLengthRef.current).trim();
-        if (remaining.length > 5) {
-          autoSpeak(remaining);
+      // A user-initiated Stop already halted the voice — don't resurrect it by
+      // speaking the unread tail of the partial reply.
+      if (!userStoppedRef.current) {
+        const lastMsg = messages[messages.length - 1];
+        if (lastMsg && lastMsg.role === 'ASSISTANT' && lastMsg.content) {
+          const remaining = lastMsg.content.slice(spokenLengthRef.current).trim();
+          if (remaining.length > 5) {
+            autoSpeak(remaining);
+          }
         }
       }
       spokenLengthRef.current = 0;
+      userStoppedRef.current = false;
     }
     prevIsStreamingRef.current = isStreaming;
   }, [isStreaming, voiceMode, voiceListenAllowed, messages, autoSpeak]);
+
+  // Stop button: halt the stream (which commits the partial reply so it stays
+  // on screen) AND silence the voice. Without stopping the voice here, Stop
+  // would only freeze the text while TTS kept reading.
+  const handleStop = useCallback(() => {
+    userStoppedRef.current = true;
+    stopAutoSpeak();
+    setTriggerMic(false);
+    stopStreaming();
+  }, [stopAutoSpeak, stopStreaming]);
 
   const visibleMessages = useMemo(() => messages.filter((msg) => {
     if (msg.role === 'SYSTEM') return false;
@@ -771,7 +790,7 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
         ) : (
           <ChatInput
             onSend={showWelcomeLangPicker ? handleSendWithLang : handleSendWithAttachments}
-            onStop={stopStreaming}
+            onStop={handleStop}
             isStreaming={isStreaming}
             onUpload={canAttach ? handleUploadAttachment : undefined}
             showAttachButton={canAttach}
