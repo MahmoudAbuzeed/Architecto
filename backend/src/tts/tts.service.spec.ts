@@ -278,14 +278,22 @@ describe('TtsService — Azure (primary provider)', () => {
     expect(ssml).toContain("<mstts:silence type='Sentenceboundary'");
   });
 
-  it('defaults flagship Arabic (ar-EG) to the multilingual voice with <lang>', async () => {
+  it('defaults Arabic (ar-EG) to the NATIVE dialect voice with <sub> rescue', async () => {
     mockAzureOk();
     await service.synthesize('نستخدم load balancer', 'ar-EG');
     const ssml = lastSsml();
-    expect(ssml).toContain('MultilingualNeural');
+    expect(ssml).toContain('ar-EG-ShakirNeural'); // native dialect (male default)
+    expect(ssml).not.toContain('MultilingualNeural');
+    expect(ssml).not.toContain('<lang');
+    expect(ssml).toContain("<sub alias='لُود بالانسر'>load balancer</sub>");
+  });
+
+  it('uses the multilingual voice ONLY when explicitly requested (opt-in)', async () => {
+    mockAzureOk();
+    await service.synthesize('نستخدم load balancer', 'ar-EG', 'female', 'multilingual');
+    const ssml = lastSsml();
+    expect(ssml).toContain('en-US-AvaMultilingualNeural');
     expect(ssml).toContain("<lang xml:lang='ar-EG'>");
-    // multilingual voice handles English natively — no <sub> rescue
-    expect(ssml).not.toContain('<sub');
   });
 
   it('honors an explicit dialect variant and rescues English terms via <sub>', async () => {

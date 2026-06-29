@@ -13,13 +13,14 @@ We resolve a per-request **variant**:
 
 | variant | voice | English terms | Arabic feel |
 |---|---|---|---|
-| `multilingual` | `en-US-Ava/AndrewMultilingualNeural` + `<lang xml:lang>` | native, clean | MSA-flavored (ar-EG/ar-SA only) |
-| `dialect` | native per-dialect neural voice | rescued via `<sub>` (see below) | authentic |
+| `dialect` | native per-dialect neural voice | rescued via `<sub>` (see below) | authentic dialect |
+| `multilingual` | `en-US-Ava/AndrewMultilingualNeural` + `<lang xml:lang>` | native, clean | **English-accented, no dialect** (ar-EG/ar-SA only) |
 
-**Default (no variant sent):** flagship `ar` / `ar-EG` / `ar-SA` → `multilingual`
-(clean English wins for technical content); all other dialects → `dialect` + `<sub>`
-rescue (no multilingual voice exists for them). Users override via the **Pro voice
-setting** (`User.arabicVoiceStyle`) → Profile → Voice.
+**Default (no variant sent): the NATIVE voice for EVERY language/dialect** — Arabic
+dialects get `<sub>` term rescue for embedded English. The `multilingual` voice is
+**opt-in only**: it reads Arabic with an English accent and no dialect (users reject
+it), so it is never the default and only ever applies to Arabic. Users opt into it via
+the **Pro voice setting** (`User.arabicVoiceStyle` = "Clear") → Profile → Voice.
 
 SSML uses a namespaced envelope with `mstts:silence` sentence pacing. No global
 `<prosody rate>` — a `+5%` bump previously caused robotic cadence.
@@ -58,7 +59,7 @@ is case-sensitive, so inline `<sub>` remains the primary mechanism.
 
 ```bash
 docker compose -f docker-compose.box.yml logs backend | grep -i Synthesizing
-#  Azure (good):  "... with Azure en-US-AvaMultilingualNeural (... variant: multilingual)"
+#  Azure (good):  "... with Azure ar-EG-SalmaNeural (... variant: dialect)"
 #  Google (bad):  "... with ar-XA-Chirp3-..."   → Azure unconfigured; fix the secret
 docker compose -f docker-compose.box.yml logs backend | grep -i "Azure TTS API error"  # 400 = bad SSML
 ```

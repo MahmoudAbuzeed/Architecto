@@ -431,16 +431,16 @@ export function ProfilePage() {
               )}
             </label>
             <p className="text-xs text-muted-foreground">
-              For Arabic "Listen" playback. "Auto" pronounces English tech terms cleanly (recommended);
-              "Authentic dialect" keeps the native dialect voice; "Clear" maximizes English-term clarity.
+              For Arabic "Listen" playback. "Authentic dialect" uses a native Egyptian/Gulf/Levantine
+              voice (recommended). "Clear" uses a code-switching voice that pronounces embedded English
+              terms more smoothly but sounds less dialectal (English-accented).
             </p>
             <div className="flex gap-2 max-w-md">
               {([
-                { value: null, label: 'Auto' },
                 { value: 'dialect' as const, label: 'Authentic dialect' },
-                { value: 'multilingual' as const, label: 'Clear' },
+                { value: 'multilingual' as const, label: 'Clear (English terms)' },
               ]).map((opt) => {
-                const selected = arabicVoiceStyle === opt.value;
+                const selected = (arabicVoiceStyle ?? 'dialect') === opt.value;
                 return (
                   <button
                     key={opt.label}

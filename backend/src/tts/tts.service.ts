@@ -218,20 +218,6 @@ function prepareInput(text: string, isArabic = false): string {
     .trim();
 }
 
-/**
- * Arabic locales for which Azure's multilingual code-switching voices are the
- * smart DEFAULT. For technical content, pronouncing "Kafka/latency/load balancer"
- * correctly matters more than dialect authenticity, and only ar-EG / ar-SA are
- * covered by the multilingual voices (`ar` maps to ar-SA). Long-tail dialects
- * have no multilingual equivalent, so they default to their dialect voice + the
- * `<sub>` term rescue (see tech-terms.ts). Users can override per-request via `variant`.
- */
-const MULTILINGUAL_DEFAULT_LOCALES = new Set(['ar', 'ar-EG', 'ar-SA']);
-
-function prefersMultilingualByDefault(lang?: string): boolean {
-  return !!lang && MULTILINGUAL_DEFAULT_LOCALES.has(lang);
-}
-
 /** Build the inner SSML (inside `<voice>`) for the given text + voice strategy. */
 function buildVoiceInner(
   cleaned: string,
@@ -371,14 +357,13 @@ export class TtsService {
   ): Promise<Buffer> {
     const pair = azurePairFor(lang);
     const isArabic = isArabicLocale(lang);
-    // Resolve the effective variant. An explicit choice always wins; otherwise
-    // flagship Arabic (ar/ar-EG/ar-SA) defaults to the multilingual code-switching
-    // voice so embedded English tech terms are pronounced naturally instead of
-    // letter-spelled (the main cause of "robotic"). Long-tail dialects keep their
-    // dialect voice (+ <sub> term rescue). The `multilingual` voice is only
-    // meaningful for Arabic; non-Arabic always uses its native voice.
-    const effectiveVariant: TtsVariant =
-      variant ?? (prefersMultilingualByDefault(lang) ? 'multilingual' : 'dialect');
+    // DEFAULT = the NATIVE voice for every language/dialect (ar-EG-SalmaNeural,
+    // en-US-AvaNeural, …). Embedded English tech terms in Arabic are handled by the
+    // `<sub>` rescue (see tech-terms.ts), NOT by switching to an English
+    // multilingual voice — that voice reads Arabic with an English accent and no
+    // dialect, which users reject. The multilingual voice is therefore OPT-IN only
+    // (the "Clear" Pro setting) and only ever applies to Arabic.
+    const effectiveVariant: TtsVariant = variant ?? 'dialect';
     const useMultilingual = effectiveVariant === 'multilingual' && isArabic;
     const voiceName = useMultilingual
       ? gender === 'female'
