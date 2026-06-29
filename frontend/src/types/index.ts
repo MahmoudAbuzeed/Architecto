@@ -22,6 +22,8 @@ export interface User {
   isEmailVerified?: boolean;
   isAdmin?: boolean;
   gender?: 'male' | 'female' | null;
+  /** Arabic TTS voice style. null/undefined = auto (backend picks: multilingual for ar-EG/ar-SA, dialect for long-tail). */
+  arabicVoiceStyle?: 'dialect' | 'multilingual' | null;
   accountType?: AccountType;
   primaryTrack?: LearningTrack;
   additionalTracks?: LearningTrack[];

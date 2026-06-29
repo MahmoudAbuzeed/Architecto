@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import api from '@/services/api';
 import { log } from '@/lib/log';
+import { resolveArabicVoiceStyle } from '@/lib/tts-variant';
 
 interface UseWalkthroughTtsOptions {
   lang?: string;
@@ -176,9 +177,12 @@ export function useWalkthroughTts(
       (async () => {
         let response;
         try {
+          const variant = langRef.current?.toLowerCase().startsWith('ar')
+            ? resolveArabicVoiceStyle()
+            : undefined;
           response = await api.post(
             '/tts/synthesize',
-            { text: cleaned.slice(0, 4500), lang: langRef.current, gender: genderRef.current },
+            { text: cleaned.slice(0, 4500), lang: langRef.current, gender: genderRef.current, variant },
             { responseType: 'blob', signal: controller.signal },
           );
         } catch (err) {

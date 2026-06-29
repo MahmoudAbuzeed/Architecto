@@ -168,16 +168,196 @@ function escapeXml(text: string): string {
     .replace(/'/g, '&apos;');
 }
 
+// Emoji / pictograph / dingbat ranges — these sound terrible read aloud.
+const EMOJI_REGEX =
+  /[\u{1F300}-\u{1FAFF}\u{1F000}-\u{1F0FF}\u{1F100}-\u{1F1FF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE00}-\u{FE0F}\u{200D}]/gu;
+
 /**
- * Convert plain text to SSML with natural pauses at punctuation.
- * This makes the voice sound significantly more conversational.
+ * Strip markdown / code / emoji so the voice reads clean prose. Mirrors the
+ * frontend `stripForTTS` as defense-in-depth: the chat/learn paths already clean
+ * client-side, but `/tts/welcome` and any future server-side caller don't.
  */
-function prepareInput(text: string): { text: string } {
-  // Just send plain text — let the Chirp3-HD model handle natural pacing.
-  // No SSML, no artificial pauses, no pitch/rate manipulation.
-  // The model is trained to sound natural on its own.
-  const cleaned = text.replace(/\n{3,}/g, '\n\n').trim();
-  return { text: cleaned };
+function stripMarkdown(text: string): string {
+  return text
+    .replace(/```[\s\S]*?```/g, '')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\[sticker:\w+\]/g, '')
+    .replace(EMOJI_REGEX, '')
+    .replace(/!\[.*?\]\(.*?\)/g, '')
+    .replace(/\[([^\]]+)\]\(.*?\)/g, '$1')
+    .replace(/\*{1,3}(.*?)\*{1,3}/g, '$1')
+    .replace(/_{1,3}(.*?)_{1,3}/g, '$1')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/^[-*_]{3,}\s*$/gm, '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/^\s*[-*+]\s+/gm, '')
+    .replace(/^\s*\d+\.\s+/gm, '');
+}
+
+/**
+ * Expand symbols and units to spoken Arabic words. Arabic-only on purpose — a
+ * dialect voice reads bare `%`/`->`/`100ms` literally or skips them, which adds
+ * to the robotic feel; expanding them in non-Arabic text would be wrong.
+ */
+function expandArabicSymbols(text: string): string {
+  return text
+    .replace(/(\d+(?:\.\d+)?)\s*ms\b/gi, '$1 ميلي ثانية')
+    .replace(/(\d+(?:\.\d+)?)\s*GB\b/gi, '$1 جيجابايت')
+    .replace(/(\d+(?:\.\d+)?)\s*MB\b/gi, '$1 ميجابايت')
+    .replace(/(\d+(?:\.\d+)?)\s*KB\b/gi, '$1 كيلوبايت')
+    .replace(/(\d+(?:\.\d+)?)\s*TB\b/gi, '$1 تيرابايت')
+    .replace(/(\d+(?:\.\d+)?)\s*s\b/gi, '$1 ثانية')
+    .replace(/\s*(?:=>|->|→)\s*/g, ' يؤدي إلى ')
+    .replace(/(\d)\s*%/g, '$1 بالمئة')
+    .replace(/\s&\s/g, ' و ')
+    .replace(/\s\+\s/g, ' زائد ');
+}
+
+/**
+ * Normalize raw text before synthesis: strip markup/emoji, expand symbols (Arabic
+ * only), collapse whitespace. Returns PLAIN text (no XML escaping — escaping is
+ * done last, in the SSML builder, so `<sub>`/`<lang>` tags can be emitted safely).
+ */
+function prepareInput(text: string, isArabic = false): string {
+  let t = stripMarkdown(text);
+  if (isArabic) t = expandArabicSymbols(t);
+  return t
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+}
+
+/**
+ * Arabic locales for which Azure's multilingual code-switching voices are the
+ * smart DEFAULT. For technical content, pronouncing "Kafka/latency/load balancer"
+ * correctly matters more than dialect authenticity, and only ar-EG / ar-SA are
+ * covered by the multilingual voices (`ar` maps to ar-SA). Long-tail dialects
+ * have no multilingual equivalent, so they default to their dialect voice + the
+ * `<sub>` term rescue below. Users can override per-request via `variant`.
+ */
+const MULTILINGUAL_DEFAULT_LOCALES = new Set(['ar', 'ar-EG', 'ar-SA']);
+
+function prefersMultilingualByDefault(lang?: string): boolean {
+  return !!lang && MULTILINGUAL_DEFAULT_LOCALES.has(lang);
+}
+
+/**
+ * System-design English tech terms → Arabic-script phonetic aliases, for the
+ * MONOLINGUAL dialect-voice path. A dialect voice has no grapheme-to-phoneme path
+ * for Latin-script English and letter-spells it (the "robotic" staccato), so we
+ * wrap each known term in `<sub alias="…">` to read it naturally while keeping the
+ * authentic dialect for surrounding Arabic. Conservative seed list — aliases need
+ * listening QA (a wrong alias sounds off but never errors, unlike `<phoneme>`,
+ * which 400s the whole request). Later this can graduate to a hosted Azure
+ * `<lexicon>` (≤100 KB, one locale per file) maintained beside topics.config.ts.
+ */
+const TECH_TERM_ALIASES: Record<string, string> = {
+  'load balancer': 'لُود بالانسر',
+  'load balancing': 'لُود بالانسينج',
+  'rate limiter': 'ريت ليميتر',
+  'message queue': 'ميسيج كيو',
+  'api gateway': 'إيه بي آي جيتواي',
+  'service mesh': 'سيرفيس ميش',
+  'event driven': 'إيفينت دريفن',
+  microservices: 'مايكروسيرفيسز',
+  microservice: 'مايكروسيرفيس',
+  kubernetes: 'كوبرنيتيس',
+  docker: 'دوكر',
+  kafka: 'كافكا',
+  redis: 'ريديس',
+  postgresql: 'بوستجريس كيو إل',
+  postgres: 'بوستجرس',
+  mongodb: 'مونجو دي بي',
+  nginx: 'إنجن إكس',
+  database: 'داتابيز',
+  caching: 'كاشينج',
+  cache: 'كاش',
+  throughput: 'ثرو-بُوت',
+  latency: 'لايتنسي',
+  bandwidth: 'باندويدث',
+  scalability: 'سكيلابيليتي',
+  scaling: 'سكيلينج',
+  sharding: 'شاردينج',
+  shard: 'شارد',
+  partitioning: 'بارتيشننج',
+  partition: 'بارتيشن',
+  replication: 'ريبليكيشن',
+  replica: 'ريبليكا',
+  consistency: 'كونسيستنسي',
+  availability: 'أفايلابيليتي',
+  throttling: 'ثروتلينج',
+  gateway: 'جيتواي',
+  proxy: 'بروكسي',
+  endpoint: 'إندبوينت',
+  webhook: 'ويب هوك',
+  payload: 'بايلود',
+  timeout: 'تايم أوت',
+  failover: 'فيل أوفر',
+  bottleneck: 'بوتل-نك',
+  cluster: 'كلستر',
+  container: 'كونتينر',
+  backend: 'باك إند',
+  frontend: 'فرونت إند',
+  server: 'سيرفر',
+  client: 'كلاينت',
+  request: 'ريكوست',
+  response: 'ريسبونس',
+  queue: 'كيو',
+  indexing: 'إندكسينج',
+  index: 'إندكس',
+  schema: 'سكيما',
+  token: 'توكن',
+  session: 'سيشن',
+  traffic: 'ترافيك',
+  workload: 'وورك-لود',
+  pipeline: 'بايب-لاين',
+  streaming: 'ستريمينج',
+};
+
+// Multi-word phrases first (longest match wins); whole-term only (not inside a
+// larger Latin word). Lookbehind/lookahead exclude adjacent Latin letters/digits.
+const TECH_TERM_REGEX = new RegExp(
+  `(?<![A-Za-z0-9])(${Object.keys(TECH_TERM_ALIASES)
+    .sort((a, b) => b.length - a.length)
+    .map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .join('|')})(?![A-Za-z0-9])`,
+  'gi',
+);
+
+/**
+ * Escape text for SSML AND wrap recognized English tech terms in `<sub>` so a
+ * monolingual Arabic voice pronounces them naturally. Only the literal text
+ * segments are XML-escaped; the `<sub>` tags we emit are intentionally raw.
+ */
+function escapeXmlWithTermRescue(text: string): string {
+  let out = '';
+  let last = 0;
+  TECH_TERM_REGEX.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = TECH_TERM_REGEX.exec(text)) !== null) {
+    const term = m[0];
+    const alias = TECH_TERM_ALIASES[term.toLowerCase()];
+    out += escapeXml(text.slice(last, m.index));
+    out += `<sub alias='${escapeXml(alias)}'>${escapeXml(term)}</sub>`;
+    last = m.index + term.length;
+  }
+  out += escapeXml(text.slice(last));
+  return out;
+}
+
+/** Build the inner SSML (inside `<voice>`) for the given text + voice strategy. */
+function buildVoiceInner(
+  cleaned: string,
+  opts: { useMultilingual: boolean; isArabic: boolean; languageCode: string },
+): string {
+  if (opts.useMultilingual) {
+    // Multilingual voices honor <lang> — bias Arabic stretches to the dialect
+    // locale while embedded English terms are pronounced natively.
+    return `<lang xml:lang='${opts.languageCode}'>${escapeXml(cleaned)}</lang>`;
+  }
+  // Monolingual dialect voice: rescue embedded English terms via <sub>.
+  if (opts.isArabic) return escapeXmlWithTermRescue(cleaned);
+  return escapeXml(cleaned);
 }
 
 @Injectable()
@@ -221,7 +401,7 @@ export class TtsService {
     text: string,
     lang?: string,
     gender?: 'male' | 'female',
-    variant: TtsVariant = 'dialect',
+    variant?: TtsVariant,
   ): Promise<Buffer> {
     // Azure is the primary provider for ALL languages. Google is only a
     // last-resort fallback if Azure is unconfigured (its key is currently dead
@@ -238,7 +418,7 @@ export class TtsService {
       ? GOOGLE_ARABIC_PAIR
       : (lang && VOICE_MAP[lang]) || DEFAULT_PAIR;
     const voiceName = gender === 'female' ? pair.female : pair.male;
-    const input = prepareInput(text);
+    const input = { text: prepareInput(text, isArabicLocale(lang)) };
 
     this.logger.log(
       `Synthesizing ${text.length} chars with ${voiceName} (lang: ${lang}, gender: ${gender})`,
@@ -292,14 +472,19 @@ export class TtsService {
     text: string,
     lang?: string,
     gender?: 'male' | 'female',
-    variant: TtsVariant = 'dialect',
+    variant?: TtsVariant,
   ): Promise<Buffer> {
     const pair = azurePairFor(lang);
-    // Multilingual variant: only meaningful for Arabic (the only content with
-    // heavy embedded English). Keep the requested Arabic dialect locale in
-    // `xml:lang` but use a code-switching multilingual voice so English terms
-    // are pronounced naturally. Non-Arabic always uses the native voice.
-    const useMultilingual = variant === 'multilingual' && isArabicLocale(lang);
+    const isArabic = isArabicLocale(lang);
+    // Resolve the effective variant. An explicit choice always wins; otherwise
+    // flagship Arabic (ar/ar-EG/ar-SA) defaults to the multilingual code-switching
+    // voice so embedded English tech terms are pronounced naturally instead of
+    // letter-spelled (the main cause of "robotic"). Long-tail dialects keep their
+    // dialect voice (+ <sub> term rescue). The `multilingual` voice is only
+    // meaningful for Arabic; non-Arabic always uses its native voice.
+    const effectiveVariant: TtsVariant =
+      variant ?? (prefersMultilingualByDefault(lang) ? 'multilingual' : 'dialect');
+    const useMultilingual = effectiveVariant === 'multilingual' && isArabic;
     const voiceName = useMultilingual
       ? gender === 'female'
         ? AZURE_MULTILINGUAL_VOICES.female
@@ -307,18 +492,28 @@ export class TtsService {
       : gender === 'female'
         ? pair.female
         : pair.male;
-    const cleaned = prepareInput(text).text;
 
-    // No prosody manipulation: Azure neural voices sound most natural at their
-    // native rate; the previous `+5%` bump introduced a subtly robotic cadence.
+    const cleaned = prepareInput(text, isArabic);
+    const inner = buildVoiceInner(cleaned, {
+      useMultilingual,
+      isArabic,
+      languageCode: pair.languageCode,
+    });
+
+    // Namespaced envelope: without xmlns/xmlns:mstts the mstts:* and <lang>
+    // elements silently no-op. A gentle sentence-boundary pause softens the
+    // lecture-drone cadence WITHOUT a global rate change (a previous +5% rate bump
+    // introduced a robotic cadence — do not reintroduce it).
     const ssml =
-      `<speak version='1.0' xml:lang='${pair.languageCode}'>` +
-      `<voice xml:lang='${pair.languageCode}' name='${voiceName}'>` +
-      `${escapeXml(cleaned)}` +
+      `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' ` +
+      `xmlns:mstts='http://www.w3.org/2001/mstts' xml:lang='${pair.languageCode}'>` +
+      `<voice name='${voiceName}'>` +
+      `<mstts:silence type='Sentenceboundary' value='120ms'/>` +
+      `${inner}` +
       `</voice></speak>`;
 
     this.logger.log(
-      `Synthesizing ${text.length} chars with Azure ${voiceName} (lang: ${lang}, gender: ${gender}, variant: ${variant})`,
+      `Synthesizing ${text.length} chars with Azure ${voiceName} (lang: ${lang}, gender: ${gender}, variant: ${effectiveVariant})`,
     );
 
     const response = await fetch(

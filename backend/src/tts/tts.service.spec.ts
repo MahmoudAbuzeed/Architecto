@@ -175,7 +175,7 @@ describe('TtsService', () => {
       const svc = module.get<TtsService>(TtsService);
 
       await expect(svc.synthesize('test')).rejects.toThrow(
-        'Google TTS API key not configured',
+        'No TTS provider configured',
       );
     });
 
@@ -220,5 +220,119 @@ describe('TtsService', () => {
       expect(body.voice.languageCode).toBe('ja-JP');
       expect(body.voice.name).toContain('Kore');
     });
+  });
+});
+
+describe('TtsService — Azure (primary provider)', () => {
+  let service: TtsService;
+  const mockConfigGet = jest.fn();
+  const mockIsEnabled = jest.fn();
+
+  // Azure returns raw bytes via arrayBuffer(); the SSML is in options.body.
+  function mockAzureOk() {
+    mockFetch.mockResolvedValue({
+      ok: true,
+      arrayBuffer: jest
+        .fn()
+        .mockResolvedValue(Uint8Array.from([1, 2, 3]).buffer),
+    });
+  }
+  const lastSsml = () => mockFetch.mock.calls[0][1].body as string;
+  const lastUrl = () => mockFetch.mock.calls[0][0] as string;
+
+  beforeEach(async () => {
+    mockFetch.mockReset();
+    mockConfigGet.mockReset();
+    mockIsEnabled.mockReset();
+    mockConfigGet.mockImplementation((key: string) => {
+      if (key === 'AZURE_SPEECH_KEY') return 'azure-test-key';
+      if (key === 'AZURE_SPEECH_REGION') return 'eastus';
+      return undefined;
+    });
+    mockIsEnabled.mockReturnValue(true);
+
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        TtsService,
+        { provide: ConfigService, useValue: { get: mockConfigGet } },
+        { provide: FeatureFlagService, useValue: { isEnabled: mockIsEnabled } },
+      ],
+    }).compile();
+    service = module.get<TtsService>(TtsService);
+  });
+
+  it('routes to the Azure endpoint and returns the raw audio buffer', async () => {
+    mockAzureOk();
+    const result = await service.synthesize('مرحبا', 'ar-EG');
+    expect(lastUrl()).toContain('eastus.tts.speech.microsoft.com');
+    expect(result).toBeInstanceOf(Buffer);
+    expect(Array.from(result)).toEqual([1, 2, 3]);
+  });
+
+  it('emits a namespaced envelope with sentence-boundary pacing', async () => {
+    mockAzureOk();
+    await service.synthesize('مرحبا', 'ar-EG');
+    const ssml = lastSsml();
+    expect(ssml).toContain("xmlns='http://www.w3.org/2001/10/synthesis'");
+    expect(ssml).toContain("xmlns:mstts='http://www.w3.org/2001/mstts'");
+    expect(ssml).toContain("<mstts:silence type='Sentenceboundary'");
+  });
+
+  it('defaults flagship Arabic (ar-EG) to the multilingual voice with <lang>', async () => {
+    mockAzureOk();
+    await service.synthesize('نستخدم load balancer', 'ar-EG');
+    const ssml = lastSsml();
+    expect(ssml).toContain('MultilingualNeural');
+    expect(ssml).toContain("<lang xml:lang='ar-EG'>");
+    // multilingual voice handles English natively — no <sub> rescue
+    expect(ssml).not.toContain('<sub');
+  });
+
+  it('honors an explicit dialect variant and rescues English terms via <sub>', async () => {
+    mockAzureOk();
+    await service.synthesize('نستخدم load balancer مع Redis', 'ar-EG', 'female', 'dialect');
+    const ssml = lastSsml();
+    expect(ssml).toContain('ar-EG-SalmaNeural'); // dialect female voice
+    expect(ssml).not.toContain('MultilingualNeural');
+    expect(ssml).toContain("<sub alias='لُود بالانسر'>load balancer</sub>");
+    expect(ssml).toContain("<sub alias='ريديس'>Redis</sub>");
+  });
+
+  it('keeps long-tail dialects (ar-IQ) on the dialect voice with <sub> rescue', async () => {
+    mockAzureOk();
+    await service.synthesize('عندنا throughput عالي', 'ar-IQ');
+    const ssml = lastSsml();
+    expect(ssml).toContain('ar-IQ'); // dialect voice, not multilingual
+    expect(ssml).not.toContain('MultilingualNeural');
+    expect(ssml).toContain("<sub alias='ثرو-بُوت'>throughput</sub>");
+  });
+
+  it('does not wrap English terms or use <lang> for non-Arabic locales', async () => {
+    mockAzureOk();
+    await service.synthesize('We use a load balancer', 'en-US');
+    const ssml = lastSsml();
+    expect(ssml).toContain('en-US-AndrewNeural'); // native voice
+    expect(ssml).not.toContain('<sub');
+    expect(ssml).not.toContain('<lang');
+  });
+
+  it('escapes XML special characters in the text', async () => {
+    mockAzureOk();
+    // No closing '>' so the markdown HTML-tag strip doesn't consume it; '&' kept
+    // unspaced so the Arabic '&'→'و' expansion doesn't fire.
+    await service.synthesize('القيمة 2 < 3 و A&B', 'ar-EG', 'male', 'dialect');
+    const ssml = lastSsml();
+    expect(ssml).toContain('2 &lt; 3');
+    expect(ssml).toContain('A&amp;B');
+  });
+
+  it('strips markdown/code and expands Arabic symbols before synthesis', async () => {
+    mockAzureOk();
+    await service.synthesize('السرعة `100ms` و **مهم** => النتيجة', 'ar-EG', 'male', 'dialect');
+    const ssml = lastSsml();
+    expect(ssml).not.toContain('`');
+    expect(ssml).not.toContain('**');
+    expect(ssml).toContain('100 ميلي ثانية');
+    expect(ssml).toContain('يؤدي إلى');
   });
 });

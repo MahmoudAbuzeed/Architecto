@@ -70,6 +70,7 @@ export class AuthController {
       name: dto.name,
       avatarUrl: dto.avatarUrl,
       gender: dto.gender,
+      arabicVoiceStyle: dto.arabicVoiceStyle,
       primaryTrack: dto.primaryTrack,
       additionalTracks: dto.additionalTracks,
     });

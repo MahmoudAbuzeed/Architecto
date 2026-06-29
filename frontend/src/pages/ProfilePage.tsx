@@ -22,6 +22,7 @@ import { AxiosError } from 'axios';
 import { AvatarCropModal } from '@/components/profile/AvatarCropModal';
 import { useCategoriesStore } from '@/store/categories.store';
 import { cn } from '@/lib/utils';
+import { useIsFreeUser } from '@/hooks/useSubscription';
 import { LEARNING_TRACKS } from '@/lib/learning-tracks';
 import { tokenStorage } from '@/lib/tokenStorage';
 import { LearningRhythmSettings } from '@/components/learn/LearningRhythmSettings';
@@ -95,6 +96,9 @@ export function ProfilePage() {
   const [loadingCerts, setLoadingCerts] = useState(true);
   const [gender, setGender] = useState<'male' | 'female' | null>(null);
   const [savingGender, setSavingGender] = useState(false);
+  const [arabicVoiceStyle, setArabicVoiceStyle] = useState<'dialect' | 'multilingual' | null>(null);
+  const [savingVoiceStyle, setSavingVoiceStyle] = useState(false);
+  const isFreeUser = useIsFreeUser();
   const [savingTrack, setSavingTrack] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState('');
@@ -121,6 +125,7 @@ export function ProfilePage() {
       setName(user.name);
       setAvatarPreview(user.avatarUrl ?? null);
       setGender(user.gender ?? null);
+      setArabicVoiceStyle(user.arabicVoiceStyle ?? null);
     }
   }, [user]);
 
@@ -411,6 +416,58 @@ export function ProfilePage() {
               >
                 {savingGender && !gender ? <Loader2 className="h-4 w-4 animate-spin mx-auto" /> : 'Default'}
               </button>
+            </div>
+          </div>
+
+          {/* Arabic voice style (Pro) */}
+          <div className="space-y-2">
+            <label className="text-sm font-medium flex items-center gap-2">
+              <Volume2 className="h-4 w-4" />
+              Arabic voice style
+              {isFreeUser && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  <Lock className="h-3 w-3" /> Pro
+                </span>
+              )}
+            </label>
+            <p className="text-xs text-muted-foreground">
+              For Arabic "Listen" playback. "Auto" pronounces English tech terms cleanly (recommended);
+              "Authentic dialect" keeps the native dialect voice; "Clear" maximizes English-term clarity.
+            </p>
+            <div className="flex gap-2 max-w-md">
+              {([
+                { value: null, label: 'Auto' },
+                { value: 'dialect' as const, label: 'Authentic dialect' },
+                { value: 'multilingual' as const, label: 'Clear' },
+              ]).map((opt) => {
+                const selected = arabicVoiceStyle === opt.value;
+                return (
+                  <button
+                    key={opt.label}
+                    type="button"
+                    aria-label={`Arabic voice: ${opt.label}`}
+                    aria-pressed={selected}
+                    disabled={savingVoiceStyle || isFreeUser}
+                    onClick={async () => {
+                      setArabicVoiceStyle(opt.value);
+                      setSavingVoiceStyle(true);
+                      try {
+                        await updateProfile({ arabicVoiceStyle: opt.value });
+                        showMessage('success', 'Arabic voice style updated');
+                      } catch { showMessage('error', 'Failed to update'); }
+                      finally { setSavingVoiceStyle(false); }
+                    }}
+                    className={cn(
+                      'flex-1 py-2 px-3 rounded-lg border text-sm font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed',
+                      selected
+                        ? 'border-primary bg-primary/10 text-primary'
+                        : 'border-border bg-background text-muted-foreground hover:border-primary/40',
+                    )}
+                  >
+                    {savingVoiceStyle && selected ? <Loader2 className="h-4 w-4 animate-spin mx-auto" /> : opt.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
         </CardContent>

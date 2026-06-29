@@ -42,7 +42,7 @@ interface AuthState {
   lockFreeDesign: () => void;
   /** Mark the free user's one AI career path as spent so the UI locks the generator immediately (server confirms on next loadUser). */
   lockFreeCareerPath: () => void;
-  updateProfile: (payload: { name?: string; avatarUrl?: string | null; gender?: 'male' | 'female' | null; primaryTrack?: string; additionalTracks?: string[] }) => Promise<void>;
+  updateProfile: (payload: { name?: string; avatarUrl?: string | null; gender?: 'male' | 'female' | null; arabicVoiceStyle?: 'dialect' | 'multilingual' | null; primaryTrack?: string; additionalTracks?: string[] }) => Promise<void>;
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({

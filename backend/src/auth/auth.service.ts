@@ -704,6 +704,7 @@ export class AuthService {
         isEmailVerified: true,
         isAdmin: true,
         gender: true,
+        arabicVoiceStyle: true,
         accountType: true,
         primaryTrack: true,
         additionalTracks: true,
@@ -742,6 +743,7 @@ export class AuthService {
       name?: string;
       avatarUrl?: string | null;
       gender?: string;
+      arabicVoiceStyle?: 'dialect' | 'multilingual' | null;
       primaryTrack?: string;
       additionalTracks?: string[];
     },
@@ -749,6 +751,8 @@ export class AuthService {
     const updateData: Record<string, unknown> = {};
     if (data.name !== undefined) updateData.name = data.name.trim();
     if (data.gender !== undefined) updateData.gender = data.gender;
+    if (data.arabicVoiceStyle !== undefined)
+      updateData.arabicVoiceStyle = data.arabicVoiceStyle;
     if (data.primaryTrack !== undefined)
       updateData.primaryTrack = data.primaryTrack;
     if (data.additionalTracks !== undefined) {
@@ -779,6 +783,7 @@ export class AuthService {
         isEmailVerified: true,
         isAdmin: true,
         gender: true,
+        arabicVoiceStyle: true,
         primaryTrack: true,
         additionalTracks: true,
         accountType: true,

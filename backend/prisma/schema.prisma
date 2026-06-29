@@ -78,6 +78,9 @@ model User {
   mockInterviews            MockInterview[]
   companyPrepProfiles       CompanyPrepProfile[]
   gender                    String? // "male" | "female"
+  // Arabic TTS voice style: "dialect" | "multilingual" | null. null = auto (the
+  // backend picks: multilingual for flagship ar-EG/ar-SA, dialect for long-tail).
+  arabicVoiceStyle          String?
   referralCode              String?                        @unique
   referredById              String?
   referredBy                User?                          @relation("UserReferrals", fields: [referredById], references: [id], onDelete: SetNull)
