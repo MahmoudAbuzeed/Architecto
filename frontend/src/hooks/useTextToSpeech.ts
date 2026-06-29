@@ -63,12 +63,25 @@ function stripForTTS(text: string): string {
 // a failing request (and a console error) for every streamed sentence.
 let ttsUnavailable = false;
 
+/**
+ * Arabic-only A/B knob for voice quality. Default 'dialect' (authentic Egyptian
+ * etc.); set to 'multilingual' to smooth out embedded English tech terms.
+ * Flip live with: localStorage.setItem('tts-arabic-variant', 'multilingual').
+ */
+function arabicVariant(): 'dialect' | 'multilingual' {
+  if (typeof localStorage === 'undefined') return 'dialect';
+  return localStorage.getItem('tts-arabic-variant') === 'multilingual'
+    ? 'multilingual'
+    : 'dialect';
+}
+
 async function fetchAudioFromBackend(
   text: string,
   lang: string,
   gender?: 'male' | 'female',
 ): Promise<HTMLAudioElement> {
-  const response = await api.post('/tts/synthesize', { text, lang, gender }, {
+  const variant = lang.toLowerCase().startsWith('ar') ? arabicVariant() : undefined;
+  const response = await api.post('/tts/synthesize', { text, lang, gender, variant }, {
     responseType: 'blob',
   });
   const blob = new Blob([response.data], { type: 'audio/mpeg' });

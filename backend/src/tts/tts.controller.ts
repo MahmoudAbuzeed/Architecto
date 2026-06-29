@@ -35,6 +35,13 @@ class SynthesizeDto {
   @IsOptional()
   @IsIn(['male', 'female'])
   gender?: 'male' | 'female';
+
+  // Arabic-only A/B knob: 'dialect' (default) = authentic per-dialect neural
+  // voice; 'multilingual' = code-switching voice that handles embedded English
+  // tech terms more smoothly. Ignored for non-Arabic locales.
+  @IsOptional()
+  @IsIn(['dialect', 'multilingual'])
+  variant?: 'dialect' | 'multilingual';
 }
 
 class WelcomeFactDto {
@@ -81,6 +88,7 @@ export class TtsController {
         body.text,
         body.lang,
         body.gender,
+        body.variant,
       );
 
       res.setHeader('Content-Type', 'audio/mpeg');

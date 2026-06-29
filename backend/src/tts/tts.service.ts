@@ -133,6 +133,21 @@ const AZURE_ARABIC_DEFAULT: VoicePair = AZURE_VOICE_MAP['ar-SA'];
 // Non-Arabic unknown-locale default.
 const AZURE_DEFAULT: VoicePair = AZURE_VOICE_MAP['en-US'];
 
+/**
+ * Azure multilingual neural voices. Unlike the per-dialect Arabic voices, these
+ * code-switch cleanly — they pronounce embedded English technical terms
+ * (Amazon, latency, throughput, …) naturally instead of mangling them, which is
+ * what makes the dialect voices sound robotic on our heavily English-laced
+ * Arabic content. They speak whatever locale is set in `xml:lang`, so we keep
+ * the requested Arabic dialect locale; delivery is closer to MSA than true
+ * dialect. Selected per-request via the `multilingual` variant. */
+const AZURE_MULTILINGUAL_VOICES = {
+  male: 'en-US-AndrewMultilingualNeural',
+  female: 'en-US-AvaMultilingualNeural',
+};
+
+export type TtsVariant = 'dialect' | 'multilingual';
+
 /** Resolve the Azure voice pair for a locale, with sensible per-family fallback. */
 function azurePairFor(lang?: string): VoicePair {
   if (lang && AZURE_VOICE_MAP[lang]) return AZURE_VOICE_MAP[lang];
@@ -206,12 +221,13 @@ export class TtsService {
     text: string,
     lang?: string,
     gender?: 'male' | 'female',
+    variant: TtsVariant = 'dialect',
   ): Promise<Buffer> {
     // Azure is the primary provider for ALL languages. Google is only a
     // last-resort fallback if Azure is unconfigured (its key is currently dead
     // anyway, since the Google billing account was closed).
     if (this.azureConfigured()) {
-      return this.synthesizeAzure(text, lang, gender);
+      return this.synthesizeAzure(text, lang, gender, variant);
     }
 
     if (!this.apiKey) {
@@ -276,20 +292,33 @@ export class TtsService {
     text: string,
     lang?: string,
     gender?: 'male' | 'female',
+    variant: TtsVariant = 'dialect',
   ): Promise<Buffer> {
     const pair = azurePairFor(lang);
-    const voiceName = gender === 'female' ? pair.female : pair.male;
+    // Multilingual variant: only meaningful for Arabic (the only content with
+    // heavy embedded English). Keep the requested Arabic dialect locale in
+    // `xml:lang` but use a code-switching multilingual voice so English terms
+    // are pronounced naturally. Non-Arabic always uses the native voice.
+    const useMultilingual = variant === 'multilingual' && isArabicLocale(lang);
+    const voiceName = useMultilingual
+      ? gender === 'female'
+        ? AZURE_MULTILINGUAL_VOICES.female
+        : AZURE_MULTILINGUAL_VOICES.male
+      : gender === 'female'
+        ? pair.female
+        : pair.male;
     const cleaned = prepareInput(text).text;
 
-    // Slight rate bump mirrors the Google path's speakingRate: 1.05.
+    // No prosody manipulation: Azure neural voices sound most natural at their
+    // native rate; the previous `+5%` bump introduced a subtly robotic cadence.
     const ssml =
       `<speak version='1.0' xml:lang='${pair.languageCode}'>` +
       `<voice xml:lang='${pair.languageCode}' name='${voiceName}'>` +
-      `<prosody rate='+5%'>${escapeXml(cleaned)}</prosody>` +
+      `${escapeXml(cleaned)}` +
       `</voice></speak>`;
 
     this.logger.log(
-      `Synthesizing ${text.length} chars with Azure ${voiceName} (lang: ${lang}, gender: ${gender})`,
+      `Synthesizing ${text.length} chars with Azure ${voiceName} (lang: ${lang}, gender: ${gender}, variant: ${variant})`,
     );
 
     const response = await fetch(
@@ -299,7 +328,9 @@ export class TtsService {
         headers: {
           'Ocp-Apim-Subscription-Key': this.azureKey!,
           'Content-Type': 'application/ssml+xml',
-          'X-Microsoft-OutputFormat': 'audio-24khz-48kbitrate-mono-mp3',
+          // Higher-fidelity output (was 48 kbit/s) — clearer, less compressed,
+          // which most helps dense consonant languages like Arabic.
+          'X-Microsoft-OutputFormat': 'audio-24khz-96kbitrate-mono-mp3',
           'User-Agent': 'architecto-tts',
         },
         body: ssml,
