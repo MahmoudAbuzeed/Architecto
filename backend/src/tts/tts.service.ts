@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { FeatureFlagService } from '../feature-flag/feature-flag.service.js';
+import { escapeXml, escapeXmlWithTermRescue } from './tech-terms.js';
 
 /**
  * Google Cloud TTS — Chirp3-HD voices with SSML for natural delivery.
@@ -158,16 +159,6 @@ function isArabicLocale(lang?: string): boolean {
   return !!lang && (lang === 'ar' || lang.toLowerCase().startsWith('ar-'));
 }
 
-/** Escape text for safe inclusion inside an SSML document. */
-function escapeXml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
-}
-
 // Emoji / pictograph / dingbat ranges — these sound terrible read aloud.
 const EMOJI_REGEX =
   /[\u{1F300}-\u{1FAFF}\u{1F000}-\u{1F0FF}\u{1F100}-\u{1F1FF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE00}-\u{FE0F}\u{200D}]/gu;
@@ -233,116 +224,12 @@ function prepareInput(text: string, isArabic = false): string {
  * correctly matters more than dialect authenticity, and only ar-EG / ar-SA are
  * covered by the multilingual voices (`ar` maps to ar-SA). Long-tail dialects
  * have no multilingual equivalent, so they default to their dialect voice + the
- * `<sub>` term rescue below. Users can override per-request via `variant`.
+ * `<sub>` term rescue (see tech-terms.ts). Users can override per-request via `variant`.
  */
 const MULTILINGUAL_DEFAULT_LOCALES = new Set(['ar', 'ar-EG', 'ar-SA']);
 
 function prefersMultilingualByDefault(lang?: string): boolean {
   return !!lang && MULTILINGUAL_DEFAULT_LOCALES.has(lang);
-}
-
-/**
- * System-design English tech terms → Arabic-script phonetic aliases, for the
- * MONOLINGUAL dialect-voice path. A dialect voice has no grapheme-to-phoneme path
- * for Latin-script English and letter-spells it (the "robotic" staccato), so we
- * wrap each known term in `<sub alias="…">` to read it naturally while keeping the
- * authentic dialect for surrounding Arabic. Conservative seed list — aliases need
- * listening QA (a wrong alias sounds off but never errors, unlike `<phoneme>`,
- * which 400s the whole request). Later this can graduate to a hosted Azure
- * `<lexicon>` (≤100 KB, one locale per file) maintained beside topics.config.ts.
- */
-const TECH_TERM_ALIASES: Record<string, string> = {
-  'load balancer': 'لُود بالانسر',
-  'load balancing': 'لُود بالانسينج',
-  'rate limiter': 'ريت ليميتر',
-  'message queue': 'ميسيج كيو',
-  'api gateway': 'إيه بي آي جيتواي',
-  'service mesh': 'سيرفيس ميش',
-  'event driven': 'إيفينت دريفن',
-  microservices: 'مايكروسيرفيسز',
-  microservice: 'مايكروسيرفيس',
-  kubernetes: 'كوبرنيتيس',
-  docker: 'دوكر',
-  kafka: 'كافكا',
-  redis: 'ريديس',
-  postgresql: 'بوستجريس كيو إل',
-  postgres: 'بوستجرس',
-  mongodb: 'مونجو دي بي',
-  nginx: 'إنجن إكس',
-  database: 'داتابيز',
-  caching: 'كاشينج',
-  cache: 'كاش',
-  throughput: 'ثرو-بُوت',
-  latency: 'لايتنسي',
-  bandwidth: 'باندويدث',
-  scalability: 'سكيلابيليتي',
-  scaling: 'سكيلينج',
-  sharding: 'شاردينج',
-  shard: 'شارد',
-  partitioning: 'بارتيشننج',
-  partition: 'بارتيشن',
-  replication: 'ريبليكيشن',
-  replica: 'ريبليكا',
-  consistency: 'كونسيستنسي',
-  availability: 'أفايلابيليتي',
-  throttling: 'ثروتلينج',
-  gateway: 'جيتواي',
-  proxy: 'بروكسي',
-  endpoint: 'إندبوينت',
-  webhook: 'ويب هوك',
-  payload: 'بايلود',
-  timeout: 'تايم أوت',
-  failover: 'فيل أوفر',
-  bottleneck: 'بوتل-نك',
-  cluster: 'كلستر',
-  container: 'كونتينر',
-  backend: 'باك إند',
-  frontend: 'فرونت إند',
-  server: 'سيرفر',
-  client: 'كلاينت',
-  request: 'ريكوست',
-  response: 'ريسبونس',
-  queue: 'كيو',
-  indexing: 'إندكسينج',
-  index: 'إندكس',
-  schema: 'سكيما',
-  token: 'توكن',
-  session: 'سيشن',
-  traffic: 'ترافيك',
-  workload: 'وورك-لود',
-  pipeline: 'بايب-لاين',
-  streaming: 'ستريمينج',
-};
-
-// Multi-word phrases first (longest match wins); whole-term only (not inside a
-// larger Latin word). Lookbehind/lookahead exclude adjacent Latin letters/digits.
-const TECH_TERM_REGEX = new RegExp(
-  `(?<![A-Za-z0-9])(${Object.keys(TECH_TERM_ALIASES)
-    .sort((a, b) => b.length - a.length)
-    .map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-    .join('|')})(?![A-Za-z0-9])`,
-  'gi',
-);
-
-/**
- * Escape text for SSML AND wrap recognized English tech terms in `<sub>` so a
- * monolingual Arabic voice pronounces them naturally. Only the literal text
- * segments are XML-escaped; the `<sub>` tags we emit are intentionally raw.
- */
-function escapeXmlWithTermRescue(text: string): string {
-  let out = '';
-  let last = 0;
-  TECH_TERM_REGEX.lastIndex = 0;
-  let m: RegExpExecArray | null;
-  while ((m = TECH_TERM_REGEX.exec(text)) !== null) {
-    const term = m[0];
-    const alias = TECH_TERM_ALIASES[term.toLowerCase()];
-    out += escapeXml(text.slice(last, m.index));
-    out += `<sub alias='${escapeXml(alias)}'>${escapeXml(term)}</sub>`;
-    last = m.index + term.length;
-  }
-  out += escapeXml(text.slice(last));
-  return out;
 }
 
 /** Build the inner SSML (inside `<voice>`) for the given text + voice strategy. */
@@ -366,6 +253,13 @@ export class TtsService {
   private readonly apiKey: string | undefined;
   private readonly azureKey: string | undefined;
   private readonly azureRegion: string | undefined;
+  // Optional hosted Azure custom <lexicon> (PLS) URL. When set, it is referenced
+  // in every Arabic SSML request so ops can extend pronunciations WITHOUT a
+  // redeploy. Additive to the always-on inline <sub> rescue (which already covers
+  // the committed term map, case-insensitively); a hosted lexicon mainly catches
+  // terms NOT in that map. Point it at our own /api/tts/lexicon/<locale> (kept in
+  // sync with tech-terms.ts) or any public .xml/.pls (≤100 KB, one locale/file).
+  private readonly lexiconUri: string | undefined;
 
   constructor(
     private configService: ConfigService,
@@ -374,6 +268,7 @@ export class TtsService {
     this.apiKey = this.configService.get<string>('GOOGLE_TTS_API_KEY');
     this.azureKey = this.configService.get<string>('AZURE_SPEECH_KEY');
     this.azureRegion = this.configService.get<string>('AZURE_SPEECH_REGION');
+    this.lexiconUri = this.configService.get<string>('AZURE_TTS_LEXICON_URI');
     if (!this.azureConfigured()) {
       this.logger.warn(
         'AZURE_SPEECH_KEY/REGION not set — Azure is the primary TTS provider for ALL languages; ' +
@@ -500,6 +395,13 @@ export class TtsService {
       languageCode: pair.languageCode,
     });
 
+    // Optional hosted custom lexicon — must appear first inside <voice>. Only
+    // referenced for Arabic (the only content with embedded English terms).
+    const lexiconEl =
+      this.lexiconUri && isArabic
+        ? `<lexicon uri='${escapeXml(this.lexiconUri)}'/>`
+        : '';
+
     // Namespaced envelope: without xmlns/xmlns:mstts the mstts:* and <lang>
     // elements silently no-op. A gentle sentence-boundary pause softens the
     // lecture-drone cadence WITHOUT a global rate change (a previous +5% rate bump
@@ -508,6 +410,7 @@ export class TtsService {
       `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' ` +
       `xmlns:mstts='http://www.w3.org/2001/mstts' xml:lang='${pair.languageCode}'>` +
       `<voice name='${voiceName}'>` +
+      `${lexiconEl}` +
       `<mstts:silence type='Sentenceboundary' value='120ms'/>` +
       `${inner}` +
       `</voice></speak>`;

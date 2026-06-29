@@ -295,7 +295,7 @@ describe('TtsService — Azure (primary provider)', () => {
     expect(ssml).toContain('ar-EG-SalmaNeural'); // dialect female voice
     expect(ssml).not.toContain('MultilingualNeural');
     expect(ssml).toContain("<sub alias='لُود بالانسر'>load balancer</sub>");
-    expect(ssml).toContain("<sub alias='ريديس'>Redis</sub>");
+    expect(ssml).toContain("<sub alias='رِيدِس'>Redis</sub>");
   });
 
   it('keeps long-tail dialects (ar-IQ) on the dialect voice with <sub> rescue', async () => {
@@ -304,7 +304,7 @@ describe('TtsService — Azure (primary provider)', () => {
     const ssml = lastSsml();
     expect(ssml).toContain('ar-IQ'); // dialect voice, not multilingual
     expect(ssml).not.toContain('MultilingualNeural');
-    expect(ssml).toContain("<sub alias='ثرو-بُوت'>throughput</sub>");
+    expect(ssml).toContain("<sub alias='ثرو بُوت'>throughput</sub>");
   });
 
   it('does not wrap English terms or use <lang> for non-Arabic locales', async () => {
