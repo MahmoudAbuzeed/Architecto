@@ -131,6 +131,27 @@ describe('LearnCacheService', () => {
       const b = service.computeContextKey({ ...baseInputs, language: 'es' });
       expect(a).not.toBe(b);
     });
+
+    it('changes when presentationMode changes (calm vs adventure must not collide)', () => {
+      const adventure = service.computeContextKey({
+        ...baseInputs,
+        presentationMode: 'adventure',
+      });
+      const calm = service.computeContextKey({
+        ...baseInputs,
+        presentationMode: 'calm',
+      });
+      expect(adventure).not.toBe(calm);
+    });
+
+    it('treats unset presentationMode as adventure (backward-compat)', () => {
+      const unset = service.computeContextKey(baseInputs);
+      const adventure = service.computeContextKey({
+        ...baseInputs,
+        presentationMode: 'adventure',
+      });
+      expect(unset).toBe(adventure);
+    });
   });
 
   describe('computeLookupKey', () => {

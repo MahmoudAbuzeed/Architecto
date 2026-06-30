@@ -7,6 +7,8 @@ import { ChatMessage } from './ChatMessage';
 import { ChatInput } from './ChatInput';
 import { Button } from '@/components/ui/button';
 import { TopicSummaryCard } from '@/components/learn/TopicSummaryCard';
+import { GrowingArchitecture } from '@/components/learn/GrowingArchitecture';
+import { Archie } from '@/components/learn/Archie';
 import { Loader2, Cpu, Coins, GraduationCap, BookOpen, Globe, MessageSquare, Volume2, VolumeX, AlertTriangle, RefreshCw, X, Lock, Sparkles } from 'lucide-react';
 import { getLanguageByCode, SUPPORTED_LANGUAGES, ARABIC_DIALECTS, isArabic, toSpeechLocale, isVoiceEnabledForLang } from '@/lib/languages';
 import { cn } from '@/lib/utils';
@@ -27,12 +29,14 @@ interface ChatPanelProps {
 
 // ─── Learn Phase Progress Bar ─────────────────────────────────────────────────
 
+// Curiosity-hook framing instead of textbook phase labels — the lesson is an
+// arc, not a worksheet. (The underlying pacing is unchanged.)
 const LEARN_PHASES = [
-  { label: 'Intro', emoji: '📖' },
-  { label: 'Deep Dive', emoji: '🔍' },
-  { label: 'Challenge', emoji: '⚡' },
-  { label: 'Review', emoji: '🎯' },
-  { label: 'Complete', emoji: '🏆' },
+  { label: 'The Hook', emoji: '🎣' },
+  { label: 'Rabbit Hole', emoji: '🔍' },
+  { label: 'Prove It', emoji: '⚡' },
+  { label: 'Lock It In', emoji: '🎯' },
+  { label: 'Conquered', emoji: '🏆' },
 ];
 
 function LearnPhaseBar({ messageCount, isComplete }: { messageCount: number; isComplete: boolean }) {
@@ -561,10 +565,16 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
       )}
 
       {isLearnMode && visibleMessages.length > 0 && (
-        <LearnPhaseBar
-          messageCount={visibleMessages.length}
-          isComplete={isTopicComplete}
-        />
+        <>
+          <LearnPhaseBar
+            messageCount={visibleMessages.length}
+            isComplete={isTopicComplete}
+          />
+          <div className="flex items-center justify-between px-3 -mt-1 shrink-0">
+            <Archie />
+            <GrowingArchitecture />
+          </div>
+        </>
       )}
 
       <div

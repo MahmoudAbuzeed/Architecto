@@ -10,6 +10,7 @@ import { LearnerLevel, LearnCategory, SessionMode } from '@prisma/client';
 import { LearnScheduleService } from '../learn-schedule/learn-schedule.service';
 import { LearnCacheService } from './learn-cache.service';
 import { LearnCertificateService } from './learn-certificate.service';
+import { StudyBuddyService } from './study-buddy.service';
 
 describe('LearnService', () => {
   let service: LearnService;
@@ -122,6 +123,7 @@ describe('LearnService', () => {
 
     gamification = {
       updateStreak: jest.fn().mockResolvedValue(undefined),
+      tickGlobalStreak: jest.fn().mockResolvedValue(undefined),
       refreshLeaderboard: jest.fn().mockResolvedValue(undefined),
       checkAchievements: jest.fn().mockResolvedValue(undefined),
     };
@@ -167,6 +169,13 @@ describe('LearnService', () => {
         { provide: LearnScheduleService, useValue: learnSchedule },
         { provide: LearnCacheService, useValue: cacheService },
         { provide: LearnCertificateService, useValue: certificateService },
+        {
+          provide: StudyBuddyService,
+          useValue: {
+            incrementCoopQuest: jest.fn().mockResolvedValue(undefined),
+            tickSharedStreak: jest.fn().mockResolvedValue(undefined),
+          },
+        },
       ],
     }).compile();
 

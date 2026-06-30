@@ -39,6 +39,7 @@ const ACHIEVEMENTS = [
   // Special
   { slug: 'xp-1000', title: 'Experience Gained', description: 'Earn 1,000 total XP', icon: '⭐', category: 'SPECIAL', xpReward: 0 },
   { slug: 'xp-5000', title: 'XP Millionaire', description: 'Earn 5,000 total XP', icon: '💫', category: 'SPECIAL', xpReward: 0 },
+  { slug: 'coop-quest-1', title: 'Better Together', description: 'Complete a cooperative weekly quest with a study buddy', icon: '🤝', category: 'SPECIAL', xpReward: 50 },
 ];
 
 // ─── LEARN CHALLENGES ────────────────────────────────────────────────

@@ -34,6 +34,7 @@ import { buildUsageMetadata } from '../ai/usage-metadata';
 import { CreditsService } from '../credits/credits.service';
 import { buildLanguageInstruction } from '../chat/chat.service';
 import type { LearnCategorySlug } from './topics.config';
+import { getTopicBySlug as getTopicConfigBySlug } from './topics.config';
 import {
   getChallengeForTopic,
   getChallengeById,
@@ -51,6 +52,7 @@ import { SD_FLASHCARDS } from './sd-flashcards.config';
 import { LearnGamificationService } from './learn-gamification.service';
 import { MailService } from '../mail/mail.service';
 import { LearnScheduleService } from '../learn-schedule/learn-schedule.service';
+import { StudyBuddyService } from './study-buddy.service';
 import { runInBackground } from '../common/utils/run-in-background';
 import { UpgradeRequiredException } from '../common/exceptions/upgrade-required.exception';
 import { TopicLockedException } from '../common/exceptions/topic-locked.exception';
@@ -265,6 +267,7 @@ export class LearnService implements OnModuleInit {
     private learnSchedule: LearnScheduleService,
     private cacheService: LearnCacheService,
     private certificateService: LearnCertificateService,
+    private studyBuddyService: StudyBuddyService,
   ) {}
 
   onModuleInit() {
@@ -671,6 +674,7 @@ export class LearnService implements OnModuleInit {
     forceNew?: boolean,
     difficultyTier?: string,
     isDeepDive?: boolean,
+    presentationMode: 'adventure' | 'calm' = 'adventure',
   ) {
     const topic = await this.getTopicBySlug(topicSlug);
     if (!topic) {
@@ -730,14 +734,38 @@ export class LearnService implements OnModuleInit {
       learningObjectives,
     };
 
+    // Adventure narrative enrichment: curated hook/analogy from the static
+    // config + a cliffhanger callback from the last completed topic in this
+    // track. `previouslyOn` is per-learner, so a session that carries it must
+    // bypass the cross-user conversation cache (see `personalized` below).
+    const configTopic = getTopicConfigBySlug(topicSlug);
+    const previouslyOn =
+      presentationMode === 'adventure'
+        ? (profile.lastPlantedHook ?? undefined)
+        : undefined;
+    const narrative = {
+      hook: configTopic?.hook,
+      analogy: configTopic?.analogy,
+      analogyBreaks: configTopic?.analogyBreaks,
+      previouslyOn,
+    };
+    const personalized = Boolean(previouslyOn);
+
     const systemPrompt = isDeepDive
-      ? buildDeepDivePrompt(topicConfig, String(profile.level), cat) +
-        buildLanguageInstruction(lang)
+      ? buildDeepDivePrompt(
+          topicConfig,
+          String(profile.level),
+          cat,
+          presentationMode,
+          narrative,
+        ) + buildLanguageInstruction(lang)
       : buildTeachingPrompt(
           topicConfig,
           String(profile.level),
           cat,
           difficultyTier,
+          presentationMode,
+          narrative,
         ) + buildLanguageInstruction(lang);
 
     const meta =
@@ -756,6 +784,7 @@ export class LearnService implements OnModuleInit {
         language: lang,
         difficultyTier: difficultyTier ?? null,
         isDeepDive: isDeepDive ?? false,
+        presentationMode,
       },
     });
 
@@ -769,12 +798,18 @@ export class LearnService implements OnModuleInit {
 
     await this.prisma.learnerProfile.update({
       where: { userId_category: { userId, category: cat } },
-      data: { currentTopicSlug: topicSlug },
+      data: {
+        currentTopicSlug: topicSlug,
+        // Consume the cliffhanger so it only pays off once.
+        ...(previouslyOn ? { lastPlantedHook: null } : {}),
+      },
     });
 
     // Wire up the DB-side conversation cache: register a context and a
     // session pointer so chat.service can do hit/miss lookups on each turn.
-    try {
+    // Personalized sessions (carrying a per-learner "previously on…" recap)
+    // skip the cross-user cache so they never replay another learner's turns.
+    if (!personalized) try {
       const modelTier = await this.planLimitService.getLearnModelTier(userId);
       const ctx = await this.cacheService.resolveContext({
         promptVersion: isDeepDive
@@ -788,6 +823,7 @@ export class LearnService implements OnModuleInit {
         isDeepDive: isDeepDive ?? false,
         isGeneratedTopic: false,
         modelTier,
+        presentationMode,
       });
       await this.cacheService.ensureSessionState(session.id, ctx.id);
     } catch (err) {
@@ -901,6 +937,16 @@ export class LearnService implements OnModuleInit {
     runInBackground(
       this.gamification.updateStreak(userId, cat),
       'gamification.updateStreak',
+      { logger: this.logger },
+    );
+    runInBackground(
+      this.gamification.tickGlobalStreak(userId),
+      'gamification.tickGlobalStreak',
+      { logger: this.logger },
+    );
+    runInBackground(
+      this.studyBuddyService.incrementCoopQuest(userId),
+      'studyBuddy.incrementCoopQuest',
       { logger: this.logger },
     );
     runInBackground(
@@ -1177,6 +1223,16 @@ export class LearnService implements OnModuleInit {
       { logger: this.logger },
     );
     runInBackground(
+      this.gamification.tickGlobalStreak(userId),
+      'gamification.tickGlobalStreak',
+      { logger: this.logger },
+    );
+    runInBackground(
+      this.studyBuddyService.incrementCoopQuest(userId),
+      'studyBuddy.incrementCoopQuest',
+      { logger: this.logger },
+    );
+    runInBackground(
       this.gamification.refreshLeaderboard(userId),
       'gamification.refreshLeaderboard',
       { logger: this.logger },
@@ -1308,6 +1364,167 @@ The platform has interactive exercise widgets (MCQ, fill-in-the-blank, drag-to-o
       return systemMsg.content + exerciseResultRules;
     }
     return systemMsg.content;
+  }
+
+  // Marker delimiting an in-lesson presentation-mode override appended to the
+  // stored SYSTEM prompt. Everything from the marker onward is the override, so
+  // a re-switch strips and re-appends rather than accumulating.
+  private static readonly PRESENTATION_OVERRIDE_MARKER =
+    '\n\n## ⟪PRESENTATION MODE SWITCH⟫\n';
+
+  /**
+   * Switch a live Learn session between 'adventure' and 'calm' mid-lesson.
+   * Overwrites the stored SYSTEM prompt with a mode-override directive (last
+   * instruction wins on presentation) and repoints the conversation cache to
+   * the mode-specific context so subsequent turns are generated live under the
+   * new mode instead of replaying the other mode's cached turns.
+   */
+  async setPresentationMode(
+    userId: string,
+    sessionId: string,
+    mode: 'adventure' | 'calm',
+  ): Promise<{ sessionId: string; presentationMode: string; changed: boolean }> {
+    const session = await this.prisma.designSession.findFirst({
+      where: { id: sessionId, userId, mode: SessionMode.LEARN },
+      select: {
+        id: true,
+        presentationMode: true,
+        topicSlug: true,
+        difficultyTier: true,
+        isDeepDive: true,
+        language: true,
+      },
+    });
+    if (!session) {
+      throw new NotFoundException(`Learn session "${sessionId}" not found`);
+    }
+    if (session.presentationMode === mode) {
+      return { sessionId, presentationMode: mode, changed: false };
+    }
+
+    const override =
+      mode === 'calm'
+        ? `The learner has switched to CALM mode mid-lesson. From here on, OVERRIDE the Adventure Presentation Contract above:
+- Drop the theatrics — no cliffhangers, no "before I tell you…" teasing, no dramatic stakes framing.
+- Explain directly and clearly, top-down; define terms inline. Plain content headers are fine; still never print "Phase N".
+- Be concise and kind. Predict-before-reveal is now OPTIONAL — you may explain first, then check with an exercise.
+- KEEP every exercise and the completion gate unchanged (the anti-bypass rules below still bind), and all depth rules still apply.
+This governs all of your following turns until told otherwise.`
+        : `The learner has switched back to ADVENTURE mode. From your next turn, resume the Adventure Presentation Contract above in full: open on a hook/stakes, predict-before-reveal, define terms inline, grow the diagram incrementally, and end on a content-true cliffhanger.
+This governs all of your following turns until told otherwise.`;
+
+    const systemMsg = await this.prisma.message.findFirst({
+      where: { sessionId, role: 'SYSTEM' },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true, content: true },
+    });
+    if (systemMsg) {
+      const marker = LearnService.PRESENTATION_OVERRIDE_MARKER;
+      const base = systemMsg.content.split(marker)[0];
+      await this.prisma.message.update({
+        where: { id: systemMsg.id },
+        data: { content: base + marker + override },
+      });
+    }
+
+    await this.prisma.designSession.update({
+      where: { id: sessionId },
+      data: { presentationMode: mode },
+    });
+
+    // Repoint the conversation cache to the mode-specific context so the next
+    // turn is a live miss under the new mode (no cross-mode replay).
+    try {
+      const topic = await this.getTopicBySlug(session.topicSlug ?? '');
+      const isGeneratedTopic = !topic;
+      const cat = toLearnCategory(topic?.category);
+      const profile = await this.getOrCreateProfile(userId, cat);
+      const modelTier = await this.planLimitService.getLearnModelTier(userId);
+      const ctx = await this.cacheService.resolveContext({
+        promptVersion: isGeneratedTopic
+          ? LEARN_PROMPT_VERSIONS.GENERATED
+          : session.isDeepDive
+            ? LEARN_PROMPT_VERSIONS.DEEP_DIVE
+            : LEARN_PROMPT_VERSIONS.TEACHING,
+        category: cat,
+        topicSlug: session.topicSlug ?? '',
+        level: String(profile.level),
+        language: session.language,
+        difficulty: session.difficultyTier ?? null,
+        isDeepDive: session.isDeepDive,
+        isGeneratedTopic,
+        modelTier,
+        presentationMode: mode,
+      });
+      await this.cacheService.ensureSessionState(sessionId, ctx.id);
+    } catch (err) {
+      this.logger.warn(
+        `Cache context swap failed switching session ${sessionId} to ${mode}: ${(err as Error).message}`,
+      );
+    }
+
+    return { sessionId, presentationMode: mode, changed: true };
+  }
+
+  /**
+   * Persist a cliffhanger the tutor planted at topic completion. Stored on the
+   * session (audit) and on the learner's per-category profile, where the next
+   * topic in that track reads it back as a "previously on…" cold open.
+   */
+  async recordPlantedHook(
+    userId: string,
+    sessionId: string,
+    topicSlug: string,
+    hook: string,
+  ): Promise<void> {
+    const trimmed = hook.trim().slice(0, 500);
+    if (!trimmed) return;
+    const topic = await this.getTopicBySlug(topicSlug);
+    const cat = toLearnCategory(topic?.category);
+    await this.prisma.$transaction([
+      this.prisma.designSession.update({
+        where: { id: sessionId },
+        data: { plantedHook: trimmed },
+      }),
+      this.prisma.learnerProfile.updateMany({
+        where: { userId, category: cat },
+        data: { lastPlantedHook: trimmed },
+      }),
+    ]);
+  }
+
+  /** Read the light running "world state" for a Learn session. */
+  async getWorldState(
+    userId: string,
+    sessionId: string,
+  ): Promise<Record<string, unknown> | null> {
+    const session = await this.prisma.designSession.findFirst({
+      where: { id: sessionId, userId },
+      select: { worldState: true },
+    });
+    return (session?.worldState as Record<string, unknown> | null) ?? null;
+  }
+
+  /** Shallow-merge a patch into a Learn session's world state. */
+  async updateWorldState(
+    userId: string,
+    sessionId: string,
+    patch: Record<string, unknown>,
+  ): Promise<Record<string, unknown>> {
+    const session = await this.prisma.designSession.findFirst({
+      where: { id: sessionId, userId },
+      select: { worldState: true },
+    });
+    if (!session) {
+      throw new NotFoundException(`Learn session "${sessionId}" not found`);
+    }
+    const current = (session.worldState as Record<string, unknown> | null) ?? {};
+    const merged = { ...current, ...patch };
+    await this.prisma.designSession.update({
+      where: { id: sessionId },
+      data: { worldState: merged as Prisma.InputJsonValue },
+    });
+    return merged;
   }
 
   async getCategories(userId: string) {
@@ -1679,6 +1896,7 @@ The platform has interactive exercise widgets (MCQ, fill-in-the-blank, drag-to-o
         isDeepDive: false,
         isGeneratedTopic: true,
         modelTier,
+        presentationMode: 'adventure',
       });
       await this.cacheService.ensureSessionState(session.id, ctx.id);
     } catch (err) {

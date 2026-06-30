@@ -17,6 +17,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { learnService } from '@/services/learn.service';
 import type { AchievementWithStatus, LearnLeaderboardEntry, LearnAnalytics } from '@/types';
 import { AchievementBadge } from '@/components/learn/AchievementBadge';
+import { LeaguesPanel } from '@/components/learn/LeaguesPanel';
+import { StudyBuddyCard } from '@/components/learn/StudyBuddyCard';
 import { ReviewCalendar, ReviewModal } from '@/components/learn/ReviewCalendar';
 import { CATEGORY_ICON_COLORS } from '@/lib/learn-categories';
 import { useCategoriesStore } from '@/store/categories.store';
@@ -212,6 +214,8 @@ export function LearnGamificationPage() {
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="w-full">
           <TabsTrigger value="overview" className="flex-1 text-xs">Overview</TabsTrigger>
+          <TabsTrigger value="leagues" className="flex-1 text-xs">⚔️ League</TabsTrigger>
+          <TabsTrigger value="buddies" className="flex-1 text-xs">🤝 Buddies</TabsTrigger>
           <TabsTrigger value="leaderboard" className="flex-1 text-xs">Global</TabsTrigger>
           {teamLeaderboard.length > 0 && (
             <TabsTrigger value="team" className="flex-1 text-xs">
@@ -397,6 +401,14 @@ export function LearnGamificationPage() {
         </TabsContent>
 
         {/* Leaderboard Tab */}
+        <TabsContent value="leagues" className="mt-4">
+          <LeaguesPanel />
+        </TabsContent>
+
+        <TabsContent value="buddies" className="mt-4">
+          <StudyBuddyCard />
+        </TabsContent>
+
         <TabsContent value="leaderboard" className="mt-4">
           <Card>
             <CardHeader className="pb-2">

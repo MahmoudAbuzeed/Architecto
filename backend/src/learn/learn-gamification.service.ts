@@ -4,8 +4,17 @@ import { MailService } from '../mail/mail.service';
 import { runInBackground } from '../common/utils/run-in-background';
 import { LearnCategory } from '@prisma/client';
 import { LEARN_CATEGORY_SLUGS } from './topics.config';
+import { LeagueService } from './league.service';
+import { StudyBuddyService } from './study-buddy.service';
 
 const ALL_LEARN_CATEGORIES = Object.values(LearnCategory);
+
+// A MASTERED topic gently decays to "needs refresh" after this many days with
+// no review — an honest nudge, never a punishment.
+const MASTERY_DECAY_DAYS = 21;
+// Banked streak freezes are capped here. Freezes are auto-applied and free —
+// never purchasable (monetizing streak anxiety backfires).
+const MAX_STREAK_FREEZES = 2;
 
 function toCategory(cat: string): LearnCategory {
   const upper = cat.toUpperCase();
@@ -105,6 +114,8 @@ export class LearnGamificationService {
   constructor(
     private prisma: PrismaService,
     private mailService: MailService,
+    private leagueService: LeagueService,
+    private studyBuddyService: StudyBuddyService,
   ) {}
 
   // ─── CHALLENGES ────────────────────────────────────────────────────
@@ -282,6 +293,9 @@ export class LearnGamificationService {
       await this.awardXp(userId, xpAwarded, challenge.topicSlug);
       await this.refreshLeaderboard(userId);
       await this.checkAchievements(userId);
+      runInBackground(this.tickGlobalStreak(userId), 'tickGlobalStreak', {
+        logger: this.logger,
+      });
     }
 
     return {
@@ -480,6 +494,9 @@ export class LearnGamificationService {
     // Update leaderboard quiz stats
     await this.updateQuizStats(userId, quiz.topicSlug, score, total);
     await this.checkAchievements(userId);
+    runInBackground(this.tickGlobalStreak(userId), 'tickGlobalStreak', {
+      logger: this.logger,
+    });
 
     return { score, total, xpAwarded, results };
   }
@@ -613,7 +630,12 @@ export class LearnGamificationService {
   ): Promise<
     Record<
       string,
-      { masteryLevel: string; nextReviewAt: Date | null; reviewCount: number }
+      {
+        masteryLevel: string;
+        nextReviewAt: Date | null;
+        reviewCount: number;
+        needsRefresh: boolean;
+      }
     >
   > {
     const masteries = await this.prisma.topicMastery.findMany({
@@ -621,13 +643,19 @@ export class LearnGamificationService {
     });
     const map: Record<
       string,
-      { masteryLevel: string; nextReviewAt: Date | null; reviewCount: number }
+      {
+        masteryLevel: string;
+        nextReviewAt: Date | null;
+        reviewCount: number;
+        needsRefresh: boolean;
+      }
     > = {};
     for (const m of masteries) {
       map[m.topicSlug] = {
         masteryLevel: m.masteryLevel,
         nextReviewAt: m.nextReviewAt,
         reviewCount: m.reviewCount,
+        needsRefresh: this.needsRefresh(m.masteryLevel, m.lastReviewedAt),
       };
     }
     return map;
@@ -976,6 +1004,172 @@ export class LearnGamificationService {
     return { currentStreak, longestStreak, isNewDay };
   }
 
+  // ─── GLOBAL DAILY STREAK (forgiving, cross-category, with freezes) ───
+
+  /**
+   * Tick the global daily streak. Called from ANY meaningful learning action
+   * (topic complete, quiz pass, challenge solve, …). A single missed day is
+   * auto-covered by a banked freeze (streak preserved); a longer gap resets.
+   * Day boundaries are UTC, matching the per-category `updateStreak`.
+   */
+  async tickGlobalStreak(userId: string): Promise<{
+    currentStreak: number;
+    longestStreak: number;
+    isNewDay: boolean;
+    freezeApplied: boolean;
+    freezesAvailable: number;
+  }> {
+    // Any active day also stamps the user's shared (study-buddy) streaks.
+    runInBackground(
+      this.studyBuddyService.tickSharedStreak(userId),
+      'studyBuddy.tickSharedStreak',
+      { logger: this.logger },
+    );
+
+    const now = new Date();
+    const todayStr = now.toISOString().split('T')[0];
+    const existing = await this.prisma.userStreak.findUnique({
+      where: { userId },
+    });
+
+    if (!existing) {
+      const created = await this.prisma.userStreak.create({
+        data: {
+          userId,
+          currentStreak: 1,
+          longestStreak: 1,
+          lastActiveDay: new Date(todayStr),
+          freezesAvailable: 1,
+        },
+      });
+      return {
+        currentStreak: created.currentStreak,
+        longestStreak: created.longestStreak,
+        isNewDay: true,
+        freezeApplied: false,
+        freezesAvailable: created.freezesAvailable,
+      };
+    }
+
+    const lastStr = existing.lastActiveDay?.toISOString().split('T')[0];
+    if (lastStr === todayStr) {
+      return {
+        currentStreak: existing.currentStreak,
+        longestStreak: existing.longestStreak,
+        isNewDay: false,
+        freezeApplied: false,
+        freezesAvailable: existing.freezesAvailable,
+      };
+    }
+
+    const yesterdayStr = new Date(now.getTime() - 86400000)
+      .toISOString()
+      .split('T')[0];
+    let currentStreak = existing.currentStreak;
+    let freezesAvailable = existing.freezesAvailable;
+    let freezesUsedThisWeek = existing.freezesUsedThisWeek;
+    let freezeApplied = false;
+
+    if (!lastStr) {
+      currentStreak = 1;
+    } else if (lastStr === yesterdayStr) {
+      currentStreak += 1;
+    } else {
+      // Gap of 2+ calendar days. How many full days were skipped?
+      const missedDays =
+        Math.round(
+          (new Date(todayStr).getTime() - new Date(lastStr).getTime()) /
+            86400000,
+        ) - 1;
+      if (missedDays === 1 && freezesAvailable > 0) {
+        // Exactly one missed day and a freeze is banked → preserve & extend.
+        freezesAvailable -= 1;
+        freezesUsedThisWeek += 1;
+        freezeApplied = true;
+        currentStreak += 1;
+      } else {
+        currentStreak = 1;
+      }
+    }
+
+    const longestStreak = Math.max(existing.longestStreak, currentStreak);
+    await this.prisma.userStreak.update({
+      where: { userId },
+      data: {
+        currentStreak,
+        longestStreak,
+        lastActiveDay: new Date(todayStr),
+        freezesAvailable,
+        freezesUsedThisWeek,
+      },
+    });
+
+    return {
+      currentStreak,
+      longestStreak,
+      isNewDay: true,
+      freezeApplied,
+      freezesAvailable,
+    };
+  }
+
+  /** Read the global daily streak (zero-default if the user has none yet). */
+  async getGlobalStreak(userId: string): Promise<{
+    currentStreak: number;
+    longestStreak: number;
+    lastActiveDay: Date | null;
+    freezesAvailable: number;
+    activeToday: boolean;
+  }> {
+    const s = await this.prisma.userStreak.findUnique({ where: { userId } });
+    const todayStr = new Date().toISOString().split('T')[0];
+    return {
+      currentStreak: s?.currentStreak ?? 0,
+      longestStreak: s?.longestStreak ?? 0,
+      lastActiveDay: s?.lastActiveDay ?? null,
+      freezesAvailable: s?.freezesAvailable ?? 0,
+      activeToday: s?.lastActiveDay?.toISOString().split('T')[0] === todayStr,
+    };
+  }
+
+  /** Weekly: regenerate one freeze per user (capped) and reset the weekly counter. */
+  async regenerateFreezes(): Promise<number> {
+    const res = await this.prisma.$executeRaw`
+      UPDATE "UserStreak"
+      SET "freezesAvailable" = LEAST("freezesAvailable" + 1, ${MAX_STREAK_FREEZES}),
+          "freezesUsedThisWeek" = 0,
+          "updatedAt" = NOW()
+    `;
+    this.logger.log(`Regenerated streak freezes for ${res} user(s).`);
+    return res;
+  }
+
+  // ─── MASTERY DECAY ───────────────────────────────────────────────────
+
+  /**
+   * Nightly: a MASTERED topic untouched for MASTERY_DECAY_DAYS gently drops to
+   * REVIEWED and its review is pulled due now, so it resurfaces as "time to
+   * refresh" (also feeds the existing reminder email). Honest, not punitive.
+   */
+  async applyMasteryDecay(): Promise<number> {
+    const cutoff = new Date(Date.now() - MASTERY_DECAY_DAYS * 86400000);
+    const now = new Date();
+    const res = await this.prisma.topicMastery.updateMany({
+      where: { masteryLevel: 'MASTERED', lastReviewedAt: { lt: cutoff } },
+      data: { masteryLevel: 'REVIEWED', nextReviewAt: now },
+    });
+    if (res.count > 0) {
+      this.logger.log(`Mastery decay: ${res.count} topic(s) → REVIEWED.`);
+    }
+    return res.count;
+  }
+
+  /** True when a MASTERED row has gone stale (past the decay window). */
+  private needsRefresh(masteryLevel: string, lastReviewedAt: Date | null): boolean {
+    if (masteryLevel !== 'MASTERED' || !lastReviewedAt) return false;
+    return Date.now() - lastReviewedAt.getTime() > MASTERY_DECAY_DAYS * 86400000;
+  }
+
   // ─── ANALYTICS ─────────────────────────────────────────────────────
 
   async getAnalytics(userId: string): Promise<{
@@ -1165,6 +1359,11 @@ export class LearnGamificationService {
       where: { userId, category },
       data: { xp: { increment: xp } },
     });
+    runInBackground(
+      this.leagueService.incrementWeeklyXp(userId, xp),
+      'league.incrementWeeklyXp',
+      { logger: this.logger },
+    );
   }
 
   private async awardXpDirect(userId: string, xp: number): Promise<void> {
@@ -1172,6 +1371,11 @@ export class LearnGamificationService {
       where: { userId },
       data: { xp: { increment: xp } },
     });
+    runInBackground(
+      this.leagueService.incrementWeeklyXp(userId, xp),
+      'league.incrementWeeklyXp',
+      { logger: this.logger },
+    );
   }
 
   async refreshLeaderboard(userId: string): Promise<void> {

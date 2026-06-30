@@ -4,7 +4,8 @@ import { chatService } from '../services/chat.service';
 import { learnService } from '../services/learn.service';
 import { useAuthStore } from './auth.store';
 import { getUserTier } from '../hooks/useSubscription';
-import { fireTopicComplete, fireMiniCelebration } from '../lib/confetti';
+import { celebrate } from '../lib/celebrate';
+import { useArchieStore } from './archie.store';
 
 /**
  * After a DESIGN generation completes for a free-tier user, optimistically lock
@@ -321,7 +322,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
             set({ showValueReveal: true });
           }
           // Celebrate a freshly generated design (reduced-motion guarded inside).
-          fireMiniCelebration();
+          celebrate('medium');
           get().loadSession(sessionId);
         }
 
@@ -337,7 +338,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
               completionData.exerciseResults = perf;
             }
             set({ topicCompletionData: completionData });
-            fireTopicComplete();
+            celebrate('major');
+            useArchieStore.getState().setMood('celebrating', 5000);
           }
         }
       },
@@ -366,6 +368,9 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
     const sessionId = currentSession.id;
     set({ streamingContent: '', isStreaming: true, lastUsage: null, designSaveFailed: false });
+    if (currentSession.mode === 'LEARN') {
+      useArchieStore.getState().setMood('curious', 2500);
+    }
 
     const batcher = createChunkBatcher((accumulated) => {
       if (get().currentSession?.id !== sessionId) return;
@@ -489,6 +494,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     // Persist exercise result to backend so XP is real and completion can be validated
     if (session?.id && session.mode === 'LEARN') {
       learnService.recordExerciseResult(session.id, correct, correct ? 5 : 0).catch(() => {});
+      useArchieStore.getState().setMood(correct ? 'proud' : 'encouraging', 2800);
     }
   },
 

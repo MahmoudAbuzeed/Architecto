@@ -31,6 +31,11 @@ export interface LearnContextInputs {
   // content never cross-contaminate the cache. Optional for backward-compat;
   // unset is treated as 'standard'.
   modelTier?: string;
+  // Lesson delivery style ('adventure' | 'calm'). MUST be part of the key:
+  // calm and adventure produce different assistant turns for the same topic,
+  // and cache HITs replay buffered turns — without this, a calm learner could
+  // be served a theatrical adventure turn. Optional; unset → 'adventure'.
+  presentationMode?: string;
 }
 
 export interface RecordMissArgs {
@@ -86,6 +91,7 @@ export class LearnCacheService {
       dd: inputs.isDeepDive,
       gt: inputs.isGeneratedTopic,
       m: inputs.modelTier ?? 'standard',
+      p: inputs.presentationMode ?? 'adventure',
     });
     return createHash('sha256').update(canonical).digest('hex');
   }

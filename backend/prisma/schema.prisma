@@ -43,6 +43,7 @@ model User {
   subscription              Subscription?
   creditTransactions        CreditTransaction[]
   learnerProfiles           LearnerProfile[]
+  userStreak                UserStreak?
   interviewResults          InterviewResult[]
   interviewRankings         InterviewLeaderboard[]
   teamMemberships           TeamMember[]
@@ -63,6 +64,10 @@ model User {
   timezone                  String                         @default("UTC")
   reminderHour              Int                            @default(9)
   learningRemindersEnabled  Boolean                        @default(true)
+  leaguesEnabled            Boolean                        @default(true)
+  leagueMemberships         LeagueMembership[]
+  connectionsRequested      UserConnection[]               @relation("ConnectionRequester")
+  connectionsReceived       UserConnection[]               @relation("ConnectionAddressee")
   emailUnsubscribeToken     String                         @unique @default(uuid())
   lastReminderSentAt        DateTime?
   // One-time "your challenge is waiting" nudge (learned a topic, never built)
@@ -332,6 +337,9 @@ model DesignSession {
   language           String              @default("en")
   difficultyTier     String? // learn | challenge | expert
   isDeepDive         Boolean             @default(false)
+  presentationMode   String              @default("adventure") // adventure | calm (Learn delivery style)
+  plantedHook        String? // cliffhanger teaser the lesson planted for the next topic
+  worldState         Json? // light running narrative state: { scale, components[], decisions[], cliffhanger }
   userId             String
   user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   messages           Message[]
@@ -442,10 +450,129 @@ model LearnerProfile {
   lastActivityAt          DateTime?
   language                String        @default("en")
   dialect                 String?
+  lastPlantedHook         String? // cliffhanger from the last completed topic in this track → "previously on…" cold open
   createdAt               DateTime      @default(now())
   updatedAt               DateTime      @updatedAt
 
   @@unique([userId, category])
+}
+
+// Global daily streak (one row per user) — the forgiving, cross-category streak.
+// Any meaningful learning action ticks it; a single missed day is auto-covered
+// by a banked "freeze" instead of resetting to zero. (Per-category streaks on
+// LearnerProfile remain for achievements/leaderboard/analytics.)
+model UserStreak {
+  id                  String    @id @default(uuid())
+  userId              String    @unique
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  currentStreak       Int       @default(0)
+  longestStreak       Int       @default(0)
+  lastActiveDay       DateTime? @db.Date
+  freezesAvailable    Int       @default(1) // banked freezes, capped at 2
+  freezesUsedThisWeek Int       @default(0)
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@index([lastActiveDay])
+}
+
+// Weekly skill-banded leagues — winnable cohorts (~25) matched on recent XP,
+// with promotion/demotion across tiers and a Monday reset. Replaces the global
+// leaderboard's prominence (the leaderboard data/endpoints remain).
+enum LeagueTier {
+  BRONZE
+  SILVER
+  GOLD
+  PLATINUM
+  DIAMOND
+}
+
+model League {
+  id          String             @id @default(uuid())
+  tier        LeagueTier         @default(BRONZE)
+  weekStart   DateTime           @db.Date // Monday (UTC) this cohort runs
+  cohortIndex Int                @default(0)
+  status      String             @default("ACTIVE") // ACTIVE | FINALIZED
+  members     LeagueMembership[]
+  createdAt   DateTime           @default(now())
+
+  @@unique([tier, weekStart, cohortIndex])
+  @@index([weekStart, status])
+}
+
+model LeagueMembership {
+  id       String   @id @default(uuid())
+  leagueId String
+  league   League   @relation(fields: [leagueId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weeklyXp Int      @default(0)
+  rank     Int? // filled at finalize
+  result   String? // PROMOTED | DEMOTED | HELD
+  joinedAt DateTime @default(now())
+
+  @@unique([leagueId, userId])
+  @@index([leagueId, weeklyXp(sort: Desc)])
+  @@index([userId])
+}
+
+// Study-buddy: a peer accountability graph. Two learners link; a shared streak
+// ticks when BOTH act on the same day; cooperative weekly quests grant a shared
+// badge. Distinct from Team (a billing/enterprise construct).
+enum ConnectionStatus {
+  PENDING
+  ACCEPTED
+  BLOCKED
+}
+
+model UserConnection {
+  id             String           @id @default(uuid())
+  requesterId    String
+  requester      User             @relation("ConnectionRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  addresseeId    String? // null until an invite-by-link is claimed (cold start)
+  addressee      User?            @relation("ConnectionAddressee", fields: [addresseeId], references: [id], onDelete: Cascade)
+  status         ConnectionStatus @default(PENDING)
+  inviteCode     String?          @unique
+  sharedStreakId String?          @unique
+  sharedStreak   SharedStreak?    @relation(fields: [sharedStreakId], references: [id], onDelete: SetNull)
+  lastNudgeAt    DateTime?
+  coopQuests     CoopQuest[]
+  createdAt      DateTime         @default(now())
+  acceptedAt     DateTime?
+
+  @@index([requesterId, status])
+  @@index([addresseeId, status])
+}
+
+model SharedStreak {
+  id                String          @id @default(uuid())
+  userAId           String
+  userBId           String
+  currentStreak     Int             @default(0)
+  longestStreak     Int             @default(0)
+  lastBothActiveDay DateTime?       @db.Date
+  userAActiveDay    DateTime?       @db.Date
+  userBActiveDay    DateTime?       @db.Date
+  connection        UserConnection?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@index([userAId])
+  @@index([userBId])
+}
+
+model CoopQuest {
+  id           String         @id @default(uuid())
+  connectionId String
+  connection   UserConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  weekStart    DateTime       @db.Date
+  goalType     String         @default("TOPICS")
+  goalTarget   Int            @default(5)
+  progress     Int            @default(0) // combined progress of both buddies
+  completed    Boolean        @default(false)
+  createdAt    DateTime       @default(now())
+
+  @@unique([connectionId, weekStart])
 }
 
 model AssessmentQuestionSet {

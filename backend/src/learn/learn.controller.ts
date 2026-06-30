@@ -27,6 +27,7 @@ import {
   SearchTopicsDto,
   GenerateTopicDto,
   SubmitLearnFeedbackDto,
+  SetPresentationModeDto,
 } from './dto/learn.dto';
 import {
   TRACK_TO_BRANCHES,
@@ -221,6 +222,7 @@ export class LearnController {
       body.forceNew,
       body.difficultyTier,
       body.isDeepDive,
+      body.presentationMode,
     );
   }
 
@@ -267,6 +269,16 @@ export class LearnController {
       body.correct,
       body.xp ?? 0,
     );
+  }
+
+  // Switch a live Learn session between 'adventure' and 'calm' delivery mid-lesson.
+  @Patch('sessions/:id/presentation-mode')
+  setPresentationMode(
+    @CurrentUser('id') userId: string,
+    @Param('id') sessionId: string,
+    @Body() body: SetPresentationModeDto,
+  ) {
+    return this.learnService.setPresentationMode(userId, sessionId, body.mode);
   }
 
   @Post('topics/search')

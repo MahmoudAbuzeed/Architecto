@@ -153,6 +153,12 @@ export class LearnGamificationController {
     );
   }
 
+  // Global daily streak (forgiving, cross-category, with banked freezes).
+  @Get('streak/global')
+  getGlobalStreak(@CurrentUser('id') userId: string) {
+    return this.gamification.getGlobalStreak(userId);
+  }
+
   // ─── Team Leaderboard ──────────────────────────────────────────────
 
   @Get('leaderboard/team')

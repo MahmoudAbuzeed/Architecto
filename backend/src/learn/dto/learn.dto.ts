@@ -121,6 +121,11 @@ export class StartTopicBodyDto {
   @IsOptional()
   @IsBoolean()
   isDeepDive?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @IsIn(['adventure', 'calm'])
+  presentationMode?: 'adventure' | 'calm';
 }
 
 export class CompleteTopicBodyDto {
@@ -131,6 +136,12 @@ export class CompleteTopicBodyDto {
   @IsOptional()
   @IsString()
   category?: string;
+}
+
+export class SetPresentationModeDto {
+  @IsString()
+  @IsIn(['adventure', 'calm'])
+  mode: 'adventure' | 'calm';
 }
 
 export class ExerciseResultDto {

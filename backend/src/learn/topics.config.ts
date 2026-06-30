@@ -6,6 +6,13 @@ export interface TopicConfig {
   order: number;
   estimatedMinutes: number;
   learningObjectives: string[];
+  // ─── Adventure narrative enrichment (all optional; absent → generic fallback) ───
+  /** A curiosity-gap one-liner the lesson opens on, in Archie's voice. */
+  hook?: string;
+  /** A curated real-world analogy for the core concept. */
+  analogy?: string;
+  /** Where the curated analogy breaks down (pairs with `analogy`). */
+  analogyBreaks?: string;
 }
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -29,6 +36,11 @@ const BEGINNER_TOPICS: TopicConfig[] = [
       'Differentiate HTTP/1.1, HTTP/2, and HTTP/3 at a high level',
       'Explain what TLS does and why HTTPS is necessary',
     ],
+    hook: "It's 2:47am, you're on call, and the dashboard says 0% of users can reach the homepage — yet every server is green. Something turns a name into a place on the internet, and it just went dark.",
+    analogy:
+      "Typing a URL is like mailing a letter when you only know someone's name, not their address: you call a directory (DNS) for the address, then the postal network routes the envelope hop by hop.",
+    analogyBreaks:
+      "unlike the post, the internet confirms delivery and order with a handshake and acknowledgements — a lost packet is re-sent, not silently dropped",
   },
   {
     slug: 'client-server-architecture',
@@ -44,6 +56,11 @@ const BEGINNER_TOPICS: TopicConfig[] = [
       'Identify the layers in a modern web application (frontend, backend, database)',
       'Understand how cookies, sessions, and tokens maintain state',
     ],
+    hook: "Your app works perfectly on your laptop, ships to 10,000 users, and falls over — because 'it works on my machine' and 'it works for everyone, everywhere, at once' are two completely different problems.",
+    analogy:
+      "A client and server are like a diner and a kitchen: you (client) order from a menu, the kitchen (server) cooks and plates, and you never see the chaos behind the pass.",
+    analogyBreaks:
+      "a stateless server is a kitchen with amnesia — it forgets you the instant your plate leaves, so every request must re-introduce who you are (cookie/token)",
   },
   {
     slug: 'scalability-basics',
@@ -59,6 +76,11 @@ const BEGINNER_TOPICS: TopicConfig[] = [
       'Design a stateless service that can be replicated',
       'Describe the journey from single server to distributed system',
     ],
+    hook: "A founder once 'scaled' by buying the biggest server money could rent. It bought them three weeks. Then traffic doubled again — and there was no bigger server to buy.",
+    analogy:
+      "Vertical scaling is hiring one superhuman chef; horizontal scaling is hiring ten normal chefs and a host (load balancer) to seat diners across them.",
+    analogyBreaks:
+      "ten chefs only help if any chef can cook any order — the moment one chef hoards a regular's 'usual' (server-side state), the others can't cover for them",
   },
   {
     slug: 'load-balancing',
@@ -74,6 +96,11 @@ const BEGINNER_TOPICS: TopicConfig[] = [
       'Design health checks for backend services',
       'Decide when to use a load balancer vs DNS-based routing',
     ],
+    hook: "Black Friday, 9:00am: traffic 50×'d in a minute. Two of your three servers are fine — the third is melting because every new user keeps landing on it. Who decided that, and why is it so dumb?",
+    analogy:
+      "A load balancer is the host at a busy restaurant deciding which open table (server) to seat each party at — round-robin just goes table 1, 2, 3, 1, 2, 3…",
+    analogyBreaks:
+      "a host can see a table is slammed and skip it (least-connections / health checks); naive round-robin is a blindfolded host who keeps seating parties at a table where the kitchen already caught fire",
   },
   {
     slug: 'proxies-reverse-proxies',

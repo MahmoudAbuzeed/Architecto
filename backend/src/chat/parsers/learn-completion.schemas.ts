@@ -29,6 +29,9 @@ export const TopicCompleteSchema = z.object({
   // Tutor's suggested next topic slug. Informational; the server still computes
   // its own prerequisite-aware recommendation.
   nextRecommendedTopic: z.string().optional(),
+  // Cliffhanger teaser the tutor plants for the next topic → surfaced as a
+  // "previously on…" cold open when the learner returns. Optional/permissive.
+  plantedHook: z.string().optional(),
 });
 export type TopicComplete = z.infer<typeof TopicCompleteSchema>;
 

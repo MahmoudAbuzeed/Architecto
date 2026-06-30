@@ -1,11 +1,13 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { useEffect, useState } from 'react';
-import { fireStreakCelebration } from '@/lib/confetti';
+import { celebrate } from '@/lib/celebrate';
 
 interface StreakFlameProps {
   streak: number;
   atRisk?: boolean;
   size?: number; // px
+  /** Banked streak freezes — shown as a small ❄️ badge so users feel protected. */
+  freezes?: number;
 }
 
 /**
@@ -13,7 +15,7 @@ interface StreakFlameProps {
  * Droops + greyscales when `atRisk` is true (no activity yet today & past reminderHour).
  * Respects prefers-reduced-motion.
  */
-export function StreakFlame({ streak, atRisk = false, size = 48 }: StreakFlameProps) {
+export function StreakFlame({ streak, atRisk = false, size = 48, freezes }: StreakFlameProps) {
   const reduceMotion = useReducedMotion();
   const [prev, setPrev] = useState(streak);
   const [bump, setBump] = useState(false);
@@ -26,7 +28,7 @@ export function StreakFlame({ streak, atRisk = false, size = 48 }: StreakFlamePr
   useEffect(() => {
     if (!bump) return;
     // The streak just grew — celebrate (reduced-motion guarded inside).
-    fireStreakCelebration();
+    celebrate('streak');
     const t = setTimeout(() => setBump(false), 600);
     return () => clearTimeout(t);
   }, [bump]);
@@ -102,6 +104,14 @@ export function StreakFlame({ streak, atRisk = false, size = 48 }: StreakFlamePr
         <span className={`text-[10px] font-semibold uppercase tracking-wider ${atRisk ? 'text-zinc-400' : 'text-zinc-500 dark:text-zinc-400'}`}>
           day streak
         </span>
+        {freezes !== undefined && freezes > 0 && (
+          <span
+            className="mt-0.5 inline-flex items-center gap-0.5 text-[10px] font-medium text-sky-500"
+            title={`${freezes} streak freeze${freezes > 1 ? 's' : ''} banked — a missed day won't break your streak`}
+          >
+            ❄️ {freezes}
+          </span>
+        )}
       </div>
       {atRisk && !reduceMotion && (
         <motion.span

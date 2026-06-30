@@ -1,6 +1,40 @@
 import api from './api';
 import type { CategoriesResponse, LearnerProgress, LearningTopic, GeneratedTopic, TopicSearchResult, LearnChallenge, QuizWithQuestions, QuizSubmitResult, AchievementWithStatus, LearnLeaderboardEntry, TopicMastery, LearnAnalytics } from '@/types';
 
+export interface LeagueMemberRow {
+  rank: number;
+  userId: string;
+  name: string;
+  weeklyXp: number;
+  isMe: boolean;
+}
+export interface StudyBuddy {
+  id: string;
+  status: 'PENDING' | 'ACCEPTED' | 'BLOCKED';
+  inviteCode: string | null;
+  buddyName: string | null;
+  sharedStreak: { current: number; longest: number } | null;
+  coopQuest: {
+    goalType: string;
+    goalTarget: number;
+    progress: number;
+    completed: boolean;
+  } | null;
+  canNudge: boolean;
+}
+export interface MyLeagueResponse {
+  enabled: boolean;
+  league?: {
+    tier: 'BRONZE' | 'SILVER' | 'GOLD' | 'PLATINUM' | 'DIAMOND';
+    weekStart: string;
+    size: number;
+    promoteCutoff: number;
+    demoteCutoff: number;
+    myRank: number | null;
+    members: LeagueMemberRow[];
+  } | null;
+}
+
 /**
  * If the error is a curriculum-lock 403 (TOPIC_LOCKED) thrown by startTopic,
  * return its user-facing message; otherwise null. Keeps the "why is this
@@ -241,6 +275,47 @@ export const learnService = {
   async getMasteries(): Promise<Record<string, TopicMastery>> {
     const { data } = await api.get('/learn/masteries');
     return data;
+  },
+
+  async getGlobalStreak(): Promise<{
+    currentStreak: number;
+    longestStreak: number;
+    lastActiveDay: string | null;
+    freezesAvailable: number;
+    activeToday: boolean;
+  }> {
+    const { data } = await api.get('/learn/streak/global');
+    return data;
+  },
+
+  // ─── Leagues ───────────────────────────────────────────────────────
+  async getMyLeague(): Promise<MyLeagueResponse> {
+    const { data } = await api.get('/learn/leagues/me');
+    return data;
+  },
+
+  async setLeaguesEnabled(enabled: boolean): Promise<void> {
+    await api.post('/learn/leagues/preference', { enabled });
+  },
+
+  // ─── Study Buddy ────────────────────────────────────────────────────
+  async getBuddies(): Promise<StudyBuddy[]> {
+    const { data } = await api.get('/learn/buddies');
+    return data;
+  },
+  async inviteBuddy(): Promise<{ link: string; inviteCode: string }> {
+    const { data } = await api.post('/learn/buddies/invite');
+    return data;
+  },
+  async acceptBuddy(inviteCode: string): Promise<void> {
+    await api.post('/learn/buddies/accept', { inviteCode });
+  },
+  async nudgeBuddy(id: string): Promise<{ ok: boolean; reason?: string }> {
+    const { data } = await api.post(`/learn/buddies/${id}/nudge`);
+    return data;
+  },
+  async removeBuddy(id: string): Promise<void> {
+    await api.delete(`/learn/buddies/${id}`);
   },
 
   // ─── Leaderboard ───────────────────────────────────────────────────

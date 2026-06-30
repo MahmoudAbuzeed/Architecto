@@ -996,6 +996,7 @@ export class ChatService {
           topicComplete?: boolean;
           xpEarned?: number;
           performanceRating?: number;
+          plantedHook?: string;
         } = {};
         for (const block of response.matchAll(/```json\s*([\s\S]*?)\s*```/g)) {
           if (!block[1].includes('"topicComplete"')) continue;
@@ -1067,6 +1068,22 @@ export class ChatService {
               where: { id: sessionId },
               data: { status: SessionStatus.COMPLETED },
             });
+            // Capture the cliffhanger the tutor planted → "previously on…" on
+            // the next topic in this track.
+            if (data.plantedHook) {
+              await this.learnService
+                .recordPlantedHook(
+                  userId,
+                  sessionId,
+                  session.topicSlug,
+                  data.plantedHook,
+                )
+                .catch((e) =>
+                  this.logger.warn(
+                    `Failed to record planted hook for session ${sessionId}: ${e}`,
+                  ),
+                );
+            }
             this.logger.log(
               `Topic "${session.topicSlug}" auto-completed for user ${userId} with ${effectiveXp} XP`,
             );

@@ -3,7 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, XCircle, Lightbulb, Code2, RotateCcw, ChevronDown, GripVertical, Zap, ArrowRight, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { fireMiniCelebration } from '@/lib/confetti';
+import { celebrate } from '@/lib/celebrate';
+import { useJuice } from '@/hooks/useJuice';
 import { WRONG_ANSWER_QUIPS, pickQuip } from '@/lib/quips';
 import { getLanguageByCode } from '@/lib/languages';
 import { getExerciseStrings } from '@/lib/exercise-i18n';
@@ -76,6 +77,7 @@ function MCQExercise({ data }: { data: MCQData }) {
   const [wrongQuip] = useState(() => pickQuip(wrongQuips ?? WRONG_ANSWER_QUIPS));
   const recordExerciseResult = useChatStore((s) => s.recordExerciseResult);
   const sendMessage = useChatStore((s) => s.sendMessage);
+  const juice = useJuice();
 
   const submit = (idx: number) => {
     if (revealed) return;
@@ -85,7 +87,7 @@ function MCQExercise({ data }: { data: MCQData }) {
     const xpEarned = correct ? 5 : 0;
     setResult({ correct, xpEarned });
     recordExerciseResult(correct);
-    if (correct) fireMiniCelebration();
+    if (correct) celebrate('micro');
   };
 
   const reset = () => {
@@ -147,7 +149,9 @@ function MCQExercise({ data }: { data: MCQData }) {
                   revealed && !showCorrect && !showWrong && 'border-border/30 bg-muted/20 text-muted-foreground',
                 )}
                 whileHover={!revealed ? { scale: 1.01 } : {}}
-                whileTap={!revealed ? { scale: 0.99 } : {}}
+                whileTap={!revealed ? juice.tap : {}}
+                animate={showCorrect ? juice.pop : showWrong ? juice.shake : undefined}
+                transition={showCorrect ? juice.popTransition : showWrong ? juice.shakeTransition : undefined}
               >
                 <div className="flex items-center gap-2.5">
                   <span className={cn(
@@ -345,7 +349,7 @@ function FillExercise({ data }: { data: FillData }) {
     setRevealed(true);
     const allCorrect = r.every(Boolean);
     recordExerciseResult(allCorrect);
-    if (allCorrect) fireMiniCelebration();
+    if (allCorrect) celebrate('micro');
   };
 
   const reset = () => {
@@ -567,7 +571,7 @@ function OrderExercise({ data }: { data: OrderData }) {
     setCorrect(isCorrect);
     setRevealed(true);
     recordExerciseResult(isCorrect);
-    if (isCorrect) fireMiniCelebration();
+    if (isCorrect) celebrate('micro');
   };
 
   const reset = () => {
@@ -681,7 +685,7 @@ function CodeExercise({ data }: { data: CodeExerciseData }) {
 
   const submit = () => {
     setSubmitted(true);
-    fireMiniCelebration();
+    celebrate('micro');
   };
 
   return (
@@ -841,7 +845,7 @@ function ScenarioExercise({ data }: { data: ScenarioData }) {
       setCompleted(true);
       const allOptimal = optimalCount === decisions.length;
       recordExerciseResult(allOptimal);
-      if (allOptimal) fireMiniCelebration();
+      if (allOptimal) celebrate('micro');
     } else {
       setCurrentStep(currentStep + 1);
     }
@@ -1058,7 +1062,7 @@ function DebugExercise({ data }: { data: DebugData }) {
     setRevealed(true);
     const allFound = foundBugs === data.bugs.length && falsePositives === 0;
     recordExerciseResult(allFound || foundBugs >= Math.ceil(data.bugs.length / 2));
-    if (allFound) fireMiniCelebration();
+    if (allFound) celebrate('micro');
   };
 
   const reset = () => {

@@ -6,6 +6,11 @@ import { LearnGamificationController } from './learn-gamification.controller';
 import { LearnCacheService } from './learn-cache.service';
 import { LearnCertificateService } from './learn-certificate.service';
 import { LearnContentSeedService } from './learn-content-seed.service';
+import { LearnMaintenanceCronService } from './learn-maintenance-cron.service';
+import { LeagueService } from './league.service';
+import { LeagueController } from './league.controller';
+import { StudyBuddyService } from './study-buddy.service';
+import { StudyBuddyController } from './study-buddy.controller';
 import { AssessmentService } from './assessment.service';
 import { CreditsModule } from '../credits/credits.module';
 import { AiModule } from '../ai/ai.module';
@@ -21,13 +26,21 @@ import { LearnScheduleModule } from '../learn-schedule/learn-schedule.module';
     MailModule,
     LearnScheduleModule,
   ],
-  controllers: [LearnController, LearnGamificationController],
+  controllers: [
+    LearnController,
+    LearnGamificationController,
+    LeagueController,
+    StudyBuddyController,
+  ],
   providers: [
     LearnService,
     LearnGamificationService,
     LearnCacheService,
     LearnCertificateService,
     LearnContentSeedService,
+    LearnMaintenanceCronService,
+    LeagueService,
+    StudyBuddyService,
     AssessmentService,
   ],
   exports: [
@@ -35,6 +48,8 @@ import { LearnScheduleModule } from '../learn-schedule/learn-schedule.module';
     LearnGamificationService,
     LearnCacheService,
     LearnCertificateService,
+    LeagueService,
+    StudyBuddyService,
     AssessmentService,
   ],
 })

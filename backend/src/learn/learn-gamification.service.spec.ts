@@ -3,6 +3,8 @@ import { NotFoundException } from '@nestjs/common';
 import { LearnGamificationService } from './learn-gamification.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { MailService } from '../mail/mail.service';
+import { LeagueService } from './league.service';
+import { StudyBuddyService } from './study-buddy.service';
 
 // ── Mock factories ─────────────────────────────────────────────────────
 
@@ -61,6 +63,11 @@ const mockPrisma = () => ({
   user: {
     findUnique: jest.fn(),
   },
+  userStreak: {
+    findUnique: jest.fn(),
+    create: jest.fn(),
+    update: jest.fn(),
+  },
 });
 
 const mockMailService = () => ({
@@ -83,6 +90,14 @@ describe('LearnGamificationService', () => {
         LearnGamificationService,
         { provide: PrismaService, useValue: prisma },
         { provide: MailService, useValue: mailService },
+        {
+          provide: LeagueService,
+          useValue: { incrementWeeklyXp: jest.fn().mockResolvedValue(undefined) },
+        },
+        {
+          provide: StudyBuddyService,
+          useValue: { tickSharedStreak: jest.fn().mockResolvedValue(undefined) },
+        },
       ],
     }).compile();
 
@@ -433,7 +448,23 @@ describe('LearnGamificationService', () => {
         masteryLevel: 'LEARNED',
         nextReviewAt: nextReview,
         reviewCount: 1,
+        needsRefresh: false,
       });
+    });
+
+    it('flags a stale MASTERED topic as needsRefresh', async () => {
+      const longAgo = new Date(Date.now() - 40 * 86400000);
+      prisma.topicMastery.findMany.mockResolvedValue([
+        {
+          topicSlug: 'sharding',
+          masteryLevel: 'MASTERED',
+          nextReviewAt: longAgo,
+          reviewCount: 4,
+          lastReviewedAt: longAgo,
+        },
+      ]);
+      const result = await service.getTopicMasteries('user1');
+      expect(result['sharding'].needsRefresh).toBe(true);
     });
 
     it('should return empty object when no masteries exist', async () => {
@@ -679,6 +710,83 @@ describe('LearnGamificationService', () => {
       const result = await service.updateStreak('user1', 'SYSTEM_DESIGN');
       expect(result.currentStreak).toBe(1);
       expect(result.isNewDay).toBe(true);
+    });
+  });
+
+  describe('tickGlobalStreak', () => {
+    const dayStr = (d: Date) => d.toISOString().split('T')[0];
+
+    it('creates a row at streak 1 on the first action', async () => {
+      prisma.userStreak.findUnique.mockResolvedValue(null);
+      prisma.userStreak.create.mockResolvedValue({
+        currentStreak: 1,
+        longestStreak: 1,
+        freezesAvailable: 1,
+      });
+      const r = await service.tickGlobalStreak('user1');
+      expect(r.currentStreak).toBe(1);
+      expect(r.isNewDay).toBe(true);
+      expect(prisma.userStreak.create).toHaveBeenCalled();
+    });
+
+    it('is a no-op when already active today', async () => {
+      prisma.userStreak.findUnique.mockResolvedValue({
+        currentStreak: 4,
+        longestStreak: 6,
+        lastActiveDay: new Date(dayStr(new Date())),
+        freezesAvailable: 1,
+        freezesUsedThisWeek: 0,
+      });
+      const r = await service.tickGlobalStreak('user1');
+      expect(r.isNewDay).toBe(false);
+      expect(r.currentStreak).toBe(4);
+      expect(prisma.userStreak.update).not.toHaveBeenCalled();
+    });
+
+    it('increments on a consecutive day', async () => {
+      const yesterday = new Date(Date.now() - 86400000);
+      prisma.userStreak.findUnique.mockResolvedValue({
+        currentStreak: 3,
+        longestStreak: 5,
+        lastActiveDay: new Date(dayStr(yesterday)),
+        freezesAvailable: 1,
+        freezesUsedThisWeek: 0,
+      });
+      prisma.userStreak.update.mockResolvedValue({});
+      const r = await service.tickGlobalStreak('user1');
+      expect(r.currentStreak).toBe(4);
+      expect(r.freezeApplied).toBe(false);
+    });
+
+    it('auto-applies a freeze on a single missed day (streak preserved)', async () => {
+      const twoDaysAgo = new Date(Date.now() - 2 * 86400000);
+      prisma.userStreak.findUnique.mockResolvedValue({
+        currentStreak: 7,
+        longestStreak: 9,
+        lastActiveDay: new Date(dayStr(twoDaysAgo)),
+        freezesAvailable: 1,
+        freezesUsedThisWeek: 0,
+      });
+      prisma.userStreak.update.mockResolvedValue({});
+      const r = await service.tickGlobalStreak('user1');
+      expect(r.freezeApplied).toBe(true);
+      expect(r.currentStreak).toBe(8);
+      expect(r.freezesAvailable).toBe(0);
+    });
+
+    it('resets when the gap exceeds one day and no freeze is banked', async () => {
+      const threeDaysAgo = new Date(Date.now() - 3 * 86400000);
+      prisma.userStreak.findUnique.mockResolvedValue({
+        currentStreak: 7,
+        longestStreak: 9,
+        lastActiveDay: new Date(dayStr(threeDaysAgo)),
+        freezesAvailable: 0,
+        freezesUsedThisWeek: 0,
+      });
+      prisma.userStreak.update.mockResolvedValue({});
+      const r = await service.tickGlobalStreak('user1');
+      expect(r.currentStreak).toBe(1);
+      expect(r.freezeApplied).toBe(false);
     });
   });
 

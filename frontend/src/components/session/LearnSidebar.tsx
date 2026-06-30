@@ -6,6 +6,7 @@ import { FlashcardDeck } from '@/components/learn/FlashcardDeck';
 import type { Flashcard } from '@/components/learn/FlashcardDeck';
 import type { LearningTopic, LearnChallenge, QuizWithQuestions } from '@/types';
 import { BookOpen, Target, CheckCircle } from 'lucide-react';
+import { archieCopy } from '@/lib/archie-copy';
 
 export type LearnSidebarTab =
   | 'objectives'
@@ -168,7 +169,7 @@ export function LearnSidebar({
           ) : flashcardsLoaded ? (
             <div className="flex flex-col items-center justify-center h-full text-center p-6 space-y-2">
               <span className="text-3xl">🃏</span>
-              <p className="text-sm font-medium">No flashcards for this topic</p>
+              <p className="text-sm font-medium">{archieCopy('flashcardsEmpty')}</p>
               <p className="text-xs text-muted-foreground">
                 Ask the tutor in the chat for a quick review quiz instead.
               </p>
@@ -176,7 +177,7 @@ export function LearnSidebar({
           ) : (
             <div className="flex flex-col items-center justify-center h-full text-center p-6 space-y-2">
               <span className="text-3xl">🃏</span>
-              <p className="text-sm font-medium">Loading flashcards...</p>
+              <p className="text-sm font-medium">{archieCopy('flashcardsLoading')}</p>
               <p className="text-xs text-muted-foreground">
                 AI-generated flashcards for this topic are loading.
               </p>
