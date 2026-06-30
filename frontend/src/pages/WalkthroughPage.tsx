@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, Download, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { toSpeechLocale } from '@/lib/languages';
 import { exportWalkthroughJson } from '@/lib/walkthrough-diagram';
 import { useWalkthroughStore } from '@/store/walkthrough.store';
 import { useChatStore } from '@/store/chat.store';
@@ -45,6 +46,12 @@ export function WalkthroughPage() {
   const [isMuted, setIsMuted] = useState(false);
   const [gender, setGender] = useState<'male' | 'female'>('female');
 
+  // Normalize the store's app-level language code (e.g. `ar-eg`, `ar`) to the
+  // BCP-47 locale Azure expects (`ar-EG`, `ar-SA`). Without this, `ar` falls
+  // through to the MSA default instead of the native dialect voice. The raw
+  // `language` is kept for the display label and export/ask payloads below.
+  const speechLang = toSpeechLocale(language);
+
   // Paid TTS narration (Google Cloud, metered) is a paid-tier perk. Free users
   // read the narration text instead; effectiveMuted reuses the existing muted
   // path (timed, audio-free step advance) so the walkthrough still flows.
@@ -61,7 +68,7 @@ export function WalkthroughPage() {
   }, [onNarrationEnd]);
 
   const { speak, pause: pauseTts, resume: resumeTts, stop, isSpeaking } = useWalkthroughTts({
-    lang: language,
+    lang: speechLang,
     gender,
     onEnd: handleQueueEmpty,
   });
@@ -85,7 +92,7 @@ export function WalkthroughPage() {
 
   useEffect(() => {
     if (!currentStep) return;
-    const currentKey = `${currentStep.stepIndex}|${gender}|${language}`;
+    const currentKey = `${currentStep.stepIndex}|${gender}|${speechLang}`;
 
     if (effectiveMuted) {
       // Mute drops audio entirely — invalidate any cached playback so unmuting
@@ -112,7 +119,7 @@ export function WalkthroughPage() {
     speak(currentStep.narration);
     lastSpokenKeyRef.current = currentKey;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentStep?.stepIndex, isPlaying, effectiveMuted, gender, language]);
+  }, [currentStep?.stepIndex, isPlaying, effectiveMuted, gender, speechLang]);
 
   // Safety nets: if checkpoint or ask flips on without the main effect having
   // run yet (race on a single commit), make sure we pause rather than fully

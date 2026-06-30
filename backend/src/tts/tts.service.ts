@@ -147,6 +147,74 @@ const AZURE_MULTILINGUAL_VOICES = {
   female: 'en-US-AvaMultilingualNeural',
 };
 
+/**
+ * Conversational speaking styles, keyed by EXACT Azure voice name. A warm
+ * `chat` style makes delivery noticeably less robotic. Azure returns HTTP 400
+ * if a voice does not support the requested style, so this is a strict
+ * whitelist — any voice without an entry emits no `<mstts:express-as>`.
+ *
+ * NOTE: Azure's per-dialect Arabic neural voices (ar-EG, ar-SA, …) do NOT
+ * expose styles, so they are intentionally absent — their naturalness comes
+ * from the `<sub>` term rescue + sentence-boundary pauses, not styles.
+ *
+ * Whitelist is best-effort: `STYLE_UNSUPPORTED` (below) self-corrects at
+ * runtime if Azure ever rejects a styled request, so a stale entry degrades to
+ * neutral delivery after a single retry instead of breaking voice.
+ */
+const VOICE_STYLE_MAP: Record<string, { style: string; styleDegree?: number }> = {
+  'en-US-AvaNeural': { style: 'chat' },
+  'en-US-AndrewNeural': { style: 'chat' },
+  'zh-CN-XiaoxiaoNeural': { style: 'chat' },
+};
+
+/**
+ * Voices that Azure rejected a style for at runtime (HTTP 400). Populated by
+ * the 400-retry path so we only ever pay the wasted styled request ONCE per
+ * voice per process — every subsequent request for that voice skips the style.
+ */
+const STYLE_UNSUPPORTED = new Set<string>();
+
+/** Test-only: clear the runtime style-support cache between specs. */
+export function __resetTtsStyleCache(): void {
+  STYLE_UNSUPPORTED.clear();
+}
+
+function styleForVoice(
+  voiceName: string,
+): { style: string; styleDegree?: number } | null {
+  if (STYLE_UNSUPPORTED.has(voiceName)) return null;
+  return VOICE_STYLE_MAP[voiceName] ?? null;
+}
+
+/**
+ * Gentle, per-language prosody. Keyed by full locale or primary subtag
+ * (`prosodyForLang` falls back from `ar-EG` → `ar`, so one entry covers every
+ * dialect). A previous GLOBAL `rate='+5%'` (applied to every locale at once)
+ * sounded robotic and was reverted — so this does ONE narrow job: nudge down
+ * the few DENSE-SCRIPT voices that Azure neural engines read too fast, where
+ * word/mora/tone boundaries blur on technical, English-laced content.
+ *
+ * Latin-script languages (en/es/fr/de/pt/tr) are intentionally ABSENT → no
+ * `<prosody>` is emitted → output stays byte-identical to before. NO pitch
+ * shifts anywhere (pitch manipulation is the single biggest robotic tell, and
+ * Azure neural voices already pitch naturally). All rates stay within a small
+ * −4%..0% band, far from the rejected +5%. Warmth comes from the `chat`
+ * `express-as` style (en/zh) + the 120ms sentence pause, NOT from prosody.
+ * Listening-QA each value before relying on it; any entry can revert to {}.
+ */
+const PROSODY_MAP: Record<string, { rate?: string; pitch?: string }> = {
+  ar: { rate: '-3%' }, // dialect voices clip connected script + <sub> English terms
+  hi: { rate: '-4%' }, // Devanagari conjuncts compress at default speed
+  ja: { rate: '-4%' }, // mora-timed; katakana loanwords get clipped
+  zh: { rate: '-3%' }, // tones smear on technical terms (gentle — already has `chat`)
+  ko: { rate: '-3%' }, // Hangul syllable blocks run together
+};
+
+function prosodyForLang(languageCode: string): { rate?: string; pitch?: string } {
+  const primary = languageCode.split('-')[0];
+  return PROSODY_MAP[languageCode] ?? PROSODY_MAP[primary] ?? {};
+}
+
 export type TtsVariant = 'dialect' | 'multilingual';
 
 /** Resolve the Azure voice pair for a locale, with sensible per-family fallback. */
@@ -157,6 +225,37 @@ function azurePairFor(lang?: string): VoicePair {
 
 function isArabicLocale(lang?: string): boolean {
   return !!lang && (lang === 'ar' || lang.toLowerCase().startsWith('ar-'));
+}
+
+const ARABIC_CHARS = /[؀-ۿݐ-ݿࢠ-ࣿ]/g;
+const LATIN_CHARS = /[A-Za-z]/g;
+
+/**
+ * Decide which locale's NATIVE voice should read a single chunk. `anchorLang`
+ * is the session locale (the default); we only OVERRIDE it when the chunk is
+ * overwhelmingly the *other* script — e.g. a whole English sentence streamed
+ * inside an Arabic session, or vice-versa. Embedded English terms inside an
+ * otherwise-Arabic sentence stay on the dialect voice (and are handled by the
+ * `<sub>` rescue in tech-terms.ts), so the dialect is never lost mid-sentence.
+ *
+ * Pure letter-ratio heuristic, no dependencies. Asymmetric on purpose: an
+ * Arabic chunk laced with English terms is still Arabic, so we only flip to
+ * English when the chunk is almost entirely Latin.
+ */
+function detectChunkScript(text: string, anchorLang?: string): string {
+  const arabic = (text.match(ARABIC_CHARS) || []).length;
+  const latin = (text.match(LATIN_CHARS) || []).length;
+  const total = arabic + latin;
+  const anchor = anchorLang ?? 'en-US';
+  if (total < 3) return anchor; // too short to judge — keep the anchor
+  const arabicRatio = arabic / total;
+  if (isArabicLocale(anchor)) {
+    // Arabic session: flip to English only for an essentially all-Latin chunk.
+    return arabicRatio < 0.15 ? 'en-US' : anchor;
+  }
+  // Non-Arabic session: flip to Arabic only for an overwhelmingly-Arabic chunk.
+  // No dialect hint here, so use the neutral Saudi default.
+  return arabicRatio > 0.6 ? 'ar-SA' : anchor;
 }
 
 // Emoji / pictograph / dingbat ranges — these sound terrible read aloud.
@@ -231,6 +330,107 @@ function buildVoiceInner(
   // Monolingual dialect voice: rescue embedded English terms via <sub>.
   if (opts.isArabic) return escapeXmlWithTermRescue(cleaned);
   return escapeXml(cleaned);
+}
+
+/** Wrap `inner` in `<prosody>` only when a non-empty rate/pitch is given. */
+function wrapProsody(
+  inner: string,
+  prosody: { rate?: string; pitch?: string },
+): string {
+  const attrs: string[] = [];
+  if (prosody.rate) attrs.push(`rate='${prosody.rate}'`);
+  if (prosody.pitch) attrs.push(`pitch='${prosody.pitch}'`);
+  return attrs.length ? `<prosody ${attrs.join(' ')}>${inner}</prosody>` : inner;
+}
+
+export interface ComposedSsml {
+  ssml: string;
+  voiceName: string;
+  /** Locale the voice actually speaks (may differ from the caller's anchor). */
+  effectiveLang: string;
+  /** True if the SSML includes a style/prosody that Azure could reject (400). */
+  expressive: boolean;
+}
+
+/**
+ * Build the full Azure SSML for one chunk. Pure (no I/O) so it can be unit
+ * tested directly. Resolves the NATIVE voice for the chunk's dominant script,
+ * adds a conversational style for voices that support it, and rescues embedded
+ * English terms for Arabic. Pass `{ plain: true }` to force a neutral envelope
+ * (no style / prosody) — used by the 400-retry safety net.
+ */
+export function composeAzureSsml(
+  text: string,
+  lang?: string,
+  gender?: 'male' | 'female',
+  variant?: TtsVariant,
+  lexiconUri?: string,
+  opts?: { plain?: boolean },
+): ComposedSsml {
+  // Route THIS chunk to the native voice for its dominant script. Detect on
+  // markdown-stripped text but BEFORE expandArabicSymbols (which injects Arabic
+  // words and would skew the ratio).
+  const effectiveLang = detectChunkScript(stripMarkdown(text), lang);
+  const pair = azurePairFor(effectiveLang);
+  const isArabic = isArabicLocale(effectiveLang);
+
+  // DEFAULT = the NATIVE voice for the (effective) language/dialect. The
+  // multilingual voice is OPT-IN only (the "Clear" Pro setting) and only ever
+  // applies to Arabic — it reads Arabic with an English accent, which users
+  // reject. Embedded English terms in Arabic are handled by the `<sub>` rescue.
+  const effectiveVariant: TtsVariant = variant ?? 'dialect';
+  const useMultilingual = effectiveVariant === 'multilingual' && isArabic;
+  const voiceName = useMultilingual
+    ? gender === 'female'
+      ? AZURE_MULTILINGUAL_VOICES.female
+      : AZURE_MULTILINGUAL_VOICES.male
+    : gender === 'female'
+      ? pair.female
+      : pair.male;
+
+  const cleaned = prepareInput(text, isArabic);
+  const inner = buildVoiceInner(cleaned, {
+    useMultilingual,
+    isArabic,
+    languageCode: pair.languageCode,
+  });
+
+  // Optional hosted custom lexicon — must appear first inside <voice>. Only
+  // referenced for Arabic (the only content with embedded English terms).
+  const lexiconEl =
+    lexiconUri && isArabic ? `<lexicon uri='${escapeXml(lexiconUri)}'/>` : '';
+
+  // Conversational warmth (less robotic) — only for voices verified to support
+  // it; Arabic dialect voices get none. Suppressed entirely when `plain`.
+  const style = opts?.plain ? null : styleForVoice(voiceName);
+  const prosody = opts?.plain ? {} : prosodyForLang(pair.languageCode);
+
+  const body = wrapProsody(inner, prosody);
+  const spoken = style
+    ? `<mstts:express-as style='${style.style}'` +
+      (style.styleDegree ? ` styledegree='${style.styleDegree}'` : '') +
+      `>${body}</mstts:express-as>`
+    : body;
+
+  // Namespaced envelope: without xmlns/xmlns:mstts the mstts:* and <lang>
+  // elements silently no-op. A gentle sentence-boundary pause softens the
+  // lecture-drone cadence WITHOUT a global rate change (a previous +5% rate bump
+  // introduced a robotic cadence — do not reintroduce it).
+  const ssml =
+    `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' ` +
+    `xmlns:mstts='http://www.w3.org/2001/mstts' xml:lang='${pair.languageCode}'>` +
+    `<voice name='${voiceName}'>` +
+    `${lexiconEl}` +
+    `<mstts:silence type='Sentenceboundary' value='120ms'/>` +
+    `${spoken}` +
+    `</voice></speak>`;
+
+  return {
+    ssml,
+    voiceName,
+    effectiveLang,
+    expressive: !!style || !!prosody.rate || !!prosody.pitch,
+  };
 }
 
 @Injectable()
@@ -355,55 +555,47 @@ export class TtsService {
     gender?: 'male' | 'female',
     variant?: TtsVariant,
   ): Promise<Buffer> {
-    const pair = azurePairFor(lang);
-    const isArabic = isArabicLocale(lang);
-    // DEFAULT = the NATIVE voice for every language/dialect (ar-EG-SalmaNeural,
-    // en-US-AvaNeural, …). Embedded English tech terms in Arabic are handled by the
-    // `<sub>` rescue (see tech-terms.ts), NOT by switching to an English
-    // multilingual voice — that voice reads Arabic with an English accent and no
-    // dialect, which users reject. The multilingual voice is therefore OPT-IN only
-    // (the "Clear" Pro setting) and only ever applies to Arabic.
-    const effectiveVariant: TtsVariant = variant ?? 'dialect';
-    const useMultilingual = effectiveVariant === 'multilingual' && isArabic;
-    const voiceName = useMultilingual
-      ? gender === 'female'
-        ? AZURE_MULTILINGUAL_VOICES.female
-        : AZURE_MULTILINGUAL_VOICES.male
-      : gender === 'female'
-        ? pair.female
-        : pair.male;
-
-    const cleaned = prepareInput(text, isArabic);
-    const inner = buildVoiceInner(cleaned, {
-      useMultilingual,
-      isArabic,
-      languageCode: pair.languageCode,
-    });
-
-    // Optional hosted custom lexicon — must appear first inside <voice>. Only
-    // referenced for Arabic (the only content with embedded English terms).
-    const lexiconEl =
-      this.lexiconUri && isArabic
-        ? `<lexicon uri='${escapeXml(this.lexiconUri)}'/>`
-        : '';
-
-    // Namespaced envelope: without xmlns/xmlns:mstts the mstts:* and <lang>
-    // elements silently no-op. A gentle sentence-boundary pause softens the
-    // lecture-drone cadence WITHOUT a global rate change (a previous +5% rate bump
-    // introduced a robotic cadence — do not reintroduce it).
-    const ssml =
-      `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' ` +
-      `xmlns:mstts='http://www.w3.org/2001/mstts' xml:lang='${pair.languageCode}'>` +
-      `<voice name='${voiceName}'>` +
-      `${lexiconEl}` +
-      `<mstts:silence type='Sentenceboundary' value='120ms'/>` +
-      `${inner}` +
-      `</voice></speak>`;
-
-    this.logger.log(
-      `Synthesizing ${text.length} chars with Azure ${voiceName} (lang: ${lang}, gender: ${gender}, variant: ${effectiveVariant})`,
+    const composed = composeAzureSsml(
+      text,
+      lang,
+      gender,
+      variant,
+      this.lexiconUri,
     );
 
+    this.logger.log(
+      `Synthesizing ${text.length} chars with Azure ${composed.voiceName} ` +
+        `(lang: ${lang ?? 'auto'} → ${composed.effectiveLang}, gender: ${gender}, variant: ${variant ?? 'dialect'})`,
+    );
+
+    try {
+      return await this.postAzureSsml(composed.ssml);
+    } catch (err) {
+      // Azure rejects unsupported <mstts:express-as>/<prosody> with HTTP 400.
+      // If we sent expressive markup, mark the voice and retry once with a
+      // plain envelope so a stale VOICE_STYLE_MAP entry degrades to neutral
+      // delivery instead of producing no audio at all.
+      if (composed.expressive && /Azure TTS API error: 400/.test(String(err))) {
+        STYLE_UNSUPPORTED.add(composed.voiceName);
+        this.logger.warn(
+          `Azure 400 with expressive SSML for ${composed.voiceName}; retrying plain.`,
+        );
+        const plain = composeAzureSsml(
+          text,
+          lang,
+          gender,
+          variant,
+          this.lexiconUri,
+          { plain: true },
+        );
+        return this.postAzureSsml(plain.ssml);
+      }
+      throw err;
+    }
+  }
+
+  /** POST one SSML document to Azure and return the MP3 bytes (throws on error). */
+  private async postAzureSsml(ssml: string): Promise<Buffer> {
     const response = await fetch(
       `https://${this.azureRegion}.tts.speech.microsoft.com/cognitiveservices/v1`,
       {

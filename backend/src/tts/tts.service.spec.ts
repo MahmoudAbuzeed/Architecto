@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
-import { TtsService } from './tts.service';
+import { TtsService, __resetTtsStyleCache } from './tts.service';
 import { FeatureFlagService } from '../feature-flag/feature-flag.service';
 
 // Mock global fetch
@@ -342,5 +342,158 @@ describe('TtsService — Azure (primary provider)', () => {
     expect(ssml).not.toContain('**');
     expect(ssml).toContain('100 ميلي ثانية');
     expect(ssml).toContain('يؤدي إلى');
+  });
+});
+
+describe('TtsService — Azure per-chunk language routing & expressiveness', () => {
+  let service: TtsService;
+  const mockConfigGet = jest.fn();
+  const mockIsEnabled = jest.fn();
+
+  function mockAzureOk() {
+    mockFetch.mockResolvedValue({
+      ok: true,
+      arrayBuffer: jest.fn().mockResolvedValue(Uint8Array.from([1, 2, 3]).buffer),
+    });
+  }
+  const ssmlAt = (i = 0) => mockFetch.mock.calls[i][1].body as string;
+
+  beforeEach(async () => {
+    mockFetch.mockReset();
+    mockConfigGet.mockReset();
+    mockIsEnabled.mockReset();
+    __resetTtsStyleCache();
+    mockConfigGet.mockImplementation((key: string) => {
+      if (key === 'AZURE_SPEECH_KEY') return 'azure-test-key';
+      if (key === 'AZURE_SPEECH_REGION') return 'eastus';
+      return undefined;
+    });
+    mockIsEnabled.mockReturnValue(true);
+
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        TtsService,
+        { provide: ConfigService, useValue: { get: mockConfigGet } },
+        { provide: FeatureFlagService, useValue: { isEnabled: mockIsEnabled } },
+      ],
+    }).compile();
+    service = module.get<TtsService>(TtsService);
+  });
+
+  afterEach(() => __resetTtsStyleCache());
+
+  it('flips a whole-English chunk in an Arabic session to the native English voice', async () => {
+    mockAzureOk();
+    await service.synthesize(
+      'This entire sentence is in plain English about scaling.',
+      'ar-EG',
+    );
+    const ssml = ssmlAt();
+    expect(ssml).toContain('en-US-AndrewNeural'); // native English (male default)
+    expect(ssml).toContain("xml:lang='en-US'");
+    expect(ssml).not.toContain('<sub'); // English voice → no term rescue
+    expect(ssml).not.toContain('ar-EG-'); // dialect voice not used for this chunk
+  });
+
+  it('keeps an Arabic sentence with embedded English terms on the dialect voice', async () => {
+    mockAzureOk();
+    await service.synthesize('إحنا بنستخدم load balancer عشان السرعة', 'ar-EG');
+    const ssml = ssmlAt();
+    expect(ssml).toContain('ar-EG-'); // stays on the Egyptian dialect voice
+    expect(ssml).toContain("xml:lang='ar-EG'");
+    expect(ssml).toContain('<sub'); // embedded English term rescued
+    expect(ssml).not.toContain('en-US');
+  });
+
+  it('flips a whole-Arabic chunk in an English session to an Arabic voice', async () => {
+    mockAzureOk();
+    await service.synthesize('هذه الجملة بالكامل باللغة العربية', 'en-US');
+    const ssml = ssmlAt();
+    expect(ssml).toContain('ar-SA-'); // neutral Arabic default (no dialect hint)
+    expect(ssml).toContain("xml:lang='ar-SA'");
+  });
+
+  it('adds a conversational style for English voices', async () => {
+    mockAzureOk();
+    await service.synthesize('We can scale this horizontally.', 'en-US');
+    const ssml = ssmlAt();
+    expect(ssml).toContain("<mstts:express-as style='chat'>");
+  });
+
+  it('nests <prosody> inside <mstts:express-as> for Chinese (style + dense-script rate)', async () => {
+    mockAzureOk();
+    // Xiaoxiao (female) is the style-whitelisted zh voice; it gets BOTH the
+    // 'chat' style and the zh dense-script slowdown.
+    await service.synthesize('我们可以水平扩展这个系统', 'zh-CN', 'female');
+    const ssml = ssmlAt();
+    expect(ssml).toContain('zh-CN-XiaoxiaoNeural');
+    // express-as must WRAP prosody (valid Azure nesting), not the reverse.
+    expect(ssml).toMatch(/<mstts:express-as style='chat'>\s*<prosody rate='-3%'>/);
+  });
+
+  it('never emits a style for Arabic dialect voices (Azure 400-safety)', async () => {
+    mockAzureOk();
+    await service.synthesize('السلام عليكم ورحمة الله', 'ar-EG');
+    const ssml = ssmlAt();
+    expect(ssml).not.toContain('mstts:express-as');
+  });
+
+  it('emits no <prosody> for Latin-script languages (en stays neutral)', async () => {
+    mockAzureOk();
+    await service.synthesize('We can scale this horizontally.', 'en-US');
+    expect(ssmlAt()).not.toContain('<prosody');
+  });
+
+  it('applies a gentle slowdown for dense scripts (Arabic gets <prosody rate>)', async () => {
+    mockAzureOk();
+    await service.synthesize('السلام عليكم ورحمة الله وبركاته', 'ar-EG');
+    const ssml = ssmlAt();
+    expect(ssml).toContain("<prosody rate='-3%'>");
+    expect(ssml).not.toContain('mstts:express-as'); // Arabic still has no style
+  });
+
+  it('retries once WITHOUT the style when Azure rejects it (HTTP 400)', async () => {
+    // First (styled) call 400s; the plain retry succeeds.
+    mockFetch
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 400,
+        text: jest.fn().mockResolvedValue('unsupported style'),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        arrayBuffer: jest
+          .fn()
+          .mockResolvedValue(Uint8Array.from([9]).buffer),
+      });
+
+    const result = await service.synthesize('Hello there.', 'en-US');
+
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(ssmlAt(0)).toContain("<mstts:express-as style='chat'>"); // first attempt styled
+    expect(ssmlAt(1)).not.toContain('mstts:express-as'); // retry is plain
+    expect(Array.from(result)).toEqual([9]);
+  });
+
+  it('stops attempting a style for a voice after it was rejected once', async () => {
+    // 1st request: styled 400 → plain retry ok (2 calls).
+    mockFetch
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 400,
+        text: jest.fn().mockResolvedValue('unsupported style'),
+      })
+      .mockResolvedValue({
+        ok: true,
+        arrayBuffer: jest.fn().mockResolvedValue(Uint8Array.from([1]).buffer),
+      });
+
+    await service.synthesize('First call.', 'en-US');
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+
+    // 2nd request for the same voice: no style attempted → single call, no 400.
+    await service.synthesize('Second call.', 'en-US');
+    expect(mockFetch).toHaveBeenCalledTimes(3);
+    expect(ssmlAt(2)).not.toContain('mstts:express-as');
   });
 });
