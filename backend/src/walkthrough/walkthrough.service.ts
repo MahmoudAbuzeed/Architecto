@@ -237,8 +237,12 @@ export class WalkthroughService {
       // in practice, with headroom. Credit deduction still uses actual usage,
       // this only bounds the worst case.
       const WALKTHROUGH_MAX_TOKENS = 16000;
+      // Pass the prompt as a 1h-cached `static` block (was a plain string →
+      // 5-min ephemeral). buildWalkthroughPrompt is deterministic for a given
+      // topic+audience+language, so concurrent viewers of a popular topic reuse
+      // the same warm cache within the hour at ~10% of input price.
       const stream = this.aiService.streamWithCustomPrompt(
-        systemPrompt,
+        { static: systemPrompt, dynamic: '' },
         [{ role: 'user', content: 'Begin the walkthrough.' }],
         { maxTokens: WALKTHROUGH_MAX_TOKENS },
       );
@@ -500,10 +504,13 @@ ${priorNarrations}
     let tokenUsage: TokenUsage | undefined;
 
     try {
+      // Per-step Q&A: prompt is highly dynamic (grows with prior narrations) so
+      // caching adds little; answer is 2–5 sentences, so cap output tightly as a
+      // runaway guardrail (Haiku, billed on actual tokens regardless).
       const stream = this.aiService.streamWithCustomPrompt(
         systemPrompt,
         [{ role: 'user', content: question }],
-        { useLight: true },
+        { useLight: true, maxTokens: 1024 },
       );
 
       for await (const event of stream) {

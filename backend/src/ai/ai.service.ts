@@ -70,6 +70,7 @@ export class AiService {
   async *streamChat(
     messages: ChatMessage[],
     extraInstruction?: string,
+    options?: { maxTokens?: number },
   ): AsyncGenerator<StreamEvent> {
     // Split form so the large, call-invariant ARCHITECT_SYSTEM_PROMPT is a
     // stable 1h-cached block shared across every chat/design session, while a
@@ -81,6 +82,7 @@ export class AiService {
       CHAT_CREDIT_MULTIPLIER,
       { static: ARCHITECT_SYSTEM_PROMPT, dynamic: extraInstruction ?? '' },
       messages,
+      options?.maxTokens,
     );
   }
 
@@ -91,6 +93,7 @@ export class AiService {
   async *streamDesign(
     messages: ChatMessage[],
     extraInstruction?: string,
+    options?: { maxTokens?: number },
   ): AsyncGenerator<StreamEvent> {
     // Same 1h split-cache treatment as streamChat — the architect prompt is the
     // single largest, most-reused input in the active product, so keeping it
@@ -100,6 +103,7 @@ export class AiService {
       DESIGN_CREDIT_MULTIPLIER,
       { static: ARCHITECT_SYSTEM_PROMPT, dynamic: extraInstruction ?? '' },
       messages,
+      options?.maxTokens,
     );
   }
 
@@ -331,7 +335,11 @@ export class AiService {
 
   async generateText(
     prompt: string,
-    options?: { maxTokens?: number; system?: SystemPromptInput },
+    options?: {
+      maxTokens?: number;
+      system?: SystemPromptInput;
+      temperature?: number;
+    },
   ): Promise<{ text: string; usage: TokenUsage }> {
     const model = AI_MODEL_LIGHT;
     const creditMultiplier = LIGHT_CREDIT_MULTIPLIER;
@@ -339,6 +347,12 @@ export class AiService {
       const response = await this.client.messages.create({
         model,
         max_tokens: options?.maxTokens ?? 1200,
+        // temperature: 0 for deterministic extraction/scoring tasks (fewer
+        // retries, more consistent + cache-friendly output). Omitted otherwise
+        // so the SDK default applies for creative generations.
+        ...(options?.temperature !== undefined
+          ? { temperature: options.temperature }
+          : {}),
         // Optional cached system block. Pass the large, call-invariant skeleton
         // here (and keep only volatile data in `prompt`) so Haiku can serve it
         // from cache at ~10% of input price. Haiku's cache floor is ~2048

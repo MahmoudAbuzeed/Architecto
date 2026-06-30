@@ -568,6 +568,20 @@ export class AdminService {
       string,
       { inputTokens: number; outputTokens: number; cost: number; count: number }
     > = {};
+    // Per-feature breakdown (chat_learn, chat_design, walkthrough_generate, …).
+    // Same shape as byModel plus cache fields so we can show a per-feature
+    // cache hit-rate and prove which features the caching levers actually moved.
+    const byFeature: Record<
+      string,
+      {
+        inputTokens: number;
+        outputTokens: number;
+        cacheReadTokens: number;
+        cacheCreationTokens: number;
+        cost: number;
+        count: number;
+      }
+    > = {};
 
     for (const tx of transactions) {
       const meta = parseJson(
@@ -593,20 +607,60 @@ export class AdminService {
       totalEstimatedCacheSavings +=
         (cacheReadTokens / 1_000_000) * this.aiRates(model).input * 0.9;
 
-      if (!byModel[model]) {
-        byModel[model] = { inputTokens: 0, outputTokens: 0, cost: 0, count: 0 };
-      }
-      byModel[model].inputTokens += inputTokens;
-      byModel[model].outputTokens += outputTokens;
-      byModel[model].count += 1;
-      byModel[model].cost += this.calculateAiCost(
+      const txCost = this.calculateAiCost(
         inputTokens,
         outputTokens,
         model,
         cacheReadTokens,
         cacheCreationTokens,
       );
+
+      if (!byModel[model]) {
+        byModel[model] = { inputTokens: 0, outputTokens: 0, cost: 0, count: 0 };
+      }
+      byModel[model].inputTokens += inputTokens;
+      byModel[model].outputTokens += outputTokens;
+      byModel[model].count += 1;
+      byModel[model].cost += txCost;
+
+      const feature = meta.feature ?? 'unknown';
+      if (!byFeature[feature]) {
+        byFeature[feature] = {
+          inputTokens: 0,
+          outputTokens: 0,
+          cacheReadTokens: 0,
+          cacheCreationTokens: 0,
+          cost: 0,
+          count: 0,
+        };
+      }
+      byFeature[feature].inputTokens += inputTokens;
+      byFeature[feature].outputTokens += outputTokens;
+      byFeature[feature].cacheReadTokens += cacheReadTokens;
+      byFeature[feature].cacheCreationTokens += cacheCreationTokens;
+      byFeature[feature].cost += txCost;
+      byFeature[feature].count += 1;
     }
+
+    // Derive a per-feature cache hit-rate + round cost for display. Hit-rate uses
+    // the same definition as the global metric: reads / (fresh input + writes + reads).
+    const byFeatureSummary = Object.fromEntries(
+      Object.entries(byFeature).map(([feature, f]) => {
+        const cacheable =
+          f.inputTokens + f.cacheCreationTokens + f.cacheReadTokens;
+        return [
+          feature,
+          {
+            ...f,
+            cost: Math.round(f.cost * 100) / 100,
+            cacheHitRate:
+              cacheable > 0
+                ? Math.round((f.cacheReadTokens / cacheable) * 10000) / 10000
+                : 0,
+          },
+        ];
+      }),
+    );
 
     const totalEstimatedCost = Object.values(byModel).reduce(
       (sum, m) => sum + m.cost,
@@ -647,6 +701,7 @@ export class AdminService {
       margin: Math.round((totalRevenue - totalEstimatedCost) * 100) / 100,
       recommendedTopUp: Math.round(totalEstimatedCost * 1.2 * 100) / 100,
       byModel,
+      byFeature: byFeatureSummary,
       transactionCount: transactions.length,
       // Prompt-cache effectiveness for the period.
       cache: {

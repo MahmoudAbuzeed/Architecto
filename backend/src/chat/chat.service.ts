@@ -11,6 +11,7 @@ import {
   ChatMessage,
   TokenUsage,
   StreamEvent,
+  SystemPromptInput,
 } from '../ai/ai.service';
 import { buildUsageMetadata } from '../ai/usage-metadata';
 import { CreditsService } from '../credits/credits.service';
@@ -51,6 +52,16 @@ const MAX_HISTORY_MESSAGES = 30;
 // Skip attaching any single image larger than this into the prompt — a large
 // upload would otherwise base64-balloon a single call's token cost.
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
+// Per-feature output ceilings. NOTE: Anthropic bills *actual* output tokens, not
+// max_tokens — this is a runaway guardrail set well above typical turn length,
+// not a cost target. Design *generation* keeps the full 16K default (it emits a
+// large architecture JSON in one shot); conversational/teaching turns are far
+// shorter, so a lower ceiling caps pathological over-generation without
+// truncating normal replies. Watch stop_reason==='max_tokens' if tightening.
+const CHAT_MAX_TOKENS = 8192; // design discovery / general advice (Sonnet)
+const LEARN_MAX_TOKENS = 8192; // teaching/assessment turn (Haiku/Sonnet)
+const INTERVIEW_MAX_TOKENS = 8192; // interview feedback turn (Sonnet)
 
 const SUPPORTED_LANGUAGES: Record<
   string,
@@ -644,9 +655,14 @@ export class ChatService {
       const interviewPrompt =
         await this.interviewService.getInterviewSystemPrompt(sessionId);
       if (interviewPrompt) {
+        // The interview prompt is a stored per-session SYSTEM message, identical
+        // on every turn within the session — pass it as a 1h-cached `static`
+        // block (was a plain string → 5-min ephemeral) so it stays warm across
+        // a long interview and across candidates on the same question/language.
         stream = this.aiService.streamWithCustomPrompt(
-          withLang(interviewPrompt),
+          { static: withLang(interviewPrompt), dynamic: '' },
           chatMessages,
+          { maxTokens: INTERVIEW_MAX_TOKENS },
         );
       } else {
         stream = this.aiService.streamChat(chatMessages);
@@ -663,9 +679,13 @@ export class ChatService {
         this.logger.debug(
           `Learn prompt found for session ${sessionId} (${learnPrompt.length} chars, model tier=${useLight ? 'light' : 'standard'})`,
         );
+        // Pass the (call-invariant within a session) teaching prompt as a
+        // 1h-cached `static` block instead of a plain string — Learn was on the
+        // 5-min ephemeral cache, so every >5-min gap re-billed the full prompt.
+        // Identical prompts across learners on the same topic now share the cache.
         stream = this.learnStreamWithCache(
           sessionId,
-          withLang(learnPrompt),
+          { static: withLang(learnPrompt), dynamic: '' },
           chatMessages,
           useLight,
         );
@@ -684,8 +704,13 @@ export class ChatService {
         langInstruction +
         (session.topicSlug ? CHALLENGE_MODE_INSTRUCTION : '');
       stream = useDesignModel
-        ? this.aiService.streamDesign(chatMessages, designExtra || undefined)
-        : this.aiService.streamChat(chatMessages, designExtra || undefined);
+        ? // Generation emits a large architecture JSON in one shot — keep the
+          // full 16K default ceiling here.
+          this.aiService.streamDesign(chatMessages, designExtra || undefined)
+        : // Discovery / advice turns are conversational — cap well above typical.
+          this.aiService.streamChat(chatMessages, designExtra || undefined, {
+            maxTokens: CHAT_MAX_TOKENS,
+          });
     }
 
     // Stream AI response (with retry on empty)
@@ -854,7 +879,7 @@ export class ChatService {
    */
   private async *learnStreamWithCache(
     sessionId: string,
-    systemPrompt: string,
+    systemPrompt: SystemPromptInput,
     chatMessages: ChatMessage[],
     useLight: boolean,
   ): AsyncGenerator<StreamEvent> {
@@ -862,6 +887,7 @@ export class ChatService {
     if (!cacheEnabled) {
       yield* this.aiService.streamWithCustomPrompt(systemPrompt, chatMessages, {
         useLight,
+        maxTokens: LEARN_MAX_TOKENS,
       });
       return;
     }
@@ -875,6 +901,7 @@ export class ChatService {
       );
       yield* this.aiService.streamWithCustomPrompt(systemPrompt, chatMessages, {
         useLight,
+        maxTokens: LEARN_MAX_TOKENS,
       });
       return;
     }
@@ -882,6 +909,7 @@ export class ChatService {
       // Session was started before the cache feature was wired up — fall through.
       yield* this.aiService.streamWithCustomPrompt(systemPrompt, chatMessages, {
         useLight,
+        maxTokens: LEARN_MAX_TOKENS,
       });
       return;
     }
@@ -903,7 +931,7 @@ export class ChatService {
         yield* this.aiService.streamWithCustomPrompt(
           systemPrompt,
           chatMessages,
-          { useLight },
+          { useLight, maxTokens: LEARN_MAX_TOKENS },
         );
         return;
       }
@@ -947,7 +975,7 @@ export class ChatService {
     for await (const ev of this.aiService.streamWithCustomPrompt(
       systemPrompt,
       chatMessages,
-      { useLight },
+      { useLight, maxTokens: LEARN_MAX_TOKENS },
     )) {
       if (ev.type === 'chunk') buffered += ev.text;
       else if (ev.type === 'usage') usage = ev.usage;
