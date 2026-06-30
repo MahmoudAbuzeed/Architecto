@@ -92,3 +92,34 @@ const SPEECH_LOCALE_MAP: Record<string, string> = {
 export function toSpeechLocale(code: string): string {
   return SPEECH_LOCALE_MAP[code] ?? code;
 }
+
+/**
+ * Languages that currently ship the "Listen" / spoken-voice (TTS) features.
+ *
+ * Arabic is intentionally EXCLUDED for now: Azure's Arabic dialect voices don't
+ * sound native enough on our heavily English-laced technical content (the
+ * `<sub>` term rescue is best-effort and the content skews MSA). The other
+ * neural voices are high quality, so they stay on. The free speech-to-text
+ * MIC is NOT affected by this list — only the AI speaking aloud.
+ *
+ * To re-enable Arabic later: add 'ar' (covers every dialect via the primary-
+ * subtag check below) or a specific dialect like 'ar-eg'. All Arabic TTS
+ * infrastructure (voices, term rescue, the Pro voice-style setting) stays in
+ * place and dormant — nothing was deleted.
+ */
+export const VOICE_ENABLED_LANGUAGES: string[] = [
+  'en', 'es', 'fr', 'hi', 'de', 'pt', 'zh', 'ja', 'ko', 'tr',
+];
+
+/**
+ * Whether a language has the spoken-voice (TTS) features enabled. Accepts both
+ * app codes ('en', 'ar-eg') and BCP-47 locales ('en-US', 'ar-EG') — it matches
+ * on the exact code OR its primary subtag, so one 'ar' entry covers all
+ * dialects/regions.
+ */
+export function isVoiceEnabledForLang(code: string | undefined | null): boolean {
+  if (!code) return false;
+  const c = code.toLowerCase();
+  const primary = c.split('-')[0];
+  return VOICE_ENABLED_LANGUAGES.includes(c) || VOICE_ENABLED_LANGUAGES.includes(primary);
+}

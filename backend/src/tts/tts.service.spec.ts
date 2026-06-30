@@ -1,6 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
-import { TtsService, __resetTtsStyleCache } from './tts.service';
+import {
+  TtsService,
+  __resetTtsStyleCache,
+  isVoiceEnabledLocale,
+} from './tts.service';
 import { FeatureFlagService } from '../feature-flag/feature-flag.service';
 
 // Mock global fetch
@@ -220,6 +224,27 @@ describe('TtsService', () => {
       expect(body.voice.languageCode).toBe('ja-JP');
       expect(body.voice.name).toContain('Kore');
     });
+  });
+});
+
+describe('isVoiceEnabledLocale', () => {
+  it('enables English and other supported non-Arabic languages', () => {
+    expect(isVoiceEnabledLocale('en')).toBe(true);
+    expect(isVoiceEnabledLocale('en-US')).toBe(true);
+    expect(isVoiceEnabledLocale('es-ES')).toBe(true);
+    expect(isVoiceEnabledLocale('zh-CN')).toBe(true);
+    expect(isVoiceEnabledLocale('ja-JP')).toBe(true);
+  });
+
+  it('disables Arabic (base + every dialect)', () => {
+    expect(isVoiceEnabledLocale('ar')).toBe(false);
+    expect(isVoiceEnabledLocale('ar-EG')).toBe(false);
+    expect(isVoiceEnabledLocale('ar-eg')).toBe(false);
+    expect(isVoiceEnabledLocale('ar-SA')).toBe(false);
+  });
+
+  it('treats an unspecified locale as enabled (defaults to English path)', () => {
+    expect(isVoiceEnabledLocale(undefined)).toBe(true);
   });
 });
 

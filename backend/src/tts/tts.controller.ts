@@ -19,7 +19,7 @@ import type { Response } from 'express';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { PlanLimitService } from '../subscription/plan-limit.service.js';
-import { TtsService } from './tts.service.js';
+import { TtsService, isVoiceEnabledLocale } from './tts.service.js';
 import { WELCOME_FACT_TEXT } from './welcome-facts.js';
 
 class SynthesizeDto {
@@ -83,6 +83,16 @@ export class TtsController {
       );
     }
 
+    // Spoken voice ships only for allowlisted languages (Arabic is off for now).
+    // The UI hides the control for these locales; this is defense-in-depth. A
+    // 400 (not 503) so it's a per-request rejection, not a session-wide breaker.
+    if (!isVoiceEnabledLocale(body.lang)) {
+      throw new HttpException(
+        'Voice is not available for this language yet',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
     try {
       const audioBuffer = await this.ttsService.synthesize(
         body.text,
@@ -128,7 +138,10 @@ export class TtsController {
     }
 
     try {
-      const audioBuffer = await this.ttsService.synthesize(text, body.lang);
+      // The teaser must always play; for a non-voice language (e.g. Arabic)
+      // fall back to English so it still showcases the premium voice.
+      const lang = isVoiceEnabledLocale(body.lang) ? body.lang : 'en';
+      const audioBuffer = await this.ttsService.synthesize(text, lang);
       res.setHeader('Content-Type', 'audio/mpeg');
       res.setHeader('Content-Length', audioBuffer.length);
       // Deterministic (factId + lang) → safe to cache aggressively.

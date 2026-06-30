@@ -227,6 +227,22 @@ function isArabicLocale(lang?: string): boolean {
   return !!lang && (lang === 'ar' || lang.toLowerCase().startsWith('ar-'));
 }
 
+// Languages that currently ship spoken voice (TTS). Arabic is excluded for now —
+// its dialect voices aren't native-sounding enough on our English-laced
+// technical content. Matches by exact code OR primary subtag, so it accepts both
+// app codes ('en','ar-eg') and BCP-47 locales ('en-US','ar-EG'); adding 'ar'
+// would re-enable every dialect. KEEP IN SYNC with the frontend allowlist in
+// frontend/src/lib/languages.ts (VOICE_ENABLED_LANGUAGES).
+const VOICE_ENABLED_LANGUAGES = ['en', 'es', 'fr', 'hi', 'de', 'pt', 'zh', 'ja', 'ko', 'tr'];
+
+/** Whether spoken voice is enabled for a locale. Undefined → English path (enabled). */
+export function isVoiceEnabledLocale(lang?: string): boolean {
+  if (!lang) return true;
+  const c = lang.toLowerCase();
+  const primary = c.split('-')[0];
+  return VOICE_ENABLED_LANGUAGES.includes(c) || VOICE_ENABLED_LANGUAGES.includes(primary);
+}
+
 const ARABIC_CHARS = /[؀-ۿݐ-ݿࢠ-ࣿ]/g;
 const LATIN_CHARS = /[A-Za-z]/g;
 

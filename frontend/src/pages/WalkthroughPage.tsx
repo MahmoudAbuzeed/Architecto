@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, Download, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { toSpeechLocale } from '@/lib/languages';
+import { toSpeechLocale, isVoiceEnabledForLang } from '@/lib/languages';
 import { exportWalkthroughJson } from '@/lib/walkthrough-diagram';
 import { useWalkthroughStore } from '@/store/walkthrough.store';
 import { useChatStore } from '@/store/chat.store';
@@ -57,7 +57,10 @@ export function WalkthroughPage() {
   // path (timed, audio-free step advance) so the walkthrough still flows.
   const isFreeUser = useIsFreeUser();
   const setShowUpgradeToPro = useChatStore((s) => s.setShowUpgradeToPro);
-  const effectiveMuted = isMuted || isFreeUser;
+  // Spoken narration only ships for allowlisted languages (Arabic excluded for
+  // now). Disabled languages reuse the muted path: text + timed step advance.
+  const voiceLangEnabled = isVoiceEnabledForLang(language);
+  const effectiveMuted = isMuted || isFreeUser || !voiceLangEnabled;
 
   const currentStep = steps[currentStepIndex] ?? null;
   const isPlaying = status === 'playing';

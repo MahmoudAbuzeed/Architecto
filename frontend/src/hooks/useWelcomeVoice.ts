@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import api from '@/services/api';
-import { toSpeechLocale } from '@/lib/languages';
+import { toSpeechLocale, isVoiceEnabledForLang } from '@/lib/languages';
 import { log } from '@/lib/log';
 
 /**
@@ -12,12 +12,16 @@ import { log } from '@/lib/log';
  * UI can hide the control.
  */
 
-/** Map the browser/OS language to a backend voice locale (e.g. "en-US", "ar-EG"). */
+/**
+ * Map the browser/OS language to a backend voice locale (e.g. "en-US", "ar-EG").
+ * Falls back to English when the detected language isn't voice-enabled (e.g.
+ * Arabic) so the teaser still showcases the premium voice in a language we ship.
+ */
 export function browserSpeechLocale(): string {
   const lang =
     (typeof navigator !== 'undefined' && (navigator.language || navigator.languages?.[0])) || 'en';
   const primary = lang.toLowerCase().split('-')[0];
-  return toSpeechLocale(primary);
+  return isVoiceEnabledForLang(primary) ? toSpeechLocale(primary) : 'en-US';
 }
 
 export function useWelcomeVoice() {

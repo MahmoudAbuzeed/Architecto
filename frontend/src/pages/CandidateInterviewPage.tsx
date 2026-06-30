@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { useSpeechToText } from '@/hooks/useSpeechToText';
 import { useTextToSpeech } from '@/hooks/useTextToSpeech';
-import { toSpeechLocale } from '@/lib/languages';
+import { toSpeechLocale, isVoiceEnabledForLang } from '@/lib/languages';
 
 // ─── Types ────────────────────────────────────────────────────
 
@@ -288,20 +288,24 @@ export function CandidateInterviewPage() {
   // so a mixed-language reply stays natural). The hooks read lang reactively
   // (langRef / start() deps), so this updates correctly once `interview` loads.
   const speechLocale = toSpeechLocale(interview?.language ?? 'en');
+  // Spoken voice (TTS) only for allowlisted languages (Arabic excluded for now);
+  // the candidate still reads the interviewer's messages as text, and STT (mic)
+  // stays available so they can answer by voice.
+  const voiceEnabled = isVoiceEnabledForLang(interview?.language ?? 'en');
   const stt = useSpeechToText({ lang: speechLocale, continuous: true, interimResults: true });
   const tts = useTextToSpeech({ lang: speechLocale, gender: 'male' });
   const lastSpokenIdx = useRef(-1);
 
   // Auto-speak new interviewer messages
   useEffect(() => {
-    if (pageState !== 'chat') return;
+    if (pageState !== 'chat' || !voiceEnabled) return;
     const lastMsg = chatMessages[chatMessages.length - 1];
     const lastIdx = chatMessages.length - 1;
     if (lastMsg?.role === 'assistant' && lastMsg.content && !chatStreaming && lastIdx > lastSpokenIdx.current) {
       lastSpokenIdx.current = lastIdx;
       tts.speak(lastMsg.content);
     }
-  }, [chatMessages, chatStreaming, pageState, tts]);
+  }, [chatMessages, chatStreaming, pageState, tts, voiceEnabled]);
 
   // Anti-cheat
   const { flags: integrityFlags, warnings, recordQuestionTime } = useIntegrityMonitor();

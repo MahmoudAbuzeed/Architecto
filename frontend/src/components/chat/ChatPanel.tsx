@@ -8,7 +8,7 @@ import { ChatInput } from './ChatInput';
 import { Button } from '@/components/ui/button';
 import { TopicSummaryCard } from '@/components/learn/TopicSummaryCard';
 import { Loader2, Cpu, Coins, GraduationCap, BookOpen, Globe, MessageSquare, Volume2, VolumeX, AlertTriangle, RefreshCw, X, Lock, Sparkles } from 'lucide-react';
-import { getLanguageByCode, SUPPORTED_LANGUAGES, ARABIC_DIALECTS, isArabic, toSpeechLocale } from '@/lib/languages';
+import { getLanguageByCode, SUPPORTED_LANGUAGES, ARABIC_DIALECTS, isArabic, toSpeechLocale, isVoiceEnabledForLang } from '@/lib/languages';
 import { cn } from '@/lib/utils';
 import { GENERATING_QUIPS } from '@/lib/quips';
 import { useSmoothedText } from '@/hooks/useSmoothedText';
@@ -186,7 +186,10 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
   // Paid TTS "Listen" (Google Cloud, metered) is a paid-tier perk. Free users
   // see the button as an upsell; it never actually synthesizes for them.
   const isFreeUser = useIsFreeUser();
-  const voiceListenAllowed = voiceListenEnabled && !isFreeUser;
+  // Spoken voice (TTS) only ships for allowlisted languages — Arabic is excluded
+  // for now (not native-sounding enough). The free STT mic is unaffected.
+  const voiceLangEnabled = isVoiceEnabledForLang(sessionLang);
+  const voiceListenAllowed = voiceListenEnabled && !isFreeUser && voiceLangEnabled;
   const [voiceMode, setVoiceMode] = useState(() => localStorage.getItem('voice-mode') !== 'false');
   const [triggerMic, setTriggerMic] = useState(false);
   const userGender = useAuthStore((s) => s.user?.gender);
@@ -520,7 +523,7 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
               <span className="text-[10px] font-semibold text-muted-foreground">{langInfo.nativeName}</span>
             </div>
           ) : <div />}
-          {voiceListenEnabled && (
+          {voiceListenEnabled && voiceLangEnabled && (
             <button
               onClick={toggleVoiceMode}
               className={cn(
