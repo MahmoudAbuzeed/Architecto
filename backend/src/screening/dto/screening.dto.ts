@@ -48,6 +48,14 @@ export class CreateBlueprintDto {
   @IsIn(['junior', 'mid', 'senior', 'staff', 'lead'])
   level: string;
 
+  // Spoken/natural language for the interview (app code, e.g. 'en', 'ar-eg').
+  // Loosely validated: unknown codes degrade to English via buildLanguageInstruction
+  // / toSpeechLocale rather than erroring. The recruiter UI offers a fixed list.
+  @IsOptional()
+  @IsString()
+  @MaxLength(10)
+  language?: string;
+
   @IsOptional()
   @IsIn(['QUIZ', 'CHAT', 'QUIZ_THEN_CHAT'])
   screeningMode?: string;

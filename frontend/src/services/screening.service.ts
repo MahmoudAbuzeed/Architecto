@@ -88,6 +88,7 @@ export interface InterviewBlueprint {
   industry: string;
   role: string;
   level: string;
+  language?: string;
   screeningMode: 'QUIZ' | 'CHAT' | 'QUIZ_THEN_CHAT';
   focusAreas: string[];
   phases: unknown;
@@ -170,7 +171,7 @@ export interface FullReport {
 
 export const screeningService = {
   // Blueprints
-  async createBlueprint(teamId: string, data: { title: string; industry: string; role: string; level: string; screeningMode?: string; trackId?: string; trackKey?: string }): Promise<InterviewBlueprint> {
+  async createBlueprint(teamId: string, data: { title: string; industry: string; role: string; level: string; language?: string; screeningMode?: string; trackId?: string; trackKey?: string }): Promise<InterviewBlueprint> {
     const { data: result } = await api.post<InterviewBlueprint>(`/screening/blueprints?teamId=${teamId}`, data);
     return result;
   },

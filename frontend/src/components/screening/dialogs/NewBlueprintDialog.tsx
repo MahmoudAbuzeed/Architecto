@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Loader2 } from 'lucide-react';
 import { screeningService, type InterviewBlueprint, type TrackStandards } from '@/services/screening.service';
+import { SUPPORTED_LANGUAGES, ARABIC_DIALECTS } from '@/lib/languages';
 
 const INDUSTRIES = [
   { value: 'FINTECH', label: 'Fintech' }, { value: 'PROPTECH', label: 'PropTech' },
@@ -13,6 +14,16 @@ const INDUSTRIES = [
   { value: 'EDTECH', label: 'EdTech' }, { value: 'MEDIA', label: 'Media' },
   { value: 'GAMING', label: 'Gaming' }, { value: 'SOCIAL', label: 'Social' },
   { value: 'MARKETPLACE', label: 'Marketplace' }, { value: 'OTHER', label: 'Other' },
+];
+
+// Interview spoken language: English, every Arabic dialect (MSA + regional), then
+// the other supported languages — sourced from the canonical lists so it never drifts.
+const LANGUAGES: { code: string; label: string }[] = [
+  { code: 'en', label: 'English' },
+  ...ARABIC_DIALECTS.map((d) => ({ code: d.code, label: `${d.name} — ${d.nativeName}` })),
+  ...SUPPORTED_LANGUAGES.filter((l) => l.code !== 'en' && l.code !== 'ar').map(
+    (l) => ({ code: l.code, label: `${l.name} — ${l.nativeName}` }),
+  ),
 ];
 
 type Props = {
@@ -28,6 +39,7 @@ export function NewBlueprintDialog({ open, onOpenChange, teamId, tracks, onCreat
   const [industry, setIndustry] = useState('');
   const [role, setRole] = useState('');
   const [level, setLevel] = useState('senior');
+  const [language, setLanguage] = useState('en');
   const [trackId, setTrackId] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -37,12 +49,12 @@ export function NewBlueprintDialog({ open, onOpenChange, teamId, tracks, onCreat
     setSubmitting(true);
     try {
       const bp = await screeningService.createBlueprint(teamId, {
-        title, industry, role, level,
+        title, industry, role, level, language,
         trackId: trackId || undefined,
       });
       onCreated(bp);
       onOpenChange(false);
-      setTitle(''); setIndustry(''); setRole(''); setTrackId('');
+      setTitle(''); setIndustry(''); setRole(''); setTrackId(''); setLanguage('en'); setLevel('senior');
     } finally {
       setSubmitting(false);
     }
@@ -107,6 +119,20 @@ export function NewBlueprintDialog({ open, onOpenChange, teamId, tracks, onCreat
               <option value="staff">Staff</option>
               <option value="lead">Lead</option>
             </select>
+          </div>
+          <div className="space-y-1.5">
+            <Label className="atelier-smallcaps text-[10.5px]">Language</Label>
+            <select
+              value={language}
+              onChange={(e) => setLanguage(e.target.value)}
+              className="flex h-10 w-full rounded-sm px-3 py-2 text-sm"
+              style={{ background: 'var(--atelier-parchment)', border: '1px solid var(--atelier-rule-strong)' }}
+            >
+              {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
+            </select>
+            <p className="text-[11px] italic" style={{ color: 'var(--atelier-ink-soft)', fontFamily: 'var(--font-display)' }}>
+              The interviewer speaks &amp; replies in this language (voice + text).
+            </p>
           </div>
           <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>

@@ -1472,6 +1472,9 @@ model InterviewBlueprint {
   industry         Industry
   role             String
   level            String
+  // Spoken/natural language for the interview (app code, e.g. 'en', 'ar-eg').
+  // Drives the candidate-page TTS/STT locale + the interviewer's reply language.
+  language         String               @default("en")
   screeningMode    ScreeningMode        @default(QUIZ)
   focusAreas       String[]             @default([])
   phases           Json

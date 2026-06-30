@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useSpeechToText } from '@/hooks/useSpeechToText';
 import { useTextToSpeech } from '@/hooks/useTextToSpeech';
+import { toSpeechLocale } from '@/lib/languages';
 
 // ─── Types ────────────────────────────────────────────────────
 
@@ -56,6 +57,7 @@ interface InterviewData {
   totalDurationMinutes?: number;
   companyName?: string | null;
   companyLogoUrl?: string | null;
+  language?: string; // interview spoken language (app code, e.g. 'en', 'ar-eg')
 }
 
 interface ChatMessage {
@@ -279,9 +281,15 @@ export function CandidateInterviewPage() {
   const [chatStreaming, setChatStreaming] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
-  // Voice-only chat — speech-to-text for candidate, TTS for interviewer
-  const stt = useSpeechToText({ lang: 'en-US', continuous: true, interimResults: true });
-  const tts = useTextToSpeech({ lang: 'en-US', gender: 'male' });
+  // Voice-only chat — speech-to-text for candidate, TTS for interviewer. Both
+  // follow the blueprint's interview language (defaults to English until the
+  // interview loads). STT needs the BCP-47 locale to recognize the candidate's
+  // speech; TTS uses it as the anchor (the backend still per-chunk auto-detects,
+  // so a mixed-language reply stays natural). The hooks read lang reactively
+  // (langRef / start() deps), so this updates correctly once `interview` loads.
+  const speechLocale = toSpeechLocale(interview?.language ?? 'en');
+  const stt = useSpeechToText({ lang: speechLocale, continuous: true, interimResults: true });
+  const tts = useTextToSpeech({ lang: speechLocale, gender: 'male' });
   const lastSpokenIdx = useRef(-1);
 
   // Auto-speak new interviewer messages

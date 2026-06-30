@@ -65,6 +65,7 @@ import type {
   WizardPatch,
 } from './wizard-targets';
 import { WizardStreamParser } from './wizard-stream-parser';
+import { buildLanguageInstruction } from '../chat/chat.service';
 
 interface CompanyBranding {
   companyName: string;
@@ -321,6 +322,7 @@ export class ScreeningService {
         industry: dto.industry as Industry,
         role: dto.role,
         level: dto.level,
+        language: dto.language ?? 'en',
         screeningMode: mode,
         phases: aiResult.phases ?? [],
         chatSystemPrompt,
@@ -883,6 +885,7 @@ export class ScreeningService {
             role: true,
             industry: true,
             level: true,
+            language: true,
             phases: true,
             screeningMode: true,
             chatSystemPrompt: true,
@@ -918,6 +921,7 @@ export class ScreeningService {
       role: screening.blueprint.role,
       industry: screening.blueprint.industry,
       title: screening.blueprint.title,
+      language: screening.blueprint.language,
       jobDescription: screening.blueprint.jobDescription,
       phases: screening.blueprint.phases,
       steps: screening.blueprint.steps.map((s) => ({
@@ -1136,6 +1140,7 @@ export class ScreeningService {
             role: true,
             industry: true,
             level: true,
+            language: true,
             scoringCriteria: true,
             redFlags: true,
             focusAreas: true,
@@ -1173,10 +1178,16 @@ export class ScreeningService {
       { role: 'user' as const, content: message },
     ];
 
+    // Make the interviewer respond in the blueprint's language (mirrors the
+    // design/learn chat pattern). Empty string for English / unknown codes.
+    const systemPrompt =
+      screening.blueprint.chatSystemPrompt! +
+      buildLanguageInstruction(screening.blueprint.language || 'en');
+
     // Stream AI response
     let fullResponse = '';
     const stream = this.aiService.streamWithCustomPrompt(
-      screening.blueprint.chatSystemPrompt!,
+      systemPrompt,
       messages,
     );
 
