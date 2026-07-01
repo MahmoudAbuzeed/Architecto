@@ -15,6 +15,7 @@ import { WalkthroughService } from './walkthrough.service';
 import { CreateWalkthroughDto } from './dto/create-walkthrough.dto';
 import { SubmitCheckpointDto } from './dto/checkpoint.dto';
 import { AskWalkthroughDto } from './dto/ask.dto';
+import { startSse } from '../common/sse.util';
 
 @Controller('walkthrough')
 @UseGuards(JwtAuthGuard)
@@ -49,10 +50,7 @@ export class WalkthroughController {
     @CurrentUser('id') userId: string,
     @Res() res: Response,
   ) {
-    res.setHeader('Content-Type', 'text/event-stream');
-    res.setHeader('Cache-Control', 'no-cache');
-    res.setHeader('Connection', 'keep-alive');
-    res.setHeader('X-Accel-Buffering', 'no');
+    const heartbeat = startSse(res);
 
     try {
       for await (const event of this.walkthroughService.streamWalkthrough(
@@ -66,6 +64,7 @@ export class WalkthroughController {
         `data: ${JSON.stringify({ type: 'error', message: (error as Error).message || 'An error occurred' })}\n\n`,
       );
     } finally {
+      clearInterval(heartbeat);
       res.end();
     }
   }
@@ -92,10 +91,7 @@ export class WalkthroughController {
     @Body() dto: AskWalkthroughDto,
     @Res() res: Response,
   ) {
-    res.setHeader('Content-Type', 'text/event-stream');
-    res.setHeader('Cache-Control', 'no-cache');
-    res.setHeader('Connection', 'keep-alive');
-    res.setHeader('X-Accel-Buffering', 'no');
+    const heartbeat = startSse(res);
 
     try {
       for await (const event of this.walkthroughService.askAboutStep(
@@ -111,6 +107,7 @@ export class WalkthroughController {
         `data: ${JSON.stringify({ type: 'error', message: (error as Error).message || 'An error occurred' })}\n\n`,
       );
     } finally {
+      clearInterval(heartbeat);
       res.end();
     }
   }

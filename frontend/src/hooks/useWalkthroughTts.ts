@@ -22,6 +22,10 @@ interface UseWalkthroughTtsReturn {
    * is nothing to resume — caller should fall back to speak(). */
   resume: () => boolean;
   stop: () => void;
+  /** Live playback progress in [0, 1], or null when no audio is loaded or its
+   * duration isn't known yet. Lets the UI follow along (teleprompter scroll)
+   * without re-rendering on every frame. */
+  getProgress: () => number | null;
   error: string | null;
 }
 
@@ -142,6 +146,14 @@ export function useWalkthroughTts(
 
     return false;
   }, [hardCleanup]);
+
+  const getProgress = useCallback((): number | null => {
+    const audio = audioRef.current;
+    if (!audio) return null;
+    const { currentTime, duration } = audio;
+    if (!Number.isFinite(duration) || duration <= 0) return null;
+    return Math.min(1, Math.max(0, currentTime / duration));
+  }, []);
 
   const describeTtsError = (err: unknown): string => {
     const e = err as { response?: { status?: number }; status?: number; message?: string };
@@ -268,5 +280,5 @@ export function useWalkthroughTts(
     };
   }, [hardCleanup]);
 
-  return { isSpeaking, isSupported, speak, pause, resume, stop, error };
+  return { isSpeaking, isSupported, speak, pause, resume, stop, getProgress, error };
 }

@@ -9,6 +9,8 @@ import { SessionMode, SessionStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiService, TokenUsage } from '../ai/ai.service';
 import { CreditsService } from '../credits/credits.service';
+import { PlanLimitService } from '../subscription/plan-limit.service';
+import { UpgradeRequiredException } from '../common/exceptions/upgrade-required.exception';
 import { getTopicBySlug } from '../learn/topics.config';
 import { buildWalkthroughPrompt } from './walkthrough-prompts';
 import { StepStreamParser } from './walkthrough.parser';
@@ -20,6 +22,14 @@ import {
   WalkthroughStreamEvent,
 } from './walkthrough.types';
 
+// Fair-use guard for the creditless free tier: walkthroughs are generated on
+// the light model (Haiku) at no credit cost for free users, so cap how many NEW
+// walkthroughs a free user can start per day. Subscribers are exempt. Mirrors
+// FREE_LEARN_DAILY_LIMIT in learn.service. Set <= 0 to disable the cap entirely.
+const FREE_WALKTHROUGH_DAILY_LIMIT = Number(
+  process.env.FREE_WALKTHROUGH_DAILY_LIMIT ?? 15,
+);
+
 @Injectable()
 export class WalkthroughService {
   private readonly logger = new Logger(WalkthroughService.name);
@@ -28,7 +38,43 @@ export class WalkthroughService {
     private prisma: PrismaService,
     private aiService: AiService,
     private creditsService: CreditsService,
+    private planLimitService: PlanLimitService,
   ) {}
+
+  /**
+   * Whether this user is on the free tier. Free plans map to the 'light' Learn
+   * model tier (Haiku); any paid plan is 'standard' (Sonnet). Walkthrough is a
+   * Learn feature, so it follows the same free-tier rules: free users watch on
+   * the cheapest model, creditless, while paid users get the full-power model
+   * with metered credits. Shared helper keeps model + billing decisions aligned.
+   */
+  private async isFreeUser(userId: string): Promise<boolean> {
+    return (await this.planLimitService.getLearnModelTier(userId)) === 'light';
+  }
+
+  /**
+   * Fair-use cap for the creditless free tier: limit NEW walkthroughs started
+   * per day. Subscribers are exempt. Throws UpgradeRequiredException so the
+   * client shows the upgrade prompt rather than a generic error.
+   */
+  private async assertFreeWalkthroughDailyQuota(userId: string): Promise<void> {
+    if (FREE_WALKTHROUGH_DAILY_LIMIT <= 0) return;
+    if (!(await this.isFreeUser(userId))) return; // subscribers exempt
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+    const todayCount = await this.prisma.designSession.count({
+      where: {
+        userId,
+        mode: SessionMode.WALKTHROUGH,
+        createdAt: { gte: startOfDay },
+      },
+    });
+    if (todayCount >= FREE_WALKTHROUGH_DAILY_LIMIT) {
+      throw new UpgradeRequiredException(
+        `You've reached today's free walkthrough limit (${FREE_WALKTHROUGH_DAILY_LIMIT}). Upgrade to Pro for unlimited, full-power walkthroughs, or come back tomorrow.`,
+      );
+    }
+  }
 
   async createSession(
     userId: string,
@@ -36,7 +82,14 @@ export class WalkthroughService {
     audience: WalkthroughAudience,
     language?: string,
   ): Promise<{ sessionId: string }> {
-    await this.creditsService.checkBalance(userId);
+    // Free tier: walkthroughs are creditless (watched on the light model), so
+    // instead of a credit-balance gate we apply a daily fair-use cap. Paid tiers
+    // pay per generation and must have a positive balance.
+    if (await this.isFreeUser(userId)) {
+      await this.assertFreeWalkthroughDailyQuota(userId);
+    } else {
+      await this.creditsService.checkBalance(userId);
+    }
 
     const topic = getTopicBySlug(topicSlug);
     if (!topic) {
@@ -188,8 +241,13 @@ export class WalkthroughService {
       return;
     }
 
-    // Fresh generation path.
-    await this.creditsService.checkBalance(userId);
+    // Fresh generation path. Free users watch on the light model (Haiku),
+    // creditless; paid users get the full-power model (Sonnet) and must have a
+    // positive balance (charged on actual usage below).
+    const freeUser = await this.isFreeUser(userId);
+    if (!freeUser) {
+      await this.creditsService.checkBalance(userId);
+    }
 
     const topic = getTopicBySlug(walkthrough.topicSlug);
     if (!topic) {
@@ -244,7 +302,7 @@ export class WalkthroughService {
       const stream = this.aiService.streamWithCustomPrompt(
         { static: systemPrompt, dynamic: '' },
         [{ role: 'user', content: 'Begin the walkthrough.' }],
-        { maxTokens: WALKTHROUGH_MAX_TOKENS },
+        { maxTokens: WALKTHROUGH_MAX_TOKENS, useLight: freeUser },
       );
 
       for await (const event of stream) {
@@ -323,9 +381,15 @@ export class WalkthroughService {
       return;
     }
 
-    // Deduct credits based on actual token usage, matching chat pattern.
+    // Deduct credits based on actual token usage, matching chat pattern. Free
+    // users watch creditlessly (light model) — skip deduction entirely and just
+    // report their unchanged balance so the client never trips the out-of-credits
+    // modal.
     let creditsRemaining = 0;
-    if (tokenUsage && !streamFailed) {
+    if (freeUser) {
+      const balance = await this.creditsService.getBalance(userId);
+      creditsRemaining = balance.credits;
+    } else if (tokenUsage && !streamFailed) {
       creditsRemaining = await this.creditsService.deductCredits(
         userId,
         tokenUsage.creditsUsed,
@@ -449,7 +513,12 @@ export class WalkthroughService {
       throw new BadRequestException('Session is not a walkthrough');
     }
 
-    await this.creditsService.checkBalance(userId);
+    // Free users ask questions creditlessly (Haiku, same as everyone); paid
+    // users are metered and need a positive balance.
+    const freeUser = await this.isFreeUser(userId);
+    if (!freeUser) {
+      await this.creditsService.checkBalance(userId);
+    }
 
     const topic = getTopicBySlug(session.walkthrough.topicSlug);
     if (!topic) {
@@ -547,7 +616,10 @@ ${priorNarrations}
     });
 
     let creditsRemaining = 0;
-    if (tokenUsage) {
+    if (freeUser) {
+      const balance = await this.creditsService.getBalance(userId);
+      creditsRemaining = balance.credits;
+    } else if (tokenUsage) {
       creditsRemaining = await this.creditsService.deductCredits(
         userId,
         tokenUsage.creditsUsed,

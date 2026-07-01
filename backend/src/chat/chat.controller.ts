@@ -25,6 +25,7 @@ import { CreateSessionDto } from './dto/create-session.dto';
 import { SendMessageDto } from './dto/send-message.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { startSse } from '../common/sse.util';
 
 // Upload guardrails for chat attachments. Only images are ever sent to the
 // model, so reject anything else at the boundary; cap the size to match the
@@ -165,10 +166,7 @@ export class ChatController {
     @CurrentUser('id') userId: string,
     @Res() res: Response,
   ) {
-    res.setHeader('Content-Type', 'text/event-stream');
-    res.setHeader('Cache-Control', 'no-cache');
-    res.setHeader('Connection', 'keep-alive');
-    res.setHeader('X-Accel-Buffering', 'no');
+    const heartbeat = startSse(res);
 
     try {
       for await (const event of this.chatService.streamResponse(
@@ -199,6 +197,7 @@ export class ChatController {
     } catch (err: unknown) {
       this.writeStreamError(res, err);
     } finally {
+      clearInterval(heartbeat);
       res.end();
     }
   }
@@ -211,10 +210,7 @@ export class ChatController {
     @Body() dto: SendMessageDto,
     @Res() res: Response,
   ) {
-    res.setHeader('Content-Type', 'text/event-stream');
-    res.setHeader('Cache-Control', 'no-cache');
-    res.setHeader('Connection', 'keep-alive');
-    res.setHeader('X-Accel-Buffering', 'no');
+    const heartbeat = startSse(res);
 
     try {
       for await (const event of this.chatService.streamResponse(
@@ -248,6 +244,7 @@ export class ChatController {
     } catch (err: unknown) {
       this.writeStreamError(res, err);
     } finally {
+      clearInterval(heartbeat);
       res.end();
     }
   }

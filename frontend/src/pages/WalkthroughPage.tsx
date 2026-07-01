@@ -1,7 +1,7 @@
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, Download, Loader2 } from 'lucide-react';
+import { ArrowLeft, Download, Loader2, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toSpeechLocale, isVoiceEnabledForLang } from '@/lib/languages';
 import { exportWalkthroughJson } from '@/lib/walkthrough-diagram';
@@ -70,7 +70,7 @@ export function WalkthroughPage() {
     onNarrationEnd();
   }, [onNarrationEnd]);
 
-  const { speak, pause: pauseTts, resume: resumeTts, stop, isSpeaking } = useWalkthroughTts({
+  const { speak, pause: pauseTts, resume: resumeTts, stop, isSpeaking, getProgress } = useWalkthroughTts({
     lang: speechLang,
     gender,
     onEnd: handleQueueEmpty,
@@ -103,7 +103,12 @@ export function WalkthroughPage() {
       stop();
       lastSpokenKeyRef.current = null;
       if (isPlaying) {
-        const timer = setTimeout(() => handleQueueEmpty(), 6000);
+        // No audio on this path (muted / free tier / voice-disabled language) —
+        // the narration text IS the lesson, so hold each step long enough to
+        // actually read it (~200 wpm) instead of a flat 6s that clips long steps.
+        const words = currentStep.narration.trim().split(/\s+/).filter(Boolean).length;
+        const readMs = Math.min(45000, Math.max(7000, Math.round(words * 300)));
+        const timer = setTimeout(() => handleQueueEmpty(), readMs);
         return () => clearTimeout(timer);
       }
       return;
@@ -294,6 +299,26 @@ export function WalkthroughPage() {
         </div>
       </motion.header>
 
+      {/* Free-tier notice — walkthroughs run on the lighter model with no voice
+          for free users; the full-power model + narration are a Pro perk. */}
+      {isFreeUser && (
+        <div className="relative z-20 flex shrink-0 flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 border-b border-primary/20 bg-primary/5 px-4 py-1.5 text-center">
+          <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" />
+          <span className="text-[11px] text-muted-foreground md:text-xs">
+            You're watching the{' '}
+            <span className="font-medium text-foreground">free</span> walkthrough
+            — lighter AI, no voice.
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowUpgradeToPro(true)}
+            className="text-[11px] font-medium text-primary underline-offset-2 hover:underline md:text-xs"
+          >
+            Upgrade to Pro for the full-power version + voice →
+          </button>
+        </div>
+      )}
+
       {/* Canvas hero area — fills all remaining space. Nothing floats over it. */}
       <div className="relative z-10 flex-1 overflow-hidden">
         <motion.div
@@ -313,6 +338,7 @@ export function WalkthroughPage() {
           stepNumber={steps.length === 0 ? 0 : currentStepIndex + 1}
           totalSteps={steps.length}
           isSpeaking={isSpeaking && !effectiveMuted}
+          getProgress={effectiveMuted ? undefined : getProgress}
           isWaitingForMore={
             !isGenerationDone &&
             currentStep !== null &&
@@ -370,6 +396,24 @@ export function WalkthroughPage() {
               <p className="text-sm text-muted-foreground">
                 You finished {steps.length} steps. Try another topic to keep learning.
               </p>
+              {isFreeUser && (
+                <div className="w-full rounded-lg border border-primary/30 bg-primary/5 p-3 text-left">
+                  <p className="text-xs text-muted-foreground">
+                    <span className="font-medium text-foreground">
+                      That was the free walkthrough.
+                    </span>{' '}
+                    Pro unlocks the full-power model — richer, more accurate steps
+                    and diagrams — plus spoken voice narration.
+                  </p>
+                  <Button
+                    size="sm"
+                    className="mt-2 w-full"
+                    onClick={() => setShowUpgradeToPro(true)}
+                  >
+                    <Sparkles className="mr-1.5 h-3.5 w-3.5" /> Upgrade to Pro
+                  </Button>
+                </div>
+              )}
               <div className="mt-2 flex items-center gap-2">
                 <Button
                   variant="outline"

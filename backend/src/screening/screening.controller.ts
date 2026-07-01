@@ -17,6 +17,7 @@ import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { FeatureFlagGuard } from '../common/guards/feature-flag.guard';
 import { RequireFeature } from '../common/decorators/require-feature.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { startSse } from '../common/sse.util';
 import {
   CreateBlueprintDto,
   AddCandidateDto,
@@ -530,10 +531,7 @@ export class ScreeningController {
     @Body() body: { message: string },
     @Res() res: Response,
   ) {
-    res.setHeader('Content-Type', 'text/event-stream');
-    res.setHeader('Cache-Control', 'no-cache');
-    res.setHeader('Connection', 'keep-alive');
-    res.setHeader('X-Accel-Buffering', 'no');
+    const heartbeat = startSse(res);
 
     try {
       const stream = this.screeningService.streamChatMessage(
@@ -552,9 +550,10 @@ export class ScreeningController {
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Streaming failed';
       res.write(`data: ${JSON.stringify({ type: 'error', message })}\n\n`);
+    } finally {
+      clearInterval(heartbeat);
+      res.end();
     }
-
-    res.end();
   }
 
   @Post('interview/:token/chat/complete')
@@ -711,10 +710,7 @@ export class ScreeningController {
     @Body() dto: GenericWizardChatDto,
     @Res() res: Response,
   ) {
-    res.setHeader('Content-Type', 'text/event-stream');
-    res.setHeader('Cache-Control', 'no-cache');
-    res.setHeader('Connection', 'keep-alive');
-    res.setHeader('X-Accel-Buffering', 'no');
+    const heartbeat = startSse(res);
 
     try {
       for await (const event of this.screeningService.streamWizardChat(
@@ -750,6 +746,7 @@ export class ScreeningController {
       const message = (error as Error)?.message || 'Wizard chat failed';
       res.write(`data: ${JSON.stringify({ error: message })}\n\n`);
     } finally {
+      clearInterval(heartbeat);
       res.end();
     }
   }
