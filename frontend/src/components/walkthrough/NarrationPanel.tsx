@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Volume2, Pause, MessageCircleQuestion, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useSpeechHighlight } from '@/hooks/useSpeechHighlight';
 import type { WalkthroughStep } from '@/types/walkthrough';
 
 interface NarrationPanelProps {
@@ -87,6 +88,14 @@ export function NarrationPanel({
   const claimManualScroll = useCallback(() => {
     userScrolledRef.current = true;
   }, []);
+
+  // Read-along highlight — the same CSS Custom Highlight API the Learn/Chat
+  // voice mode uses: it tints the sentence being voiced and the word the audio
+  // is estimated to be on. Active only while actually speaking (isSpeaking is
+  // already false for free/muted readers), and it no-ops on browsers without
+  // CSS.highlights.
+  const readProgress = useCallback(() => getProgress?.() ?? 0, [getProgress]);
+  useSpeechHighlight(scrollRef, isSpeaking ? step?.narration ?? null : null, readProgress);
 
   return (
     <motion.div
