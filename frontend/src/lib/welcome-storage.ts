@@ -13,11 +13,11 @@ const STORAGE_KEY = 'architecto:welcome';
 // logins don't get spammed with greetings.
 const MAX_PER_DAY = 10;
 
-// How many recently-shown fun facts to remember and avoid re-showing. Kept well
-// below the WELCOME_FACTS pool size so there's always a fresh fact to pick — a
-// daily user won't see a repeat for ~this many logins (weeks), by which point
-// they've forgotten it.
-const RECENT_FACTS_WINDOW = 20;
+// How many recently-shown fun facts to remember and avoid re-showing. Kept
+// below the WELCOME_FACTS pool size (~131) so there's always a fresh fact to
+// pick (~31 left here) — a daily user won't see a repeat for ~this many logins
+// (months), by which point they've forgotten it.
+const RECENT_FACTS_WINDOW = 100;
 
 type WelcomeState = {
   loginLastId: string;
