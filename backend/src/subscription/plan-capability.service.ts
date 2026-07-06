@@ -20,6 +20,10 @@ import { PLANS, PlanConfig } from './plans.config';
 export class PlanCapabilityService implements OnModuleInit {
   private readonly logger = new Logger(PlanCapabilityService.name);
   private cache = new Map<string, boolean>();
+  // Cross-instance convergence via a short lazy TTL — see FeatureFlagService.
+  private static readonly TTL_MS = 30_000;
+  private lastLoadedAt = 0;
+  private refreshing = false;
 
   constructor(
     private prisma: PrismaService,
@@ -28,6 +32,16 @@ export class PlanCapabilityService implements OnModuleInit {
 
   async onModuleInit() {
     await this.refreshCache();
+  }
+
+  /** Fire-and-forget re-read if the cache is older than TTL. Non-blocking. */
+  private maybeRefresh(): void {
+    if (this.refreshing) return;
+    if (Date.now() - this.lastLoadedAt < PlanCapabilityService.TTL_MS) return;
+    this.refreshing = true;
+    void this.refreshCache().finally(() => {
+      this.refreshing = false;
+    });
   }
 
   private cacheKey(planSlug: string, capabilityKey: string): string {
@@ -42,6 +56,7 @@ export class PlanCapabilityService implements OnModuleInit {
 
   /** Whether a capability is assigned to a plan (DB override, else config default). */
   isAssigned(planSlug: string, key: CapabilityKey): boolean {
+    this.maybeRefresh();
     const stored = this.cache.get(this.cacheKey(planSlug, key));
     if (stored !== undefined) return stored;
     return this.configDefault(planSlug, key);
@@ -124,6 +139,7 @@ export class PlanCapabilityService implements OnModuleInit {
     for (const r of rows) {
       this.cache.set(this.cacheKey(r.planSlug, r.capabilityKey), r.enabled);
     }
+    this.lastLoadedAt = Date.now();
     this.logger.log(
       `Plan capability cache refreshed: ${rows.length} assignments`,
     );

@@ -7,7 +7,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService, CRON_LOCK } from '../prisma/prisma.service';
 import { AiService } from '../ai/ai.service';
 import { CreditsService } from '../credits/credits.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
@@ -442,7 +442,8 @@ export class ScreeningService {
     const { batches, screenings } = blueprint._count;
     if (batches > 0 || screenings > 0) {
       const parts: string[] = [];
-      if (batches > 0) parts.push(`${batches} batch${batches === 1 ? '' : 'es'}`);
+      if (batches > 0)
+        parts.push(`${batches} batch${batches === 1 ? '' : 'es'}`);
       if (screenings > 0)
         parts.push(`${screenings} candidate${screenings === 1 ? '' : 's'}`);
       throw new BadRequestException(
@@ -3336,6 +3337,16 @@ export class ScreeningService {
   // ─── Auto-complete stale interviews ─────────────────────────
   @Cron(CronExpression.EVERY_10_MINUTES)
   async handleStaleInterviews() {
+    if (process.env.CRON_ENABLED === 'false') return;
+    // Advisory lock: run on exactly one instance when horizontally scaled.
+    await this.prisma.withAdvisoryLock(
+      CRON_LOCK.NAMESPACE,
+      CRON_LOCK.SCREENING_CLEANUP,
+      () => this.runStaleInterviews(),
+    );
+  }
+
+  private async runStaleInterviews() {
     const inProgressStatuses = [
       ScreeningStatus.IN_PROGRESS,
       ScreeningStatus.CHAT_IN_PROGRESS,

@@ -1,5 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { json, urlencoded } from 'express';
@@ -13,8 +14,18 @@ import { initSentry } from './sentry';
 initSentry();
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bufferLogs: true,
+  });
   app.useLogger(app.get(Logger));
+
+  // Behind the ALB (and CloudFront for /api/*), the socket peer is the load
+  // balancer, so trust one proxy hop to derive `req.ip` from X-Forwarded-For.
+  // This is what IP-based rate limiting (auth/register) keys on. Value `1`
+  // (not `true`) is deliberate: it trusts only the ALB and will not honour a
+  // client-spoofed XFF chain. Requests arriving via CloudFront resolve to the
+  // CloudFront edge IP — a coarse but non-spoofable throttle key.
+  app.set('trust proxy', 1);
 
   // Security headers
   app.use(
@@ -25,7 +36,11 @@ async function bootstrap() {
           frameAncestors: ["'none'"], // explicit clickjacking protection
           scriptSrc: ["'self'"],
           workerSrc: ["'self'", 'blob:'],
-          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+          styleSrc: [
+            "'self'",
+            "'unsafe-inline'",
+            'https://fonts.googleapis.com',
+          ],
           fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
           imgSrc: ["'self'", 'data:', 'https:'],
           connectSrc: ["'self'"],

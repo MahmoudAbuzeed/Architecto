@@ -18,7 +18,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
-import { SkipThrottle } from '@nestjs/throttler';
+import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import { ChatService } from './chat.service';
 import { UploadService } from '../upload/upload.service';
 import { CreateSessionDto } from './dto/create-session.dto';
@@ -87,6 +87,14 @@ export class ChatController {
     res.write(`data: ${JSON.stringify({ error: message, code })}\n\n`);
   }
 
+  // Session creation is the entrypoint for Design generation (the Opus-cost,
+  // highest-value path). Tighten the per-user throttle beyond the global limits
+  // to blunt bulk-account AI-cost abuse under a launch spike; legitimate users
+  // create very few sessions. Overrides the named `short`/`long` throttlers.
+  @Throttle({
+    short: { limit: 2, ttl: 1000 },
+    long: { limit: 15, ttl: 60000 },
+  })
   @Post('sessions')
   async createSession(
     @CurrentUser('id') userId: string,

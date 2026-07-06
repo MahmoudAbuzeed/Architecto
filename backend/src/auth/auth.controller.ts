@@ -12,7 +12,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { SkipThrottle } from '@nestjs/throttler';
+import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import { AuthGuard } from '@nestjs/passport';
 import { ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
@@ -33,6 +33,14 @@ export class AuthController {
     private configService: ConfigService,
   ) {}
 
+  // Registration is unauthenticated, so the throttle keys on IP (see
+  // `trust proxy` in main.ts). Tighten well below the global limits to blunt
+  // bulk-account farming that would then burn free-tier AI. Overrides the
+  // named `short`/`long` throttlers → 3 per 10s and 10 per hour per IP.
+  @Throttle({
+    short: { limit: 3, ttl: 10000 },
+    long: { limit: 10, ttl: 3600000 },
+  })
   @Post('register')
   register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);

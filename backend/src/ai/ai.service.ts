@@ -60,6 +60,12 @@ export class AiService {
   constructor(private configService: ConfigService) {
     this.client = new Anthropic({
       apiKey: this.configService.get<string>('ANTHROPIC_API_KEY'),
+      // Anthropic is the true throughput ceiling under load. The SDK retries
+      // 429/5xx with jittered backoff honouring `retry-after`; widen from the
+      // default 2 → 4 to smooth launch-spike rate-limit blips. Explicit long
+      // timeout so a big Opus design generation isn't cut off prematurely.
+      maxRetries: 4,
+      timeout: 120_000,
     });
   }
 
@@ -311,8 +317,7 @@ export class AiService {
       const outputTokens = response.usage?.output_tokens ?? 0;
       const cacheCreationInputTokens =
         response.usage?.cache_creation_input_tokens ?? 0;
-      const cacheReadInputTokens =
-        response.usage?.cache_read_input_tokens ?? 0;
+      const cacheReadInputTokens = response.usage?.cache_read_input_tokens ?? 0;
       const totalTokens = inputTokens + outputTokens;
       return {
         text: textBlock ? textBlock.text : '',
@@ -367,8 +372,7 @@ export class AiService {
       const outputTokens = response.usage?.output_tokens ?? 0;
       const cacheCreationInputTokens =
         response.usage?.cache_creation_input_tokens ?? 0;
-      const cacheReadInputTokens =
-        response.usage?.cache_read_input_tokens ?? 0;
+      const cacheReadInputTokens = response.usage?.cache_read_input_tokens ?? 0;
       const totalTokens = inputTokens + outputTokens;
       const usage: TokenUsage = {
         inputTokens,

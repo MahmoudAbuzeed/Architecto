@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService, CRON_LOCK } from '../prisma/prisma.service';
 import { MailService } from '../mail/mail.service';
 import { LearnScheduleStatus, SessionMode } from '@prisma/client';
 import { toZonedTime } from 'date-fns-tz';
@@ -29,6 +29,17 @@ export class LearnReminderCronService {
    */
   @Cron(CronExpression.EVERY_HOUR)
   async sendDailyReminders(): Promise<void> {
+    if (process.env.CRON_ENABLED === 'false') return;
+    // Advisory lock: run on exactly one instance so users don't get duplicate
+    // reminder emails when the backend is horizontally scaled.
+    await this.prisma.withAdvisoryLock(
+      CRON_LOCK.NAMESPACE,
+      CRON_LOCK.REMINDER_DAILY,
+      () => this.runDailyReminders(),
+    );
+  }
+
+  private async runDailyReminders(): Promise<void> {
     const now = new Date();
     this.logger.log(`Learning-reminder cron tick @ ${now.toISOString()}`);
 
@@ -121,6 +132,16 @@ export class LearnReminderCronService {
    */
   @Cron(CronExpression.EVERY_HOUR)
   async sendChallengeNudges(): Promise<void> {
+    if (process.env.CRON_ENABLED === 'false') return;
+    // Advisory lock: one-nudge-per-user-ever must not double-send across instances.
+    await this.prisma.withAdvisoryLock(
+      CRON_LOCK.NAMESPACE,
+      CRON_LOCK.REMINDER_CHALLENGE_NUDGE,
+      () => this.runChallengeNudges(),
+    );
+  }
+
+  private async runChallengeNudges(): Promise<void> {
     const now = new Date();
     const newestEligible = new Date(now.getTime() - 24 * 60 * 60 * 1000);
     const oldestEligible = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);

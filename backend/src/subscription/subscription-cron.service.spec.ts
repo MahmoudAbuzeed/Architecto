@@ -12,6 +12,14 @@ const mockPrisma = () => ({
     findMany: jest.fn(),
     update: jest.fn(),
   },
+  // reconcileSubscriptions now runs inside an advisory lock; the mock simply
+  // executes the wrapped work so the single-instance gate is transparent here.
+  withAdvisoryLock: jest.fn(
+    async (_k1: number, _k2: number, fn: () => Promise<void>) => {
+      await fn();
+      return true;
+    },
+  ),
 });
 
 const mockProvider = () => ({
@@ -350,7 +358,9 @@ describe('SubscriptionCronService', () => {
         .mockResolvedValueOnce([makeLsSub()])
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([]);
-      provider.fetchSubscriptionStatus.mockRejectedValue(new Error('API error'));
+      provider.fetchSubscriptionStatus.mockRejectedValue(
+        new Error('API error'),
+      );
 
       await expect(service.reconcileSubscriptions()).resolves.not.toThrow();
     });

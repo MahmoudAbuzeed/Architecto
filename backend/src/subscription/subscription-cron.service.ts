@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService, CRON_LOCK } from '../prisma/prisma.service';
 import { PaymentProviderRegistry } from './providers/payment-provider.registry';
 import { PaymentProviderId } from './providers/payment-provider.interface';
 import { CreditsService } from '../credits/credits.service';
@@ -35,16 +35,30 @@ export class SubscriptionCronService {
    */
   @Cron(CronExpression.EVERY_HOUR)
   async reconcileSubscriptions(): Promise<void> {
-    this.logger.log('Starting subscription reconciliation...');
+    if (process.env.CRON_ENABLED === 'false') return;
+    // Advisory lock: with multiple instances, only one runs the reconciliation
+    // each hour — otherwise credits would be reset and renewal emails sent N times.
+    const ran = await this.prisma.withAdvisoryLock(
+      CRON_LOCK.NAMESPACE,
+      CRON_LOCK.SUBSCRIPTION_RECONCILE,
+      async () => {
+        this.logger.log('Starting subscription reconciliation...');
 
-    await Promise.all([
-      this.renewManagedSubscriptions(),
-      this.reconcileProviderSubscriptions(),
-      this.expirePastDueSubscriptions(),
-      this.resetAnnualSubscriptionCreditsMonthly(),
-    ]);
+        await Promise.all([
+          this.renewManagedSubscriptions(),
+          this.reconcileProviderSubscriptions(),
+          this.expirePastDueSubscriptions(),
+          this.resetAnnualSubscriptionCreditsMonthly(),
+        ]);
 
-    this.logger.log('Subscription reconciliation complete.');
+        this.logger.log('Subscription reconciliation complete.');
+      },
+    );
+    if (!ran) {
+      this.logger.debug(
+        'Subscription reconciliation skipped (lock held by another instance).',
+      );
+    }
   }
 
   // ─── Managed Subscription Auto-Renewal ────────────────────────────────
