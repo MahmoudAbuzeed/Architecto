@@ -91,7 +91,9 @@ export function LearnPathPage() {
   const handleStartTopic = async (topicSlug: string, category: string) => {
     setStartingSlug(topicSlug);
     try {
-      const { sessionId } = await learnService.startTopic(topicSlug, category, effectiveLang !== 'en' ? effectiveLang : undefined);
+      // Pass the path id so the backend treats this as a career-path start and
+      // applies the path's own ordering instead of the per-category assessment gate.
+      const { sessionId } = await learnService.startTopic(topicSlug, category, effectiveLang !== 'en' ? effectiveLang : undefined, undefined, undefined, undefined, id);
       navigate(`/session/${sessionId}`, { state: { fromPathId: id, fromPathName: path?.name } });
     } catch (error) {
       setStartingSlug(null);

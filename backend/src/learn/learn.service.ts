@@ -666,6 +666,50 @@ export class LearnService implements OnModuleInit {
     }
   }
 
+  /**
+   * True when `topicSlug` belongs to career path `pathId` AND the user is
+   * allowed to view that path (creator, team member, or an assigned learner).
+   *
+   * A career/learning path is its own ordered curriculum with its own
+   * progression, so its topics must be startable in the path's order without
+   * first passing the per-category skill-assessment/level/prerequisite gate that
+   * `assertTopicUnlocked` enforces for the standalone catalogue. Membership +
+   * access are checked here so this exemption can't be used to unlock arbitrary
+   * topics. Returns false (never throws) on any miss so the caller falls back to
+   * the standard gate.
+   */
+  private async isCareerPathTopicAccessible(
+    userId: string,
+    topicSlug: string,
+    pathId: string,
+  ): Promise<boolean> {
+    const [path, topicInPath] = await Promise.all([
+      this.prisma.careerPath.findUnique({
+        where: { id: pathId },
+        select: { createdById: true, teamId: true },
+      }),
+      this.prisma.careerPathTopic.findUnique({
+        where: { careerPathId_topicSlug: { careerPathId: pathId, topicSlug } },
+        select: { id: true },
+      }),
+    ]);
+    if (!path || !topicInPath) return false;
+
+    if (path.createdById === userId) return true;
+    if (path.teamId) {
+      const member = await this.prisma.teamMember.findUnique({
+        where: { teamId_userId: { teamId: path.teamId, userId } },
+        select: { id: true },
+      });
+      return !!member;
+    }
+    const assignment = await this.prisma.careerPathAssignment.findUnique({
+      where: { careerPathId_userId: { careerPathId: pathId, userId } },
+      select: { id: true },
+    });
+    return !!assignment;
+  }
+
   async startTopic(
     userId: string,
     topicSlug: string,
@@ -675,6 +719,7 @@ export class LearnService implements OnModuleInit {
     difficultyTier?: string,
     isDeepDive?: boolean,
     presentationMode: 'adventure' | 'calm' = 'adventure',
+    pathId?: string,
   ) {
     const topic = await this.getTopicBySlug(topicSlug);
     if (!topic) {
@@ -682,7 +727,17 @@ export class LearnService implements OnModuleInit {
     }
     await this.assertFreeLearnDailyQuota(userId);
     await this.assertTrackAccess(userId, topic.category);
-    await this.assertTopicUnlocked(userId, topic);
+    // Topics started from a career/learning path follow that path's own ordering
+    // — not the per-category assessment/level curriculum gate. Skip that gate
+    // only when the topic genuinely belongs to a path the user can access;
+    // otherwise fall back to the standard progression lock. (Daily quota and
+    // track/plan access above still apply either way.)
+    const fromCareerPath = pathId
+      ? await this.isCareerPathTopicAccessible(userId, topicSlug, pathId)
+      : false;
+    if (!fromCareerPath) {
+      await this.assertTopicUnlocked(userId, topic);
+    }
 
     const cat = toLearnCategory(category);
     const profile = await this.getOrCreateProfile(userId, cat);

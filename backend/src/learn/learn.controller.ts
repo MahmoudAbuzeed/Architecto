@@ -223,6 +223,7 @@ export class LearnController {
       body.difficultyTier,
       body.isDeepDive,
       body.presentationMode,
+      body.pathId,
     );
   }
 

@@ -126,6 +126,16 @@ export class StartTopicBodyDto {
   @IsString()
   @IsIn(['adventure', 'calm'])
   presentationMode?: 'adventure' | 'calm';
+
+  /**
+   * Set when the start request originates from a career/learning path. A path is
+   * its own ordered curriculum with its own progression, so its topics bypass
+   * the per-category skill-assessment/level gate — provided the topic really
+   * belongs to a path the user can access (validated server-side).
+   */
+  @IsOptional()
+  @IsString()
+  pathId?: string;
 }
 
 export class CompleteTopicBodyDto {

@@ -163,8 +163,8 @@ export const learnService = {
     return data;
   },
 
-  async startTopic(slug: string, category?: string, language?: string, forceNew?: boolean, difficultyTier?: string, isDeepDive?: boolean): Promise<{ sessionId: string; topic: LearningTopic }> {
-    const { data } = await api.post(`/learn/topics/${slug}/start`, { category: category ?? undefined, language, forceNew, difficultyTier, isDeepDive });
+  async startTopic(slug: string, category?: string, language?: string, forceNew?: boolean, difficultyTier?: string, isDeepDive?: boolean, pathId?: string): Promise<{ sessionId: string; topic: LearningTopic }> {
+    const { data } = await api.post(`/learn/topics/${slug}/start`, { category: category ?? undefined, language, forceNew, difficultyTier, isDeepDive, pathId });
     return data;
   },
 
