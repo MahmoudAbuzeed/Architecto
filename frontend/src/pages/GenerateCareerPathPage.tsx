@@ -45,17 +45,35 @@ import type { CareerLevel, LearnCategory, GeneratedPathPreview, Team } from '@/t
 
 // ─── Constants ──────────────────────────────────────────────────────
 
-const CAREER_LEVELS: { value: CareerLevel; label: string; description: string; icon: string }[] = [
-  { value: 'JUNIOR', label: 'Junior', description: '0-2 years, learning the fundamentals', icon: '🌱' },
-  { value: 'MID_LEVEL', label: 'Mid-Level', description: '2-4 years, building independently', icon: '🚀' },
-  { value: 'SENIOR', label: 'Senior', description: '5-8 years, deep expertise & mentoring', icon: '⭐' },
-  { value: 'STAFF', label: 'Staff', description: '8+ years, cross-team technical impact', icon: '🏗️' },
-  { value: 'LEAD', label: 'Lead', description: 'Technical vision & leadership', icon: '👑' },
+type CareerTrack = 'IC' | 'LEADERSHIP';
+
+// Two ladders sharing one enum. `order` is WITHIN a track; progression is
+// validated per-track plus a one-way crossover from a senior-enough IC into
+// the leadership ladder (Senior/Staff/Lead → Engineering Manager+).
+const CAREER_LEVELS: { value: CareerLevel; label: string; description: string; icon: string; track: CareerTrack; order: number }[] = [
+  { value: 'JUNIOR', label: 'Junior', description: '0-2 years, learning the fundamentals', icon: '🌱', track: 'IC', order: 1 },
+  { value: 'MID_LEVEL', label: 'Mid-Level', description: '2-4 years, building independently', icon: '🚀', track: 'IC', order: 2 },
+  { value: 'SENIOR', label: 'Senior', description: '5-8 years, deep expertise & mentoring', icon: '⭐', track: 'IC', order: 3 },
+  { value: 'STAFF', label: 'Staff', description: '8+ years, cross-team technical impact', icon: '🏗️', track: 'IC', order: 4 },
+  { value: 'LEAD', label: 'Lead', description: 'Technical vision & leadership', icon: '👑', track: 'IC', order: 5 },
+  { value: 'ENGINEERING_MANAGER', label: 'Engineering Manager', description: 'Leads a team — people & delivery', icon: '🧭', track: 'LEADERSHIP', order: 1 },
+  { value: 'DIRECTOR', label: 'Director', description: 'Leads managers & a department', icon: '🎖️', track: 'LEADERSHIP', order: 2 },
+  { value: 'VP_ENGINEERING', label: 'VP Engineering', description: 'Org-wide engineering leadership', icon: '🏛️', track: 'LEADERSHIP', order: 3 },
+  { value: 'CTO', label: 'CTO', description: 'Executive tech vision & strategy', icon: '👔', track: 'LEADERSHIP', order: 4 },
 ];
 
-const LEVEL_ORDER: Record<CareerLevel, number> = {
-  JUNIOR: 1, MID_LEVEL: 2, SENIOR: 3, STAFF: 4, LEAD: 5,
-};
+// IC levels senior enough to fork into the leadership ladder.
+const IC_LEADERSHIP_ENTRY: CareerLevel[] = ['SENIOR', 'STAFF', 'LEAD'];
+
+const levelMeta = (value: CareerLevel) => CAREER_LEVELS.find((l) => l.value === value)!;
+
+function isValidProgression(current: CareerLevel, target: CareerLevel): boolean {
+  const c = levelMeta(current);
+  const t = levelMeta(target);
+  if (c.track === t.track) return t.order > c.order;
+  if (c.track === 'IC' && t.track === 'LEADERSHIP') return IC_LEADERSHIP_ENTRY.includes(current);
+  return false;
+}
 
 const TRACKS: { value: LearnCategory; label: string; icon: React.ElementType; color: string; description: string }[] = [
   { value: 'FRONTEND', label: 'Frontend', icon: Monitor, color: 'text-blue-500 bg-blue-50 border-blue-200', description: 'React, TypeScript, CSS, Web APIs' },
@@ -92,6 +110,7 @@ export default function GenerateCareerPathPage() {
 
   const [step, setStep] = useState(0);
   const [selectedTrack, setSelectedTrack] = useState<LearnCategory | null>(null);
+  const [pathType, setPathType] = useState<CareerTrack>('IC');
   const [currentLevel, setCurrentLevel] = useState<CareerLevel | null>(null);
   const [targetLevel, setTargetLevel] = useState<CareerLevel | null>(null);
   const [goal, setGoal] = useState('');
@@ -107,6 +126,27 @@ export default function GenerateCareerPathPage() {
   const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>([]);
 
   const selectedTrackInfo = TRACKS.find((t) => t.value === selectedTrack);
+
+  // Level options depend on the chosen ladder. On the leadership ladder, a
+  // senior-enough IC can appear as a "current" level (the crossover), while
+  // targets are always leadership roles more senior than the current one.
+  const currentLevelOptions = CAREER_LEVELS.filter((l) =>
+    pathType === 'IC'
+      ? l.track === 'IC'
+      : l.track === 'LEADERSHIP' || IC_LEADERSHIP_ENTRY.includes(l.value),
+  );
+  const targetLevelOptions = CAREER_LEVELS.filter(
+    (l) => l.track === pathType && (!currentLevel || isValidProgression(currentLevel, l.value)),
+  );
+
+  // Switching ladders invalidates prior level picks.
+  function selectPathType(next: CareerTrack) {
+    if (next === pathType) return;
+    setPathType(next);
+    setCurrentLevel(null);
+    setTargetLevel(null);
+  }
+
   const selectedTeams = teams.filter((t) => selectedTeamIds.includes(t.id));
   // Full team details (with members) — fetched when teams are selected
   const [teamDetails, setTeamDetails] = useState<Record<string, Team>>({});
@@ -376,6 +416,39 @@ export default function GenerateCareerPathPage() {
                 <p className="text-muted-foreground">Select your current level and target level</p>
               </div>
 
+              {/* Track type: technical (IC) vs leadership ladder */}
+              <div className="flex justify-center mb-8">
+                <div className="inline-flex items-center gap-1 p-1 rounded-full bg-muted">
+                  {([
+                    { value: 'IC' as const, label: 'Technical (IC)', icon: Code2 },
+                    { value: 'LEADERSHIP' as const, label: 'Leadership', icon: Users },
+                  ]).map((opt) => {
+                    const Icon = opt.icon;
+                    const active = pathType === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        onClick={() => selectPathType(opt.value)}
+                        className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium transition-all ${
+                          active
+                            ? 'bg-background shadow-sm text-foreground'
+                            : 'text-muted-foreground hover:text-foreground'
+                        }`}
+                      >
+                        <Icon className="w-4 h-4" />
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {pathType === 'LEADERSHIP' && (
+                <p className="text-xs text-muted-foreground text-center -mt-4 mb-6">
+                  Already an individual contributor? Pick your current IC level — we'll map the jump into leadership.
+                </p>
+              )}
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 {/* Current Level */}
                 <div>
@@ -384,14 +457,14 @@ export default function GenerateCareerPathPage() {
                     I'm currently
                   </h3>
                   <div className="space-y-2">
-                    {CAREER_LEVELS.map((level) => {
+                    {currentLevelOptions.map((level) => {
                       const isSelected = currentLevel === level.value;
                       return (
                         <button
                           key={level.value}
                           onClick={() => {
                             setCurrentLevel(level.value);
-                            if (targetLevel && LEVEL_ORDER[targetLevel] <= LEVEL_ORDER[level.value]) {
+                            if (targetLevel && !isValidProgression(level.value, targetLevel)) {
                               setTargetLevel(null);
                             }
                           }}
@@ -422,9 +495,7 @@ export default function GenerateCareerPathPage() {
                     I want to become
                   </h3>
                   <div className="space-y-2">
-                    {CAREER_LEVELS.filter(
-                      (l) => !currentLevel || LEVEL_ORDER[l.value] > LEVEL_ORDER[currentLevel],
-                    ).map((level) => {
+                    {targetLevelOptions.map((level) => {
                       const isSelected = targetLevel === level.value;
                       return (
                         <button
@@ -447,7 +518,7 @@ export default function GenerateCareerPathPage() {
                         </button>
                       );
                     })}
-                    {currentLevel === 'LEAD' && (
+                    {currentLevel && targetLevelOptions.length === 0 && (
                       <p className="text-sm text-muted-foreground text-center py-6">
                         You're already at the highest level!
                       </p>

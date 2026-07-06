@@ -1034,7 +1034,16 @@ export interface CareerPathAssignment {
   updatedAt: string;
 }
 
-export type CareerLevel = 'JUNIOR' | 'MID_LEVEL' | 'SENIOR' | 'STAFF' | 'LEAD';
+export type CareerLevel =
+  | 'JUNIOR'
+  | 'MID_LEVEL'
+  | 'SENIOR'
+  | 'STAFF'
+  | 'LEAD'
+  | 'ENGINEERING_MANAGER'
+  | 'DIRECTOR'
+  | 'VP_ENGINEERING'
+  | 'CTO';
 
 export interface GeneratedPathPhase {
   name: string;

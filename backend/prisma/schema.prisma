@@ -1006,6 +1006,11 @@ enum CareerLevel {
   SENIOR
   STAFF
   LEAD
+  // Leadership / management track (fork from the IC ladder at Senior+)
+  ENGINEERING_MANAGER
+  DIRECTOR
+  VP_ENGINEERING
+  CTO
 }
 
 model CareerPath {
