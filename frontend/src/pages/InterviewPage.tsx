@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Loader2, Play, Trophy, Clock, Target, BarChart3, Star, Swords,
-  History, ExternalLink, MessageSquare,
+  History, ExternalLink, MessageSquare, Lock,
   LayoutGrid, Code2, ChevronLeft, ChevronRight, ArrowLeft,
 } from 'lucide-react';
 import type { InterviewQuestion, InterviewStats, InterviewResult, LearnCategory } from '@/types';
@@ -17,6 +17,9 @@ import { BranchGallery } from '@/components/learn/BranchGallery';
 import { LanguagePicker } from '@/components/learn/LanguagePicker';
 import { useCategoriesStore } from '@/store/categories.store';
 import { useChatStore } from '@/store/chat.store';
+import { useAuthStore } from '@/store/auth.store';
+import { useFeatureFlagStore } from '@/store/feature-flags.store';
+import { useIsFreeUser } from '@/hooks/useSubscription';
 import { isArabic as isArabicLang } from '@/lib/languages';
 import { SEO } from '@/components/SEO';
 
@@ -53,6 +56,11 @@ export function InterviewPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { settings: teamSettings } = useTeamSettings();
   const { branches, labels: categoryLabels, fetchCategories, isLoaded: categoriesLoaded } = useCategoriesStore();
+  const isFeatureEnabled = useFeatureFlagStore((s) => s.isEnabled);
+  const isFreeUser = useIsFreeUser();
+  const prepLocked = useAuthStore((s) => !!s.user?.freeInterviewPrepLocked);
+  const lockFreeInterviewPrep = useAuthStore((s) => s.lockFreeInterviewPrep);
+  const leaderboardEnabled = isFeatureEnabled('leaderboard');
 
   const categoryParam = searchParams.get('category') as LearnCategory | null;
   const selectedCategory: 'ALL' | LearnCategory = categoryParam ?? 'ALL';
@@ -114,6 +122,12 @@ export function InterviewPage() {
   useEffect(() => { if (!showHub) loadData(); }, [categoryParam, page, sortBy, filter]);
 
   const handleStart = async (slug: string) => {
+    // Proactive "one free try, then locked": a free user who has spent their one
+    // interview-prep session gets the upgrade prompt without a doomed request.
+    if (prepLocked) {
+      useChatStore.getState().setShowUpgradeToPro(true);
+      return;
+    }
     setStartError(null);
     setStarting(slug);
     const effectiveLang = isArabicLang(interviewLang) ? interviewDialect : interviewLang;
@@ -121,15 +135,19 @@ export function InterviewPage() {
       const res = await interviewService.startInterview(slug, effectiveLang !== 'en' ? effectiveLang : undefined);
       const sessionId = res?.sessionId;
       if (sessionId) {
+        // Free user just spent their one free interview practice — lock optimistically
+        // so it's gated immediately (the server confirms on next profile load).
+        if (isFreeUser) lockFreeInterviewPrep();
         if (res.question) sessionStorage.setItem(`interview-question-${sessionId}`, JSON.stringify(res.question));
         navigate(`/session/${sessionId}`);
       } else {
         setStartError((res as { message?: string })?.message || 'Could not start interview.');
       }
     } catch (error: unknown) {
-      // Monthly interview limit / Pro gate → show the upgrade prompt instead of a generic error.
+      // Free-taste spent / Pro gate → show the upgrade prompt instead of a generic error.
       const data = (error as { response?: { data?: { message?: string; code?: string } } })?.response?.data;
       if (data?.code === 'UPGRADE_REQUIRED') {
+        lockFreeInterviewPrep();
         useChatStore.getState().setShowUpgradeToPro(true);
       } else {
         setStartError(data?.message || 'Failed to start interview.');
@@ -138,6 +156,22 @@ export function InterviewPage() {
       setStarting(null);
     }
   };
+
+  // Shown to a free user who has spent their one free interview practice.
+  const lockedBanner = prepLocked ? (
+    <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-amber-500/20 bg-amber-500/5 px-4 py-3">
+      <div className="flex items-center gap-2.5 min-w-0">
+        <Lock className="h-4 w-4 text-amber-500 shrink-0" />
+        <p className="text-xs sm:text-sm text-muted-foreground">
+          You've used your free interview practice.{' '}
+          <span className="text-foreground font-medium">Subscribe to keep practicing.</span>
+        </p>
+      </div>
+      <Button size="sm" className="h-7 text-xs shrink-0" onClick={() => useChatStore.getState().setShowUpgradeToPro(true)}>
+        Upgrade
+      </Button>
+    </div>
+  ) : null;
 
   if (teamSettings?.hideInterview === true) {
     return (
@@ -175,10 +209,12 @@ export function InterviewPage() {
                 <Target className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Mock Interview</span>
               </Button>
-              <Button variant="outline" size="sm" className="gap-1.5 text-xs h-8 px-3 border-border/50" onClick={() => navigate('/leaderboard')}>
-                <Trophy className="h-3.5 w-3.5 text-amber-500" />
-                <span className="hidden sm:inline">Leaderboard</span>
-              </Button>
+              {leaderboardEnabled && (
+                <Button variant="outline" size="sm" className="gap-1.5 text-xs h-8 px-3 border-border/50" onClick={() => navigate('/leaderboard')}>
+                  <Trophy className="h-3.5 w-3.5 text-amber-500" />
+                  <span className="hidden sm:inline">Leaderboard</span>
+                </Button>
+              )}
               <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground text-xs h-8 px-3" onClick={() => setSearchParams({ category: 'ALL' })}>
                 <LayoutGrid className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Browse All</span>
@@ -186,6 +222,9 @@ export function InterviewPage() {
             </div>
           </div>
         </div>
+        {lockedBanner && (
+          <div className="container mx-auto max-w-6xl px-4 pt-4">{lockedBanner}</div>
+        )}
         <BranchGallery
           branches={branches}
           onSelect={(slug) => setSearchParams({ category: slug })}
@@ -232,10 +271,14 @@ export function InterviewPage() {
               <p className="text-muted-foreground mt-0.5 text-xs">Practice with an AI interviewer · scored on 5 dimensions</p>
             </div>
           </div>
-          <Button variant="outline" size="sm" className="gap-1.5 shrink-0 w-full sm:w-auto text-xs h-7" onClick={() => navigate('/leaderboard')}>
-            <Trophy className="h-3.5 w-3.5 text-amber-500" /> Leaderboard
-          </Button>
+          {leaderboardEnabled && (
+            <Button variant="outline" size="sm" className="gap-1.5 shrink-0 w-full sm:w-auto text-xs h-7" onClick={() => navigate('/leaderboard')}>
+              <Trophy className="h-3.5 w-3.5 text-amber-500" /> Leaderboard
+            </Button>
+          )}
         </motion.div>
+
+        {lockedBanner}
 
         {/* Stats Ribbon */}
         {stats && stats.totalInterviews > 0 && (

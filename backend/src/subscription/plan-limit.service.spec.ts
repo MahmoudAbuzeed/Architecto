@@ -254,6 +254,73 @@ describe('PlanLimitService', () => {
     });
   });
 
+  // ─── interview free-taste (split: prep vs mock) ─────────────────────────────
+
+  describe('interview free-taste', () => {
+    const asFreeUser = () => {
+      prisma.subscription.findUnique.mockResolvedValue(null);
+      prisma.teamMember.findFirst.mockResolvedValue(null);
+    };
+    const asProUser = () => {
+      prisma.subscription.findUnique.mockResolvedValue({
+        planSlug: 'pro',
+        status: SubscriptionStatus.ACTIVE,
+      });
+    };
+
+    it('isFreeInterviewPrepLocked: false for a free user with no prep sessions', async () => {
+      asFreeUser();
+      prisma.designSession.count.mockResolvedValue(0);
+
+      expect(await service.isFreeInterviewPrepLocked('user-1')).toBe(false);
+    });
+
+    it('isFreeInterviewPrepLocked: true for a free user who spent their one prep', async () => {
+      asFreeUser();
+      prisma.designSession.count.mockResolvedValue(1);
+
+      expect(await service.isFreeInterviewPrepLocked('user-1')).toBe(true);
+    });
+
+    it('isFreeInterviewPrepLocked: never locks a paid user', async () => {
+      asProUser();
+      prisma.designSession.count.mockResolvedValue(5);
+
+      expect(await service.isFreeInterviewPrepLocked('user-1')).toBe(false);
+    });
+
+    it('isFreeMockInterviewLocked: false for a free user with no mocks', async () => {
+      asFreeUser();
+      prisma.mockInterview.count.mockResolvedValue(0);
+
+      expect(await service.isFreeMockInterviewLocked('user-1')).toBe(false);
+    });
+
+    it('isFreeMockInterviewLocked: true for a free user who spent their one mock', async () => {
+      asFreeUser();
+      prisma.mockInterview.count.mockResolvedValue(1);
+
+      expect(await service.isFreeMockInterviewLocked('user-1')).toBe(true);
+    });
+
+    it('isFreeMockInterviewLocked: never locks a paid user', async () => {
+      asProUser();
+      prisma.mockInterview.count.mockResolvedValue(5);
+
+      expect(await service.isFreeMockInterviewLocked('user-1')).toBe(false);
+    });
+
+    it('prep and mock allowances are independent (one spent, the other still free)', async () => {
+      asFreeUser();
+      // One interview-prep session used, no mock interviews yet.
+      prisma.designSession.count.mockResolvedValue(1);
+      prisma.mockInterview.count.mockResolvedValue(0);
+
+      expect(await service.isFreeInterviewPrepLocked('user-1')).toBe(true);
+      expect(await service.isFreeMockInterviewLocked('user-1')).toBe(false);
+    });
+  });
+
   // ─── checkTeamSeatLimit ────────────────────────────────────────────────────
 
   describe('checkTeamSeatLimit', () => {

@@ -261,11 +261,12 @@ If invalid, respond with:
       }[];
     },
   ) {
-    // Freemium "taste once": a free user gets one interview (regular or mock),
-    // then it's locked behind an upgrade. Paid tiers get unlimited.
-    if (await this.planLimitService.isFreeInterviewLocked(userId)) {
+    // Freemium "taste once": a free user gets one mock interview, then it's
+    // locked behind an upgrade. Independent of the interview-prep taste, so a
+    // free user gets one of each. Paid tiers get unlimited.
+    if (await this.planLimitService.isFreeMockInterviewLocked(userId)) {
       throw new UpgradeRequiredException(
-        "You've used your free interview. Upgrade to Pro to keep practicing.",
+        "You've used your free mock interview. Upgrade to Pro to keep going.",
       );
     }
     // Enforce the plan's monthly mock-interview allowance before creating one.

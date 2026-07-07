@@ -42,6 +42,10 @@ interface AuthState {
   lockFreeDesign: () => void;
   /** Mark the free user's one AI career path as spent so the UI locks the generator immediately (server confirms on next loadUser). */
   lockFreeCareerPath: () => void;
+  /** Mark the free user's one interview-prep session as spent so the UI locks Interview Prep immediately (server confirms on next loadUser). */
+  lockFreeInterviewPrep: () => void;
+  /** Mark the free user's one mock interview as spent so the UI locks Mock Interview immediately (server confirms on next loadUser). */
+  lockFreeMockInterview: () => void;
   updateProfile: (payload: { name?: string; avatarUrl?: string | null; gender?: 'male' | 'female' | null; arabicVoiceStyle?: 'dialect' | 'multilingual' | null; primaryTrack?: string; additionalTracks?: string[] }) => Promise<void>;
 }
 
@@ -208,6 +212,22 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   lockFreeCareerPath: () => {
     set((state) => ({
       user: state.user ? { ...state.user, freeCareerPathLocked: true } : null,
+    }));
+  },
+
+  lockFreeInterviewPrep: () => {
+    set((state) => ({
+      user: state.user
+        ? { ...state.user, freeInterviewPrepLocked: true }
+        : null,
+    }));
+  },
+
+  lockFreeMockInterview: () => {
+    set((state) => ({
+      user: state.user
+        ? { ...state.user, freeMockInterviewLocked: true }
+        : null,
     }));
   },
 

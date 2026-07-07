@@ -127,6 +127,9 @@ describe('AuthService', () => {
 
     const planLimitService = {
       isFreeDesignLocked: jest.fn().mockResolvedValue(false),
+      isFreeCareerPathLocked: jest.fn().mockResolvedValue(false),
+      isFreeInterviewPrepLocked: jest.fn().mockResolvedValue(false),
+      isFreeMockInterviewLocked: jest.fn().mockResolvedValue(false),
     };
 
     const module: TestingModule = await Test.createTestingModule({

@@ -6,13 +6,14 @@ import { useTeamSettings } from '@/hooks/useTeamSettings';
 import { useAuthStore } from '@/store/auth.store';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
 import { useChatStore } from '@/store/chat.store';
+import { useIsFreeUser } from '@/hooks/useSubscription';
 import { isEnterpriseUser } from '@/components/auth/EnterpriseRoute';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Loader2, Play, ArrowLeft, Clock, Users, Code2, Shield, Palette,
-  Briefcase, Trophy, TrendingUp, CheckCircle2, ChevronRight, Building2,
+  Briefcase, Trophy, TrendingUp, CheckCircle2, ChevronRight, Building2, Lock,
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { LanguagePicker } from '@/components/learn/LanguagePicker';
@@ -32,6 +33,9 @@ export default function MockInterviewPage() {
   const user = useAuthStore((s) => s.user);
   const isEnterprise = isEnterpriseUser(user);
   const isFeatureEnabled = useFeatureFlagStore((s) => s.isEnabled);
+  const isFreeUser = useIsFreeUser();
+  const mockLocked = !!user?.freeMockInterviewLocked;
+  const lockFreeMockInterview = useAuthStore((s) => s.lockFreeMockInterview);
 
   const [tracks, setTracks] = useState<MockTrackInfo[]>([]);
   const [pastInterviews, setPastInterviews] = useState<MockInterview[]>([]);
@@ -118,6 +122,12 @@ export default function MockInterviewPage() {
 
   async function handleStart() {
     if (!selectedRole || !selectedLevel) return;
+    // Proactive "one free try, then locked": a free user who has spent their one
+    // mock interview gets the upgrade prompt without a doomed request.
+    if (mockLocked) {
+      useChatStore.getState().setShowUpgradeToPro(true);
+      return;
+    }
     try {
       setStarting(true);
       setError('');
@@ -141,11 +151,15 @@ export default function MockInterviewPage() {
             }
           : undefined,
       );
+      // Free user just spent their one free mock interview — lock optimistically
+      // so it's gated immediately (the server confirms on next profile load).
+      if (isFreeUser) lockFreeMockInterview();
       navigate(`/interview/mock/${result.id}`);
     } catch (err: unknown) {
-      // Monthly mock-interview limit / Pro gate → show the upgrade prompt instead of a generic error.
+      // Free-taste spent / Pro gate → show the upgrade prompt instead of a generic error.
       const data = (err as { response?: { data?: { message?: string; code?: string } } })?.response?.data;
       if (data?.code === 'UPGRADE_REQUIRED') {
+        lockFreeMockInterview();
         useChatStore.getState().setShowUpgradeToPro(true);
       } else {
         setError(data?.message || 'Failed to start mock interview');
@@ -195,6 +209,22 @@ export default function MockInterviewPage() {
             <p className="text-muted-foreground text-xs sm:text-sm mt-0.5">Simulate a full interview with multiple phases</p>
           </div>
         </motion.div>
+
+        {/* Free-taste spent → subscribe-first banner */}
+        {mockLocked && (
+          <div className="mb-6 flex items-center justify-between gap-3 rounded-xl border border-amber-500/20 bg-amber-500/5 px-4 py-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Lock className="h-4 w-4 text-amber-500 shrink-0" />
+              <p className="text-xs sm:text-sm text-muted-foreground">
+                You've used your free mock interview.{' '}
+                <span className="text-foreground font-medium">Subscribe to keep going.</span>
+              </p>
+            </div>
+            <Button size="sm" className="h-7 text-xs shrink-0" onClick={() => useChatStore.getState().setShowUpgradeToPro(true)}>
+              Upgrade
+            </Button>
+          </div>
+        )}
 
         {/* Stats Ribbon */}
         {stats && stats.totalCompleted > 0 && (

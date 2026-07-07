@@ -3,6 +3,7 @@ import { InterviewService } from './interview.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { MailService } from '../mail/mail.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
+import { UpgradeRequiredException } from '../common/exceptions/upgrade-required.exception';
 import { NotFoundException } from '@nestjs/common';
 
 describe('InterviewService', () => {
@@ -51,6 +52,7 @@ describe('InterviewService', () => {
 
   const mockPlanLimitService = {
     checkUsageLimit: jest.fn(),
+    isFreeInterviewPrepLocked: jest.fn().mockResolvedValue(false),
   };
 
   beforeEach(async () => {
@@ -199,6 +201,16 @@ describe('InterviewService', () => {
       await expect(
         service.startInterview('user-1', 'nonexistent'),
       ).rejects.toThrow(NotFoundException);
+    });
+
+    it('should throw UpgradeRequiredException when free interview-prep is locked', async () => {
+      mockPlanLimitService.isFreeInterviewPrepLocked.mockResolvedValueOnce(true);
+
+      await expect(
+        service.startInterview('user-1', 'design-chat'),
+      ).rejects.toThrow(UpgradeRequiredException);
+      // Gate runs before any session/question work.
+      expect(mockPrisma.interviewQuestion.findUnique).not.toHaveBeenCalled();
     });
 
     it('should pass language to session creation', async () => {

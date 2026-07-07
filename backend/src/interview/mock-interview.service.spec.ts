@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AiService } from '../ai/ai.service';
 import { CreditsService } from '../credits/credits.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
+import { UpgradeRequiredException } from '../common/exceptions/upgrade-required.exception';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import {
   MockInterviewRole,
@@ -119,6 +120,7 @@ describe('MockInterviewService', () => {
 
   const mockPlanLimitService = {
     checkUsageLimit: jest.fn(),
+    isFreeMockInterviewLocked: jest.fn().mockResolvedValue(false),
   };
 
   beforeEach(async () => {
@@ -306,6 +308,20 @@ describe('MockInterviewService', () => {
           'DIRECTOR' as MockInterviewLevel,
         ),
       ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should throw UpgradeRequiredException when free mock interview is locked', async () => {
+      mockPlanLimitService.isFreeMockInterviewLocked.mockResolvedValueOnce(true);
+
+      await expect(
+        service.startMockInterview(
+          'user-1',
+          'BACKEND_ENGINEER' as MockInterviewRole,
+          'SENIOR' as MockInterviewLevel,
+        ),
+      ).rejects.toThrow(UpgradeRequiredException);
+      // Gate runs before any mock-interview row is created.
+      expect(mockPrisma.mockInterview.create).not.toHaveBeenCalled();
     });
 
     it('should throw BadRequestException for CUSTOM role without custom track', async () => {

@@ -716,18 +716,27 @@ export class AuthService {
       },
     });
     if (!user) return null;
-    // Proactive "one free design, then locked" signal for the client. True only
-    // for free-tier users who've spent their free design; mirrors the server-side
-    // enforcement in chat.service so the UI can close Design before a doomed try.
-    const freeDesignLocked =
-      await this.planLimitService.isFreeDesignLocked(userId);
-    // Same "one free, then locked" signal for the AI career-path generator.
-    const freeCareerPathLocked =
-      await this.planLimitService.isFreeCareerPathLocked(userId);
+    // Proactive "one free try, then locked" signals for the client. True only for
+    // free-tier users who've spent their free try of each paid feature; mirror the
+    // server-side enforcement so the UI can lock the feature before a doomed try.
+    // Batched — these are independent DB round-trips in a hot endpoint.
+    const [
+      freeDesignLocked,
+      freeCareerPathLocked,
+      freeInterviewPrepLocked,
+      freeMockInterviewLocked,
+    ] = await Promise.all([
+      this.planLimitService.isFreeDesignLocked(userId),
+      this.planLimitService.isFreeCareerPathLocked(userId),
+      this.planLimitService.isFreeInterviewPrepLocked(userId),
+      this.planLimitService.isFreeMockInterviewLocked(userId),
+    ]);
     return {
       ...user,
       freeDesignLocked,
       freeCareerPathLocked,
+      freeInterviewPrepLocked,
+      freeMockInterviewLocked,
       subscription: user.subscription
         ? {
             planSlug: user.subscription.planSlug,

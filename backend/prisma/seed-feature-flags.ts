@@ -12,17 +12,18 @@ interface FeatureFlagSeed {
   enabled: boolean;
 }
 
-// Launch focus: the product is specialized on the "Learn + AI Design" flagship.
-// Kept enabled: learn (incl. walkthroughs), design (no flag — always on), templates,
-// gallery, career_paths, and the Learn/Design sub-feature enhancers. The standalone
-// leaderboard is interview-powered, so it is disabled alongside interview (Learn keeps
-// its own gamification leaderboard).
-// Everything else is disabled here so fresh environments launch focused. The live DB
-// is flipped by migration 20260602000000_refocus_launch_disable_nonflagship_flags;
-// ongoing toggles happen via the admin Feature Flags UI.
+// Enabled features: learn (incl. walkthroughs), design (no flag — always on),
+// templates, gallery, career_paths, interview (Interview Prep + Mock Interview),
+// and the Learn/Design sub-feature enhancers. The standalone leaderboard stays
+// disabled for now (Learn keeps its own gamification leaderboard; the interview
+// page hides its leaderboard buttons behind this flag).
+// Everything else is disabled here so fresh environments launch focused. On the
+// live DB, `interview` was disabled by migration 20260602000000 and re-enabled by
+// 20260707120000_enable_interview_flag; ongoing toggles happen via the admin
+// Feature Flags UI (the upsert below never overwrites `enabled` on existing rows).
 const FEATURE_FLAGS: FeatureFlagSeed[] = [
   { key: 'learn', label: 'Learning Module', category: 'modules', enabled: true },
-  { key: 'interview', label: 'Interview Mode', category: 'modules', enabled: false },
+  { key: 'interview', label: 'Interview Mode', category: 'modules', enabled: true },
   { key: 'gallery', label: 'Public Gallery', category: 'modules', enabled: true },
   { key: 'teams', label: 'Team Collaboration', category: 'modules', enabled: false },
   { key: 'analyze', label: 'Architecture Analysis', category: 'modules', enabled: false },

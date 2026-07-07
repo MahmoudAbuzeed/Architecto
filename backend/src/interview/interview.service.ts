@@ -197,11 +197,12 @@ export class InterviewService {
     questionSlug: string,
     language?: string,
   ): Promise<{ sessionId: string; question: InterviewQuestion }> {
-    // Freemium "taste once": a free user gets one interview, then it's locked
-    // behind an upgrade. Paid tiers get unlimited interviews.
-    if (await this.planLimitService.isFreeInterviewLocked(userId)) {
+    // Freemium "taste once": a free user gets one interview-prep session, then
+    // it's locked behind an upgrade. Independent of the mock-interview taste, so
+    // a free user gets one of each. Paid tiers get unlimited.
+    if (await this.planLimitService.isFreeInterviewPrepLocked(userId)) {
       throw new UpgradeRequiredException(
-        "You've used your free interview. Upgrade to Pro to keep practicing.",
+        "You've used your free interview practice. Upgrade to Pro to keep practicing.",
       );
     }
     // Enforce the plan's monthly interview allowance before creating a session.

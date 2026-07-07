@@ -35,6 +35,10 @@ export interface User {
   freeDesignLocked?: boolean;
   /** True for a free-tier user who has spent their one free AI career path — the generator is locked behind an upgrade. */
   freeCareerPathLocked?: boolean;
+  /** True for a free-tier user who has spent their one free interview-prep session — Interview Prep is locked behind an upgrade. */
+  freeInterviewPrepLocked?: boolean;
+  /** True for a free-tier user who has spent their one free mock interview — Mock Interview is locked behind an upgrade. */
+  freeMockInterviewLocked?: boolean;
 }
 
 // ─── Credits & Subscriptions ────────────────────────────────────────

@@ -15,9 +15,18 @@ const FREE_DESIGN_GENERATION_LIMIT = Number(process.env.FREE_DESIGN_LIMIT ?? 1);
 // the design free-taste model.
 const FREE_CAREER_PATH_LIMIT = Number(process.env.FREE_CAREER_PATH_LIMIT ?? 1);
 
-// How many interviews a free user gets in total ("taste once"). Counts INTERVIEW
-// sessions + mock interviews together, so one of either spends the allowance.
-const FREE_INTERVIEW_LIMIT = Number(process.env.FREE_INTERVIEW_LIMIT ?? 1);
+// How many regular interview-prep sessions a free user gets in total ("taste
+// once"). Counts INTERVIEW-mode DesignSession rows only — independent of the
+// mock-interview allowance below, so a free user gets one of EACH.
+const FREE_INTERVIEW_PREP_LIMIT = Number(
+  process.env.FREE_INTERVIEW_PREP_LIMIT ?? 1,
+);
+
+// How many mock interviews a free user gets in total ("taste once"). Counts
+// MockInterview rows only — independent of the interview-prep allowance above.
+const FREE_MOCK_INTERVIEW_LIMIT = Number(
+  process.env.FREE_MOCK_INTERVIEW_LIMIT ?? 1,
+);
 
 type BooleanLimit =
   | 'learnTopics'
@@ -191,30 +200,49 @@ export class PlanLimitService {
   }
 
   /**
-   * Freemium "taste once" for interviews: a free user gets a fixed number of
-   * interviews ever (default 1), counting regular INTERVIEW sessions and mock
-   * interviews together so one of either spends the allowance. Returns true once
-   * spent.
+   * Freemium "taste once" for regular interview PREP: a free user gets a fixed
+   * number of INTERVIEW-mode sessions ever (default 1). Counts DesignSession
+   * rows with mode=INTERVIEW only — independent of the mock-interview allowance,
+   * so a free user gets one of each. Returns true once spent.
    */
-  async hasUsedFreeInterview(userId: string): Promise<boolean> {
-    const [interviews, mocks] = await Promise.all([
-      this.prisma.designSession.count({
-        where: { userId, mode: SessionMode.INTERVIEW },
-      }),
-      this.prisma.mockInterview.count({ where: { userId } }),
-    ]);
-    return interviews + mocks >= FREE_INTERVIEW_LIMIT;
+  async hasUsedFreeInterviewPrep(userId: string): Promise<boolean> {
+    const interviews = await this.prisma.designSession.count({
+      where: { userId, mode: SessionMode.INTERVIEW },
+    });
+    return interviews >= FREE_INTERVIEW_PREP_LIMIT;
   }
 
   /**
-   * Whether interviews are locked for this user RIGHT NOW: true for a FREE-tier
-   * user who has spent their one free interview. Paid tiers (price > 0) get
-   * unlimited interviews and are never locked. Mirrors isFreeDesignLocked.
+   * Whether interview PREP is locked for this user RIGHT NOW: true for a
+   * FREE-tier user who has spent their one free interview prep. Paid tiers
+   * (price > 0) get unlimited and are never locked. Mirrors isFreeDesignLocked.
    */
-  async isFreeInterviewLocked(userId: string): Promise<boolean> {
+  async isFreeInterviewPrepLocked(userId: string): Promise<boolean> {
     const plan = await this.getUserPlan(userId);
     if (plan.price !== 0) return false;
-    return this.hasUsedFreeInterview(userId);
+    return this.hasUsedFreeInterviewPrep(userId);
+  }
+
+  /**
+   * Freemium "taste once" for MOCK interviews: a free user gets a fixed number
+   * of mock interviews ever (default 1). Counts MockInterview rows only —
+   * independent of the interview-prep allowance, so a free user gets one of
+   * each. Returns true once spent.
+   */
+  async hasUsedFreeMockInterview(userId: string): Promise<boolean> {
+    const mocks = await this.prisma.mockInterview.count({ where: { userId } });
+    return mocks >= FREE_MOCK_INTERVIEW_LIMIT;
+  }
+
+  /**
+   * Whether MOCK interviews are locked for this user RIGHT NOW: true for a
+   * FREE-tier user who has spent their one free mock interview. Paid tiers
+   * (price > 0) get unlimited and are never locked. Mirrors isFreeDesignLocked.
+   */
+  async isFreeMockInterviewLocked(userId: string): Promise<boolean> {
+    const plan = await this.getUserPlan(userId);
+    if (plan.price !== 0) return false;
+    return this.hasUsedFreeMockInterview(userId);
   }
 
   /**
