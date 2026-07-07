@@ -86,7 +86,9 @@ describe('SubscriptionService', () => {
     // Capability service stand-in: returns each plan's own hardcoded limits
     // (i.e. no admin overrides), so getPlans output matches the config defaults.
     const capabilities = {
-      getEffectiveLimitsFor: jest.fn((plan: { limits: unknown }) => plan.limits),
+      getEffectiveLimitsFor: jest.fn(
+        (plan: { limits: unknown }) => plan.limits,
+      ),
       isGranted: jest.fn().mockReturnValue(true),
       isAssigned: jest.fn().mockReturnValue(true),
     };
@@ -246,7 +248,12 @@ describe('SubscriptionService', () => {
       provider.createSubscriptionCheckout.mockResolvedValue({
         url: 'https://pay.example.com/co/new',
       });
-      await service.createCheckoutUrl('user-1', 'pro-plus', 'monthly', 'STRIPE');
+      await service.createCheckoutUrl(
+        'user-1',
+        'pro-plus',
+        'monthly',
+        'STRIPE',
+      );
       expect(provider.changePlan).not.toHaveBeenCalled();
       expect(provider.createSubscriptionCheckout).toHaveBeenCalled();
     });
@@ -538,7 +545,10 @@ describe('SubscriptionService', () => {
         }),
       );
 
-      expect(creditsService.resetCredits).toHaveBeenCalledWith('user-1', 1430000);
+      expect(creditsService.resetCredits).toHaveBeenCalledWith(
+        'user-1',
+        1430000,
+      );
       expect(mailService.sendAdminNewSubscriptionEmail).toHaveBeenCalled();
       expect(mailService.sendSubscriptionRenewedEmail).not.toHaveBeenCalled();
     });

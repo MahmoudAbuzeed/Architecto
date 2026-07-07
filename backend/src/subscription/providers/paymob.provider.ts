@@ -34,13 +34,15 @@ export class PaymobProvider implements PaymentProvider {
 
   private get secretKey(): string {
     const key = this.configService.get<string>('PAYMOB_SECRET_KEY', '');
-    if (!key) throw new BadRequestException('PAYMOB_SECRET_KEY is not configured.');
+    if (!key)
+      throw new BadRequestException('PAYMOB_SECRET_KEY is not configured.');
     return key;
   }
 
   private get publicKey(): string {
     const key = this.configService.get<string>('PAYMOB_PUBLIC_KEY', '');
-    if (!key) throw new BadRequestException('PAYMOB_PUBLIC_KEY is not configured.');
+    if (!key)
+      throw new BadRequestException('PAYMOB_PUBLIC_KEY is not configured.');
     return key;
   }
 
@@ -113,7 +115,7 @@ export class PaymobProvider implements PaymentProvider {
     const integrationId = this.resolveIntegrationId(keys?.monthlyEnvKey);
     const amount =
       params.billing === 'annual'
-        ? (keys?.annualAmount ?? (plan.annualPrice ?? plan.price * 12))
+        ? (keys?.annualAmount ?? plan.annualPrice ?? plan.price * 12)
         : (keys?.monthlyAmount ?? plan.price);
     return this.createIntention({
       amount,
@@ -169,8 +171,7 @@ export class PaymobProvider implements PaymentProvider {
     body?: unknown,
   ): boolean {
     const secret = this.configService.get<string>('PAYMOB_HMAC_SECRET', '');
-    const provided =
-      headers['x-paymob-hmac'] ?? headers['hmac'] ?? undefined;
+    const provided = headers['x-paymob-hmac'] ?? headers['hmac'] ?? undefined;
     if (!secret || !provided) {
       this.logger.error('Paymob HMAC secret/signature missing');
       return false;

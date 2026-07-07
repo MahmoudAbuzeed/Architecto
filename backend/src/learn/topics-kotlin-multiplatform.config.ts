@@ -171,7 +171,7 @@ export const KOTLIN_MULTIPLATFORM_TOPICS: TopicConfig[] = [
     learningObjectives: [
       'Contrast the legacy frozen-object model with the new memory manager and its tracing GC',
       'Diagnose InvalidMutabilityException and FreezingException failures from the legacy model',
-      "Tune the Kotlin/Native GC via gc.targetUtilization and runtime GC scheduling flags",
+      'Tune the Kotlin/Native GC via gc.targetUtilization and runtime GC scheduling flags',
       'Detect and break retain cycles spanning Kotlin objects and Swift ARC references',
       'Profile native heap usage and GC pauses with Xcode Instruments on iOS',
     ],

@@ -14,7 +14,9 @@ import { ForbiddenException } from '@nestjs/common';
 export const TOPIC_LOCKED_CODE = 'TOPIC_LOCKED';
 
 export class TopicLockedException extends ForbiddenException {
-  constructor(message = 'This topic is locked. Keep progressing to unlock it.') {
+  constructor(
+    message = 'This topic is locked. Keep progressing to unlock it.',
+  ) {
     super({
       statusCode: 403,
       error: 'Topic Locked',

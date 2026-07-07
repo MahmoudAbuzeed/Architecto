@@ -42,7 +42,10 @@ export const TOPIC_PREREQUISITES: Record<string, string[]> = {
   // ── System Design — Advanced ─────────────────────────────────────────
   'distributed-consensus': ['distributed-transactions'],
   'consistent-hashing': ['database-sharding-replication'],
-  'multi-region-architecture': ['database-sharding-replication', 'cdn-content-delivery'],
+  'multi-region-architecture': [
+    'database-sharding-replication',
+    'cdn-content-delivery',
+  ],
   'stream-processing': ['event-driven-architecture'],
   'service-mesh-observability': ['containers-orchestration'],
   'serverless-faas': ['containers-orchestration'],
@@ -51,7 +54,10 @@ export const TOPIC_PREREQUISITES: Record<string, string[]> = {
   'disaster-recovery-ha': ['multi-region-architecture'],
   'cost-optimization-finops': ['multi-region-architecture'],
   'chaos-engineering': ['disaster-recovery-ha'],
-  'system-design-case-studies': ['distributed-consensus', 'multi-region-architecture'],
+  'system-design-case-studies': [
+    'distributed-consensus',
+    'multi-region-architecture',
+  ],
 };
 
 /** Prerequisite slugs for a topic (empty array if none configured). */
@@ -68,6 +74,9 @@ export function getMissingPrerequisites(
 }
 
 /** True when every prerequisite for the topic has been completed. */
-export function prerequisitesMet(slug: string, completed: Set<string>): boolean {
+export function prerequisitesMet(
+  slug: string,
+  completed: Set<string>,
+): boolean {
   return getMissingPrerequisites(slug, completed).length === 0;
 }

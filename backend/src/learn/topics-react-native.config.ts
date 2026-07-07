@@ -205,7 +205,7 @@ export const REACT_NATIVE_TOPICS: TopicConfig[] = [
       'Persist a normalized local store with WatermelonDB or MMKV-backed caches',
       'Queue and replay write mutations with TanStack Query offline mutation persistence',
       'Implement last-write-wins and CRDT-based conflict resolution and compare their trade-offs',
-      "Detect connectivity transitions with NetInfo and trigger background sync on reconnect",
+      'Detect connectivity transitions with NetInfo and trigger background sync on reconnect',
       'Reproduce and handle partial-sync failure modes such as duplicate replays and orphaned records',
     ],
   },

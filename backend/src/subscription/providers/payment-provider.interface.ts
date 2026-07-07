@@ -9,7 +9,11 @@
  * logic stays provider-agnostic.
  */
 
-export type PaymentProviderId = 'LEMON_SQUEEZY' | 'STRIPE' | 'PADDLE' | 'PAYMOB';
+export type PaymentProviderId =
+  | 'LEMON_SQUEEZY'
+  | 'STRIPE'
+  | 'PADDLE'
+  | 'PAYMOB';
 
 export const PAYMENT_PROVIDER_IDS: PaymentProviderId[] = [
   'LEMON_SQUEEZY',

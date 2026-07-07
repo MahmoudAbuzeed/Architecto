@@ -71,7 +71,9 @@ export const CAPSTONES: Capstone[] = [
 ];
 
 /** Capstones whose category matches. */
-export function getCapstonesForCategory(category: LearnCategorySlug): Capstone[] {
+export function getCapstonesForCategory(
+  category: LearnCategorySlug,
+): Capstone[] {
   return CAPSTONES.filter((c) => c.category === category);
 }
 

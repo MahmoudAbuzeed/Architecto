@@ -186,7 +186,7 @@ export const PRIORITIZATION_TOPICS: TopicConfig[] = [
       'Classify incoming issues using a severity-by-priority matrix (e.g., Sev1-Sev4 mapped to P0-P3) to drive consistent triage',
       'Define and apply SLA and SLO targets that bound response and resolution time for each severity tier',
       'Allocate protected capacity (e.g., KTLO budget or a rotating triage role) to prevent reactive work from consuming the roadmap',
-      "Distinguish a true incident requiring immediate response from a defect that can be queued into the normal backlog",
+      'Distinguish a true incident requiring immediate response from a defect that can be queued into the normal backlog',
       'Decide when to escalate or interrupt planned work versus deferring, balancing customer impact against context-switching cost',
     ],
   },

@@ -172,7 +172,7 @@ export const API_DESIGN_TOPICS: TopicConfig[] = [
     learningObjectives: [
       'Sign webhook payloads with HMAC-SHA256 and a timestamp to prevent forgery and replay',
       'Implement at-least-once delivery with exponential backoff, jitter, and a dead-letter queue',
-      "Design consumer endpoints to be idempotent since retries mean duplicate deliveries are inevitable",
+      'Design consumer endpoints to be idempotent since retries mean duplicate deliveries are inevitable',
       'Decouple event production from delivery using a transactional outbox to avoid lost events',
       'Expose delivery logs, manual replay, and endpoint health/auto-disable for failing subscribers',
     ],

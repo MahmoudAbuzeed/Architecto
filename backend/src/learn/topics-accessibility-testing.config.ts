@@ -174,7 +174,7 @@ export const ACCESSIBILITY_TESTING_TOPICS: TopicConfig[] = [
       'Test Android apps with TalkBack and Accessibility Scanner, validating contentDescription and the accessibility node tree',
       'Map mobile gesture navigation (rotor, swipe, explore-by-touch) to focus order and grouped semantics',
       'Automate native a11y assertions with XCUITest/Espresso and detect missing labels or unreachable elements as failure modes',
-      "Reconcile WCAG criteria with platform-specific guidance (Apple HIG, Material) where native semantics diverge from web ARIA",
+      'Reconcile WCAG criteria with platform-specific guidance (Apple HIG, Material) where native semantics diverge from web ARIA',
     ],
   },
   {

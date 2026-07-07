@@ -170,7 +170,7 @@ export const PRODUCT_DISCOVERY_TOPICS: TopicConfig[] = [
       'Score opportunities with the RICE framework (Reach, Impact, Confidence, Effort) and interpret the confidence multiplier honestly',
       'Apply the Kano model to classify features as basic, performance, or delighter needs and avoid over-investing in delighters too early',
       'Use weighted scoring and the MoSCoW method to align stakeholders when criteria are subjective',
-      "Recognize when prioritization frameworks produce false precision and a leadership judgment call is the better tool",
+      'Recognize when prioritization frameworks produce false precision and a leadership judgment call is the better tool',
       'Tie every prioritized opportunity back to a measurable desired outcome rather than output volume',
     ],
   },
@@ -187,7 +187,7 @@ export const PRODUCT_DISCOVERY_TOPICS: TopicConfig[] = [
       'Build evidence-based personas and journey maps grounded in real research rather than stakeholder assumptions',
       'Distinguish observations from interpretations so claims stay traceable to source evidence',
       'Craft a research narrative using the situation-complication-resolution structure to drive a specific decision',
-      "Decide when a lightweight insight memo beats a polished report, and when investing in a research repository pays off",
+      'Decide when a lightweight insight memo beats a polished report, and when investing in a research repository pays off',
     ],
   },
 ];

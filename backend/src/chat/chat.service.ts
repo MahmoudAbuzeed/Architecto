@@ -701,8 +701,7 @@ export class ChatService {
       // Challenge sessions front-load every constraint in the seed prompt —
       // compress discovery to one short round instead of an interview.
       const designExtra =
-        langInstruction +
-        (session.topicSlug ? CHALLENGE_MODE_INSTRUCTION : '');
+        langInstruction + (session.topicSlug ? CHALLENGE_MODE_INSTRUCTION : '');
       stream = useDesignModel
         ? // Generation emits a large architecture JSON in one shot — keep the
           // full 16K default ceiling here.
@@ -1078,7 +1077,10 @@ export class ChatService {
               // rating from exercise accuracy (0% → 1, 100% → 5).
               const accuracyRating = Math.round(1 + accuracy * 4);
               const rawRating = data.performanceRating ?? accuracyRating;
-              performanceRating = Math.max(1, Math.min(5, Math.round(rawRating)));
+              performanceRating = Math.max(
+                1,
+                Math.min(5, Math.round(rawRating)),
+              );
               this.logger.log(
                 `Topic "${session.topicSlug}" for user ${userId}: ${exercisesCorrect}/${exercisesCompleted} exercises correct (${Math.round(accuracy * 100)}%), AI XP=${aiXp}, effective XP=${effectiveXp}, rating=${performanceRating}`,
               );
@@ -1368,10 +1370,7 @@ export class ChatService {
       this.logger.log(`Design v${nextVersion} saved for session ${sessionId}`);
       return true;
     } catch (error) {
-      this.logger.warn(
-        `Failed to save design for session ${sessionId}`,
-        error,
-      );
+      this.logger.warn(`Failed to save design for session ${sessionId}`, error);
       return false;
     }
   }

@@ -176,7 +176,7 @@ export const AB_TESTING_TOPICS: TopicConfig[] = [
   },
   {
     slug: 'abt-alternatives-to-ab-testing',
-    title: "When Not to A/B Test: Alternatives & Quasi-Experiments",
+    title: 'When Not to A/B Test: Alternatives & Quasi-Experiments',
     description:
       'Many changes cannot be cleanly randomized or do not justify a controlled test. Learn to recognize those situations and choose quasi-experimental and qualitative methods that still produce trustworthy evidence.',
     level: 'ADVANCED',

@@ -172,7 +172,7 @@ export const KUBERNETES_TOPICS: TopicConfig[] = [
     learningObjectives: [
       'Distinguish PersistentVolumes, PersistentVolumeClaims, and the binding lifecycle',
       'Configure StorageClasses for dynamic provisioning with CSI drivers (EBS, GCE PD)',
-      'Choose access modes (RWO, ROX, RWX) and reclaim policies for a workload\'s durability needs',
+      "Choose access modes (RWO, ROX, RWX) and reclaim policies for a workload's durability needs",
       'Diagnose volume attach/detach failures and stuck terminating pods on node loss',
       'Implement volume snapshots and expansion using CSI VolumeSnapshot and allowVolumeExpansion',
     ],

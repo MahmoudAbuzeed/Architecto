@@ -145,8 +145,7 @@ export class StudyBuddyService {
               completed: q.completed,
             }
           : null,
-        canNudge:
-          c.status === 'ACCEPTED' && dayStr(c.lastNudgeAt) !== todayStr,
+        canNudge: c.status === 'ACCEPTED' && dayStr(c.lastNudgeAt) !== todayStr,
       };
     });
   }
@@ -169,7 +168,8 @@ export class StudyBuddyService {
         ? { userAActiveDay: today }
         : { userBActiveDay: today };
       if (otherStr === todayStr && lastBothStr !== todayStr) {
-        const newStreak = lastBothStr === yesterdayStr ? s.currentStreak + 1 : 1;
+        const newStreak =
+          lastBothStr === yesterdayStr ? s.currentStreak + 1 : 1;
         data.currentStreak = newStreak;
         data.longestStreak = Math.max(s.longestStreak, newStreak);
         data.lastBothActiveDay = today;
@@ -210,8 +210,8 @@ export class StudyBuddyService {
         data: { progress, completed },
       });
       if (completed) {
-        const ids = [c.requesterId, c.addresseeId].filter(
-          (x): x is string => Boolean(x),
+        const ids = [c.requesterId, c.addresseeId].filter((x): x is string =>
+          Boolean(x),
         );
         await this.grantSharedAchievement(ids);
       }

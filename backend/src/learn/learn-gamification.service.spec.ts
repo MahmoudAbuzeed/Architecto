@@ -92,11 +92,15 @@ describe('LearnGamificationService', () => {
         { provide: MailService, useValue: mailService },
         {
           provide: LeagueService,
-          useValue: { incrementWeeklyXp: jest.fn().mockResolvedValue(undefined) },
+          useValue: {
+            incrementWeeklyXp: jest.fn().mockResolvedValue(undefined),
+          },
         },
         {
           provide: StudyBuddyService,
-          useValue: { tickSharedStreak: jest.fn().mockResolvedValue(undefined) },
+          useValue: {
+            tickSharedStreak: jest.fn().mockResolvedValue(undefined),
+          },
         },
       ],
     }).compile();

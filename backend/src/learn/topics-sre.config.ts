@@ -174,7 +174,7 @@ export const SRE_TOPICS: TopicConfig[] = [
       'Instrument services for the four golden signals (latency, traffic, errors, saturation) using Prometheus and OpenTelemetry',
       'Propagate trace context across service boundaries with W3C Trace Context and correlate spans in Jaeger or Tempo',
       'Choose between push and pull metric collection and reason about cardinality explosion in label sets',
-      "Contrast monitoring (known failure modes) with observability (debugging unknown-unknowns) and explain why high-cardinality data matters",
+      'Contrast monitoring (known failure modes) with observability (debugging unknown-unknowns) and explain why high-cardinality data matters',
     ],
   },
   {
@@ -190,7 +190,7 @@ export const SRE_TOPICS: TopicConfig[] = [
       'Configure multi-window, multi-burn-rate alerts that trade detection speed against false-positive rate',
       'Tune alert precision and recall to minimize alert fatigue while preserving coverage',
       'Implement alert routing, grouping, and inhibition in Alertmanager to suppress dependent-alert storms',
-      "Classify alerts into page, ticket, and log tiers so only actionable signals interrupt an engineer",
+      'Classify alerts into page, ticket, and log tiers so only actionable signals interrupt an engineer',
     ],
   },
   {
@@ -206,7 +206,7 @@ export const SRE_TOPICS: TopicConfig[] = [
       'Compare backup strategies: full, incremental, snapshot, and continuous WAL/binlog archiving with point-in-time recovery',
       'Evaluate multi-region DR patterns: backup-restore, pilot light, warm standby, and active-active trade-offs',
       'Validate recovery readiness with periodic restore drills and game days, measuring actual versus target RTO',
-      "Protect backups against ransomware and operator error with immutability, encryption, and the 3-2-1 rule",
+      'Protect backups against ransomware and operator error with immutability, encryption, and the 3-2-1 rule',
     ],
   },
   {
@@ -222,7 +222,7 @@ export const SRE_TOPICS: TopicConfig[] = [
       'Drive automated canary analysis from real-time SLI metrics using Argo Rollouts or Flagger',
       'Decouple deploy from release with feature flags and progressive percentage-based rollouts',
       'Define automated rollback triggers and bake-time windows tied to error-budget burn',
-      "Design database schema changes for backward and forward compatibility using expand-and-contract migrations",
+      'Design database schema changes for backward and forward compatibility using expand-and-contract migrations',
     ],
   },
   {

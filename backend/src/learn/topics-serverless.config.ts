@@ -174,7 +174,7 @@ export const SERVERLESS_TOPICS: TopicConfig[] = [
       'Inject secrets via Secrets Manager and the Parameter Store extension instead of env vars',
       'Mitigate event-injection and deserialization attacks in handler input parsing',
       'Apply resource-based policies and SourceArn conditions to lock down invocation',
-      "Run functions inside a VPC and reason about ENI exhaustion and NAT egress trade-offs",
+      'Run functions inside a VPC and reason about ENI exhaustion and NAT egress trade-offs',
     ],
   },
   {
@@ -190,7 +190,7 @@ export const SERVERLESS_TOPICS: TopicConfig[] = [
       'Right-size memory using Power Tuning to find the cost-versus-latency sweet spot',
       'Quantify provisioned-concurrency cost against cold-start SLAs',
       'Cut hidden charges from CloudWatch Logs ingestion, NAT egress, and Step Functions state transitions',
-      "Decide when sustained traffic makes Fargate or EC2 cheaper than per-invocation pricing",
+      'Decide when sustained traffic makes Fargate or EC2 cheaper than per-invocation pricing',
     ],
   },
   {
@@ -206,7 +206,7 @@ export const SERVERLESS_TOPICS: TopicConfig[] = [
       'Front relational databases with RDS Proxy to multiplex and reuse connections',
       'Model single-table DynamoDB designs that fit serverless access patterns',
       'Choose between DynamoDB, Aurora Serverless v2, and provisioned RDS by workload',
-      "Reuse clients across the execution context to avoid reconnecting on every warm invocation",
+      'Reuse clients across the execution context to avoid reconnecting on every warm invocation',
     ],
   },
   {
@@ -222,7 +222,7 @@ export const SERVERLESS_TOPICS: TopicConfig[] = [
       'Write VTL and JavaScript resolvers, including pipeline resolvers for multi-step logic',
       'Implement real-time subscriptions over the AppSync WebSocket transport',
       'Secure operations with Cognito, API key, and IAM authorization modes',
-      "Mitigate N+1 fetches and over-fetching with batching and caching strategies",
+      'Mitigate N+1 fetches and over-fetching with batching and caching strategies',
     ],
   },
   {
@@ -238,7 +238,7 @@ export const SERVERLESS_TOPICS: TopicConfig[] = [
       'Tune per-instance concurrency to trade throughput against tail latency',
       'Explain Knative Serving revisions, traffic splitting, and scale-to-zero mechanics',
       'Contrast the container-based model with FaaS on cold starts, runtime freedom, and portability',
-      "Use Knative Eventing brokers and triggers to drive containers from CloudEvents",
+      'Use Knative Eventing brokers and triggers to drive containers from CloudEvents',
     ],
   },
 ];

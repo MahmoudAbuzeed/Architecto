@@ -708,8 +708,7 @@ export class AdminService {
         readTokens: totalCacheReadTokens,
         creationTokens: totalCacheCreationTokens,
         hitRate: Math.round(cacheHitRate * 10000) / 10000,
-        estimatedSavings:
-          Math.round(totalEstimatedCacheSavings * 100) / 100,
+        estimatedSavings: Math.round(totalEstimatedCacheSavings * 100) / 100,
       },
     };
   }

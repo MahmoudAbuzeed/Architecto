@@ -174,7 +174,7 @@ export const CLOUD_PLATFORMS_TOPICS: TopicConfig[] = [
       'Manage remote state with S3 + DynamoDB locking or Terraform Cloud backends',
       'Compose reusable modules with input variables, outputs, and version pinning',
       'Detect and reconcile drift using plan, refresh, and import workflows',
-      "Avoid state corruption from concurrent applies and partial-apply failure modes",
+      'Avoid state corruption from concurrent applies and partial-apply failure modes',
     ],
   },
   {

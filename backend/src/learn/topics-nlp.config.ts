@@ -174,7 +174,7 @@ export const NLP_TOPICS: TopicConfig[] = [
       'Build shared subword vocabularies using BPE and SentencePiece to handle rare and OOV tokens',
       'Apply beam search with length normalization and coverage penalties to reduce repetition and truncation',
       'Evaluate translation quality with BLEU, chrF, and COMET, and explain why BLEU misjudges paraphrase',
-      "Diagnose failure modes like hallucinated content, exposure bias, and degradation on low-resource language pairs",
+      'Diagnose failure modes like hallucinated content, exposure bias, and degradation on low-resource language pairs',
     ],
   },
   {
@@ -189,7 +189,7 @@ export const NLP_TOPICS: TopicConfig[] = [
       'Fit Latent Dirichlet Allocation and explain the generative process behind document-topic and topic-word distributions',
       'Build embedding-based topic models with BERTopic combining UMAP dimensionality reduction and HDBSCAN clustering',
       'Tune topic count and granularity using coherence (c_v, UMass) instead of perplexity',
-      "Apply c-TF-IDF to extract representative keywords and human-readable labels per cluster",
+      'Apply c-TF-IDF to extract representative keywords and human-readable labels per cluster',
       'Compare trade-offs between LDA interpretability and embedding-model semantic quality on short noisy text',
     ],
   },
@@ -206,7 +206,7 @@ export const NLP_TOPICS: TopicConfig[] = [
       'Detect and mitigate train-test contamination and benchmark leakage in pretrained-model evaluation',
       'Apply bootstrap resampling and paired significance tests to decide whether a model delta is real',
       'Build LLM-as-judge pipelines and quantify their bias, position effects, and agreement with human raters',
-      "Interpret aggregate suites like GLUE, SuperGLUE, and MMLU while accounting for their saturation and construct-validity limits",
+      'Interpret aggregate suites like GLUE, SuperGLUE, and MMLU while accounting for their saturation and construct-validity limits',
     ],
   },
   {
@@ -222,7 +222,7 @@ export const NLP_TOPICS: TopicConfig[] = [
       'Compare sparse and linear attention variants (Longformer, BigBird, Performer) and the approximations each makes',
       'Explain FlashAttention tiling and recomputation to cut HBM traffic without changing the output',
       'Contrast positional schemes (absolute, ALiBi, RoPE) and how each affects extrapolation beyond training length',
-      "Apply GQA and multi-query attention to shrink KV-cache size and analyze the resulting quality-throughput trade-off",
+      'Apply GQA and multi-query attention to shrink KV-cache size and analyze the resulting quality-throughput trade-off',
     ],
   },
   {
@@ -238,7 +238,7 @@ export const NLP_TOPICS: TopicConfig[] = [
       'Train a reward model from pairwise preferences and explain reward hacking and over-optimization (Goodhart) risks',
       'Compare PPO-based RLHF against DPO and explain why DPO removes the explicit reward model and rollout loop',
       'Apply the KL penalty to the reference policy and reason about the alignment-tax trade-off it controls',
-      "Identify residual safety failures such as jailbreaks, sycophancy, and prompt injection, and design red-teaming evaluations for them",
+      'Identify residual safety failures such as jailbreaks, sycophancy, and prompt injection, and design red-teaming evaluations for them',
     ],
   },
 ];

@@ -171,7 +171,7 @@ export const USER_STORY_MAPPING_TOPICS: TopicConfig[] = [
       'Rank stories with the RICE model (Reach, Impact, Confidence, Effort) and interpret confidence as a discount factor',
       'Classify features with the Kano model into basic, performance, and delighter categories to balance a release',
       'Distinguish when MoSCoW is appropriate for fixed-deadline commitments versus when WSJF better fits continuous flow',
-      "Recognize when quantitative scoring masks real uncertainty and a discovery spike beats a prioritization number",
+      'Recognize when quantitative scoring masks real uncertainty and a discovery spike beats a prioritization number',
     ],
   },
   {

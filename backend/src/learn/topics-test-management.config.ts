@@ -173,7 +173,7 @@ export const TEST_MANAGEMENT_TOPICS: TopicConfig[] = [
       'Build a risk matrix scoring likelihood against business and safety impact',
       'Derive test depth and coverage targets per risk tier from the matrix',
       'Apply change-impact and code-churn analysis to focus regression on volatile modules',
-      "Trade off test coverage against deadline pressure using residual-risk thresholds",
+      'Trade off test coverage against deadline pressure using residual-risk thresholds',
       'Re-rank the risk register as defect-density data arrives during a release cycle',
     ],
   },

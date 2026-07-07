@@ -2,13 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { LeagueTier, Prisma } from '@prisma/client';
 
-const TIERS: LeagueTier[] = [
-  'BRONZE',
-  'SILVER',
-  'GOLD',
-  'PLATINUM',
-  'DIAMOND',
-];
+const TIERS: LeagueTier[] = ['BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'DIAMOND'];
 const COHORT_CAP = 30;
 const PROMOTE_TOP = 7;
 const DEMOTE_BOTTOM = 5;

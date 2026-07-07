@@ -136,8 +136,9 @@ export class StripeProvider implements PaymentProvider {
       : '';
     if (!price) return false;
     try {
-      const sub =
-        await this.client.subscriptions.retrieve(providerSubscriptionId);
+      const sub = await this.client.subscriptions.retrieve(
+        providerSubscriptionId,
+      );
       const itemId = sub.items.data[0]?.id;
       if (!itemId) return false;
       await this.client.subscriptions.update(providerSubscriptionId, {
@@ -286,8 +287,9 @@ export class StripeProvider implements PaymentProvider {
     providerSubscriptionId: string,
   ): Promise<ProviderSubscriptionStatus | null> {
     try {
-      const sub =
-        await this.client.subscriptions.retrieve(providerSubscriptionId);
+      const sub = await this.client.subscriptions.retrieve(
+        providerSubscriptionId,
+      );
       const periodEnd = (sub as unknown as { current_period_end?: number })
         .current_period_end;
       return {

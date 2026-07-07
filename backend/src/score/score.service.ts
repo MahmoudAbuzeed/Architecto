@@ -222,7 +222,9 @@ export class ScoreService {
         for (const field of numericFields) {
           const steps = parsed.improvements[field];
           if (Array.isArray(steps)) {
-            const valid = steps.filter((s) => typeof s === 'string' && s.trim());
+            const valid = steps.filter(
+              (s) => typeof s === 'string' && s.trim(),
+            );
             if (valid.length > 0) clean[field] = valid;
           }
         }

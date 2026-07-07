@@ -57,7 +57,7 @@ export const DESIGN_CHALLENGES: DesignChallenge[] = [
     id: 'scalable-url-shortener',
     title: 'Design a scalable URL shortener',
     prompt:
-      "Design a URL shortener like Bitly. Constraints: 500M new links/month, " +
+      'Design a URL shortener like Bitly. Constraints: 500M new links/month, ' +
       '10:1 read-to-write ratio, redirects must resolve in under 50ms p99 ' +
       'globally, links never expire, budget is startup-tier (~$2k/mo). Cover ' +
       'the data model, how short codes are generated without collisions, ' +

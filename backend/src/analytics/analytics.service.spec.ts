@@ -62,9 +62,7 @@ describe('AnalyticsService', () => {
       ]);
 
       const report = await service.getFunnel(new Date('2026-06-01'));
-      const byType = Object.fromEntries(
-        report.steps.map((s) => [s.type, s]),
-      );
+      const byType = Object.fromEntries(report.steps.map((s) => [s.type, s]));
 
       expect(byType['free_design_used'].count).toBe(100);
       expect(byType['free_design_used'].rate).toBe(1);

@@ -154,7 +154,9 @@ export class SubscriptionController {
     };
     const providerId = map[providerParam.toLowerCase()];
     if (!providerId) {
-      throw new BadRequestException(`Unknown webhook provider: ${providerParam}`);
+      throw new BadRequestException(
+        `Unknown webhook provider: ${providerParam}`,
+      );
     }
     return this.processWebhook(providerId, req, body);
   }

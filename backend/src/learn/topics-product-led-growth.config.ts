@@ -171,7 +171,7 @@ export const PRODUCT_LED_GROWTH_TOPICS: TopicConfig[] = [
       'Design A/B tests with a pre-registered hypothesis, calculating required sample size and minimum detectable effect before launch',
       'Apply statistical significance and confidence intervals correctly, and recognize when a result is underpowered or driven by peeking',
       'Avoid common pitfalls including p-hacking, the multiple-comparisons problem, and stopping tests early on a favorable trend',
-      "Judge when NOT to A/B test (low traffic, irreversible decisions, qualitative-only questions) and choose alternatives like painted-door or holdout tests",
+      'Judge when NOT to A/B test (low traffic, irreversible decisions, qualitative-only questions) and choose alternatives like painted-door or holdout tests',
     ],
   },
   {
@@ -187,7 +187,7 @@ export const PRODUCT_LED_GROWTH_TOPICS: TopicConfig[] = [
       'Structure good-better-best plan tiers using fencing and feature differentiation to steer users toward the target plan',
       'Run willingness-to-pay research using the Van Westendorp Price Sensitivity Meter and conjoint analysis to set defensible price points',
       'Apply behavioral pricing tactics (anchoring, decoy effect, charm pricing) while recognizing when they erode rather than build trust',
-      "Decide when NOT to reprice (immature product-market fit, thin usage data) and sequence a price change with grandfathering and clear migration communication",
+      'Decide when NOT to reprice (immature product-market fit, thin usage data) and sequence a price change with grandfathering and clear migration communication',
     ],
   },
 ];

@@ -175,7 +175,7 @@ export const ACCESSIBILITY_DESIGN_TOPICS: TopicConfig[] = [
     learningObjectives: [
       'Apply WCAG 2.3.1 (Three Flashes) and 2.3.3 (Animation from Interactions) to identify motion that risks seizures or vestibular discomfort',
       'Honor the prefers-reduced-motion preference to provide reduced or static alternatives without removing essential meaning',
-      "Decide when motion is functional (orienting, status feedback) versus decorative, and pare back only the latter rather than disabling all animation",
+      'Decide when motion is functional (orienting, status feedback) versus decorative, and pare back only the latter rather than disabling all animation',
       'Audit parallax, autoplay carousels, and large-area transitions against vestibular safety thresholds for amplitude, speed, and trigger',
       'Define team motion-design tokens and guidelines that bound duration, easing, and scale so accessibility is enforced by default',
     ],

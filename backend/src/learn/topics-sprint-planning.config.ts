@@ -172,7 +172,7 @@ export const SPRINT_PLANNING_TOPICS: TopicConfig[] = [
       'Build a Definition of Done checklist that covers code review, testing, documentation, and deployment so planning estimates include the full cost of "done"',
       'Account for Definition of Done activities in capacity planning to avoid the trap of estimating only happy-path coding effort',
       'Apply distinct Definition of Done levels for story, sprint, and release to clarify what increments are potentially shippable',
-      "Recognize when an evolving or aspirational Definition of Done helps a maturing team versus when it just masks unfinished work and inflates carryover",
+      'Recognize when an evolving or aspirational Definition of Done helps a maturing team versus when it just masks unfinished work and inflates carryover',
     ],
   },
   {
@@ -185,10 +185,10 @@ export const SPRINT_PLANNING_TOPICS: TopicConfig[] = [
     estimatedMinutes: 25,
     learningObjectives: [
       'Apply WSJF (Weighted Shortest Job First) by scoring Cost of Delay against job size to sequence backlog items economically',
-      'Use the MoSCoW method (Must, Should, Could, Won\'t) to protect the sprint goal while leaving negotiable scope',
+      "Use the MoSCoW method (Must, Should, Could, Won't) to protect the sprint goal while leaving negotiable scope",
       'Compare value-versus-effort matrix prioritization with RICE scoring and choose the right tool for the decision at hand',
-      'Translate prioritization outputs into concrete sprint selection that respects capacity and the Product Owner\'s ordering authority',
-      "Recognize when prioritization frameworks add false precision and a quick stakeholder conversation is the better call",
+      "Translate prioritization outputs into concrete sprint selection that respects capacity and the Product Owner's ordering authority",
+      'Recognize when prioritization frameworks add false precision and a quick stakeholder conversation is the better call',
     ],
   },
 ];

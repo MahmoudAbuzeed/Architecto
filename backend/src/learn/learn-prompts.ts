@@ -1049,9 +1049,7 @@ export interface BranchMeta {
  * Resolve which branch slug a given category belongs to, using CATEGORY_BRANCHES
  * (the single source of truth). Returns undefined if the category is unmapped.
  */
-export function getBranchSlugForCategory(
-  category: string,
-): string | undefined {
+export function getBranchSlugForCategory(category: string): string | undefined {
   const upper = category.toUpperCase();
   return CATEGORY_BRANCHES.find((b) =>
     b.categories.some((c) => c.toUpperCase() === upper),
@@ -4631,9 +4629,9 @@ const PRACTITIONER_BRANCH_SLUGS: ReadonlySet<string> = new Set([
 ]);
 
 const PRACTITIONER_CATEGORIES: ReadonlySet<LearnCategorySlug> = new Set(
-  CATEGORY_BRANCHES.filter((b) => PRACTITIONER_BRANCH_SLUGS.has(b.slug)).flatMap(
-    (b) => b.categories,
-  ),
+  CATEGORY_BRANCHES.filter((b) =>
+    PRACTITIONER_BRANCH_SLUGS.has(b.slug),
+  ).flatMap((b) => b.categories),
 );
 
 const ENGINEER_DEPTH_CONTRACT = `

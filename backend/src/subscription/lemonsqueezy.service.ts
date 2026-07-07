@@ -86,9 +86,7 @@ export class LemonSqueezyService implements PaymentProvider {
       throw new BadRequestException(`Invalid plan: ${params.planSlug}`);
     }
     const envKey = getPlanPriceEnvKey(plan, this.id, params.billing);
-    const variantId = envKey
-      ? this.configService.get<string>(envKey, '')
-      : '';
+    const variantId = envKey ? this.configService.get<string>(envKey, '') : '';
     if (!variantId) {
       throw new BadRequestException(
         `Lemon Squeezy variant ID not configured for plan "${params.planSlug}" (${params.billing}). Set ${envKey} in environment.`,
@@ -116,9 +114,7 @@ export class LemonSqueezyService implements PaymentProvider {
       throw new BadRequestException(`Invalid top-up: ${params.topUpSlug}`);
     }
     const envKey = topUp.providerKeys?.[this.id]?.oneTimeEnvKey;
-    const variantId = envKey
-      ? this.configService.get<string>(envKey, '')
-      : '';
+    const variantId = envKey ? this.configService.get<string>(envKey, '') : '';
     if (!variantId) {
       throw new BadRequestException(
         `Lemon Squeezy variant ID not configured for top-up "${params.topUpSlug}". Set ${envKey} in environment.`,
@@ -153,9 +149,7 @@ export class LemonSqueezyService implements PaymentProvider {
     const plan = getPlanBySlug(planSlug);
     if (!plan) return false;
     const envKey = getPlanPriceEnvKey(plan, this.id, billing);
-    const variantId = envKey
-      ? this.configService.get<string>(envKey, '')
-      : '';
+    const variantId = envKey ? this.configService.get<string>(envKey, '') : '';
     if (!variantId) return false;
     await this.updateSubscriptionVariant(providerSubscriptionId, variantId);
     return true;
@@ -197,9 +191,7 @@ export class LemonSqueezyService implements PaymentProvider {
           providerCustomerId: String(attrs.customer_id ?? ''),
           providerOrderId: String(attrs.order_id ?? ''),
           status: String(attrs.status ?? ''),
-          currentPeriodEnd: attrs.renews_at
-            ? new Date(attrs.renews_at)
-            : null,
+          currentPeriodEnd: attrs.renews_at ? new Date(attrs.renews_at) : null,
         };
       case 'subscription_payment_success': {
         const invoiceStatus = String(attrs.status ?? '').toLowerCase();

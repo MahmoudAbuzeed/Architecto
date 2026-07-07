@@ -174,7 +174,7 @@ export const AR_VR_TOPICS: TopicConfig[] = [
       'Compare sparse feature-based (ORB-SLAM) vs direct/dense (DSO, KinectFusion) approaches and their trade-offs',
       'Implement keyframe selection and bundle adjustment to bound drift and compute cost',
       'Diagnose tracking failure modes: textureless surfaces, motion blur, dynamic scenes, and relocalization gaps',
-      "Map ARKit and ARCore world-tracking states (limited, normal, not-available) to the underlying SLAM mechanisms",
+      'Map ARKit and ARCore world-tracking states (limited, normal, not-available) to the underlying SLAM mechanisms',
     ],
   },
   {
@@ -190,7 +190,7 @@ export const AR_VR_TOPICS: TopicConfig[] = [
       'Quantify the motion-to-photon budget across sensor sampling, fusion, render, scanout, and display persistence',
       'Apply predictive head-pose extrapolation to mask render latency and explain its overshoot failure mode',
       'Correlate excess latency and pose jitter with simulator sickness and the vestibular mismatch that causes it',
-      "Instrument and measure end-to-end latency with photodiode or high-speed-camera methods rather than frame counts",
+      'Instrument and measure end-to-end latency with photodiode or high-speed-camera methods rather than frame counts',
     ],
   },
   {

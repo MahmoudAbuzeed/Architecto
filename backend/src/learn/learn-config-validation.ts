@@ -48,7 +48,9 @@ export function validateLearnConfigs(): string[] {
     // against the wrong rubric.
     const first = challenge.relatedTopicSlugs[0];
     if (!first) {
-      issues.push(`design challenge "${challenge.id}" has no related topic slugs`);
+      issues.push(
+        `design challenge "${challenge.id}" has no related topic slugs`,
+      );
     } else {
       const resolved = getChallengeForTopic(first);
       if (resolved?.id !== challenge.id) {
@@ -94,12 +96,16 @@ export function validateLearnConfigs(): string[] {
   const quizSlugs = new Set<string>();
   for (const quiz of SD_QUIZ_BANK) {
     if (quizSlugs.has(quiz.topicSlug)) {
-      issues.push(`duplicate quiz for topic "${quiz.topicSlug}" in SD quiz bank`);
+      issues.push(
+        `duplicate quiz for topic "${quiz.topicSlug}" in SD quiz bank`,
+      );
     }
     quizSlugs.add(quiz.topicSlug);
 
     if (!topicSlugs.has(quiz.topicSlug)) {
-      issues.push(`SD quiz bank references unknown topic slug "${quiz.topicSlug}"`);
+      issues.push(
+        `SD quiz bank references unknown topic slug "${quiz.topicSlug}"`,
+      );
     }
     if (quiz.questions.length < 4) {
       issues.push(
@@ -123,7 +129,9 @@ export function validateLearnConfigs(): string[] {
   // ships a visible content gap, so fail CI instead.
   for (const slug of sdSlugs) {
     if (!quizSlugs.has(slug)) {
-      issues.push(`SYSTEM_DESIGN topic "${slug}" has no quiz in the SD quiz bank`);
+      issues.push(
+        `SYSTEM_DESIGN topic "${slug}" has no quiz in the SD quiz bank`,
+      );
     }
   }
 
@@ -133,7 +141,9 @@ export function validateLearnConfigs(): string[] {
       issues.push(`SD flashcards reference unknown topic slug "${slug}"`);
     }
     if (cards.length < 4) {
-      issues.push(`SD flashcards for "${slug}" has only ${cards.length} cards (minimum 4)`);
+      issues.push(
+        `SD flashcards for "${slug}" has only ${cards.length} cards (minimum 4)`,
+      );
     }
   }
   for (const slug of sdSlugs) {

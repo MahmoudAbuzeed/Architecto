@@ -176,7 +176,7 @@ export const CONTENT_STRATEGY_TOPICS: TopicConfig[] = [
       'Apply WCAG 2.2 content-relevant criteria (3.1.5 Reading Level, 2.4.6 Headings and Labels, 1.1.1 Non-text Content) to evaluate and remediate copy',
       'Rewrite dense content using plain-language techniques from the Federal Plain Language Guidelines: short sentences, common words, active voice, and one idea per paragraph',
       'Write meaningful alt text and link text that conveys purpose out of context, distinguishing decorative from informative images',
-      "Judge when readability metrics like Flesch-Kincaid mislead — technical audiences, jargon-required domains, or localized text — and not optimize for the score alone",
+      'Judge when readability metrics like Flesch-Kincaid mislead — technical audiences, jargon-required domains, or localized text — and not optimize for the score alone',
       'Test content accessibility with screen reader walkthroughs and comprehension testing with representative users rather than relying solely on automated checkers',
     ],
   },

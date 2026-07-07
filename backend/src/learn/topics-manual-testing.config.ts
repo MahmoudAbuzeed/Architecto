@@ -190,7 +190,7 @@ export const MANUAL_TESTING_TOPICS: TopicConfig[] = [
       'Verify HTTP status codes, response schemas, and error envelopes against the API contract',
       'Chain requests using Postman environments and variables to pass tokens and IDs between calls',
       'Test authentication and authorization flows including bearer tokens, refresh, and 401/403 boundaries',
-      "Probe negative and edge cases such as malformed payloads, missing fields, and pagination limits",
+      'Probe negative and edge cases such as malformed payloads, missing fields, and pagination limits',
     ],
   },
   {
@@ -206,7 +206,7 @@ export const MANUAL_TESTING_TOPICS: TopicConfig[] = [
       'Navigate and operate full workflows using only the keyboard to detect focus traps and missing focus order',
       'Verify semantics and announcements with screen readers such as NVDA and VoiceOver',
       'Assess color contrast ratios and non-text alternatives for images, icons, and media',
-      "Distinguish defects automated tools like axe miss from those they catch, and document remediation guidance",
+      'Distinguish defects automated tools like axe miss from those they catch, and document remediation guidance',
     ],
   },
 ];

@@ -171,7 +171,7 @@ export const ROADMAPPING_TOPICS: TopicConfig[] = [
       'Apply Weighted Shortest Job First (WSJF) to sequence initiatives by cost of delay divided by job size',
       'Use the Kano model to classify features as basic, performance, or delighter and weight them accordingly',
       'Recognize when scoring frameworks add false precision and a simpler value-versus-effort matrix is sufficient',
-      "Combine quantitative scores with strategic judgment so frameworks inform decisions rather than dictate them",
+      'Combine quantitative scores with strategic judgment so frameworks inform decisions rather than dictate them',
     ],
   },
   {
@@ -187,7 +187,7 @@ export const ROADMAPPING_TOPICS: TopicConfig[] = [
       'Build a deprecation timeline with clear phases: announcement, migration window, read-only, and shutdown',
       'Design customer migration paths and incentives that reduce churn when a capability is retired',
       'Apply RACI and stakeholder mapping to coordinate sunset decisions across support, sales, and legal',
-      "Recognize when keeping a low-usage feature alive is cheaper than the political and migration cost of killing it",
+      'Recognize when keeping a low-usage feature alive is cheaper than the political and migration cost of killing it',
     ],
   },
 ];

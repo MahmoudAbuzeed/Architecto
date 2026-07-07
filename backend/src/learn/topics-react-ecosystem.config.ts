@@ -203,7 +203,7 @@ export const REACT_ECOSYSTEM_TOPICS: TopicConfig[] = [
     estimatedMinutes: 28,
     learningObjectives: [
       'Implement an error boundary with getDerivedStateFromError and componentDidCatch and explain why hooks cannot catch render errors',
-      "Identify failures error boundaries cannot catch — event handlers, async callbacks, and SSR — and handle them explicitly",
+      'Identify failures error boundaries cannot catch — event handlers, async callbacks, and SSR — and handle them explicitly',
       'Compose error boundaries with Suspense fallbacks to isolate failing subtrees without crashing the app',
       'Provide reset and retry recovery using react-error-boundary resetKeys and onReset',
       'Report captured errors to a monitoring backend like Sentry with component stack and request context',

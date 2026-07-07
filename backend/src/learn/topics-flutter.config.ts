@@ -206,7 +206,7 @@ export const FLUTTER_TOPICS: TopicConfig[] = [
       'Gate repaints precisely by implementing shouldRepaint and isolating work behind a RepaintBoundary layer',
       "Walk the render tree's layout-then-paint phases and the parent-passes-constraints, child-returns-size contract",
       'Author a RenderBox subclass implementing performLayout, paint, and hitTest for a custom layout widget',
-      "Trade off CustomPaint, picture caching, and saveLayer against GPU overdraw and rasterization cost",
+      'Trade off CustomPaint, picture caching, and saveLayer against GPU overdraw and rasterization cost',
     ],
   },
 ];

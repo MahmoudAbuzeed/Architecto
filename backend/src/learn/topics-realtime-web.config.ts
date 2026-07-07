@@ -206,7 +206,7 @@ export const REALTIME_WEB_TOPICS: TopicConfig[] = [
       'Explain the WebSocket framing layer: opcodes, FIN bit, masking, and how fragmentation splits large messages across frames',
       'Configure permessage-deflate and reason about its CPU cost, context-takeover memory trade-off, and CRIME-style compression risks',
       'Design delta encoding and field-level diffing to send only changed state instead of full snapshots',
-      "Profile serialization and compression overhead under load to decide when binary protocols actually beat gzipped JSON",
+      'Profile serialization and compression overhead under load to decide when binary protocols actually beat gzipped JSON',
     ],
   },
 ];

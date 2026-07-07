@@ -42,7 +42,8 @@ export class PaddleProvider implements PaymentProvider {
 
   private get headers() {
     const key = this.configService.get<string>('PADDLE_API_KEY', '');
-    if (!key) throw new BadRequestException('PADDLE_API_KEY is not configured.');
+    if (!key)
+      throw new BadRequestException('PADDLE_API_KEY is not configured.');
     return {
       Authorization: `Bearer ${key}`,
       'Content-Type': 'application/json',
@@ -206,10 +207,7 @@ export class PaddleProvider implements PaymentProvider {
       .update(`${ts}:${body}`)
       .digest('hex');
     try {
-      return crypto.timingSafeEqual(
-        Buffer.from(digest),
-        Buffer.from(h1),
-      );
+      return crypto.timingSafeEqual(Buffer.from(digest), Buffer.from(h1));
     } catch {
       return false;
     }

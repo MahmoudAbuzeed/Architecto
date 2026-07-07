@@ -10,7 +10,9 @@ import { Industry } from '@prisma/client';
 
 // How many company preps a free user gets in total ("taste once"): one company
 // profile, generated once with no credit cost. Then it's Pro-only.
-const FREE_COMPANY_PREP_LIMIT = Number(process.env.FREE_COMPANY_PREP_LIMIT ?? 1);
+const FREE_COMPANY_PREP_LIMIT = Number(
+  process.env.FREE_COMPANY_PREP_LIMIT ?? 1,
+);
 
 @Injectable()
 export class CompanyPrepService {

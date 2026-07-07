@@ -173,7 +173,7 @@ export const DATABASE_DESIGN_TOPICS: TopicConfig[] = [
       'Distinguish dirty reads, non-repeatable reads, phantom reads, and write skew across SQL isolation levels',
       'Explain how PostgreSQL MVCC implements snapshot isolation with transaction ID visibility',
       'Choose between optimistic and pessimistic locking based on contention and retry cost',
-      "Diagnose and resolve serialization failures and deadlocks using SELECT ... FOR UPDATE and SAVEPOINT retries",
+      'Diagnose and resolve serialization failures and deadlocks using SELECT ... FOR UPDATE and SAVEPOINT retries',
       'Compare PostgreSQL Serializable Snapshot Isolation with MySQL InnoDB next-key locking',
     ],
   },

@@ -313,7 +313,10 @@ function normalizeArEg(alias: string): string {
 
 /** Term → Arabic-script alias, normalized for ar-EG neural playback. */
 export const TECH_TERM_ALIASES: Record<string, string> = Object.fromEntries(
-  Object.entries(RAW_TECH_TERM_ALIASES).map(([en, ar]) => [en, normalizeArEg(ar)]),
+  Object.entries(RAW_TECH_TERM_ALIASES).map(([en, ar]) => [
+    en,
+    normalizeArEg(ar),
+  ]),
 );
 
 export const TECH_TERM_COUNT = Object.keys(TECH_TERM_ALIASES).length;

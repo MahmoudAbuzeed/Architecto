@@ -168,7 +168,7 @@ export const STAKEHOLDER_MANAGEMENT_TOPICS: TopicConfig[] = [
     estimatedMinutes: 25,
     learningObjectives: [
       'Apply the Mitchell-Agle-Wood salience model to classify stakeholders by power, legitimacy, and urgency into definitive, dominant, dependent, and dormant types',
-      'Re-score salience at phase gates because a stakeholder\'s power and urgency shift between discovery, delivery, and launch rather than staying fixed',
+      "Re-score salience at phase gates because a stakeholder's power and urgency shift between discovery, delivery, and launch rather than staying fixed",
       'Distinguish legitimate claims that deserve engagement from loud-but-low-legitimacy demands, and decide when NOT to escalate a vocal stakeholder',
       'Combine the salience model with a power/interest grid to avoid over-investing in dormant stakeholders who hold power but have no current stake',
       'Set explicit re-prioritization triggers — reorgs, budget cuts, regulatory changes, executive turnover — that force a salience re-assessment',

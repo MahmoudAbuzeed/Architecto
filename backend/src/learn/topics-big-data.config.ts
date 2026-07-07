@@ -170,7 +170,7 @@ export const BIG_DATA_TOPICS: TopicConfig[] = [
     estimatedMinutes: 30,
     learningObjectives: [
       'Contrast batch ingestion, micro-batch, and log-based CDC trade-offs',
-      "Capture row-level changes from Postgres/MySQL WAL/binlog with Debezium",
+      'Capture row-level changes from Postgres/MySQL WAL/binlog with Debezium',
       'Stream CDC events into Kafka topics with at-least-once delivery semantics',
       'Handle schema drift and out-of-order events in ingestion pipelines',
       'Design idempotent upsert/merge logic to deduplicate replayed CDC records',

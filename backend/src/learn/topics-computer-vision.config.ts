@@ -174,7 +174,7 @@ export const COMPUTER_VISION_TOPICS: TopicConfig[] = [
       'Decode heatmap and offset-regression head outputs into 2D keypoint coordinates',
       'Run real-time multi-person estimation with MediaPipe BlazePose, OpenPose, or RTMPose',
       'Evaluate pose models with OKS-based Average Precision on the COCO keypoint benchmark',
-      "Diagnose failure modes from occlusion, truncation, and crowded scenes, and apply temporal smoothing across video frames",
+      'Diagnose failure modes from occlusion, truncation, and crowded scenes, and apply temporal smoothing across video frames',
     ],
   },
   {

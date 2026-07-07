@@ -270,7 +270,10 @@ If invalid, respond with:
     }
     // Enforce the plan's monthly mock-interview allowance before creating one.
     // The limit is defined per plan (free = capped) but was previously unenforced.
-    await this.planLimitService.checkUsageLimit(userId, 'mockInterviewsPerMonth');
+    await this.planLimitService.checkUsageLimit(
+      userId,
+      'mockInterviewsPerMonth',
+    );
 
     // For custom roles, validate we have the custom track config
     if (role === MockInterviewRole.CUSTOM) {

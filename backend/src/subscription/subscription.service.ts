@@ -201,15 +201,13 @@ export class SubscriptionService {
     }
     const user = await this.requireUser(userId);
     const redirectUrl = `${this.frontendUrl}/subscription/callback?topup=1`;
-    const result = await this.registry
-      .get(provider)
-      .createTopUpCheckout({
-        userId,
-        email: user.email,
-        name: user.name ?? user.email,
-        topUpSlug,
-        redirectUrl,
-      });
+    const result = await this.registry.get(provider).createTopUpCheckout({
+      userId,
+      email: user.email,
+      name: user.name ?? user.email,
+      topUpSlug,
+      redirectUrl,
+    });
     return result.url;
   }
 
@@ -357,9 +355,7 @@ export class SubscriptionService {
     }
   }
 
-  private async onActivated(
-    event: NormalizedSubscriptionEvent,
-  ): Promise<void> {
+  private async onActivated(event: NormalizedSubscriptionEvent): Promise<void> {
     const { userId, planSlug, billing, provider } = event;
     if (!userId) {
       this.logger.error(`${provider} activated: no userId in event`);

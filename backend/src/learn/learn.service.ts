@@ -864,28 +864,29 @@ export class LearnService implements OnModuleInit {
     // session pointer so chat.service can do hit/miss lookups on each turn.
     // Personalized sessions (carrying a per-learner "previously on…" recap)
     // skip the cross-user cache so they never replay another learner's turns.
-    if (!personalized) try {
-      const modelTier = await this.planLimitService.getLearnModelTier(userId);
-      const ctx = await this.cacheService.resolveContext({
-        promptVersion: isDeepDive
-          ? LEARN_PROMPT_VERSIONS.DEEP_DIVE
-          : LEARN_PROMPT_VERSIONS.TEACHING,
-        category: cat,
-        topicSlug,
-        level: String(profile.level),
-        language: lang,
-        difficulty: difficultyTier ?? null,
-        isDeepDive: isDeepDive ?? false,
-        isGeneratedTopic: false,
-        modelTier,
-        presentationMode,
-      });
-      await this.cacheService.ensureSessionState(session.id, ctx.id);
-    } catch (err) {
-      this.logger.warn(
-        `Cache context setup failed for session ${session.id}: ${(err as Error).message}`,
-      );
-    }
+    if (!personalized)
+      try {
+        const modelTier = await this.planLimitService.getLearnModelTier(userId);
+        const ctx = await this.cacheService.resolveContext({
+          promptVersion: isDeepDive
+            ? LEARN_PROMPT_VERSIONS.DEEP_DIVE
+            : LEARN_PROMPT_VERSIONS.TEACHING,
+          category: cat,
+          topicSlug,
+          level: String(profile.level),
+          language: lang,
+          difficulty: difficultyTier ?? null,
+          isDeepDive: isDeepDive ?? false,
+          isGeneratedTopic: false,
+          modelTier,
+          presentationMode,
+        });
+        await this.cacheService.ensureSessionState(session.id, ctx.id);
+      } catch (err) {
+        this.logger.warn(
+          `Cache context setup failed for session ${session.id}: ${(err as Error).message}`,
+        );
+      }
 
     this.logger.log(
       `Started topic "${topicSlug}" session ${session.id} for user ${userId} / ${cat} / lang=${lang}`,
@@ -1079,7 +1080,8 @@ export class LearnService implements OnModuleInit {
     const nextTopic =
       levelTopics.find(
         (t) =>
-          !completedAfter.has(t.slug) && prerequisitesMet(t.slug, completedAfter),
+          !completedAfter.has(t.slug) &&
+          prerequisitesMet(t.slug, completedAfter),
       ) ?? levelTopics.find((t) => !completedAfter.has(t.slug));
 
     // Learn → Design bridge: surface a matching design challenge so the learner
@@ -1153,7 +1155,7 @@ export class LearnService implements OnModuleInit {
 
     if (shouldPromote) {
       return {
-        newLevel: next as LearnerLevel,
+        newLevel: next,
         levelProgress: {
           ratings: [],
           promotions: promotions + 1,
@@ -1438,7 +1440,11 @@ The platform has interactive exercise widgets (MCQ, fill-in-the-blank, drag-to-o
     userId: string,
     sessionId: string,
     mode: 'adventure' | 'calm',
-  ): Promise<{ sessionId: string; presentationMode: string; changed: boolean }> {
+  ): Promise<{
+    sessionId: string;
+    presentationMode: string;
+    changed: boolean;
+  }> {
     const session = await this.prisma.designSession.findFirst({
       where: { id: sessionId, userId, mode: SessionMode.LEARN },
       select: {
@@ -1573,7 +1579,8 @@ This governs all of your following turns until told otherwise.`;
     if (!session) {
       throw new NotFoundException(`Learn session "${sessionId}" not found`);
     }
-    const current = (session.worldState as Record<string, unknown> | null) ?? {};
+    const current =
+      (session.worldState as Record<string, unknown> | null) ?? {};
     const merged = { ...current, ...patch };
     await this.prisma.designSession.update({
       where: { id: sessionId },

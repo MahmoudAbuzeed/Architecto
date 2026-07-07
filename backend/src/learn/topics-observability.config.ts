@@ -174,7 +174,7 @@ export const OBSERVABILITY_TOPICS: TopicConfig[] = [
       'Identify unbounded labels (user IDs, request paths, UUIDs) as the primary source of cardinality explosions',
       'Use Prometheus tsdb analysis and topk by __name__ to locate the most expensive metrics and labels',
       'Apply metric_relabel_configs, recording rules, and aggregation-at-write to bound cardinality before ingestion',
-      "Compare downsampling and retention trade-offs across Thanos, Cortex, Mimir, and VictoriaMetrics for long-term cost",
+      'Compare downsampling and retention trade-offs across Thanos, Cortex, Mimir, and VictoriaMetrics for long-term cost',
     ],
   },
   {
@@ -190,7 +190,7 @@ export const OBSERVABILITY_TOPICS: TopicConfig[] = [
       'Describe how eBPF stack-sampling collects whole-system profiles with low overhead and no recompilation',
       'Instrument services with Parca, Pyroscope, or Polar Signals and read differential flame graphs',
       'Correlate profiles with traces and deploys to attribute a CPU or allocation regression to a code change',
-      "Reason about the overhead, kernel-version, and symbolization trade-offs of eBPF profiling in production",
+      'Reason about the overhead, kernel-version, and symbolization trade-offs of eBPF profiling in production',
     ],
   },
   {
@@ -206,7 +206,7 @@ export const OBSERVABILITY_TOPICS: TopicConfig[] = [
       'Explain how Real User Monitoring differs from synthetic monitoring and lab benchmarks like Lighthouse',
       'Propagate trace context from the browser into backend spans for full end-to-end traces',
       'Instrument JavaScript error and unhandled-rejection capture with source-map-based symbolication',
-      "Analyze RUM data by percentile, device, and geography to find segments that aggregate dashboards hide",
+      'Analyze RUM data by percentile, device, and geography to find segments that aggregate dashboards hide',
     ],
   },
   {
@@ -222,7 +222,7 @@ export const OBSERVABILITY_TOPICS: TopicConfig[] = [
       'Distinguish MTTD, MTTA, MTTR, and MTBF and explain which observability investments move each',
       'Drive a blameless postmortem that separates contributing causes from human error',
       'Write a timeline-based incident report with detection gaps, remediation, and tracked action items',
-      "Identify how missing alerts, logs, or traces lengthened an incident and feed those gaps back into coverage",
+      'Identify how missing alerts, logs, or traces lengthened an incident and feed those gaps back into coverage',
     ],
   },
   {
@@ -238,7 +238,7 @@ export const OBSERVABILITY_TOPICS: TopicConfig[] = [
       'Build multi-step synthetic transactions with Grafana Synthetic Monitoring, Checkly, or Playwright probes',
       'Run probes from multiple geographic regions to separate network-path failures from service failures',
       'Define blackbox uptime SLAs and alert on synthetic failures distinctly from blackbox-vs-whitebox signals',
-      "Explain why synthetic checks catch silent failures that traffic-dependent metrics miss during low-traffic windows",
+      'Explain why synthetic checks catch silent failures that traffic-dependent metrics miss during low-traffic windows',
     ],
   },
 ];

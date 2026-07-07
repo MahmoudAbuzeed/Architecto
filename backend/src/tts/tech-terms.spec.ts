@@ -28,7 +28,9 @@ describe('tech-terms', () => {
   describe('escapeXmlWithTermRescue', () => {
     it('wraps a known single-word term in <sub>', () => {
       const out = escapeXmlWithTermRescue('بنستخدم Kafka هنا');
-      expect(out).toContain(`<sub alias='${TECH_TERM_ALIASES['kafka']}'>Kafka</sub>`);
+      expect(out).toContain(
+        `<sub alias='${TECH_TERM_ALIASES['kafka']}'>Kafka</sub>`,
+      );
     });
 
     it('wraps a multi-word term (longest match wins over its substrings)', () => {

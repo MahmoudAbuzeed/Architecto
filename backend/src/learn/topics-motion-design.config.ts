@@ -193,7 +193,7 @@ export const MOTION_DESIGN_TOPICS: TopicConfig[] = [
       'Design A/B and multivariate tests for animation variants, choosing sample size and duration so results reach statistical significance before shipping',
       'Apply the perception-of-performance research (Doherty Threshold of 400ms, skeleton vs spinner studies) to decide when motion should mask latency versus get out of the way',
       'Instrument motion with analytics and session-replay to detect rage interactions, abandoned flows, and animations users skip or interrupt',
-      "Build a decision framework for retiring animations — when motion adds measured friction or fails to move a metric, remove it rather than defending it on aesthetics",
+      'Build a decision framework for retiring animations — when motion adds measured friction or fails to move a metric, remove it rather than defending it on aesthetics',
     ],
   },
 ];

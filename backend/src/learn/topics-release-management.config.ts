@@ -172,7 +172,7 @@ export const RELEASE_MANAGEMENT_TOPICS: TopicConfig[] = [
       'Instrument a delivery pipeline to capture DORA metrics reliably from version control, CI/CD, and incident data rather than manual self-reporting',
       'Benchmark a team against the Elite, High, Medium, and Low performance clusters from the Accelerate State of DevOps research to set realistic improvement targets',
       'Distinguish throughput metrics from stability metrics and explain why DORA pairs them to prevent teams from optimizing speed at the cost of reliability',
-      "Recognize when DORA metrics are being gamed or misapplied — such as ranking individuals or cross-team comparison — and decide when not to use them as a performance scorecard",
+      'Recognize when DORA metrics are being gamed or misapplied — such as ranking individuals or cross-team comparison — and decide when not to use them as a performance scorecard',
     ],
   },
   {

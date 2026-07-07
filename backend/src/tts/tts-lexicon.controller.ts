@@ -21,7 +21,9 @@ export class TtsLexiconController {
     // Strip an optional .xml/.pls extension, then accept only safe BCP-47-ish
     // locales (fallback to ar-EG) so the param can't inject into the document.
     const cleaned = locale.replace(/\.(xml|pls)$/i, '');
-    const safe = /^[A-Za-z]{2,3}(-[A-Za-z]{2,4})?$/.test(cleaned) ? cleaned : 'ar-EG';
+    const safe = /^[A-Za-z]{2,3}(-[A-Za-z]{2,4})?$/.test(cleaned)
+      ? cleaned
+      : 'ar-EG';
     const xml = buildTechTermsLexicon(safe);
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=21600'); // 6h CDN/browser; Azure caches ~15m

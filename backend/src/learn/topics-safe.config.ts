@@ -170,7 +170,7 @@ export const SAFE_TOPICS: TopicConfig[] = [
       'Apply the CALMR approach (Culture, Automation, Lean flow, Measurement, Recovery) to guide a DevOps transformation across an ART',
       'Decouple deployment from release using feature toggles, dark launches, and canary releases to reduce release risk',
       'Measure pipeline health with DORA metrics — deployment frequency, lead time for changes, change failure rate, and mean time to restore',
-      "Judge when release on demand should be continuous versus batched, weighing market timing, compliance, and customer readiness rather than defaulting to ship-everything",
+      'Judge when release on demand should be continuous versus batched, weighing market timing, compliance, and customer readiness rather than defaulting to ship-everything',
     ],
   },
   {
@@ -183,10 +183,10 @@ export const SAFE_TOPICS: TopicConfig[] = [
     estimatedMinutes: 25,
     learningObjectives: [
       'Distinguish the System Demo from team-level iteration reviews and the PI System Demo in terms of scope, audience, and cadence',
-      'Facilitate a System Demo from a staging environment that integrates all teams\' work to provide an objective measure of ART progress',
+      "Facilitate a System Demo from a staging environment that integrates all teams' work to provide an objective measure of ART progress",
       'Capture and triage stakeholder feedback into the ART backlog so it informs backlog refinement and the next iteration',
       'Apply the System Demo as a flow metric, using demo readiness and integration frequency to surface integration debt early',
-      "Decide when a feature is genuinely demo-ready versus when showing partial work would mislead stakeholders, and defer accordingly",
+      'Decide when a feature is genuinely demo-ready versus when showing partial work would mislead stakeholders, and defer accordingly',
     ],
   },
 ];

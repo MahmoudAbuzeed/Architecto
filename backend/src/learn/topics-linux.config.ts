@@ -174,7 +174,7 @@ export const LINUX_TOPICS: TopicConfig[] = [
       'Inspect, extract, and verify package contents with dpkg, rpm -qpl, and GPG signature checks',
       'Compile from source with configure/make and manage parallel installs via the alternatives system',
       'Build and host private repos with reprepro or createrepo and sign them for integrity',
-      "Diagnose dependency-hell and broken-state failures and recover with apt --fix-broken or dnf history undo",
+      'Diagnose dependency-hell and broken-state failures and recover with apt --fix-broken or dnf history undo',
     ],
   },
   {

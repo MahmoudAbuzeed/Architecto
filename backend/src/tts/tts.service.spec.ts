@@ -315,7 +315,12 @@ describe('TtsService — Azure (primary provider)', () => {
 
   it('uses the multilingual voice ONLY when explicitly requested (opt-in)', async () => {
     mockAzureOk();
-    await service.synthesize('نستخدم load balancer', 'ar-EG', 'female', 'multilingual');
+    await service.synthesize(
+      'نستخدم load balancer',
+      'ar-EG',
+      'female',
+      'multilingual',
+    );
     const ssml = lastSsml();
     expect(ssml).toContain('en-US-AvaMultilingualNeural');
     expect(ssml).toContain("<lang xml:lang='ar-EG'>");
@@ -323,7 +328,12 @@ describe('TtsService — Azure (primary provider)', () => {
 
   it('honors an explicit dialect variant and rescues English terms via <sub>', async () => {
     mockAzureOk();
-    await service.synthesize('نستخدم load balancer مع Redis', 'ar-EG', 'female', 'dialect');
+    await service.synthesize(
+      'نستخدم load balancer مع Redis',
+      'ar-EG',
+      'female',
+      'dialect',
+    );
     const ssml = lastSsml();
     expect(ssml).toContain('ar-EG-SalmaNeural'); // dialect female voice
     expect(ssml).not.toContain('MultilingualNeural');
@@ -361,7 +371,12 @@ describe('TtsService — Azure (primary provider)', () => {
 
   it('strips markdown/code and expands Arabic symbols before synthesis', async () => {
     mockAzureOk();
-    await service.synthesize('السرعة `100ms` و **مهم** => النتيجة', 'ar-EG', 'male', 'dialect');
+    await service.synthesize(
+      'السرعة `100ms` و **مهم** => النتيجة',
+      'ar-EG',
+      'male',
+      'dialect',
+    );
     const ssml = lastSsml();
     expect(ssml).not.toContain('`');
     expect(ssml).not.toContain('**');
@@ -378,7 +393,9 @@ describe('TtsService — Azure per-chunk language routing & expressiveness', () 
   function mockAzureOk() {
     mockFetch.mockResolvedValue({
       ok: true,
-      arrayBuffer: jest.fn().mockResolvedValue(Uint8Array.from([1, 2, 3]).buffer),
+      arrayBuffer: jest
+        .fn()
+        .mockResolvedValue(Uint8Array.from([1, 2, 3]).buffer),
     });
   }
   const ssmlAt = (i = 0) => mockFetch.mock.calls[i][1].body as string;
@@ -453,7 +470,9 @@ describe('TtsService — Azure per-chunk language routing & expressiveness', () 
     const ssml = ssmlAt();
     expect(ssml).toContain('zh-CN-XiaoxiaoNeural');
     // express-as must WRAP prosody (valid Azure nesting), not the reverse.
-    expect(ssml).toMatch(/<mstts:express-as style='chat'>\s*<prosody rate='-3%'>/);
+    expect(ssml).toMatch(
+      /<mstts:express-as style='chat'>\s*<prosody rate='-3%'>/,
+    );
   });
 
   it('never emits a style for Arabic dialect voices (Azure 400-safety)', async () => {
@@ -487,9 +506,7 @@ describe('TtsService — Azure per-chunk language routing & expressiveness', () 
       })
       .mockResolvedValueOnce({
         ok: true,
-        arrayBuffer: jest
-          .fn()
-          .mockResolvedValue(Uint8Array.from([9]).buffer),
+        arrayBuffer: jest.fn().mockResolvedValue(Uint8Array.from([9]).buffer),
       });
 
     const result = await service.synthesize('Hello there.', 'en-US');

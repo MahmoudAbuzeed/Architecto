@@ -115,7 +115,8 @@ export const WELCOME_FACT_TEXT: Record<string, string> = {
     'A database migration is a tiny, calm change that runs flawlessly everywhere except production.',
   nosql:
     'NoSQL means no schema today and six undocumented schemas by next quarter.',
-  joins: 'SQL joins are easy right up until the third table shows up uninvited.',
+  joins:
+    'SQL joins are easy right up until the third table shows up uninvited.',
   acid: 'ACID compliance: four letters standing between you and a truly memorable weekend.',
   sharding:
     'Sharding splits one big problem into many small problems that quietly resent each other.',
@@ -176,7 +177,8 @@ export const WELCOME_FACT_TEXT: Record<string, string> = {
   greenbuild:
     'A green build is a beautiful, fragile thing that lasts right up until your next commit.',
   flaky: 'A flaky test is just a coin flip wearing a lab coat.',
-  fridaydeploy: 'Deploy on Friday and, by Saturday, the weekend has deployed you.',
+  fridaydeploy:
+    'Deploy on Friday and, by Saturday, the weekend has deployed you.',
   pipeline:
     'The CI pipeline is two minutes of tests and eighteen minutes of waiting for a free runner.',
   canary:

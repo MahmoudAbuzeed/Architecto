@@ -638,7 +638,10 @@ export class CareerPathService {
     // Defense-in-depth: a free user who already spent their one AI career path
     // can't save a second, even if the client gate is bypassed.
     const plan = await this.planLimit.getUserPlan(userId);
-    if (plan.price === 0 && (await this.planLimit.hasUsedFreeCareerPath(userId))) {
+    if (
+      plan.price === 0 &&
+      (await this.planLimit.hasUsedFreeCareerPath(userId))
+    ) {
       throw new UpgradeRequiredException(
         "You've used your free career path. Upgrade to Pro to build more.",
       );

@@ -102,30 +102,118 @@ const DEFAULT_PAIR: VoicePair = {
  */
 const AZURE_VOICE_MAP: Record<string, VoicePair> = {
   // Arabic — per-dialect (native, not MSA)
-  'ar-EG': { languageCode: 'ar-EG', male: 'ar-EG-ShakirNeural', female: 'ar-EG-SalmaNeural' },
-  'ar-SA': { languageCode: 'ar-SA', male: 'ar-SA-HamedNeural', female: 'ar-SA-ZariyahNeural' },
-  'ar-LB': { languageCode: 'ar-LB', male: 'ar-LB-RamiNeural', female: 'ar-LB-LaylaNeural' },
-  'ar-SY': { languageCode: 'ar-SY', male: 'ar-SY-LaithNeural', female: 'ar-SY-AmanyNeural' },
-  'ar-IQ': { languageCode: 'ar-IQ', male: 'ar-IQ-BasselNeural', female: 'ar-IQ-RanaNeural' },
-  'ar-MA': { languageCode: 'ar-MA', male: 'ar-MA-JamalNeural', female: 'ar-MA-MounaNeural' },
-  'ar-DZ': { languageCode: 'ar-DZ', male: 'ar-DZ-IsmaelNeural', female: 'ar-DZ-AminaNeural' },
-  'ar-TN': { languageCode: 'ar-TN', male: 'ar-TN-HediNeural', female: 'ar-TN-ReemNeural' },
-  'ar-JO': { languageCode: 'ar-JO', male: 'ar-JO-TaimNeural', female: 'ar-JO-SanaNeural' },
-  'ar-AE': { languageCode: 'ar-AE', male: 'ar-AE-HamdanNeural', female: 'ar-AE-FatimaNeural' },
-  'ar-KW': { languageCode: 'ar-KW', male: 'ar-KW-FahedNeural', female: 'ar-KW-NouraNeural' },
+  'ar-EG': {
+    languageCode: 'ar-EG',
+    male: 'ar-EG-ShakirNeural',
+    female: 'ar-EG-SalmaNeural',
+  },
+  'ar-SA': {
+    languageCode: 'ar-SA',
+    male: 'ar-SA-HamedNeural',
+    female: 'ar-SA-ZariyahNeural',
+  },
+  'ar-LB': {
+    languageCode: 'ar-LB',
+    male: 'ar-LB-RamiNeural',
+    female: 'ar-LB-LaylaNeural',
+  },
+  'ar-SY': {
+    languageCode: 'ar-SY',
+    male: 'ar-SY-LaithNeural',
+    female: 'ar-SY-AmanyNeural',
+  },
+  'ar-IQ': {
+    languageCode: 'ar-IQ',
+    male: 'ar-IQ-BasselNeural',
+    female: 'ar-IQ-RanaNeural',
+  },
+  'ar-MA': {
+    languageCode: 'ar-MA',
+    male: 'ar-MA-JamalNeural',
+    female: 'ar-MA-MounaNeural',
+  },
+  'ar-DZ': {
+    languageCode: 'ar-DZ',
+    male: 'ar-DZ-IsmaelNeural',
+    female: 'ar-DZ-AminaNeural',
+  },
+  'ar-TN': {
+    languageCode: 'ar-TN',
+    male: 'ar-TN-HediNeural',
+    female: 'ar-TN-ReemNeural',
+  },
+  'ar-JO': {
+    languageCode: 'ar-JO',
+    male: 'ar-JO-TaimNeural',
+    female: 'ar-JO-SanaNeural',
+  },
+  'ar-AE': {
+    languageCode: 'ar-AE',
+    male: 'ar-AE-HamdanNeural',
+    female: 'ar-AE-FatimaNeural',
+  },
+  'ar-KW': {
+    languageCode: 'ar-KW',
+    male: 'ar-KW-FahedNeural',
+    female: 'ar-KW-NouraNeural',
+  },
   // Azure has no Sudanese voice — Egyptian is the closest widely-understood neighbour.
-  'ar-SD': { languageCode: 'ar-EG', male: 'ar-EG-ShakirNeural', female: 'ar-EG-SalmaNeural' },
+  'ar-SD': {
+    languageCode: 'ar-EG',
+    male: 'ar-EG-ShakirNeural',
+    female: 'ar-EG-SalmaNeural',
+  },
   // Other languages (warm, conversational neural voices)
-  'en-US': { languageCode: 'en-US', male: 'en-US-AndrewNeural', female: 'en-US-AvaNeural' },
-  'es-ES': { languageCode: 'es-ES', male: 'es-ES-AlvaroNeural', female: 'es-ES-ElviraNeural' },
-  'fr-FR': { languageCode: 'fr-FR', male: 'fr-FR-HenriNeural', female: 'fr-FR-DeniseNeural' },
-  'hi-IN': { languageCode: 'hi-IN', male: 'hi-IN-MadhurNeural', female: 'hi-IN-SwaraNeural' },
-  'de-DE': { languageCode: 'de-DE', male: 'de-DE-ConradNeural', female: 'de-DE-KatjaNeural' },
-  'pt-BR': { languageCode: 'pt-BR', male: 'pt-BR-AntonioNeural', female: 'pt-BR-FranciscaNeural' },
-  'zh-CN': { languageCode: 'zh-CN', male: 'zh-CN-YunxiNeural', female: 'zh-CN-XiaoxiaoNeural' },
-  'ja-JP': { languageCode: 'ja-JP', male: 'ja-JP-KeitaNeural', female: 'ja-JP-NanamiNeural' },
-  'ko-KR': { languageCode: 'ko-KR', male: 'ko-KR-InJoonNeural', female: 'ko-KR-SunHiNeural' },
-  'tr-TR': { languageCode: 'tr-TR', male: 'tr-TR-AhmetNeural', female: 'tr-TR-EmelNeural' },
+  'en-US': {
+    languageCode: 'en-US',
+    male: 'en-US-AndrewNeural',
+    female: 'en-US-AvaNeural',
+  },
+  'es-ES': {
+    languageCode: 'es-ES',
+    male: 'es-ES-AlvaroNeural',
+    female: 'es-ES-ElviraNeural',
+  },
+  'fr-FR': {
+    languageCode: 'fr-FR',
+    male: 'fr-FR-HenriNeural',
+    female: 'fr-FR-DeniseNeural',
+  },
+  'hi-IN': {
+    languageCode: 'hi-IN',
+    male: 'hi-IN-MadhurNeural',
+    female: 'hi-IN-SwaraNeural',
+  },
+  'de-DE': {
+    languageCode: 'de-DE',
+    male: 'de-DE-ConradNeural',
+    female: 'de-DE-KatjaNeural',
+  },
+  'pt-BR': {
+    languageCode: 'pt-BR',
+    male: 'pt-BR-AntonioNeural',
+    female: 'pt-BR-FranciscaNeural',
+  },
+  'zh-CN': {
+    languageCode: 'zh-CN',
+    male: 'zh-CN-YunxiNeural',
+    female: 'zh-CN-XiaoxiaoNeural',
+  },
+  'ja-JP': {
+    languageCode: 'ja-JP',
+    male: 'ja-JP-KeitaNeural',
+    female: 'ja-JP-NanamiNeural',
+  },
+  'ko-KR': {
+    languageCode: 'ko-KR',
+    male: 'ko-KR-InJoonNeural',
+    female: 'ko-KR-SunHiNeural',
+  },
+  'tr-TR': {
+    languageCode: 'tr-TR',
+    male: 'tr-TR-AhmetNeural',
+    female: 'tr-TR-EmelNeural',
+  },
 };
 
 // MSA / unknown-Arabic default: Saudi voice is the most neutral choice and
@@ -161,11 +249,12 @@ const AZURE_MULTILINGUAL_VOICES = {
  * runtime if Azure ever rejects a styled request, so a stale entry degrades to
  * neutral delivery after a single retry instead of breaking voice.
  */
-const VOICE_STYLE_MAP: Record<string, { style: string; styleDegree?: number }> = {
-  'en-US-AvaNeural': { style: 'chat' },
-  'en-US-AndrewNeural': { style: 'chat' },
-  'zh-CN-XiaoxiaoNeural': { style: 'chat' },
-};
+const VOICE_STYLE_MAP: Record<string, { style: string; styleDegree?: number }> =
+  {
+    'en-US-AvaNeural': { style: 'chat' },
+    'en-US-AndrewNeural': { style: 'chat' },
+    'zh-CN-XiaoxiaoNeural': { style: 'chat' },
+  };
 
 /**
  * Voices that Azure rejected a style for at runtime (HTTP 400). Populated by
@@ -210,7 +299,10 @@ const PROSODY_MAP: Record<string, { rate?: string; pitch?: string }> = {
   ko: { rate: '-3%' }, // Hangul syllable blocks run together
 };
 
-function prosodyForLang(languageCode: string): { rate?: string; pitch?: string } {
+function prosodyForLang(languageCode: string): {
+  rate?: string;
+  pitch?: string;
+} {
   const primary = languageCode.split('-')[0];
   return PROSODY_MAP[languageCode] ?? PROSODY_MAP[primary] ?? {};
 }
@@ -233,14 +325,28 @@ function isArabicLocale(lang?: string): boolean {
 // app codes ('en','ar-eg') and BCP-47 locales ('en-US','ar-EG'); adding 'ar'
 // would re-enable every dialect. KEEP IN SYNC with the frontend allowlist in
 // frontend/src/lib/languages.ts (VOICE_ENABLED_LANGUAGES).
-const VOICE_ENABLED_LANGUAGES = ['en', 'es', 'fr', 'hi', 'de', 'pt', 'zh', 'ja', 'ko', 'tr'];
+const VOICE_ENABLED_LANGUAGES = [
+  'en',
+  'es',
+  'fr',
+  'hi',
+  'de',
+  'pt',
+  'zh',
+  'ja',
+  'ko',
+  'tr',
+];
 
 /** Whether spoken voice is enabled for a locale. Undefined → English path (enabled). */
 export function isVoiceEnabledLocale(lang?: string): boolean {
   if (!lang) return true;
   const c = lang.toLowerCase();
   const primary = c.split('-')[0];
-  return VOICE_ENABLED_LANGUAGES.includes(c) || VOICE_ENABLED_LANGUAGES.includes(primary);
+  return (
+    VOICE_ENABLED_LANGUAGES.includes(c) ||
+    VOICE_ENABLED_LANGUAGES.includes(primary)
+  );
 }
 
 const ARABIC_CHARS = /[؀-ۿݐ-ݿࢠ-ࣿ]/g;
@@ -356,7 +462,9 @@ function wrapProsody(
   const attrs: string[] = [];
   if (prosody.rate) attrs.push(`rate='${prosody.rate}'`);
   if (prosody.pitch) attrs.push(`pitch='${prosody.pitch}'`);
-  return attrs.length ? `<prosody ${attrs.join(' ')}>${inner}</prosody>` : inner;
+  return attrs.length
+    ? `<prosody ${attrs.join(' ')}>${inner}</prosody>`
+    : inner;
 }
 
 export interface ComposedSsml {
@@ -630,9 +738,7 @@ export class TtsService {
 
     if (!response.ok) {
       const errorBody = await response.text().catch(() => 'unknown');
-      this.logger.error(
-        `Azure TTS API error ${response.status}: ${errorBody}`,
-      );
+      this.logger.error(`Azure TTS API error ${response.status}: ${errorBody}`);
       throw new Error(`Azure TTS API error: ${response.status}`);
     }
 

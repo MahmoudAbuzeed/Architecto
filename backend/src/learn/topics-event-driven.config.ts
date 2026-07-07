@@ -189,7 +189,7 @@ export const EVENT_DRIVEN_TOPICS: TopicConfig[] = [
       'Distinguish at-most-once, at-least-once, and effectively-exactly-once delivery and when each is achievable',
       'Implement idempotent consumers using deduplication keys and an idempotency store',
       'Apply the inbox pattern to atomically record processed message IDs alongside state changes',
-      "Explain how Kafka transactions and the transactional outbox combine for end-to-end exactly-once",
+      'Explain how Kafka transactions and the transactional outbox combine for end-to-end exactly-once',
       'Detect and recover from duplicate side effects in non-idempotent downstream systems',
     ],
   },

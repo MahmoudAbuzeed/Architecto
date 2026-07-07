@@ -625,9 +625,7 @@ export class LearnGamificationService {
     return { masteryLevel, nextReviewAt, xpAwarded };
   }
 
-  async getTopicMasteries(
-    userId: string,
-  ): Promise<
+  async getTopicMasteries(userId: string): Promise<
     Record<
       string,
       {
@@ -751,7 +749,9 @@ export class LearnGamificationService {
           currentStreak: true,
         },
       });
-      const ahead = others.filter((o) => this.leaderboardScore(o) > myScore).length;
+      const ahead = others.filter(
+        (o) => this.leaderboardScore(o) > myScore,
+      ).length;
 
       return { ...entry, rank: ahead + 1, score: myScore };
     } catch (err) {
@@ -1165,9 +1165,14 @@ export class LearnGamificationService {
   }
 
   /** True when a MASTERED row has gone stale (past the decay window). */
-  private needsRefresh(masteryLevel: string, lastReviewedAt: Date | null): boolean {
+  private needsRefresh(
+    masteryLevel: string,
+    lastReviewedAt: Date | null,
+  ): boolean {
     if (masteryLevel !== 'MASTERED' || !lastReviewedAt) return false;
-    return Date.now() - lastReviewedAt.getTime() > MASTERY_DECAY_DAYS * 86400000;
+    return (
+      Date.now() - lastReviewedAt.getTime() > MASTERY_DECAY_DAYS * 86400000
+    );
   }
 
   // ─── ANALYTICS ─────────────────────────────────────────────────────
@@ -1295,9 +1300,15 @@ export class LearnGamificationService {
 
       // Velocity: topics completed in the last 7 days vs the prior 7 days.
       const now = Date.now();
-      const within = (m: { createdAt: Date }, fromDaysAgo: number, toDaysAgo: number) => {
+      const within = (
+        m: { createdAt: Date },
+        fromDaysAgo: number,
+        toDaysAgo: number,
+      ) => {
         const t = new Date(m.createdAt).getTime();
-        return t >= now - fromDaysAgo * 86400000 && t < now - toDaysAgo * 86400000;
+        return (
+          t >= now - fromDaysAgo * 86400000 && t < now - toDaysAgo * 86400000
+        );
       };
       const velocity = {
         topicsThisWeek: masteries.filter((m) => within(m, 7, 0)).length,

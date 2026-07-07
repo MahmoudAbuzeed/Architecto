@@ -174,7 +174,7 @@ export const MOBILE_QA_TOPICS: TopicConfig[] = [
       'Bypass certificate pinning with Frida and objection to verify pinning is correctly enforced',
       'Audit runtime permission requests and detect over-broad scopes that violate least privilege',
       'Run static and dynamic analysis with MobSF and map findings to OWASP MASVS controls',
-      "Detect insecure inter-process communication via exported Android components and iOS URL scheme handlers",
+      'Detect insecure inter-process communication via exported Android components and iOS URL scheme handlers',
     ],
   },
   {

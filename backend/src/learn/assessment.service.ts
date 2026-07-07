@@ -128,7 +128,9 @@ export class AssessmentService {
       if (correct) {
         earned += weight;
         if (difficulty === 'hard') {
-          strengths.push(`Aced a hard question: "${this.firstWords(q.question)}"`);
+          strengths.push(
+            `Aced a hard question: "${this.firstWords(q.question)}"`,
+          );
         } else if (difficulty === 'medium') {
           strengths.push(`Solid on: "${this.firstWords(q.question)}"`);
         }
@@ -151,7 +153,7 @@ export class AssessmentService {
     const notes = `Scored ${scorePct}% (${correctCount}/${results.length}) on your ${level.toLowerCase()} placement.`;
 
     const cat = toLearnCategory(category ?? (set.category as string));
-    const lang = (set.language as string) || 'en';
+    const lang = set.language || 'en';
     const dial = dialect ?? null;
 
     await this.prisma.$transaction([
@@ -321,11 +323,13 @@ export class AssessmentService {
       }
       const diff = String(obj.difficulty).toLowerCase() as Difficulty;
       if (!validDifficulties.includes(diff)) {
-        throw new Error(`Question ${i + 1} invalid difficulty '${obj.difficulty}'`);
+        throw new Error(
+          `Question ${i + 1} invalid difficulty '${obj.difficulty}'`,
+        );
       }
       return {
         question: obj.question,
-        options: obj.options as string[],
+        options: obj.options,
         correctAnswer: obj.correctAnswer,
         explanation: obj.explanation,
         difficulty: diff,

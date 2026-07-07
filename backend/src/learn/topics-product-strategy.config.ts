@@ -170,7 +170,7 @@ export const PRODUCT_STRATEGY_TOPICS: TopicConfig[] = [
       'Score competing initiatives using RICE (Reach, Impact, Confidence, Effort) and weighted scoring models',
       'Apply the Kano model to separate must-have, performance, and delighter features when sequencing a roadmap',
       'Use cost of delay and WSJF to prioritize time-sensitive bets over lower-urgency work',
-      "Recognize when prioritization frameworks add false precision and a strategy-driven judgment call is the right move instead",
+      'Recognize when prioritization frameworks add false precision and a strategy-driven judgment call is the right move instead',
       'Communicate roadmap tradeoffs and de-prioritization decisions to stakeholders using a now/next/later horizon view',
     ],
   },
@@ -187,7 +187,7 @@ export const PRODUCT_STRATEGY_TOPICS: TopicConfig[] = [
       'Design and run assumption tests (fake door, concierge, Wizard of Oz) to validate demand before building',
       'Define a single primary success metric and guardrail metrics for each experiment to avoid local optimization',
       'Calculate the sample size and runtime an A/B test needs for statistical significance given a baseline conversion rate',
-      "Decide when an experiment is justified versus when low reversibility cost makes shipping and learning the faster path",
+      'Decide when an experiment is justified versus when low reversibility cost makes shipping and learning the faster path',
     ],
   },
 ];
