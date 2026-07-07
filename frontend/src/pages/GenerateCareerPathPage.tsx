@@ -198,31 +198,35 @@ export default function GenerateCareerPathPage() {
    
   }, [selectedTeamIds, teamDetails]);
 
-  async function handleGenerate() {
+  // Streamed so the request survives a long generation: a non-streaming POST
+  // for a big (esp. leadership) curriculum outlasts CloudFront's 60s origin
+  // idle timeout and 504s. The SSE endpoint heartbeats until the parsed path
+  // arrives in a `done` frame.
+  function handleGenerate() {
     if (!selectedTrack || !currentLevel || !targetLevel) return;
-    try {
-      setGenerating(true);
-      setError('');
-      const result = await careerPathService.generatePath(
-        selectedTrack,
-        currentLevel,
-        targetLevel,
-        goal || undefined,
-      );
-      setPreview(result);
-      setStep(3);
-    } catch (err: unknown) {
-      const axiosErr = err as { response?: { data?: { message?: string; code?: string } } };
-      if (axiosErr.response?.data?.code === 'UPGRADE_REQUIRED') {
-        lockFreeCareerPath();
-        setShowUpgradeToPro(true);
-        navigate('/career-paths');
-        return;
-      }
-      setError(axiosErr.response?.data?.message || 'Failed to generate path. Please try again.');
-    } finally {
-      setGenerating(false);
-    }
+    setGenerating(true);
+    setError('');
+    careerPathService.generatePathStream(
+      selectedTrack,
+      currentLevel,
+      targetLevel,
+      goal || undefined,
+      (path) => {
+        setPreview(path);
+        setStep(3);
+        setGenerating(false);
+      },
+      (message, code) => {
+        if (code === 'UPGRADE_REQUIRED') {
+          lockFreeCareerPath();
+          setShowUpgradeToPro(true);
+          navigate('/career-paths');
+          return;
+        }
+        setError(message || 'Failed to generate path. Please try again.');
+        setGenerating(false);
+      },
+    );
   }
 
   async function handleSave() {
@@ -695,7 +699,9 @@ export default function GenerateCareerPathPage() {
               )}
 
               <p className="text-xs text-muted-foreground text-center mt-3">
-                AI will create a personalized curriculum using existing topics and generating new ones to fill gaps
+                {generating
+                  ? 'Designing your curriculum — this can take up to a minute for senior and leadership paths. Please keep this tab open.'
+                  : 'AI will create a personalized curriculum using existing topics and generating new ones to fill gaps'}
               </p>
             </div>
           </div>
