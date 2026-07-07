@@ -8,15 +8,22 @@ import {
   Param,
   Body,
   UseGuards,
+  Res,
+  Logger,
 } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
+import type { Response } from 'express';
 import { CareerPathService, CareerPathTopicInput } from './career-path.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { startSse, writeSseError } from '../common/sse.util';
 import { CareerLevel, LearnCategory } from '@prisma/client';
 
 @Controller('career-paths')
 @UseGuards(JwtAuthGuard)
 export class CareerPathController {
+  private readonly logger = new Logger(CareerPathController.name);
+
   constructor(private careerPathService: CareerPathService) {}
 
   @Post()
@@ -56,6 +63,46 @@ export class CareerPathController {
       body.targetLevel,
       body.goal,
     );
+  }
+
+  // Streaming twin of POST generate. Generating a full curriculum can outlast
+  // CloudFront's 60s origin idle timeout, which kills the non-streaming call
+  // with a 504. SSE + the startSse heartbeat keeps bytes flowing so the
+  // connection never idles; the parsed path arrives in the terminal frame.
+  @SkipThrottle()
+  @Post('generate/stream')
+  async generatePathStream(
+    @CurrentUser('id') userId: string,
+    @Body()
+    body: {
+      track: LearnCategory;
+      currentLevel: CareerLevel;
+      targetLevel: CareerLevel;
+      goal?: string;
+    },
+    @Res() res: Response,
+  ) {
+    const heartbeat = startSse(res);
+    try {
+      for await (const event of this.careerPathService.streamGeneratePath(
+        userId,
+        body.track,
+        body.currentLevel,
+        body.targetLevel,
+        body.goal,
+      )) {
+        if (event.type === 'done') {
+          res.write(
+            `data: ${JSON.stringify({ done: true, path: event.path })}\n\n`,
+          );
+        }
+      }
+    } catch (err: unknown) {
+      writeSseError(res, err, this.logger);
+    } finally {
+      clearInterval(heartbeat);
+      res.end();
+    }
   }
 
   @Post('generate/save')

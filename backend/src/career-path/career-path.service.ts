@@ -7,7 +7,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { AiService } from '../ai/ai.service';
+import { AiService, type TokenUsage } from '../ai/ai.service';
 import { CreditsService } from '../credits/credits.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
 import { UpgradeRequiredException } from '../common/exceptions/upgrade-required.exception';
@@ -524,27 +524,8 @@ export class CareerPathService {
       );
     }
 
-    // Fetch existing topics for this category
-    const existingTopics = await this.prisma.learnTopic.findMany({
-      where: { category: track, isActive: true },
-      select: { slug: true, title: true, level: true },
-      orderBy: [{ level: 'asc' }, { order: 'asc' }],
-    });
-
-    // Freemium "taste once": a free user gets one AI career path with no credit
-    // cost. Once spent, the generator is locked behind an upgrade. Paid tiers
-    // keep the normal credit check + deduction.
-    const plan = await this.planLimit.getUserPlan(userId);
-    const isFreeUser = plan.price === 0;
-    if (isFreeUser) {
-      if (await this.planLimit.hasUsedFreeCareerPath(userId)) {
-        throw new UpgradeRequiredException(
-          "You've used your free career path. Upgrade to Pro to build more.",
-        );
-      }
-    } else {
-      await this.creditsService.checkBalance(userId);
-    }
+    const existingTopics = await this.fetchExistingTopics(track);
+    const { isFreeUser } = await this.assertCanGeneratePath(userId);
 
     const prompt = buildPathGenerationPrompt(
       track,
@@ -565,16 +546,121 @@ export class CareerPathService {
       },
     ]);
 
-    if (usage && !isFreeUser) {
-      await this.creditsService.deductCredits(userId, usage.creditsUsed, {
-        feature: 'career_path_generation',
-        inputTokens: usage.inputTokens,
-        outputTokens: usage.outputTokens,
-        model: usage.model,
-        creditMultiplier: usage.creditMultiplier,
-      });
+    await this.chargeForGeneration(userId, isFreeUser, usage);
+
+    return this.buildPathResult(text, track, currentLevel, targetLevel, goal);
+  }
+
+  /**
+   * Streaming variant of {@link generatePath}. A full curriculum — especially a
+   * leadership transition, which the prompt fills almost entirely with newly
+   * generated topics — routinely takes long enough that a single non-streaming
+   * response is killed by CloudFront's 60s origin idle timeout → 504. Streaming
+   * lets the SSE heartbeat keep bytes flowing so the connection never idles; the
+   * fully parsed path is delivered once, in the terminal `done` event.
+   */
+  async *streamGeneratePath(
+    userId: string,
+    track: LearnCategory,
+    currentLevel: CareerLevel,
+    targetLevel: CareerLevel,
+    goal?: string,
+  ) {
+    if (!isValidLevelProgression(currentLevel, targetLevel)) {
+      throw new BadRequestException(
+        'Target level must be higher than current level.',
+      );
     }
 
+    const existingTopics = await this.fetchExistingTopics(track);
+    const { isFreeUser } = await this.assertCanGeneratePath(userId);
+
+    const prompt = buildPathGenerationPrompt(
+      track,
+      currentLevel,
+      targetLevel,
+      existingTopics.map((t) => ({
+        slug: t.slug,
+        title: t.title,
+        level: t.level,
+      })),
+      goal,
+    );
+
+    let text = '';
+    let usage: TokenUsage | undefined;
+    for await (const event of this.aiService.streamWithCustomPrompt(prompt, [
+      {
+        role: 'user',
+        content: `Generate a learning path for ${track}: ${getCareerLevelLabel(currentLevel)} → ${getCareerLevelLabel(targetLevel)}${goal ? `. Goal: ${goal}` : ''}`,
+      },
+    ])) {
+      if (event.type === 'chunk') text += event.text;
+      else if (event.type === 'usage') usage = event.usage;
+    }
+
+    await this.chargeForGeneration(userId, isFreeUser, usage);
+
+    yield {
+      type: 'done' as const,
+      path: this.buildPathResult(text, track, currentLevel, targetLevel, goal),
+    };
+  }
+
+  // ─── Generation helpers (shared by streaming + non-streaming) ─────────
+
+  private fetchExistingTopics(track: LearnCategory) {
+    return this.prisma.learnTopic.findMany({
+      where: { category: track, isActive: true },
+      select: { slug: true, title: true, level: true },
+      orderBy: [{ level: 'asc' }, { order: 'asc' }],
+    });
+  }
+
+  /**
+   * Freemium "taste once": a free user gets one AI career path with no credit
+   * cost; once spent the generator is locked behind an upgrade. Paid tiers must
+   * have a positive credit balance. Throws before any AI work starts.
+   */
+  private async assertCanGeneratePath(
+    userId: string,
+  ): Promise<{ isFreeUser: boolean }> {
+    const plan = await this.planLimit.getUserPlan(userId);
+    const isFreeUser = plan.price === 0;
+    if (isFreeUser) {
+      if (await this.planLimit.hasUsedFreeCareerPath(userId)) {
+        throw new UpgradeRequiredException(
+          "You've used your free career path. Upgrade to Pro to build more.",
+        );
+      }
+    } else {
+      await this.creditsService.checkBalance(userId);
+    }
+    return { isFreeUser };
+  }
+
+  private async chargeForGeneration(
+    userId: string,
+    isFreeUser: boolean,
+    usage: TokenUsage | undefined,
+  ): Promise<void> {
+    if (!usage || isFreeUser) return;
+    await this.creditsService.deductCredits(userId, usage.creditsUsed, {
+      feature: 'career_path_generation',
+      inputTokens: usage.inputTokens,
+      outputTokens: usage.outputTokens,
+      model: usage.model,
+      creditMultiplier: usage.creditMultiplier,
+    });
+  }
+
+  private buildPathResult(
+    text: string,
+    track: LearnCategory,
+    currentLevel: CareerLevel,
+    targetLevel: CareerLevel,
+    goal?: string,
+  ) {
     const jsonMatch = text.match(/```json\s*([\s\S]*?)\s*```/);
     if (!jsonMatch) {
       throw new BadRequestException(
@@ -582,9 +668,18 @@ export class CareerPathService {
       );
     }
 
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(jsonMatch[1]);
+    } catch {
+      throw new BadRequestException(
+        'Failed to generate path. Please try again.',
+      );
+    }
+
     const pathData = parseJson(
       GeneratedPathSchema,
-      JSON.parse(jsonMatch[1]),
+      parsed,
       'careerPath.generatedPath',
       {},
     );

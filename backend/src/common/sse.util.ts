@@ -1,3 +1,4 @@
+import { HttpException, Logger } from '@nestjs/common';
 import type { Response } from 'express';
 
 // Heartbeat cadence. Must stay comfortably below CloudFront's 60s
@@ -29,4 +30,34 @@ export function startSse(res: Response): NodeJS.Timeout {
   return setInterval(() => {
     if (!res.writableEnded) res.write(': ping\n\n');
   }, SSE_HEARTBEAT_MS);
+}
+
+/**
+ * Write a single error frame to an already-started SSE stream. Our own
+ * HttpExceptions carry curated, user-facing messages (and a `code`, e.g.
+ * UPGRADE_REQUIRED) — pass those through so the client can react. Any other
+ * error is logged in full server-side but reported to the client as a generic
+ * message, so internals (e.g. Anthropic SDK errors) never leak.
+ *
+ * The caller still owns the response lifecycle (clearInterval + res.end()).
+ */
+export function writeSseError(
+  res: Response,
+  err: unknown,
+  logger?: Logger,
+): void {
+  let message = 'Something went wrong. Please try again.';
+  let code: string | undefined = 'INTERNAL';
+  if (err instanceof HttpException) {
+    const r = err.getResponse();
+    if (r && typeof r === 'object') {
+      message = (r as { message?: string }).message ?? message;
+      code = (r as { code?: string }).code;
+    } else if (typeof r === 'string') {
+      message = r;
+    }
+  } else {
+    logger?.error('Unhandled SSE stream error', err as Error);
+  }
+  res.write(`data: ${JSON.stringify({ error: message, code })}\n\n`);
 }
