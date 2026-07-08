@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { learnService, getTopicLockedMessage } from '@/services/learn.service';
 import { SEO } from '@/components/SEO';
 import { useAuthStore } from '@/store/auth.store';
+import { hasMinTier } from '@/hooks/useSubscription';
 import type { CategoryMeta, LearnCategory, LearnerProgress, LearningTopic } from '@/types';
 import { Button } from '@/components/ui/button';
 import {
@@ -102,8 +103,12 @@ export function LearnPage() {
   const [showAssessmentMCQ, setShowAssessmentMCQ] = useState(false);
 
   const { user } = useAuthStore();
-  const sub = user?.subscription;
-  const canGenerateTopics = sub?.status === 'ACTIVE' && (sub.planSlug === 'pro-plus' || sub.planSlug === 'team' || sub.planSlug === 'enterprise');
+  // Topic generation is a Pro+ (and above) capability. Resolve the tier through
+  // the shared helper so admins and enterprise accounts pass too — matching how
+  // SubscriptionRoute gates the rest of the app. A bespoke planSlug check here
+  // used to lock out admins/enterprise users (and anyone whose cached
+  // subscription wasn't populated), firing the Design upgrade modal by mistake.
+  const canGenerateTopics = hasMinTier(user, 'pro-plus');
 
   // Keep the selected category in sync with the URL so browser Back/Forward
   // (which change `?category` without remounting) re-render the correct view.
