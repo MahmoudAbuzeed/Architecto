@@ -60,6 +60,36 @@ async function describeMicBlocked(): Promise<string> {
   return 'Microphone blocked. Click the lock icon in the address bar and allow microphone access, then try again.';
 }
 
+// `webkitSpeechRecognition` reports `not-allowed` unreliably — it fires even
+// when the mic is granted, most often when recognition is started
+// programmatically (e.g. voice mode auto-starting the mic after the AI speaks).
+// getUserMedia is the authoritative permission gate: it uses the exact same
+// origin permission the browser shows, prompts correctly on first use, and
+// gives precise DOMException names. Gating recognition on it is what stops the
+// app claiming "blocked" while the browser shows the mic as allowed.
+async function ensureMicPermission(): Promise<{ ok: true } | { ok: false; message: string }> {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    // Can't pre-flight — let the Speech API try and report via onerror.
+    return { ok: true };
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    // We only needed the grant; release the device immediately so the Speech
+    // API owns the mic (and its recording indicator) cleanly.
+    stream.getTracks().forEach((track) => track.stop());
+    return { ok: true };
+  } catch (err) {
+    const name = (err as DOMException)?.name;
+    if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+      return { ok: false, message: 'No microphone detected. Plug one in or check your system audio settings.' };
+    }
+    if (name === 'NotAllowedError' || name === 'SecurityError' || name === 'PermissionDeniedError') {
+      return { ok: false, message: await describeMicBlocked() };
+    }
+    return { ok: false, message: 'Could not access the microphone. Check your browser and system audio settings.' };
+  }
+}
+
 export function useSpeechToText(options: UseSpeechToTextOptions = {}): UseSpeechToTextReturn {
   const { lang = 'en-US', continuous = true, interimResults = true } = options;
   const [isListening, setIsListening] = useState(false);
@@ -73,12 +103,22 @@ export function useSpeechToText(options: UseSpeechToTextOptions = {}): UseSpeech
 
   const clearError = useCallback(() => setError(null), []);
 
-  const start = useCallback(() => {
+  const start = useCallback(async () => {
     if (!isSupported) {
       setError('Speech recognition is not supported in this browser. Try Chrome.');
       return;
     }
     setError(null);
+
+    // Verify/obtain mic access before touching the Speech API — see
+    // ensureMicPermission. If this is denied we surface an accurate message
+    // instead of the Speech API's flaky (and often wrong) not-allowed.
+    const permission = await ensureMicPermission();
+    if (!permission.ok) {
+      setError(permission.message);
+      setIsListening(false);
+      return;
+    }
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     const recognition = new SpeechRecognition();
@@ -122,7 +162,14 @@ export function useSpeechToText(options: UseSpeechToTextOptions = {}): UseSpeech
     };
 
     recognitionRef.current = recognition;
-    recognition.start();
+    try {
+      recognition.start();
+    } catch {
+      // start() throws InvalidStateError if a previous recognition is still
+      // winding down. The mic is granted (we just checked), so treat this as a
+      // benign no-op rather than surfacing a "blocked" error.
+      return;
+    }
     setIsListening(true);
     setTranscript('');
     setInterimTranscript('');
@@ -144,6 +191,30 @@ export function useSpeechToText(options: UseSpeechToTextOptions = {}): UseSpeech
       start();
     }
   }, [isListening, start, stop]);
+
+  // Clear a stale "blocked" error the instant the user grants the mic (e.g. via
+  // the address-bar lock icon) so they don't have to reload to dismiss it.
+  useEffect(() => {
+    if (!navigator.permissions?.query) return;
+    let status: PermissionStatus | null = null;
+    let cancelled = false;
+    navigator.permissions
+      .query({ name: 'microphone' as PermissionName })
+      .then((s) => {
+        if (cancelled) return;
+        status = s;
+        s.onchange = () => {
+          if (s.state === 'granted') setError(null);
+        };
+      })
+      .catch(() => {
+        // Permissions API unavailable / "microphone" not queryable — ignore.
+      });
+    return () => {
+      cancelled = true;
+      if (status) status.onchange = null;
+    };
+  }, []);
 
   // Cleanup on unmount
   useEffect(() => {
