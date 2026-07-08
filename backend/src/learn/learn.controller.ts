@@ -104,6 +104,12 @@ export class LearnController {
     return { ...result, branches: filteredBranches };
   }
 
+  // Cheap, idempotent per-user read. Several views legitimately fetch progress
+  // for multiple categories in parallel (e.g. the company-prep detail page fans
+  // out one call per focus-area category), which trips the global `short`
+  // throttle of 3/1s and 429s the extra requests. Relax `short` for this read
+  // route; `medium` (20/10s) and `long` (60/60s) still bound abuse.
+  @Throttle({ short: { limit: 20, ttl: 1000 } })
   @Get('profile')
   getProfile(
     @CurrentUser('id') userId: string,
