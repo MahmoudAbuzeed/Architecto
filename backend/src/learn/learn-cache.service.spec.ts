@@ -152,6 +152,23 @@ describe('LearnCacheService', () => {
       });
       expect(unset).toBe(adventure);
     });
+
+    it('does NOT vary by modelTier — free and paid share one cache tree', () => {
+      // modelTier was removed from the key so paid (Sonnet) content warms the
+      // cache for free (Haiku) learners and vice-versa. If this regresses, the
+      // free-tier cache hit rate halves.
+      const light = service.computeContextKey({
+        ...baseInputs,
+        modelTier: 'light',
+      });
+      const standard = service.computeContextKey({
+        ...baseInputs,
+        modelTier: 'standard',
+      });
+      const unset = service.computeContextKey(baseInputs);
+      expect(light).toBe(standard);
+      expect(light).toBe(unset);
+    });
   });
 
   describe('computeLookupKey', () => {

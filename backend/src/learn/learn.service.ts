@@ -249,9 +249,10 @@ export function toLearnCategory(cat?: string): LearnCategory {
 
 // Fair-use guard: free Learn is creditless, so cap how many NEW lessons a free
 // user can START per day (continuing an in-progress lesson is always allowed).
-// Cache hits are free, so this only bounds fresh Claude generations / abuse.
-// Subscribers are exempt. Set to 0 to disable.
-const FREE_LEARN_DAILY_LIMIT = Number(process.env.FREE_LEARN_DAILY_LIMIT ?? 20);
+// One full lesson ≈ 9 Claude turns (~$1.50 at list price), so the default is a
+// single free lesson/day; cache hits are free and don't count toward it.
+// Subscribers are exempt. Override via env; set to 0 to disable.
+const FREE_LEARN_DAILY_LIMIT = Number(process.env.FREE_LEARN_DAILY_LIMIT ?? 1);
 
 @Injectable()
 export class LearnService implements OnModuleInit {
@@ -569,8 +570,13 @@ export class LearnService implements OnModuleInit {
       },
     });
     if (todayCount >= FREE_LEARN_DAILY_LIMIT) {
+      const lessonWord = FREE_LEARN_DAILY_LIMIT === 1 ? 'lesson' : 'lessons';
+      const limitPhrase =
+        FREE_LEARN_DAILY_LIMIT === 1
+          ? "You've used today's free lesson."
+          : `You've reached today's free learning limit (${FREE_LEARN_DAILY_LIMIT} ${lessonWord}).`;
       throw new UpgradeRequiredException(
-        `You've reached today's free learning limit (${FREE_LEARN_DAILY_LIMIT} lessons). Upgrade to Pro for unlimited learning, or come back tomorrow.`,
+        `${limitPhrase} Upgrade to Pro for unlimited learning, or come back tomorrow.`,
       );
     }
   }

@@ -675,10 +675,11 @@ export class ChatService {
         stream = this.aiService.streamChat(chatMessages);
       }
     } else if (session.mode === SessionMode.LEARN) {
-      // LEARN mode: model tier follows the subscription — free plans get the
-      // light tutor (Haiku), paid plans the full-power tutor (Sonnet). The DB
-      // cache is keyed on this tier (see learn.service.resolveContext) so the
-      // two never cross-contaminate. (isFreeUser resolved once above.)
+      // LEARN mode: live model tier follows the subscription — free plans get
+      // the light tutor (Haiku), paid plans the full-power tutor (Sonnet). The
+      // DB cache tree is shared across tiers (modelTier is NOT in the cache key),
+      // so on a cache MISS the shared node is authored with Sonnet regardless of
+      // this flag — see learnStreamWithCache. (isFreeUser resolved once above.)
       const useLight = isFreeUser;
       const learnPrompt =
         await this.learnService.getLearnSystemPrompt(sessionId);
@@ -972,16 +973,24 @@ export class ChatService {
       return;
     }
 
-    // Cache MISS — stream from Claude, buffer, write node on completion.
+    // Cache MISS — stream from Claude, buffer, write node on completion. The
+    // node is shared across tiers (modelTier is not in the cache key), so author
+    // it with the standard (Sonnet) model regardless of the live user's tier:
+    // the free user who triggers the miss gets one Sonnet turn, and every later
+    // learner (free or paid) on this branch replays the higher-quality artifact
+    // at $0. Override with LEARN_CACHE_AUTHOR_MODEL=matchTier to author in the
+    // caller's own tier instead.
+    const authorUseLight =
+      process.env.LEARN_CACHE_AUTHOR_MODEL === 'matchTier' ? useLight : false;
     this.logger.log(
-      `Cache MISS: session=${sessionId} ctx=${state.contextId} parent=${parentNodeId ?? 'ROOT'}`,
+      `Cache MISS: session=${sessionId} ctx=${state.contextId} parent=${parentNodeId ?? 'ROOT'} author=${authorUseLight ? 'light' : 'standard'}`,
     );
     let buffered = '';
     let usage: TokenUsage | undefined;
     for await (const ev of this.aiService.streamWithCustomPrompt(
       systemPrompt,
       chatMessages,
-      { useLight, maxTokens: LEARN_MAX_TOKENS },
+      { useLight: authorUseLight, maxTokens: LEARN_MAX_TOKENS },
     )) {
       if (ev.type === 'chunk') buffered += ev.text;
       else if (ev.type === 'usage') usage = ev.usage;

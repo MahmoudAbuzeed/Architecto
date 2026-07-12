@@ -4,6 +4,7 @@ import { LearnController } from './learn.controller';
 import { LearnGamificationService } from './learn-gamification.service';
 import { LearnGamificationController } from './learn-gamification.controller';
 import { LearnCacheService } from './learn-cache.service';
+import { LearnCachePrewarmService } from './learn-cache-prewarm.service';
 import { LearnCertificateService } from './learn-certificate.service';
 import { LearnContentSeedService } from './learn-content-seed.service';
 import { LearnMaintenanceCronService } from './learn-maintenance-cron.service';
@@ -36,6 +37,7 @@ import { LearnScheduleModule } from '../learn-schedule/learn-schedule.module';
     LearnService,
     LearnGamificationService,
     LearnCacheService,
+    LearnCachePrewarmService,
     LearnCertificateService,
     LearnContentSeedService,
     LearnMaintenanceCronService,

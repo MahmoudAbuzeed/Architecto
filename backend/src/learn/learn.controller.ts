@@ -12,7 +12,9 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import { LearnService } from './learn.service';
 import { AssessmentService } from './assessment.service';
+import { LearnCachePrewarmService } from './learn-cache-prewarm.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { AdminGuard } from '../common/guards/admin.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
@@ -28,6 +30,7 @@ import {
   GenerateTopicDto,
   SubmitLearnFeedbackDto,
   SetPresentationModeDto,
+  PrewarmCacheDto,
 } from './dto/learn.dto';
 import {
   TRACK_TO_BRANCHES,
@@ -44,6 +47,7 @@ export class LearnController {
   constructor(
     private learnService: LearnService,
     private assessmentService: AssessmentService,
+    private prewarmService: LearnCachePrewarmService,
     private prisma: PrismaService,
     private planLimitService: PlanLimitService,
   ) {}
@@ -378,5 +382,21 @@ export class LearnController {
   @Get('feedback/can-show')
   canShowFeedback(@CurrentUser('id') userId: string) {
     return this.learnService.canShowFeedback(userId);
+  }
+
+  /**
+   * Admin: manually pre-warm the ROOT (first turn) of Learn lessons into the DB
+   * conversation cache. Forces a run regardless of LEARN_CACHE_PREWARM so it can
+   * be validated before enabling the nightly cron. Bounded by maxCombos.
+   */
+  @UseGuards(AdminGuard)
+  @Post('admin/cache/prewarm')
+  prewarmCache(@Body() body: PrewarmCacheDto) {
+    return this.prewarmService.prewarmRootTurns({
+      force: true,
+      maxCombos: body?.maxCombos,
+      languages: body?.languages,
+      presentationModes: body?.presentationModes,
+    });
   }
 }

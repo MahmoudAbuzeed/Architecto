@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { LearnGamificationService } from './learn-gamification.service';
 import { LeagueService } from './league.service';
+import { LearnCachePrewarmService } from './learn-cache-prewarm.service';
 import { PrismaService, CRON_LOCK } from '../prisma/prisma.service';
 
 /**
@@ -18,6 +19,7 @@ export class LearnMaintenanceCronService {
   constructor(
     private readonly gamification: LearnGamificationService,
     private readonly leagues: LeagueService,
+    private readonly prewarm: LearnCachePrewarmService,
     private readonly prisma: PrismaService,
   ) {}
 
@@ -59,6 +61,28 @@ export class LearnMaintenanceCronService {
           await this.leagues.finalizeWeeklyLeagues();
         } catch (e) {
           this.logger.warn(`League finalize failed: ${(e as Error).message}`);
+        }
+      },
+    );
+  }
+
+  // 03:00 UTC — staggered after the 02:00 mastery decay so the two don't spike
+  // DB + Anthropic load together. No-ops unless LEARN_CACHE_PREWARM=true.
+  @Cron('0 3 * * *')
+  async nightlyCachePrewarm(): Promise<void> {
+    if (process.env.CRON_ENABLED === 'false') return;
+    if (process.env.LEARN_CACHE_PREWARM !== 'true') return;
+    // Advisory lock: run on exactly one instance so we don't pay to author the
+    // same ROOT turns from multiple replicas.
+    await this.prisma.withAdvisoryLock(
+      CRON_LOCK.NAMESPACE,
+      CRON_LOCK.LEARN_CACHE_PREWARM,
+      async () => {
+        try {
+          const summary = await this.prewarm.prewarmRootTurns();
+          this.logger.log(`Cache prewarm: ${JSON.stringify(summary)}`);
+        } catch (e) {
+          this.logger.warn(`Cache prewarm failed: ${(e as Error).message}`);
         }
       },
     );

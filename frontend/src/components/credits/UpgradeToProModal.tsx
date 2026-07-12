@@ -19,18 +19,40 @@ import { Sparkles, ArrowUpCircle } from 'lucide-react';
  * design after their one free "taste". Distinct from OutOfCreditsModal: this is
  * an aspirational upgrade moment ("keep building"), not a depletion warning.
  */
+const UPGRADE_COPY = {
+  design: {
+    title: 'Upgrade to keep building',
+    description:
+      "You've used your free design. Learning stays free — but the system " +
+      'design tool is a Pro feature. Upgrade to design unlimited systems ' +
+      'with the full-power tutor.',
+  },
+  'learn-daily': {
+    title: "That's today's free lesson",
+    description:
+      "You've finished your free lesson for today. Upgrade to Pro for " +
+      'unlimited lessons with the full-power tutor — or come back tomorrow ' +
+      'for another free one.',
+  },
+} as const;
+
 export function UpgradeToProModal() {
   const showUpgradeToPro = useChatStore((s) => s.showUpgradeToPro);
+  const upgradeReason = useChatStore((s) => s.upgradeReason);
   const setShowUpgradeToPro = useChatStore((s) => s.setShowUpgradeToPro);
   const navigate = useNavigate();
   const isFeatureEnabled = useFeatureFlagStore((s) => s.isEnabled);
   const paymentsEnabled = isFeatureEnabled('subscription');
+  const copy = UPGRADE_COPY[upgradeReason] ?? UPGRADE_COPY.design;
 
   useEffect(() => {
     if (showUpgradeToPro) {
-      trackConversion('upgrade_modal_shown', { source: 'upgrade_to_pro' });
+      trackConversion('upgrade_modal_shown', {
+        source: 'upgrade_to_pro',
+        reason: upgradeReason,
+      });
     }
-  }, [showUpgradeToPro]);
+  }, [showUpgradeToPro, upgradeReason]);
 
   return (
     <Dialog open={showUpgradeToPro} onOpenChange={setShowUpgradeToPro}>
@@ -39,13 +61,9 @@ export function UpgradeToProModal() {
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
             <Sparkles className="h-6 w-6 text-primary" />
           </div>
-          <DialogTitle className="text-center">
-            Upgrade to keep building
-          </DialogTitle>
+          <DialogTitle className="text-center">{copy.title}</DialogTitle>
           <DialogDescription className="text-center">
-            You've used your free design. Learning stays free — but the system
-            design tool is a Pro feature. Upgrade to design unlimited systems
-            with the full-power tutor.
+            {copy.description}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="flex flex-col gap-2 sm:flex-col">

@@ -136,6 +136,9 @@ function findCompletionInMessages(
   return null;
 }
 
+/** What triggered the UpgradeToPro modal, so it can show tailored copy. */
+export type UpgradeReason = 'design' | 'learn-daily';
+
 interface ChatState {
   sessions: DesignSession[];
   currentSession: DesignSession | null;
@@ -149,6 +152,8 @@ interface ChatState {
   showOutOfCredits: boolean;
   /** Free user hit a Pro-gated action (e.g. a 2nd design) — show upgrade prompt. */
   showUpgradeToPro: boolean;
+  /** Which gate triggered the upgrade prompt, so the modal shows the right copy. */
+  upgradeReason: UpgradeReason;
   /** Free user just spent their one free design — show the value-reveal upsell. */
   showValueReveal: boolean;
   topicCompletionData: TopicCompletionData | null;
@@ -166,7 +171,7 @@ interface ChatState {
   setCurrentDesign: (design: Design | null) => void;
   clearCurrentSession: () => void;
   setShowOutOfCredits: (show: boolean) => void;
-  setShowUpgradeToPro: (show: boolean) => void;
+  setShowUpgradeToPro: (show: boolean, reason?: UpgradeReason) => void;
   setShowValueReveal: (show: boolean) => void;
   clearTopicCompletion: () => void;
   recordExerciseResult: (correct: boolean) => void;
@@ -185,6 +190,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
   lastUsage: null,
   showOutOfCredits: false,
   showUpgradeToPro: false,
+  upgradeReason: 'design',
   showValueReveal: false,
   topicCompletionData: null,
   exercisePerformance: { correct: 0, total: 0 },
@@ -350,7 +356,11 @@ export const useChatStore = create<ChatState>((set, get) => ({
         set({ isStreaming: false, abortController: null });
 
         if (code === 'UPGRADE_REQUIRED') {
-          set({ showUpgradeToPro: true });
+          set({
+            showUpgradeToPro: true,
+            upgradeReason:
+              get().currentSession?.mode === 'LEARN' ? 'learn-daily' : 'design',
+          });
         } else if (error.includes('credits') || error.includes('subscribe')) {
           set({ showOutOfCredits: true });
         }
@@ -426,7 +436,11 @@ export const useChatStore = create<ChatState>((set, get) => ({
         set({ isStreaming: false, abortController: null });
 
         if (code === 'UPGRADE_REQUIRED') {
-          set({ showUpgradeToPro: true });
+          set({
+            showUpgradeToPro: true,
+            upgradeReason:
+              get().currentSession?.mode === 'LEARN' ? 'learn-daily' : 'design',
+          });
         } else if (error.includes('credits') || error.includes('subscribe')) {
           set({ showOutOfCredits: true });
         }
@@ -469,7 +483,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
   setCurrentDesign: (design) => set({ currentDesign: design }),
 
   setShowOutOfCredits: (show) => set({ showOutOfCredits: show }),
-  setShowUpgradeToPro: (show) => set({ showUpgradeToPro: show }),
+  setShowUpgradeToPro: (show, reason = 'design') =>
+    set({ showUpgradeToPro: show, upgradeReason: reason }),
   setShowValueReveal: (show) => set({ showValueReveal: show }),
 
   clearTopicCompletion: () => {

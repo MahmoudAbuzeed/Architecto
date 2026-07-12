@@ -27,9 +27,11 @@ export interface LearnContextInputs {
   isDeepDive: boolean;
   isGeneratedTopic: boolean;
   // AI model tier the lesson is generated with ('light' = Haiku for free,
-  // 'standard' = Sonnet for paid). MUST be part of the key so free and paid
-  // content never cross-contaminate the cache. Optional for backward-compat;
-  // unset is treated as 'standard'.
+  // 'standard' = Sonnet for paid). NO LONGER part of the cache key: free and
+  // paid learners share ONE tree so paid-generated (Sonnet) content warms the
+  // cache for free users too, and cache misses are authored with Sonnet (see
+  // chat.service LEARN_CACHE_AUTHOR_MODEL) so the shared artifact is always the
+  // higher-quality one. Retained on the input for telemetry / callers only.
   modelTier?: string;
   // Lesson delivery style ('adventure' | 'calm'). MUST be part of the key:
   // calm and adventure produce different assistant turns for the same topic,
@@ -81,6 +83,11 @@ export class LearnCacheService {
   }
 
   computeContextKey(inputs: LearnContextInputs): string {
+    // NOTE: modelTier is intentionally NOT hashed — free (Haiku) and paid
+    // (Sonnet) learners share one cache tree per topic/level/language/mode so
+    // each warms the cache for the other. Adding it back would re-fork the tree
+    // and halve the free-tier hit rate. (Changing the fields below rehashes all
+    // keys → existing contexts orphan and rebuild lazily; pre-warm first.)
     const canonical = JSON.stringify({
       v: inputs.promptVersion,
       c: inputs.category,
@@ -90,7 +97,6 @@ export class LearnCacheService {
       d: inputs.difficulty ?? '',
       dd: inputs.isDeepDive,
       gt: inputs.isGeneratedTopic,
-      m: inputs.modelTier ?? 'standard',
       p: inputs.presentationMode ?? 'adventure',
     });
     return createHash('sha256').update(canonical).digest('hex');

@@ -195,6 +195,24 @@ export class GenerateTopicDto {
   category?: string;
 }
 
+export class PrewarmCacheDto {
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(2000)
+  maxCombos?: number;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  languages?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsIn(['adventure', 'calm'], { each: true })
+  presentationModes?: ('adventure' | 'calm')[];
+}
+
 export class SubmitLearnFeedbackDto {
   @IsString()
   category: string;

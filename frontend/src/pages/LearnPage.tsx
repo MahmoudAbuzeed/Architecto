@@ -143,6 +143,12 @@ export function LearnPage() {
     try {
       setIsLoading(true);
       setLearnError(null);
+      // Switching tracks must never carry the previous track's assessment view
+      // or profile into the new one. Clearing here (while the spinner is up)
+      // guarantees the new track shows its take/skip prompt instead of dropping
+      // the user straight into a stale in-progress assessment MCQ.
+      setShowAssessmentMCQ(false);
+      setProgress(null);
       const [progressData, topicsData, masteriesData] = await Promise.all([
         learnService.getProfile(cat),
         learnService.getTopics(cat),
@@ -234,6 +240,12 @@ export function LearnPage() {
     setSelectedCategory(cat);
     setSearchParams({ category: cat });
     setGenerateError('');
+    // Show the loader immediately (and drop any prior assessment view) so we
+    // never flash the previous track's MCQ before loadCategoryData() runs on
+    // the next render — that flash is what dropped users into the assessment
+    // without the take/skip prompt.
+    setShowAssessmentMCQ(false);
+    setIsLoading(true);
   };
 
   const handleBack = () => {
@@ -241,6 +253,9 @@ export function LearnPage() {
     setProgress(null);
     setTopics([]);
     setSearchParams({});
+    // Leaving a track cancels any in-progress assessment view so it can't leak
+    // into whichever track is picked next.
+    setShowAssessmentMCQ(false);
   };
 
   const handleStartAssessment = useCallback(() => {
@@ -302,7 +317,7 @@ export function LearnPage() {
         ?.response?.data;
       const lockedMsg = getTopicLockedMessage(error);
       if (data?.code === 'UPGRADE_REQUIRED') {
-        useChatStore.getState().setShowUpgradeToPro(true);
+        useChatStore.getState().setShowUpgradeToPro(true, 'learn-daily');
       } else if (lockedMsg) {
         setLockedMessage(lockedMsg);
       } else {
@@ -327,7 +342,7 @@ export function LearnPage() {
       const code = (error as { response?: { data?: { code?: string } } })
         ?.response?.data?.code;
       if (code === 'UPGRADE_REQUIRED') {
-        useChatStore.getState().setShowUpgradeToPro(true);
+        useChatStore.getState().setShowUpgradeToPro(true, 'learn-daily');
       } else {
         log.error('Failed to start generated topic', error);
       }

@@ -253,9 +253,17 @@ export class AssessmentService {
 
     for (let attempt = 1; attempt <= 2; attempt++) {
       try {
-        const { text } = await this.ai.chatWithCustomPrompt(prompt, [
-          { role: 'user', content: 'Generate the assessment now.' },
-        ]);
+        // Haiku via generateText (was Sonnet via chatWithCustomPrompt): a 6-MCQ
+        // structured-JSON extraction is well within Haiku's ability and the
+        // parseAndValidate retry below guards quality. The set is cached globally
+        // per (category, language), so this runs at most twice per track ever —
+        // routing it through the cheaper model removes the last Sonnet call in
+        // the free-tier flow. temperature: 0 for deterministic, cache-friendly JSON.
+        const { text } = await this.ai.generateText('Generate the assessment now.', {
+          system: prompt,
+          temperature: 0,
+          maxTokens: 2000,
+        });
         const parsed = this.parseAndValidate(text);
         return parsed;
       } catch (err) {
