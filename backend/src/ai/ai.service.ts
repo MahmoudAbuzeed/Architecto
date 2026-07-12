@@ -114,6 +114,34 @@ export class AiService {
   }
 
   /**
+   * Stream a DESIGN turn on the architect prompt at the given model tier. Single
+   * entry point so free/degraded (Haiku), standard-paid (Sonnet) and premium
+   * Pro+ (Opus) all share the IDENTICAL { static: ARCHITECT_SYSTEM_PROMPT,
+   * dynamic } prompt — only the model + credit multiplier differ, so there's no
+   * prompt drift between tiers. Replaces the streamChat/streamDesign split for
+   * the design path.
+   */
+  async *streamArchitect(
+    messages: ChatMessage[],
+    extraInstruction: string | undefined,
+    options: { tier: 'light' | 'standard' | 'premium'; maxTokens?: number },
+  ): AsyncGenerator<StreamEvent> {
+    const [model, multiplier] =
+      options.tier === 'premium'
+        ? [AI_MODEL_DESIGN, DESIGN_CREDIT_MULTIPLIER]
+        : options.tier === 'light'
+          ? [AI_MODEL_LIGHT, LIGHT_CREDIT_MULTIPLIER]
+          : [AI_MODEL_CHAT, CHAT_CREDIT_MULTIPLIER];
+    yield* this.streamWithModel(
+      model as string,
+      multiplier as number,
+      { static: ARCHITECT_SYSTEM_PROMPT, dynamic: extraInstruction ?? '' },
+      messages,
+      options.maxTokens,
+    );
+  }
+
+  /**
    * Stream chat with a custom system prompt using Sonnet (for Learn mode).
    * Yields text chunks, then a final usage event.
    */

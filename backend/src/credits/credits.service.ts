@@ -2,7 +2,11 @@ import { Injectable, Logger, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { MailService } from '../mail/mail.service';
 import { runInBackground } from '../common/utils/run-in-background';
-import { CreditTransactionType, Prisma } from '@prisma/client';
+import {
+  CreditTransactionType,
+  Prisma,
+  SubscriptionStatus,
+} from '@prisma/client';
 
 const LOW_CREDIT_THRESHOLD = 5_000;
 
@@ -29,13 +33,32 @@ export class CreditsService {
     };
   }
 
+  /**
+   * Whether the user has an active subscription. Queried directly (not via
+   * PlanLimitService) to avoid a Credits↔Subscription module DI cycle.
+   */
+  private async hasActiveSubscription(userId: string): Promise<boolean> {
+    const sub = await this.prisma.subscription.findUnique({
+      where: { userId },
+      select: { status: true },
+    });
+    return sub?.status === SubscriptionStatus.ACTIVE;
+  }
+
+  /**
+   * Funds gate for metered features. ACTIVE subscribers are NEVER hard-blocked
+   * here — they sell "unlimited (fair use)", so a subscriber who has burned their
+   * invisible monthly ceiling keeps being served (the model-selection paths
+   * degrade them to Haiku via PlanLimitService.isDegraded). Only non-subscribers
+   * with no credits are stopped (they see the upgrade/top-up prompt).
+   */
   async checkBalance(userId: string): Promise<void> {
     const { credits } = await this.getBalance(userId);
-    if (credits <= 0) {
-      throw new ForbiddenException(
-        'You have run out of credits. Please subscribe or purchase a top-up to continue.',
-      );
-    }
+    if (credits > 0) return;
+    if (await this.hasActiveSubscription(userId)) return; // degrade, don't block
+    throw new ForbiddenException(
+      'You have run out of credits. Please subscribe or purchase a top-up to continue.',
+    );
   }
 
   async deductCredits(

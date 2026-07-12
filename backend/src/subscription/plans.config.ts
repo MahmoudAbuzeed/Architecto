@@ -35,6 +35,10 @@ export interface PlanConfig {
     designs: number; // -1 = unlimited
     interviewsPerMonth: number; // -1 = unlimited
     mockInterviewsPerMonth: number; // -1 = unlimited
+    // Monthly quota of TOP-TIER (Opus) design generations before falling back to
+    // Sonnet (never blocked). Human-unit fair-use cap on the expensive model:
+    // -1 = unlimited, 0 = none (design runs Sonnet). Only pro-plus/team have Opus.
+    premiumGenerationsPerMonth: number;
     learnTopics: boolean; // full curriculum access
     learnTracks: number; // number of learning tracks accessible: 1 = primary only, -1 = all
     iacExport: boolean;
@@ -68,7 +72,9 @@ export const PLANS: PlanConfig[] = [
     name: 'Free',
     description: 'Get started with system design',
     price: 0,
-    credits: 100_000,
+    // Free is creditless (Learn is free; design is a one-off taste), so no monthly
+    // allocation. Signups already grant 0; this keeps config honest.
+    credits: 0,
     features: [
       'AI tutor across all learning tracks',
       'Interactive lessons, quizzes & coding challenges',
@@ -80,6 +86,7 @@ export const PLANS: PlanConfig[] = [
       designs: 1, // one free design "taste"; enforced via hasUsedFreeDesign()
       interviewsPerMonth: -1,
       mockInterviewsPerMonth: -1,
+      premiumGenerationsPerMonth: 0,
       learnTopics: true,
       learnTracks: -1,
       iacExport: true,
@@ -125,16 +132,17 @@ export const PLANS: PlanConfig[] = [
     },
     features: [
       'Everything in Free',
-      'Unlimited system designs',
-      'Full-power AI tutor (advanced model)',
+      'Unlimited system designs (fair use)',
+      'Full-power AI tutor (Sonnet)',
       'Career Paths — guided role roadmaps',
-      '1.4M credits / month',
+      'Voice — AI reads aloud',
       'Priority email support',
     ],
     limits: {
       designs: -1,
       interviewsPerMonth: -1,
       mockInterviewsPerMonth: -1,
+      premiumGenerationsPerMonth: 0,
       learnTopics: true,
       learnTracks: -1,
       iacExport: true,
@@ -180,14 +188,16 @@ export const PLANS: PlanConfig[] = [
     },
     features: [
       'Everything in Pro',
-      'Top-tier AI (Opus) for design generation',
-      '2.4M credits / month',
+      'Unlimited designs & interviews (fair use)',
+      'Opus (top-tier AI) — up to 50 premium design generations / month',
+      'CI/CD integration',
       'Priority support',
     ],
     limits: {
       designs: -1,
       interviewsPerMonth: -1,
       mockInterviewsPerMonth: -1,
+      premiumGenerationsPerMonth: 50,
       learnTopics: true,
       learnTracks: -1,
       iacExport: true,
@@ -233,8 +243,8 @@ export const PLANS: PlanConfig[] = [
       },
     },
     features: [
-      '~1.47M credits per seat/month',
       'Everything in Pro+',
+      'Unlimited Opus design generations (fair use)',
       '5 team seats included',
       'Shared design workspace',
       'Comment threads on designs',
@@ -247,6 +257,7 @@ export const PLANS: PlanConfig[] = [
       designs: -1,
       interviewsPerMonth: -1,
       mockInterviewsPerMonth: -1,
+      premiumGenerationsPerMonth: -1,
       learnTopics: true,
       learnTracks: -1,
       iacExport: true,

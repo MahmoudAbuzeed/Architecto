@@ -74,7 +74,11 @@ type BooleanLimit =
   | 'candidateScreening'
   | 'voiceListen';
 
-type NumericLimit = 'designs' | 'interviewsPerMonth' | 'mockInterviewsPerMonth';
+type NumericLimit =
+  | 'designs'
+  | 'interviewsPerMonth'
+  | 'mockInterviewsPerMonth'
+  | 'premiumGenerationsPerMonth';
 
 const FREE_PLAN = PLANS.find((p) => p.slug === 'free')!;
 
@@ -96,6 +100,7 @@ const LIMIT_LABELS: Record<NumericLimit, string> = {
   designs: 'design sessions',
   interviewsPerMonth: 'interview sessions',
   mockInterviewsPerMonth: 'mock interview sessions',
+  premiumGenerationsPerMonth: 'premium (Opus) design generations',
 };
 
 @Injectable()
@@ -145,6 +150,67 @@ export class PlanLimitService {
   async getLearnModelTier(userId: string): Promise<'light' | 'standard'> {
     const plan = await this.getUserPlan(userId);
     return this.getLearnModelTierForPlan(plan);
+  }
+
+  /**
+   * Which model tier a DESIGN turn should run on — the single source of truth for
+   * design model selection (chat.service). Distinct from the Learn tier because
+   * only Design gets the Opus premium path:
+   *  - 'light'    → free plan, OR a degraded subscriber (over fair use) → Haiku
+   *  - 'premium'  → priorityAi capability granted AND under the monthly premium
+   *                 (Opus) generation cap → Opus (top-tier)
+   *  - 'standard' → any other paid case, incl. premium plans over their cap → Sonnet
+   * Over-cap NEVER blocks — it just returns 'standard' (Sonnet fallback).
+   */
+  async getDesignModelTier(
+    userId: string,
+  ): Promise<'light' | 'standard' | 'premium'> {
+    const plan = await this.getUserPlan(userId);
+    if (plan.price === 0) return 'light';
+    if (await this.isDegraded(userId)) return 'light';
+    const premiumEligible = this.capabilities.isGranted(
+      plan.slug,
+      'priorityAi' as CapabilityKey,
+    );
+    if (premiumEligible && (await this.hasPremiumGenerationsRemaining(userId))) {
+      return 'premium';
+    }
+    return 'standard';
+  }
+
+  /**
+   * Whether the user still has monthly top-tier (Opus) design generations left.
+   * limit -1 = unlimited, 0 = none. Counts saved designs (DesignVersion rows)
+   * this month — the human-unit "generation". Never throws; over-cap just means
+   * "route to Sonnet".
+   */
+  async hasPremiumGenerationsRemaining(userId: string): Promise<boolean> {
+    const plan = await this.getUserPlan(userId);
+    const limit = plan.limits.premiumGenerationsPerMonth;
+    if (limit === -1) return true;
+    if (limit === 0) return false;
+    const used = await this.countCurrentUsage(
+      userId,
+      'premiumGenerationsPerMonth',
+    );
+    return used < limit;
+  }
+
+  /**
+   * A PAID (active-subscription) user who has burned their invisible monthly
+   * fair-use ceiling (credits <= 0). Such a user is never hard-blocked — they are
+   * degraded to the cheapest model (Haiku) and keep being served until the ceiling
+   * resets on renewal. Free users are never "degraded" (they're creditless by
+   * design). Reads User.credits directly to avoid a CreditsService DI cycle.
+   */
+  async isDegraded(userId: string): Promise<boolean> {
+    const plan = await this.getUserPlan(userId);
+    if (plan.price === 0) return false;
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { credits: true },
+    });
+    return (user?.credits ?? 0) <= 0;
   }
 
   /**
@@ -567,6 +633,15 @@ export class PlanLimitService {
         return this.prisma.mockInterview.count({
           where: {
             userId,
+            createdAt: { gte: startOfMonth },
+          },
+        });
+
+      case 'premiumGenerationsPerMonth':
+        // A "premium generation" = a saved design (DesignVersion) this month.
+        return this.prisma.designVersion.count({
+          where: {
+            design: { session: { userId } },
             createdAt: { gte: startOfMonth },
           },
         });

@@ -382,6 +382,98 @@ describe('PlanLimitService', () => {
     });
   });
 
+  // ─── design tier / premium (Opus) / degrade ─────────────────────────────────
+
+  describe('getDesignModelTier / hasPremiumGenerationsRemaining / isDegraded', () => {
+    const asSub = (planSlug: string) =>
+      prisma.subscription.findUnique.mockResolvedValue({
+        planSlug,
+        status: SubscriptionStatus.ACTIVE,
+      });
+    const asFree = () => {
+      prisma.subscription.findUnique.mockResolvedValue(null);
+      prisma.teamMember.findFirst.mockResolvedValue(null);
+    };
+    const withCredits = (credits: number) =>
+      prisma.user.findUnique.mockResolvedValue({
+        email: 'u@example.com',
+        credits,
+      });
+
+    it('free user → light', async () => {
+      asFree();
+      expect(await service.getDesignModelTier('u')).toBe('light');
+    });
+
+    it('pro-plus under the monthly cap → premium (Opus)', async () => {
+      asSub('pro-plus');
+      withCredits(100); // not degraded
+      prisma.designVersion.count.mockResolvedValue(10); // < 50
+      expect(await service.getDesignModelTier('u')).toBe('premium');
+    });
+
+    it('pro-plus over the monthly cap → standard (Sonnet fallback, never blocked)', async () => {
+      asSub('pro-plus');
+      withCredits(100);
+      prisma.designVersion.count.mockResolvedValue(50); // == cap
+      expect(await service.getDesignModelTier('u')).toBe('standard');
+    });
+
+    it('pro (no priorityAi) → standard', async () => {
+      asSub('pro');
+      withCredits(100);
+      expect(await service.getDesignModelTier('u')).toBe('standard');
+    });
+
+    it('team → premium (unlimited Opus)', async () => {
+      asSub('team');
+      withCredits(100);
+      prisma.designVersion.count.mockResolvedValue(9999);
+      expect(await service.getDesignModelTier('u')).toBe('premium');
+    });
+
+    it('degraded subscriber (0 credits) → light even if pro-plus', async () => {
+      asSub('pro-plus');
+      withCredits(0); // degraded
+      expect(await service.getDesignModelTier('u')).toBe('light');
+    });
+
+    it('hasPremiumGenerationsRemaining: pro (limit 0) → false', async () => {
+      asSub('pro');
+      expect(await service.hasPremiumGenerationsRemaining('u')).toBe(false);
+    });
+
+    it('hasPremiumGenerationsRemaining: team (limit -1) → true', async () => {
+      asSub('team');
+      expect(await service.hasPremiumGenerationsRemaining('u')).toBe(true);
+    });
+
+    it('hasPremiumGenerationsRemaining: pro-plus under/over cap', async () => {
+      asSub('pro-plus');
+      prisma.designVersion.count.mockResolvedValue(49);
+      expect(await service.hasPremiumGenerationsRemaining('u')).toBe(true);
+      prisma.designVersion.count.mockResolvedValue(50);
+      expect(await service.hasPremiumGenerationsRemaining('u')).toBe(false);
+    });
+
+    it('isDegraded: active sub + 0 credits → true', async () => {
+      asSub('pro');
+      withCredits(0);
+      expect(await service.isDegraded('u')).toBe(true);
+    });
+
+    it('isDegraded: active sub + credits → false', async () => {
+      asSub('pro');
+      withCredits(500);
+      expect(await service.isDegraded('u')).toBe(false);
+    });
+
+    it('isDegraded: free user is never degraded', async () => {
+      asFree();
+      expect(await service.isDegraded('u')).toBe(false);
+    });
+  });
+
   // ─── checkTeamSeatLimit ────────────────────────────────────────────────────
 
   describe('checkTeamSeatLimit', () => {

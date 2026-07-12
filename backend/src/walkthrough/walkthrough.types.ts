@@ -39,7 +39,14 @@ export interface WalkthroughStep {
 
 export type WalkthroughStreamEvent =
   | { type: 'step'; step: WalkthroughStep }
-  | { type: 'done'; totalSteps: number; creditsRemaining: number }
+  | {
+      type: 'done';
+      totalSteps: number;
+      creditsRemaining: number;
+      // Paid subscriber served in degraded mode (over their fair-use ceiling) —
+      // generated on the faster model; client shows a gentle one-time notice.
+      fairUseDegraded?: boolean;
+    }
   | { type: 'error'; message: string };
 
 export type WalkthroughAskEvent =

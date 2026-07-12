@@ -302,6 +302,11 @@ export class WalkthroughService {
     // creditless; paid users get the full-power model (Sonnet) and must have a
     // positive balance (charged on actual usage below).
     const freeUser = await this.isFreeUser(userId);
+    // Paid subscriber over their fair-use ceiling → generate on Haiku (below),
+    // never blocked; free users are never "degraded".
+    const degraded = freeUser
+      ? false
+      : await this.planLimitService.isDegraded(userId);
     if (!freeUser) {
       await this.creditsService.checkBalance(userId);
     } else if (!(await this.freeTierBudget.canSpend())) {
@@ -369,7 +374,7 @@ export class WalkthroughService {
       const stream = this.aiService.streamWithCustomPrompt(
         { static: systemPrompt, dynamic: '' },
         [{ role: 'user', content: 'Begin the walkthrough.' }],
-        { maxTokens: WALKTHROUGH_MAX_TOKENS, useLight: freeUser },
+        { maxTokens: WALKTHROUGH_MAX_TOKENS, useLight: freeUser || degraded },
       );
 
       for await (const event of stream) {
@@ -504,7 +509,12 @@ export class WalkthroughService {
         `creditsUsed=${tokenUsage?.creditsUsed ?? 0} inputTokens=${tokenUsage?.inputTokens ?? 0} outputTokens=${tokenUsage?.outputTokens ?? 0}`,
     );
 
-    yield { type: 'done', totalSteps: stepsEmitted, creditsRemaining };
+    yield {
+      type: 'done',
+      totalSteps: stepsEmitted,
+      creditsRemaining,
+      fairUseDegraded: degraded,
+    };
   }
 
   async submitCheckpoint(

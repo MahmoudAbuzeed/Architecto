@@ -38,6 +38,45 @@ function shouldShowValueReveal(freeDesignJustUsed: boolean | undefined): boolean
   }
   return true;
 }
+
+/**
+ * Post-turn credit handling. Subscribers are "unlimited (fair use)" — we never
+ * show them the out-of-credits modal (a 0 balance just means they were degraded
+ * to the faster model, handled via a gentle one-time notice). Non-subscribers
+ * (free / top-up holders) still hit the modal at 0.
+ */
+function handlePostTurnCredits(
+  doneData: { creditsRemaining?: number; fairUseDegraded?: boolean },
+  onOutOfCredits: () => void,
+): void {
+  if (doneData.creditsRemaining !== undefined) {
+    useAuthStore.getState().updateCredits(doneData.creditsRemaining);
+  }
+  const isSubscriber = getUserTier(useAuthStore.getState().user) !== 'free';
+
+  if (doneData.fairUseDegraded) {
+    // Gentle "you're above normal usage" notice — once per calendar month.
+    const key = `architecto.fairUseNotice.${new Date().toISOString().slice(0, 7)}`;
+    try {
+      if (!localStorage.getItem(key)) {
+        localStorage.setItem(key, '1');
+        toast.info(
+          "You're way above normal usage this month — still working, just on our faster model. It resets on renewal.",
+        );
+      }
+    } catch {
+      /* localStorage unavailable — skip the notice */
+    }
+  }
+
+  if (
+    !isSubscriber &&
+    doneData.creditsRemaining !== undefined &&
+    doneData.creditsRemaining <= 0
+  ) {
+    onOutOfCredits();
+  }
+}
 import { log } from '../lib/log';
 import type { TopicCompletionData } from '../components/learn/TopicSummaryCard';
 
@@ -311,13 +350,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
           designSaveFailed: doneData.designSaveFailed === true,
         });
 
-        if (doneData.creditsRemaining !== undefined) {
-          useAuthStore.getState().updateCredits(doneData.creditsRemaining);
-        }
-
-        if (doneData.creditsRemaining !== undefined && doneData.creditsRemaining <= 0) {
-          set({ showOutOfCredits: true });
-        }
+        handlePostTurnCredits(doneData, () => set({ showOutOfCredits: true }));
 
         if (
           !doneData.designSaveFailed &&
@@ -420,13 +453,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
           designSaveFailed: doneData.designSaveFailed === true,
         });
 
-        if (doneData.creditsRemaining !== undefined) {
-          useAuthStore.getState().updateCredits(doneData.creditsRemaining);
-        }
-
-        if (doneData.creditsRemaining !== undefined && doneData.creditsRemaining <= 0) {
-          set({ showOutOfCredits: true });
-        }
+        handlePostTurnCredits(doneData, () => set({ showOutOfCredits: true }));
 
         if (!doneData.designSaveFailed) {
           lockFreeDesignIfSpent(get().currentSession?.mode);

@@ -3,7 +3,7 @@ import { ForbiddenException } from '@nestjs/common';
 import { CreditsService } from './credits.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { MailService } from '../mail/mail.service';
-import { CreditTransactionType } from '@prisma/client';
+import { CreditTransactionType, SubscriptionStatus } from '@prisma/client';
 
 describe('CreditsService', () => {
   let service: CreditsService;
@@ -15,6 +15,10 @@ describe('CreditsService', () => {
       user: {
         findUnique: jest.fn(),
         update: jest.fn(),
+      },
+      subscription: {
+        // Default: no active subscription (so 0-credit users still hard-block).
+        findUnique: jest.fn().mockResolvedValue(null),
       },
       creditTransaction: {
         findMany: jest.fn(),
@@ -96,6 +100,18 @@ describe('CreditsService', () => {
       await expect(service.checkBalance('user-1')).rejects.toThrow(
         ForbiddenException,
       );
+    });
+
+    it('does NOT throw for an active subscriber at 0 credits (degrade, not block)', async () => {
+      prisma.user.findUnique.mockResolvedValue({
+        credits: 0,
+        totalCreditsUsed: 0,
+      });
+      prisma.subscription.findUnique.mockResolvedValue({
+        status: SubscriptionStatus.ACTIVE,
+      });
+
+      await expect(service.checkBalance('user-1')).resolves.toBeUndefined();
     });
   });
 

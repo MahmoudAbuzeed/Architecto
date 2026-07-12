@@ -9,6 +9,11 @@ export interface StreamDoneData {
   designSaveFailed?: boolean;
   /** A free-tier user just spent their one free design "taste" (server truth). */
   freeDesignJustUsed?: boolean;
+  /**
+   * A paid subscriber was served in degraded mode this turn (over their invisible
+   * monthly fair-use ceiling). Signals a gentle one-time notice — never a wall.
+   */
+  fairUseDegraded?: boolean;
 }
 
 export interface ReferenceArchitectureResponse {
@@ -111,6 +116,7 @@ export const chatService = {
                     creditsRemaining: data.creditsRemaining,
                     designSaveFailed: data.designSaveFailed,
                     freeDesignJustUsed: data.freeDesignJustUsed,
+                    fairUseDegraded: data.fairUseDegraded,
                   });
                 } else if (data.error) {
                   onError(data.error, data.code);
@@ -195,6 +201,7 @@ export const chatService = {
                     creditsRemaining: data.creditsRemaining,
                     designSaveFailed: data.designSaveFailed,
                     freeDesignJustUsed: data.freeDesignJustUsed,
+                    fairUseDegraded: data.fairUseDegraded,
                   });
                 } else if (data.error) {
                   onError(data.error, data.code);

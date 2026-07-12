@@ -40,6 +40,7 @@ describe('ChatService', () => {
   const mockAiService = {
     streamChat: jest.fn(),
     streamDesign: jest.fn(),
+    streamArchitect: jest.fn(),
     streamWithCustomPrompt: jest.fn(),
   };
 
@@ -78,6 +79,8 @@ describe('ChatService', () => {
   };
   const mockPlanLimitService = {
     getLearnModelTier: jest.fn().mockResolvedValue('standard'),
+    getDesignModelTier: jest.fn().mockResolvedValue('standard'),
+    isDegraded: jest.fn().mockResolvedValue(false),
     getUserPlan: jest.fn(),
     isFreeDesignLocked: jest.fn().mockResolvedValue(false),
     didJustUseFreeDesign: jest.fn().mockResolvedValue(false),

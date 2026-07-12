@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { TopicSummaryCard } from '@/components/learn/TopicSummaryCard';
 import { GrowingArchitecture } from '@/components/learn/GrowingArchitecture';
 import { Archie } from '@/components/learn/Archie';
-import { Loader2, Cpu, Coins, GraduationCap, BookOpen, Globe, MessageSquare, Volume2, VolumeX, AlertTriangle, RefreshCw, X, Lock, Sparkles } from 'lucide-react';
+import { Loader2, Cpu, GraduationCap, BookOpen, Globe, MessageSquare, Volume2, VolumeX, AlertTriangle, RefreshCw, X, Lock, Sparkles } from 'lucide-react';
 import { getLanguageByCode, SUPPORTED_LANGUAGES, ARABIC_DIALECTS, isArabic, toSpeechLocale, isVoiceEnabledForLang } from '@/lib/languages';
 import { cn } from '@/lib/utils';
 import { GENERATING_QUIPS } from '@/lib/quips';
@@ -162,7 +162,6 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
   const streamingContent = useChatStore((s) => s.streamingContent);
   const isStreaming = useChatStore((s) => s.isStreaming);
   const isLoading = useChatStore((s) => s.isLoading);
-  const lastUsage = useChatStore((s) => s.lastUsage);
   const topicCompletionData = useChatStore((s) => s.topicCompletionData);
   const sendMessage = useChatStore((s) => s.sendMessage);
   const stopStreaming = useChatStore((s) => s.stopStreaming);
@@ -172,7 +171,6 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
   const sessionLang = currentSession?.language || 'en';
   const langInfo = getLanguageByCode(sessionLang);
   const isRtl = langInfo.dir === 'rtl';
-  const credits = useAuthStore((s) => Math.max(0, s.user?.credits ?? 0));
   const designLocked = useAuthStore((s) => s.user?.freeDesignLocked ?? false);
   const setShowUpgradeToPro = useChatStore((s) => s.setShowUpgradeToPro);
   const userAvatarUrl = useAuthStore((s) => s.user?.avatarUrl ?? null);
@@ -763,30 +761,8 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
         </div>
       )}
 
-      {/* Credit/usage footer is hidden for free users — their usage is
-          creditless (free Learn + the one free Design taste), so showing a
-          credit cost and a 0 balance is misleading. */}
-      {lastUsage && !isStreaming && !isFreeUser && (
-        <div className="shrink-0 flex items-center gap-2 px-3 py-1 border-t bg-muted/20">
-          <Coins className="h-3 w-3 text-muted-foreground/60 shrink-0" />
-          <span className="text-[10px] text-muted-foreground/70">
-            Last response used{' '}
-            <span className="font-medium text-foreground/80">
-              {lastUsage.creditsUsed.toLocaleString()}
-            </span>{' '}
-            credits
-            {lastUsage.inputTokens > 0 && (
-              <span className="ml-1">
-                ({lastUsage.inputTokens.toLocaleString()} in / {lastUsage.outputTokens.toLocaleString()} out tokens)
-              </span>
-            )}
-          </span>
-          <span className="ml-auto text-[10px] text-muted-foreground/60 shrink-0">
-            Balance: <span className="font-medium">{credits >= 1_000_000 ? `${(credits / 1_000_000).toFixed(2)}M` : credits >= 1_000 ? `${(credits / 1_000).toFixed(1)}K` : credits.toLocaleString()}</span>
-          </span>
-        </div>
-      )}
-
+      {/* No per-message credit meter: paid tiers are "unlimited (fair use)" and
+          free tiers are creditless, so a credit cost + balance is never shown. */}
 
       <div className="shrink-0">
         {isLearnMode && isTopicComplete ? (

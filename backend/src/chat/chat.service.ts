@@ -201,11 +201,22 @@ export interface StreamResponseEvent {
    * upsell (DesignValueRevealModal). Server-truth — can't be faked client-side.
    */
   freeDesignJustUsed?: boolean;
+  /**
+   * Set once on the 'done' event when a PAID (subscriber) user is being served in
+   * DEGRADED mode — they blew past their invisible monthly fair-use ceiling, so
+   * we quietly downgraded them to the faster model instead of blocking. The
+   * frontend shows a gentle one-time notice (never the "out of credits" modal).
+   */
+  fairUseDegraded?: boolean;
 }
 
 @Injectable()
 export class ChatService {
   private readonly logger = new Logger(ChatService.name);
+  // Users we've already shown the one-time "fair use / degraded" notice to this
+  // process lifetime (mirrors CreditsService.lowCreditNotified). A gentle toast
+  // doesn't warrant a DB flag; resetting on deploy is acceptable.
+  private readonly fairUseNotified = new Set<string>();
 
   constructor(
     private prisma: PrismaService,
@@ -438,6 +449,12 @@ export class ChatService {
     // and free users have 0 — so it locks naturally via checkBalance below.
     const isFreeUser =
       (await this.planLimitService.getLearnModelTier(userId)) === 'light';
+    // A paid subscriber who has burned their invisible monthly fair-use ceiling:
+    // never blocked, but downgraded to the cheapest model (below) and shown a
+    // one-time gentle notice. Free users are never "degraded" (creditless).
+    const degraded = isFreeUser
+      ? false
+      : await this.planLimitService.isDegraded(userId);
     let creditless = false;
     if (isFreeUser && session.mode === SessionMode.LEARN) {
       // Cap billed turns/day — the daily-lesson gate only limits new sessions,
@@ -704,6 +721,15 @@ export class ChatService {
     const langInstruction = buildLanguageInstruction(session.language);
     const withLang = (prompt: string) => prompt + langInstruction;
 
+    // DESIGN/ANALYZE model tier: 'premium' (Opus) for Pro+ under their monthly
+    // cap, 'light' (Haiku) for free or degraded users, else 'standard' (Sonnet).
+    // Resolved once so the initial stream and the empty-retry pick the same model.
+    const designTier =
+      session.mode === SessionMode.DESIGN ||
+      session.mode === SessionMode.ANALYZE
+        ? await this.planLimitService.getDesignModelTier(userId)
+        : 'standard';
+
     // Decide which model / prompt to use based on session mode
     let stream: AsyncGenerator<StreamEvent>;
 
@@ -721,7 +747,10 @@ export class ChatService {
         stream = this.aiService.streamWithCustomPrompt(
           { static: withLang(interviewPrompt), dynamic: '' },
           chatMessages,
-          { maxTokens: INTERVIEW_MAX_TOKENS, useLight: isFreeUser },
+          {
+            maxTokens: INTERVIEW_MAX_TOKENS,
+            useLight: isFreeUser || degraded,
+          },
         );
       } else {
         stream = this.aiService.streamChat(chatMessages);
@@ -731,8 +760,9 @@ export class ChatService {
       // the light tutor (Haiku), paid plans the full-power tutor (Sonnet). The
       // DB cache tree is shared across tiers (modelTier is NOT in the cache key),
       // so on a cache MISS the shared node is authored with Sonnet regardless of
-      // this flag — see learnStreamWithCache. (isFreeUser resolved once above.)
-      const useLight = isFreeUser;
+      // this flag — see learnStreamWithCache. A degraded subscriber (over fair
+      // use) also drops to the light tutor. (isFreeUser resolved once above.)
+      const useLight = isFreeUser || degraded;
       const learnPrompt =
         await this.learnService.getLearnSystemPrompt(sessionId);
       if (learnPrompt) {
@@ -756,18 +786,21 @@ export class ChatService {
         stream = this.aiService.streamChat(chatMessages);
       }
     } else {
-      // DESIGN / ANALYZE mode. Both discovery turns and the final architecture
-      // generation run through this conversational path — the intended
-      // Opus/16K `streamDesign` branch is gated on status===GENERATING, which
-      // is never set here (see DESIGN_MAX_TOKENS note). Use the full ceiling so
-      // the large generation JSON isn't truncated; discovery turns stay cheap.
+      // DESIGN / ANALYZE mode. Discovery turns and the final architecture
+      // generation both run through this conversational path, on the resolved
+      // design tier: Opus for premium Pro+ (under their monthly cap), Haiku for
+      // free/degraded, Sonnet for standard paid — all on the identical architect
+      // prompt (streamArchitect), so tier changes never drift the prompt. Full
+      // ceiling so the large generation JSON isn't truncated.
       // Challenge sessions front-load every constraint in the seed prompt —
       // compress discovery to one short round instead of an interview.
       const designExtra =
         langInstruction + (session.topicSlug ? CHALLENGE_MODE_INSTRUCTION : '');
-      stream = this.aiService.streamChat(chatMessages, designExtra || undefined, {
-        maxTokens: DESIGN_MAX_TOKENS,
-      });
+      stream = this.aiService.streamArchitect(
+        chatMessages,
+        designExtra || undefined,
+        { tier: designTier, maxTokens: DESIGN_MAX_TOKENS },
+      );
     }
 
     // Stream AI response (with retry on empty)
@@ -809,7 +842,7 @@ export class ChatService {
 
       let retryStream: AsyncGenerator<StreamEvent>;
       if (session.mode === SessionMode.LEARN) {
-        const retryUseLight = isFreeUser;
+        const retryUseLight = isFreeUser || degraded;
         const learnPrompt =
           await this.learnService.getLearnSystemPrompt(sessionId);
         retryStream = learnPrompt
@@ -823,21 +856,21 @@ export class ChatService {
           await this.interviewService.getInterviewSystemPrompt(sessionId);
         retryStream = interviewPrompt
           ? this.aiService.streamWithCustomPrompt(interviewPrompt, retryMessages, {
-              useLight: isFreeUser,
+              useLight: isFreeUser || degraded,
               maxTokens: INTERVIEW_MAX_TOKENS,
             })
           : this.aiService.streamChat(retryMessages);
       } else {
-        // DESIGN / ANALYZE: mirror the original stream selection (full ceiling,
-        // conversational model) so users aren't left with a blank response on a
-        // transient API glitch.
+        // DESIGN / ANALYZE: mirror the original tier selection (same model as the
+        // initial stream) so a retry after a transient glitch doesn't silently
+        // change quality.
         const retryExtra =
           langInstruction +
           (session.topicSlug ? CHALLENGE_MODE_INSTRUCTION : '');
-        retryStream = this.aiService.streamChat(
+        retryStream = this.aiService.streamArchitect(
           retryMessages,
           retryExtra || undefined,
-          { maxTokens: DESIGN_MAX_TOKENS },
+          { tier: designTier, maxTokens: DESIGN_MAX_TOKENS },
         );
       }
 
@@ -932,6 +965,15 @@ export class ChatService {
       }
     }
 
+    // One-time "fair use / degraded" notice: a paid subscriber served in degraded
+    // mode (over their invisible ceiling). Emitted once per process-lifetime per
+    // user so the client shows the gentle toast without nagging every turn.
+    let fairUseDegraded = false;
+    if (degraded && !creditless && !this.fairUseNotified.has(userId)) {
+      this.fairUseNotified.add(userId);
+      fairUseDegraded = true;
+    }
+
     // Send done event with usage info
     yield {
       type: 'done',
@@ -939,6 +981,7 @@ export class ChatService {
       creditsRemaining,
       designSaveFailed,
       freeDesignJustUsed,
+      fairUseDegraded,
     };
   }
 

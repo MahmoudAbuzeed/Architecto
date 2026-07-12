@@ -263,13 +263,13 @@ export function PricingPage() {
           most advanced AI — and unlock guided Career Paths.
         </p>
 
-        {/* Credits are subscriber-only — hide the balance pill for free users so
-            "0 credits" never shows (still shown if they hold top-up credits). */}
-        {isAuthenticated && user && (!isFreeUser || user.credits > 0) && (
+        {/* Subscribers are "unlimited (fair use)" — no balance shown. Only a
+            non-subscriber who holds one-time top-up credits sees a balance. */}
+        {isAuthenticated && user && isFreeUser && user.credits > 0 && (
           <div className="mt-6 inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-2 text-sm">
             <Coins className="h-4 w-4 text-primary" />
             <span>
-              Current balance:{' '}
+              Top-up balance:{' '}
               <strong className="text-primary">{user.credits.toLocaleString()}</strong>{' '}
               credits
             </span>
@@ -427,13 +427,15 @@ export function PricingPage() {
                       Billed {formatPrice(plan.annualPrice)}/year
                     </p>
                   )}
-                  {/* Credit amount badge */}
+                  {/* Model-tier badge (replaces the old monthly-credits badge) */}
                   {!isFreePlan && (
                     <Badge variant="secondary" className="mt-2 text-xs">
-                      <Coins className="h-3 w-3 mr-1" />
-                      {plan.creditsPerSeat
-                        ? `${formatCredits(plan.creditsPerSeat)}/seat/mo`
-                        : `${formatCredits(plan.credits)}/mo`}
+                      <Sparkles className="h-3 w-3 mr-1" />
+                      {plan.slug === 'pro-plus'
+                        ? 'Opus · 50 premium designs/mo'
+                        : plan.slug === 'team'
+                          ? 'Opus · unlimited (fair use)'
+                          : 'Sonnet · unlimited (fair use)'}
                     </Badge>
                   )}
                 </div>
@@ -486,9 +488,10 @@ export function PricingPage() {
       {/* Top-Up Section */}
       <div className="mb-12">
         <div className="text-center mb-8">
-          <h2 className="text-2xl font-bold mb-2">Need More Credits?</h2>
+          <h2 className="text-2xl font-bold mb-2">Need more headroom?</h2>
           <p className="text-muted-foreground">
-            Buy a one-time credit top-up. Credits are added to your balance instantly.
+            Plans are unlimited for normal use. If you're a power user pushing well
+            past fair use, an optional one-time top-up adds instant extra headroom.
           </p>
         </div>
         <div className="grid gap-4 md:grid-cols-3 max-w-3xl mx-auto">
@@ -572,8 +575,8 @@ export function PricingPage() {
               {[
                 ['Learning tracks & AI tutor', 'All · fast', 'All · advanced', 'All · advanced'],
                 ['System designs', '1 free', 'Unlimited', 'Unlimited'],
-                ['Top-tier AI (Opus) for design', '--', '--', true],
-                ['Monthly credits', '--', '1.4M', '2.4M'],
+                ['Top-tier AI (Opus) for design', '--', '--', '50 / mo'],
+                ['Usage', '1 design', 'Unlimited (fair use)', 'Unlimited (fair use)'],
                 ['Career Paths', '--', true, true],
                 ['Voice — AI reads aloud', '--', true, true],
                 ['Community gallery', true, true, true],
@@ -607,8 +610,8 @@ export function PricingPage() {
                 {[
                   ['Learning tracks & AI tutor', 'All · fast', 'All · advanced', 'All · advanced'],
                   ['System designs', '1 free', 'Unlimited', 'Unlimited'],
-                  ['Top-tier AI (Opus) for design', '--', '--', true],
-                  ['Monthly credits', '--', '1.4M', '2.4M'],
+                  ['Top-tier AI (Opus) for design', '--', '--', '50 / mo'],
+                  ['Usage', '1 design', 'Unlimited (fair use)', 'Unlimited (fair use)'],
                   ['Career Paths', '--', true, true],
                   ['Voice — AI reads aloud', '--', true, true],
                   ['Community gallery', true, true, true],

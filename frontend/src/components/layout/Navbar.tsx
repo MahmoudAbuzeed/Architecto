@@ -16,21 +16,14 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import {
-  LogOut, User, Coins, CreditCard, Menu, X, Shield, Gift, FileText, Users,
+  LogOut, User, CreditCard, Menu, X, Shield, Gift, FileText, Users,
   Sun, Moon, Monitor, ChevronDown,
   PenTool, GraduationCap, Swords, Route, ClipboardCheck, BarChart3,
-  Sparkles,
+  Sparkles, Infinity,
 } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
 import { useThemeStore } from '@/store/theme.store';
 import { cn } from '@/lib/utils';
-
-function formatCredits(credits: number): string {
-  const c = Math.max(0, credits);
-  if (c >= 1_000_000) return `${(c / 1_000_000).toFixed(2)}M`;
-  if (c >= 1_000) return `${(c / 1_000).toFixed(1)}K`;
-  return c.toLocaleString();
-}
 
 // ─── Mode registry ───────────────────────────────────────────────────────────
 
@@ -115,11 +108,8 @@ export function Navbar() {
     : null;
   const hasActiveOverflow = overflowModes.some((m) => isModeActive(pathname, m, sessionActiveTo));
 
-  const credits = Math.max(0, user?.credits ?? 0);
-  const isLowCredits = credits > 0 && credits < 10_000;
-  const isOutOfCredits = credits <= 0;
-  // Freemium: credits are a subscriber-only concept. Free users see a quiet
-  // "Free · Upgrade" affordance instead of a credit counter.
+  // Credits are internal now (fair-use ceiling). Free users see "Free · Upgrade";
+  // subscribers see an "Unlimited" affordance — no depleting counter.
   const isFreeUser = useIsFreeUser();
 
   const handleLogout = () => {
@@ -272,36 +262,23 @@ export function Navbar() {
                   </span>
                 )
               ) : paymentsEnabled ? (
+                // Subscribers: no depleting meter — "Unlimited (fair use)".
                 <Link
                   to="/pricing"
-                  title={`${credits.toLocaleString()} credits`}
-                  className={cn(
-                    'flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold tabular-nums transition-colors sm:px-3 sm:text-sm',
-                    isOutOfCredits
-                      ? 'bg-destructive/10 text-destructive hover:bg-destructive/20'
-                      : isLowCredits
-                        ? 'bg-yellow-500/10 text-yellow-600 hover:bg-yellow-500/20 dark:text-yellow-500'
-                        : 'bg-primary/10 text-primary hover:bg-primary/20',
-                  )}
+                  title="Unlimited (fair use)"
+                  className="flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/20 sm:px-3 sm:text-sm"
                 >
-                  <Coins className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                  <span>{formatCredits(credits)}</span>
+                  <Infinity className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                  <span>Unlimited</span>
                 </Link>
               ) : (
-                <div
-                  title={`${credits.toLocaleString()} credits`}
-                  className={cn(
-                    'flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold tabular-nums sm:px-3 sm:text-sm',
-                    isOutOfCredits
-                      ? 'bg-destructive/10 text-destructive'
-                      : isLowCredits
-                        ? 'bg-yellow-500/10 text-yellow-600 dark:text-yellow-500'
-                        : 'bg-primary/10 text-primary',
-                  )}
+                <span
+                  title="Unlimited (fair use)"
+                  className="flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1.5 text-xs font-semibold text-primary sm:px-3 sm:text-sm"
                 >
-                  <Coins className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                  <span>{formatCredits(credits)}</span>
-                </div>
+                  <Infinity className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                  <span>Unlimited</span>
+                </span>
               )}
 
               {/* Theme toggle (desktop only — mobile has it in the sheet) */}
@@ -344,8 +321,8 @@ export function Navbar() {
                   </DropdownMenuItem>
                   {paymentsEnabled && (
                     <DropdownMenuItem onClick={() => navigate('/pricing')}>
-                      <Coins className="mr-2 h-4 w-4" />
-                      Credits & Pricing
+                      <CreditCard className="mr-2 h-4 w-4" />
+                      Billing & Pricing
                     </DropdownMenuItem>
                   )}
                   {isFeatureEnabled('referrals') && (
@@ -491,7 +468,7 @@ export function Navbar() {
             {paymentsEnabled && (
               <button onClick={() => mobileNavigate('/pricing')} className="flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-sm hover:bg-muted">
                 <CreditCard className="h-4 w-4 text-muted-foreground" />
-                Pricing & Credits
+                Billing & Pricing
               </button>
             )}
             {isFeatureEnabled('referrals') && (
