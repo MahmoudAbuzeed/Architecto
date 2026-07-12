@@ -175,7 +175,7 @@ export default function TemplatesPage() {
     try {
       setGenerating(true);
       setGenError('');
-      const result = await templateService.generateTemplate(genDescription.trim());
+      const result = await templateService.generateTemplate(genDescription.trim(), { suppressErrorToast: true });
       setGenPreview(result);
       setGenStep(1);
     } catch (err: unknown) {
@@ -190,7 +190,7 @@ export default function TemplatesPage() {
     if (!genPreview) return;
     try {
       setSavingGen(true);
-      await templateService.saveGenerated(genPreview);
+      await templateService.saveGenerated(genPreview, { suppressErrorToast: true });
       setGenDialogOpen(false);
       setGenStep(0);
       setGenDescription('');

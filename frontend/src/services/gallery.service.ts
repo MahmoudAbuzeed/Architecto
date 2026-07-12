@@ -1,3 +1,4 @@
+import type { AxiosRequestConfig } from 'axios';
 import api from './api';
 import type { PublishedDesign } from '@/types';
 
@@ -33,8 +34,8 @@ export const galleryService = {
     description: string;
     category: string;
     tags?: string[];
-  }) =>
-    api.post<PublishedDesign>('/gallery/publish', data).then((r) => r.data),
+  }, config?: AxiosRequestConfig) =>
+    api.post<PublishedDesign>('/gallery/publish', data, config).then((r) => r.data),
 
   fork: (slug: string) =>
     api.post<{ sessionId: string }>(`/gallery/${slug}/fork`).then((r) => r.data),

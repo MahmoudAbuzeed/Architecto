@@ -307,7 +307,7 @@ export function LearnPage() {
     if (!selectedCategory) return;
     try {
       setIsStarting(true);
-      const { sessionId, topic } = await learnService.startTopic(slug, selectedCategory, language, forceNew, difficultyTier, isDeepDive);
+      const { sessionId, topic } = await learnService.startTopic(slug, selectedCategory, language, forceNew, difficultyTier, isDeepDive, undefined, { suppressErrorToast: true });
       if (topic) sessionStorage.setItem(`learn-topic-${sessionId}`, JSON.stringify(topic));
       navigate(`/session/${sessionId}`);
     } catch (error) {
@@ -331,7 +331,7 @@ export function LearnPage() {
   const handleStartGeneratedTopic = async (slug: string, language?: string) => {
     try {
       setIsStarting(true);
-      const result = await learnService.startGeneratedTopic(slug, language);
+      const result = await learnService.startGeneratedTopic(slug, language, { suppressErrorToast: true });
       if (result.levelWarning) {
         setLevelWarningData({ warning: result.levelWarning, sessionId: result.sessionId });
         return;

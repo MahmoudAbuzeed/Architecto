@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { teamService } from '@/services/team.service';
+import { getApiErrorMessage } from '@/lib/api-error';
 import {
   Dialog,
   DialogContent,
@@ -46,10 +47,10 @@ export function ShareWithTeamDialog({
     setSharing(teamId);
     setError(null);
     try {
-      await teamService.shareSession(teamId, sessionId);
+      await teamService.shareSession(teamId, sessionId, { suppressErrorToast: true });
       setShared((prev) => new Set(prev).add(teamId));
-    } catch {
-      setError('Failed to share. Session may already be shared with this team.');
+    } catch (err) {
+      setError(getApiErrorMessage(err).message);
     } finally {
       setSharing(null);
     }

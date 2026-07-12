@@ -1,3 +1,4 @@
+import type { AxiosRequestConfig } from 'axios';
 import api from './api';
 import type { Template } from '@/types';
 
@@ -25,13 +26,13 @@ export const templateService = {
       .post<{ name: string; designJson: Record<string, unknown> }>(`/templates/${id}/use`)
       .then((r) => r.data),
 
-  generateTemplate: (description: string) =>
+  generateTemplate: (description: string, config?: AxiosRequestConfig) =>
     api
-      .post<GeneratedTemplatePreview>('/templates/generate', { description })
+      .post<GeneratedTemplatePreview>('/templates/generate', { description }, config)
       .then((r) => r.data),
 
-  saveGenerated: (templateData: GeneratedTemplatePreview) =>
+  saveGenerated: (templateData: GeneratedTemplatePreview, config?: AxiosRequestConfig) =>
     api
-      .post<Template>('/templates/generate/save', templateData)
+      .post<Template>('/templates/generate/save', templateData, config)
       .then((r) => r.data),
 };

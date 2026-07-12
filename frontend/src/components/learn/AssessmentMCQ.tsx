@@ -12,6 +12,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { learnService } from '@/services/learn.service';
+import { getApiErrorMessage } from '@/lib/api-error';
 import { log } from '@/lib/log';
 import type { LearnerLevel } from '@/types';
 
@@ -131,12 +132,12 @@ export function AssessmentMCQ({
         category,
         dialect,
         answers,
-      });
+      }, { suppressErrorToast: true });
       setResult(res);
       setPhase('done');
     } catch (err) {
       log.error('Failed to submit assessment', err);
-      setErrorMsg('Could not submit your answers. Please try again.');
+      setErrorMsg(getApiErrorMessage(err).message);
       setPhase('taking');
     }
   };

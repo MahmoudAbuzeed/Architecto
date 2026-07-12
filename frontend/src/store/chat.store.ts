@@ -6,6 +6,7 @@ import { useAuthStore } from './auth.store';
 import { getUserTier } from '../hooks/useSubscription';
 import { celebrate } from '../lib/celebrate';
 import { useArchieStore } from './archie.store';
+import { toast } from '../lib/toast';
 
 /**
  * After a DESIGN generation completes for a free-tier user, optimistically lock
@@ -363,6 +364,11 @@ export const useChatStore = create<ChatState>((set, get) => ({
           });
         } else if (error.includes('credits') || error.includes('subscribe')) {
           set({ showOutOfCredits: true });
+        } else {
+          // Streams use fetch(), not the axios instance, so the global error
+          // safety net can't see them — surface the failure here instead of
+          // leaving the user staring at a stalled, empty response.
+          toast.error(error || 'Something went wrong. Please try again.');
         }
       },
       whiteboardImage,
@@ -443,6 +449,11 @@ export const useChatStore = create<ChatState>((set, get) => ({
           });
         } else if (error.includes('credits') || error.includes('subscribe')) {
           set({ showOutOfCredits: true });
+        } else {
+          // Streams use fetch(), not the axios instance, so the global error
+          // safety net can't see them — surface the failure here instead of
+          // leaving the user staring at a stalled, empty response.
+          toast.error(error || 'Something went wrong. Please try again.');
         }
       },
     );

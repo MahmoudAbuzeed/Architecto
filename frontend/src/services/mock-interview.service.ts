@@ -1,4 +1,5 @@
 import api from './api';
+import type { AxiosRequestConfig } from 'axios';
 import type {
   MockTrackInfo,
   MockInterview,
@@ -16,10 +17,10 @@ export const mockInterviewService = {
     return data;
   },
 
-  async validateCustomRole(title: string): Promise<CustomRoleValidation> {
+  async validateCustomRole(title: string, config?: AxiosRequestConfig): Promise<CustomRoleValidation> {
     const { data } = await api.post('/interview/mock/custom-role/validate', {
       title,
-    });
+    }, config);
     return data;
   },
 
@@ -34,6 +35,7 @@ export const mockInterviewService = {
       description: string;
       phases: { phaseType: MockInterviewPhaseType; durationMinutes: number; weight: number }[];
     },
+    config?: AxiosRequestConfig,
   ): Promise<MockInterview> {
     const { data } = await api.post('/interview/mock/start', {
       role,
@@ -41,7 +43,7 @@ export const mockInterviewService = {
       language,
       customRoleTitle,
       customTrack,
-    });
+    }, config);
     return data;
   },
 

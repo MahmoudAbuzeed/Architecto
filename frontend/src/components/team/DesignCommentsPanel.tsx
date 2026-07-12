@@ -44,6 +44,9 @@ export function DesignCommentsPanel({ sessionId, currentUserId }: DesignComments
       await teamService.addComment(sessionId, newComment.trim());
       setNewComment('');
       loadComments();
+    } catch {
+      // Failure surfaced by the global error toast; keep the typed comment so
+      // the user can retry without losing what they wrote.
     } finally {
       setSubmitting(false);
     }
@@ -57,6 +60,8 @@ export function DesignCommentsPanel({ sessionId, currentUserId }: DesignComments
       setReplyContent('');
       setReplyTo(null);
       loadComments();
+    } catch {
+      // Failure surfaced by the global error toast; keep the typed reply.
     } finally {
       setSubmitting(false);
     }

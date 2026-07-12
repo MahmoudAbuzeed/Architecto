@@ -10,6 +10,7 @@ import { SEO } from '@/components/SEO';
 import { useAuthStore } from '@/store/auth.store';
 import { useChatStore } from '@/store/chat.store';
 import { getUserTier } from '@/hooks/useSubscription';
+import { getApiErrorMessage } from '@/lib/api-error';
 
 const INDUSTRIES = [
   { value: 'FINTECH', label: 'Fintech' },
@@ -35,6 +36,7 @@ export function CompanyPrepPage() {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // Free tier gets one company prep; once they have one, prompt the upgrade.
   const prepLocked = isFreeUser && profiles.length >= 1;
@@ -72,19 +74,22 @@ export function CompanyPrepPage() {
     e.preventDefault();
     if (!companyName.trim()) return;
     setCreating(true);
+    setError(null);
     try {
       const profile = await companyPrepService.create({
         companyName: companyName.trim(),
         ...(companyUrl && { companyUrl }),
         ...(jobDescription && { jobDescription }),
         ...(industry && { industry }),
-      });
+      }, { suppressErrorToast: true });
       navigate(`/company-prep/${profile.id}`);
     } catch (err: unknown) {
       const code = (err as { response?: { data?: { code?: string } } })?.response?.data?.code;
       if (code === 'UPGRADE_REQUIRED') {
         setShowForm(false);
         setShowUpgradeToPro(true);
+      } else {
+        setError(getApiErrorMessage(err).message);
       }
       setCreating(false);
     }
@@ -175,6 +180,9 @@ export function CompanyPrepPage() {
                   className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm min-h-[100px]"
                 />
               </div>
+              {error && (
+                <p className="text-sm text-destructive">{error}</p>
+              )}
               <Button type="submit" disabled={creating || !companyName.trim()}>
                 {creating ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Creating...</> : 'Create & Generate Plan'}
               </Button>

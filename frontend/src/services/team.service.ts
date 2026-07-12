@@ -1,3 +1,4 @@
+import type { AxiosRequestConfig } from 'axios';
 import api from './api';
 import type {
   Team,
@@ -58,8 +59,8 @@ export const teamService = {
 
   // ─── Shared Sessions ──────────────────────────────────────────────
 
-  async shareSession(teamId: string, sessionId: string): Promise<void> {
-    await api.post(`/teams/${teamId}/sessions`, { sessionId });
+  async shareSession(teamId: string, sessionId: string, config?: AxiosRequestConfig): Promise<void> {
+    await api.post(`/teams/${teamId}/sessions`, { sessionId }, config);
   },
 
   async getTeamSessions(teamId: string): Promise<TeamSession[]> {

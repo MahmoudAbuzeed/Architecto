@@ -29,6 +29,8 @@ import {
 import type { CareerPath, CareerPathAssignment } from '@/types';
 import { SUPPORTED_LANGUAGES, ARABIC_DIALECTS, isArabic } from '@/lib/languages';
 import { cn } from '@/lib/utils';
+import { toast } from '@/lib/toast';
+import { getApiErrorMessage } from '@/lib/api-error';
 
 export function LearnPathPage() {
   const { id } = useParams<{ id: string }>();
@@ -93,12 +95,20 @@ export function LearnPathPage() {
     try {
       // Pass the path id so the backend treats this as a career-path start and
       // applies the path's own ordering instead of the per-category assessment gate.
-      const { sessionId } = await learnService.startTopic(topicSlug, category, effectiveLang !== 'en' ? effectiveLang : undefined, undefined, undefined, undefined, id);
+      const { sessionId } = await learnService.startTopic(topicSlug, category, effectiveLang !== 'en' ? effectiveLang : undefined, undefined, undefined, undefined, id, { suppressErrorToast: true });
       navigate(`/session/${sessionId}`, { state: { fromPathId: id, fromPathName: path?.name } });
     } catch (error) {
       setStartingSlug(null);
+      // Locked → calm AlertDialog; paywall → the global interceptor already
+      // opened the upgrade modal; anything else → surface it (toast suppressed
+      // above so this is the single source of truth for this call).
       const lockedMsg = getTopicLockedMessage(error);
-      if (lockedMsg) setLockedMessage(lockedMsg);
+      const { code, message } = getApiErrorMessage(error);
+      if (lockedMsg) {
+        setLockedMessage(lockedMsg);
+      } else if (code !== 'UPGRADE_REQUIRED') {
+        toast.error(message);
+      }
     }
   };
 

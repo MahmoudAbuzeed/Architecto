@@ -1,3 +1,4 @@
+import type { AxiosRequestConfig } from 'axios';
 import api from './api';
 
 export interface CompanyPrepProfile {
@@ -19,8 +20,8 @@ export const companyPrepService = {
     companyUrl?: string;
     jobDescription?: string;
     industry?: string;
-  }): Promise<CompanyPrepProfile> {
-    const { data: result } = await api.post<CompanyPrepProfile>('/company-prep', data);
+  }, config?: AxiosRequestConfig): Promise<CompanyPrepProfile> {
+    const { data: result } = await api.post<CompanyPrepProfile>('/company-prep', data, config);
     return result;
   },
 
@@ -34,8 +35,8 @@ export const companyPrepService = {
     return data;
   },
 
-  async generatePlan(id: string): Promise<CompanyPrepProfile> {
-    const { data } = await api.post<CompanyPrepProfile>(`/company-prep/${id}/generate`);
+  async generatePlan(id: string, config?: AxiosRequestConfig): Promise<CompanyPrepProfile> {
+    const { data } = await api.post<CompanyPrepProfile>(`/company-prep/${id}/generate`, undefined, config);
     return data;
   },
 

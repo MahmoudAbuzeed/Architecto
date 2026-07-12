@@ -132,7 +132,7 @@ export function InterviewPage() {
     setStarting(slug);
     const effectiveLang = isArabicLang(interviewLang) ? interviewDialect : interviewLang;
     try {
-      const res = await interviewService.startInterview(slug, effectiveLang !== 'en' ? effectiveLang : undefined);
+      const res = await interviewService.startInterview(slug, effectiveLang !== 'en' ? effectiveLang : undefined, { suppressErrorToast: true });
       const sessionId = res?.sessionId;
       if (sessionId) {
         // Free user just spent their one free interview practice — lock optimistically

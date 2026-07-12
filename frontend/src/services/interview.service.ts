@@ -1,4 +1,5 @@
 import api from './api';
+import type { AxiosRequestConfig } from 'axios';
 import type {
   InterviewQuestion,
   InterviewResult,
@@ -33,8 +34,8 @@ export const interviewService = {
     return data;
   },
 
-  async startInterview(questionSlug: string, language?: string): Promise<{ sessionId: string; question: InterviewQuestion }> {
-    const { data } = await api.post(`/interview/start/${questionSlug}`, { language });
+  async startInterview(questionSlug: string, language?: string, config?: AxiosRequestConfig): Promise<{ sessionId: string; question: InterviewQuestion }> {
+    const { data } = await api.post(`/interview/start/${questionSlug}`, { language }, config);
     return data;
   },
 
@@ -82,11 +83,13 @@ export const interviewService = {
   },
 
   async saveWhiteboard(sessionId: string, whiteboardData: Record<string, unknown>): Promise<void> {
-    await api.put(`/interview/whiteboard/${sessionId}`, { data: whiteboardData });
+    // Debounced auto-save — failures show a "Save failed" chip, never a toast.
+    await api.put(`/interview/whiteboard/${sessionId}`, { data: whiteboardData }, { suppressErrorToast: true });
   },
 
   async loadWhiteboard(sessionId: string): Promise<Record<string, unknown> | null> {
-    const { data } = await api.get(`/interview/whiteboard/${sessionId}`);
+    // Background load — an empty whiteboard is a valid state, so stay silent.
+    const { data } = await api.get(`/interview/whiteboard/${sessionId}`, { suppressErrorToast: true });
     return data.whiteboardData ?? null;
   },
 };

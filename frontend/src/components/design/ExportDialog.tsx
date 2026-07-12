@@ -20,6 +20,7 @@ import {
   ArrowLeft,
 } from 'lucide-react';
 import { exportService } from '@/services/export.service';
+import { getApiErrorMessage } from '@/lib/api-error';
 import type { ExportFormat, ExportResult } from '@/types';
 
 interface ExportDialogProps {
@@ -100,12 +101,10 @@ export function ExportDialog({
       setError(null);
       setResult(null);
       try {
-        const data = await exportService.exportDesign(sessionId, format);
+        const data = await exportService.exportDesign(sessionId, format, { suppressErrorToast: true });
         setResult(data);
       } catch (err: unknown) {
-        const message =
-          err instanceof Error ? err.message : 'Failed to generate code';
-        setError(message);
+        setError(getApiErrorMessage(err).message);
       } finally {
         setLoading(false);
       }

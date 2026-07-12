@@ -255,7 +255,7 @@ export function DesignDashboardPage() {
                               title: session.title,
                               description: session.description || session.title,
                               category: 'General',
-                            }).then(() => {
+                            }, { suppressErrorToast: true }).then(() => {
                               setSuccessDialog({
                                 title: 'Published!',
                                 message: 'Your design has been published to the gallery successfully.',

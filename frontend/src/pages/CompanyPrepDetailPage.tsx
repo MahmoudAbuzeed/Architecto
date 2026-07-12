@@ -11,6 +11,7 @@ import { useCategoriesStore } from '@/store/categories.store';
 import { useAuthStore } from '@/store/auth.store';
 import { useChatStore } from '@/store/chat.store';
 import { getUserTier } from '@/hooks/useSubscription';
+import { getApiErrorMessage } from '@/lib/api-error';
 
 interface FocusArea {
   topic: string;
@@ -78,7 +79,7 @@ export function CompanyPrepDetailPage() {
     setGenerating(true);
     setError(null);
     try {
-      const updated = await companyPrepService.generatePlan(id!);
+      const updated = await companyPrepService.generatePlan(id!, { suppressErrorToast: true });
       setProfile(updated);
       loadProgress(updated.prepPlan as PrepPlan);
     } catch (err) {
@@ -86,7 +87,7 @@ export function CompanyPrepDetailPage() {
       if (data?.code === 'UPGRADE_REQUIRED') {
         setShowUpgradeToPro(true);
       } else {
-        setError(data?.message || (err as Error)?.message || 'Failed to generate plan. Please try again.');
+        setError(getApiErrorMessage(err).message);
       }
     } finally {
       setGenerating(false);

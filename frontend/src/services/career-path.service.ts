@@ -1,4 +1,5 @@
 import api from './api';
+import type { AxiosRequestConfig } from 'axios';
 import { tokenStorage } from '@/lib/tokenStorage';
 import type { CareerPath, CareerPathTopic, CareerPathAssignment, CareerLevel, LearnCategory, GeneratedPathPreview } from '@/types';
 
@@ -167,12 +168,13 @@ export const careerPathService = {
     pathData: GeneratedPathPreview,
     teamId?: string,
     assignUserIds?: string[],
+    config?: AxiosRequestConfig,
   ): Promise<{ id: string; name: string; slug: string }> {
     const { data } = await api.post('/career-paths/generate/save', {
       ...pathData,
       teamId,
       assignUserIds,
-    });
+    }, config);
     return data;
   },
 };

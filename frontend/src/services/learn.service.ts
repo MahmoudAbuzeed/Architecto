@@ -1,3 +1,4 @@
+import type { AxiosRequestConfig } from 'axios';
 import api from './api';
 import type { CategoriesResponse, LearnerProgress, LearningTopic, GeneratedTopic, TopicSearchResult, LearnChallenge, QuizWithQuestions, QuizSubmitResult, AchievementWithStatus, LearnLeaderboardEntry, TopicMastery, LearnAnalytics } from '@/types';
 
@@ -125,7 +126,7 @@ export const learnService = {
     category: string;
     dialect?: string;
     answers: Record<string, string>;
-  }): Promise<{
+  }, config?: AxiosRequestConfig): Promise<{
     score: number;
     level: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
     results: Array<{
@@ -136,7 +137,7 @@ export const learnService = {
       difficulty: 'easy' | 'medium' | 'hard';
     }>;
   }> {
-    const { data } = await api.post('/learn/assess/mcq/submit', body);
+    const { data } = await api.post('/learn/assess/mcq/submit', body, config);
     return data;
   },
 
@@ -163,8 +164,8 @@ export const learnService = {
     return data;
   },
 
-  async startTopic(slug: string, category?: string, language?: string, forceNew?: boolean, difficultyTier?: string, isDeepDive?: boolean, pathId?: string): Promise<{ sessionId: string; topic: LearningTopic }> {
-    const { data } = await api.post(`/learn/topics/${slug}/start`, { category: category ?? undefined, language, forceNew, difficultyTier, isDeepDive, pathId });
+  async startTopic(slug: string, category?: string, language?: string, forceNew?: boolean, difficultyTier?: string, isDeepDive?: boolean, pathId?: string, config?: AxiosRequestConfig): Promise<{ sessionId: string; topic: LearningTopic }> {
+    const { data } = await api.post(`/learn/topics/${slug}/start`, { category: category ?? undefined, language, forceNew, difficultyTier, isDeepDive, pathId }, config);
     return data;
   },
 
@@ -226,8 +227,8 @@ export const learnService = {
     return data;
   },
 
-  async startGeneratedTopic(slug: string, language?: string): Promise<{ sessionId: string; topic: GeneratedTopic; levelWarning: string | null }> {
-    const { data } = await api.post(`/learn/topics/generated/${slug}/start`, { language });
+  async startGeneratedTopic(slug: string, language?: string, config?: AxiosRequestConfig): Promise<{ sessionId: string; topic: GeneratedTopic; levelWarning: string | null }> {
+    const { data } = await api.post(`/learn/topics/generated/${slug}/start`, { language }, config);
     return data;
   },
 

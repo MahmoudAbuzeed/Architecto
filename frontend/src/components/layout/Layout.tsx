@@ -6,6 +6,7 @@ import { DesignValueRevealModal } from '@/components/credits/DesignValueRevealMo
 import { ProTipWidget } from '@/components/credits/ProTipWidget';
 import { WelcomeModal } from '@/components/auth/WelcomeModal';
 import { SandyLoader } from '@/components/animations/SandyLoader';
+import { Toaster } from '@/components/ui/sonner';
 import { useAuthStore } from '@/store/auth.store';
 
 export function Layout() {
@@ -23,6 +24,7 @@ export function Layout() {
       <DesignValueRevealModal />
       <ProTipWidget />
       <WelcomeModal />
+      <Toaster />
     </div>
   );
 }

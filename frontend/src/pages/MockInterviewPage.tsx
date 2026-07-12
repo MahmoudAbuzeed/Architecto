@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/input';
 import { LanguagePicker } from '@/components/learn/LanguagePicker';
 import type { MockTrackInfo, MockInterviewLevel, MockInterviewStats, MockInterview, CustomRoleValidation } from '@/types';
 import { isArabic as isArabicLang } from '@/lib/languages';
+import { getApiErrorMessage } from '@/lib/api-error';
 
 const CATEGORY_CONFIG: Record<string, { label: string; icon: React.ElementType; color: string; hex: string }> = {
   engineering: { label: 'Engineering', icon: Code2, color: 'text-blue-500', hex: '#3b82f6' },
@@ -92,7 +93,7 @@ export default function MockInterviewPage() {
       setValidatingCustom(true);
       setCustomError('');
       setCustomValidation(null);
-      const result = await mockInterviewService.validateCustomRole(customRoleInput.trim());
+      const result = await mockInterviewService.validateCustomRole(customRoleInput.trim(), { suppressErrorToast: true });
       if (result.valid && result.track) {
         setCustomValidation(result);
         setSelectedRole({
@@ -113,8 +114,7 @@ export default function MockInterviewPage() {
         setCustomError(result.reason || 'This does not appear to be a valid professional role.');
       }
     } catch (err: unknown) {
-      const axiosErr = err as { response?: { data?: { message?: string } } };
-      setCustomError(axiosErr.response?.data?.message || 'Validation failed.');
+      setCustomError(getApiErrorMessage(err).message);
     } finally {
       setValidatingCustom(false);
     }
@@ -150,6 +150,7 @@ export default function MockInterviewPage() {
               })),
             }
           : undefined,
+        { suppressErrorToast: true },
       );
       // Free user just spent their one free mock interview — lock optimistically
       // so it's gated immediately (the server confirms on next profile load).
@@ -162,7 +163,7 @@ export default function MockInterviewPage() {
         lockFreeMockInterview();
         useChatStore.getState().setShowUpgradeToPro(true);
       } else {
-        setError(data?.message || 'Failed to start mock interview');
+        setError(getApiErrorMessage(err).message);
       }
       setStarting(false);
     }

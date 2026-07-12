@@ -9,7 +9,7 @@ import {
 import { Excalidraw, exportToBlob } from '@excalidraw/excalidraw';
 import '@excalidraw/excalidraw/index.css';
 import { interviewService } from '@/services/interview.service';
-import { Loader2, Save, CheckCircle2 } from 'lucide-react';
+import { Loader2, Save, CheckCircle2, AlertTriangle } from 'lucide-react';
 
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
 
@@ -29,7 +29,7 @@ export const InterviewWhiteboard = forwardRef<
   const excalidrawApiRef = useRef<ExcalidrawImperativeAPI | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [initialData, setInitialData] = useState<Record<string, unknown> | null>(null);
-  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastSavedRef = useRef<string>('');
 
@@ -127,7 +127,10 @@ export const InterviewWhiteboard = forwardRef<
           setTimeout(() => setSaveStatus('idle'), 2000);
         })
         .catch(() => {
-          setSaveStatus('idle');
+          // Surface a persistent "not saved" state rather than silently
+          // dropping back to idle — otherwise a failed auto-save is
+          // indistinguishable from "nothing to save" and the user can lose work.
+          setSaveStatus('error');
         });
     }, 2000);
   }, [sessionId]);
@@ -169,6 +172,12 @@ export const InterviewWhiteboard = forwardRef<
           <>
             <Save className="h-3 w-3" />
             <span>Auto-save</span>
+          </>
+        )}
+        {saveStatus === 'error' && (
+          <>
+            <AlertTriangle className="h-3 w-3 text-destructive" />
+            <span className="text-destructive">Save failed</span>
           </>
         )}
       </div>

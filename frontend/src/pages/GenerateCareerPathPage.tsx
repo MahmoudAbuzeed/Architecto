@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { careerPathService } from '@/services/career-path.service';
+import { getApiErrorMessage } from '@/lib/api-error';
 import { teamService } from '@/services/team.service';
 import { useAuthStore } from '@/store/auth.store';
 import { useChatStore } from '@/store/chat.store';
@@ -238,6 +239,7 @@ export default function GenerateCareerPathPage() {
         preview,
         isTeamMode && selectedTeamIds.length > 0 ? selectedTeamIds[0] : undefined,
         isTeamMode && selectedMemberIds.length > 0 ? selectedMemberIds : undefined,
+        { suppressErrorToast: true },
       );
       // Free user just spent their one free AI career path — lock optimistically
       // so the generator is gated immediately (server confirms on next load).
@@ -251,7 +253,7 @@ export default function GenerateCareerPathPage() {
         navigate('/career-paths');
         return;
       }
-      setError(axiosErr.response?.data?.message || 'Failed to save path.');
+      setError(getApiErrorMessage(err).message);
       setSaving(false);
     }
   }

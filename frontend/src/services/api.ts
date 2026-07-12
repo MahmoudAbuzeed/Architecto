@@ -1,5 +1,17 @@
 import axios from 'axios';
 import { tokenStorage } from '../lib/tokenStorage';
+import { toast } from '../lib/toast';
+import { getApiErrorMessage } from '../lib/api-error';
+
+declare module 'axios' {
+  // Per-request opt-out of the global error toast. Set this on requests whose
+  // caller already renders its own error UI (inline banner / dialog / modal) so
+  // the safety net below doesn't double-surface. It only gates the generic
+  // toast — paywall/credits/ban modal routing always fires regardless.
+  export interface AxiosRequestConfig {
+    suppressErrorToast?: boolean;
+  }
+}
 
 const api = axios.create({
   baseURL: '/api',
@@ -32,18 +44,57 @@ api.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    // Handle banned user
-    if (error.response?.status === 403) {
+    const status = error.response?.status;
+    const code: string | undefined = error.response?.data?.code;
+    const suppress = error.config?.suppressErrorToast === true;
+
+    // ---- 403: bans + Pro gates. These open modals and ALWAYS fire (a caller
+    // that suppresses the generic toast still wants the paywall modal). ----
+    if (status === 403) {
       const msg = error.response?.data?.message || '';
+
+      // Banned/suspended user → hard logout + redirect.
       if (msg.includes('suspended')) {
         tokenStorage.clear();
         sessionStorage.setItem('banMessage', msg);
         window.location.href = '/login';
         return Promise.reject(error);
       }
+
+      // Free user hit a Pro-gated action (e.g. a 2nd design). This is the one
+      // chokepoint every axios request passes through, so handle it here rather
+      // than relying on each caller — many call sites only `log.error(...)`,
+      // which swallowed this 403 and left the user with a silent no-op.
+      // (SSE streaming uses fetch(), not this instance, and handles the code in
+      // the store's stream-error callback — so no double-fire.)
+      if (code === 'UPGRADE_REQUIRED') {
+        const creditExhaustion = /credit|subscribe/i.test(msg);
+        // Lazy import to avoid a static api ↔ chat.store import cycle.
+        import('../store/chat.store').then(({ useChatStore }) => {
+          if (creditExhaustion) {
+            // Paid user out of credits → depletion modal, not the upsell.
+            useChatStore.getState().setShowOutOfCredits(true);
+          } else {
+            const reason = requestUrl.includes('/walkthrough')
+              ? 'walkthrough'
+              : requestUrl.includes('/learn')
+                ? 'learn-daily'
+                : 'design';
+            useChatStore.getState().setShowUpgradeToPro(true, reason);
+          }
+        });
+        return Promise.reject(error);
+      }
+
+      // Progression gate (e.g. topic locked). Not a paywall — a softer info
+      // toast. Callers that render their own calm dialog set suppressErrorToast.
+      if (code === 'TOPIC_LOCKED') {
+        if (!suppress) toast.info(getApiErrorMessage(error).message);
+        return Promise.reject(error);
+      }
     }
 
-    if (error.response?.status === 401) {
+    if (status === 401) {
       const refreshToken = tokenStorage.getRefreshToken();
       if (refreshToken && !error.config._retry) {
         error.config._retry = true;
@@ -60,7 +111,29 @@ api.interceptors.response.use(
         tokenStorage.clear();
         window.location.href = '/login';
       }
+      // Never toast a 401 — it always ends in a refresh-retry or a redirect.
+      return Promise.reject(error);
     }
+
+    // ---- Generic safety net: surface everything else the caller didn't opt
+    // out of, so a user action never fails silently. ----
+    if (!suppress) {
+      const info = getApiErrorMessage(error);
+      if (info.status === undefined) {
+        // Network / timeout / offline (no response).
+        toast.error(info.message);
+      } else if (info.status === 404) {
+        // Benign for many polls/optional resources — let callers surface it.
+      } else if (info.status === 429) {
+        toast.error('Too many requests — please slow down.');
+      } else if (info.status >= 500) {
+        toast.error('Something went wrong. Please try again.');
+      } else {
+        // 400 validation, 403 access-denied, 409 conflict, etc. — server copy.
+        toast.error(info.message);
+      }
+    }
+
     return Promise.reject(error);
   },
 );
