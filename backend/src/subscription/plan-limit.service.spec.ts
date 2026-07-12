@@ -1,9 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
-import { SubscriptionStatus } from '@prisma/client';
+import { SubscriptionStatus, SessionMode } from '@prisma/client';
 import { PlanLimitService } from './plan-limit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PlanCapabilityService } from './plan-capability.service';
+import { UpgradeRequiredException } from '../common/exceptions/upgrade-required.exception';
 import { PLANS } from './plans.config';
 
 describe('PlanLimitService', () => {
@@ -30,6 +31,9 @@ describe('PlanLimitService', () => {
       },
       mockInterview: {
         count: jest.fn(),
+      },
+      message: {
+        count: jest.fn().mockResolvedValue(0),
       },
       enterpriseAccount: {
         findUnique: jest.fn(),
@@ -335,6 +339,46 @@ describe('PlanLimitService', () => {
 
       expect(await service.isFreeInterviewPrepLocked('user-1')).toBe(true);
       expect(await service.isFreeMockInterviewLocked('user-1')).toBe(false);
+    });
+  });
+
+  // ─── assertFreeChatTurnQuota (per-day creditless turn cap) ──────────────────
+
+  describe('assertFreeChatTurnQuota', () => {
+    it('does not throw when today\'s turns are below the mode cap', async () => {
+      // LEARN default cap is 50; 10 assistant turns today is well under.
+      prisma.message.count.mockResolvedValue(10);
+
+      await expect(
+        service.assertFreeChatTurnQuota('user-1', SessionMode.LEARN),
+      ).resolves.toBeUndefined();
+
+      // Counts ASSISTANT outputs for this user + mode since start-of-day.
+      const arg = prisma.message.count.mock.calls[0][0];
+      expect(arg.where.role).toBe('ASSISTANT');
+      expect(arg.where.session).toEqual({
+        userId: 'user-1',
+        mode: SessionMode.LEARN,
+      });
+      expect(arg.where.createdAt.gte).toBeInstanceOf(Date);
+    });
+
+    it('throws UpgradeRequiredException once the mode cap is reached', async () => {
+      // DESIGN default cap is 30 — at 30 the next turn is blocked.
+      prisma.message.count.mockResolvedValue(30);
+
+      await expect(
+        service.assertFreeChatTurnQuota('user-1', SessionMode.DESIGN),
+      ).rejects.toThrow(UpgradeRequiredException);
+    });
+
+    it('is a no-op (no query) for a mode with no configured cap', async () => {
+      // WALKTHROUGH is capped elsewhere (session creation), not via this method.
+      await expect(
+        service.assertFreeChatTurnQuota('user-1', SessionMode.WALKTHROUGH),
+      ).resolves.toBeUndefined();
+
+      expect(prisma.message.count).not.toHaveBeenCalled();
     });
   });
 

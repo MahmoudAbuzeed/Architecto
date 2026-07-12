@@ -14,6 +14,25 @@ import type { LearnCategorySlug } from './topics.config';
 
 type Difficulty = 'easy' | 'medium' | 'hard';
 
+// Base language codes the product generates content in (region stripped, e.g.
+// "ar-eg" → "ar"). The assessment set is cached globally per (category,
+// language), so an UNVALIDATED language was a permanent cache-miss + fresh Haiku
+// generation + DB row for any junk code an attacker sends. Normalize anything
+// outside this allowlist to 'en' so the cache key space stays bounded.
+const SUPPORTED_ASSESSMENT_LANGUAGES = new Set([
+  'en',
+  'ar',
+  'es',
+  'fr',
+  'hi',
+  'de',
+  'pt',
+  'zh',
+  'ja',
+  'ko',
+  'tr',
+]);
+
 const DIFFICULTY_WEIGHT: Record<Difficulty, number> = {
   easy: 1,
   medium: 2,
@@ -70,7 +89,10 @@ export class AssessmentService {
     language: string | undefined,
   ): Promise<AssessmentClientSet> {
     const cat = toLearnCategory(category);
-    const lang = (language || 'en').split('-')[0];
+    const baseLang = (language || 'en').split('-')[0].toLowerCase();
+    // Clamp to the supported set so an arbitrary language code can't force an
+    // uncached Claude generation (and a new cached row) on every request.
+    const lang = SUPPORTED_ASSESSMENT_LANGUAGES.has(baseLang) ? baseLang : 'en';
     const set = await this.getOrGenerateQuestionSet(cat, lang);
 
     const questions = await this.prisma.assessmentQuestion.findMany({

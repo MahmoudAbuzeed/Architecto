@@ -410,6 +410,21 @@ model WalkthroughAskLog {
   createdAt     DateTime    @default(now())
 
   @@index([walkthroughId, stepIndex])
+  // Supports the free-tier per-user daily ask cap (count by userId since
+  // start-of-day) without a table scan.
+  @@index([userId, createdAt])
+}
+
+// Global running total of FREE-TIER (creditless) live-AI spend, in cents, keyed
+// by period ("M:YYYY-MM" for the month, "D:YYYY-MM-DD" for the day). The
+// FreeTierBudgetService increments these after each free live Claude call and
+// refuses new free live calls once the monthly/daily budget is reached — the
+// hard guarantee that free users can't cost more than FREE_AI_MONTHLY_BUDGET_USD.
+// Paid (credit-metered) usage is NOT recorded here. Rows are tiny and append-mostly.
+model FreeTierSpendLedger {
+  period    String   @id
+  cents     Int      @default(0)
+  updatedAt DateTime @updatedAt
 }
 
 model WalkthroughStep {

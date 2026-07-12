@@ -8,7 +8,6 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { SkipThrottle } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { WalkthroughService } from './walkthrough.service';
@@ -43,7 +42,9 @@ export class WalkthroughController {
     return this.walkthroughService.getSession(sessionId, userId);
   }
 
-  @SkipThrottle()
+  // NOT @SkipThrottle — free walkthrough generation is creditless, so the
+  // per-user throttle is the rate backstop against re-streaming an interrupted
+  // session to re-bill a fresh 16K generation (see streamWalkthrough guard).
   @Post('sessions/:id/stream')
   async stream(
     @Param('id') sessionId: string,
@@ -83,7 +84,8 @@ export class WalkthroughController {
     );
   }
 
-  @SkipThrottle()
+  // NOT @SkipThrottle — free Q&A is creditless and capped per day
+  // (assertFreeAskDailyQuota); the per-user throttle is the burst backstop.
   @Post('sessions/:id/ask')
   async ask(
     @Param('id') sessionId: string,

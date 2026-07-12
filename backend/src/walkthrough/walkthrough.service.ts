@@ -10,6 +10,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AiService, TokenUsage } from '../ai/ai.service';
 import { CreditsService } from '../credits/credits.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
+import { FreeTierBudgetService } from '../subscription/free-tier-budget.service';
 import { UpgradeRequiredException } from '../common/exceptions/upgrade-required.exception';
 import { getTopicBySlug } from '../learn/topics.config';
 import { buildWalkthroughPrompt } from './walkthrough-prompts';
@@ -31,6 +32,13 @@ const FREE_WALKTHROUGH_DAILY_LIMIT = Number(
   process.env.FREE_WALKTHROUGH_DAILY_LIMIT ?? 1,
 );
 
+// Fair-use cap on per-step Q&A ("/ask") for the creditless free tier. Starting a
+// walkthrough is capped 1/day, but each one unlocked an UNCAPPED, unthrottled
+// Haiku Q&A loop — this bounds it. Subscribers are exempt. Set <= 0 to disable.
+const FREE_WALKTHROUGH_ASK_DAILY_LIMIT = Number(
+  process.env.FREE_WALKTHROUGH_ASK_DAILY_LIMIT ?? 30,
+);
+
 @Injectable()
 export class WalkthroughService {
   private readonly logger = new Logger(WalkthroughService.name);
@@ -40,6 +48,7 @@ export class WalkthroughService {
     private aiService: AiService,
     private creditsService: CreditsService,
     private planLimitService: PlanLimitService,
+    private freeTierBudget: FreeTierBudgetService,
   ) {}
 
   /**
@@ -77,6 +86,27 @@ export class WalkthroughService {
           : `You've reached today's free walkthrough limit (${FREE_WALKTHROUGH_DAILY_LIMIT}).`;
       throw new UpgradeRequiredException(
         `${limitPhrase} Upgrade to Pro for unlimited, full-power walkthroughs, or come back tomorrow.`,
+      );
+    }
+  }
+
+  /**
+   * Fair-use cap on free-tier walkthrough Q&A: limit per-step "/ask" calls per
+   * day. Each ask is a creditless Haiku call, so without this a single unlocked
+   * walkthrough is an unbounded AI surface. Counts WalkthroughAskLog rows for the
+   * user since start-of-day. Subscribers are exempt. Enforced BEFORE the AI call.
+   */
+  private async assertFreeAskDailyQuota(userId: string): Promise<void> {
+    if (FREE_WALKTHROUGH_ASK_DAILY_LIMIT <= 0) return;
+    if (!(await this.isFreeUser(userId))) return; // subscribers exempt
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+    const todayCount = await this.prisma.walkthroughAskLog.count({
+      where: { userId, createdAt: { gte: startOfDay } },
+    });
+    if (todayCount >= FREE_WALKTHROUGH_ASK_DAILY_LIMIT) {
+      throw new UpgradeRequiredException(
+        `You've used today's free walkthrough questions (${FREE_WALKTHROUGH_ASK_DAILY_LIMIT}). Upgrade to Pro for unlimited Q&A, or come back tomorrow.`,
       );
     }
   }
@@ -246,12 +276,44 @@ export class WalkthroughService {
       return;
     }
 
+    // Re-bill guard: a walkthrough still 'generating' but with steps already
+    // persisted is a prior attempt that was interrupted mid-stream (client
+    // disconnect / aborted SSE). Re-running the generation here would re-bill the
+    // full 16K-token Claude call while the unique (walkthroughId, stepIndex)
+    // constraint only dedups the DB writes — the actual re-streaming vector. The
+    // persisted steps were already replayed above, so mark it failed and stop;
+    // the user starts a fresh walkthrough instead of us paying twice. (A brand-new
+    // generation has zero persisted steps, so the legitimate first run is
+    // unaffected.)
+    if (walkthrough.steps.length > 0 && walkthrough.status === 'generating') {
+      await this.prisma.walkthrough.update({
+        where: { id: walkthrough.id },
+        data: { status: 'failed' },
+      });
+      yield {
+        type: 'error',
+        message:
+          'This walkthrough was interrupted. Please start a new one to continue.',
+      };
+      return;
+    }
+
     // Fresh generation path. Free users watch on the light model (Haiku),
     // creditless; paid users get the full-power model (Sonnet) and must have a
     // positive balance (charged on actual usage below).
     const freeUser = await this.isFreeUser(userId);
     if (!freeUser) {
       await this.creditsService.checkBalance(userId);
+    } else if (!(await this.freeTierBudget.canSpend())) {
+      // Free live-AI budget fuse: generating a walkthrough is a live Haiku call.
+      // Already-generated walkthroughs still replay (handled above); only NEW
+      // generations are blocked once the monthly free budget is spent.
+      yield {
+        type: 'error',
+        message:
+          'Free AI is at capacity for this month. Upgrade to Pro for unlimited walkthroughs, or come back next month.',
+      };
+      return;
     }
 
     const topic = getTopicBySlug(walkthrough.topicSlug);
@@ -392,6 +454,15 @@ export class WalkthroughService {
     // modal.
     let creditsRemaining = 0;
     if (freeUser) {
+      // Free generation was a live Haiku call — bill the global free-tier budget
+      // (paid users are metered via credits below instead).
+      if (tokenUsage && !streamFailed) {
+        await this.freeTierBudget.record(
+          tokenUsage.model,
+          tokenUsage.inputTokens,
+          tokenUsage.outputTokens,
+        );
+      }
       const balance = await this.creditsService.getBalance(userId);
       creditsRemaining = balance.credits;
     } else if (tokenUsage && !streamFailed) {
@@ -519,10 +590,22 @@ export class WalkthroughService {
     }
 
     // Free users ask questions creditlessly (Haiku, same as everyone); paid
-    // users are metered and need a positive balance.
+    // users are metered and need a positive balance. Free asks are creditless but
+    // capped per day so one unlocked walkthrough isn't an unbounded Q&A surface.
     const freeUser = await this.isFreeUser(userId);
     if (!freeUser) {
       await this.creditsService.checkBalance(userId);
+    } else {
+      await this.assertFreeAskDailyQuota(userId);
+      if (!(await this.freeTierBudget.canSpend())) {
+        // Free live-AI budget fuse — each ask is a live Haiku call.
+        yield {
+          type: 'error',
+          message:
+            'Free AI is at capacity for this month. Upgrade to Pro for unlimited Q&A, or come back next month.',
+        };
+        return;
+      }
     }
 
     const topic = getTopicBySlug(session.walkthrough.topicSlug);
@@ -622,6 +705,14 @@ ${priorNarrations}
 
     let creditsRemaining = 0;
     if (freeUser) {
+      // Free ask was a live Haiku call — bill the global free-tier budget.
+      if (tokenUsage) {
+        await this.freeTierBudget.record(
+          tokenUsage.model,
+          tokenUsage.inputTokens,
+          tokenUsage.outputTokens,
+        );
+      }
       const balance = await this.creditsService.getBalance(userId);
       creditsRemaining = balance.credits;
     } else if (tokenUsage) {

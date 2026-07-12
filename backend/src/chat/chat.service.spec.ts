@@ -14,6 +14,7 @@ import { InterviewService } from '../interview/interview.service';
 import { MockInterviewService } from '../interview/mock-interview.service';
 import { UploadService } from '../upload/upload.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
+import { FreeTierBudgetService } from '../subscription/free-tier-budget.service';
 import { AnalyticsService } from '../analytics/analytics.service';
 
 describe('ChatService', () => {
@@ -86,6 +87,10 @@ describe('ChatService', () => {
   const mockAnalyticsService = {
     track: jest.fn().mockResolvedValue(undefined),
   };
+  const mockFreeTierBudget = {
+    canSpend: jest.fn().mockResolvedValue(true),
+    record: jest.fn().mockResolvedValue(undefined),
+  };
 
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -102,6 +107,7 @@ describe('ChatService', () => {
         { provide: MockInterviewService, useValue: mockMockInterviewService },
         { provide: UploadService, useValue: mockUploadService },
         { provide: PlanLimitService, useValue: mockPlanLimitService },
+        { provide: FreeTierBudgetService, useValue: mockFreeTierBudget },
         { provide: AnalyticsService, useValue: mockAnalyticsService },
       ],
     }).compile();

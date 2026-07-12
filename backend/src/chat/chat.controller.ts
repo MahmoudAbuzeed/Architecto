@@ -18,7 +18,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
-import { SkipThrottle, Throttle } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
 import { ChatService } from './chat.service';
 import { UploadService } from '../upload/upload.service';
 import { CreateSessionDto } from './dto/create-session.dto';
@@ -167,7 +167,11 @@ export class ChatController {
     };
   }
 
-  @SkipThrottle()
+  // NOTE: intentionally NOT @SkipThrottle — free-tier chat turns are creditless,
+  // so the per-user throttle (short/medium/long) is the rate backstop that stops
+  // a scripted turn-flood (incl. many parallel SSE connections, which share the
+  // per-user bucket) from running up unbounded creditless AI cost. Streaming is
+  // unaffected: the guard gates only the initial request, not the open stream.
   @Post('sessions/:id/stream')
   async streamInitial(
     @Param('id') sessionId: string,
@@ -210,7 +214,8 @@ export class ChatController {
     }
   }
 
-  @SkipThrottle()
+  // NOT @SkipThrottle — see streamInitial above. The per-user throttle is the
+  // rate backstop against a creditless free-tier turn-flood on this endpoint.
   @Post('sessions/:id/messages')
   async sendMessage(
     @Param('id') sessionId: string,

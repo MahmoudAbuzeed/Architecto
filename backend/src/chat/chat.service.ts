@@ -24,6 +24,7 @@ import { InterviewService } from '../interview/interview.service';
 import { MockInterviewService } from '../interview/mock-interview.service';
 import { UploadService } from '../upload/upload.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
+import { FreeTierBudgetService } from '../subscription/free-tier-budget.service';
 import { AnalyticsService } from '../analytics/analytics.service';
 import { CONVERSION_EVENTS } from '../analytics/conversion-events';
 import { UpgradeRequiredException } from '../common/exceptions/upgrade-required.exception';
@@ -216,6 +217,7 @@ export class ChatService {
     private mockInterviewService: MockInterviewService,
     private uploadService: UploadService,
     private planLimitService: PlanLimitService,
+    private freeTierBudget: FreeTierBudgetService,
     private analyticsService: AnalyticsService,
   ) {}
 
@@ -438,6 +440,12 @@ export class ChatService {
       (await this.planLimitService.getLearnModelTier(userId)) === 'light';
     let creditless = false;
     if (isFreeUser && session.mode === SessionMode.LEARN) {
+      // Cap billed turns/day — the daily-lesson gate only limits new sessions,
+      // not the (creditless) turns sent into an existing one.
+      await this.planLimitService.assertFreeChatTurnQuota(
+        userId,
+        SessionMode.LEARN,
+      );
       creditless = true; // Learn is always free
     } else if (isFreeUser && session.mode === SessionMode.DESIGN) {
       if (await this.planLimitService.hasUsedFreeDesign(userId)) {
@@ -445,6 +453,13 @@ export class ChatService {
           "You've used your free design. Upgrade to Pro to keep building systems.",
         );
       }
+      // hasUsedFreeDesign only trips once a design JSON is SAVED — discovery /
+      // failed-parse turns never save one, so also cap raw turns/day so they
+      // can't loop unlimited creditless generations before the first save.
+      await this.planLimitService.assertFreeChatTurnQuota(
+        userId,
+        SessionMode.DESIGN,
+      );
       creditless = true; // the one free design
     } else if (isFreeUser && session.mode === SessionMode.INTERVIEW) {
       // The one free interview "taste". Session creation is already gated to a
@@ -454,7 +469,30 @@ export class ChatService {
       // make the whole conversation creditless (free users have 0 credits, so
       // otherwise every turn trips the out-of-credits modal). Mirrors the free
       // design taste; the light model below keeps the cost bounded.
+      // Session creation is gated to one INTERVIEW session, but mock-interview
+      // phases spin up several and turns inside any of them are uncapped — so
+      // bound billed turns/day here too.
+      await this.planLimitService.assertFreeChatTurnQuota(
+        userId,
+        SessionMode.INTERVIEW,
+      );
       creditless = true;
+    }
+
+    // Free live-AI budget fuse. DESIGN/INTERVIEW are ALWAYS a live Claude call
+    // (no shared cache), so gate them on the global monthly free-tier budget
+    // here. LEARN is gated inside learnStreamWithCache instead — only its cache
+    // MISSES are live, and cache HITs must stay free even after the budget is
+    // spent. Paid users (creditless=false) are never gated by this.
+    if (
+      creditless &&
+      (session.mode === SessionMode.DESIGN ||
+        session.mode === SessionMode.INTERVIEW) &&
+      !(await this.freeTierBudget.canSpend())
+    ) {
+      throw new UpgradeRequiredException(
+        'Free AI is at capacity for this month. Upgrade to Pro to continue, or come back next month.',
+      );
     }
 
     // Check credits before proceeding (skipped for creditless free usage)
@@ -777,6 +815,7 @@ export class ChatService {
         retryStream = learnPrompt
           ? this.aiService.streamWithCustomPrompt(learnPrompt, retryMessages, {
               useLight: retryUseLight,
+              maxTokens: LEARN_MAX_TOKENS,
             })
           : this.aiService.streamChat(retryMessages);
       } else if (session.mode === SessionMode.INTERVIEW) {
@@ -785,6 +824,7 @@ export class ChatService {
         retryStream = interviewPrompt
           ? this.aiService.streamWithCustomPrompt(interviewPrompt, retryMessages, {
               useLight: isFreeUser,
+              maxTokens: INTERVIEW_MAX_TOKENS,
             })
           : this.aiService.streamChat(retryMessages);
       } else {
@@ -839,6 +879,20 @@ export class ChatService {
           feature: `chat_${String(session.mode).toLowerCase()}`,
           sessionId,
         }),
+      );
+    } else if (
+      creditless &&
+      tokenUsage &&
+      fullResponse.trim().length > 0 &&
+      session.mode !== SessionMode.LEARN
+    ) {
+      // Free DESIGN/INTERVIEW turn was a live Claude call — bill it against the
+      // global free-tier budget. LEARN records inside learnStreamWithCache so
+      // that cache HITs (which carry replayed usage but cost $0) aren't counted.
+      await this.freeTierBudget.record(
+        tokenUsage.model,
+        tokenUsage.inputTokens,
+        tokenUsage.outputTokens,
       );
     }
 
@@ -986,15 +1040,43 @@ export class ChatService {
       return;
     }
 
-    // Cache MISS — stream from Claude, buffer, write node on completion. The
-    // node is shared across tiers (modelTier is not in the cache key), so author
-    // it with the standard (Sonnet) model regardless of the live user's tier:
-    // the free user who triggers the miss gets one Sonnet turn, and every later
-    // learner (free or paid) on this branch replays the higher-quality artifact
-    // at $0. Override with LEARN_CACHE_AUTHOR_MODEL=matchTier to author in the
-    // caller's own tier instead.
+    // Cache MISS — this is the only LEARN path that makes a live Claude call.
+    // Free live-AI budget fuse: if the free tier's monthly budget is spent, don't
+    // author — degrade to a short upgrade nudge instead of paying Claude. Cache
+    // HITs above are unaffected (they never reach here), so already-generated
+    // lessons keep working for free users even after the budget is exhausted.
+    // (useLight === free tier.)
+    if (useLight && !(await this.freeTierBudget.canSpend())) {
+      const msg =
+        'Free AI is at capacity for this month. Upgrade to Pro for unlimited AI tutoring, or come back next month when it resets.';
+      yield { type: 'chunk', text: msg };
+      yield {
+        type: 'usage',
+        usage: {
+          inputTokens: 0,
+          outputTokens: 0,
+          totalTokens: 0,
+          model: 'none',
+          creditMultiplier: 1,
+          creditsUsed: 0,
+          cacheCreationInputTokens: 0,
+          cacheReadInputTokens: 0,
+        },
+      };
+      return;
+    }
+
+    // Author the shared node. The node is shared across tiers (modelTier is not
+    // in the cache key), so each tier authors in ITS OWN model and first-writer
+    // wins: a free miss authors on Haiku (cheap — the bootstrapping default), a
+    // paid miss authors on Sonnet, and everyone replays whatever exists at $0.
+    // Set LEARN_CACHE_AUTHOR_MODEL=forceStandard to always author on Sonnet
+    // (higher-quality shared artifact) once free-tier cost is no longer the
+    // priority.
     const authorUseLight =
-      process.env.LEARN_CACHE_AUTHOR_MODEL === 'matchTier' ? useLight : false;
+      process.env.LEARN_CACHE_AUTHOR_MODEL === 'forceStandard'
+        ? false
+        : useLight;
     this.logger.log(
       `Cache MISS: session=${sessionId} ctx=${state.contextId} parent=${parentNodeId ?? 'ROOT'} author=${authorUseLight ? 'light' : 'standard'}`,
     );
@@ -1010,6 +1092,15 @@ export class ChatService {
       yield ev;
     }
     if (usage && buffered.trim().length > 0) {
+      if (useLight) {
+        // Free tier: this cache MISS was a live Claude call — bill the global
+        // free-tier budget (paid misses are metered via credits, not here).
+        await this.freeTierBudget.record(
+          usage.model,
+          usage.inputTokens,
+          usage.outputTokens,
+        );
+      }
       try {
         const newNode = await this.learnCache.recordMiss({
           contextId: state.contextId,

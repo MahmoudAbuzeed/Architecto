@@ -43,6 +43,24 @@ const FREE_MOCK_INTERVIEW_LIMIT = Number(
   process.env.FREE_MOCK_INTERVIEW_LIMIT ?? 1,
 );
 
+// Per-DAY cap on billed AI turns a free user can extract from a creditless chat
+// session (LEARN / INTERVIEW / DESIGN). CRITICAL: the free-taste and daily-lesson
+// gates only cap SESSION CREATION — once a free user opens their one allowed
+// session, nothing stopped them looping unlimited creditless AI turns inside it
+// (each turn is a full Claude call). These caps bound that per mode. Counted as
+// ASSISTANT messages (i.e. billed outputs) produced today across the user's
+// sessions of that mode, so it can't be reset by opening a new session and it
+// covers both the /messages and /stream (re-stream) paths. Subscribers are never
+// capped. Set a mode's env to <= 0 to disable its cap. Generous defaults: they
+// exist to stop scripted abuse, not to pinch honest heavy use.
+const FREE_CHAT_TURN_DAILY_LIMITS: Partial<Record<SessionMode, number>> = {
+  [SessionMode.LEARN]: Number(process.env.FREE_LEARN_DAILY_TURN_LIMIT ?? 50),
+  [SessionMode.INTERVIEW]: Number(
+    process.env.FREE_INTERVIEW_DAILY_TURN_LIMIT ?? 40,
+  ),
+  [SessionMode.DESIGN]: Number(process.env.FREE_DESIGN_DAILY_TURN_LIMIT ?? 30),
+};
+
 type BooleanLimit =
   | 'learnTopics'
   | 'iacExport'
@@ -361,6 +379,44 @@ export class PlanLimitService {
     const plan = await this.getUserPlan(userId);
     if (plan.price !== 0) return false;
     return this.hasUsedFreeMockInterview(userId);
+  }
+
+  /**
+   * Per-day fair-use cap on billed AI turns inside a creditless free-tier chat
+   * session (LEARN / INTERVIEW / DESIGN). The free-taste / daily-lesson gates
+   * only cap how many SESSIONS a free user opens; without this, every turn sent
+   * into that session is a creditless, unthrottled Claude call with no ceiling.
+   * Counts ASSISTANT messages (billed outputs) created today across the user's
+   * sessions of `mode`, so it spans the /messages and /stream paths and can't be
+   * reset by spinning up new sessions. Throws UpgradeRequiredException past the
+   * cap (a conversion moment, not a generic error). Intended to be called ONLY
+   * for free users (the caller already resolved the tier) so we skip a redundant
+   * plan lookup on the hot per-turn path; a mode with no configured cap (or <= 0)
+   * is a no-op.
+   */
+  async assertFreeChatTurnQuota(
+    userId: string,
+    mode: SessionMode,
+  ): Promise<void> {
+    const limit = FREE_CHAT_TURN_DAILY_LIMITS[mode];
+    if (!limit || limit <= 0) return;
+
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+
+    const turnsToday = await this.prisma.message.count({
+      where: {
+        role: 'ASSISTANT',
+        createdAt: { gte: startOfDay },
+        session: { userId, mode },
+      },
+    });
+
+    if (turnsToday >= limit) {
+      throw new UpgradeRequiredException(
+        "You've reached today's free usage limit. Upgrade to Pro for unlimited access, or come back tomorrow.",
+      );
+    }
   }
 
   /**
