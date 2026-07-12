@@ -52,4 +52,21 @@ export const envValidationSchema = Joi.object({
   GOOGLE_CLIENT_ID: Joi.string().optional().allow(''),
   GOOGLE_CLIENT_SECRET: Joi.string().optional().allow(''),
   GOOGLE_TTS_API_KEY: Joi.string().optional().allow(''),
+
+  // Anti-abuse
+  // Server-side pepper mixed into email/IP hashes so the durable identity
+  // tombstone can't be reversed if the DB leaks. Optional in dev (empty pepper is
+  // still deterministic); MUST be set in prod (Secrets Manager architecto/prod).
+  IDENTITY_HASH_PEPPER: Joi.string().optional().allow(''),
+  // Cloudflare Turnstile secret (server-side siteverify). Optional → CAPTCHA is a
+  // no-op until set + the `signup_captcha` flag is enabled.
+  TURNSTILE_SECRET: Joi.string().optional().allow(''),
+  // Self-hosted proof-of-work signup challenge (no third party). Setting this
+  // secret + the `signup_pow` flag activates it. SIGNUP_POW_DIFFICULTY tunes cost.
+  SIGNUP_POW_HMAC_SECRET: Joi.string().optional().allow(''),
+  SIGNUP_POW_DIFFICULTY: Joi.number().optional(),
+  // Max successful signups per client IP per rolling 24h (0/blank → default 5).
+  MAX_SIGNUPS_PER_IP_24H: Joi.number().optional(),
+  // Lifetime cap on GRANTED referral bonuses per referrer (0/blank → default 20).
+  MAX_REFERRAL_BONUSES: Joi.number().optional(),
 }).options({ allowUnknown: true });

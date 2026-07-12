@@ -8,6 +8,7 @@ import { CareerPathService } from './career-path.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiService } from '../ai/ai.service';
 import { CreditsService } from '../credits/credits.service';
+import { PlanLimitService } from '../subscription/plan-limit.service';
 
 // Mock career-path-prompts
 jest.mock('./career-path-prompts', () => ({
@@ -89,6 +90,14 @@ describe('CareerPathService', () => {
         { provide: PrismaService, useValue: mockPrisma },
         { provide: AiService, useValue: mockAiService },
         { provide: CreditsService, useValue: mockCreditsService },
+        {
+          provide: PlanLimitService,
+          useValue: {
+            getUserPlan: jest.fn().mockResolvedValue({ price: 100 }),
+            hasUsedFreeCareerPath: jest.fn().mockResolvedValue(false),
+            claimFreeTaste: jest.fn().mockResolvedValue(undefined),
+          },
+        },
       ],
     }).compile();
 

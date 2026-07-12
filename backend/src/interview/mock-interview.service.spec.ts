@@ -121,6 +121,10 @@ describe('MockInterviewService', () => {
   const mockPlanLimitService = {
     checkUsageLimit: jest.fn(),
     isFreeMockInterviewLocked: jest.fn().mockResolvedValue(false),
+    claimFreeTaste: jest.fn().mockResolvedValue(undefined),
+    // Default to a paid tier so validateCustomRole stays on the metered path
+    // that the credit assertions below expect.
+    getLearnModelTier: jest.fn().mockResolvedValue('standard'),
   };
 
   beforeEach(async () => {

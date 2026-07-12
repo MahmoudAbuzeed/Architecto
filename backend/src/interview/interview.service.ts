@@ -205,6 +205,7 @@ export class InterviewService {
         "You've used your free interview practice. Upgrade to Pro to keep practicing.",
       );
     }
+    await this.planLimitService.claimFreeTaste(userId, 'interview');
     // Enforce the plan's monthly interview allowance before creating a session.
     await this.planLimitService.checkUsageLimit(userId, 'interviewsPerMonth');
 

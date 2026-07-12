@@ -1,10 +1,25 @@
 import { Injectable, ForbiddenException, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpgradeRequiredException } from '../common/exceptions/upgrade-required.exception';
-import { SubscriptionStatus, SessionMode } from '@prisma/client';
+import { SubscriptionStatus, SessionMode, Prisma } from '@prisma/client';
 import { getPlanBySlug, PLANS, PlanConfig } from './plans.config';
 import { PlanCapabilityService } from './plan-capability.service';
 import { CapabilityKey } from './capabilities.config';
+import { emailHash } from '../common/utils/hash';
+
+type TombstoneFlags = {
+  freeDesignUsed: boolean;
+  freeCareerUsed: boolean;
+  freeInterviewUsed: boolean;
+  freeMockUsed: boolean;
+};
+
+const NO_TOMBSTONE: TombstoneFlags = {
+  freeDesignUsed: false,
+  freeCareerUsed: false,
+  freeInterviewUsed: false,
+  freeMockUsed: false,
+};
 
 // How many design generations a free user gets in total ("taste once"). Counts
 // DesignVersion rows, so re-generating in the same session also consumes it.
@@ -115,18 +130,116 @@ export class PlanLimitService {
   }
 
   /**
+   * Durable free-tier flags for this user's identity, read from the
+   * FreeTierEntitlement tombstone (keyed by a peppered hash of the normalized
+   * email). This is what makes "delete account → re-register → fresh free tier"
+   * impossible: a new account whose email matches a tombstone is already locked
+   * on whatever it previously spent. A tombstone with `clearedAt` set (admin
+   * escape hatch) is ignored. Safe to OR into the free-taste checks because those
+   * only gate free-plan users; paid paths short-circuit before consulting it.
+   */
+  async getTombstoneFlags(userId: string): Promise<TombstoneFlags> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { email: true },
+    });
+    if (!user) return NO_TOMBSTONE;
+
+    const tombstone = await this.prisma.freeTierEntitlement.findUnique({
+      where: { emailHash: emailHash(user.email) },
+    });
+    if (!tombstone || tombstone.clearedAt) return NO_TOMBSTONE;
+
+    return {
+      freeDesignUsed: tombstone.freeDesignUsed,
+      freeCareerUsed: tombstone.freeCareerUsed,
+      freeInterviewUsed: tombstone.freeInterviewUsed,
+      freeMockUsed: tombstone.freeMockUsed,
+    };
+  }
+
+  /**
+   * Race-safe first-taste claim. Writes a unique per-(user, feature) marker so
+   * that N concurrent first-time requests can't each slip past the count-based
+   * gate before any artifact commits (the count-then-act TOCTOU window). Throws
+   * UpgradeRequiredException if the taste was already claimed. Call this only
+   * AFTER the isFree*Locked / hasUsedFree* gate passes — i.e. on the genuine
+   * first taste for a free user; subsequent attempts are stopped by the count.
+   */
+  async claimFreeTaste(
+    userId: string,
+    feature: 'design' | 'career' | 'interview' | 'mock',
+  ): Promise<void> {
+    // Paid tiers have no free-taste cap — never claim (a 2nd design would else
+    // hit the unique marker and wrongly lock them).
+    const plan = await this.getUserPlan(userId);
+    if (plan.price !== 0) return;
+    try {
+      await this.prisma.freeTasteClaim.create({ data: { userId, feature } });
+    } catch (e) {
+      if (
+        e instanceof Prisma.PrismaClientKnownRequestError &&
+        e.code === 'P2002'
+      ) {
+        throw new UpgradeRequiredException(
+          'This free feature is already in use on your account. Upgrade to Pro to continue.',
+        );
+      }
+      throw e;
+    }
+  }
+
+  /**
+   * Plan-agnostic, artifact-only view of which free tastes an account has spent.
+   * Unlike hasUsedFree*, this does NOT consult the tombstone (avoids circularity)
+   * and does NOT early-return for paid users — it's the raw truth captured at
+   * deletion time and OR-merged into the durable FreeTierEntitlement so the
+   * allowance survives "delete → re-register". Design mirrors isFreeDesignLocked
+   * (session OR generation) so a session-only taste is also recorded.
+   */
+  async getRawFreeUsage(userId: string): Promise<TombstoneFlags> {
+    const [designSessions, designVersions, career, interview, mock] =
+      await Promise.all([
+        this.prisma.designSession.count({
+          where: { userId, mode: SessionMode.DESIGN },
+        }),
+        this.prisma.designVersion.count({
+          where: { design: { session: { userId } } },
+        }),
+        this.prisma.careerPath.count({
+          where: { createdById: userId, isAIGenerated: true },
+        }),
+        this.prisma.designSession.count({
+          where: { userId, mode: SessionMode.INTERVIEW },
+        }),
+        this.prisma.mockInterview.count({ where: { userId } }),
+      ]);
+
+    return {
+      freeDesignUsed:
+        designSessions >= FREE_DESIGN_GENERATION_LIMIT ||
+        designVersions >= FREE_DESIGN_GENERATION_LIMIT,
+      freeCareerUsed: career >= FREE_CAREER_PATH_LIMIT,
+      freeInterviewUsed: interview >= FREE_INTERVIEW_PREP_LIMIT,
+      freeMockUsed: mock >= FREE_MOCK_INTERVIEW_LIMIT,
+    };
+  }
+
+  /**
    * Freemium "taste once, then lock": a free user gets a fixed number of design
    * GENERATIONS ever (default 1). We count DesignVersion rows — one is written
    * per produced design (parseAndSaveDesign) — rather than sessions, so the cap
    * can't be bypassed by re-generating inside the same session or by spinning up
    * many never-"completed" sessions. Returns true once the allowance is spent,
-   * which is the signal to lock further generation behind an upgrade.
+   * which is the signal to lock further generation behind an upgrade. Also honors
+   * the durable tombstone so the allowance survives account deletion.
    */
   async hasUsedFreeDesign(userId: string): Promise<boolean> {
     const generations = await this.prisma.designVersion.count({
       where: { design: { session: { userId } } },
     });
-    return generations >= FREE_DESIGN_GENERATION_LIMIT;
+    if (generations >= FREE_DESIGN_GENERATION_LIMIT) return true;
+    return (await this.getTombstoneFlags(userId)).freeDesignUsed;
   }
 
   /**
@@ -159,18 +272,20 @@ export class PlanLimitService {
     const plan = await this.getUserPlan(userId);
     if (plan.price !== 0) return false;
 
-    const [sessions, generations] = await Promise.all([
+    const [sessions, generations, tombstone] = await Promise.all([
       this.prisma.designSession.count({
         where: { userId, mode: SessionMode.DESIGN },
       }),
       this.prisma.designVersion.count({
         where: { design: { session: { userId } } },
       }),
+      this.getTombstoneFlags(userId),
     ]);
 
     return (
       sessions >= FREE_DESIGN_GENERATION_LIMIT ||
-      generations >= FREE_DESIGN_GENERATION_LIMIT
+      generations >= FREE_DESIGN_GENERATION_LIMIT ||
+      tombstone.freeDesignUsed
     );
   }
 
@@ -184,7 +299,8 @@ export class PlanLimitService {
     const generated = await this.prisma.careerPath.count({
       where: { createdById: userId, isAIGenerated: true },
     });
-    return generated >= FREE_CAREER_PATH_LIMIT;
+    if (generated >= FREE_CAREER_PATH_LIMIT) return true;
+    return (await this.getTombstoneFlags(userId)).freeCareerUsed;
   }
 
   /**
@@ -209,7 +325,8 @@ export class PlanLimitService {
     const interviews = await this.prisma.designSession.count({
       where: { userId, mode: SessionMode.INTERVIEW },
     });
-    return interviews >= FREE_INTERVIEW_PREP_LIMIT;
+    if (interviews >= FREE_INTERVIEW_PREP_LIMIT) return true;
+    return (await this.getTombstoneFlags(userId)).freeInterviewUsed;
   }
 
   /**
@@ -231,7 +348,8 @@ export class PlanLimitService {
    */
   async hasUsedFreeMockInterview(userId: string): Promise<boolean> {
     const mocks = await this.prisma.mockInterview.count({ where: { userId } });
-    return mocks >= FREE_MOCK_INTERVIEW_LIMIT;
+    if (mocks >= FREE_MOCK_INTERVIEW_LIMIT) return true;
+    return (await this.getTombstoneFlags(userId)).freeMockUsed;
   }
 
   /**

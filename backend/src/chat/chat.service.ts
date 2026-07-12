@@ -262,6 +262,9 @@ export class ChatService {
           'Free includes one design to try it out. Upgrade to Pro to build more systems.',
         );
       }
+      // Race-safe: atomically claim the one free design so concurrent first-time
+      // requests can't each pass the count gate before a session commits.
+      await this.planLimitService.claimFreeTaste(userId, 'design');
     }
 
     const session = await this.prisma.designSession.create({
@@ -443,6 +446,15 @@ export class ChatService {
         );
       }
       creditless = true; // the one free design
+    } else if (isFreeUser && session.mode === SessionMode.INTERVIEW) {
+      // The one free interview "taste". Session creation is already gated to a
+      // single INTERVIEW session per free user (interview.startInterview →
+      // isFreeInterviewPrepLocked throws UpgradeRequiredException on the 2nd),
+      // so any interview a free user is chatting in IS their allowed taste —
+      // make the whole conversation creditless (free users have 0 credits, so
+      // otherwise every turn trips the out-of-credits modal). Mirrors the free
+      // design taste; the light model below keeps the cost bounded.
+      creditless = true;
     }
 
     // Check credits before proceeding (skipped for creditless free usage)
@@ -658,7 +670,9 @@ export class ChatService {
     let stream: AsyncGenerator<StreamEvent>;
 
     if (session.mode === SessionMode.INTERVIEW) {
-      // INTERVIEW mode: use Sonnet with the interview system prompt
+      // INTERVIEW mode: free plans get the light tutor (Haiku), paid plans the
+      // full-power model (Sonnet) — same tiering as Learn, so the free interview
+      // taste stays cheap.
       const interviewPrompt =
         await this.interviewService.getInterviewSystemPrompt(sessionId);
       if (interviewPrompt) {
@@ -669,7 +683,7 @@ export class ChatService {
         stream = this.aiService.streamWithCustomPrompt(
           { static: withLang(interviewPrompt), dynamic: '' },
           chatMessages,
-          { maxTokens: INTERVIEW_MAX_TOKENS },
+          { maxTokens: INTERVIEW_MAX_TOKENS, useLight: isFreeUser },
         );
       } else {
         stream = this.aiService.streamChat(chatMessages);
@@ -769,10 +783,9 @@ export class ChatService {
         const interviewPrompt =
           await this.interviewService.getInterviewSystemPrompt(sessionId);
         retryStream = interviewPrompt
-          ? this.aiService.streamWithCustomPrompt(
-              interviewPrompt,
-              retryMessages,
-            )
+          ? this.aiService.streamWithCustomPrompt(interviewPrompt, retryMessages, {
+              useLight: isFreeUser,
+            })
           : this.aiService.streamChat(retryMessages);
       } else {
         // DESIGN / ANALYZE: mirror the original stream selection (full ceiling,

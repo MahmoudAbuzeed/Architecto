@@ -80,6 +80,8 @@ describe('ChatService', () => {
     getUserPlan: jest.fn(),
     isFreeDesignLocked: jest.fn().mockResolvedValue(false),
     didJustUseFreeDesign: jest.fn().mockResolvedValue(false),
+    claimFreeTaste: jest.fn().mockResolvedValue(undefined),
+    hasUsedFreeDesign: jest.fn().mockResolvedValue(false),
   };
   const mockAnalyticsService = {
     track: jest.fn().mockResolvedValue(undefined),

@@ -22,6 +22,12 @@ describe('PlanLimitService', () => {
       designSession: {
         count: jest.fn(),
       },
+      designVersion: {
+        count: jest.fn().mockResolvedValue(0),
+      },
+      careerPath: {
+        count: jest.fn().mockResolvedValue(0),
+      },
       mockInterview: {
         count: jest.fn(),
       },
@@ -30,6 +36,17 @@ describe('PlanLimitService', () => {
       },
       repository: {
         count: jest.fn(),
+      },
+      // Durable free-tier tombstone lookups (getTombstoneFlags). Default to no
+      // tombstone so the artifact-count gating is what the assertions exercise.
+      user: {
+        findUnique: jest.fn().mockResolvedValue({ email: 'u@example.com' }),
+      },
+      freeTierEntitlement: {
+        findUnique: jest.fn().mockResolvedValue(null),
+      },
+      freeTasteClaim: {
+        create: jest.fn().mockResolvedValue(undefined),
       },
     };
 

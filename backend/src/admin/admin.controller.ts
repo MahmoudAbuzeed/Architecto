@@ -459,6 +459,24 @@ export class AdminController {
     return this.adminService.toggleBan(id, body.isBanned, body.reason);
   }
 
+  // ─── Anti-abuse ──────────────────────────────────────────────────
+
+  // Clear a durable free-tier tombstone by email (support/appeal). Restores a
+  // fresh free tier for a returning legitimate user.
+  @Post('entitlements/clear')
+  clearEntitlement(
+    @CurrentUser('id') adminId: string,
+    @Body('email') email: string,
+  ) {
+    return this.adminService.clearFreeTierEntitlement(email, adminId);
+  }
+
+  // Abuse monitoring: repeat deleters, signup-farming IPs, rejected referrals.
+  @Get('abuse-signals')
+  getAbuseSignals() {
+    return this.adminService.getAbuseSignals();
+  }
+
   // ─── Learn AI Cache ──────────────────────────────────────────────────
 
   @Get('learn-cache/stats')

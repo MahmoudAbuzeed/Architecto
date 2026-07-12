@@ -633,6 +633,8 @@ export class CareerPathService {
           "You've used your free career path. Upgrade to Pro to build more.",
         );
       }
+      // Race-safe first-taste claim (see PlanLimitService.claimFreeTaste).
+      await this.planLimit.claimFreeTaste(userId, 'career');
     } else {
       await this.creditsService.checkBalance(userId);
     }

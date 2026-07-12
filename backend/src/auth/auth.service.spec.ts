@@ -16,6 +16,9 @@ import { UploadService } from '../upload/upload.service';
 import { AuditService } from '../audit/audit.service';
 import { SubscriptionService } from '../subscription/subscription.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
+import { FeatureFlagService } from '../feature-flag/feature-flag.service';
+import { TurnstileService } from '../common/captcha/turnstile.service';
+import { PowService } from '../common/captcha/pow.service';
 import { AccountType, CreditTransactionType } from '@prisma/client';
 
 jest.mock('bcrypt');
@@ -71,7 +74,22 @@ describe('AuthService', () => {
       },
       referralReward: {
         create: jest.fn(),
+        findUnique: jest.fn().mockResolvedValue(null),
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+        count: jest.fn().mockResolvedValue(0),
       },
+      signupAttempt: {
+        create: jest.fn().mockResolvedValue(undefined),
+        count: jest.fn().mockResolvedValue(0),
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+      freeTierEntitlement: {
+        findUnique: jest.fn().mockResolvedValue(null),
+        upsert: jest.fn().mockResolvedValue(undefined),
+      },
+      $transaction: jest.fn((cb: (tx: unknown) => unknown) =>
+        typeof cb === 'function' ? cb(prisma) : Promise.resolve(cb),
+      ),
       team: {
         findUnique: jest.fn(),
         create: jest.fn(),
@@ -130,6 +148,27 @@ describe('AuthService', () => {
       isFreeCareerPathLocked: jest.fn().mockResolvedValue(false),
       isFreeInterviewPrepLocked: jest.fn().mockResolvedValue(false),
       isFreeMockInterviewLocked: jest.fn().mockResolvedValue(false),
+      getRawFreeUsage: jest.fn().mockResolvedValue({
+        freeDesignUsed: false,
+        freeCareerUsed: false,
+        freeInterviewUsed: false,
+        freeMockUsed: false,
+      }),
+    };
+
+    const featureFlagService = {
+      isEnabled: jest.fn().mockReturnValue(true),
+      isExplicitlyEnabled: jest.fn().mockReturnValue(true),
+    };
+
+    const turnstileService = {
+      verify: jest.fn().mockResolvedValue(true),
+    };
+
+    const powService = {
+      verify: jest.fn().mockReturnValue(true),
+      isEnabled: jest.fn().mockReturnValue(false),
+      createChallenge: jest.fn().mockReturnValue(null),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -144,6 +183,9 @@ describe('AuthService', () => {
         { provide: AuditService, useValue: auditService },
         { provide: SubscriptionService, useValue: subscriptionService },
         { provide: PlanLimitService, useValue: planLimitService },
+        { provide: FeatureFlagService, useValue: featureFlagService },
+        { provide: TurnstileService, useValue: turnstileService },
+        { provide: PowService, useValue: powService },
       ],
     }).compile();
 
@@ -166,6 +208,7 @@ describe('AuthService', () => {
     beforeEach(() => {
       (bcrypt.hash as jest.Mock).mockResolvedValue('hashed-password');
       prisma.user.findUnique.mockResolvedValue(null);
+      prisma.user.findFirst.mockResolvedValue(null); // dedupe check passes
       prisma.user.create.mockResolvedValue({
         id: 'user-new',
         email: registerDto.email,
@@ -197,14 +240,22 @@ describe('AuthService', () => {
     });
 
     it('should throw ConflictException if email already exists', async () => {
-      prisma.user.findUnique.mockResolvedValue(mockUser);
+      prisma.user.findFirst.mockResolvedValue(mockUser);
 
       await expect(service.register(registerDto)).rejects.toThrow(
         ConflictException,
       );
-      expect(prisma.user.findUnique).toHaveBeenCalledWith({
-        where: { email: registerDto.email },
-      });
+      // Dedupe now checks BOTH raw email and its normalized form.
+      expect(prisma.user.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            OR: expect.arrayContaining([
+              { email: registerDto.email },
+              expect.objectContaining({ normalizedEmail: expect.any(String) }),
+            ]),
+          }),
+        }),
+      );
     });
 
     it('should hash the password with bcrypt using 12 salt rounds', async () => {
@@ -286,52 +337,41 @@ describe('AuthService', () => {
       );
     });
 
-    it('should handle referral codes and grant 100k credits to both users', async () => {
+    it('should record a WITHHELD (PENDING) referral reward without granting credits at signup', async () => {
       const referrer = {
         id: 'referrer-1',
-        email: 'ref@example.com',
-        name: 'Referrer',
       };
-      // First call: check if email exists (null). Second call: find referrer by code.
-      prisma.user.findUnique
-        .mockResolvedValueOnce(null) // email check
-        .mockResolvedValueOnce(referrer); // referral code lookup
+      // Referrer lookup by code (dedupe uses findFirst, already null).
+      prisma.user.findUnique.mockResolvedValue(referrer);
 
       await service.register({ ...registerDto, referralCode: 'REF123' });
 
-      // Referrer gets 100k credits
-      expect(creditsService.addCredits).toHaveBeenCalledWith(
-        referrer.id,
-        100000,
-        CreditTransactionType.REFERRAL_BONUS,
-        expect.stringContaining(registerDto.name),
-      );
-      // New user gets 100k credits
+      // No referral bonus at signup — only the 0-credit initial grant fires.
+      expect(creditsService.addCredits).toHaveBeenCalledTimes(1);
       expect(creditsService.addCredits).toHaveBeenCalledWith(
         'user-new',
-        100000,
-        CreditTransactionType.REFERRAL_BONUS,
-        'Referral bonus: signed up with a referral code',
+        0,
+        CreditTransactionType.INITIAL_GRANT,
+        expect.any(String),
       );
-      // ReferralReward record created
-      expect(prisma.referralReward.create).toHaveBeenCalledWith({
-        data: {
-          referrerId: referrer.id,
-          referredId: 'user-new',
-          referrerAmount: 100000,
-          referredAmount: 100000,
-        },
-      });
+      // A PENDING reward is recorded; payout is released on email verification.
+      expect(prisma.referralReward.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            referrerId: referrer.id,
+            referredId: 'user-new',
+            status: 'PENDING',
+          }),
+        }),
+      );
     });
 
-    it('should skip referral bonus when referral code is invalid', async () => {
-      prisma.user.findUnique
-        .mockResolvedValueOnce(null) // email check
-        .mockResolvedValueOnce(null); // referral code not found
+    it('should skip referral entirely when referral code is invalid', async () => {
+      prisma.user.findUnique.mockResolvedValue(null); // referrer not found
 
       await service.register({ ...registerDto, referralCode: 'INVALID' });
 
-      // Only the initial grant should have been called, not referral bonus
+      // Only the initial grant should have been called, not a referral bonus
       expect(creditsService.addCredits).toHaveBeenCalledTimes(1);
       expect(prisma.referralReward.create).not.toHaveBeenCalled();
     });
@@ -655,8 +695,19 @@ describe('AuthService', () => {
   // ─── verifyOtp() ──────────────────────────────────────────────────
 
   describe('verifyOtp', () => {
+    // A user holding a valid, unexpired OTP (verifyOtp now finds by email then
+    // checks the token/expiry itself, with a brute-force lockout).
+    const otpUser = {
+      ...mockUser,
+      isEmailVerified: false,
+      emailVerificationToken: '123456',
+      emailVerificationExpiry: new Date(Date.now() + 5 * 60 * 1000),
+      failedOtpAttempts: 0,
+      otpLockedUntil: null,
+    };
+
     it('should throw BadRequestException for invalid or expired OTP', async () => {
-      prisma.user.findFirst.mockResolvedValue(null);
+      prisma.user.findUnique.mockResolvedValue(null);
 
       await expect(
         service.verifyOtp('test@example.com', '000000'),
@@ -664,14 +715,9 @@ describe('AuthService', () => {
     });
 
     it('should mark user as verified and clear OTP fields', async () => {
-      const unverifiedUser = {
-        ...mockUser,
-        isEmailVerified: false,
-        emailVerificationToken: '123456',
-      };
-      prisma.user.findFirst.mockResolvedValue(unverifiedUser);
+      prisma.user.findUnique.mockResolvedValue(otpUser);
       prisma.user.update.mockResolvedValue({
-        ...unverifiedUser,
+        ...otpUser,
         isEmailVerified: true,
       });
       prisma.subscription.findUnique.mockResolvedValue(null);
@@ -687,15 +733,14 @@ describe('AuthService', () => {
           isEmailVerified: true,
           emailVerificationToken: null,
           emailVerificationExpiry: null,
+          failedOtpAttempts: 0,
+          otpLockedUntil: null,
         },
       });
     });
 
     it('should return user and tokens after successful verification', async () => {
-      prisma.user.findFirst.mockResolvedValue({
-        ...mockUser,
-        isEmailVerified: false,
-      });
+      prisma.user.findUnique.mockResolvedValue(otpUser);
       prisma.user.update.mockResolvedValue(mockUser);
       prisma.subscription.findUnique.mockResolvedValue(null);
       jwtService.signAsync
@@ -711,7 +756,7 @@ describe('AuthService', () => {
     });
 
     it('should send welcome email after verification', async () => {
-      prisma.user.findFirst.mockResolvedValue(mockUser);
+      prisma.user.findUnique.mockResolvedValue(otpUser);
       prisma.user.update.mockResolvedValue(mockUser);
       prisma.subscription.findUnique.mockResolvedValue(null);
       jwtService.signAsync
@@ -727,7 +772,7 @@ describe('AuthService', () => {
     });
 
     it('should notify admin about new verified user', async () => {
-      prisma.user.findFirst.mockResolvedValue(mockUser);
+      prisma.user.findUnique.mockResolvedValue(otpUser);
       prisma.user.update.mockResolvedValue(mockUser);
       prisma.subscription.findUnique.mockResolvedValue(null);
       jwtService.signAsync
@@ -1075,7 +1120,7 @@ describe('AuthService', () => {
         additionalTracks: [],
         accountType: AccountType.SOLO,
       };
-      prisma.user.findUnique.mockResolvedValue(existingUser);
+      prisma.user.findFirst.mockResolvedValue(existingUser);
 
       const result = await service.googleLogin(googleProfile);
 
@@ -1099,7 +1144,7 @@ describe('AuthService', () => {
         additionalTracks: [],
         accountType: AccountType.SOLO,
       };
-      prisma.user.findUnique.mockResolvedValue(unverifiedUser);
+      prisma.user.findFirst.mockResolvedValue(unverifiedUser);
       prisma.user.update.mockResolvedValue({
         ...unverifiedUser,
         isEmailVerified: true,
@@ -1107,16 +1152,20 @@ describe('AuthService', () => {
 
       const result = await service.googleLogin(googleProfile);
 
-      expect(prisma.user.update).toHaveBeenCalledWith({
-        where: { id: 'unverified-user' },
-        data: { isEmailVerified: true },
-      });
+      // Backfills verification (and the stable googleId for legacy accounts).
+      expect(prisma.user.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'unverified-user' },
+          data: expect.objectContaining({ isEmailVerified: true }),
+        }),
+      );
       expect(result.user.isEmailVerified).toBe(true);
     });
 
     it('should return tokens on Google login', async () => {
-      prisma.user.findUnique.mockResolvedValue({
+      prisma.user.findFirst.mockResolvedValue({
         ...mockUser,
+        googleId: 'g-123',
         email: googleProfile.email,
       });
 

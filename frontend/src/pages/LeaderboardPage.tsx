@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { interviewService } from '@/services/interview.service';
 import { SEO } from '@/components/SEO';
@@ -136,6 +136,20 @@ export function LeaderboardPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [totalEntries, setTotalEntries] = useState(0);
 
+  // Track horizontal scroll of the category filter so we can show edge fades
+  // (mobile only — on sm+ the chips wrap and nothing overflows).
+  const catScrollRef = useRef<HTMLDivElement>(null);
+  const [catScroll, setCatScroll] = useState({ left: false, right: false });
+  const updateCatScroll = useCallback(() => {
+    const el = catScrollRef.current;
+    if (!el) return;
+    const { scrollLeft, scrollWidth, clientWidth } = el;
+    setCatScroll({
+      left: scrollLeft > 4,
+      right: scrollLeft + clientWidth < scrollWidth - 4,
+    });
+  }, []);
+
   const categoryParam = selectedCategory === 'ALL' ? undefined : selectedCategory;
   const categoryLabel = categoryOptions.find((c) => c.key === selectedCategory)!.label;
   const isCodingCategory = ['PROBLEM_SOLVING', 'DATA_STRUCTURES', 'DESIGN_PATTERNS'].includes(selectedCategory);
@@ -154,6 +168,14 @@ export function LeaderboardPage() {
       .catch(console.error)
       .finally(() => setLoading(false));
   }, [sortBy, selectedCategory, page, categoryParam]);
+
+  // Re-measure the category scroll affordance once content mounts (loading→false)
+  // and whenever the viewport resizes.
+  useEffect(() => {
+    updateCatScroll();
+    window.addEventListener('resize', updateCatScroll);
+    return () => window.removeEventListener('resize', updateCatScroll);
+  }, [updateCatScroll, loading]);
 
   if (loading) {
     return (
@@ -199,20 +221,37 @@ export function LeaderboardPage() {
         </Button>
       </div>
 
-      {/* Category Filter */}
-      <div className="flex items-center gap-2 mb-6 overflow-x-auto pb-1 scrollbar-hide">
-        {categoryOptions.map((cat) => (
-          <Button
-            key={cat.key}
-            variant={selectedCategory === cat.key ? 'default' : 'outline'}
-            size="sm"
-            className="gap-1.5 shrink-0"
-            onClick={() => { setSelectedCategory(cat.key); setPage(1); }}
-          >
-            {cat.icon}
-            {cat.label}
-          </Button>
-        ))}
+      {/* Category Filter — wraps on sm+ so nothing is cut off; compact
+          horizontal scroll on mobile with edge fades signalling more chips. */}
+      <div className="relative mb-6">
+        <div
+          ref={catScrollRef}
+          onScroll={updateCatScroll}
+          className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-hide sm:flex-wrap sm:overflow-visible sm:pb-0"
+        >
+          {categoryOptions.map((cat) => (
+            <Button
+              key={cat.key}
+              variant={selectedCategory === cat.key ? 'default' : 'outline'}
+              size="sm"
+              className="gap-1.5 shrink-0"
+              onClick={() => { setSelectedCategory(cat.key); setPage(1); }}
+            >
+              {cat.icon}
+              {cat.label}
+            </Button>
+          ))}
+        </div>
+        <div
+          className={`pointer-events-none absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-background to-transparent transition-opacity sm:hidden ${
+            catScroll.left ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+        <div
+          className={`pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-background to-transparent transition-opacity sm:hidden ${
+            catScroll.right ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
       </div>
 
       {/* My Rank Card */}
@@ -314,7 +353,7 @@ export function LeaderboardPage() {
       )}
 
       {/* Sort Tabs */}
-      <div className="flex items-center gap-2 mb-4 overflow-x-auto pb-1 scrollbar-hide">
+      <div className="flex flex-wrap items-center gap-2 mb-4">
         <span className="text-sm text-muted-foreground shrink-0">Sort by:</span>
         {sortOptions.map((opt) => (
           <Button

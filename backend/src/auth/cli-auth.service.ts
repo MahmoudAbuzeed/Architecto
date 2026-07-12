@@ -31,8 +31,9 @@ export class CliAuthService {
    * Create a new CLI auth session. Returns a short user-friendly code.
    */
   createSession(): { code: string; expiresInSeconds: number } {
-    // Generate a short 8-char uppercase alphanumeric code
-    const code = crypto.randomBytes(4).toString('hex').toUpperCase();
+    // 16 hex chars (8 random bytes) — a large enough space that the code can't be
+    // brute-forced within the 5-minute TTL, while still displayable for approval.
+    const code = crypto.randomBytes(8).toString('hex').toUpperCase();
 
     this.sessions.set(code, {
       code,

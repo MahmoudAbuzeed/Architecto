@@ -53,6 +53,18 @@ const FEATURE_FLAGS: FeatureFlagSeed[] = [
   { key: 'company_prep', label: 'Company-Specific Interview Prep', category: 'features', enabled: false },
   { key: 'candidate_screening', label: 'AI Candidate Screening', category: 'enterprise', enabled: false },
   { key: 'kpi_dashboard', label: 'Team KPI Dashboard', category: 'enterprise', enabled: false },
+  // Anti-abuse controls. These use isEnabled() (unknown/missing → ON), so leaving
+  // a row absent fails safe toward protection; toggle OFF from the admin UI to
+  // disable a check without a redeploy. `signup_captcha` starts OFF until the
+  // Turnstile keys are wired.
+  { key: 'signup_block_disposable', label: 'Block Disposable Emails at Signup', category: 'anti_abuse', enabled: true },
+  { key: 'signup_ip_velocity', label: 'Signup IP Velocity Limit', category: 'anti_abuse', enabled: true },
+  { key: 'signup_captcha', label: 'Signup CAPTCHA (Cloudflare Turnstile)', category: 'anti_abuse', enabled: false },
+  // Proof-of-work: activates once SIGNUP_POW_HMAC_SECRET is set. Seeded ON so
+  // enabling it in prod is just adding the env secret (no third-party signup).
+  { key: 'signup_pow', label: 'Signup Proof-of-Work (anti-bot, self-hosted)', category: 'anti_abuse', enabled: true },
+  { key: 'referral_require_verification', label: 'Referral: Grant Only After Email Verified', category: 'anti_abuse', enabled: true },
+  { key: 'referral_block_shared_identity', label: 'Referral: Block Self-Referral (Shared IP/Email)', category: 'anti_abuse', enabled: true },
 ];
 
 export async function seedFeatureFlags(prisma: PrismaClient): Promise<void> {

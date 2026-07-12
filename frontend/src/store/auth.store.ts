@@ -29,7 +29,7 @@ interface AuthState {
   dismissWelcome: () => void;
   login: (email: string, password: string) => Promise<void>;
   loginWithTwoFactor: (token: string) => Promise<void>;
-  register: (name: string, email: string, password: string, referralCode?: string, gender?: string, accountType?: string, companyName?: string, primaryTrack?: string) => Promise<void>;
+  register: (name: string, email: string, password: string, referralCode?: string, gender?: string, accountType?: string, companyName?: string, primaryTrack?: string, turnstileToken?: string, powSolution?: string) => Promise<void>;
   verifyOtp: (otp: string) => Promise<void>;
   resendOtp: (emailOverride?: string) => Promise<void>;
   logout: () => void;
@@ -105,10 +105,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  register: async (name, email, password, referralCode?, gender?, accountType?, companyName?, primaryTrack?) => {
+  register: async (name, email, password, referralCode?, gender?, accountType?, companyName?, primaryTrack?, turnstileToken?, powSolution?) => {
     set({ isLoading: true, error: null, requiresVerification: false, verificationEmail: null });
     try {
-      const data = await authService.register(name, email, password, referralCode, gender, accountType, companyName, primaryTrack);
+      const data = await authService.register(name, email, password, referralCode, gender, accountType, companyName, primaryTrack, turnstileToken, powSolution);
       // OTP verification flow — backend returns requiresVerification without tokens
       if (data.requiresVerification) {
         // Clear any stale tokens so ProtectedRoute won't let them through

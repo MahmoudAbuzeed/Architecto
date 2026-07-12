@@ -10,6 +10,12 @@ datasource db {
 model User {
   id                        String                         @id @default(uuid())
   email                     String                         @unique
+  // Canonical form of `email` (lowercased, +tags stripped, gmail dots folded).
+  // The real duplicate/alias guard; see common/utils/normalize-email.ts.
+  // Nullable so the additive migration can land before the backfill populates it.
+  normalizedEmail           String?                        @unique
+  // Stable Google subject id — dedupes OAuth accounts by identity, not just email.
+  googleId                  String?                        @unique
   password                  String
   name                      String
   avatarUrl                 String?
@@ -23,6 +29,9 @@ model User {
   passwordResetExpiry       DateTime?
   failedLoginAttempts       Int                            @default(0)
   lockedUntil               DateTime?
+  // OTP brute-force guard (separate from login lockout above).
+  failedOtpAttempts         Int                            @default(0)
+  otpLockedUntil            DateTime?
   twoFactorSecret           String?
   twoFactorEnabled          Boolean                        @default(false)
   role                      UserRole                       @default(USER)
@@ -81,6 +90,7 @@ model User {
   walkthroughAttempts       WalkthroughCheckpointAttempt[]
   walkthroughAskLogs        WalkthroughAskLog[]
   mockInterviews            MockInterview[]
+  freeTasteClaims           FreeTasteClaim[]
   companyPrepProfiles       CompanyPrepProfile[]
   gender                    String? // "male" | "female"
   // Arabic TTS voice style: "dialect" | "multilingual" | null. null = auto (the
@@ -325,23 +335,23 @@ enum CreditTransactionType {
 }
 
 model DesignSession {
-  id                 String              @id @default(uuid())
+  id                 String                  @id @default(uuid())
   title              String
   description        String?
-  status             SessionStatus       @default(INTERVIEWING)
-  mode               SessionMode         @default(DESIGN)
+  status             SessionStatus           @default(INTERVIEWING)
+  mode               SessionMode             @default(DESIGN)
   topicSlug          String?
-  exercisesCompleted Int                 @default(0)
-  exercisesCorrect   Int                 @default(0)
-  exerciseXpAwarded  Int                 @default(0)
-  language           String              @default("en")
+  exercisesCompleted Int                     @default(0)
+  exercisesCorrect   Int                     @default(0)
+  exerciseXpAwarded  Int                     @default(0)
+  language           String                  @default("en")
   difficultyTier     String? // learn | challenge | expert
-  isDeepDive         Boolean             @default(false)
-  presentationMode   String              @default("adventure") // adventure | calm (Learn delivery style)
+  isDeepDive         Boolean                 @default(false)
+  presentationMode   String                  @default("adventure") // adventure | calm (Learn delivery style)
   plantedHook        String? // cliffhanger teaser the lesson planted for the next topic
   worldState         Json? // light running narrative state: { scale, components[], decisions[], cliffhanger }
   userId             String
-  user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user               User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
   messages           Message[]
   design             Design?
   publishedDesign    PublishedDesign?
@@ -353,8 +363,8 @@ model DesignSession {
   teamSessions       TeamSession[]
   comments           DesignComment[]
   cacheState         LearnSessionCacheState?
-  createdAt          DateTime            @default(now())
-  updatedAt          DateTime            @updatedAt
+  createdAt          DateTime                @default(now())
+  updatedAt          DateTime                @updatedAt
 }
 
 enum SessionStatus {
@@ -576,14 +586,14 @@ model CoopQuest {
 }
 
 model AssessmentQuestionSet {
-  id        String                @id @default(uuid())
+  id        String               @id @default(uuid())
   category  LearnCategory
-  language  String                @default("en")
-  version   Int                   @default(1)
-  isActive  Boolean               @default(true)
+  language  String               @default("en")
+  version   Int                  @default(1)
+  isActive  Boolean              @default(true)
   questions AssessmentQuestion[]
   attempts  AssessmentAttempt[]
-  createdAt DateTime              @default(now())
+  createdAt DateTime             @default(now())
 
   @@unique([category, language, version])
   @@index([category, language, isActive])
@@ -1868,15 +1878,81 @@ model Certificate {
 
 // ─── Referral System ──────────────────────────────────────────────
 
+enum ReferralRewardStatus {
+  PENDING // link recorded at signup; payout withheld until the referred user verifies
+  GRANTED // credits awarded to both sides
+  REJECTED // failed an anti-abuse gate (self-referral, cap) — no credits
+}
+
 model ReferralReward {
-  id             String   @id @default(uuid())
+  id             String               @id @default(uuid())
   referrerId     String
   referredId     String
   referrerAmount Int
   referredAmount Int
-  createdAt      DateTime @default(now())
+  status         ReferralRewardStatus @default(PENDING)
+  grantedAt      DateTime?
+  createdAt      DateTime             @default(now())
 
+  // One reward per referred user — makes double-grant impossible even under a race.
+  @@unique([referredId])
   @@index([referrerId, createdAt])
+  @@index([referrerId, status])
+}
+
+// ─── Anti-abuse: durable identity, IP velocity, race-safe free tastes ─────────
+
+// Survives account deletion so the "delete → re-register → fresh free tier" loop
+// can't reset a free user's lifetime allowances. Keyed by a peppered hash of the
+// normalized email — no PII, GDPR-safe to retain. Deliberately has NO foreign key
+// to User (it must outlive the User row). See auth.service.deleteAccount +
+// plan-limit.service.getTombstoneFlags.
+model FreeTierEntitlement {
+  id                String    @id @default(uuid())
+  emailHash         String    @unique
+  freeDesignUsed    Boolean   @default(false)
+  freeCareerUsed    Boolean   @default(false)
+  freeInterviewUsed Boolean   @default(false)
+  freeMockUsed      Boolean   @default(false)
+  deleteCount       Int       @default(0)
+  firstSeenAt       DateTime  @default(now())
+  lastDeletedAt     DateTime  @default(now())
+  lastIpHash        String? // forensic breadcrumb; not enforced in v1
+  clearedAt         DateTime? // admin escape hatch — cleared tombstone is ignored
+  clearedByAdminId  String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([lastIpHash])
+  @@index([deleteCount])
+}
+
+// DB-backed signup velocity record (the in-memory throttler does NOT survive the
+// planned multi-instance move). Also feeds shared-IP self-referral detection.
+// No FK — records survive user deletion and can log blocked attempts with no user.
+model SignupAttempt {
+  id              String   @id @default(uuid())
+  ipHash          String
+  normalizedEmail String
+  succeeded       Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  @@index([ipHash, createdAt])
+  @@index([normalizedEmail, createdAt])
+}
+
+// Race-safe "free taste" marker. Written in the SAME transaction as the produced
+// artifact; the @@unique makes a second concurrent free taste violate the
+// constraint instead of slipping through the count-then-act gap.
+model FreeTasteClaim {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  feature   String // 'design' | 'career' | 'interview' | 'mock'
+  createdAt DateTime @default(now())
+
+  @@unique([userId, feature])
+  @@index([userId])
 }
 
 // ─── Newsletter ───────────────────────────────────────────────────

@@ -22,6 +22,7 @@ export const CRON_LOCK = {
   REMINDER_CHALLENGE_NUDGE: 5,
   SCREENING_CLEANUP: 6,
   LEARN_CACHE_PREWARM: 7,
+  SIGNUP_ATTEMPT_CLEANUP: 8,
 } as const;
 
 @Injectable()

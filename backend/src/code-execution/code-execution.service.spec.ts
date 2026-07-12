@@ -3,6 +3,7 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { CodeExecutionService } from './code-execution.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreditsService } from '../credits/credits.service';
+import { PlanLimitService } from '../subscription/plan-limit.service';
 
 // Mock global fetch
 const mockFetch = jest.fn();
@@ -35,6 +36,12 @@ describe('CodeExecutionService', () => {
     deductCredits: jest.fn(),
   };
 
+  // Default to a paid plan so isFreeInterviewExecution never treats runs as the
+  // free interview taste — the metered-path assertions below stay valid.
+  const mockPlanLimitService = {
+    getUserPlan: jest.fn().mockResolvedValue({ slug: 'pro', price: 2900 }),
+  };
+
   beforeEach(async () => {
     jest.clearAllMocks();
     mockFetch.mockReset();
@@ -44,6 +51,7 @@ describe('CodeExecutionService', () => {
         CodeExecutionService,
         { provide: PrismaService, useValue: mockPrisma },
         { provide: CreditsService, useValue: mockCreditsService },
+        { provide: PlanLimitService, useValue: mockPlanLimitService },
       ],
     }).compile();
 

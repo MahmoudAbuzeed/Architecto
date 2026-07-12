@@ -135,13 +135,26 @@ If invalid, respond with:
 \`\`\``;
 
     try {
-      await this.creditsService.checkBalance(userId);
+      // Free users get their one mock interview creditless (they have 0 credits);
+      // this role-validation call is the first step of creating a custom-role
+      // mock, so it must be free too or the free taste is unreachable. Gate on
+      // still being eligible for the free mock so it can't be hammered after the
+      // taste is spent. Free users also run on the light model for cost parity.
+      const isFreeUser =
+        (await this.planLimitService.getLearnModelTier(userId)) === 'light';
+      const creditless =
+        isFreeUser &&
+        !(await this.planLimitService.isFreeMockInterviewLocked(userId));
+      if (!creditless) {
+        await this.creditsService.checkBalance(userId);
+      }
       const { text, usage } = await this.aiService.chatWithCustomPrompt(
         systemPrompt,
         [{ role: 'user', content: `Role title: "${trimmed}"` }],
+        { useLight: isFreeUser },
       );
 
-      if (usage) {
+      if (usage && !creditless) {
         await this.creditsService.deductCredits(userId, usage.creditsUsed, {
           feature: 'mock_role_validation',
           inputTokens: usage.inputTokens,
@@ -269,6 +282,7 @@ If invalid, respond with:
         "You've used your free mock interview. Upgrade to Pro to keep going.",
       );
     }
+    await this.planLimitService.claimFreeTaste(userId, 'mock');
     // Enforce the plan's monthly mock-interview allowance before creating one.
     // The limit is defined per plan (free = capped) but was previously unenforced.
     await this.planLimitService.checkUsageLimit(

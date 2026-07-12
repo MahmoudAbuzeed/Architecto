@@ -15,6 +15,8 @@ import {
 } from '@/components/ui/card';
 import { Loader2, Check, X, Eye, EyeOff, Gift, User, Building2, ArrowLeft, Component, Globe, Smartphone, BarChart3, Cloud, FlaskConical, RefreshCw, LayoutDashboard, Palette, BookOpen } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
+import { Turnstile, CAPTCHA_ENABLED } from '@/components/Turnstile';
+import { SignupChallenge } from '@/components/SignupChallenge';
 import { cn } from '@/lib/utils';
 import type { AccountType, LearningTrack } from '@/types';
 import { LEARNING_TRACKS } from '@/lib/learning-tracks';
@@ -63,6 +65,9 @@ export function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [gender, setGender] = useState<'male' | 'female'>('male');
+  const [captchaToken, setCaptchaToken] = useState('');
+  const [powSolution, setPowSolution] = useState('');
+  const [powActive, setPowActive] = useState(false);
   const [referrerName, setReferrerName] = useState<string | null>(null);
   const { register, isLoading, error, clearError } = useAuthStore();
   const navigate = useNavigate();
@@ -103,7 +108,7 @@ export function RegisterPage() {
     e.preventDefault();
     if (!canSubmit) return;
     try {
-      await register(name, email, password, refCode || undefined, gender, accountType, accountType === 'ENTERPRISE' ? companyName : undefined, primaryTrack);
+      await register(name, email, password, refCode || undefined, gender, accountType, accountType === 'ENTERPRISE' ? companyName : undefined, primaryTrack, captchaToken || undefined, powSolution || undefined);
     } catch {
       // error is already set in store
     }
@@ -458,7 +463,21 @@ export function RegisterPage() {
           </CardContent>
 
           <CardFooter className="flex flex-col gap-4">
-            <Button type="submit" className="w-full mt-2" disabled={isLoading || !canSubmit}>
+            <Turnstile onToken={setCaptchaToken} />
+            <SignupChallenge
+              onSolved={setPowSolution}
+              onActiveChange={setPowActive}
+            />
+            <Button
+              type="submit"
+              className="w-full mt-2"
+              disabled={
+                isLoading ||
+                !canSubmit ||
+                (CAPTCHA_ENABLED && !captchaToken) ||
+                (powActive && !powSolution)
+              }
+            >
               {isLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />

@@ -6,8 +6,9 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreditsService } from '../credits/credits.service';
+import { PlanLimitService } from '../subscription/plan-limit.service';
 import { runInBackground } from '../common/utils/run-in-background';
-import { SubmissionStatus, Prisma } from '@prisma/client';
+import { SubmissionStatus, SessionMode, Prisma } from '@prisma/client';
 
 interface PistonRunResult {
   run: {
@@ -60,9 +61,33 @@ export class CodeExecutionService {
   constructor(
     private prisma: PrismaService,
     private creditsService: CreditsService,
+    private planLimitService: PlanLimitService,
   ) {
     this.pistonUrl =
       process.env.PISTON_API_URL || 'https://emkc.org/api/v2/piston';
+  }
+
+  /**
+   * Whether this execution is part of a free user's one free interview "taste"
+   * and should therefore be creditless (free users have 0 credits, so a metered
+   * run/submit would trip the out-of-credits modal mid-interview). True only for
+   * a FREE-tier user running code inside an INTERVIEW-mode session they own —
+   * which is bounded to a single session because interview creation is already
+   * gated to one per free user (see interview.startInterview). Paid tiers are
+   * always metered. Mirrors the creditless interview chat in chat.service.
+   */
+  private async isFreeInterviewExecution(
+    userId: string,
+    sessionId?: string,
+  ): Promise<boolean> {
+    if (!sessionId) return false;
+    const plan = await this.planLimitService.getUserPlan(userId);
+    if (plan.price !== 0) return false;
+    const session = await this.prisma.designSession.findFirst({
+      where: { id: sessionId, userId, mode: SessionMode.INTERVIEW },
+      select: { id: true },
+    });
+    return !!session;
   }
 
   getSupportedLanguages() {
@@ -97,7 +122,10 @@ export class CodeExecutionService {
     if (!langConfig)
       throw new BadRequestException(`Unsupported language: ${language}`);
 
-    await this.creditsService.checkBalance(userId);
+    const creditless = await this.isFreeInterviewExecution(userId, sessionId);
+    if (!creditless) {
+      await this.creditsService.checkBalance(userId);
+    }
 
     const question = await this.resolveQuestion(questionId);
     if (!question || !question.isCodingQuestion) {
@@ -122,18 +150,20 @@ export class CodeExecutionService {
     );
     const passed = results.filter((r) => r.passed).length;
 
-    await this.creditsService.deductCredits(
-      userId,
-      CodeExecutionService.CODE_EXECUTION_COST,
-      {
-        feature: 'code_run',
-        sessionId: sessionId || undefined,
-        inputTokens: 0,
-        outputTokens: 0,
-        model: 'piston',
-        creditMultiplier: 1,
-      },
-    );
+    if (!creditless) {
+      await this.creditsService.deductCredits(
+        userId,
+        CodeExecutionService.CODE_EXECUTION_COST,
+        {
+          feature: 'code_run',
+          sessionId: sessionId || undefined,
+          inputTokens: 0,
+          outputTokens: 0,
+          model: 'piston',
+          creditMultiplier: 1,
+        },
+      );
+    }
 
     const submission = await this.prisma.codeSubmission.create({
       data: {
@@ -176,7 +206,10 @@ export class CodeExecutionService {
     if (!langConfig)
       throw new BadRequestException(`Unsupported language: ${language}`);
 
-    await this.creditsService.checkBalance(userId);
+    const creditless = await this.isFreeInterviewExecution(userId, sessionId);
+    if (!creditless) {
+      await this.creditsService.checkBalance(userId);
+    }
 
     const question = await this.resolveQuestion(questionId);
     if (!question || !question.isCodingQuestion) {
@@ -200,18 +233,20 @@ export class CodeExecutionService {
     const passed = results.filter((r) => r.passed).length;
     const status = this.determineStatus(results, passed, allTestCases.length);
 
-    await this.creditsService.deductCredits(
-      userId,
-      CodeExecutionService.CODE_EXECUTION_COST,
-      {
-        feature: 'code_submit',
-        sessionId: sessionId || undefined,
-        inputTokens: 0,
-        outputTokens: 0,
-        model: 'piston',
-        creditMultiplier: 1,
-      },
-    );
+    if (!creditless) {
+      await this.creditsService.deductCredits(
+        userId,
+        CodeExecutionService.CODE_EXECUTION_COST,
+        {
+          feature: 'code_submit',
+          sessionId: sessionId || undefined,
+          inputTokens: 0,
+          outputTokens: 0,
+          model: 'piston',
+          creditMultiplier: 1,
+        },
+      );
+    }
 
     const submission = await this.prisma.codeSubmission.create({
       data: {

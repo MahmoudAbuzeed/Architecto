@@ -4,6 +4,7 @@ import { CompanyPrepService } from './company-prep.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiService } from '../ai/ai.service';
 import { CreditsService } from '../credits/credits.service';
+import { PlanLimitService } from '../subscription/plan-limit.service';
 
 jest.mock('./company-prep-prompts', () => ({
   buildCompanyPrepPrompt: jest.fn().mockReturnValue('mocked prep prompt'),
@@ -56,6 +57,12 @@ describe('CompanyPrepService', () => {
         { provide: PrismaService, useValue: mockPrisma },
         { provide: AiService, useValue: mockAiService },
         { provide: CreditsService, useValue: mockCreditsService },
+        {
+          provide: PlanLimitService,
+          useValue: {
+            getUserPlan: jest.fn().mockResolvedValue({ price: 100 }),
+          },
+        },
       ],
     }).compile();
 

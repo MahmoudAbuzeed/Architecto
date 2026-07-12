@@ -42,8 +42,19 @@ export class AuthController {
     long: { limit: 10, ttl: 3600000 },
   })
   @Post('register')
-  register(@Body() dto: RegisterDto) {
-    return this.authService.register(dto);
+  register(@Body() dto: RegisterDto, @Req() req: Request) {
+    return this.authService.register(dto, {
+      ip: req.ip,
+      userAgent: req.headers['user-agent'],
+    });
+  }
+
+  // Proof-of-work signup challenge. Public + lightly throttled. Returns
+  // { enabled: false } when PoW is off so the client skips it.
+  @Throttle({ long: { limit: 60, ttl: 3600000 } })
+  @Get('pow/challenge')
+  getPowChallenge() {
+    return this.authService.getPowChallenge();
   }
 
   @Post('login')
@@ -88,12 +99,21 @@ export class AuthController {
 
   @UseGuards(JwtAuthGuard)
   @Delete('account')
-  deleteAccount(@CurrentUser('id') userId: string) {
-    return this.authService.deleteAccount(userId);
+  deleteAccount(@CurrentUser('id') userId: string, @Req() req: Request) {
+    return this.authService.deleteAccount(userId, {
+      ip: req.ip,
+      userAgent: req.headers['user-agent'],
+    });
   }
 
   // ─── Email Verification (OTP) ─────────────────────────────────
 
+  // Throttle OTP verification per IP (belt-and-braces on top of the per-account
+  // OTP lockout) to blunt brute-forcing a 6-digit code across many accounts.
+  @Throttle({
+    short: { limit: 5, ttl: 60000 },
+    long: { limit: 40, ttl: 3600000 },
+  })
   @Post('verify-otp')
   verifyOtp(@Body('email') email: string, @Body('otp') otp: string) {
     if (!email) throw new BadRequestException('Email is required');
@@ -101,6 +121,12 @@ export class AuthController {
     return this.authService.verifyOtp(email, otp);
   }
 
+  // Tightly throttle resends — each one sends an email, so this prevents inbox
+  // bombing / using the endpoint as a mailer.
+  @Throttle({
+    short: { limit: 2, ttl: 60000 },
+    long: { limit: 8, ttl: 3600000 },
+  })
   @Post('resend-otp')
   resendOtp(@Body('email') email: string) {
     if (!email) throw new BadRequestException('Email is required');
@@ -200,7 +226,10 @@ export class AuthController {
       name: string;
       googleId: string;
     };
-    const result = await this.authService.googleLogin(profile);
+    const result = await this.authService.googleLogin(profile, {
+      ip: req.ip,
+      userAgent: req.headers['user-agent'],
+    });
     const frontendUrl = this.configService.get<string>(
       'FRONTEND_URL',
       'http://localhost:5173',

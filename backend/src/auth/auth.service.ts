@@ -16,10 +16,37 @@ import { UploadService } from '../upload/upload.service';
 import { AuditService } from '../audit/audit.service';
 import { SubscriptionService } from '../subscription/subscription.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
+import { FeatureFlagService } from '../feature-flag/feature-flag.service';
+import { TurnstileService } from '../common/captcha/turnstile.service';
+import { PowService } from '../common/captcha/pow.service';
 import { runInBackground } from '../common/utils/run-in-background';
-import { CreditTransactionType, AccountType } from '@prisma/client';
+import { normalizeEmail } from '../common/utils/normalize-email';
+import { emailHash, hashIp } from '../common/utils/hash';
+import { isDisposableEmail } from '../common/utils/disposable-email';
+import {
+  CreditTransactionType,
+  AccountType,
+  ReferralRewardStatus,
+} from '@prisma/client';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
+
+// Signup context threaded from the controller for abuse checks (real client IP
+// behind Caddy/CloudFront via `trust proxy` in main.ts).
+export interface SignupContext {
+  ip?: string;
+  userAgent?: string;
+}
+
+// Max successful signups per client IP per rolling 24h. DB-backed (SignupAttempt)
+// so it survives the planned multi-instance move — the in-memory throttler does not.
+const MAX_SIGNUPS_PER_IP_24H = Number(process.env.MAX_SIGNUPS_PER_IP_24H || 5);
+// Lifetime cap on GRANTED referral bonuses per referrer.
+const MAX_REFERRAL_BONUSES = Number(process.env.MAX_REFERRAL_BONUSES || 20);
+// OTP brute-force guard: lock verification after this many wrong codes.
+const OTP_MAX_ATTEMPTS = 5;
+const OTP_LOCK_MINUTES = 15;
+const REFERRAL_BONUS_CREDITS = 100000;
 
 function generateReferralCode(): string {
   return crypto.randomBytes(6).toString('base64url').slice(0, 8);
@@ -69,13 +96,94 @@ export class AuthService {
     private auditService: AuditService,
     private subscriptionService: SubscriptionService,
     private planLimitService: PlanLimitService,
+    private featureFlags: FeatureFlagService,
+    private turnstile: TurnstileService,
+    private pow: PowService,
   ) {}
 
-  async register(dto: RegisterDto) {
-    const existingUser = await this.prisma.user.findUnique({
-      where: { email: dto.email },
-    });
+  // ─── Anti-abuse helpers ────────────────────────────────────────────
 
+  /**
+   * Issue a signup proof-of-work challenge, or `{ enabled: false }` when PoW is
+   * inactive so the frontend can self-configure (solve only when required).
+   */
+  getPowChallenge() {
+    const challenge = this.pow.createChallenge();
+    return challenge ? { enabled: true, challenge } : { enabled: false };
+  }
+
+  /**
+   * Reject signup when too many accounts have already been created from this IP
+   * in the last 24h. DB-backed (SignupAttempt) rather than the in-memory
+   * throttler so the limit holds across horizontally-scaled instances. Behind the
+   * `signup_ip_velocity` flag. No-op when no IP is available.
+   */
+  private async assertSignupVelocity(ip?: string): Promise<void> {
+    if (!ip) return;
+    if (!this.featureFlags.isEnabled('signup_ip_velocity')) return;
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const count = await this.prisma.signupAttempt.count({
+      where: { ipHash: hashIp(ip), succeeded: true, createdAt: { gte: since } },
+    });
+    if (count >= MAX_SIGNUPS_PER_IP_24H) {
+      throw new ForbiddenException(
+        'Too many accounts have been created from this network recently. Please try again later.',
+      );
+    }
+  }
+
+  /** Record a signup attempt for velocity limiting + self-referral detection. */
+  private async recordSignupAttempt(
+    normalized: string,
+    succeeded: boolean,
+    ip?: string,
+  ): Promise<void> {
+    if (!ip) return;
+    try {
+      await this.prisma.signupAttempt.create({
+        data: { ipHash: hashIp(ip), normalizedEmail: normalized, succeeded },
+      });
+    } catch {
+      // Non-fatal: velocity telemetry must never block a real signup.
+    }
+  }
+
+  /** Block disposable/temp-mail domains at signup (behind `signup_block_disposable`). */
+  private assertNotDisposable(email: string): void {
+    if (!this.featureFlags.isEnabled('signup_block_disposable')) return;
+    if (isDisposableEmail(email)) {
+      throw new BadRequestException(
+        'Please sign up with a permanent email address.',
+      );
+    }
+  }
+
+  async register(dto: RegisterDto, ctx: SignupContext = {}) {
+    const normalizedEmail = normalizeEmail(dto.email);
+
+    // 1) Anti-bot: proof-of-work challenge and/or CAPTCHA. Both no-op unless
+    //    configured, so either (or neither) can be the active anti-script layer.
+    if (!this.pow.verify(dto.powSolution)) {
+      throw new BadRequestException(
+        'Verification failed — please retry the challenge.',
+      );
+    }
+    if (!(await this.turnstile.verify(dto.turnstileToken, ctx.ip))) {
+      throw new BadRequestException('CAPTCHA verification failed.');
+    }
+
+    // 2) Disposable / temp-mail domains.
+    this.assertNotDisposable(dto.email);
+
+    // 3) Per-IP signup velocity (DB-backed, HA-safe).
+    await this.assertSignupVelocity(ctx.ip);
+
+    // 4) Duplicate guard on BOTH the raw email and its normalized form, so alias
+    //    tricks (you+1@gmail.com, y.o.u@gmail.com) can't mint extra accounts.
+    const existingUser = await this.prisma.user.findFirst({
+      where: { OR: [{ email: dto.email }, { normalizedEmail }] },
+      select: { id: true },
+    });
     if (existingUser) {
       throw new ConflictException('Email already registered');
     }
@@ -92,6 +200,7 @@ export class AuthService {
       data: {
         name: dto.name,
         email: dto.email,
+        normalizedEmail,
         password: hashedPassword,
         gender: dto.gender,
         accountType,
@@ -133,39 +242,23 @@ export class AuthService {
     if (dto.referralCode) {
       const referrer = await this.prisma.user.findUnique({
         where: { referralCode: dto.referralCode },
-        select: { id: true, email: true, name: true },
+        select: { id: true },
       });
-      if (referrer) {
+      if (referrer && referrer.id !== user.id) {
         updateData.referredById = referrer.id;
-        // Grant 100k bonus credits to both referrer and new user
-        await this.creditsService.addCredits(
-          referrer.id,
-          100000,
-          CreditTransactionType.REFERRAL_BONUS,
-          `Referral bonus: ${dto.name} signed up with your code`,
-        );
-        await this.creditsService.addCredits(
-          user.id,
-          100000,
-          CreditTransactionType.REFERRAL_BONUS,
-          'Referral bonus: signed up with a referral code',
-        );
+        // Record the link only — payout is WITHHELD until the referred user
+        // verifies their email and clears the anti-farming gates. See
+        // grantReferralIfEligible(), invoked from verifyOtp(). This kills the
+        // "create account, self-refer, farm credits, never verify" loop.
         await this.prisma.referralReward.create({
           data: {
             referrerId: referrer.id,
             referredId: user.id,
-            referrerAmount: 100000,
-            referredAmount: 100000,
+            referrerAmount: REFERRAL_BONUS_CREDITS,
+            referredAmount: REFERRAL_BONUS_CREDITS,
+            status: ReferralRewardStatus.PENDING,
           },
         });
-        runInBackground(
-          this.mailService.sendReferralSuccessEmail(
-            referrer.email,
-            referrer.name,
-            dto.name,
-          ),
-          'mail.sendReferralSuccessEmail',
-        );
       }
     }
 
@@ -222,6 +315,9 @@ export class AuthService {
       });
     }
 
+    // Record the successful signup for IP velocity + self-referral detection.
+    await this.recordSignupAttempt(normalizedEmail, true, ctx.ip);
+
     // Send OTP email (non-blocking, fire-and-forget)
     runInBackground(
       this.mailService.sendOtpEmail(freshUser.email, freshUser.name, otp),
@@ -234,6 +330,8 @@ export class AuthService {
         action: 'user.register',
         resource: 'user',
         resourceId: freshUser.id,
+        ipAddress: ctx.ip,
+        userAgent: ctx.userAgent,
       }),
       'audit.user.register',
     );
@@ -247,15 +345,39 @@ export class AuthService {
   }
 
   async verifyOtp(email: string, otp: string) {
-    const user = await this.prisma.user.findFirst({
-      where: {
-        email,
-        emailVerificationToken: otp,
-        emailVerificationExpiry: { gte: new Date() },
-      },
-    });
+    const user = await this.prisma.user.findUnique({ where: { email } });
 
     if (!user) {
+      throw new BadRequestException('Invalid or expired OTP');
+    }
+
+    // OTP brute-force lockout (a 6-digit code is guessable without a cap).
+    if (user.otpLockedUntil && user.otpLockedUntil > new Date()) {
+      const mins = Math.ceil(
+        (user.otpLockedUntil.getTime() - Date.now()) / 60000,
+      );
+      throw new ForbiddenException(
+        `Too many incorrect codes. Try again in ${mins} minute(s).`,
+      );
+    }
+
+    const valid =
+      !!user.emailVerificationToken &&
+      user.emailVerificationToken === otp &&
+      !!user.emailVerificationExpiry &&
+      user.emailVerificationExpiry >= new Date();
+
+    if (!valid) {
+      const attempts = user.failedOtpAttempts + 1;
+      const data: { failedOtpAttempts: number; otpLockedUntil?: Date } = {
+        failedOtpAttempts: attempts,
+      };
+      if (attempts >= OTP_MAX_ATTEMPTS) {
+        data.otpLockedUntil = new Date(
+          Date.now() + OTP_LOCK_MINUTES * 60 * 1000,
+        );
+      }
+      await this.prisma.user.update({ where: { id: user.id }, data });
       throw new BadRequestException('Invalid or expired OTP');
     }
 
@@ -265,8 +387,17 @@ export class AuthService {
         isEmailVerified: true,
         emailVerificationToken: null,
         emailVerificationExpiry: null,
+        failedOtpAttempts: 0,
+        otpLockedUntil: null,
       },
     });
+
+    // Now that the user proved control of the inbox, release any withheld
+    // referral payout (subject to the self-referral + lifetime-cap gates).
+    runInBackground(
+      this.grantReferralIfEligible(user.id),
+      'referral.grantOnVerify',
+    );
 
     // Send welcome email after successful email verification (non-blocking, fire-and-forget)
     runInBackground(
@@ -802,36 +933,55 @@ export class AuthService {
     return user;
   }
 
-  async googleLogin(profile: {
-    email: string;
-    name: string;
-    googleId: string;
-  }) {
+  async googleLogin(
+    profile: {
+      email: string;
+      name: string;
+      googleId: string;
+    },
+    ctx: SignupContext = {},
+  ) {
     if (!profile.email) {
       throw new BadRequestException('Google account has no email');
     }
 
-    let user = await this.prisma.user.findUnique({
-      where: { email: profile.email },
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        avatarUrl: true,
-        credits: true,
-        totalCreditsUsed: true,
-        isEmailVerified: true,
-        isAdmin: true,
-        gender: true,
-        primaryTrack: true,
-        additionalTracks: true,
-        accountType: true,
+    const normalizedEmail = normalizeEmail(profile.email);
+    const googleSelect = {
+      id: true,
+      email: true,
+      name: true,
+      avatarUrl: true,
+      credits: true,
+      totalCreditsUsed: true,
+      isEmailVerified: true,
+      isAdmin: true,
+      gender: true,
+      primaryTrack: true,
+      additionalTracks: true,
+      accountType: true,
+      googleId: true,
+    } as const;
+
+    // Dedupe by stable Google subject id, then normalized email, then raw email
+    // (older accounts predate normalizedEmail and match on the exact address).
+    let user = await this.prisma.user.findFirst({
+      where: {
+        OR: [
+          { googleId: profile.googleId },
+          { normalizedEmail },
+          { email: profile.email },
+        ],
       },
+      select: googleSelect,
     });
 
     let isNewUser = false;
 
     if (!user) {
+      // New Google signup — apply the same abuse gates as password signup.
+      this.assertNotDisposable(profile.email);
+      await this.assertSignupVelocity(ctx.ip);
+
       isNewUser = true;
       const randomPassword = crypto.randomBytes(32).toString('hex');
       const hashedPassword = await bcrypt.hash(randomPassword, 12);
@@ -840,23 +990,12 @@ export class AuthService {
         data: {
           name: profile.name || profile.email.split('@')[0],
           email: profile.email,
+          normalizedEmail,
+          googleId: profile.googleId,
           password: hashedPassword,
           isEmailVerified: true,
         },
-        select: {
-          id: true,
-          email: true,
-          name: true,
-          avatarUrl: true,
-          credits: true,
-          totalCreditsUsed: true,
-          isEmailVerified: true,
-          isAdmin: true,
-          gender: true,
-          primaryTrack: true,
-          additionalTracks: true,
-          accountType: true,
-        },
+        select: googleSelect,
       });
 
       await this.creditsService.addCredits(
@@ -865,6 +1004,8 @@ export class AuthService {
         CreditTransactionType.INITIAL_GRANT,
         'Account created — free plan (Learn is free; credits arrive with a subscription)',
       );
+
+      await this.recordSignupAttempt(normalizedEmail, true, ctx.ip);
 
       runInBackground(
         this.mailService.sendWelcomeEmail(user.email, user.name),
@@ -879,12 +1020,25 @@ export class AuthService {
         }),
         'mail.sendNewUserNotificationEmail.google',
       );
-    } else if (!user.isEmailVerified) {
-      await this.prisma.user.update({
-        where: { id: user.id },
-        data: { isEmailVerified: true },
-      });
-      user = { ...user, isEmailVerified: true };
+    } else {
+      // Existing account matched — backfill missing google id / verification.
+      // normalizedEmail is intentionally left to the idempotent seed backfill,
+      // which resolves legacy collisions safely.
+      const patch: { isEmailVerified?: boolean; googleId?: string } = {};
+      if (!user.isEmailVerified) patch.isEmailVerified = true;
+      if (!user.googleId) patch.googleId = profile.googleId;
+      if (Object.keys(patch).length > 0) {
+        try {
+          await this.prisma.user.update({
+            where: { id: user.id },
+            data: patch,
+          });
+          user = { ...user, ...patch };
+        } catch {
+          // A googleId unique clash is not expected (stable per person); ignore
+          // and proceed with login.
+        }
+      }
     }
 
     const tokens = await this.generateTokens(user.id, user.email);
@@ -1037,7 +1191,7 @@ export class AuthService {
 
   // ─── Delete Account ──────────────────────────────────────────────
 
-  async deleteAccount(userId: string) {
+  async deleteAccount(userId: string, ctx: SignupContext = {}) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { id: true, email: true, name: true, avatarUrl: true },
@@ -1087,14 +1241,44 @@ export class AuthService {
       }
     }
 
-    // Delete records with RESTRICT FK constraints (must be removed before user deletion)
-    await this.prisma.designLike.deleteMany({ where: { userId } });
-    await this.prisma.publishedDesign.deleteMany({
-      where: { authorId: userId },
+    // Capture the durable free-tier entitlement BEFORE deletion so re-registering
+    // with the same email can't reset the free allowances. Stored as a peppered
+    // hash of the normalized email — no PII — so it's GDPR-safe to retain after
+    // the account is gone. Flags are OR-merged (monotonic; never un-spent).
+    const hash = emailHash(user.email);
+    const rawUsage = await this.planLimitService.getRawFreeUsage(userId);
+    const existing = await this.prisma.freeTierEntitlement.findUnique({
+      where: { emailHash: hash },
     });
+    const merged = {
+      freeDesignUsed:
+        (existing?.freeDesignUsed ?? false) || rawUsage.freeDesignUsed,
+      freeCareerUsed:
+        (existing?.freeCareerUsed ?? false) || rawUsage.freeCareerUsed,
+      freeInterviewUsed:
+        (existing?.freeInterviewUsed ?? false) || rawUsage.freeInterviewUsed,
+      freeMockUsed: (existing?.freeMockUsed ?? false) || rawUsage.freeMockUsed,
+    };
+    const lastIpHash = ctx.ip ? hashIp(ctx.ip) : undefined;
 
-    // Delete user — all CASCADE relations are cleaned up automatically
-    await this.prisma.user.delete({ where: { id: userId } });
+    // Write the tombstone, clear RESTRICT-constrained rows, and delete the user
+    // atomically so the entitlement and the deletion can never diverge.
+    await this.prisma.$transaction(async (tx) => {
+      await tx.freeTierEntitlement.upsert({
+        where: { emailHash: hash },
+        create: { emailHash: hash, ...merged, deleteCount: 1, lastIpHash },
+        update: {
+          ...merged,
+          deleteCount: { increment: 1 },
+          lastDeletedAt: new Date(),
+          lastIpHash,
+        },
+      });
+      await tx.designLike.deleteMany({ where: { userId } });
+      await tx.publishedDesign.deleteMany({ where: { authorId: userId } });
+      // Delete user — all CASCADE relations are cleaned up automatically.
+      await tx.user.delete({ where: { id: userId } });
+    });
 
     runInBackground(
       this.auditService.log({
@@ -1102,6 +1286,10 @@ export class AuthService {
         action: 'user.account_deleted',
         resource: 'user',
         resourceId: userId,
+        metadata: {
+          emailHash: hash,
+          deleteCount: (existing?.deleteCount ?? 0) + 1,
+        },
       }),
       'audit.user.account_deleted',
     );
@@ -1115,7 +1303,7 @@ export class AuthService {
     // Check if user already used a referral
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { referredById: true, name: true },
+      select: { referredById: true },
     });
     if (!user) throw new BadRequestException('User not found');
     if (user.referredById)
@@ -1123,57 +1311,174 @@ export class AuthService {
 
     const referrer = await this.prisma.user.findUnique({
       where: { referralCode: code },
-      select: { id: true, email: true, name: true },
+      select: { id: true },
     });
     if (!referrer) throw new BadRequestException('Invalid referral code');
     if (referrer.id === userId)
       throw new BadRequestException('Cannot refer yourself');
 
     // Check if reward already exists
-    const existing = await this.prisma.referralReward.findFirst({
+    const existing = await this.prisma.referralReward.findUnique({
       where: { referredId: userId },
     });
     if (existing)
       throw new BadRequestException('Referral bonus already claimed');
 
-    // Grant 100k bonus credits to both
+    // Record the link + a PENDING reward, then attempt to release it through the
+    // shared gate. An already-verified user usually gets an immediate grant.
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: userId },
+        data: { referredById: referrer.id },
+      });
+      await tx.referralReward.create({
+        data: {
+          referrerId: referrer.id,
+          referredId: userId,
+          referrerAmount: REFERRAL_BONUS_CREDITS,
+          referredAmount: REFERRAL_BONUS_CREDITS,
+          status: ReferralRewardStatus.PENDING,
+        },
+      });
+    });
+
+    const granted = await this.grantReferralIfEligible(userId);
+    return granted
+      ? { success: true, creditsAwarded: REFERRAL_BONUS_CREDITS }
+      : { success: true, pending: true, creditsAwarded: 0 };
+  }
+
+  /**
+   * Release a WITHHELD referral payout iff it passes the anti-farming gates:
+   *  (a) the referred user's email is verified,
+   *  (b) it isn't a self-referral (referrer & referred share their signup IP),
+   *  (c) the referrer is under the lifetime bonus cap.
+   * Idempotent: the PENDING→GRANTED flip is a conditional updateMany, so credits
+   * are added at most once even under concurrent calls. Returns true iff granted.
+   */
+  private async grantReferralIfEligible(
+    referredUserId: string,
+  ): Promise<boolean> {
+    if (!this.featureFlags.isEnabled('referrals')) return false;
+
+    const reward = await this.prisma.referralReward.findUnique({
+      where: { referredId: referredUserId },
+    });
+    if (!reward || reward.status !== ReferralRewardStatus.PENDING) return false;
+
+    const [referred, referrer] = await Promise.all([
+      this.prisma.user.findUnique({
+        where: { id: referredUserId },
+        select: { id: true, email: true, name: true, isEmailVerified: true },
+      }),
+      this.prisma.user.findUnique({
+        where: { id: reward.referrerId },
+        select: { id: true, email: true, name: true },
+      }),
+    ]);
+    if (!referred || !referrer) return false;
+
+    // (a) verification gate — leave PENDING so a later verify/apply can retry.
+    if (
+      this.featureFlags.isEnabled('referral_require_verification') &&
+      !referred.isEmailVerified
+    ) {
+      return false;
+    }
+
+    // (b) self-referral gate.
+    if (
+      this.featureFlags.isEnabled('referral_block_shared_identity') &&
+      (await this.isSharedSignupIdentity(referrer.email, referred.email))
+    ) {
+      await this.rejectReferral(reward.id, 'shared_identity');
+      return false;
+    }
+
+    // (c) lifetime cap gate.
+    const grantedCount = await this.prisma.referralReward.count({
+      where: { referrerId: referrer.id, status: ReferralRewardStatus.GRANTED },
+    });
+    if (grantedCount >= MAX_REFERRAL_BONUSES) {
+      await this.rejectReferral(reward.id, 'cap_reached');
+      return false;
+    }
+
+    // Claim atomically — only the winner of the flip grants credits.
+    const claimed = await this.prisma.referralReward.updateMany({
+      where: { id: reward.id, status: ReferralRewardStatus.PENDING },
+      data: { status: ReferralRewardStatus.GRANTED, grantedAt: new Date() },
+    });
+    if (claimed.count !== 1) return false;
+
     await this.creditsService.addCredits(
       referrer.id,
-      100000,
+      reward.referrerAmount,
       CreditTransactionType.REFERRAL_BONUS,
-      `Referral bonus: ${user.name} signed up with your code`,
+      `Referral bonus: ${referred.name} joined with your code`,
     );
     await this.creditsService.addCredits(
-      userId,
-      100000,
+      referred.id,
+      reward.referredAmount,
       CreditTransactionType.REFERRAL_BONUS,
-      'Referral bonus: signed up with a referral code',
+      'Referral bonus: joined with a referral code',
     );
-
-    await this.prisma.referralReward.create({
-      data: {
-        referrerId: referrer.id,
-        referredId: userId,
-        referrerAmount: 100000,
-        referredAmount: 100000,
-      },
-    });
-
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: { referredById: referrer.id },
-    });
 
     runInBackground(
       this.mailService.sendReferralSuccessEmail(
         referrer.email,
         referrer.name,
-        user.name,
+        referred.name,
       ),
-      'mail.sendReferralSuccessEmail.applyReferral',
+      'mail.sendReferralSuccessEmail',
     );
 
-    return { success: true, creditsAwarded: 100000 };
+    return true;
+  }
+
+  private async rejectReferral(
+    rewardId: string,
+    reason: string,
+  ): Promise<void> {
+    await this.prisma.referralReward.updateMany({
+      where: { id: rewardId, status: ReferralRewardStatus.PENDING },
+      data: { status: ReferralRewardStatus.REJECTED },
+    });
+    runInBackground(
+      this.auditService.log({
+        action: 'referral.rejected',
+        resource: 'referral_reward',
+        resourceId: rewardId,
+        metadata: { reason },
+      }),
+      'audit.referral.rejected',
+    );
+  }
+
+  /** True when both accounts' most recent successful signup shared a client IP. */
+  private async isSharedSignupIdentity(
+    referrerEmail: string,
+    referredEmail: string,
+  ): Promise<boolean> {
+    const [a, b] = await Promise.all([
+      this.prisma.signupAttempt.findFirst({
+        where: {
+          normalizedEmail: normalizeEmail(referrerEmail),
+          succeeded: true,
+        },
+        orderBy: { createdAt: 'desc' },
+        select: { ipHash: true },
+      }),
+      this.prisma.signupAttempt.findFirst({
+        where: {
+          normalizedEmail: normalizeEmail(referredEmail),
+          succeeded: true,
+        },
+        orderBy: { createdAt: 'desc' },
+        select: { ipHash: true },
+      }),
+    ]);
+    return !!a?.ipHash && a.ipHash === b?.ipHash;
   }
 
   async validateReferralCode(code: string) {

@@ -60,6 +60,7 @@ async function runSubSeeders(): Promise<void> {
   const root = path.resolve(__dirname, '..');
   const tsNodeCmd = 'npx ts-node -P tsconfig.seed.json';
   const subSeeders = [
+    'prisma/seed-normalized-email.ts',
     'prisma/seed-questions.ts',
     'prisma/seed-topics.ts',
     'prisma/seed-coding-questions.ts',

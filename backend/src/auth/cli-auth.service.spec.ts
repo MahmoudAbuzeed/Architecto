@@ -29,13 +29,15 @@ describe('CliAuthService', () => {
 
       expect(result.code).toBeDefined();
       expect(typeof result.code).toBe('string');
-      expect(result.code).toHaveLength(8);
+      // 16 hex chars (8 random bytes) — large enough to resist brute-force
+      // within the 5-minute TTL.
+      expect(result.code).toHaveLength(16);
       expect(result.expiresInSeconds).toBe(300); // 5 minutes
     });
 
     it('should return uppercase alphanumeric code', () => {
       const result = service.createSession();
-      expect(result.code).toMatch(/^[0-9A-F]{8}$/);
+      expect(result.code).toMatch(/^[0-9A-F]{16}$/);
     });
 
     it('should create unique codes', () => {

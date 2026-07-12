@@ -10,6 +10,9 @@ import { DiscoveryController } from './discovery.controller';
 import { OauthController } from './oauth.controller';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { GoogleStrategy } from './strategies/google.strategy';
+import { TurnstileService } from '../common/captcha/turnstile.service';
+import { PowService } from '../common/captcha/pow.service';
+import { AntiAbuseCronService } from './anti-abuse-cron.service';
 import { CreditsModule } from '../credits/credits.module';
 import { UploadModule } from '../upload/upload.module';
 import { SubscriptionModule } from '../subscription/subscription.module';
@@ -57,7 +60,15 @@ import { decodePem } from './jwt-keys.util';
     DiscoveryController,
     OauthController,
   ],
-  providers: [AuthService, CliAuthService, JwtStrategy, GoogleStrategy],
+  providers: [
+    AuthService,
+    CliAuthService,
+    JwtStrategy,
+    GoogleStrategy,
+    TurnstileService,
+    PowService,
+    AntiAbuseCronService,
+  ],
   exports: [AuthService],
 })
 export class AuthModule {}

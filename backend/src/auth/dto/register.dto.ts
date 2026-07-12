@@ -50,4 +50,16 @@ export class RegisterDto {
   @IsOptional()
   @IsString()
   referralCode?: string;
+
+  // Cloudflare Turnstile token from the signup widget. Verified server-side when
+  // the `signup_captcha` flag is on; ignored otherwise (dev / flag off).
+  @IsOptional()
+  @IsString()
+  turnstileToken?: string;
+
+  // Base64 proof-of-work solution from the signup challenge. Verified when the
+  // `signup_pow` flag is on and SIGNUP_POW_HMAC_SECRET is set; ignored otherwise.
+  @IsOptional()
+  @IsString()
+  powSolution?: string;
 }

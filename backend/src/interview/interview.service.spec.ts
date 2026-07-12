@@ -53,6 +53,7 @@ describe('InterviewService', () => {
   const mockPlanLimitService = {
     checkUsageLimit: jest.fn(),
     isFreeInterviewPrepLocked: jest.fn().mockResolvedValue(false),
+    claimFreeTaste: jest.fn().mockResolvedValue(undefined),
   };
 
   beforeEach(async () => {

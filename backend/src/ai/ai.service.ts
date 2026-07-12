@@ -267,13 +267,13 @@ export class AiService {
   async chatWithCustomPrompt(
     systemPrompt: SystemPromptInput,
     messages: ChatMessage[],
+    options?: { useLight?: boolean },
   ): Promise<{ text: string; usage: TokenUsage }> {
-    return this.chatWithModel(
-      AI_MODEL_CHAT,
-      CHAT_CREDIT_MULTIPLIER,
-      systemPrompt,
-      messages,
-    );
+    const model = options?.useLight ? AI_MODEL_LIGHT : AI_MODEL_CHAT;
+    const multiplier = options?.useLight
+      ? LIGHT_CREDIT_MULTIPLIER
+      : CHAT_CREDIT_MULTIPLIER;
+    return this.chatWithModel(model, multiplier, systemPrompt, messages);
   }
 
   /**

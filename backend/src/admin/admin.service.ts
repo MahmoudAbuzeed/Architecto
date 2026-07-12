@@ -13,6 +13,7 @@ import { CreditsService } from '../credits/credits.service';
 import { AuditService } from '../audit/audit.service';
 import { MailService } from '../mail/mail.service';
 import { runInBackground } from '../common/utils/run-in-background';
+import { emailHash } from '../common/utils/hash';
 import { CATEGORY_META, CATEGORY_BRANCHES } from '../learn/learn-prompts';
 import { CreditTransactionType, Prisma } from '@prisma/client';
 import { parseJson } from '../common/parsers/parse-json';
@@ -1948,5 +1949,78 @@ export class AdminService {
     );
 
     return updated;
+  }
+
+  // ─── Anti-abuse: entitlement clearing + monitoring ───────────────
+
+  /**
+   * Clear the durable free-tier tombstone for an email (support/appeal escape
+   * hatch). Sets clearedAt so plan-limit enforcement ignores it, restoring a
+   * fresh free tier. Accepts the raw email and hashes it server-side; the email
+   * itself is never persisted here.
+   */
+  async clearFreeTierEntitlement(email: string, adminId: string) {
+    if (!email) throw new BadRequestException('Email is required');
+    const hash = emailHash(email);
+    const result = await this.prisma.freeTierEntitlement.updateMany({
+      where: { emailHash: hash, clearedAt: null },
+      data: { clearedAt: new Date(), clearedByAdminId: adminId },
+    });
+
+    runInBackground(
+      this.auditService.log({
+        userId: adminId,
+        action: 'admin.clear_entitlement',
+        resource: 'free_tier_entitlement',
+        resourceId: hash,
+        metadata: { cleared: result.count },
+      }),
+      'audit.clear_entitlement',
+      { logger: this.logger },
+    );
+
+    return { cleared: result.count };
+  }
+
+  /**
+   * Surface abuse signals for the admin dashboard: identities that have deleted &
+   * re-registered repeatedly, IPs farming many signups, and recently rejected
+   * referrals. Read-only — turns reactive bans into proactive detection.
+   */
+  async getAbuseSignals() {
+    const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    const [repeatDeleters, topSignupIps, rejectedReferrals] = await Promise.all([
+      this.prisma.freeTierEntitlement.findMany({
+        where: { deleteCount: { gte: 2 } },
+        orderBy: { deleteCount: 'desc' },
+        take: 50,
+        select: {
+          emailHash: true,
+          deleteCount: true,
+          lastDeletedAt: true,
+          clearedAt: true,
+        },
+      }),
+      this.prisma.signupAttempt.groupBy({
+        by: ['ipHash'],
+        where: { succeeded: true, createdAt: { gte: since } },
+        _count: { ipHash: true },
+        orderBy: { _count: { ipHash: 'desc' } },
+        having: { ipHash: { _count: { gte: 3 } } },
+        take: 50,
+      }),
+      this.prisma.referralReward.count({
+        where: { status: 'REJECTED', createdAt: { gte: since } },
+      }),
+    ]);
+
+    return {
+      repeatDeleters,
+      topSignupIps: topSignupIps.map((r) => ({
+        ipHash: r.ipHash,
+        signups: r._count.ipHash,
+      })),
+      rejectedReferralsLast7d: rejectedReferrals,
+    };
   }
 }
