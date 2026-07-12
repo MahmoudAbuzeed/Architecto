@@ -32,6 +32,12 @@ export class LearnCertificateService {
   ) {}
 
   async saveCertificate(userId: string, data: SaveCertificateInput) {
+    // Clamp AI-supplied ratings to an integer 1–5 so downstream renderers
+    // (star rows via String.repeat) never receive a fractional/negative count.
+    const performanceRating =
+      data.performanceRating === undefined
+        ? undefined
+        : Math.min(5, Math.max(1, Math.round(data.performanceRating)));
     const cert = await this.prisma.certificate.upsert({
       where: { userId_topicSlug: { userId, topicSlug: data.topicSlug } },
       create: {
@@ -42,13 +48,13 @@ export class LearnCertificateService {
         imageUrl: data.imageUrl,
         certId: data.certId,
         xpEarned: data.xpEarned ?? 0,
-        performanceRating: data.performanceRating,
+        performanceRating,
       },
       update: {
         imageUrl: data.imageUrl,
         certId: data.certId,
         xpEarned: data.xpEarned ?? 0,
-        performanceRating: data.performanceRating,
+        performanceRating,
       },
     });
 

@@ -43,6 +43,7 @@ import {
   DesignOutputSchema,
   DesignOutput,
 } from './parsers/learn-completion.schemas';
+import { lenientJsonParse } from './parsers/lenient-json';
 
 // Cap how many prior turns we replay to the model on each request. The full
 // history is always persisted in the DB; this only bounds the per-call payload
@@ -55,13 +56,19 @@ const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 // Per-feature output ceilings. NOTE: Anthropic bills *actual* output tokens, not
 // max_tokens — this is a runaway guardrail set well above typical turn length,
-// not a cost target. Design *generation* keeps the full 16K default (it emits a
-// large architecture JSON in one shot); conversational/teaching turns are far
-// shorter, so a lower ceiling caps pathological over-generation without
-// truncating normal replies. Watch stop_reason==='max_tokens' if tightening.
-const CHAT_MAX_TOKENS = 8192; // design discovery / general advice (Sonnet)
+// not a cost target. Teaching/interview turns are short, so a lower ceiling caps
+// pathological over-generation without truncating normal replies. Watch
+// stop_reason==='max_tokens' if tightening.
 const LEARN_MAX_TOKENS = 8192; // teaching/assessment turn (Haiku/Sonnet)
 const INTERVIEW_MAX_TOKENS = 8192; // interview feedback turn (Sonnet)
+// Design *generation* emits the full ~16-section architecture JSON in a single
+// turn. The intended 16K path (`streamDesign`, Opus) is gated on
+// status===GENERATING, which nothing in the chat flow ever sets, so generation
+// actually runs on the conversational path (streamChat) — at 8K it truncated
+// mid-JSON and the design failed to parse/save. Give that path the full
+// ceiling. Cost is unaffected: Anthropic bills actual output, and short
+// discovery turns never approach this.
+const DESIGN_MAX_TOKENS = 16384;
 
 const SUPPORTED_LANGUAGES: Record<
   string,
@@ -696,20 +703,18 @@ export class ChatService {
         stream = this.aiService.streamChat(chatMessages);
       }
     } else {
-      // DESIGN mode: Use Opus when generating, Sonnet for conversation
-      const useDesignModel = session.status === SessionStatus.GENERATING;
+      // DESIGN / ANALYZE mode. Both discovery turns and the final architecture
+      // generation run through this conversational path — the intended
+      // Opus/16K `streamDesign` branch is gated on status===GENERATING, which
+      // is never set here (see DESIGN_MAX_TOKENS note). Use the full ceiling so
+      // the large generation JSON isn't truncated; discovery turns stay cheap.
       // Challenge sessions front-load every constraint in the seed prompt —
       // compress discovery to one short round instead of an interview.
       const designExtra =
         langInstruction + (session.topicSlug ? CHALLENGE_MODE_INSTRUCTION : '');
-      stream = useDesignModel
-        ? // Generation emits a large architecture JSON in one shot — keep the
-          // full 16K default ceiling here.
-          this.aiService.streamDesign(chatMessages, designExtra || undefined)
-        : // Discovery / advice turns are conversational — cap well above typical.
-          this.aiService.streamChat(chatMessages, designExtra || undefined, {
-            maxTokens: CHAT_MAX_TOKENS,
-          });
+      stream = this.aiService.streamChat(chatMessages, designExtra || undefined, {
+        maxTokens: DESIGN_MAX_TOKENS,
+      });
     }
 
     // Stream AI response (with retry on empty)
@@ -769,15 +774,17 @@ export class ChatService {
             )
           : this.aiService.streamChat(retryMessages);
       } else {
-        // DESIGN / ANALYZE: mirror the original stream selection so users
-        // aren't left with a blank response on a transient API glitch.
-        const useDesignModel = session.status === SessionStatus.GENERATING;
+        // DESIGN / ANALYZE: mirror the original stream selection (full ceiling,
+        // conversational model) so users aren't left with a blank response on a
+        // transient API glitch.
         const retryExtra =
           langInstruction +
           (session.topicSlug ? CHALLENGE_MODE_INSTRUCTION : '');
-        retryStream = useDesignModel
-          ? this.aiService.streamDesign(retryMessages, retryExtra || undefined)
-          : this.aiService.streamChat(retryMessages, retryExtra || undefined);
+        retryStream = this.aiService.streamChat(
+          retryMessages,
+          retryExtra || undefined,
+          { maxTokens: DESIGN_MAX_TOKENS },
+        );
       }
 
       for await (const event of retryStream) {
@@ -1281,43 +1288,51 @@ export class ChatService {
     sessionId: string,
     response: string,
   ): Promise<boolean> {
-    // The AI sometimes emits more than one ```json block (e.g. an example
-    // snippet before the final design) — try each, last one first, and use
-    // the first block that parses and actually looks like a design.
-    const blocks = [...response.matchAll(/```json\s*([\s\S]*?)\s*```/g)]
-      .map((m) => m[1])
-      .reverse();
+    // Collect candidate JSON payloads, best (latest / most complete) last so we
+    // try them newest-first. Two sources:
+    //  - Closed ```json fences — the normal case. The AI sometimes emits more
+    //    than one (e.g. an example snippet before the final design).
+    //  - An *unterminated* ```json fence: a truncated response (e.g. one that
+    //    hit max_tokens) has no closing ``` at all, so the regex above would
+    //    miss it entirely and the design would silently fail to save. Capture
+    //    the tail after the last opener and let lenientJsonParse close it.
+    const candidates = [
+      ...response.matchAll(/```json\s*([\s\S]*?)\s*```/g),
+    ].map((m) => m[1]);
+
+    const lastOpener = response.lastIndexOf('```json');
+    if (lastOpener !== -1) {
+      const tail = response.slice(lastOpener + '```json'.length);
+      if (!tail.includes('```')) candidates.push(tail);
+    }
+    candidates.reverse();
 
     let parsedDesign: DesignOutput | undefined;
-    let lastError: unknown;
-    for (const block of blocks) {
-      try {
-        const raw: unknown = JSON.parse(block);
-        // Skip blocks that parse but aren't the design payload
-        // (completion markers, example configs, etc.).
-        if (
-          !raw ||
-          typeof raw !== 'object' ||
-          !('summary' in raw || 'components' in raw)
-        ) {
-          continue;
-        }
-        parsedDesign = parseJson(
-          DesignOutputSchema,
-          raw,
-          'chat.parseAndSaveDesign',
-          {},
-        );
-        break;
-      } catch (error) {
-        lastError = error;
+    for (const block of candidates) {
+      // lenientJsonParse never throws: strict parse first, then repair
+      // trailing commas / truncation. Returns undefined if unsalvageable.
+      const raw = lenientJsonParse(block);
+      // Skip blocks that parse but aren't the design payload
+      // (completion markers, example configs, etc.).
+      if (
+        !raw ||
+        typeof raw !== 'object' ||
+        !('summary' in raw || 'components' in raw)
+      ) {
+        continue;
       }
+      parsedDesign = parseJson(
+        DesignOutputSchema,
+        raw,
+        'chat.parseAndSaveDesign',
+        {},
+      );
+      break;
     }
 
     if (!parsedDesign) {
       this.logger.warn(
-        `Failed to parse design JSON for session ${sessionId} (${blocks.length} json block(s) in response)`,
-        lastError,
+        `Failed to parse design JSON for session ${sessionId} (${candidates.length} candidate block(s) in response)`,
       );
       return false;
     }

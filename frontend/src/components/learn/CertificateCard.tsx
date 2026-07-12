@@ -128,7 +128,10 @@ export function CertificateCard({ data, className, autoSave = true }: Certificat
   }, []);
   const accent = CATEGORY_ACCENT[data.category] ?? '#6366f1';
   const categoryLabel = categoryLabels[data.category] ?? data.category;
-  const rating = data.performanceRating ?? 4;
+  // AI-supplied ratings can be fractional or out of range (seen: 8.4).
+  // Clamp to an integer 1–5 so the star row's String.repeat(5 - rating)
+  // never receives a negative count (RangeError crashes the card).
+  const rating = Math.min(5, Math.max(1, Math.round(data.performanceRating ?? 4)));
   const ratingLabel = RATING_LABELS[rating] ?? 'Proficient';
   const certId = generateCertId(data.category, data.completedAt);
   const dateStr = new Date(data.completedAt).toLocaleDateString('en-US', {
@@ -171,7 +174,7 @@ export function CertificateCard({ data, className, autoSave = true }: Certificat
           imageUrl,
           certId,
           xpEarned: data.xpEarned,
-          performanceRating: data.performanceRating,
+          performanceRating: rating,
         });
         // Mark topic complete so LearnerProfile + career path progress update.
         // The response carries a matching design challenge (Learn → Design bridge).
@@ -188,7 +191,7 @@ export function CertificateCard({ data, className, autoSave = true }: Certificat
     }, 500); // Small delay to ensure DOM is fully painted
 
     return () => clearTimeout(timer);
-  }, [autoSave, data, certId, html2canvasOpts]);
+  }, [autoSave, data, certId, html2canvasOpts, rating]);
 
   const handleDownload = useCallback(async () => {
     if (!certRef.current) return;

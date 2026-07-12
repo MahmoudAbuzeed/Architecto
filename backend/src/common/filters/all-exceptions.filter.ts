@@ -23,20 +23,28 @@ export class AllExceptionsFilter implements ExceptionFilter {
         ? exception.getStatus()
         : HttpStatus.INTERNAL_SERVER_ERROR;
 
-    const message =
+    const exceptionResponse =
       exception instanceof HttpException
         ? exception.getResponse()
         : 'Internal server error';
+
+    const details =
+      typeof exceptionResponse === 'object' && exceptionResponse !== null
+        ? (exceptionResponse as Record<string, unknown>)
+        : null;
 
     const errorResponse = {
       statusCode: status,
       timestamp: new Date().toISOString(),
       path: request.url,
       method: request.method,
-      message:
-        typeof message === 'string'
-          ? message
-          : (message as Record<string, unknown>).message || message,
+      message: details ? (details.message ?? exceptionResponse) : exceptionResponse,
+      // Preserve structured discriminators the client branches on (e.g.
+      // code: 'UPGRADE_REQUIRED' / 'TOPIC_LOCKED'). The old shape kept only
+      // `message`, silently swallowing these — which broke every REST-based
+      // upgrade-modal trigger (the modal never opened, just logged).
+      ...(details?.code ? { code: details.code } : {}),
+      ...(details?.error ? { error: details.error } : {}),
     };
 
     // Log 5xx errors as errors, 4xx as warnings

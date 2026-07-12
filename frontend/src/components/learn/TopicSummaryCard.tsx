@@ -85,7 +85,10 @@ export function TopicSummaryCard({ data, topicTitle, topicSlug, topicCategory, o
   const [showFeedback, setShowFeedback] = useState(false);
   const [feedbackContext, setFeedbackContext] = useState<{ topicsCompleted: number; streak: number; level: string }>({ topicsCompleted: 0, streak: 0, level: '' });
   const user = useAuthStore((s) => s.user);
-  const rating = data.performanceRating ?? (data.xpEarned >= 90 ? 5 : data.xpEarned >= 75 ? 4 : data.xpEarned >= 60 ? 3 : 2);
+  // Clamp the AI-supplied rating to an integer 1–5 — it can arrive fractional
+  // or out of range, which would otherwise flow into the certificate card.
+  const rawRating = data.performanceRating ?? (data.xpEarned >= 90 ? 5 : data.xpEarned >= 75 ? 4 : data.xpEarned >= 60 ? 3 : 2);
+  const rating = Math.min(5, Math.max(1, Math.round(rawRating)));
 
   // Check if we should show the feedback prompt
   useEffect(() => {

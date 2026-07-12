@@ -528,38 +528,51 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
             </div>
           ) : <div />}
           {voiceListenEnabled && voiceLangEnabled && (
-            <button
-              onClick={toggleVoiceMode}
-              className={cn(
-                'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-medium transition-all',
-                voiceMode && voiceListenAllowed
-                  ? 'bg-primary/10 text-primary border border-primary/30'
-                  : 'bg-muted text-muted-foreground hover:text-foreground',
-                isAutoSpeaking && 'animate-pulse',
-              )}
-              title={
-                isFreeUser
-                  ? 'Voice mode is a Pro feature — upgrade to have the AI read responses aloud'
-                  : voiceMode
+            isFreeUser ? (
+              <button
+                onClick={toggleVoiceMode}
+                title="Voice mode is a Pro feature — upgrade to have the AI read responses aloud"
+                className="group relative overflow-hidden rounded-full p-px shadow-sm shadow-violet-500/20 transition-shadow hover:shadow-md hover:shadow-violet-500/30"
+              >
+                {/* Moving light gradient that travels around the border (matches search/generate) */}
+                <span
+                  className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[220%] -translate-x-1/2 -translate-y-1/2 bg-[conic-gradient(from_0deg,transparent_0deg,#c4b5fd_50deg,#7dd3fc_110deg,#f0abfc_170deg,transparent_220deg,transparent_360deg)] opacity-90"
+                  style={{ animation: 'border-spin 4s linear infinite' }}
+                  aria-hidden="true"
+                />
+                <span className="relative flex items-center gap-1.5 rounded-full bg-card/95 px-2.5 py-1 text-[10px] font-medium text-foreground backdrop-blur-xl">
+                  <Lock className="h-3 w-3 text-violet-500" />
+                  Voice mode · Pro
+                </span>
+              </button>
+            ) : (
+              <button
+                onClick={toggleVoiceMode}
+                className={cn(
+                  'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-medium transition-all',
+                  voiceMode && voiceListenAllowed
+                    ? 'bg-primary/10 text-primary border border-primary/30'
+                    : 'bg-muted text-muted-foreground hover:text-foreground',
+                  isAutoSpeaking && 'animate-pulse',
+                )}
+                title={
+                  voiceMode
                     ? 'Voice mode on — click to disable'
                     : 'Enable voice conversation mode'
-              }
-            >
-              {isFreeUser ? (
-                <Lock className="h-3 w-3" />
-              ) : voiceMode ? (
-                <Volume2 className="h-3 w-3" />
-              ) : (
-                <VolumeX className="h-3 w-3" />
-              )}
-              {isFreeUser
-                ? 'Voice mode · Pro'
-                : voiceMode
+                }
+              >
+                {voiceMode ? (
+                  <Volume2 className="h-3 w-3" />
+                ) : (
+                  <VolumeX className="h-3 w-3" />
+                )}
+                {voiceMode
                   ? isAutoSpeaking
                     ? 'Speaking...'
                     : 'Voice mode'
                   : 'Voice mode'}
-            </button>
+              </button>
+            )
           )}
         </div>
       )}
