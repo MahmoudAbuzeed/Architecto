@@ -358,10 +358,15 @@ export function LearnPage() {
       );
       navigate(`/learn/walkthrough/${sessionId}`);
     } catch (err) {
-      const msg =
-        (err as { response?: { data?: { message?: string } } }).response?.data?.message ||
-        (err as Error).message ||
-        'Failed to start walkthrough';
+      // Free daily-limit hit (one walkthrough/day) → show the upgrade prompt
+      // instead of a raw error, mirroring handleStartTopic.
+      const data = (err as { response?: { data?: { code?: string; message?: string } } })
+        ?.response?.data;
+      if (data?.code === 'UPGRADE_REQUIRED') {
+        useChatStore.getState().setShowUpgradeToPro(true, 'walkthrough');
+        return;
+      }
+      const msg = data?.message || (err as Error).message || 'Failed to start walkthrough';
       setLearnError(msg);
     }
   };

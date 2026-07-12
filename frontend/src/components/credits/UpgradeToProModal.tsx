@@ -34,6 +34,13 @@ const UPGRADE_COPY = {
       'unlimited lessons with the full-power tutor — or come back tomorrow ' +
       'for another free one.',
   },
+  walkthrough: {
+    title: 'Upgrade for unlimited walkthroughs',
+    description:
+      'Free gives you one walkthrough a day on the lighter model. Pro unlocks ' +
+      'unlimited, full-power walkthroughs — richer steps and diagrams — plus ' +
+      'spoken voice narration.',
+  },
 } as const;
 
 export function UpgradeToProModal() {

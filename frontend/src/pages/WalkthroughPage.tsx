@@ -311,7 +311,7 @@ export function WalkthroughPage() {
           </span>
           <button
             type="button"
-            onClick={() => setShowUpgradeToPro(true)}
+            onClick={() => setShowUpgradeToPro(true, 'walkthrough')}
             className="text-[11px] font-medium text-primary underline-offset-2 hover:underline md:text-xs"
           >
             Upgrade to Pro for the full-power version + voice →
@@ -365,7 +365,7 @@ export function WalkthroughPage() {
             // Free tier: narration audio is locked — the mute control becomes
             // an upgrade prompt instead of toggling.
             if (isFreeUser) {
-              setShowUpgradeToPro(true);
+              setShowUpgradeToPro(true, 'walkthrough');
               return;
             }
             setIsMuted((m) => !m);
@@ -408,7 +408,7 @@ export function WalkthroughPage() {
                   <Button
                     size="sm"
                     className="mt-2 w-full"
-                    onClick={() => setShowUpgradeToPro(true)}
+                    onClick={() => setShowUpgradeToPro(true, 'walkthrough')}
                   >
                     <Sparkles className="mr-1.5 h-3.5 w-3.5" /> Upgrade to Pro
                   </Button>

@@ -25,9 +25,10 @@ import {
 // Fair-use guard for the creditless free tier: walkthroughs are generated on
 // the light model (Haiku) at no credit cost for free users, so cap how many NEW
 // walkthroughs a free user can start per day. Subscribers are exempt. Mirrors
-// FREE_LEARN_DAILY_LIMIT in learn.service. Set <= 0 to disable the cap entirely.
+// FREE_LEARN_DAILY_LIMIT (one free walkthrough/day by default). Set <= 0 to
+// disable the cap entirely.
 const FREE_WALKTHROUGH_DAILY_LIMIT = Number(
-  process.env.FREE_WALKTHROUGH_DAILY_LIMIT ?? 15,
+  process.env.FREE_WALKTHROUGH_DAILY_LIMIT ?? 1,
 );
 
 @Injectable()
@@ -70,8 +71,12 @@ export class WalkthroughService {
       },
     });
     if (todayCount >= FREE_WALKTHROUGH_DAILY_LIMIT) {
+      const limitPhrase =
+        FREE_WALKTHROUGH_DAILY_LIMIT === 1
+          ? "You've watched today's free walkthrough."
+          : `You've reached today's free walkthrough limit (${FREE_WALKTHROUGH_DAILY_LIMIT}).`;
       throw new UpgradeRequiredException(
-        `You've reached today's free walkthrough limit (${FREE_WALKTHROUGH_DAILY_LIMIT}). Upgrade to Pro for unlimited, full-power walkthroughs, or come back tomorrow.`,
+        `${limitPhrase} Upgrade to Pro for unlimited, full-power walkthroughs, or come back tomorrow.`,
       );
     }
   }
