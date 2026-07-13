@@ -27,8 +27,10 @@ export const authService = {
     referralCode: string;
     referralLink: string;
     totalReferrals: number;
-    totalCreditsEarned: number;
-    recentRewards: Array<{ id: string; referredId: string; referrerAmount: number; createdAt: string }>;
+    totalProDaysEarned: number;
+    bankedProDays: number;
+    proAccessUntil: string | null;
+    recentRewards: Array<{ id: string; referredId: string; referrerDays: number; status: string; createdAt: string }>;
   }> {
     const { data } = await api.get('/auth/referral/stats');
     return data;

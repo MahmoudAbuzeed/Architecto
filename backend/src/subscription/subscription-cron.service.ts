@@ -12,6 +12,7 @@ import {
   PaymentProvider,
 } from '@prisma/client';
 import { getPlanBySlug } from './plans.config';
+import { SubscriptionService } from './subscription.service';
 
 /** Number of days a PAST_DUE subscription can remain before being expired */
 const PAST_DUE_GRACE_DAYS = 7;
@@ -25,6 +26,7 @@ export class SubscriptionCronService {
     private registry: PaymentProviderRegistry,
     private creditsService: CreditsService,
     private mailService: MailService,
+    private subscriptionService: SubscriptionService,
   ) {}
 
   /**
@@ -49,6 +51,8 @@ export class SubscriptionCronService {
           this.reconcileProviderSubscriptions(),
           this.expirePastDueSubscriptions(),
           this.resetAnnualSubscriptionCreditsMonthly(),
+          this.expireReferralGrants(),
+          this.applyBankedReferralGrants(),
         ]);
 
         this.logger.log('Subscription reconciliation complete.');
@@ -152,6 +156,9 @@ export class SubscriptionCronService {
           { providerSubscriptionId: { startsWith: 'admin-' } },
           { providerSubscriptionId: { startsWith: 'manual-' } },
           { providerSubscriptionId: { startsWith: 'ent_' } },
+          // Referral Pro grants aren't backed by a processor — expired by
+          // expireReferralGrants(), never reconciled against a provider API.
+          { providerSubscriptionId: { startsWith: 'referral-' } },
         ],
       },
       include: { user: { select: { email: true, name: true } } },
@@ -340,6 +347,77 @@ export class SubscriptionCronService {
           `Failed to expire PAST_DUE subscription ${sub.id}: ${message}`,
         );
       }
+    }
+  }
+
+  // ─── Referral Pro-Grant Lifecycle ─────────────────────────────────────
+
+  /**
+   * Expire `referral-` Pro grants whose period has ended, dropping the user back
+   * to free. These are NON-renewing (unlike admin-/manual-/ent_ managed subs) and
+   * aren't backed by a processor, so no other cron path expires them.
+   */
+  private async expireReferralGrants(): Promise<void> {
+    const due = await this.prisma.subscription.findMany({
+      where: {
+        status: SubscriptionStatus.ACTIVE,
+        currentPeriodEnd: { lt: new Date() },
+        providerSubscriptionId: { startsWith: 'referral-' },
+      },
+      select: { id: true, userId: true },
+    });
+
+    if (due.length === 0) return;
+
+    await this.prisma.subscription.updateMany({
+      where: { id: { in: due.map((s) => s.id) } },
+      data: { status: SubscriptionStatus.EXPIRED },
+    });
+
+    // The credits were only seeded to power the grant (so the Pro model wasn't
+    // degraded to Haiku). Zero them on expiry — the freemium gates depend on
+    // free users having 0 credits, so leftover balance would unlock paid
+    // features. See chat.service "locks naturally via checkBalance".
+    await this.prisma.user.updateMany({
+      where: { id: { in: due.map((s) => s.userId) } },
+      data: { credits: 0 },
+    });
+
+    this.logger.log(
+      `Expired ${due.length} referral Pro grant(s) — users dropped to free (credits cleared).`,
+    );
+  }
+
+  /**
+   * Activate banked referral Pro-days for any user who no longer has active paid
+   * access (their days were withheld while they were paying). Delegates the
+   * grant + bank-clearing to SubscriptionService so the logic lives in one place.
+   */
+  private async applyBankedReferralGrants(): Promise<void> {
+    const pending = await this.prisma.user.findMany({
+      where: { bankedProReferralDays: { gt: 0 } },
+      select: { id: true },
+    });
+
+    if (pending.length === 0) return;
+
+    let applied = 0;
+    for (const { id } of pending) {
+      try {
+        if (await this.subscriptionService.applyBankedReferralDays(id)) {
+          applied++;
+        }
+      } catch (error) {
+        const message =
+          error instanceof Error ? error.message : 'Unknown error';
+        this.logger.error(
+          `Failed to apply banked referral days for user ${id}: ${message}`,
+        );
+      }
+    }
+
+    if (applied > 0) {
+      this.logger.log(`Activated banked referral Pro-days for ${applied} user(s).`);
     }
   }
 

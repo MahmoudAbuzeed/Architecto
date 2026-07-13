@@ -100,6 +100,11 @@ model User {
   referredById              String?
   referredBy                User?                          @relation("UserReferrals", fields: [referredById], references: [id], onDelete: SetNull)
   referrals                 User[]                         @relation("UserReferrals")
+  // Pro-days earned via referrals that couldn't be applied yet because the user
+  // already had an active paid subscription. An hourly cron activates these as a
+  // `referral-` Pro grant the moment they drop back to free. See
+  // SubscriptionService.grantProReferralDays + SubscriptionCronService.applyBankedReferralGrants.
+  bankedProReferralDays     Int                            @default(0)
   createdAt                 DateTime                       @default(now())
   updatedAt                 DateTime                       @updatedAt
 }
@@ -1903,8 +1908,13 @@ model ReferralReward {
   id             String               @id @default(uuid())
   referrerId     String
   referredId     String
+  // Legacy credit amounts (the reward used to be credits). Kept for historical
+  // rows; new rows set these to 0 — the reward is now Pro-days below.
   referrerAmount Int
   referredAmount Int
+  // Days of free Pro granted to each side when this reward is GRANTED.
+  referrerDays   Int                  @default(0)
+  referredDays   Int                  @default(0)
   status         ReferralRewardStatus @default(PENDING)
   grantedAt      DateTime?
   createdAt      DateTime             @default(now())

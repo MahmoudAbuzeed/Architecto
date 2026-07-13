@@ -676,7 +676,7 @@ function RegisterForm() {
         <div className="rounded-lg bg-purple-50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800 p-2.5 flex items-center gap-2">
           <Gift className="h-4 w-4 text-purple-600 shrink-0" />
           <p className="text-xs text-purple-700 dark:text-purple-300">
-            Referred by <strong>{referrerName}</strong> — <strong>100,000 bonus credits</strong>!
+            Referred by <strong>{referrerName}</strong> — <strong>7 days of Pro free</strong>!
           </p>
         </div>
       )}

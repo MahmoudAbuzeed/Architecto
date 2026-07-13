@@ -141,6 +141,9 @@ describe('AuthService', () => {
 
     const subscriptionService = {
       cancelSubscription: jest.fn().mockResolvedValue(undefined),
+      grantProReferralDays: jest
+        .fn()
+        .mockResolvedValue({ outcome: 'activated' }),
     };
 
     const planLimitService = {
@@ -355,12 +358,17 @@ describe('AuthService', () => {
         expect.any(String),
       );
       // A PENDING reward is recorded; payout is released on email verification.
+      // Reward is now free Pro-days (legacy credit amounts zeroed).
       expect(prisma.referralReward.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
             referrerId: referrer.id,
             referredId: 'user-new',
             status: 'PENDING',
+            referrerAmount: 0,
+            referredAmount: 0,
+            referrerDays: 7,
+            referredDays: 7,
           }),
         }),
       );

@@ -46,7 +46,11 @@ const MAX_REFERRAL_BONUSES = Number(process.env.MAX_REFERRAL_BONUSES || 20);
 // OTP brute-force guard: lock verification after this many wrong codes.
 const OTP_MAX_ATTEMPTS = 5;
 const OTP_LOCK_MINUTES = 15;
-const REFERRAL_BONUS_CREDITS = 100000;
+// Referral reward = free Pro time (not credits — credits are internal-only under
+// the "unlimited fair use" model, so they're meaningless to a recipient). Both
+// the referrer and the new user get this many days of Pro; multiple referrals
+// stack. See SubscriptionService.grantProReferralDays.
+const REFERRAL_BONUS_DAYS = Number(process.env.REFERRAL_BONUS_DAYS || 7);
 
 function generateReferralCode(): string {
   return crypto.randomBytes(6).toString('base64url').slice(0, 8);
@@ -249,13 +253,15 @@ export class AuthService {
         // Record the link only — payout is WITHHELD until the referred user
         // verifies their email and clears the anti-farming gates. See
         // grantReferralIfEligible(), invoked from verifyOtp(). This kills the
-        // "create account, self-refer, farm credits, never verify" loop.
+        // "create account, self-refer, farm the reward, never verify" loop.
         await this.prisma.referralReward.create({
           data: {
             referrerId: referrer.id,
             referredId: user.id,
-            referrerAmount: REFERRAL_BONUS_CREDITS,
-            referredAmount: REFERRAL_BONUS_CREDITS,
+            referrerAmount: 0, // legacy credit field — reward is Pro-days now
+            referredAmount: 0,
+            referrerDays: REFERRAL_BONUS_DAYS,
+            referredDays: REFERRAL_BONUS_DAYS,
             status: ReferralRewardStatus.PENDING,
           },
         });
@@ -1335,8 +1341,10 @@ export class AuthService {
         data: {
           referrerId: referrer.id,
           referredId: userId,
-          referrerAmount: REFERRAL_BONUS_CREDITS,
-          referredAmount: REFERRAL_BONUS_CREDITS,
+          referrerAmount: 0, // legacy credit field — reward is Pro-days now
+          referredAmount: 0,
+          referrerDays: REFERRAL_BONUS_DAYS,
+          referredDays: REFERRAL_BONUS_DAYS,
           status: ReferralRewardStatus.PENDING,
         },
       });
@@ -1344,8 +1352,8 @@ export class AuthService {
 
     const granted = await this.grantReferralIfEligible(userId);
     return granted
-      ? { success: true, creditsAwarded: REFERRAL_BONUS_CREDITS }
-      : { success: true, pending: true, creditsAwarded: 0 };
+      ? { success: true, proDaysAwarded: REFERRAL_BONUS_DAYS }
+      : { success: true, pending: true, proDaysAwarded: 0 };
   }
 
   /**
@@ -1404,24 +1412,22 @@ export class AuthService {
       return false;
     }
 
-    // Claim atomically — only the winner of the flip grants credits.
+    // Claim atomically — only the winner of the flip pays out the reward.
     const claimed = await this.prisma.referralReward.updateMany({
       where: { id: reward.id, status: ReferralRewardStatus.PENDING },
       data: { status: ReferralRewardStatus.GRANTED, grantedAt: new Date() },
     });
     if (claimed.count !== 1) return false;
 
-    await this.creditsService.addCredits(
+    // Reward = free Pro time. If a recipient already pays, the days are banked
+    // and auto-applied when they lapse (their real sub is never touched).
+    await this.subscriptionService.grantProReferralDays(
       referrer.id,
-      reward.referrerAmount,
-      CreditTransactionType.REFERRAL_BONUS,
-      `Referral bonus: ${referred.name} joined with your code`,
+      reward.referrerDays,
     );
-    await this.creditsService.addCredits(
+    await this.subscriptionService.grantProReferralDays(
       referred.id,
-      reward.referredAmount,
-      CreditTransactionType.REFERRAL_BONUS,
-      'Referral bonus: joined with a referral code',
+      reward.referredDays,
     );
 
     runInBackground(
@@ -1429,6 +1435,7 @@ export class AuthService {
         referrer.email,
         referrer.name,
         referred.name,
+        reward.referrerDays,
       ),
       'mail.sendReferralSuccessEmail',
     );
@@ -1495,7 +1502,17 @@ export class AuthService {
   async getReferralStats(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { referralCode: true },
+      select: {
+        referralCode: true,
+        bankedProReferralDays: true,
+        subscription: {
+          select: {
+            status: true,
+            providerSubscriptionId: true,
+            currentPeriodEnd: true,
+          },
+        },
+      },
     });
 
     // Lazy-generate referral code for existing users
@@ -1517,10 +1534,20 @@ export class AuthService {
       }),
     ]);
 
-    const totalCreditsEarned = rewards.reduce(
-      (sum, r) => sum + r.referrerAmount,
-      0,
-    );
+    // Only GRANTED rewards actually paid out Pro-days.
+    const totalProDaysEarned = rewards
+      .filter((r) => r.status === ReferralRewardStatus.GRANTED)
+      .reduce((sum, r) => sum + r.referrerDays, 0);
+
+    // Surface an active referral-Pro grant so the UI can show "Pro until …".
+    const sub = user?.subscription;
+    const proAccessUntil =
+      sub &&
+      sub.status === 'ACTIVE' &&
+      sub.providerSubscriptionId.startsWith('referral-')
+        ? sub.currentPeriodEnd
+        : null;
+
     const frontendUrl = this.configService.get<string>(
       'FRONTEND_URL',
       'http://localhost:5173',
@@ -1530,7 +1557,9 @@ export class AuthService {
       referralCode,
       referralLink: `${frontendUrl}/register?ref=${referralCode}`,
       totalReferrals,
-      totalCreditsEarned,
+      totalProDaysEarned,
+      bankedProDays: user?.bankedProReferralDays ?? 0,
+      proAccessUntil,
       recentRewards: rewards,
     };
   }

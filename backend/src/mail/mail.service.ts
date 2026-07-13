@@ -650,10 +650,16 @@ export class MailService {
     to: string,
     referrerName: string,
     newUserName: string,
+    proDays: number,
   ): Promise<void> {
     await this.sendTemplated(
       to,
-      referralSuccessTemplate(referrerName, newUserName, this.frontendUrl),
+      referralSuccessTemplate(
+        referrerName,
+        newUserName,
+        proDays,
+        this.frontendUrl,
+      ),
     );
   }
 

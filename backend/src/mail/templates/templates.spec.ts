@@ -453,9 +453,15 @@ describe('Email templates', () => {
   });
 
   describe('referralSuccessTemplate', () => {
-    it('promises 100k credits', () => {
-      const t = referralSuccessTemplate('A', 'B', 'https://x');
-      expect(t.body).toContain('100,000');
+    it('promises the granted days of Pro', () => {
+      const t = referralSuccessTemplate('A', 'B', 7, 'https://x');
+      expect(t.body).toContain('7 days of Pro');
+      expect(t.subject).toContain('7 days of Pro');
+    });
+
+    it('pluralizes a single day', () => {
+      const t = referralSuccessTemplate('A', 'B', 1, 'https://x');
+      expect(t.body).toContain('1 day of Pro');
     });
   });
 
@@ -640,7 +646,7 @@ describe('Email templates', () => {
         'PRO',
         'https://y',
       ),
-      referralSuccessTemplate('a', 'b', 'https://y'),
+      referralSuccessTemplate('a', 'b', 7, 'https://y'),
       newsletterWelcomeTemplate('a', 'tok', 'https://y'),
       screeningInviteTemplate('a', 'r', 'https://y'),
       screeningPassedTemplate('a', 'r'),

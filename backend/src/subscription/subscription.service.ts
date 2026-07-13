@@ -5,6 +5,7 @@ import {
   BadRequestException,
   ForbiddenException,
 } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreditsService } from '../credits/credits.service';
@@ -34,6 +35,18 @@ function isInternallyManaged(providerSubscriptionId: string): boolean {
     providerSubscriptionId.startsWith('manual-') ||
     providerSubscriptionId.startsWith('ent_')
   );
+}
+
+/**
+ * Prefix for a free-Pro grant earned via the referral program. Unlike the
+ * admin-/manual-/ent_ managed subs, a `referral-` grant is time-limited and
+ * NON-renewing: the cron expires it back to free when its period ends and never
+ * auto-renews or reconciles it against a payment processor. See
+ * SubscriptionCronService.expireReferralGrants.
+ */
+export const REFERRAL_SUB_PREFIX = 'referral-';
+export function isReferralSubscription(providerSubscriptionId: string): boolean {
+  return providerSubscriptionId.startsWith(REFERRAL_SUB_PREFIX);
 }
 
 @Injectable()
@@ -785,5 +798,169 @@ export class SubscriptionService {
       d.setMonth(d.getMonth() + 1);
     }
     return d;
+  }
+
+  // ─── Referral Pro-Day Grants ──────────────────────────────────────────
+  // The referral reward is free Pro time (not credits — credits are internal-only
+  // under the "unlimited fair use" model). A grant is a non-renewing `referral-`
+  // Pro subscription; if the recipient already pays, the days are banked and
+  // applied when they lapse. See auth.service.grantReferralIfEligible.
+
+  /** Whether the user currently has (or is mid-grace on) a NON-referral paid sub. */
+  private hasPaidAccess(sub: {
+    status: SubscriptionStatus;
+    providerSubscriptionId: string;
+    currentPeriodEnd: Date;
+  } | null): boolean {
+    if (!sub) return false;
+    if (isReferralSubscription(sub.providerSubscriptionId)) return false;
+    if (sub.status === SubscriptionStatus.ACTIVE) return true;
+    // Cancelled/past-due but still inside the paid period → treat as paid so a
+    // referral grant never overwrites a sub the processor may still renew.
+    const inGrace =
+      sub.status === SubscriptionStatus.CANCELLED ||
+      sub.status === SubscriptionStatus.PAST_DUE;
+    return inGrace && sub.currentPeriodEnd.getTime() > Date.now();
+  }
+
+  /**
+   * Grant `days` of free Pro for a referral reward.
+   *  - Recipient already pays (or is mid-grace) → BANK the days on the user; the
+   *    hourly cron activates them once they drop to free. Their real sub is
+   *    never touched.
+   *  - Otherwise → create/extend a non-renewing `referral-` Pro subscription.
+   * Returns what happened, for logging/analytics.
+   */
+  async grantProReferralDays(
+    userId: string,
+    days: number,
+  ): Promise<{ outcome: 'banked' | 'activated'; until?: Date }> {
+    if (days <= 0) return { outcome: 'activated' };
+    const sub = await this.prisma.subscription.findUnique({ where: { userId } });
+
+    if (this.hasPaidAccess(sub)) {
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: { bankedProReferralDays: { increment: days } },
+      });
+      this.logger.log(
+        `Referral: banked ${days} Pro-day(s) for user ${userId} (has active paid sub).`,
+      );
+      return { outcome: 'banked' };
+    }
+
+    const until = await this.activateProReferralGrant(userId, days, sub);
+    return { outcome: 'activated', until };
+  }
+
+  /**
+   * Create or extend the user's `referral-` Pro grant by `days`. Assumes the
+   * caller already confirmed the user has no active paid access (else this would
+   * overwrite a paid sub). Seeds Pro's credit allotment so the user isn't treated
+   * as "degraded" (which would route them to the cheap model). Returns the new
+   * period end. Pass `existing` to avoid a redundant read.
+   */
+  private async activateProReferralGrant(
+    userId: string,
+    days: number,
+    existing?: {
+      id: string;
+      status: SubscriptionStatus;
+      providerSubscriptionId: string;
+      currentPeriodEnd: Date;
+    } | null,
+  ): Promise<Date> {
+    const proPlan = getPlanBySlug('pro');
+    const proCredits = proPlan?.credits ?? 1_430_000;
+    const sub =
+      existing !== undefined
+        ? existing
+        : await this.prisma.subscription.findUnique({ where: { userId } });
+
+    const now = Date.now();
+    const activeReferral =
+      sub &&
+      isReferralSubscription(sub.providerSubscriptionId) &&
+      sub.status === SubscriptionStatus.ACTIVE &&
+      sub.currentPeriodEnd.getTime() > now;
+
+    // Stack onto an unexpired referral grant; otherwise start from now.
+    const base = activeReferral ? sub!.currentPeriodEnd.getTime() : now;
+    const periodEnd = new Date(base + days * 24 * 60 * 60 * 1000);
+
+    if (sub) {
+      await this.prisma.subscription.update({
+        where: { userId },
+        data: {
+          planSlug: 'pro',
+          status: SubscriptionStatus.ACTIVE,
+          // Re-stamp the identifier as a referral grant unless it already is one,
+          // so a lapsed (expired/cancelled) paid sub row is cleanly repurposed.
+          providerSubscriptionId: isReferralSubscription(
+            sub.providerSubscriptionId,
+          )
+            ? sub.providerSubscriptionId
+            : `${REFERRAL_SUB_PREFIX}${randomUUID()}`,
+          provider: PaymentProviderEnum.LEMON_SQUEEZY,
+          billingCycle: BillingCycle.MONTHLY,
+          creditsPerPeriod: proCredits,
+          currentPeriodStart: new Date(now),
+          currentPeriodEnd: periodEnd,
+          cancelledAt: null,
+        },
+      });
+    } else {
+      await this.prisma.subscription.create({
+        data: {
+          userId,
+          planSlug: 'pro',
+          status: SubscriptionStatus.ACTIVE,
+          provider: PaymentProviderEnum.LEMON_SQUEEZY,
+          providerSubscriptionId: `${REFERRAL_SUB_PREFIX}${randomUUID()}`,
+          providerCustomerId: `${REFERRAL_SUB_PREFIX}cust-${userId}`,
+          billingCycle: BillingCycle.MONTHLY,
+          creditsPerPeriod: proCredits,
+          currentPeriodStart: new Date(now),
+          currentPeriodEnd: periodEnd,
+        },
+      });
+    }
+
+    // Seed Pro's credit allotment so isDegraded() stays false → real Pro model.
+    await this.creditsService.resetCredits(userId, proCredits);
+
+    this.logger.log(
+      `Referral: activated Pro grant for user ${userId} until ${periodEnd.toISOString()} (+${days}d).`,
+    );
+    return periodEnd;
+  }
+
+  /**
+   * Activate any banked referral Pro-days for a user who no longer has paid
+   * access. Called by the hourly cron. No-op if nothing banked or the user is
+   * currently paid. Zeroes the bank inside the same flow so days aren't lost or
+   * double-applied.
+   */
+  async applyBankedReferralDays(userId: string): Promise<boolean> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { bankedProReferralDays: true },
+    });
+    const days = user?.bankedProReferralDays ?? 0;
+    if (days <= 0) return false;
+
+    const sub = await this.prisma.subscription.findUnique({ where: { userId } });
+    if (this.hasPaidAccess(sub)) return false; // still paid — leave banked
+
+    await this.activateProReferralGrant(userId, days, sub);
+    await this.prisma.user.update({
+      where: { id: userId },
+      // Only clear what we consumed — a concurrent grant may have added more.
+      data: { bankedProReferralDays: { decrement: days } },
+    });
+    this.logger.log(
+      `Referral: applied ${days} banked Pro-day(s) for user ${userId}.`,
+    );
+    return true;
   }
 }

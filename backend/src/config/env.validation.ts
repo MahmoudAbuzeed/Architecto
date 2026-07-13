@@ -69,4 +69,6 @@ export const envValidationSchema = Joi.object({
   MAX_SIGNUPS_PER_IP_24H: Joi.number().optional(),
   // Lifetime cap on GRANTED referral bonuses per referrer (0/blank → default 20).
   MAX_REFERRAL_BONUSES: Joi.number().optional(),
+  // Days of free Pro granted to each side per successful referral (default 7).
+  REFERRAL_BONUS_DAYS: Joi.number().optional(),
 }).options({ allowUnknown: true });

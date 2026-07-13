@@ -4,13 +4,19 @@ import { PrismaService } from '../prisma/prisma.service';
 import { PaymentProviderRegistry } from './providers/payment-provider.registry';
 import { CreditsService } from '../credits/credits.service';
 import { MailService } from '../mail/mail.service';
+import { SubscriptionService } from './subscription.service';
 
 // ── Mock factories ─────────────────────────────────────────────────────
 
 const mockPrisma = () => ({
   subscription: {
-    findMany: jest.fn(),
+    findMany: jest.fn().mockResolvedValue([]),
     update: jest.fn(),
+    updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+  },
+  user: {
+    findMany: jest.fn().mockResolvedValue([]),
+    updateMany: jest.fn().mockResolvedValue({ count: 0 }),
   },
   // reconcileSubscriptions now runs inside an advisory lock; the mock simply
   // executes the wrapped work so the single-instance gate is transparent here.
@@ -35,6 +41,10 @@ const mockMailService = () => ({
   sendSubscriptionCancelledEmail: jest.fn().mockResolvedValue(undefined),
 });
 
+const mockSubscriptionService = () => ({
+  applyBankedReferralDays: jest.fn().mockResolvedValue(false),
+});
+
 // ── Test suite ─────────────────────────────────────────────────────────
 
 describe('SubscriptionCronService', () => {
@@ -44,6 +54,7 @@ describe('SubscriptionCronService', () => {
   let registry: { get: jest.Mock };
   let creditsService: ReturnType<typeof mockCreditsService>;
   let mailService: ReturnType<typeof mockMailService>;
+  let subscriptionService: ReturnType<typeof mockSubscriptionService>;
 
   beforeEach(async () => {
     prisma = mockPrisma();
@@ -51,6 +62,7 @@ describe('SubscriptionCronService', () => {
     registry = { get: jest.fn().mockReturnValue(provider) };
     creditsService = mockCreditsService();
     mailService = mockMailService();
+    subscriptionService = mockSubscriptionService();
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -59,6 +71,7 @@ describe('SubscriptionCronService', () => {
         { provide: PaymentProviderRegistry, useValue: registry },
         { provide: CreditsService, useValue: creditsService },
         { provide: MailService, useValue: mailService },
+        { provide: SubscriptionService, useValue: subscriptionService },
       ],
     }).compile();
 
@@ -68,19 +81,49 @@ describe('SubscriptionCronService', () => {
   // ── reconcileSubscriptions (top-level orchestrator) ──────────────────
 
   describe('reconcileSubscriptions', () => {
-    it('should call all four sub-tasks in parallel', async () => {
+    it('should call all subscription-scanning sub-tasks in parallel', async () => {
       // All sub-tasks return empty results
       prisma.subscription.findMany.mockResolvedValue([]);
 
       await service.reconcileSubscriptions();
 
-      // findMany is called by each sub-task
-      expect(prisma.subscription.findMany).toHaveBeenCalledTimes(4);
+      // findMany is called by renew, reconcile, past-due, annual, and the
+      // referral-grant expiry sub-tasks (banked-grant application scans users).
+      expect(prisma.subscription.findMany).toHaveBeenCalledTimes(5);
+      expect(prisma.user.findMany).toHaveBeenCalledTimes(1);
     });
 
     it('should not throw when all sub-tasks return empty', async () => {
       prisma.subscription.findMany.mockResolvedValue([]);
       await expect(service.reconcileSubscriptions()).resolves.not.toThrow();
+    });
+  });
+
+  // ── expireReferralGrants (private, tested via reconcile) ────────────
+  describe('expireReferralGrants', () => {
+    it('expires due referral grants and clears their seeded credits', async () => {
+      prisma.subscription.findMany
+        .mockResolvedValueOnce([]) // managed renew
+        .mockResolvedValueOnce([]) // provider reconcile
+        .mockResolvedValueOnce([]) // past-due expiry
+        .mockResolvedValueOnce([]) // annual reset
+        .mockResolvedValueOnce([{ id: 'sub-r', userId: 'user-r' }]); // referral expiry
+
+      await service.reconcileSubscriptions();
+
+      expect(prisma.subscription.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: { in: ['sub-r'] } },
+          data: { status: 'EXPIRED' },
+        }),
+      );
+      // Freemium gates depend on free users having 0 credits.
+      expect(prisma.user.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: { in: ['user-r'] } },
+          data: { credits: 0 },
+        }),
+      );
     });
   });
 

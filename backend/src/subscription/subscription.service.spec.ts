@@ -42,12 +42,13 @@ describe('SubscriptionService', () => {
 
   beforeEach(async () => {
     prisma = {
-      user: { findUnique: jest.fn() },
+      user: { findUnique: jest.fn(), update: jest.fn().mockResolvedValue({}) },
       subscription: {
         findUnique: jest.fn(),
         findFirst: jest.fn(),
         upsert: jest.fn(),
-        update: jest.fn(),
+        update: jest.fn().mockResolvedValue({}),
+        create: jest.fn().mockResolvedValue({}),
       },
     };
     configService = { get: jest.fn() };
@@ -669,6 +670,120 @@ describe('SubscriptionService', () => {
 
       expect(lemonSqueezyService.parseWebhookEvent).toHaveBeenCalled();
       expect(creditsService.resetCredits).toHaveBeenCalled();
+    });
+  });
+
+  // ─── Referral Pro-Day Grants ─────────────────────────────────────────────
+
+  describe('grantProReferralDays', () => {
+    it('creates a non-renewing referral- Pro grant when the user has no sub', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(null);
+
+      const res = await service.grantProReferralDays('user-1', 7);
+
+      expect(res.outcome).toBe('activated');
+      expect(prisma.subscription.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            userId: 'user-1',
+            planSlug: 'pro',
+            status: SubscriptionStatus.ACTIVE,
+          }),
+        }),
+      );
+      const created = prisma.subscription.create.mock.calls[0][0].data;
+      expect(created.providerSubscriptionId).toMatch(/^referral-/);
+      // Seeds Pro credits so the user isn't treated as degraded → real Pro model.
+      expect(creditsService.resetCredits).toHaveBeenCalledWith('user-1', 1_430_000);
+    });
+
+    it('banks the days (and never touches the sub) when the user already pays', async () => {
+      prisma.subscription.findUnique.mockResolvedValue({
+        status: SubscriptionStatus.ACTIVE,
+        providerSubscriptionId: 'ls-live-123',
+        currentPeriodEnd: new Date(Date.now() + 30 * 864e5),
+      });
+
+      const res = await service.grantProReferralDays('user-1', 7);
+
+      expect(res.outcome).toBe('banked');
+      expect(prisma.user.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'user-1' },
+          data: { bankedProReferralDays: { increment: 7 } },
+        }),
+      );
+      expect(prisma.subscription.create).not.toHaveBeenCalled();
+      expect(prisma.subscription.update).not.toHaveBeenCalled();
+    });
+
+    it('stacks onto an unexpired referral grant by extending its period', async () => {
+      const existingEnd = new Date(Date.now() + 3 * 864e5);
+      prisma.subscription.findUnique.mockResolvedValue({
+        id: 'sub-1',
+        status: SubscriptionStatus.ACTIVE,
+        providerSubscriptionId: 'referral-abc',
+        currentPeriodEnd: existingEnd,
+      });
+
+      const res = await service.grantProReferralDays('user-1', 7);
+
+      expect(res.outcome).toBe('activated');
+      expect(prisma.subscription.update).toHaveBeenCalled();
+      const newEnd: Date =
+        prisma.subscription.update.mock.calls[0][0].data.currentPeriodEnd;
+      // 3 days remaining + 7 new = ~10 days out (stacked, not reset to 7).
+      expect(newEnd.getTime()).toBeGreaterThan(existingEnd.getTime());
+    });
+
+    it('overwrites a lapsed (expired) paid sub row with a referral grant', async () => {
+      prisma.subscription.findUnique.mockResolvedValue({
+        id: 'sub-1',
+        status: SubscriptionStatus.EXPIRED,
+        providerSubscriptionId: 'ls-live-123',
+        currentPeriodEnd: new Date(Date.now() - 864e5),
+      });
+
+      await service.grantProReferralDays('user-1', 7);
+
+      expect(prisma.subscription.update).toHaveBeenCalled();
+      const data = prisma.subscription.update.mock.calls[0][0].data;
+      expect(data.status).toBe(SubscriptionStatus.ACTIVE);
+      expect(data.providerSubscriptionId).toMatch(/^referral-/);
+    });
+  });
+
+  describe('applyBankedReferralDays', () => {
+    it('no-ops when nothing is banked', async () => {
+      prisma.user.findUnique.mockResolvedValue({ bankedProReferralDays: 0 });
+      expect(await service.applyBankedReferralDays('user-1')).toBe(false);
+      expect(prisma.subscription.create).not.toHaveBeenCalled();
+    });
+
+    it('leaves days banked while the user still has active paid access', async () => {
+      prisma.user.findUnique.mockResolvedValue({ bankedProReferralDays: 14 });
+      prisma.subscription.findUnique.mockResolvedValue({
+        status: SubscriptionStatus.ACTIVE,
+        providerSubscriptionId: 'ls-live-123',
+        currentPeriodEnd: new Date(Date.now() + 864e5),
+      });
+
+      expect(await service.applyBankedReferralDays('user-1')).toBe(false);
+      expect(prisma.user.update).not.toHaveBeenCalled();
+    });
+
+    it('activates banked days and clears the bank once the user is free', async () => {
+      prisma.user.findUnique.mockResolvedValue({ bankedProReferralDays: 14 });
+      prisma.subscription.findUnique.mockResolvedValue(null);
+
+      expect(await service.applyBankedReferralDays('user-1')).toBe(true);
+      expect(prisma.subscription.create).toHaveBeenCalled();
+      expect(prisma.user.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'user-1' },
+          data: { bankedProReferralDays: { decrement: 14 } },
+        }),
+      );
     });
   });
 });

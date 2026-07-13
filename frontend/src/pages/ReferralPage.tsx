@@ -15,8 +15,10 @@ interface ReferralStats {
   referralCode: string;
   referralLink: string;
   totalReferrals: number;
-  totalCreditsEarned: number;
-  recentRewards: Array<{ id: string; referredId: string; referrerAmount: number; createdAt: string }>;
+  totalProDaysEarned: number;
+  bankedProDays: number;
+  proAccessUntil: string | null;
+  recentRewards: Array<{ id: string; referredId: string; referrerDays: number; status: string; createdAt: string }>;
 }
 
 export function ReferralPage() {
@@ -49,11 +51,11 @@ export function ReferralPage() {
 
   return (
     <div className="container mx-auto max-w-3xl py-8 px-4">
-      <SEO title="Referral Program" description="Invite friends and earn 100,000 credits for each signup." path="/referrals" />
+      <SEO title="Referral Program" description="Invite friends and you both get 7 days of Pro free for every signup." path="/referrals" />
       <div className="mb-8">
         <h1 className="text-3xl font-bold tracking-tight">Referral Program</h1>
         <p className="text-muted-foreground mt-1">
-          Invite friends and earn 100,000 credits for each signup
+          Invite friends — you both get 7 days of Pro free for every signup
         </p>
       </div>
 
@@ -64,7 +66,7 @@ export function ReferralPage() {
             <Link2 className="h-5 w-5 text-purple-600" />
             Your Referral Link
           </CardTitle>
-          <CardDescription>Share this link with friends to earn bonus credits</CardDescription>
+          <CardDescription>Share this link with friends to earn free Pro time</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex gap-2">
@@ -104,13 +106,41 @@ export function ReferralPage() {
                 <Gift className="h-5 w-5 text-green-600" />
               </div>
               <div>
-                <p className="text-2xl font-bold">{stats.totalCreditsEarned.toLocaleString()}</p>
-                <p className="text-sm text-muted-foreground">Credits Earned</p>
+                <p className="text-2xl font-bold">{stats.totalProDaysEarned.toLocaleString()}</p>
+                <p className="text-sm text-muted-foreground">Pro Days Earned</p>
               </div>
             </div>
           </CardContent>
         </Card>
       </div>
+
+      {/* Current grant status */}
+      {(stats.proAccessUntil || stats.bankedProDays > 0) && (
+        <Card className="mb-6 border-purple-200 dark:border-purple-900 bg-purple-50/50 dark:bg-purple-950/20">
+          <CardContent className="pt-6 text-sm">
+            {stats.proAccessUntil && (
+              <p className="text-foreground">
+                🎉 Your free Pro access is active until{' '}
+                <strong>
+                  {new Date(stats.proAccessUntil).toLocaleDateString(undefined, {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric',
+                  })}
+                </strong>
+                .
+              </p>
+            )}
+            {stats.bankedProDays > 0 && (
+              <p className="text-muted-foreground mt-1">
+                You have <strong>{stats.bankedProDays}</strong> Pro day
+                {stats.bankedProDays === 1 ? '' : 's'} saved — they’ll activate
+                automatically when your current plan ends.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {/* How it works */}
       <Card>
@@ -125,11 +155,11 @@ export function ReferralPage() {
             </li>
             <li className="flex gap-3">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-purple-100 dark:bg-purple-950 text-xs font-bold text-purple-600">2</span>
-              <span>They sign up using your link and get 100,000 bonus credits</span>
+              <span>They sign up using your link and get 7 days of Pro free</span>
             </li>
             <li className="flex gap-3">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-purple-100 dark:bg-purple-950 text-xs font-bold text-purple-600">3</span>
-              <span>You also receive 100,000 bonus credits — everyone wins!</span>
+              <span>You also get 7 days of Pro free — and it stacks with every referral. Already on a paid plan? We save your days for when it ends.</span>
             </li>
           </ol>
         </CardContent>
