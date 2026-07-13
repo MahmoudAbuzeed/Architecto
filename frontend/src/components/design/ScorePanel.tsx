@@ -26,11 +26,13 @@ import {
   TrendingDown,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { scoreService } from '@/services/score.service';
 import { chatService } from '@/services/chat.service';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
 import { ScoreShareDialog } from './ScoreShareDialog';
 import { fireTopicComplete } from '@/lib/confetti';
+import { CountUp } from '@/components/animations/CountUp';
 import type { DesignScore } from '@/types';
 
 interface ScorePanelProps {
@@ -350,11 +352,14 @@ export function ScorePanel({ sessionId }: ScorePanelProps) {
           <div className="flex-1 min-w-0">
             <div className="flex items-baseline gap-2 flex-wrap">
               <span className="text-2xl font-bold">
-                {activeScore.overallScore.toFixed(1)}
+                <CountUp value={activeScore.overallScore} decimals={1} />
               </span>
               <span className="text-sm text-muted-foreground">/10</span>
               {delta !== null && (
-                <span
+                <motion.span
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: 0.5, type: 'spring', stiffness: 400, damping: 18 }}
                   className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                     delta > 0
                       ? 'bg-emerald-500/10 text-emerald-500'
@@ -370,7 +375,7 @@ export function ScorePanel({ sessionId }: ScorePanelProps) {
                   ) : null}
                   {delta > 0 ? '+' : ''}
                   {delta.toFixed(1)} vs last score
-                </span>
+                </motion.span>
               )}
             </div>
             <p className="text-xs text-muted-foreground">Overall Score</p>

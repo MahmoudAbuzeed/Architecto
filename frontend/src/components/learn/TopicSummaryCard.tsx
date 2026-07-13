@@ -6,6 +6,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { cn } from '@/lib/utils';
 import { CertificateCard } from './CertificateCard';
 import { LearnFeedbackPrompt, shouldShowFeedbackPrompt } from './LearnFeedbackPrompt';
+import { CountUp } from '@/components/animations/CountUp';
+import { GradientText } from '@/components/animations/GradientText';
 import { useAuthStore } from '@/store/auth.store';
 import { learnService } from '@/services/learn.service';
 
@@ -74,7 +76,7 @@ function AnimatedXP({ xp }: { xp: number }) {
       transition={{ type: 'spring', stiffness: 300, damping: 15, delay: 0.3 }}
     >
       <Zap className="h-6 w-6 text-yellow-500" />
-      <span>+{xp} XP</span>
+      <span>+<CountUp value={xp} /> XP</span>
     </motion.div>
   );
 }
@@ -129,7 +131,7 @@ export function TopicSummaryCard({ data, topicTitle, topicSlug, topicCategory, o
               </span>
             </div>
             <h3 className="text-base font-bold leading-tight">
-              {topicTitle ?? 'Session Complete'} {ratingEmoji}
+              <GradientText>{topicTitle ?? 'Session Complete'}</GradientText> {ratingEmoji}
             </h3>
             <StarRating rating={rating} />
             <p className="text-xs text-muted-foreground mt-1">{ratingLabel}</p>

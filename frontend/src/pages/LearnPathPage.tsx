@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { motion } from 'framer-motion';
+import { StarBorder } from '@/components/animations/StarBorder';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -242,14 +243,16 @@ export function LearnPathPage() {
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.2, delay: idx * 0.03 }}
             >
+              {(() => {
+              const btn = (
               <button
                 onClick={() => canStart && handleStartTopic(topic.topicSlug, topic.topicCategory)}
                 disabled={isLocked || isStarting}
                 className={cn(
-                  'w-full flex items-center gap-4 p-4 rounded-xl border text-left transition-all',
-                  isDone && !isCurrent && 'bg-emerald-500/5 border-emerald-500/20 hover:bg-emerald-500/10 cursor-pointer',
-                  isCurrent && 'bg-primary/5 border-primary/30 shadow-sm hover:bg-primary/10 cursor-pointer',
-                  isLocked && 'opacity-40 cursor-not-allowed',
+                  'w-full flex items-center gap-4 p-4 rounded-xl text-left transition-all',
+                  isDone && !isCurrent && 'border bg-emerald-500/5 border-emerald-500/20 hover:bg-emerald-500/10 cursor-pointer',
+                  isCurrent && 'bg-card hover:bg-primary/5 cursor-pointer',
+                  isLocked && 'border opacity-40 cursor-not-allowed',
                 )}
               >
                 {/* Step number */}
@@ -307,6 +310,13 @@ export function LearnPathPage() {
                   )}
                 </div>
               </button>
+              );
+              return isCurrent ? (
+                <StarBorder rounded="rounded-xl" color="var(--primary)">{btn}</StarBorder>
+              ) : (
+                btn
+              );
+              })()}
             </motion.div>
           );
         })}

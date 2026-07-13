@@ -18,6 +18,9 @@ import { useTextToSpeech } from '@/hooks/useTextToSpeech';
 import { useSpeechHighlight } from '@/hooks/useSpeechHighlight';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
 import { useIsFreeUser } from '@/hooks/useSubscription';
+import { GradientText } from '@/components/animations/GradientText';
+import { SpotlightOverlay } from '@/components/animations/SpotlightCard';
+import { useSpotlightMove } from '@/hooks/useSpotlightMove';
 
 interface ChatPanelProps {
   onSendOverride?: (content: string) => void;
@@ -157,6 +160,7 @@ function StreamingPlaceholder({ isLearnMode }: { isLearnMode?: boolean }) {
 // ─── ChatPanel ────────────────────────────────────────────────────────────────
 
 export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug, onStartNextTopic }: ChatPanelProps = {}) {
+  const spotMove = useSpotlightMove();
   const currentSession = useChatStore((s) => s.currentSession);
   const messages = useChatStore((s) => s.messages);
   const streamingContent = useChatStore((s) => s.streamingContent);
@@ -599,7 +603,9 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
             <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
               <Cpu className="h-7 w-7 text-primary" />
             </div>
-            <h2 className="text-xl font-semibold mb-2">What would you like to design?</h2>
+            <h2 className="text-xl font-semibold mb-2">
+              <GradientText>What would you like to design?</GradientText>
+            </h2>
             <p className="text-muted-foreground text-sm max-w-md mb-6">
               Describe your system, problem, or architecture question. I'll help you design, troubleshoot, or review it.
             </p>
@@ -637,9 +643,11 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
                 <button
                   key={suggestion}
                   onClick={() => handleSendWithLang(suggestion)}
-                  className="text-left text-xs px-3 py-2.5 rounded-lg border bg-card hover:bg-accent transition-colors text-muted-foreground hover:text-foreground"
+                  onPointerMove={spotMove}
+                  className="group relative overflow-hidden text-left text-xs px-3 py-2.5 rounded-lg border bg-card hover:bg-accent transition-colors text-muted-foreground hover:text-foreground"
                 >
-                  {suggestion}
+                  <SpotlightOverlay color="color-mix(in oklab, var(--primary) 18%, transparent)" />
+                  <span className="relative">{suggestion}</span>
                 </button>
               ))}
             </div>

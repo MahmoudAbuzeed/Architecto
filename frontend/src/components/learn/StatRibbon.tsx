@@ -1,26 +1,7 @@
-import { motion, useMotionValue, useTransform, animate } from 'framer-motion';
-import { useEffect, useRef } from 'react';
+import { motion } from 'framer-motion';
 import { Target, BookOpen, Star } from 'lucide-react';
+import { CountUp } from '@/components/animations/CountUp';
 import type { LearnerProgress } from '@/types';
-
-function AnimatedNumber({ value, suffix = '' }: { value: number; suffix?: string }) {
-  const motionVal = useMotionValue(0);
-  const rounded = useTransform(motionVal, (v) => Math.round(v));
-  const ref = useRef<HTMLSpanElement>(null);
-
-  useEffect(() => {
-    const controls = animate(motionVal, value, { duration: 1.2, ease: [0.22, 1, 0.36, 1] });
-    return controls.stop;
-  }, [value, motionVal]);
-
-  useEffect(() => {
-    return rounded.on('change', (v) => {
-      if (ref.current) ref.current.textContent = `${v}${suffix}`;
-    });
-  }, [rounded, suffix]);
-
-  return <span ref={ref}>0{suffix}</span>;
-}
 
 function ProgressRing({ percent, hex }: { percent: number; hex?: string }) {
   const size = 44;
@@ -94,7 +75,7 @@ export function StatRibbon({ progress, categoryHex }: StatRibbonProps) {
             <stat.icon className="h-4 w-4 text-muted-foreground/60 shrink-0 hidden sm:block" />
             <div>
               <p className="text-2xl font-bold tabular-nums tracking-tight">
-                <AnimatedNumber value={stat.value} />
+                <CountUp value={stat.value} />
               </p>
               <p className="text-[11px] text-muted-foreground tracking-wide uppercase">{stat.label}</p>
             </div>

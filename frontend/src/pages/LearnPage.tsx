@@ -47,6 +47,10 @@ import { LevelBadge } from '@/components/learn/LevelBadge';
 import { LearningCalendar } from '@/components/learn/LearningCalendar';
 import { CalendarSidebar } from '@/components/learn/CalendarSidebar';
 import { DayDetailSheet } from '@/components/learn/DayDetailSheet';
+import { TopicCard } from '@/components/learn/TopicCard';
+import { Carousel } from '@/components/animations/Carousel';
+import { CountUp } from '@/components/animations/CountUp';
+import { ShinyText } from '@/components/animations/ShinyText';
 import { walkthroughService } from '@/services/walkthrough.service';
 import { toWalkthroughLanguage } from '@/lib/walkthrough-diagram';
 import { log } from '@/lib/log';
@@ -504,6 +508,17 @@ export function LearnPage() {
     );
   }
 
+  // ─── "Jump back in" rail: in-progress + due-for-review topics ─────
+  const nowMs = Date.now();
+  const continueTopics = topics
+    .filter((t) => {
+      if (t.status === 'locked') return false;
+      if (t.inProgress) return true;
+      const m = masteries[t.slug];
+      return m?.nextReviewAt ? new Date(m.nextReviewAt).getTime() <= nowMs : false;
+    })
+    .slice(0, 10);
+
   // ─── Main learning view ──────────────────────────────────────────
   return (
     <div className="learn-page">
@@ -538,7 +553,7 @@ export function LearnPage() {
                 <CategoryIcon className={`h-5 w-5 ${CATEGORY_ICON_COLORS[selectedCategory]}`} />
               </div>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-                {meta?.name ?? 'Learn Mode'}
+                <ShinyText>{meta?.name ?? 'Learn Mode'}</ShinyText>
               </h1>
             </div>
             <p className="text-muted-foreground text-xs sm:text-sm">
@@ -549,7 +564,7 @@ export function LearnPage() {
             <LevelBadge level={progress!.profile.level} />
             <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-500 text-xs font-medium">
               <Star className="h-3.5 w-3.5" />
-              {progress!.profile.xp} XP
+              <CountUp value={progress!.profile.xp} suffix=" XP" />
             </div>
             {isEditingPath ? (
               <>
@@ -673,6 +688,33 @@ export function LearnPage() {
           <PathEditor topics={editTopics} onReorder={setEditTopics} />
         ) : view === 'topics' ? (
           <>
+            {continueTopics.length > 0 && (
+              <div className="mb-8">
+                <div className="mb-3 flex items-center gap-2">
+                  <Zap className="h-4 w-4 text-amber-500" />
+                  <h3 className="text-sm font-semibold">Jump back in</h3>
+                  <span className="text-xs text-muted-foreground">
+                    Pick up where you left off — and reviews that are due
+                  </span>
+                </div>
+                <Carousel itemClassName="w-[300px]" aria-label="Continue learning">
+                  {continueTopics.map((t) => (
+                    <TopicCard
+                      key={t.slug}
+                      topic={t}
+                      onStart={(lang, forceNew, tier, deepDive) =>
+                        handleStartTopic(t.slug, lang, forceNew, tier, deepDive)
+                      }
+                      onStartGenerated={handleStartGeneratedTopic}
+                      onStartWalkthrough={handleStartWalkthrough}
+                      isStarting={isStarting}
+                      mastery={masteries[t.slug]}
+                      categoryHex={categoryHex}
+                    />
+                  ))}
+                </Carousel>
+              </div>
+            )}
             {selectedCategory && <CapstoneSection category={selectedCategory} />}
             <TopicGrid
               topics={topics}

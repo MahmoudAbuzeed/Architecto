@@ -8,6 +8,9 @@ import {
   Loader2, ArrowLeft, TrendingUp, TrendingDown, Clock, MessageSquare,
   CheckCircle2, ChevronDown, ChevronUp, RotateCcw,
 } from 'lucide-react';
+import { CountUp } from '@/components/animations/CountUp';
+import { GradientText } from '@/components/animations/GradientText';
+import { celebrate } from '@/lib/celebrate';
 import type { MockInterview, MockInterviewPhase } from '@/types';
 
 function scoreColor(s: number) {
@@ -156,6 +159,14 @@ export default function MockInterviewResultPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { loadInterview(); }, [id]);
 
+  // Celebrate a strong overall once the result loads.
+  const loadedScore = interview?.overallScore ?? null;
+  useEffect(() => {
+    if (loadedScore == null) return;
+    if (loadedScore >= 8) celebrate('major');
+    else if (loadedScore >= 6) celebrate('medium');
+  }, [loadedScore]);
+
   async function loadInterview() {
     if (!id) return;
     try {
@@ -217,7 +228,9 @@ export default function MockInterviewResultPage() {
             {/* Score accent bar */}
             <div className="h-1 w-full" style={{ background: overallScore >= 8 ? '#10b981' : overallScore >= 6 ? '#f59e0b' : overallScore >= 4 ? '#f97316' : '#ef4444' }} />
             <CardContent className="pt-6 text-center">
-              <h1 className="text-xl font-bold tracking-tight mb-1">{interview.roleLabel}</h1>
+              <h1 className="text-xl font-bold tracking-tight mb-1">
+                <GradientText>{interview.roleLabel}</GradientText>
+              </h1>
               <p className="text-muted-foreground text-sm mb-6">{interview.levelLabel} · Attempt #{interview.attemptNumber}</p>
 
               <motion.div
@@ -227,7 +240,11 @@ export default function MockInterviewResultPage() {
                 transition={{ delay: 0.3, type: 'spring' }}
               >
                 <div className={`text-6xl font-bold tabular-nums ${scoreColor(overallScore)} mb-1`}>
-                  {interview.overallScore?.toFixed(1) ?? '—'}
+                  {interview.overallScore != null ? (
+                    <CountUp value={interview.overallScore} decimals={1} />
+                  ) : (
+                    '—'
+                  )}
                 </div>
                 <p className="text-muted-foreground text-xs">Overall Score / 10</p>
               </motion.div>

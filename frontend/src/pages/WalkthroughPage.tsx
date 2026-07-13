@@ -15,6 +15,9 @@ import { TransportBar } from '@/components/walkthrough/TransportBar';
 import { WalkthroughCanvas } from '@/components/walkthrough/WalkthroughCanvas';
 import { CheckpointOverlay } from '@/components/walkthrough/CheckpointOverlay';
 import { AskPanel } from '@/components/walkthrough/AskPanel';
+import { GradientText } from '@/components/animations/GradientText';
+import { ShinyText } from '@/components/animations/ShinyText';
+import { GradientMesh } from '@/components/animations/GradientMesh';
 
 export function WalkthroughPage() {
   const { sessionId } = useParams<{ sessionId: string }>();
@@ -199,7 +202,9 @@ export function WalkthroughPage() {
     return (
       <div className="flex h-[calc(100vh-4rem)] flex-col items-center justify-center gap-4">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        <p className="text-sm text-muted-foreground">Preparing your walkthrough…</p>
+        <p className="text-sm text-muted-foreground">
+          <ShinyText>Preparing your walkthrough…</ShinyText>
+        </p>
       </div>
     );
   }
@@ -207,15 +212,7 @@ export function WalkthroughPage() {
   return (
     <div className="relative flex h-[calc(100vh-4rem)] flex-col overflow-hidden bg-background">
       {/* Ambient atmosphere */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0"
-        style={{
-          backgroundImage:
-            'radial-gradient(ellipse 80% 60% at 50% 0%, hsl(var(--primary) / 0.07), transparent 60%),' +
-            'radial-gradient(ellipse 60% 40% at 50% 100%, hsl(var(--primary) / 0.04), transparent 60%)',
-        }}
-      />
+      <GradientMesh />
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 opacity-[0.18]"
@@ -392,7 +389,9 @@ export function WalkthroughPage() {
               <div className="flex h-14 w-14 items-center justify-center rounded-full border border-primary/40 bg-primary/10 text-primary">
                 ✓
               </div>
-              <h2 className="text-2xl font-semibold tracking-tight">Walkthrough complete</h2>
+              <h2 className="text-2xl font-semibold tracking-tight">
+                <GradientText>Walkthrough complete</GradientText>
+              </h2>
               <p className="text-sm text-muted-foreground">
                 You finished {steps.length} steps. Try another topic to keep learning.
               </p>

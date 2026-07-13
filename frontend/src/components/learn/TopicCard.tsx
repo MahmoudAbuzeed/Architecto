@@ -18,6 +18,8 @@ import { Button } from '@/components/ui/button';
 import { TierMenu } from './TierMenu';
 import { LanguagePicker } from './LanguagePicker';
 import { LevelBadge } from './LevelBadge';
+import { TiltCard } from '@/components/animations/TiltCard';
+import { SpotlightOverlay } from '@/components/animations/SpotlightCard';
 import { isArabic } from '@/lib/languages';
 import type { LearningTopic } from '@/types';
 
@@ -82,15 +84,19 @@ export function TopicCard({ topic, onStart, onStartGenerated, onStartWalkthrough
   };
 
   const accentColor = categoryHex || 'var(--primary)';
+  const spotColor = categoryHex
+    ? `${categoryHex}22`
+    : 'color-mix(in oklab, var(--primary) 20%, transparent)';
 
   return (
+    <TiltCard className="h-full" disabled={isLocked} max={5}>
     <motion.div
       className="h-full"
       whileHover={!isLocked ? { y: -3 } : undefined}
       whileTap={!isLocked ? { scale: 0.995 } : undefined}
     >
       <Card
-        className={`relative h-full flex flex-col transition-all duration-300 group ${
+        className={`relative h-full flex flex-col overflow-hidden transition-all duration-300 group ${
           isLocked
             ? 'opacity-50 border-border'
             : isCompleted
@@ -99,14 +105,7 @@ export function TopicCard({ topic, onStart, onStartGenerated, onStartWalkthrough
         }`}
         style={!isLocked ? { borderLeftWidth: 3, borderLeftColor: accentColor } : undefined}
       >
-        {!isLocked && (
-          <div
-            className="absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
-            style={{
-              background: `linear-gradient(135deg, ${accentColor}08 0%, transparent 60%)`,
-            }}
-          />
-        )}
+        {!isLocked && <SpotlightOverlay color={spotColor} />}
 
         <CardHeader className="pb-2 relative">
           <div className="flex items-start justify-between gap-2">
@@ -288,5 +287,6 @@ export function TopicCard({ topic, onStart, onStartGenerated, onStartWalkthrough
         </CardContent>
       </Card>
     </motion.div>
+    </TiltCard>
   );
 }

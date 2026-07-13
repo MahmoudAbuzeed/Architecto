@@ -38,6 +38,9 @@ import { useCategoriesStore } from '@/store/categories.store';
 import { useAuthStore } from '@/store/auth.store';
 import { useChatStore } from '@/store/chat.store';
 import { getUserTier } from '@/hooks/useSubscription';
+import { motion } from 'framer-motion';
+import { SpotlightOverlay } from '@/components/animations/SpotlightCard';
+import { CountUp } from '@/components/animations/CountUp';
 
 function getProgressStats(path: CareerPath) {
   const myAssignment = path.assignments?.[0];
@@ -56,21 +59,21 @@ function ProgressSummary({ completed, total, pct }: { completed: number; total: 
       <div className="flex items-center gap-2 rounded-lg bg-muted/40 px-3 py-2">
         <Trophy className="h-4 w-4 text-yellow-500 shrink-0" />
         <div>
-          <p className="text-sm font-bold">{pct}%</p>
+          <p className="text-sm font-bold"><CountUp value={pct} suffix="%" /></p>
           <p className="text-[10px] text-muted-foreground">Progress</p>
         </div>
       </div>
       <div className="flex items-center gap-2 rounded-lg bg-muted/40 px-3 py-2">
         <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0" />
         <div>
-          <p className="text-sm font-bold">{completed}</p>
+          <p className="text-sm font-bold"><CountUp value={completed} /></p>
           <p className="text-[10px] text-muted-foreground">Done</p>
         </div>
       </div>
       <div className="flex items-center gap-2 rounded-lg bg-muted/40 px-3 py-2">
         <Flame className="h-4 w-4 text-orange-500 shrink-0" />
         <div>
-          <p className="text-sm font-bold">{total - completed}</p>
+          <p className="text-sm font-bold"><CountUp value={total - completed} /></p>
           <p className="text-[10px] text-muted-foreground">Remaining</p>
         </div>
       </div>
@@ -199,17 +202,24 @@ export function CareerPathsPage() {
         </Card>
       ) : (
         <div className="space-y-4">
-          {paths.map((path) => {
+          {paths.map((path, idx) => {
             const { completedTopics, currentTopicSlug, total, completed, pct } = getProgressStats(path);
             const isExpanded = expandedId === path.id;
 
             return (
-              <Card key={path.id} className="overflow-hidden">
+              <motion.div
+                key={path.id}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.25, delay: idx * 0.04 }}
+              >
+              <Card className="overflow-hidden">
                 {/* ── Card Header ── */}
                 <div
-                  className="p-5 cursor-pointer hover:bg-muted/30 transition-colors select-none"
+                  className="group relative overflow-hidden p-5 cursor-pointer hover:bg-muted/30 transition-colors select-none"
                   onClick={() => setExpandedId(isExpanded ? null : path.id)}
                 >
+                  <SpotlightOverlay color="color-mix(in oklab, var(--primary) 14%, transparent)" />
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1">
@@ -342,6 +352,7 @@ export function CareerPathsPage() {
                   </div>
                 )}
               </Card>
+              </motion.div>
             );
           })}
         </div>

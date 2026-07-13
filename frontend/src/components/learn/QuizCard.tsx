@@ -3,6 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, XCircle, ChevronRight, Award, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { CountUp } from '@/components/animations/CountUp';
+import { GradientText } from '@/components/animations/GradientText';
 import type { QuizWithQuestions, QuizSubmitResult } from '@/types';
 import { learnService } from '@/services/learn.service';
 
@@ -80,11 +82,13 @@ export function QuizCard({ quiz, onComplete }: QuizCardProps) {
       >
         <div className="text-center">
           <div className="text-4xl mb-2">{pct === 100 ? '🎉' : pct >= 70 ? '👍' : '📚'}</div>
-          <h3 className="font-bold text-lg">Quiz Complete!</h3>
-          <p className="text-2xl font-bold text-primary mt-1">{result.score}/{result.total}</p>
+          <h3 className="font-bold text-lg"><GradientText>Quiz Complete!</GradientText></h3>
+          <p className="text-2xl font-bold text-primary mt-1">
+            <CountUp value={result.score} />/{result.total}
+          </p>
           {result.xpAwarded > 0 && (
             <Badge className="bg-yellow-500/10 text-yellow-600 border-yellow-500/20 mt-2">
-              +{result.xpAwarded} XP earned!
+              +<CountUp value={result.xpAwarded} /> XP earned!
             </Badge>
           )}
         </div>

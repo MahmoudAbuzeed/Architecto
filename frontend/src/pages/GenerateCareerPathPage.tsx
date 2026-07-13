@@ -6,6 +6,7 @@ import { teamService } from '@/services/team.service';
 import { useAuthStore } from '@/store/auth.store';
 import { useChatStore } from '@/store/chat.store';
 import { getUserTier } from '@/hooks/useSubscription';
+import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -16,6 +17,12 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { TiltCard } from '@/components/animations/TiltCard';
+import { SpotlightOverlay } from '@/components/animations/SpotlightCard';
+import { GradientText } from '@/components/animations/GradientText';
+import { CountUp } from '@/components/animations/CountUp';
+import { RotatingText } from '@/components/animations/RotatingText';
+import { GradientMesh } from '@/components/animations/GradientMesh';
 import {
   Loader2,
   ArrowLeft,
@@ -368,9 +375,9 @@ export default function GenerateCareerPathPage() {
                   const isSelected = selectedTrack === track.value;
                   const colorParts = track.color.split(' ');
                   return (
+                    <TiltCard key={track.value} className="h-full" max={5}>
                     <Card
-                      key={track.value}
-                      className={`cursor-pointer transition-all hover:shadow-md ${
+                      className={`group relative h-full overflow-hidden cursor-pointer transition-all hover:shadow-md ${
                         isSelected
                           ? `ring-2 ring-primary border-primary shadow-md`
                           : 'hover:border-gray-300'
@@ -379,7 +386,8 @@ export default function GenerateCareerPathPage() {
                         setSelectedTrack(track.value);
                       }}
                     >
-                      <CardContent className="pt-5 pb-4 text-center">
+                      <SpotlightOverlay color="color-mix(in oklab, var(--primary) 16%, transparent)" />
+                      <CardContent className="relative pt-5 pb-4 text-center">
                         <div className={`inline-flex items-center justify-center w-12 h-12 rounded-xl ${colorParts[1]} ${colorParts[2]} border mb-3`}>
                           <Icon className={`w-6 h-6 ${colorParts[0]}`} />
                         </div>
@@ -402,6 +410,7 @@ export default function GenerateCareerPathPage() {
                         ) : null}
                       </CardContent>
                     </Card>
+                    </TiltCard>
                   );
                 })}
               </div>
@@ -677,34 +686,51 @@ export default function GenerateCareerPathPage() {
                 </Card>
               )}
 
-              <Button
-                size="lg"
-                onClick={handleGenerate}
-                disabled={generating || (isTeamMode && selectedTeamIds.length === 0)}
-                className="w-full h-14 text-base mt-6"
-              >
-                {generating ? (
-                  <>
-                    <Loader2 className="w-5 h-5 animate-spin mr-2" />
-                    Generating your personalized path...
-                  </>
-                ) : (
-                  <>
+              {generating ? (
+                <div className="relative mt-6 overflow-hidden rounded-2xl border bg-card p-8 text-center">
+                  <GradientMesh />
+                  <div className="relative flex flex-col items-center gap-4">
+                    <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                    <p className="text-lg font-semibold">
+                      <RotatingText
+                        interval={2200}
+                        words={[
+                          'Mapping your milestones…',
+                          'Sequencing the phases…',
+                          'Filling curriculum gaps…',
+                          'Matching topics to your level…',
+                          'Almost there…',
+                        ]}
+                      />
+                    </p>
+                    <p className="text-xs text-muted-foreground max-w-sm">
+                      Designing your curriculum — this can take up to a minute for senior and
+                      leadership paths. Please keep this tab open.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <Button
+                    size="lg"
+                    onClick={handleGenerate}
+                    disabled={isTeamMode && selectedTeamIds.length === 0}
+                    className="w-full h-14 text-base mt-6"
+                  >
                     <Sparkles className="w-5 h-5 mr-2" />
                     Generate My Learning Path
-                  </>
-                )}
-              </Button>
+                  </Button>
 
-              {error && (
-                <p className="text-sm text-destructive text-center mt-3">{error}</p>
+                  {error && (
+                    <p className="text-sm text-destructive text-center mt-3">{error}</p>
+                  )}
+
+                  <p className="text-xs text-muted-foreground text-center mt-3">
+                    AI will create a personalized curriculum using existing topics and generating
+                    new ones to fill gaps
+                  </p>
+                </>
               )}
-
-              <p className="text-xs text-muted-foreground text-center mt-3">
-                {generating
-                  ? 'Designing your curriculum — this can take up to a minute for senior and leadership paths. Please keep this tab open.'
-                  : 'AI will create a personalized curriculum using existing topics and generating new ones to fill gaps'}
-              </p>
             </div>
           </div>
         )}
@@ -719,7 +745,9 @@ export default function GenerateCareerPathPage() {
                 <CardHeader>
                   <div className="flex items-start justify-between">
                     <div>
-                      <CardTitle className="text-2xl">{preview.pathName}</CardTitle>
+                      <CardTitle className="text-2xl">
+                        <GradientText>{preview.pathName}</GradientText>
+                      </CardTitle>
                       <CardDescription className="mt-2 text-base">
                         {preview.description}
                       </CardDescription>
@@ -728,13 +756,13 @@ export default function GenerateCareerPathPage() {
                   <div className="flex flex-wrap gap-3 mt-4">
                     <Badge variant="outline" className="py-1">
                       <Clock className="w-3.5 h-3.5 mr-1.5" />
-                      ~{preview.estimatedWeeks} weeks
+                      ~<CountUp value={preview.estimatedWeeks} />&nbsp;weeks
                     </Badge>
                     <Badge variant="outline" className="py-1">
-                      {totalTopics} topics
+                      <CountUp value={totalTopics} />&nbsp;topics
                     </Badge>
                     <Badge variant="outline" className="py-1">
-                      {preview.phases.length} phases
+                      <CountUp value={preview.phases.length} />&nbsp;phases
                     </Badge>
                   </div>
                 </CardHeader>
@@ -743,7 +771,13 @@ export default function GenerateCareerPathPage() {
               {/* Phases Timeline */}
               <div className="relative">
                 {preview.phases.map((phase, phaseIdx) => (
-                  <div key={phaseIdx} className="relative pl-10 pb-8 last:pb-0">
+                  <motion.div
+                    key={phaseIdx}
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.35, delay: phaseIdx * 0.08 }}
+                    className="relative pl-10 pb-8 last:pb-0"
+                  >
                     {/* Timeline line */}
                     {phaseIdx < preview.phases.length - 1 && (
                       <div className="absolute left-[18px] top-10 bottom-0 w-0.5 bg-border" />
@@ -797,7 +831,7 @@ export default function GenerateCareerPathPage() {
                         </div>
                       ))}
                     </div>
-                  </div>
+                  </motion.div>
                 ))}
               </div>
 

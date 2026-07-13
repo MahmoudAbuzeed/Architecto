@@ -26,6 +26,8 @@ import { LearningCalendar } from '@/components/learn/LearningCalendar';
 import { CalendarSidebar } from '@/components/learn/CalendarSidebar';
 import { DayDetailSheet } from '@/components/learn/DayDetailSheet';
 import { StreakFlame } from '@/components/learn/StreakFlame';
+import { GradientText } from '@/components/animations/GradientText';
+import { CountUp } from '@/components/animations/CountUp';
 import { CATEGORY_HEX_COLORS } from '@/lib/learn-categories';
 import { log } from '@/lib/log';
 import type {
@@ -238,7 +240,7 @@ export function LearningCalendarPage() {
               </motion.div>
               <div>
                 <h1 className="text-3xl md:text-4xl font-black tracking-tight">
-                  Your learning calendar
+                  <GradientText>Your learning calendar</GradientText>
                 </h1>
                 <p className="text-sm text-muted-foreground mt-0.5">
                   Plan topics, protect your streak, show up every day.
@@ -384,7 +386,9 @@ function HeroStat({
         {icon}
       </div>
       <div className="leading-none">
-        <div className="text-xl font-black tabular-nums">{value.toLocaleString()}</div>
+        <div className="text-xl font-black tabular-nums">
+          <CountUp value={value} />
+        </div>
         <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
           {label}
         </div>

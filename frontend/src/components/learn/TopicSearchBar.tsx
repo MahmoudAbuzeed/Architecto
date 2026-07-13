@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { LanguagePicker } from './LanguagePicker';
 import { isArabic } from '@/lib/languages';
+import { useJuice } from '@/hooks/useJuice';
+import { staggerMenu, menuItem } from '@/lib/motion';
 import type { TopicSearchResult, GeneratedTopic, LearnerProgress, LearnCategory } from '@/types';
 
 interface TopicSearchBarProps {
@@ -117,6 +119,7 @@ export function TopicSearchBar({
   onUpgradeNeeded,
   generateError,
 }: TopicSearchBarProps) {
+  const { reduced } = useJuice();
   const examples = getExamplesForCategory(category);
   const [query, setQuery] = useState('');
   const [searchResults, setSearchResults] = useState<TopicSearchResult | null>(null);
@@ -284,9 +287,14 @@ export function TopicSearchBar({
                     </Button>
                   </div>
                 ) : (
-                  <>
+                  <motion.div
+                    variants={staggerMenu}
+                    initial={reduced ? false : 'hidden'}
+                    animate="visible"
+                  >
                     {searchResults.topics.slice(0, 4).map((t) => (
-                      <button
+                      <motion.button
+                        variants={menuItem}
                         key={t.slug}
                         onClick={() => onStartTopic(t.slug)}
                         disabled={isStarting}
@@ -300,10 +308,11 @@ export function TopicSearchBar({
                           </div>
                         </div>
                         <Play className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                      </button>
+                      </motion.button>
                     ))}
                     {searchResults.generatedTopics.slice(0, 3).map((t) => (
-                      <button
+                      <motion.button
+                        variants={menuItem}
                         key={t.slug}
                         onClick={() => onStartGeneratedTopic(t.slug)}
                         disabled={isStarting}
@@ -318,9 +327,9 @@ export function TopicSearchBar({
                           </div>
                         </div>
                         <Play className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                      </button>
+                      </motion.button>
                     ))}
-                  </>
+                  </motion.div>
                 )}
               </div>
             )}

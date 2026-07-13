@@ -22,6 +22,10 @@ import { ErrorDialog } from '@/components/ui/error-dialog';
 import { log } from '@/lib/log';
 import { EMPTY_QUIPS, pickQuip } from '@/lib/quips';
 import { ShareWithTeamDialog } from '@/components/team/ShareWithTeamDialog';
+import { TiltCard } from '@/components/animations/TiltCard';
+import { SpotlightOverlay } from '@/components/animations/SpotlightCard';
+import { StarBorder } from '@/components/animations/StarBorder';
+import { GradientText } from '@/components/animations/GradientText';
 import {
   Plus,
   MessageSquare,
@@ -159,31 +163,42 @@ export function DesignDashboardPage() {
             Create and manage your system architecture designs
           </p>
         </div>
-        <Button
-          size="lg"
-          onClick={handleNewDesign}
-          disabled={isCreating}
-          variant={designLocked ? 'outline' : 'default'}
-          className="w-full sm:w-auto"
-          title={designLocked ? 'Upgrade to Pro to design more systems' : undefined}
-        >
-          {isCreating ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Creating...
-            </>
-          ) : designLocked ? (
-            <>
-              <Lock className="mr-2 h-4 w-4" />
-              Upgrade to design more
-            </>
+        {(() => {
+          const btn = (
+            <Button
+              size="lg"
+              onClick={handleNewDesign}
+              disabled={isCreating}
+              variant={designLocked ? 'outline' : 'default'}
+              className="w-full sm:w-auto"
+              title={designLocked ? 'Upgrade to Pro to design more systems' : undefined}
+            >
+              {isCreating ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Creating...
+                </>
+              ) : designLocked ? (
+                <>
+                  <Lock className="mr-2 h-4 w-4" />
+                  Upgrade to design more
+                </>
+              ) : (
+                <>
+                  <Plus className="mr-2 h-4 w-4" />
+                  New Design
+                </>
+              )}
+            </Button>
+          );
+          return designLocked || isCreating ? (
+            btn
           ) : (
-            <>
-              <Plus className="mr-2 h-4 w-4" />
-              New Design
-            </>
-          )}
-        </Button>
+            <StarBorder rounded="rounded-md" className="w-full sm:w-auto">
+              {btn}
+            </StarBorder>
+          );
+        })()}
       </div>
 
       {learnEnabled && <FirstLoopCard />}
@@ -198,7 +213,9 @@ export function DesignDashboardPage() {
         <Card className="text-center py-16">
           <CardContent>
             <MessageSquare className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-            <h3 className="text-xl font-semibold mb-1">No sessions yet</h3>
+            <h3 className="text-xl font-semibold mb-1">
+              <GradientText>No sessions yet</GradientText>
+            </h3>
             <p className="text-sm text-muted-foreground/80 mb-3 italic">{emptyQuip}</p>
             <p className="text-muted-foreground mb-6 max-w-md mx-auto">
               Start your first session — design a system from scratch, solve a
@@ -213,12 +230,13 @@ export function DesignDashboardPage() {
       ) : (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
           {sessions.filter((s) => s.mode === 'DESIGN').map((session) => (
+            <TiltCard key={session.id} className="h-full" max={5}>
             <Card
-              key={session.id}
-              className="cursor-pointer hover:shadow-md transition-shadow group"
+              className="relative h-full overflow-hidden cursor-pointer hover:shadow-md transition-shadow group"
               onClick={() => navigate(`/session/${session.id}`)}
             >
-              <CardHeader className="pb-3">
+              <SpotlightOverlay color="color-mix(in oklab, var(--primary) 16%, transparent)" />
+              <CardHeader className="pb-3 relative">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex-1 min-w-0">
                     <CardTitle className="text-lg line-clamp-2 break-words">
@@ -299,6 +317,7 @@ export function DesignDashboardPage() {
                 )}
               </CardContent>
             </Card>
+            </TiltCard>
           ))}
         </div>
       )}

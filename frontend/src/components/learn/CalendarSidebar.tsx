@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Clock, GripVertical, Sparkles } from 'lucide-react';
+import { SpotlightOverlay } from '@/components/animations/SpotlightCard';
+import { useSpotlightMove } from '@/hooks/useSpotlightMove';
 import type { LearningTopic } from '@/types';
 
 type FilterTab = 'all' | 'not-started' | 'in-progress' | 'review';
@@ -25,6 +27,7 @@ const MASTERY_MEDAL: Record<string, string> = {
 export function CalendarSidebar({ topics, masteries }: CalendarSidebarProps) {
   const [filter, setFilter] = useState<FilterTab>('all');
   const [draggingSlug, setDraggingSlug] = useState<string | null>(null);
+  const spotMove = useSpotlightMove();
 
   const filtered = useMemo(() => {
     return topics.filter((t) => {
@@ -120,11 +123,13 @@ export function CalendarSidebar({ topics, masteries }: CalendarSidebarProps) {
                   setDraggingSlug(t.slug);
                 }}
                 onDragEnd={() => setDraggingSlug(null)}
+                onPointerMove={spotMove}
                 className={`group relative cursor-grab active:cursor-grabbing rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3 hover:border-indigo-300 dark:hover:border-indigo-700 hover:shadow-md transition ${
                   isDragging ? 'opacity-50 scale-95' : ''
                 }`}
               >
-                <div className="flex items-start gap-2">
+                <SpotlightOverlay className="rounded-xl" color="color-mix(in oklab, var(--primary) 16%, transparent)" />
+                <div className="relative flex items-start gap-2">
                   <GripVertical className="h-4 w-4 text-zinc-300 dark:text-zinc-700 mt-0.5 opacity-0 group-hover:opacity-100 transition" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5 flex-wrap mb-1">

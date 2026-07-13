@@ -32,6 +32,10 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { templateService, type GeneratedTemplatePreview } from '@/services/template.service';
 import { useChatStore } from '@/store/chat.store';
+import { TiltCard } from '@/components/animations/TiltCard';
+import { SpotlightOverlay } from '@/components/animations/SpotlightCard';
+import { GradientText } from '@/components/animations/GradientText';
+import { CountUp } from '@/components/animations/CountUp';
 import type { Template } from '@/types';
 import { SUPPORTED_LANGUAGES, ARABIC_DIALECTS, isArabic } from '@/lib/languages';
 import { log } from '@/lib/log';
@@ -256,7 +260,9 @@ export default function TemplatesPage() {
             <div className="flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-lg bg-primary/10">
               <LayoutTemplate className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Architecture Templates</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+              <GradientText>Architecture Templates</GradientText>
+            </h1>
           </div>
           <p className="mt-2 max-w-2xl text-sm sm:text-base text-muted-foreground">
             Start your system design with battle-tested architecture templates.
@@ -604,13 +610,18 @@ function TemplateCard({ template, isFeatured, isUsing, onUse }: TemplateCardProp
   const difficultyStyle = DIFFICULTY_STYLES[template.difficulty] ?? DIFFICULTY_STYLES.starter;
 
   return (
+    <TiltCard className="h-full" max={5}>
     <Card
-      className={`group relative flex flex-col transition-shadow hover:shadow-md ${
+      className={`group relative flex h-full flex-col transition-shadow hover:shadow-md ${
         isFeatured
           ? 'ring-1 ring-amber-400/40 shadow-amber-100/50 dark:ring-amber-500/30 dark:shadow-amber-900/20'
           : ''
       }`}
     >
+      <SpotlightOverlay
+        className="rounded-xl"
+        color={isFeatured ? '#f59e0b22' : 'color-mix(in oklab, var(--primary) 16%, transparent)'}
+      />
       {isFeatured && (
         <div className="absolute -top-2.5 right-4">
           <Badge className="gap-1 bg-amber-500 text-white hover:bg-amber-500 border-0 shadow-sm">
@@ -663,7 +674,7 @@ function TemplateCard({ template, isFeatured, isUsing, onUse }: TemplateCardProp
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <Users className="h-3.5 w-3.5" />
           <span>
-            {template.usageCount.toLocaleString()} {template.usageCount === 1 ? 'use' : 'uses'}
+            <CountUp value={template.usageCount} /> {template.usageCount === 1 ? 'use' : 'uses'}
           </span>
         </div>
       </CardContent>
@@ -689,5 +700,6 @@ function TemplateCard({ template, isFeatured, isUsing, onUse }: TemplateCardProp
         </Button>
       </CardFooter>
     </Card>
+    </TiltCard>
   );
 }

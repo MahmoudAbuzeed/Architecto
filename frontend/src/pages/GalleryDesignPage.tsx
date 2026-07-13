@@ -6,8 +6,11 @@ import type { PublishedDesign } from '@/types';
 import { DesignPanel } from '@/components/design/DesignPanel';
 import { SEO } from '@/components/SEO';
 import { ShareButtons } from '@/components/gallery/ShareButtons';
+import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { GradientText } from '@/components/animations/GradientText';
+import { useJuice } from '@/hooks/useJuice';
 import {
   Dialog,
   DialogContent,
@@ -62,6 +65,7 @@ export function GalleryDesignPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const { isAuthenticated, user } = useAuthStore();
+  const juice = useJuice();
 
   const [design, setDesign] = useState<PublishedDesign | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -270,7 +274,7 @@ export function GalleryDesignPage() {
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <div className="flex-1 min-w-0">
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-              {design.title}
+              <GradientText>{design.title}</GradientText>
             </h1>
             <p className="text-muted-foreground mt-2 max-w-2xl">
               {design.description}
@@ -314,9 +318,14 @@ export function GalleryDesignPage() {
               disabled={isTogglingLike}
               className="gap-1.5"
             >
-              <Heart
-                className={`h-4 w-4 ${isLiked ? 'fill-current' : ''}`}
-              />
+              <motion.span
+                key={isLiked ? 'liked' : 'unliked'}
+                animate={isLiked ? juice.pop : undefined}
+                transition={juice.popTransition}
+                className="inline-flex"
+              >
+                <Heart className={`h-4 w-4 ${isLiked ? 'fill-current' : ''}`} />
+              </motion.span>
               {isLiked ? 'Liked' : 'Like'}
             </Button>
 

@@ -17,6 +17,8 @@ import {
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { LanguagePicker } from '@/components/learn/LanguagePicker';
+import { TiltCard } from '@/components/animations/TiltCard';
+import { SpotlightOverlay } from '@/components/animations/SpotlightCard';
 import type { MockTrackInfo, MockInterviewLevel, MockInterviewStats, MockInterview, CustomRoleValidation } from '@/types';
 import { isArabic as isArabicLang } from '@/lib/languages';
 import { getApiErrorMessage } from '@/lib/api-error';
@@ -332,8 +334,9 @@ export default function MockInterviewPage() {
                       whileHover={{ y: -2 }}
                       whileTap={{ scale: 0.98 }}
                     >
+                      <TiltCard className="h-full" max={5}>
                       <Card
-                        className={`cursor-pointer transition-all duration-200 h-full ${
+                        className={`group relative overflow-hidden cursor-pointer transition-all duration-200 h-full ${
                           isSelected
                             ? 'border-transparent shadow-md'
                             : 'border-border/40 hover:border-border/60 hover:shadow-sm'
@@ -341,7 +344,8 @@ export default function MockInterviewPage() {
                         style={isSelected ? { borderLeftWidth: 3, borderLeftColor: activeCatConfig?.hex, boxShadow: `0 4px 20px ${activeCatConfig?.hex}15` } : { borderLeftWidth: 3, borderLeftColor: 'transparent' }}
                         onClick={() => { setSelectedRole(track); setSelectedLevel(null); scrollToConfigPanel(); }}
                       >
-                        <CardHeader className="pb-2">
+                        <SpotlightOverlay color={`${activeCatConfig?.hex ?? '#6366f1'}22`} />
+                        <CardHeader className="pb-2 relative">
                           <CardTitle className="text-sm">{track.label}</CardTitle>
                         </CardHeader>
                         <CardContent>
@@ -353,6 +357,7 @@ export default function MockInterviewPage() {
                           </div>
                         </CardContent>
                       </Card>
+                      </TiltCard>
                     </motion.div>
                   );
                 })}

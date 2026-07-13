@@ -11,6 +11,10 @@ import {
   GraduationCap, Zap, Target, Lock, ChevronLeft, ChevronRight, CalendarDays, ArrowRight,
 } from 'lucide-react';
 import { CATEGORY_HEX_COLORS, CATEGORY_ICON_COLORS } from '@/lib/learn-categories';
+import { TiltCard } from '@/components/animations/TiltCard';
+import { SpotlightOverlay } from '@/components/animations/SpotlightCard';
+import { GradientText } from '@/components/animations/GradientText';
+import { useDragScroll } from '@/hooks/useDragScroll';
 import type { LearnCategory, CategoryBranchResponse } from '@/types';
 
 const CATEGORY_ICONS: Record<string, React.ElementType> = {
@@ -47,6 +51,7 @@ export function BranchGallery({
       : branches[0]?.slug) ?? '',
   );
   const scrollRef = useRef<HTMLDivElement>(null);
+  useDragScroll(scrollRef);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
 
@@ -99,7 +104,7 @@ export function BranchGallery({
             <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
               <div>
                 <h1 className="text-4xl sm:text-5xl font-bold tracking-tight mb-1.5">
-                  {title}
+                  <GradientText>{title}</GradientText>
                 </h1>
                 <p className="text-muted-foreground text-sm max-w-md">
                   {subtitle}
@@ -159,7 +164,7 @@ export function BranchGallery({
           {/* Tab strip */}
           <div
             ref={scrollRef}
-            className="flex items-end gap-0 px-4 overflow-x-auto scrollbar-hide"
+            className="flex items-end gap-0 px-4 overflow-x-auto scrollbar-hide snap-x snap-proximity"
           >
             {branches.map((branch, i) => {
               const BranchIcon = CATEGORY_ICONS[branch.icon] ?? BookOpen;
@@ -169,7 +174,7 @@ export function BranchGallery({
                 <motion.button
                   key={branch.slug}
                   onClick={() => setActiveBranch(branch.slug)}
-                  className="relative flex items-center gap-2 px-4 py-3.5 text-[13px] font-medium whitespace-nowrap shrink-0 transition-colors duration-200"
+                  className="relative flex items-center gap-2 px-4 py-3.5 text-[13px] font-medium whitespace-nowrap shrink-0 snap-start transition-colors duration-200"
                   style={{ color: isActive ? branch.hex : undefined }}
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -250,14 +255,14 @@ export function BranchGallery({
                 const iconColor = CATEGORY_ICON_COLORS[cat.slug] ?? 'text-primary';
 
                 return (
+                  <TiltCard key={cat.slug} className="h-full" disabled={cat.locked} max={5}>
                   <motion.button
-                    key={cat.slug}
                     initial={{ opacity: 0, y: 14 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.25, delay: catIdx * 0.035 }}
                     onClick={() => !cat.locked && onSelect(cat.slug as LearnCategory)}
                     disabled={cat.locked}
-                    className={`relative flex items-start gap-4 rounded-2xl border p-5 text-left transition-all duration-200 group overflow-hidden ${
+                    className={`relative flex h-full w-full items-start gap-4 rounded-2xl border p-5 text-left transition-all duration-200 group overflow-hidden ${
                       cat.locked
                         ? 'opacity-45 cursor-not-allowed border-border bg-muted/20'
                         : 'border-border/50 hover:border-transparent cursor-pointer'
@@ -265,7 +270,7 @@ export function BranchGallery({
                     whileHover={
                       cat.locked
                         ? undefined
-                        : { y: -4, boxShadow: `0 8px 30px ${hex}15, 0 2px 8px ${hex}10` }
+                        : { boxShadow: `0 8px 30px ${hex}15, 0 2px 8px ${hex}10` }
                     }
                     whileTap={cat.locked ? undefined : { scale: 0.98 }}
                   >
@@ -277,13 +282,8 @@ export function BranchGallery({
                       />
                     )}
 
-                    {/* Hover glow */}
-                    {!cat.locked && (
-                      <div
-                        className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
-                        style={{ background: `radial-gradient(ellipse at top left, ${hex}08, transparent 60%)` }}
-                      />
-                    )}
+                    {/* Cursor-following glow */}
+                    {!cat.locked && <SpotlightOverlay color={`${hex}2e`} />}
 
                     {/* Icon */}
                     <div
@@ -321,6 +321,7 @@ export function BranchGallery({
                       </span>
                     )}
                   </motion.button>
+                  </TiltCard>
                 );
               })}
             </motion.div>

@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { Trophy, Lock, CheckCircle2, Circle, ArrowRight, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { TiltCard } from '@/components/animations/TiltCard';
+import { SpotlightCard } from '@/components/animations/SpotlightCard';
+import { fadeUp, staggerContainer } from '@/lib/motion';
 import { learnService, type Capstone } from '@/services/learn.service';
 import { chatService } from '@/services/chat.service';
 import { buildChallengeSeedPrompt } from '@/lib/challenge';
@@ -68,14 +72,19 @@ export function CapstoneSection({ category }: CapstoneSectionProps) {
         </span>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <motion.div
+        className="grid gap-3 md:grid-cols-2 xl:grid-cols-3"
+        variants={staggerContainer}
+        initial="hidden"
+        animate="visible"
+      >
         {capstones.map((c) => {
           const pct = c.totalTopics > 0 ? Math.round((c.completedCount / c.totalTopics) * 100) : 0;
           return (
-            <div
-              key={c.id}
-              className="flex flex-col rounded-xl border bg-card p-4"
-            >
+            <motion.div key={c.id} variants={fadeUp} className="h-full">
+            <TiltCard className="h-full" max={4}>
+            <SpotlightCard className="h-full rounded-xl border bg-card p-4 transition-shadow duration-300 hover:shadow-lg">
+              <div className="relative z-10 flex h-full flex-col">
               <p className="text-sm font-semibold">{c.title}</p>
               <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{c.description}</p>
 
@@ -125,10 +134,13 @@ export function CapstoneSection({ category }: CapstoneSectionProps) {
                 )}
                 {c.unlocked ? 'Build the capstone' : 'Complete topics to unlock'}
               </Button>
-            </div>
+              </div>
+            </SpotlightCard>
+            </TiltCard>
+            </motion.div>
           );
         })}
-      </div>
+      </motion.div>
     </div>
   );
 }

@@ -15,6 +15,8 @@ import {
   ClipboardCheck,
   Star,
 } from 'lucide-react';
+import { useEffect } from 'react';
+import { motion } from 'framer-motion';
 import { Badge } from '@/components/ui/badge';
 import {
   Card,
@@ -23,6 +25,9 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { CountUp } from '@/components/animations/CountUp';
+import { GradientText } from '@/components/animations/GradientText';
+import { celebrate } from '@/lib/celebrate';
 import type { InterviewResult } from '@/types';
 
 interface InterviewResultPanelProps {
@@ -189,6 +194,12 @@ export function InterviewResultPanel({ result }: InterviewResultPanelProps) {
   const feedback = result.feedback ?? {};
   const summary = feedback.summary ?? '';
 
+  // Celebrate a strong result once, on reveal.
+  useEffect(() => {
+    if (overall >= 8) celebrate('major');
+    else if (overall >= 6) celebrate('medium');
+  }, [overall]);
+
   const dimensions = [
     { key: 'requirements', label: 'Requirements', score: result.requirements, icon: <ClipboardCheck className="h-3.5 w-3.5 text-blue-500" /> },
     { key: 'highLevelDesign', label: 'High-Level Design', score: result.highLevelDesign, icon: <Layers className="h-3.5 w-3.5 text-purple-500" /> },
@@ -206,19 +217,26 @@ export function InterviewResultPanel({ result }: InterviewResultPanelProps) {
   return (
     <div className="space-y-6 p-4 overflow-y-auto max-h-full">
       {/* Overall Score Hero */}
+      <motion.div
+        initial={{ opacity: 0, scale: 0.96, y: 8 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ type: 'spring', stiffness: 260, damping: 20 }}
+      >
       <Card className="border-2 border-primary/20 bg-gradient-to-br from-primary/5 to-transparent">
         <CardContent className="pt-6 pb-4">
           <div className="flex items-center gap-6">
             <div className="relative">
               <div className={`text-5xl font-black tabular-nums ${scoreColor(overall)}`}>
-                {overall.toFixed(1)}
+                <CountUp value={overall} decimals={1} />
               </div>
               <div className="text-sm text-muted-foreground text-center">/10</div>
             </div>
             <div className="flex-1">
               <div className="flex items-center gap-2 mb-1">
                 <Trophy className="h-5 w-5 text-yellow-500" />
-                <h2 className="text-lg font-bold">Interview Complete</h2>
+                <h2 className="text-lg font-bold">
+                  <GradientText>Interview Complete</GradientText>
+                </h2>
               </div>
               <Badge className={`${scoreBgColor(overall)} text-white border-0`}>
                 {scoreLabel(overall)}
@@ -233,6 +251,7 @@ export function InterviewResultPanel({ result }: InterviewResultPanelProps) {
           </div>
         </CardContent>
       </Card>
+      </motion.div>
 
       {/* Summary */}
       {summary && (

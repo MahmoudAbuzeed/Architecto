@@ -39,3 +39,14 @@ export const staggerSlow: Variants = {
   hidden: {},
   visible: { transition: { staggerChildren: 0.2 } },
 };
+
+/** Cascade for menu / dropdown items (React Bits "AnimatedList"). */
+export const staggerMenu: Variants = {
+  hidden: {},
+  visible: { transition: { staggerChildren: 0.035, delayChildren: 0.02 } },
+};
+
+export const menuItem: Variants = {
+  hidden: { opacity: 0, y: -6 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.18, ease: 'easeOut' } },
+};

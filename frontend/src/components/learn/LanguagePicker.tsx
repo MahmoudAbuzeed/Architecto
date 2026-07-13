@@ -1,7 +1,10 @@
 import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { motion } from 'framer-motion';
 import { ChevronDown, Globe } from 'lucide-react';
 import { SUPPORTED_LANGUAGES, ARABIC_DIALECTS, isArabic } from '@/lib/languages';
+import { useJuice } from '@/hooks/useJuice';
+import { staggerMenu, menuItem } from '@/lib/motion';
 
 interface LanguagePickerProps {
   selectedLang: string;
@@ -16,6 +19,7 @@ export function LanguagePicker({
   onLangChange,
   onDialectChange,
 }: LanguagePickerProps) {
+  const { reduced } = useJuice();
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number; maxHeight: number } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
@@ -94,9 +98,15 @@ export function LanguagePicker({
           style={{ position: 'fixed', top: pos.top, left: pos.left, maxHeight: pos.maxHeight }}
           className="z-[1000] min-w-[180px] flex flex-col rounded-xl border border-border/60 bg-card shadow-xl backdrop-blur-xl overflow-hidden animate-in fade-in-0 zoom-in-95 duration-150"
         >
-          <div className="flex-1 overflow-y-auto py-1">
+          <motion.div
+            variants={staggerMenu}
+            initial={reduced ? false : 'hidden'}
+            animate="visible"
+            className="flex-1 overflow-y-auto py-1"
+          >
             {SUPPORTED_LANGUAGES.map((lang) => (
-              <button
+              <motion.button
+                variants={menuItem}
                 key={lang.code}
                 onClick={() => {
                   onLangChange(lang.code);
@@ -108,9 +118,9 @@ export function LanguagePicker({
               >
                 {lang.nativeName}
                 <span className="text-muted-foreground/50 ml-auto">{lang.name}</span>
-              </button>
+              </motion.button>
             ))}
-          </div>
+          </motion.div>
 
           {showDialect && (
             <>
@@ -119,9 +129,15 @@ export function LanguagePicker({
                   Dialect
                 </span>
               </div>
-              <div className="flex-1 min-h-[80px] overflow-y-auto py-1">
+              <motion.div
+                variants={staggerMenu}
+                initial={reduced ? false : 'hidden'}
+                animate="visible"
+                className="flex-1 min-h-[80px] overflow-y-auto py-1"
+              >
                 {ARABIC_DIALECTS.map((d) => (
-                  <button
+                  <motion.button
+                    variants={menuItem}
                     key={d.code}
                     onClick={() => {
                       onDialectChange(d.code);
@@ -133,9 +149,9 @@ export function LanguagePicker({
                   >
                     {d.nativeName}
                     <span className="text-muted-foreground/50 ml-auto">{d.name}</span>
-                  </button>
+                  </motion.button>
                 ))}
-              </div>
+              </motion.div>
             </>
           )}
         </div>,

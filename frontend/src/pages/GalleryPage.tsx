@@ -14,6 +14,9 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { TiltCard } from '@/components/animations/TiltCard';
+import { SpotlightOverlay } from '@/components/animations/SpotlightCard';
+import { GradientText } from '@/components/animations/GradientText';
 import {
   Search,
   Eye,
@@ -238,7 +241,9 @@ export function GalleryPage() {
         <Card className="text-center py-16">
           <CardContent>
             <LayoutGrid className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-            <h3 className="text-xl font-semibold mb-2">No designs found</h3>
+            <h3 className="text-xl font-semibold mb-2">
+              <GradientText>No designs found</GradientText>
+            </h3>
             <p className="text-muted-foreground max-w-md mx-auto">
               {search || category !== 'All'
                 ? 'Try adjusting your search or filters to find what you are looking for.'
@@ -301,8 +306,10 @@ function DesignCard({
   onView: () => void;
 }) {
   return (
-    <Card className="flex flex-col hover:shadow-md transition-shadow">
-      <CardHeader className="pb-2">
+    <TiltCard className="h-full" max={5}>
+    <Card className="group relative flex h-full flex-col overflow-hidden hover:shadow-md transition-shadow">
+      <SpotlightOverlay color="color-mix(in oklab, var(--primary) 16%, transparent)" />
+      <CardHeader className="pb-2 relative">
         <div className="flex items-start justify-between gap-2">
           <CardTitle className="text-base leading-snug line-clamp-1">
             {design.title}
@@ -391,5 +398,6 @@ function DesignCard({
         </Button>
       </CardFooter>
     </Card>
+    </TiltCard>
   );
 }

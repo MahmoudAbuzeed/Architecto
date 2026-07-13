@@ -15,6 +15,8 @@ import type { InterviewQuestion, InterviewStats, InterviewResult, LearnCategory 
 import type { QuestionSortBy } from '@/services/interview.service';
 import { BranchGallery } from '@/components/learn/BranchGallery';
 import { LanguagePicker } from '@/components/learn/LanguagePicker';
+import { TiltCard } from '@/components/animations/TiltCard';
+import { SpotlightOverlay } from '@/components/animations/SpotlightCard';
 import { useCategoriesStore } from '@/store/categories.store';
 import { useChatStore } from '@/store/chat.store';
 import { useAuthStore } from '@/store/auth.store';
@@ -535,15 +537,13 @@ function QuestionCard({
   const accent = difficultyAccent[q.difficulty] || '#6366f1';
 
   return (
+    <TiltCard className="h-full" max={5}>
     <motion.div className="h-full" whileHover={{ y: -3 }} whileTap={{ scale: 0.995 }}>
       <Card
         className="relative h-full flex flex-col overflow-hidden transition-all duration-200 group border-border/50 hover:shadow-lg"
         style={{ borderLeftWidth: 3, borderLeftColor: accent }}
       >
-        <div
-          className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
-          style={{ background: `linear-gradient(135deg, ${accent}08 0%, transparent 60%)` }}
-        />
+        <SpotlightOverlay color={`${accent}22`} />
         <CardHeader className="pb-2 relative">
           <CardTitle className="text-sm font-semibold leading-snug group-hover:text-primary transition-colors">{q.title}</CardTitle>
           <CardDescription className="text-xs line-clamp-2 mt-1">{q.description}</CardDescription>
@@ -593,5 +593,6 @@ function QuestionCard({
         </CardContent>
       </Card>
     </motion.div>
+    </TiltCard>
   );
 }
