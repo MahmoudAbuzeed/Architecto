@@ -53,7 +53,12 @@ export class LearnController {
   ) {}
 
   @Get('categories')
-  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  // Cheap, idempotent read fetched on every Learn/Design page load (often
+  // alongside other parallel reads). The throttlers are named short/medium/long
+  // — a `default` key matched nothing and was a silent no-op, so this route was
+  // still bound by the global short 3/1s and 429'd under normal fan-out. Relax
+  // `short`; medium (20/10s) + long (60/60s) still bound abuse.
+  @Throttle({ short: { limit: 30, ttl: 1000 } })
   async getCategories(
     @CurrentUser('id') userId: string,
     @Query('track') trackOverride?: string,
@@ -169,11 +174,15 @@ export class LearnController {
     return this.learnService.getTopicBySlug(slug);
   }
 
+  // Idempotent read fetched on Learn/Design dashboards next to other parallel
+  // reads; relax `short` so normal fan-out doesn't trip the global 3/1s.
+  @Throttle({ short: { limit: 30, ttl: 1000 } })
   @Get('design-challenges')
   listDesignChallenges() {
     return this.learnService.listDesignChallenges();
   }
 
+  @Throttle({ short: { limit: 30, ttl: 1000 } })
   @Get('capstones')
   getCapstones(
     @CurrentUser('id') userId: string,
@@ -182,6 +191,10 @@ export class LearnController {
     return this.learnService.getCapstones(userId, category);
   }
 
+  // Fetched on-demand per category (career-path builder switches categories,
+  // learning-path views fan out). Relax `short` so rapid category switches and
+  // parallel loads don't hit the global 3/1s throttle.
+  @Throttle({ short: { limit: 30, ttl: 1000 } })
   @Get('topics')
   async getTopics(
     @CurrentUser('id') userId: string,

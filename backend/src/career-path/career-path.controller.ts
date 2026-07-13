@@ -11,7 +11,7 @@ import {
   Res,
   Logger,
 } from '@nestjs/common';
-import { SkipThrottle } from '@nestjs/throttler';
+import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { CareerPathService, CareerPathTopicInput } from './career-path.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
@@ -40,6 +40,10 @@ export class CareerPathController {
     return this.careerPathService.createCareerPath(userId, body);
   }
 
+  // Idempotent list read loaded on the Career Paths page (and prefetched
+  // elsewhere) alongside other parallel reads; relax `short` so normal fan-out
+  // doesn't trip the global 3/1s throttle.
+  @Throttle({ short: { limit: 30, ttl: 1000 } })
   @Get()
   getMyCareerPaths(@CurrentUser('id') userId: string) {
     return this.careerPathService.getMyCareerPaths(userId);

@@ -105,6 +105,9 @@ export class ChatController {
     return { sessionId: session.id };
   }
 
+  // Idempotent list read loaded on dashboards alongside other parallel reads;
+  // relax `short` so normal fan-out doesn't trip the global 3/1s throttle.
+  @Throttle({ short: { limit: 30, ttl: 1000 } })
   @Get('sessions')
   getUserSessions(@CurrentUser('id') userId: string) {
     return this.chatService.getUserSessions(userId);
