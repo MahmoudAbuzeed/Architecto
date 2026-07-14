@@ -370,6 +370,11 @@ model DesignSession {
   cacheState         LearnSessionCacheState?
   createdAt          DateTime                @default(now())
   updatedAt          DateTime                @updatedAt
+
+  // Supports free-tier daily quota COUNTs by (userId, mode, createdAt >= start
+  // of day): assertFreeLearnDailyQuota, assertFreeWalkthroughDailyQuota, and
+  // getProgress's freeSessions lookup. Without it these are sequential scans.
+  @@index([userId, mode, createdAt])
 }
 
 enum SessionStatus {

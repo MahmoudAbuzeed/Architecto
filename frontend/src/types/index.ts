@@ -576,6 +576,12 @@ export interface LearnerProfile {
   dialect?: string | null;
 }
 
+export interface FreeSessionQuota {
+  used: number;
+  limit: number;
+  remaining: number;
+}
+
 export interface LearnerProgress {
   profile: LearnerProfile;
   stats: {
@@ -583,6 +589,15 @@ export interface LearnerProgress {
     topicsTotal: number;
     topicsAvailable: number;
     percentComplete: number;
+  };
+  /**
+   * Free-tier daily session quota. Present only for free users; undefined for
+   * subscribers (no daily cap). Drives the "this is your free session for today"
+   * confirm shown before starting a lesson/walkthrough.
+   */
+  freeSessions?: {
+    lesson: FreeSessionQuota;
+    walkthrough: FreeSessionQuota;
   };
 }
 

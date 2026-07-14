@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { learnService, getTopicLockedMessage } from '@/services/learn.service';
 import { SEO } from '@/components/SEO';
 import { useAuthStore } from '@/store/auth.store';
-import { hasMinTier } from '@/hooks/useSubscription';
+import { hasMinTier, useIsFreeUser } from '@/hooks/useSubscription';
 import type { CategoryMeta, LearnCategory, LearnerProgress, LearningTopic } from '@/types';
 import { Button } from '@/components/ui/button';
 import {
@@ -48,6 +48,7 @@ import { LearningCalendar } from '@/components/learn/LearningCalendar';
 import { CalendarSidebar } from '@/components/learn/CalendarSidebar';
 import { DayDetailSheet } from '@/components/learn/DayDetailSheet';
 import { TopicCard } from '@/components/learn/TopicCard';
+import { FreeSessionConfirmModal, type FreeSessionKind } from '@/components/learn/FreeSessionConfirmModal';
 import { Carousel } from '@/components/animations/Carousel';
 import { CountUp } from '@/components/animations/CountUp';
 import { ShinyText } from '@/components/animations/ShinyText';
@@ -105,8 +106,18 @@ export function LearnPage() {
   });
   const [assessmentDialect, setAssessmentDialect] = useState<string>('ar');
   const [showAssessmentMCQ, setShowAssessmentMCQ] = useState(false);
+  // Free-tier "make it count" confirm before a session is created (and its quota
+  // spent). Holds the deferred start action until the user confirms.
+  const [confirmStart, setConfirmStart] = useState<{
+    kind: FreeSessionKind;
+    remaining: number;
+    limit: number;
+    run: () => Promise<void> | void;
+  } | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
 
   const { user } = useAuthStore();
+  const isFreeUser = useIsFreeUser();
   // Topic generation is a Pro+ (and above) capability. Resolve the tier through
   // the shared helper so admins and enterprise accounts pass too — matching how
   // SubscriptionRoute gates the rest of the app. A bespoke planSlug check here
@@ -307,7 +318,33 @@ export function LearnPage() {
     }
   }, [selectedCategory, setSearchParams, assessmentLanguage, assessmentDialect]);
 
-  const handleStartTopic = useCallback(async (slug: string, language?: string, forceNew?: boolean, difficultyTier?: string, isDeepDive?: boolean) => {
+  // Free users get a limited number of sessions/day and the quota is spent the
+  // instant a session is created — opening then leaving still burns it. Defer
+  // the real start behind a "make it count" confirm so they don't waste it.
+  // Paid users start immediately; so do free users who've already used today's
+  // quota (remaining === 0) — the API 403s and the existing upgrade modal takes
+  // over, which is clearer than a confirm that contradicts itself.
+  const guardFreeStart = useCallback(
+    (kind: FreeSessionKind, run: () => Promise<void> | void): Promise<void> => {
+      const quota =
+        kind === 'walkthrough'
+          ? progress?.freeSessions?.walkthrough
+          : progress?.freeSessions?.lesson;
+      if (isFreeUser && quota && quota.remaining > 0) {
+        // Defer to the confirm modal (which shows its own busy state). Resolve
+        // now so an awaiting caller's own spinner (e.g. TopicCard's Watch
+        // button) doesn't hang waiting on the user's decision.
+        setConfirmStart({ kind, remaining: quota.remaining, limit: quota.limit, run });
+        return Promise.resolve();
+      }
+      // Immediate path: return the real promise so awaiting callers keep their
+      // loading state until navigation / session creation completes.
+      return Promise.resolve(run());
+    },
+    [isFreeUser, progress],
+  );
+
+  const runStartTopic = useCallback(async (slug: string, language?: string, forceNew?: boolean, difficultyTier?: string, isDeepDive?: boolean) => {
     if (!selectedCategory) return;
     try {
       setIsStarting(true);
@@ -332,12 +369,36 @@ export function LearnPage() {
     }
   }, [selectedCategory, navigate]);
 
-  const handleStartGeneratedTopic = async (slug: string, language?: string) => {
+  const handleStartTopic = useCallback(
+    (slug: string, language?: string, forceNew?: boolean, difficultyTier?: string, isDeepDive?: boolean) =>
+      guardFreeStart('lesson', () => runStartTopic(slug, language, forceNew, difficultyTier, isDeepDive)),
+    [guardFreeStart, runStartTopic],
+  );
+
+  const runStartGeneratedTopic = async (slug: string, language?: string) => {
     try {
       setIsStarting(true);
       const result = await learnService.startGeneratedTopic(slug, language, { suppressErrorToast: true });
       if (result.levelWarning) {
         setLevelWarningData({ warning: result.levelWarning, sessionId: result.sessionId });
+        // The session was already created (quota spent) but we stay on this page
+        // (no navigation). Optimistically decrement so a subsequent start doesn't
+        // show a "your free lesson" confirm against a quota that's really gone.
+        setProgress((prev) =>
+          prev?.freeSessions
+            ? {
+                ...prev,
+                freeSessions: {
+                  ...prev.freeSessions,
+                  lesson: {
+                    ...prev.freeSessions.lesson,
+                    used: prev.freeSessions.lesson.used + 1,
+                    remaining: Math.max(0, prev.freeSessions.lesson.remaining - 1),
+                  },
+                },
+              }
+            : prev,
+        );
         return;
       }
       navigate(`/session/${result.sessionId}`);
@@ -353,7 +414,10 @@ export function LearnPage() {
     } finally { setIsStarting(false); }
   };
 
-  const handleStartWalkthrough = async (slug: string, language: string) => {
+  const handleStartGeneratedTopic = (slug: string, language?: string) =>
+    guardFreeStart('lesson', () => runStartGeneratedTopic(slug, language));
+
+  const runStartWalkthrough = async (slug: string, language: string) => {
     try {
       const { sessionId } = await walkthroughService.createSession(
         slug,
@@ -372,6 +436,20 @@ export function LearnPage() {
       }
       const msg = data?.message || (err as Error).message || 'Failed to start walkthrough';
       setLearnError(msg);
+    }
+  };
+
+  const handleStartWalkthrough = (slug: string, language: string) =>
+    guardFreeStart('walkthrough', () => runStartWalkthrough(slug, language));
+
+  const handleConfirmStart = async () => {
+    if (!confirmStart) return;
+    setConfirmBusy(true);
+    try {
+      await confirmStart.run();
+    } finally {
+      setConfirmBusy(false);
+      setConfirmStart(null);
     }
   };
 
@@ -829,6 +907,18 @@ export function LearnPage() {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+
+        {/* Free-tier "make it count" confirm — shown before a session is created
+            (and its daily quota spent) so a free user can back out. */}
+        <FreeSessionConfirmModal
+          open={!!confirmStart}
+          kind={confirmStart?.kind ?? 'lesson'}
+          remaining={confirmStart?.remaining ?? 1}
+          limit={confirmStart?.limit ?? 1}
+          busy={confirmBusy}
+          onConfirm={handleConfirmStart}
+          onCancel={() => { if (!confirmBusy) setConfirmStart(null); }}
+        />
       </div>
     </div>
   );

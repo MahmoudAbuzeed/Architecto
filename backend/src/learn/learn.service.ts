@@ -113,6 +113,14 @@ export interface LearnerProgress {
     topicsAvailable: number;
     percentComplete: number;
   };
+  /**
+   * Free-tier daily session quota. Present only for free/light users; omitted
+   * (undefined) for subscribers, who have no daily session cap.
+   */
+  freeSessions?: {
+    lesson: { used: number; limit: number; remaining: number };
+    walkthrough: { used: number; limit: number; remaining: number };
+  };
 }
 
 export function toLearnCategory(cat?: string): LearnCategory {
@@ -253,6 +261,12 @@ export function toLearnCategory(cat?: string): LearnCategory {
 // single free lesson/day; cache hits are free and don't count toward it.
 // Subscribers are exempt. Override via env; set to 0 to disable.
 const FREE_LEARN_DAILY_LIMIT = Number(process.env.FREE_LEARN_DAILY_LIMIT ?? 1);
+// Mirrors FREE_WALKTHROUGH_DAILY_LIMIT in walkthrough.service.ts — read here too
+// so getProgress can surface remaining free-session quota to the client (used by
+// the "this is your free session for today" confirm before starting one).
+const FREE_WALKTHROUGH_DAILY_LIMIT = Number(
+  process.env.FREE_WALKTHROUGH_DAILY_LIMIT ?? 1,
+);
 
 @Injectable()
 export class LearnService implements OnModuleInit {
@@ -1380,7 +1394,39 @@ export class LearnService implements OnModuleInit {
       );
     }).length;
 
+    // Free-tier daily session quota (only meaningful for free/light users). A
+    // session is consumed the moment its DesignSession row is created, with no
+    // cleanup — so entering then leaving a lesson/walkthrough still spends it.
+    // Surfacing remaining lets the client warn before starting the last one.
+    const modelTier = await this.planLimitService.getLearnModelTier(userId);
+    let freeSessions: LearnerProgress['freeSessions'] = undefined;
+    if (modelTier === 'light') {
+      const startOfDay = new Date();
+      startOfDay.setHours(0, 0, 0, 0);
+      const [lessonUsed, walkthroughUsed] = await Promise.all([
+        this.prisma.designSession.count({
+          where: { userId, mode: SessionMode.LEARN, createdAt: { gte: startOfDay } },
+        }),
+        this.prisma.designSession.count({
+          where: { userId, mode: SessionMode.WALKTHROUGH, createdAt: { gte: startOfDay } },
+        }),
+      ]);
+      freeSessions = {
+        lesson: {
+          used: lessonUsed,
+          limit: FREE_LEARN_DAILY_LIMIT,
+          remaining: Math.max(0, FREE_LEARN_DAILY_LIMIT - lessonUsed),
+        },
+        walkthrough: {
+          used: walkthroughUsed,
+          limit: FREE_WALKTHROUGH_DAILY_LIMIT,
+          remaining: Math.max(0, FREE_WALKTHROUGH_DAILY_LIMIT - walkthroughUsed),
+        },
+      };
+    }
+
     return {
+      freeSessions,
       profile: {
         id: profile.id,
         category: profile.category,

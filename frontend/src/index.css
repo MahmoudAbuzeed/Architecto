@@ -248,6 +248,14 @@
   content: none;
 }
 
+/* Don't trail the caret after a block embed (interactive viz, diagram, or
+   design card). The embed already signals it's streaming, and a lone floating
+   ▌ under it reads as a rendering bug. */
+.streaming-cursor > .not-prose:last-child::after,
+.streaming-cursor > .not-prose:last-child > :last-child::after {
+  content: none;
+}
+
 /* ─── Live TTS highlight (CSS Custom Highlight API) ────────────────────────── */
 /* Sentence currently being voiced, and the word the voice is on */
 ::highlight(tts-sentence) {

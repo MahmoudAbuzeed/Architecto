@@ -24,6 +24,44 @@ export const GENERATING_QUIPS: string[] = [
   'Removing the single point of failure we just added…',
 ];
 
+/** Playful lines shown while an interactive visualization is being built. */
+export const VISUALIZATION_QUIPS: string[] = [
+  'Teaching the packets to dance…',
+  'Bribing the DNS resolver…',
+  'Aligning boxes to the pixel grid…',
+  'Drawing arrows that actually mean something…',
+  'Negotiating with the load balancer…',
+  'Untangling the request spaghetti…',
+  'Animating the happy path (and the sad one)…',
+];
+
+/** Playful lines shown while a diagram is rendering. */
+export const DIAGRAM_QUIPS: string[] = [
+  'Nudging the nodes into place…',
+  'Making the edges behave…',
+  'Straightening every last arrow…',
+  'Summoning the layout engine…',
+  'Making the diagram look intentional…',
+];
+
+/** Playful lines shown while the tutor prepares questions. */
+export const QUESTIONS_QUIPS: string[] = [
+  'Cooking up a few good questions…',
+  'Sharpening the follow-ups…',
+  'Double-checking the edge cases…',
+  'Choosing my words carefully…',
+  'Making sure it actually lands…',
+];
+
+/** Playful lines shown while the tutor is thinking (no content yet). */
+export const THINKING_QUIPS: string[] = [
+  'Warming up the neurons…',
+  'Connecting the dots…',
+  'Doing the mental math…',
+  'Consulting the rubber duck…',
+  'Pretending this is easy…',
+];
+
 /** Witty empty-state lines for "nothing here yet" surfaces. */
 export const EMPTY_QUIPS: string[] = [
   'Emptier than a freshly provisioned database.',

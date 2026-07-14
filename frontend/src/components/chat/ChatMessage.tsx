@@ -14,6 +14,7 @@ import { InteractiveBlock, isExerciseLanguage } from './InteractiveBlock';
 import { ReadOnlyCodeBlock } from './ReadOnlyCodeBlock';
 import { GENERATING_QUIPS, pickQuip } from '@/lib/quips';
 import { VisualizationBlock } from '@/components/visualizations/VisualizationBlock';
+import { StreamingStatus } from './StreamingStatus';
 import type { MessageRole } from '@/types';
 
 // ─── CATEGORY TUTOR NAME MAP ─────────────────────────────────────────────────
@@ -382,14 +383,7 @@ function CodeBlock({
   if (language.startsWith('visualization:')) {
     const vizType = language.replace('visualization:', '');
     if (isStreaming) {
-      return (
-        <div className="my-3 p-4 bg-muted/50 rounded-lg border border-border/50">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <div className="h-2 w-2 rounded-full bg-purple-500 animate-pulse" />
-            Building interactive visualization...
-          </div>
-        </div>
-      );
+      return <StreamingStatus variant="visualization" size="card" />;
     }
     return <VisualizationBlock type={vizType} config={codeString} />;
   }
@@ -401,15 +395,7 @@ function CodeBlock({
 
   if (language === 'mermaid' && codeString.trim()) {
     if (isStreaming) {
-      return (
-        <div className="my-3 p-4 bg-muted/50 rounded-lg border border-border/50">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
-            <div className="h-2 w-2 rounded-full bg-blue-500 animate-pulse" />
-            Generating diagram...
-          </div>
-          <pre className="text-xs font-mono overflow-x-auto whitespace-pre-wrap text-muted-foreground">{codeString}</pre>
-        </div>
-      );
+      return <StreamingStatus variant="diagram" size="card" />;
     }
     return (
       <div className="my-3 not-prose">
@@ -711,16 +697,10 @@ export const ChatMessage = memo(function ChatMessage({
           )}
 
           {isStreaming && !streamingDesignState && (
-            <div className="flex items-center gap-2 mt-3 py-2.5 px-3 rounded-lg bg-primary/5 border border-primary/10 w-fit">
-              <div className="flex gap-1">
-                <span className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: '0ms', animationDuration: '1.2s' }} />
-                <span className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: '150ms', animationDuration: '1.2s' }} />
-                <span className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: '300ms', animationDuration: '1.2s' }} />
-              </div>
-              <span className="text-sm text-muted-foreground">
-                {streamingDisplayContent ? 'Preparing your questions...' : 'Thinking...'}
-              </span>
-            </div>
+            <StreamingStatus
+              variant={streamingDisplayContent ? 'questions' : 'thinking'}
+              size="pill"
+            />
           )}
         </div>
 
