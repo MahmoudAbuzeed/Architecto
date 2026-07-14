@@ -171,9 +171,23 @@ export function DashboardTopicSearch() {
     }
   };
 
+  // Curriculum topics: navigate to the track's topic list, then let LearnPage
+  // scroll to + highlight the card (and skip the placement assessment). AI
+  // generated topics have no curriculum track to land on, so they still start a
+  // session directly.
+  const goToTopic = (t: GlobalSearchTopic) => {
+    navigate(`/learn?category=${t.category}&topic=${t.slug}`);
+  };
+
   const onTopicClick = (t: GlobalSearchTopic, g: GlobalSearchGroup) => {
-    if (g.hasAccess) startInTrack(t);
-    else setPendingSwitch({ topic: t, group: g });
+    if (t.source === 'generated') {
+      // No track home for a user's own AI lesson — start it directly.
+      startInTrack(t);
+    } else if (g.hasAccess) {
+      goToTopic(t);
+    } else {
+      setPendingSwitch({ topic: t, group: g });
+    }
   };
 
   const confirmSwitch = async () => {
@@ -191,7 +205,9 @@ export function DashboardTopicSearch() {
         await updateProfile({ primaryTrack: track });
       }
       setPendingSwitch(null);
-      await startInTrack(topic);
+      // Track is now accessible — land on it and highlight the topic (no
+      // auto-start), same as an in-track click.
+      goToTopic(topic);
     } catch {
       /* updateProfile failure surfaces via the interceptor toast */
     } finally {

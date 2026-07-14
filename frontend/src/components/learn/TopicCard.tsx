@@ -35,11 +35,13 @@ interface TopicCardProps {
   onStartGenerated?: (slug: string, language?: string) => void;
   onStartWalkthrough?: (slug: string, language: string) => Promise<void> | void;
   isStarting: boolean;
+  /** Briefly ring + pulse this card (e.g. when arrived from dashboard search). */
+  isHighlighted?: boolean;
   mastery?: { masteryLevel: string; nextReviewAt: string | null; reviewCount: number };
   categoryHex?: string;
 }
 
-export function TopicCard({ topic, onStart, onStartGenerated, onStartWalkthrough, isStarting, mastery, categoryHex }: TopicCardProps) {
+export function TopicCard({ topic, onStart, onStartGenerated, onStartWalkthrough, isStarting, isHighlighted, mastery, categoryHex }: TopicCardProps) {
   const [isStartingWalkthrough, setIsStartingWalkthrough] = useState(false);
   const isLocked = topic.status === 'locked';
   const isCompleted = topic.status === 'completed';
@@ -94,9 +96,13 @@ export function TopicCard({ topic, onStart, onStartGenerated, onStartWalkthrough
       className="h-full"
       whileHover={!isLocked ? { y: -3 } : undefined}
       whileTap={!isLocked ? { scale: 0.995 } : undefined}
+      animate={isHighlighted ? { scale: [1, 1.03, 1] } : undefined}
+      transition={{ duration: 0.5 }}
     >
       <Card
         className={`relative h-full flex flex-col overflow-hidden transition-all duration-300 group ${
+          isHighlighted ? 'ring-2 ring-primary ring-offset-2 ring-offset-background shadow-lg shadow-primary/20 ' : ''
+        }${
           isLocked
             ? 'opacity-50 border-border'
             : isCompleted

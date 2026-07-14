@@ -10,6 +10,8 @@ interface TopicGridProps {
   isStarting: boolean;
   masteries: Record<string, { masteryLevel: string; nextReviewAt: string | null; reviewCount: number }>;
   categoryHex?: string;
+  /** Slug of a topic to visually highlight (e.g. arrived from dashboard search). */
+  highlightedSlug?: string;
   onStartTopic: (slug: string, language?: string, forceNew?: boolean, difficultyTier?: string, isDeepDive?: boolean) => void;
   onStartGeneratedTopic: (slug: string, language?: string) => void;
   onStartWalkthrough?: (slug: string, language: string) => Promise<void> | void;
@@ -20,6 +22,7 @@ export function TopicGrid({
   isStarting,
   masteries,
   categoryHex,
+  highlightedSlug,
   onStartTopic,
   onStartGeneratedTopic,
   onStartWalkthrough,
@@ -56,6 +59,7 @@ export function TopicGrid({
               {levelTopics.map((topic) => (
                 <motion.div
                   key={topic.slug}
+                  id={`learn-topic-${topic.slug}`}
                   variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0 } }}
                 >
                   <TopicCard
@@ -63,6 +67,7 @@ export function TopicGrid({
                     onStart={(lang, forceNew, tier, deepDive) => onStartTopic(topic.slug, lang, forceNew, tier, deepDive)}
                     onStartWalkthrough={onStartWalkthrough}
                     isStarting={isStarting}
+                    isHighlighted={topic.slug === highlightedSlug}
                     mastery={masteries[topic.slug]}
                     categoryHex={categoryHex}
                   />
@@ -100,6 +105,7 @@ export function TopicGrid({
             {topics.filter((t) => t.isGenerated).map((topic) => (
               <motion.div
                 key={topic.slug}
+                id={`learn-topic-${topic.slug}`}
                 variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0 } }}
               >
                 <TopicCard
@@ -107,6 +113,7 @@ export function TopicGrid({
                   onStart={() => {}}
                   onStartGenerated={onStartGeneratedTopic}
                   isStarting={isStarting}
+                  isHighlighted={topic.slug === highlightedSlug}
                   mastery={masteries[topic.slug]}
                   categoryHex={categoryHex}
                 />

@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { learnService, getTopicLockedMessage } from '@/services/learn.service';
 import { SEO } from '@/components/SEO';
@@ -106,6 +106,14 @@ export function LearnPage() {
   });
   const [assessmentDialect, setAssessmentDialect] = useState<string>('ar');
   const [showAssessmentMCQ, setShowAssessmentMCQ] = useState(false);
+  // Deep-link from dashboard search: `?topic=<slug>` means "take me to this
+  // topic". We scroll to + highlight the card and skip the placement assessment
+  // by default. `cameFromSearch` persists for the visit so the assessment gate
+  // stays bypassed even after we strip the `topic` param from the URL.
+  const [highlightSlug, setHighlightSlug] = useState<string | null>(null);
+  const [cameFromSearch, setCameFromSearch] = useState(() => !!searchParams.get('topic'));
+  const handledDeepLinkRef = useRef<string | null>(null);
+  const autoSkippedRef = useRef(false);
   // Free-tier "make it count" confirm before a session is created (and its quota
   // spent). Holds the deferred start action until the user confirms.
   const [confirmStart, setConfirmStart] = useState<{
@@ -130,6 +138,10 @@ export function LearnPage() {
   useEffect(() => {
     const cat = searchParams.get('category') as LearnCategory | null;
     setSelectedCategory(cat);
+    // Arriving with a `?topic=` deep-link (e.g. from dashboard search) skips the
+    // assessment gate for this visit. Only ever flip this on here — it's reset
+    // when the user picks a different category or goes back.
+    if (searchParams.get('topic')) setCameFromSearch(true);
   }, [searchParams]);
 
   useEffect(() => {
@@ -255,6 +267,11 @@ export function LearnPage() {
     setSelectedCategory(cat);
     setSearchParams({ category: cat });
     setGenerateError('');
+    // Manual browsing — leave the search deep-link behavior behind so the
+    // assessment gate behaves normally and nothing stays highlighted.
+    setCameFromSearch(false);
+    setHighlightSlug(null);
+    autoSkippedRef.current = false;
     // Show the loader immediately (and drop any prior assessment view) so we
     // never flash the previous track's MCQ before loadCategoryData() runs on
     // the next render — that flash is what dropped users into the assessment
@@ -268,6 +285,9 @@ export function LearnPage() {
     setProgress(null);
     setTopics([]);
     setSearchParams({});
+    setCameFromSearch(false);
+    setHighlightSlug(null);
+    autoSkippedRef.current = false;
     // Leaving a track cancels any in-progress assessment view so it can't leak
     // into whichever track is picked next.
     setShowAssessmentMCQ(false);
@@ -317,6 +337,71 @@ export function LearnPage() {
       setIsStarting(false);
     }
   }, [selectedCategory, setSearchParams, assessmentLanguage, assessmentDialect]);
+
+  // Arriving via dashboard search skips the placement assessment by default.
+  // Persist it (like the "Skip & Start as Beginner" button) so the gate won't
+  // reappear on a later normal visit. getTopics already returns identical
+  // statuses pre/post skip for an unstarted assessment, so there's no need to
+  // reload topics here — the assessment gate is bypassed for this visit via
+  // `cameFromSearch`, and this call just makes that persistent.
+  useEffect(() => {
+    if (!cameFromSearch || autoSkippedRef.current) return;
+    if (!selectedCategory || !progress || progress.profile.assessmentCompleted) return;
+    autoSkippedRef.current = true;
+    const dialect = assessmentLanguage.startsWith('ar') ? assessmentDialect : undefined;
+    learnService
+      .skipAssessment(selectedCategory, assessmentLanguage, dialect)
+      .then(() =>
+        setProgress((prev) =>
+          prev
+            ? { ...prev, profile: { ...prev.profile, assessmentCompleted: true, level: 'BEGINNER' } }
+            : prev,
+        ),
+      )
+      .catch((err) => log.error('Failed to auto-skip assessment for deep-link', err));
+  }, [cameFromSearch, selectedCategory, progress, assessmentLanguage, assessmentDialect]);
+
+  // Once the deep-linked topic's card is on the page, scroll it into view (only
+  // if it isn't already fully visible) and highlight it briefly, then strip the
+  // `topic` param so a refresh/back doesn't repeat it. Guarded per-slug so it
+  // runs exactly once.
+  useEffect(() => {
+    const slug = searchParams.get('topic');
+    if (!slug || handledDeepLinkRef.current === slug) return;
+    if (!topics.some((t) => t.slug === slug)) return; // wait for topics to load
+    handledDeepLinkRef.current = slug;
+
+    setHighlightSlug(slug);
+
+    // Re-center only when the card isn't already fully visible. Async sections
+    // above the grid (e.g. the capstone) can finish loading *after* the first
+    // scroll and shift the layout, so re-check a few times over ~1s and correct
+    // only if needed — a no-op once the card is settled in view. (No cleanup is
+    // returned on purpose: stripping the `topic` param below re-runs this effect
+    // immediately, and a cancelling cleanup would kill the pending corrections
+    // before they fire.)
+    const scrollIfNeeded = (smooth: boolean) => {
+      const el = document.getElementById(`learn-topic-${slug}`);
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const viewportH = window.innerHeight || document.documentElement.clientHeight;
+      const fullyVisible = rect.top >= 0 && rect.bottom <= viewportH;
+      if (!fullyVisible) el.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'center' });
+    };
+    requestAnimationFrame(() => scrollIfNeeded(true));
+    [250, 600, 1000].forEach((delay) => setTimeout(() => scrollIfNeeded(false), delay));
+
+    const next = new URLSearchParams(searchParams);
+    next.delete('topic');
+    setSearchParams(next, { replace: true });
+  }, [topics, searchParams, setSearchParams]);
+
+  // Auto-clear the highlight ring a few seconds after it's applied.
+  useEffect(() => {
+    if (!highlightSlug) return;
+    const t = setTimeout(() => setHighlightSlug(null), 2500);
+    return () => clearTimeout(t);
+  }, [highlightSlug]);
 
   // Free users get a limited number of sessions/day and the quota is spent the
   // instant a session is created — opening then leaving still burns it. Defer
@@ -565,7 +650,9 @@ export function LearnPage() {
   }
 
   // ─── Assessment welcome ──────────────────────────────────────────
-  if (!assessmentDone) {
+  // Skipped when the user arrived from dashboard search (`cameFromSearch`) — the
+  // deep-link flow takes them straight to the topic and persists a Beginner skip.
+  if (!assessmentDone && !cameFromSearch) {
     return (
       <div className="learn-page">
         <AssessmentHero
@@ -799,6 +886,7 @@ export function LearnPage() {
               isStarting={isStarting}
               masteries={masteries}
               categoryHex={categoryHex}
+              highlightedSlug={highlightSlug ?? undefined}
               onStartTopic={handleStartTopic}
               onStartGeneratedTopic={handleStartGeneratedTopic}
               onStartWalkthrough={handleStartWalkthrough}
