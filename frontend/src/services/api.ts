@@ -130,6 +130,24 @@ api.interceptors.response.use(
       return Promise.reject(error);
     }
 
+    // ---- Platform AI outage (Anthropic out of credit / down / kill-switch).
+    // A 503 with code AI_UNAVAILABLE — NOT the user's plan. Raise the app-wide
+    // banner (always, even when the caller suppresses its own toast) + a
+    // non-blocking toast. Handled here so every non-streaming AI call gets the
+    // honest outage experience instead of a generic "went wrong" 500 toast. ----
+    if (code === 'AI_UNAVAILABLE') {
+      import('../store/chat.store').then(({ useChatStore }) => {
+        useChatStore.getState().setAiOutage(true);
+      });
+      if (!suppress) {
+        toast.error(
+          getApiErrorMessage(error).message ||
+            'AI features are temporarily unavailable. Please try again shortly.',
+        );
+      }
+      return Promise.reject(error);
+    }
+
     // ---- Generic safety net: surface everything else the caller didn't opt
     // out of, so a user action never fails silently. ----
     if (!suppress) {

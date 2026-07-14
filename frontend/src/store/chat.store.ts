@@ -42,8 +42,9 @@ function shouldShowValueReveal(freeDesignJustUsed: boolean | undefined): boolean
 /**
  * Post-turn credit handling. Subscribers are "unlimited (fair use)" — we never
  * show them the out-of-credits modal (a 0 balance just means they were degraded
- * to the faster model, handled via a gentle one-time notice). Non-subscribers
- * (free / top-up holders) still hit the modal at 0.
+ * to the faster model, handled via a gentle one-time notice). Only genuine free
+ * users hit the modal at 0. (A purchased day pass makes the user a time-boxed
+ * Pro subscriber, so they follow the subscriber path, not this one.)
  */
 function handlePostTurnCredits(
   doneData: { creditsRemaining?: number; fairUseDegraded?: boolean },
@@ -209,6 +210,14 @@ interface ChatState {
   exercisePerformance: { correct: number; total: number };
   /** Last response contained a design that the backend failed to save. */
   designSaveFailed: boolean;
+  /**
+   * Platform AI outage — the Anthropic provider is unavailable to us (out of
+   * credit / dead key / overloaded) or an admin flipped the AI kill-switch.
+   * Set reactively when an AI request/stream returns code AI_UNAVAILABLE; cleared
+   * when any AI turn next succeeds. Drives the app-wide AiStatusBanner. This is
+   * NOT a per-user credit/plan gate — those are showOutOfCredits / showUpgradeToPro.
+   */
+  aiOutage: boolean;
 
   loadSessions: () => Promise<void>;
   loadSession: (sessionId: string) => Promise<void>;
@@ -220,6 +229,7 @@ interface ChatState {
   setCurrentDesign: (design: Design | null) => void;
   clearCurrentSession: () => void;
   setShowOutOfCredits: (show: boolean) => void;
+  setAiOutage: (active: boolean) => void;
   setShowUpgradeToPro: (show: boolean, reason?: UpgradeReason) => void;
   setShowValueReveal: (show: boolean) => void;
   clearTopicCompletion: () => void;
@@ -241,6 +251,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
   showUpgradeToPro: false,
   upgradeReason: 'design',
   showValueReveal: false,
+  aiOutage: false,
   topicCompletionData: null,
   exercisePerformance: { correct: 0, total: 0 },
   designSaveFailed: false,
@@ -357,6 +368,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
           abortController: null,
           lastUsage: doneData.usage || null,
           designSaveFailed: doneData.designSaveFailed === true,
+          // A successful turn means the provider is back — clear any outage banner.
+          aiOutage: false,
         });
 
         handlePostTurnCredits(doneData, () => set({ showOutOfCredits: true }));
@@ -398,7 +411,13 @@ export const useChatStore = create<ChatState>((set, get) => ({
         if (get().currentSession?.id !== sessionId) return;
         set({ isStreaming: false, abortController: null });
 
-        if (code === 'UPGRADE_REQUIRED') {
+        if (code === 'AI_UNAVAILABLE') {
+          // Platform AI outage (Anthropic down / kill-switch), NOT the user's
+          // plan. Raise the app-wide banner + a non-blocking toast; the honest
+          // message is copy-controlled by AiStatusBanner (free vs paid).
+          set({ aiOutage: true });
+          toast.error(error || 'AI features are temporarily unavailable. Please try again shortly.');
+        } else if (code === 'UPGRADE_REQUIRED') {
           set({
             showUpgradeToPro: true,
             upgradeReason:
@@ -460,6 +479,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
           abortController: null,
           lastUsage: doneData.usage || null,
           designSaveFailed: doneData.designSaveFailed === true,
+          // A successful turn means the provider is back — clear any outage banner.
+          aiOutage: false,
         });
 
         handlePostTurnCredits(doneData, () => set({ showOutOfCredits: true }));
@@ -477,7 +498,13 @@ export const useChatStore = create<ChatState>((set, get) => ({
         if (get().currentSession?.id !== sessionId) return;
         set({ isStreaming: false, abortController: null });
 
-        if (code === 'UPGRADE_REQUIRED') {
+        if (code === 'AI_UNAVAILABLE') {
+          // Platform AI outage (Anthropic down / kill-switch), NOT the user's
+          // plan. Raise the app-wide banner + a non-blocking toast; the honest
+          // message is copy-controlled by AiStatusBanner (free vs paid).
+          set({ aiOutage: true });
+          toast.error(error || 'AI features are temporarily unavailable. Please try again shortly.');
+        } else if (code === 'UPGRADE_REQUIRED') {
           set({
             showUpgradeToPro: true,
             upgradeReason:
@@ -530,6 +557,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
   setCurrentDesign: (design) => set({ currentDesign: design }),
 
   setShowOutOfCredits: (show) => set({ showOutOfCredits: show }),
+  setAiOutage: (active) => set({ aiOutage: active }),
   setShowUpgradeToPro: (show, reason = 'design') =>
     set({ showUpgradeToPro: show, upgradeReason: reason }),
   setShowValueReveal: (show) => set({ showValueReveal: show }),

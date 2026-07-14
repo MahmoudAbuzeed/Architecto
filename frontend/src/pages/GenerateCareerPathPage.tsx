@@ -114,6 +114,7 @@ export default function GenerateCareerPathPage() {
   const user = useAuthStore((s) => s.user);
   const lockFreeCareerPath = useAuthStore((s) => s.lockFreeCareerPath);
   const setShowUpgradeToPro = useChatStore((s) => s.setShowUpgradeToPro);
+  const setAiOutage = useChatStore((s) => s.setAiOutage);
   const isFreeUser = getUserTier(user) === 'free';
 
   const [step, setStep] = useState(0);
@@ -230,6 +231,11 @@ export default function GenerateCareerPathPage() {
           setShowUpgradeToPro(true, 'career');
           navigate('/career-paths');
           return;
+        }
+        if (code === 'AI_UNAVAILABLE') {
+          // Platform AI outage — raise the app-wide banner; the honest sanitized
+          // message also shows inline below.
+          setAiOutage(true);
         }
         setError(message || 'Failed to generate path. Please try again.');
         setGenerating(false);

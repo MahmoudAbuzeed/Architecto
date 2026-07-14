@@ -1,7 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Anthropic from '@anthropic-ai/sdk';
+import * as Sentry from '@sentry/nestjs';
 import { ARCHITECT_SYSTEM_PROMPT } from './system-prompt';
+import { FeatureFlagService } from '../feature-flag/feature-flag.service';
+import { AiUnavailableException } from '../common/exceptions/ai-unavailable.exception';
+import { MailService } from '../mail/mail.service';
 
 export interface ChatMessage {
   role: 'user' | 'assistant';
@@ -57,7 +61,27 @@ export class AiService {
   private client: Anthropic;
   private readonly logger = new Logger(AiService.name);
 
-  constructor(private configService: ConfigService) {
+  // --- Provider-outage circuit-breaker. When the Anthropic account runs out of
+  // credit (400 "credit balance too low"), the key dies (401/403) or the API is
+  // sustainedly overloaded (429/529), we open the breaker for a cooldown and
+  // fail every AI call FAST with an AiUnavailableException instead of hammering
+  // a dead API on every request. In-memory + per-process (same model as the
+  // fairUseNotified Set) — each instance trips independently within seconds, and
+  // it self-heals: once the cooldown elapses the next call probes the API again.
+  private breakerOpenUntil = 0;
+  private readonly breakerCooldownMs: number;
+  // Rate-limits the ops alert (email + tagged Sentry). We alert the moment an
+  // outage is detected, then suppress re-alerts for this interval so a sustained
+  // outage pings at most hourly (a useful "still down — top up the balance"
+  // reminder) instead of on every probe.
+  private outageAlertedUntil = 0;
+  private readonly outageAlertIntervalMs: number;
+
+  constructor(
+    private configService: ConfigService,
+    private featureFlags: FeatureFlagService,
+    private mailService: MailService,
+  ) {
     this.client = new Anthropic({
       apiKey: this.configService.get<string>('ANTHROPIC_API_KEY'),
       // Anthropic is the true throughput ceiling under load. The SDK retries
@@ -67,6 +91,112 @@ export class AiService {
       maxRetries: 4,
       timeout: 120_000,
     });
+    this.breakerCooldownMs = Number(
+      this.configService.get<string>('AI_BREAKER_COOLDOWN_MS') ?? 60_000,
+    );
+    this.outageAlertIntervalMs = Number(
+      this.configService.get<string>('AI_OUTAGE_ALERT_INTERVAL_MS') ??
+        60 * 60 * 1000,
+    );
+  }
+
+  // ─── Provider availability: kill-switch + circuit-breaker ─────────────────
+
+  /**
+   * Whether the Anthropic caught error means AI is unavailable to US (not a
+   * per-request bug): the account is out of credit (400 "credit balance too
+   * low"), the key is dead/blocked (401/403), or the API is overloaded/rate-
+   * limited even after the SDK's retries (429/529). Any OTHER 400 is a genuine
+   * request bug and must NOT trip the breaker or be masked as an outage.
+   */
+  private isAiUnavailableError(error: unknown): boolean {
+    if (!(error instanceof Anthropic.APIError)) return false;
+    const status = error.status;
+    if (status === 400) {
+      const haystack = `${error.message ?? ''}`.toLowerCase();
+      return /credit balance|too low|billing/.test(haystack);
+    }
+    return (
+      status === 401 || status === 403 || status === 429 || status === 529
+    );
+  }
+
+  /** True while AI is serviceable (kill-switch on AND breaker closed). */
+  isAiAvailable(): boolean {
+    return (
+      this.featureFlags.isEnabled('ai_enabled') &&
+      this.breakerOpenUntil <= Date.now()
+    );
+  }
+
+  /** Ops/telemetry snapshot of the AI availability state. */
+  getAvailabilityStatus() {
+    return {
+      available: this.isAiAvailable(),
+      killSwitchOn: this.featureFlags.isEnabled('ai_enabled'),
+      breakerOpen: this.breakerOpenUntil > Date.now(),
+      breakerOpenUntil:
+        this.breakerOpenUntil > Date.now()
+          ? new Date(this.breakerOpenUntil).toISOString()
+          : null,
+    };
+  }
+
+  /**
+   * Fail fast when AI is known-unavailable — the admin kill-switch is off, or
+   * the breaker is open after a recent provider outage. Throws
+   * AiUnavailableException so callers surface the honest "temporarily
+   * unavailable" experience instead of waiting on a dead API. Called at the top
+   * of every public entry point BEFORE the SDK call.
+   */
+  private assertAiAvailable(): void {
+    if (!this.featureFlags.isEnabled('ai_enabled')) {
+      throw new AiUnavailableException();
+    }
+    if (this.breakerOpenUntil > Date.now()) {
+      throw new AiUnavailableException();
+    }
+  }
+
+  /**
+   * Central catch handler for every Anthropic call. A provider-outage error
+   * trips the breaker, fires a one-shot ops alert (email + Sentry) on the first
+   * detection, and is converted to an AiUnavailableException; everything else is
+   * logged and rethrown unchanged so real request bugs aren't masked. Always
+   * throws (return type `never`).
+   */
+  private handleAiError(error: unknown, context: string): never {
+    if (this.isAiUnavailableError(error)) {
+      const now = Date.now();
+      this.breakerOpenUntil = now + this.breakerCooldownMs;
+      const shouldAlert = this.outageAlertedUntil <= now;
+      if (shouldAlert) {
+        this.outageAlertedUntil = now + this.outageAlertIntervalMs;
+        const reason = error instanceof Error ? error.message : String(error);
+        this.logger.error(
+          `[AI_UNAVAILABLE] Provider outage detected (${context}) — ` +
+            `breaker open ${this.breakerCooldownMs}ms. Reason: ${reason}`,
+        );
+        // One clearly-tagged Sentry alert carrying the raw provider reason so
+        // "credit balance too low" is visible to the team.
+        Sentry.captureException(error, {
+          tags: { ai_billing_exhausted: 'true' },
+          level: 'fatal',
+        });
+        // Email the operator so the balance can be topped up promptly. Never
+        // let a mail failure escape into the request path.
+        void this.mailService
+          .sendAiOutageAlertEmail(reason)
+          .catch((e) =>
+            this.logger.warn(
+              `AI outage alert email failed: ${(e as Error).message}`,
+            ),
+          );
+      }
+      throw new AiUnavailableException();
+    }
+    this.logger.error(`Error calling Claude (${context})`, error as Error);
+    throw error;
   }
 
   /**
@@ -212,6 +342,7 @@ export class AiService {
     messages: ChatMessage[],
     maxTokensOverride?: number,
   ): AsyncGenerator<StreamEvent> {
+    this.assertAiAvailable();
     try {
       const stream = this.client.messages.stream({
         model,
@@ -264,8 +395,7 @@ export class AiService {
         },
       };
     } catch (error) {
-      this.logger.error(`Error streaming from Claude (${model})`, error);
-      throw error;
+      this.handleAiError(error, `stream:${model}`);
     }
   }
 
@@ -318,6 +448,7 @@ export class AiService {
   ): Promise<{ text: string; usage: TokenUsage }> {
     const model = AI_MODEL_LIGHT;
     const creditMultiplier = LIGHT_CREDIT_MULTIPLIER;
+    this.assertAiAvailable();
     try {
       const response = await this.client.messages.create({
         model,
@@ -361,8 +492,7 @@ export class AiService {
         },
       };
     } catch (error) {
-      this.logger.error(`Error calling Claude with document (${model})`, error);
-      throw error;
+      this.handleAiError(error, `document:${model}`);
     }
   }
 
@@ -376,6 +506,7 @@ export class AiService {
   ): Promise<{ text: string; usage: TokenUsage }> {
     const model = AI_MODEL_LIGHT;
     const creditMultiplier = LIGHT_CREDIT_MULTIPLIER;
+    this.assertAiAvailable();
     try {
       const response = await this.client.messages.create({
         model,
@@ -414,8 +545,7 @@ export class AiService {
       };
       return { text: textBlock ? textBlock.text : '', usage };
     } catch (error) {
-      this.logger.error(`Error calling Claude (${model})`, error);
-      throw error;
+      this.handleAiError(error, `generate:${model}`);
     }
   }
 
@@ -425,6 +555,7 @@ export class AiService {
     systemPrompt: SystemPromptInput,
     messages: ChatMessage[],
   ): Promise<{ text: string; usage: TokenUsage }> {
+    this.assertAiAvailable();
     try {
       const response = await this.client.messages.create({
         model,
@@ -457,8 +588,7 @@ export class AiService {
         },
       };
     } catch (error) {
-      this.logger.error(`Error calling Claude (${model})`, error);
-      throw error;
+      this.handleAiError(error, `chat:${model}`);
     }
   }
 

@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { FeatureFlagService } from '../feature-flag/feature-flag.service';
 
 // USD per 1,000,000 tokens (input / output) per model tier. Kept local so the
 // budget accounting stays honest even if the admin dashboard's numbers drift.
@@ -49,7 +50,10 @@ const DAILY_BUDGET_CENTS = Math.round(DAILY_USD * 100);
 export class FreeTierBudgetService {
   private readonly logger = new Logger(FreeTierBudgetService.name);
 
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private featureFlags: FeatureFlagService,
+  ) {}
 
   // Period keys are UTC so they're stable regardless of server timezone.
   private monthKey(d = new Date()): string {
@@ -77,6 +81,9 @@ export class FreeTierBudgetService {
    * dollar-scale budget. Returns false when MONTHLY_USD <= 0 (free live AI off).
    */
   async canSpend(): Promise<boolean> {
+    // Admin "protect paid first" lever: pause FREE live AI (cache-only) without
+    // a redeploy while paid users keep working. Missing flag → ON (fail-open).
+    if (!this.featureFlags.isEnabled('free_ai_live')) return false;
     if (MONTHLY_USD <= 0) return false;
     const [month, day] = await Promise.all([
       this.prisma.freeTierSpendLedger.findUnique({

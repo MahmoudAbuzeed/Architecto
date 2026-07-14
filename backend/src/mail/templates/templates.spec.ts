@@ -330,10 +330,16 @@ describe('Email templates', () => {
   });
 
   describe('topUpConfirmTemplate', () => {
-    it('shows formatted credits with topup name', () => {
-      const t = topUpConfirmTemplate('A', 100_000, 'Booster', 'https://x');
-      expect(t.body).toContain('+100K');
-      expect(t.body).toContain('Booster');
+    it('shows the day-pass duration with the pass name', () => {
+      const t = topUpConfirmTemplate('A', 7, '7-Day Pass', 'https://x');
+      expect(t.body).toContain('7 days');
+      expect(t.body).toContain('7-Day Pass');
+    });
+
+    it('uses a singular day label for a 1-day pass', () => {
+      const t = topUpConfirmTemplate('A', 1, '1-Day Pass', 'https://x');
+      expect(t.body).toContain('1 day');
+      expect(t.body).not.toContain('1 days');
     });
   });
 

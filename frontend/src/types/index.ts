@@ -95,7 +95,8 @@ export interface TopUp {
   slug: string;
   name: string;
   price: number;
-  credits: number;
+  /** Days of full Pro access this pass grants (top-ups are day passes, not credit bundles). */
+  days: number;
   providerPricing?: Partial<Record<PaymentProviderId, ProviderPricing>>;
 }
 

@@ -618,7 +618,7 @@ describe('SubscriptionService', () => {
       );
     });
 
-    it('grants top-up credits', async () => {
+    it('grants a Pro day pass (not credits) on top-up', async () => {
       prisma.user.findUnique.mockResolvedValue({ email: 't@e.com', name: 'T' });
       await service.handleProviderWebhook(
         evt({
@@ -627,10 +627,23 @@ describe('SubscriptionService', () => {
           topUpSlug: 'topup-small',
         }),
       );
-      expect(creditsService.addCredits).toHaveBeenCalledWith(
+      // A top-up is a day pass — no raw credits are granted.
+      expect(creditsService.addCredits).not.toHaveBeenCalled();
+      // Creates a non-renewing daypass- Pro grant and seeds Pro credits so the
+      // user isn't treated as degraded.
+      expect(prisma.subscription.create).toHaveBeenCalled();
+      const created = prisma.subscription.create.mock.calls[0][0].data;
+      expect(created.planSlug).toBe('pro');
+      expect(created.providerSubscriptionId).toMatch(/^daypass-/);
+      expect(creditsService.resetCredits).toHaveBeenCalledWith(
         'user-1',
-        250_000,
-        CreditTransactionType.TOP_UP,
+        1_430_000,
+      );
+      // Confirmation email quotes days (topup-small = 3 days), not credits.
+      expect(mailService.sendTopUpConfirmEmail).toHaveBeenCalledWith(
+        't@e.com',
+        'T',
+        3,
         expect.any(String),
       );
     });
@@ -750,6 +763,60 @@ describe('SubscriptionService', () => {
       const data = prisma.subscription.update.mock.calls[0][0].data;
       expect(data.status).toBe(SubscriptionStatus.ACTIVE);
       expect(data.providerSubscriptionId).toMatch(/^referral-/);
+    });
+  });
+
+  describe('grantPurchasedProDays (day passes)', () => {
+    it('creates a non-renewing daypass- Pro grant when the user has no sub', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(null);
+
+      const res = await service.grantPurchasedProDays('user-1', 3);
+
+      expect(res.outcome).toBe('activated');
+      const created = prisma.subscription.create.mock.calls[0][0].data;
+      expect(created.planSlug).toBe('pro');
+      expect(created.providerSubscriptionId).toMatch(/^daypass-/);
+      expect(creditsService.resetCredits).toHaveBeenCalledWith(
+        'user-1',
+        1_430_000,
+      );
+    });
+
+    it('banks the days when the user already has a paid sub', async () => {
+      prisma.subscription.findUnique.mockResolvedValue({
+        status: SubscriptionStatus.ACTIVE,
+        providerSubscriptionId: 'ls-live-123',
+        currentPeriodEnd: new Date(Date.now() + 30 * 864e5),
+      });
+
+      const res = await service.grantPurchasedProDays('user-1', 7);
+
+      expect(res.outcome).toBe('banked');
+      expect(prisma.user.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: { bankedProReferralDays: { increment: 7 } },
+        }),
+      );
+      expect(prisma.subscription.create).not.toHaveBeenCalled();
+    });
+
+    it('stacks onto an unexpired referral grant (keeps the existing id)', async () => {
+      const existingEnd = new Date(Date.now() + 3 * 864e5);
+      prisma.subscription.findUnique.mockResolvedValue({
+        id: 'sub-1',
+        status: SubscriptionStatus.ACTIVE,
+        providerSubscriptionId: 'referral-abc',
+        currentPeriodEnd: existingEnd,
+      });
+
+      await service.grantPurchasedProDays('user-1', 7);
+
+      const data = prisma.subscription.update.mock.calls[0][0].data;
+      // Existing time-boxed id is preserved; days extend the same grant.
+      expect(data.providerSubscriptionId).toBe('referral-abc');
+      expect(data.currentPeriodEnd.getTime()).toBeGreaterThan(
+        existingEnd.getTime(),
+      );
     });
   });
 

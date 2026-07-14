@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
-import { useIsFreeUser } from '@/hooks/useSubscription';
 import { creditsService } from '@/services/credits.service';
 import { trackConversion } from '@/services/analytics';
 import { Button } from '@/components/ui/button';
@@ -27,24 +26,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Check, X, Coins, Zap, Crown, Users, Loader2, Sparkles, Tag, Receipt, ArrowLeft, Building2, Mail } from 'lucide-react';
+import { Check, X, Zap, Crown, Users, Loader2, Sparkles, Tag, Receipt, ArrowLeft, Building2, Mail } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { SEO } from '@/components/SEO';
 
 function formatPrice(cents: number): string {
   if (cents === 0) return 'Free';
   return `$${(cents / 100).toFixed(0)}`;
-}
-
-function formatCredits(credits: number): string {
-  if (credits >= 1_000_000) {
-    const val = credits / 1_000_000;
-    return val % 1 === 0 ? `${val}M` : `${val.toFixed(1)}M`;
-  }
-  if (credits >= 1_000) {
-    return `${(credits / 1_000).toFixed(0)}K`;
-  }
-  return String(credits);
 }
 
 const planIcons: Record<string, React.ReactNode> = {
@@ -76,9 +64,8 @@ function formatProviderAmount(amount: number, currency: string): string {
 
 export function PricingPage() {
   const navigate = useNavigate();
-  const { user, isAuthenticated } = useAuthStore();
+  const { isAuthenticated } = useAuthStore();
   const teamsEnabled = useFeatureFlagStore((s) => s.isEnabled('teams'));
-  const isFreeUser = useIsFreeUser();
   const [plans, setPlans] = useState<Plan[]>([]);
   const [topUps, setTopUps] = useState<TopUp[]>([]);
   const [subscription, setSubscription] = useState<Subscription | null>(null);
@@ -263,18 +250,9 @@ export function PricingPage() {
           most advanced AI — and unlock guided Career Paths.
         </p>
 
-        {/* Subscribers are "unlimited (fair use)" — no balance shown. Only a
-            non-subscriber who holds one-time top-up credits sees a balance. */}
-        {isAuthenticated && user && isFreeUser && user.credits > 0 && (
-          <div className="mt-6 inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-2 text-sm">
-            <Coins className="h-4 w-4 text-primary" />
-            <span>
-              Top-up balance:{' '}
-              <strong className="text-primary">{user.credits.toLocaleString()}</strong>{' '}
-              credits
-            </span>
-          </div>
-        )}
+        {/* Credits are internal-only under the "unlimited (fair use)" model — no
+            balance is surfaced. A time-boxed grant (day pass / referral) shows via
+            the Active Subscription banner below. */}
       </div>
 
       {/* Billing Toggle */}
@@ -485,13 +463,13 @@ export function PricingPage() {
         })}
       </div>
 
-      {/* Top-Up Section */}
+      {/* Day-Pass Section — one-time, non-renewing full-Pro access */}
       <div className="mb-12">
         <div className="text-center mb-8">
-          <h2 className="text-2xl font-bold mb-2">Need more headroom?</h2>
-          <p className="text-muted-foreground">
-            Plans are unlimited for normal use. If you're a power user pushing well
-            past fair use, an optional one-time top-up adds instant extra headroom.
+          <h2 className="text-2xl font-bold mb-2">Not ready to commit?</h2>
+          <p className="text-muted-foreground max-w-xl mx-auto">
+            Day passes unlock full Pro access for a fixed window — no subscription,
+            no recurring bill. Perfect for a single project or an interview crunch.
           </p>
         </div>
         <div className="grid gap-4 md:grid-cols-3 max-w-3xl mx-auto">
@@ -504,8 +482,9 @@ export function PricingPage() {
                 <div className="text-3xl font-bold mb-1">
                   ${(topUp.price / 100).toFixed(2)}
                 </div>
-                <Badge variant="secondary">
-                  {formatCredits(topUp.credits)} credits
+                <Badge variant="secondary" className="gap-1">
+                  <Sparkles className="h-3 w-3" />
+                  Full Pro access · {topUp.days} {topUp.days === 1 ? 'day' : 'days'}
                 </Badge>
               </CardContent>
               <CardFooter>
@@ -518,7 +497,7 @@ export function PricingPage() {
                   {checkoutLoading === topUp.slug ? (
                     <Loader2 className="h-4 w-4 animate-spin mr-2" />
                   ) : null}
-                  Buy Credits
+                  Get {topUp.days}-Day Pass
                 </Button>
               </CardFooter>
             </Card>
@@ -529,7 +508,7 @@ export function PricingPage() {
             <a href="/register" className="text-primary underline">
               Create an account
             </a>{' '}
-            to purchase credits.
+            to get a day pass.
           </p>
         )}
       </div>

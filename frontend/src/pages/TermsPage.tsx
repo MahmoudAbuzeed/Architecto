@@ -71,7 +71,7 @@ export function TermsPage() {
           <ul className="mt-2 list-disc space-y-1 pl-5">
             <li>
               The Service offers Free, Pro, Pro+, and Team subscription plans,
-              as well as one-time credit top-ups.
+              as well as one-time day passes (a fixed window of full Pro access).
             </li>
             <li>
               Paid subscriptions are billed monthly or annually through our
@@ -109,9 +109,9 @@ export function TermsPage() {
             >
               contact@archeticto.com
             </a>
-            . One-time credit top-ups are non-refundable once credits have been
-            used. Annual subscriptions may be refunded on a pro-rata basis
-            within the first 30 days.
+            . One-time day passes are non-refundable once purchased, as access
+            begins immediately. Annual subscriptions may be refunded on a
+            pro-rata basis within the first 30 days.
           </p>
         </section>
 

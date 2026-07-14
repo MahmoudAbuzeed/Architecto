@@ -71,6 +71,16 @@ const FEATURE_FLAGS: FeatureFlagSeed[] = [
   // protection; toggle OFF from the admin UI to disable without a redeploy.
   { key: 'learn_topic_relevance_guard', label: 'Learn: Off-Topic Message Guard', category: 'anti_abuse', enabled: true },
   { key: 'learn_post_certificate_lock', label: 'Learn: Lock Completed Sessions', category: 'anti_abuse', enabled: true },
+  // AI provider controls. Both use isEnabled() (missing → ON) so a fresh env
+  // never accidentally kills AI. Toggle from the admin Feature Flags UI:
+  //  - `ai_enabled` OFF  → full outage mode (every AI feature returns the honest
+  //    "temporarily unavailable" experience) for ALL users. Use when Anthropic
+  //    is dry/erroring and you want to get ahead of the raw errors.
+  //  - `free_ai_live` OFF → pause FREE live-AI only (free users fall back to
+  //    cached content + a conserve notice) while PAID keeps working — the
+  //    "protect paid first" lever when the balance is running low.
+  { key: 'ai_enabled', label: 'AI Provider (master kill-switch)', category: 'ai', enabled: true },
+  { key: 'free_ai_live', label: 'Free-Tier Live AI (conserve lever)', category: 'ai', enabled: true },
 ];
 
 export async function seedFeatureFlags(prisma: PrismaClient): Promise<void> {

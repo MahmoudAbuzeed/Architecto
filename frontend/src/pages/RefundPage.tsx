@@ -6,7 +6,7 @@ export function RefundPage() {
     <div className="container mx-auto max-w-3xl px-4 py-12 sm:py-20">
       <SEO
         title="Refund Policy"
-        description="Architecto Refund Policy — how refunds work for subscriptions and one-time credit top-ups on our AI-powered system design platform."
+        description="Architecto Refund Policy — how refunds work for subscriptions and one-time day passes on our AI-powered system design platform."
         path="/refund"
       />
       <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
@@ -24,7 +24,7 @@ export function RefundPage() {
           <p className="mt-2">
             Architecto ("the Service") is a digital subscription product. This
             policy explains when you are eligible for a refund on paid
-            subscriptions and one-time credit top-ups. It forms part of our{' '}
+            subscriptions and one-time day passes. It forms part of our{' '}
             <Link to="/terms" className="text-primary hover:underline">
               Terms of Service
             </Link>
@@ -57,12 +57,12 @@ export function RefundPage() {
 
         <section>
           <h2 className="text-lg font-semibold text-foreground">
-            4. One-Time Credit Top-Ups
+            4. One-Time Day Passes
           </h2>
           <p className="mt-2">
-            One-time credit top-ups are refundable while unused. Once any
-            portion of a top-up's credits has been consumed, that top-up is
-            non-refundable.
+            Day passes grant a fixed window of full Pro access that begins
+            immediately on purchase. Because access starts right away, day passes
+            are non-refundable once purchased, except where required by law.
           </p>
         </section>
 

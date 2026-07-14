@@ -171,6 +171,14 @@ export const useWalkthroughStore = create<WalkthroughState>((set, get) => ({
       });
     } else if (event.type === 'error') {
       set({ status: 'error', errorMessage: event.message });
+      // Platform AI outage → also raise the app-wide banner (lazy import avoids
+      // a static store cycle). The full-page error above already shows the
+      // sanitized honest message; this makes the outage consistent app-wide.
+      if ((event as { code?: string }).code === 'AI_UNAVAILABLE') {
+        void import('./chat.store').then(({ useChatStore }) =>
+          useChatStore.getState().setAiOutage(true),
+        );
+      }
     }
   },
 

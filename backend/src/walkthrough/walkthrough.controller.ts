@@ -6,6 +6,7 @@ import {
   Body,
   Res,
   UseGuards,
+  Logger,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
@@ -14,11 +15,13 @@ import { WalkthroughService } from './walkthrough.service';
 import { CreateWalkthroughDto } from './dto/create-walkthrough.dto';
 import { SubmitCheckpointDto } from './dto/checkpoint.dto';
 import { AskWalkthroughDto } from './dto/ask.dto';
-import { startSse } from '../common/sse.util';
+import { startSse, sanitizeSseError } from '../common/sse.util';
 
 @Controller('walkthrough')
 @UseGuards(JwtAuthGuard)
 export class WalkthroughController {
+  private readonly logger = new Logger(WalkthroughController.name);
+
   constructor(private walkthroughService: WalkthroughService) {}
 
   @Post('sessions')
@@ -61,8 +64,12 @@ export class WalkthroughController {
         res.write(`data: ${JSON.stringify(event)}\n\n`);
       }
     } catch (error) {
+      // Sanitize: never leak raw provider errors (e.g. Anthropic "credit
+      // balance too low"). Curated HttpException messages + code (e.g.
+      // AI_UNAVAILABLE) pass through so the client can branch.
+      const { message, code } = sanitizeSseError(error, this.logger);
       res.write(
-        `data: ${JSON.stringify({ type: 'error', message: (error as Error).message || 'An error occurred' })}\n\n`,
+        `data: ${JSON.stringify({ type: 'error', message, code })}\n\n`,
       );
     } finally {
       clearInterval(heartbeat);
@@ -105,8 +112,12 @@ export class WalkthroughController {
         res.write(`data: ${JSON.stringify(event)}\n\n`);
       }
     } catch (error) {
+      // Sanitize: never leak raw provider errors (e.g. Anthropic "credit
+      // balance too low"). Curated HttpException messages + code (e.g.
+      // AI_UNAVAILABLE) pass through so the client can branch.
+      const { message, code } = sanitizeSseError(error, this.logger);
       res.write(
-        `data: ${JSON.stringify({ type: 'error', message: (error as Error).message || 'An error occurred' })}\n\n`,
+        `data: ${JSON.stringify({ type: 'error', message, code })}\n\n`,
       );
     } finally {
       clearInterval(heartbeat);

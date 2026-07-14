@@ -9,6 +9,7 @@ import {
   Query,
   Res,
   UseGuards,
+  Logger,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { SkipThrottle } from '@nestjs/throttler';
@@ -17,7 +18,7 @@ import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { FeatureFlagGuard } from '../common/guards/feature-flag.guard';
 import { RequireFeature } from '../common/decorators/require-feature.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
-import { startSse } from '../common/sse.util';
+import { startSse, sanitizeSseError, writeSseError } from '../common/sse.util';
 import {
   CreateBlueprintDto,
   AddCandidateDto,
@@ -47,6 +48,8 @@ import { ScreeningStatus } from '@prisma/client';
 @UseGuards(FeatureFlagGuard)
 @RequireFeature('candidate_screening')
 export class ScreeningController {
+  private readonly logger = new Logger(ScreeningController.name);
+
   constructor(private screeningService: ScreeningService) {}
 
   // ─── Blueprints (Protected) ─────────────────────────────────
@@ -548,8 +551,12 @@ export class ScreeningController {
         }
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Streaming failed';
-      res.write(`data: ${JSON.stringify({ type: 'error', message })}\n\n`);
+      // Sanitize so raw provider errors (e.g. Anthropic "credit balance too
+      // low") never leak; curated code (e.g. AI_UNAVAILABLE) passes through.
+      const { message, code } = sanitizeSseError(err, this.logger);
+      res.write(
+        `data: ${JSON.stringify({ type: 'error', message, code })}\n\n`,
+      );
     } finally {
       clearInterval(heartbeat);
       res.end();
@@ -743,8 +750,9 @@ export class ScreeningController {
         }
       }
     } catch (error) {
-      const message = (error as Error)?.message || 'Wizard chat failed';
-      res.write(`data: ${JSON.stringify({ error: message })}\n\n`);
+      // Sanitize (canonical { error, code } frame) so raw provider errors never
+      // leak; AI_UNAVAILABLE code passes through for the client to branch on.
+      writeSseError(res, error, this.logger);
     } finally {
       clearInterval(heartbeat);
       res.end();

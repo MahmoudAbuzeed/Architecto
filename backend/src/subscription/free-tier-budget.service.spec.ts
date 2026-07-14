@@ -6,6 +6,7 @@ const MONTH_BUDGET_CENTS = 500 * 100; // 50_000
 
 describe('FreeTierBudgetService', () => {
   let prisma: { freeTierSpendLedger: { findUnique: jest.Mock; upsert: jest.Mock } };
+  let featureFlags: { isEnabled: jest.Mock };
   let service: FreeTierBudgetService;
 
   beforeEach(() => {
@@ -15,7 +16,9 @@ describe('FreeTierBudgetService', () => {
         upsert: jest.fn().mockResolvedValue(undefined),
       },
     };
-    service = new FreeTierBudgetService(prisma as any);
+    // Default: free live AI enabled (missing/true flag). Override per-test.
+    featureFlags = { isEnabled: jest.fn().mockReturnValue(true) };
+    service = new FreeTierBudgetService(prisma as any, featureFlags as any);
   });
 
   describe('costCents', () => {
@@ -77,6 +80,15 @@ describe('FreeTierBudgetService', () => {
       // Front-loaded launch: a big day is fine as long as the monthly pool has room.
       prisma.freeTierSpendLedger.findUnique = rowFor(1000, 999_999);
       expect(await service.canSpend()).toBe(true);
+    });
+
+    it('blocks spend (protect-paid conserve lever) when free_ai_live flag is OFF', async () => {
+      prisma.freeTierSpendLedger.findUnique = rowFor(1000, 100); // under budget
+      featureFlags.isEnabled.mockImplementation(
+        (key: string) => key !== 'free_ai_live',
+      );
+      expect(await service.canSpend()).toBe(false);
+      expect(featureFlags.isEnabled).toHaveBeenCalledWith('free_ai_live');
     });
   });
 

@@ -1,6 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
+import Anthropic from '@anthropic-ai/sdk';
 import { AiService, ChatMessage, StreamEvent } from './ai.service';
+import { FeatureFlagService } from '../feature-flag/feature-flag.service';
+import { MailService } from '../mail/mail.service';
+import { AiUnavailableException } from '../common/exceptions/ai-unavailable.exception';
 
 // Mock the Anthropic SDK
 const mockStream = {
@@ -11,21 +15,48 @@ const mockStream = {
 const mockCreate = jest.fn();
 const mockStreamFn = jest.fn().mockReturnValue(mockStream);
 
+jest.mock('@sentry/nestjs', () => ({ captureException: jest.fn() }));
+
 jest.mock('@anthropic-ai/sdk', () => {
-  return jest.fn().mockImplementation(() => ({
+  // Real-ish APIError so the service's `error instanceof Anthropic.APIError`
+  // classifier works under test (it carries a numeric `status`).
+  class APIError extends Error {
+    status: number;
+    constructor(status: number, _body: unknown, message: string) {
+      super(message);
+      this.status = status;
+    }
+  }
+  const MockAnthropic = jest.fn().mockImplementation(() => ({
     messages: {
       create: mockCreate,
       stream: mockStreamFn,
     },
   }));
+  (MockAnthropic as unknown as { APIError: typeof APIError }).APIError =
+    APIError;
+  return MockAnthropic;
 });
+
+// Helper: build a mocked Anthropic APIError with a given status/message.
+function apiError(status: number, message: string): Error {
+  return new (Anthropic as unknown as {
+    APIError: new (s: number, b: unknown, m: string) => Error;
+  }).APIError(status, {}, message);
+}
 
 describe('AiService', () => {
   let service: AiService;
   let configService: ConfigService;
+  let featureFlags: { isEnabled: jest.Mock };
+  let mailService: { sendAiOutageAlertEmail: jest.Mock };
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    featureFlags = { isEnabled: jest.fn().mockReturnValue(true) };
+    mailService = {
+      sendAiOutageAlertEmail: jest.fn().mockResolvedValue(undefined),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -33,9 +64,15 @@ describe('AiService', () => {
         {
           provide: ConfigService,
           useValue: {
-            get: jest.fn().mockReturnValue('test-api-key'),
+            // API key present; everything else (e.g. AI_BREAKER_COOLDOWN_MS)
+            // undefined so the code's own defaults apply.
+            get: jest.fn((key: string) =>
+              key === 'ANTHROPIC_API_KEY' ? 'test-api-key' : undefined,
+            ),
           },
         },
+        { provide: FeatureFlagService, useValue: featureFlags },
+        { provide: MailService, useValue: mailService },
       ],
     }).compile();
 
@@ -485,6 +522,106 @@ describe('AiService', () => {
           messages: [{ role: 'user', content: 'Hello' }],
         }),
       );
+    });
+  });
+
+  describe('provider outage handling (out of credit / kill-switch)', () => {
+    const messages: ChatMessage[] = [{ role: 'user', content: 'Hi' }];
+
+    it('maps the Anthropic "credit balance too low" 400 to AiUnavailableException', async () => {
+      mockCreate.mockRejectedValue(
+        apiError(
+          400,
+          'Your credit balance is too low to access the Anthropic API',
+        ),
+      );
+      await expect(service.chat(messages)).rejects.toBeInstanceOf(
+        AiUnavailableException,
+      );
+    });
+
+    it('fires a one-shot ops alert email on the outage', async () => {
+      mockCreate.mockRejectedValue(
+        apiError(400, 'Your credit balance is too low'),
+      );
+      await expect(service.chat(messages)).rejects.toBeInstanceOf(
+        AiUnavailableException,
+      );
+      expect(mailService.sendAiOutageAlertEmail).toHaveBeenCalledTimes(1);
+      expect(mailService.sendAiOutageAlertEmail).toHaveBeenCalledWith(
+        expect.stringContaining('credit balance'),
+      );
+    });
+
+    it('does NOT re-alert on the second outage within the window', async () => {
+      mockCreate.mockRejectedValue(
+        apiError(400, 'Your credit balance is too low'),
+      );
+      await expect(service.chat(messages)).rejects.toBeInstanceOf(
+        AiUnavailableException,
+      );
+      // Breaker is open now; a 2nd call fast-fails and must not re-email.
+      await expect(service.chat(messages)).rejects.toBeInstanceOf(
+        AiUnavailableException,
+      );
+      expect(mailService.sendAiOutageAlertEmail).toHaveBeenCalledTimes(1);
+    });
+
+    it('opens the breaker so subsequent calls fast-fail WITHOUT hitting the API', async () => {
+      mockCreate.mockRejectedValue(
+        apiError(400, 'Your credit balance is too low'),
+      );
+      await expect(service.chat(messages)).rejects.toBeInstanceOf(
+        AiUnavailableException,
+      );
+      const callsAfterFirst = mockCreate.mock.calls.length;
+      await expect(service.chat(messages)).rejects.toBeInstanceOf(
+        AiUnavailableException,
+      );
+      // No new API call — the breaker short-circuited it.
+      expect(mockCreate.mock.calls.length).toBe(callsAfterFirst);
+      expect(service.isAiAvailable()).toBe(false);
+    });
+
+    it('maps a 401 dead-key error to AiUnavailableException', async () => {
+      mockCreate.mockRejectedValue(apiError(401, 'authentication_error'));
+      await expect(service.chat(messages)).rejects.toBeInstanceOf(
+        AiUnavailableException,
+      );
+    });
+
+    it('does NOT treat a generic 400 validation error as an outage', async () => {
+      mockCreate.mockRejectedValue(apiError(400, 'messages: invalid role'));
+      const err = await service.chat(messages).catch((e) => e);
+      expect(err).not.toBeInstanceOf(AiUnavailableException);
+      expect(service.isAiAvailable()).toBe(true); // breaker stays closed
+      expect(mailService.sendAiOutageAlertEmail).not.toHaveBeenCalled();
+    });
+
+    it('short-circuits when the ai_enabled kill-switch is OFF (no API call)', async () => {
+      featureFlags.isEnabled.mockReturnValue(false);
+      await expect(service.chat(messages)).rejects.toBeInstanceOf(
+        AiUnavailableException,
+      );
+      expect(mockCreate).not.toHaveBeenCalled();
+    });
+
+    it('propagates non-Anthropic errors unchanged', async () => {
+      mockCreate.mockRejectedValue(new Error('Some other bug'));
+      await expect(service.chat(messages)).rejects.toThrow('Some other bug');
+      expect(service.isAiAvailable()).toBe(true);
+    });
+
+    it('surfaces AiUnavailableException from a streaming call too', async () => {
+      mockStreamFn.mockImplementationOnce(() => {
+        throw apiError(400, 'Your credit balance is too low');
+      });
+      const gen = service.streamChat(messages);
+      await expect(async () => {
+        for await (const _ of gen) {
+          /* drain */
+        }
+      }).rejects.toBeInstanceOf(AiUnavailableException);
     });
   });
 });

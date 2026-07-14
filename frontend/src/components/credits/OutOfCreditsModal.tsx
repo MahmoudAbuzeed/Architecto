@@ -38,8 +38,8 @@ export function OutOfCreditsModal() {
           <DialogTitle className="text-center">Out of Credits</DialogTitle>
           <DialogDescription className="text-center">
             {paymentsEnabled
-              ? "You've used all your available credits. To continue designing architectures, you can purchase a credit top-up or upgrade your plan."
-              : "You've used all your available credits. Credits will refresh at the start of your next billing period."}
+              ? "You've reached your free limit. To keep designing architectures, grab a day pass for full Pro access, or upgrade your plan."
+              : "You've reached your free limit. Access will refresh at the start of your next billing period."}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="flex flex-col gap-2 sm:flex-col">
@@ -52,7 +52,7 @@ export function OutOfCreditsModal() {
               }}
             >
               <ArrowUpCircle className="mr-2 h-4 w-4" />
-              View Plans & Top-Ups
+              View Plans & Day Passes
             </Button>
           )}
           <Button

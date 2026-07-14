@@ -1,5 +1,6 @@
 import { Outlet } from 'react-router-dom';
 import { Navbar } from './Navbar';
+import { AiStatusBanner } from './AiStatusBanner';
 import { OutOfCreditsModal } from '@/components/credits/OutOfCreditsModal';
 import { UpgradeToProModal } from '@/components/credits/UpgradeToProModal';
 import { DesignValueRevealModal } from '@/components/credits/DesignValueRevealModal';
@@ -16,6 +17,7 @@ export function Layout() {
     <div className="min-h-screen bg-background">
       {isLoading && <SandyLoader />}
       <Navbar />
+      <AiStatusBanner />
       <main>
         <Outlet />
       </main>

@@ -33,19 +33,21 @@ export function startSse(res: Response): NodeJS.Timeout {
 }
 
 /**
- * Write a single error frame to an already-started SSE stream. Our own
+ * Reduce any thrown error to a client-safe { message, code } pair. Our own
  * HttpExceptions carry curated, user-facing messages (and a `code`, e.g.
- * UPGRADE_REQUIRED) — pass those through so the client can react. Any other
- * error is logged in full server-side but reported to the client as a generic
- * message, so internals (e.g. Anthropic SDK errors) never leak.
+ * UPGRADE_REQUIRED / AI_UNAVAILABLE) — pass those through so the client can
+ * branch. Any other error is logged in full server-side but reduced to a
+ * generic message, so internals (e.g. raw Anthropic SDK errors like "Your
+ * credit balance is too low…") never leak to the browser.
  *
- * The caller still owns the response lifecycle (clearInterval + res.end()).
+ * Use this when the SSE stream uses a non-standard error frame shape (e.g.
+ * walkthrough/screening emit `{ type: 'error', message, code }`); otherwise
+ * prefer writeSseError which emits the canonical `{ error, code }` frame.
  */
-export function writeSseError(
-  res: Response,
+export function sanitizeSseError(
   err: unknown,
   logger?: Logger,
-): void {
+): { message: string; code: string | undefined } {
   let message = 'Something went wrong. Please try again.';
   let code: string | undefined = 'INTERNAL';
   if (err instanceof HttpException) {
@@ -59,5 +61,21 @@ export function writeSseError(
   } else {
     logger?.error('Unhandled SSE stream error', err as Error);
   }
+  return { message, code };
+}
+
+/**
+ * Write a single error frame to an already-started SSE stream, in the canonical
+ * `{ error, code }` shape used by chat/career-path clients. Sanitizes via
+ * sanitizeSseError so internals never leak.
+ *
+ * The caller still owns the response lifecycle (clearInterval + res.end()).
+ */
+export function writeSseError(
+  res: Response,
+  err: unknown,
+  logger?: Logger,
+): void {
+  const { message, code } = sanitizeSseError(err, logger);
   res.write(`data: ${JSON.stringify({ error: message, code })}\n\n`);
 }

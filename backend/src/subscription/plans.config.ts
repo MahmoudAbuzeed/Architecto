@@ -61,7 +61,10 @@ export interface TopUpConfig {
   slug: string;
   name: string;
   price: number; // in cents
-  credits: number;
+  // A top-up is a "day pass": it grants this many days of full Pro access
+  // (non-renewing), NOT a bundle of credits. Credits are internal-only under the
+  // "unlimited (fair use)" model — see SubscriptionService.grantPurchasedProDays.
+  days: number;
   // Per-provider one-time product IDs (env-var names), keyed by provider.
   providerKeys?: Partial<Record<PaymentProviderId, TopUpProviderKeys>>;
 }
@@ -278,9 +281,9 @@ export const PLANS: PlanConfig[] = [
 export const TOP_UPS: TopUpConfig[] = [
   {
     slug: 'topup-small',
-    name: 'Small Top-Up',
+    name: '3-Day Pass',
     price: 499,
-    credits: 250_000,
+    days: 3,
     providerKeys: {
       LEMON_SQUEEZY: { oneTimeEnvKey: 'LS_TOPUP_SMALL_VARIANT_ID' },
       STRIPE: { oneTimeEnvKey: 'STRIPE_TOPUP_SMALL_PRICE_ID' },
@@ -294,9 +297,9 @@ export const TOP_UPS: TopUpConfig[] = [
   },
   {
     slug: 'topup-medium',
-    name: 'Medium Top-Up',
+    name: '7-Day Pass',
     price: 999,
-    credits: 500_000,
+    days: 7,
     providerKeys: {
       LEMON_SQUEEZY: { oneTimeEnvKey: 'LS_TOPUP_MEDIUM_VARIANT_ID' },
       STRIPE: { oneTimeEnvKey: 'STRIPE_TOPUP_MEDIUM_PRICE_ID' },
@@ -310,9 +313,9 @@ export const TOP_UPS: TopUpConfig[] = [
   },
   {
     slug: 'topup-large',
-    name: 'Large Top-Up',
+    name: '14-Day Pass',
     price: 1999,
-    credits: 1_000_000,
+    days: 14,
     providerKeys: {
       LEMON_SQUEEZY: { oneTimeEnvKey: 'LS_TOPUP_LARGE_VARIANT_ID' },
       STRIPE: { oneTimeEnvKey: 'STRIPE_TOPUP_LARGE_PRICE_ID' },

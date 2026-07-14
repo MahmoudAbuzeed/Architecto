@@ -432,6 +432,41 @@ export class MailService {
     );
   }
 
+  /**
+   * Ops alert: the AI provider (Anthropic) is unavailable — almost always the
+   * account running out of credit or a dead API key. Fired ONCE per outage
+   * window from AiService's circuit-breaker so the balance can be topped up
+   * before users are affected for long. Sent to CONTACT_EMAIL. Kept as a
+   * self-contained email (no shared template) so an alert can never fail to
+   * render because of a template change.
+   */
+  async sendAiOutageAlertEmail(reason: string): Promise<void> {
+    const safeReason = (reason || 'Unknown error')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .slice(0, 1000);
+    const html = `
+      <div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#18181b">
+        <h1 style="font-size:20px;margin:0 0 12px">🚨 AI provider unavailable</h1>
+        <p style="margin:0 0 12px;line-height:1.5">Architecto's AI calls are failing. Users are now seeing the <em>"AI temporarily unavailable"</em> experience and the circuit-breaker has opened (calls fail fast until the provider recovers).</p>
+        <p style="margin:0 0 12px;line-height:1.5"><strong>Most likely cause:</strong> the Anthropic account is out of credit, or <code>ANTHROPIC_API_KEY</code> is dead/expired.</p>
+        <p style="margin:0 0 6px;line-height:1.5"><strong>Provider error:</strong></p>
+        <pre style="background:#f4f4f5;border:1px solid #e4e4e7;border-radius:8px;padding:12px;white-space:pre-wrap;word-break:break-word;font-size:13px">${safeReason}</pre>
+        <p style="margin:12px 0 0;line-height:1.5"><strong>What to do:</strong> top up the balance at <a href="https://console.anthropic.com/settings/billing">console.anthropic.com → Billing</a>, or fix <code>ANTHROPIC_API_KEY</code> in AWS Secrets Manager (<code>architecto/prod</code>) and redeploy. The breaker auto-recovers within ~1 minute of the provider working again.</p>
+        <p style="margin:16px 0 0;font-size:12px;color:#71717a">Architecto ops alert — you receive at most one of these per hour while an outage persists.</p>
+      </div>`;
+    await this.send({
+      to: this.contactEmail,
+      subject: '🚨 Architecto: AI provider unavailable (out of credit?)',
+      html,
+      text:
+        `AI provider unavailable. Likely the Anthropic account is out of credit or the API key is dead. ` +
+        `Provider error: ${(reason || 'Unknown error').slice(0, 1000)}. ` +
+        `Top up at console.anthropic.com/settings/billing or fix ANTHROPIC_API_KEY in Secrets Manager; the breaker auto-recovers within ~1 minute.`,
+    });
+  }
+
   // ─── Password Changed ──────────────────────────────────────────
 
   async sendPasswordChangedEmail(to: string, name: string): Promise<void> {
@@ -485,12 +520,12 @@ export class MailService {
   async sendTopUpConfirmEmail(
     to: string,
     name: string,
-    credits: number,
+    days: number,
     topUpName: string,
   ): Promise<void> {
     await this.sendTemplated(
       to,
-      topUpConfirmTemplate(name, credits, topUpName, this.frontendUrl),
+      topUpConfirmTemplate(name, days, topUpName, this.frontendUrl),
     );
   }
 

@@ -23,6 +23,8 @@ import {
   CacheInvalidationScope,
 } from '../learn/learn-cache.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { AiService } from '../ai/ai.service';
+import { FreeTierBudgetService } from '../subscription/free-tier-budget.service';
 
 type Period = '7d' | '30d' | '90d' | 'all';
 
@@ -43,6 +45,8 @@ export class AdminController {
     private readonly auditService: AuditService,
     private readonly learnCache: LearnCacheService,
     private readonly prisma: PrismaService,
+    private readonly aiService: AiService,
+    private readonly freeTierBudget: FreeTierBudgetService,
   ) {}
 
   // ─── Dashboard ────────────────────────────────────────────────────
@@ -412,6 +416,19 @@ export class AdminController {
     @Body() body: { enabled: boolean },
   ) {
     return this.featureFlagService.update(key, body.enabled);
+  }
+
+  // ─── AI Health (provider availability + free-tier budget) ───────────
+  // At-a-glance readout for "is Claude out of credit?": the circuit-breaker /
+  // kill-switch state and the free-tier live-AI spend vs budget. `getStatus()`
+  // exists on the budget service but was previously unexposed.
+  @Get('ai-health')
+  async getAiHealth() {
+    const [availability, budget] = await Promise.all([
+      Promise.resolve(this.aiService.getAvailabilityStatus()),
+      this.freeTierBudget.getStatus(),
+    ]);
+    return { availability, freeTierBudget: budget };
   }
 
   // ─── Plan Capabilities (per-plan feature matrix) ────────────────────

@@ -49,6 +49,27 @@ export function isReferralSubscription(providerSubscriptionId: string): boolean 
   return providerSubscriptionId.startsWith(REFERRAL_SUB_PREFIX);
 }
 
+/**
+ * Prefix for a purchased "day pass" (a top-up). Like a `referral-` grant it is a
+ * time-limited, NON-renewing Pro grant not backed by a recurring processor sub:
+ * the cron expires it back to free when its window ends. The only difference from
+ * a referral grant is provenance (paid vs. earned) — both share the timeboxed
+ * lifecycle below and the `bankedProReferralDays` bank.
+ */
+export const DAYPASS_SUB_PREFIX = 'daypass-';
+
+/**
+ * True for any non-renewing, time-boxed Pro grant (referral reward OR purchased
+ * day pass). These are expired by the cron and never count as "paid access" for
+ * the purposes of stacking/banking further grants.
+ */
+export function isTimeboxedProGrant(providerSubscriptionId: string): boolean {
+  return (
+    providerSubscriptionId.startsWith(REFERRAL_SUB_PREFIX) ||
+    providerSubscriptionId.startsWith(DAYPASS_SUB_PREFIX)
+  );
+}
+
 @Injectable()
 export class SubscriptionService {
   private readonly logger = new Logger(SubscriptionService.name);
@@ -94,7 +115,7 @@ export class SubscriptionService {
         slug: t.slug,
         name: t.name,
         price: t.price,
-        credits: t.credits,
+        days: t.days,
         providerPricing: t.providerKeys
           ? Object.fromEntries(
               Object.entries(t.providerKeys).map(([provider, keys]) => [
@@ -730,12 +751,9 @@ export class SubscriptionService {
       return;
     }
 
-    await this.creditsService.addCredits(
-      userId,
-      topUp.credits,
-      CreditTransactionType.TOP_UP,
-      `${topUp.name}: +${topUp.credits.toLocaleString()} credits`,
-    );
+    // A top-up is a "day pass": grant N days of full Pro access (non-renewing),
+    // not a credit bundle. Banked if the buyer already has a paid sub.
+    const grant = await this.grantPurchasedProDays(userId, topUp.days);
 
     const topUpUser = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -746,7 +764,7 @@ export class SubscriptionService {
         this.mailService.sendTopUpConfirmEmail(
           topUpUser.email,
           topUpUser.name,
-          topUp.credits,
+          topUp.days,
           topUp.name,
         ),
         'mail.sendTopUpConfirmEmail',
@@ -755,7 +773,7 @@ export class SubscriptionService {
     }
 
     this.logger.log(
-      `Top-up applied: user=${userId} provider=${event.provider} slug=${topUpSlug} +${topUp.credits} credits`,
+      `Day-pass applied: user=${userId} provider=${event.provider} slug=${topUpSlug} +${topUp.days}d outcome=${grant.outcome}`,
     );
   }
 
@@ -813,7 +831,7 @@ export class SubscriptionService {
     currentPeriodEnd: Date;
   } | null): boolean {
     if (!sub) return false;
-    if (isReferralSubscription(sub.providerSubscriptionId)) return false;
+    if (isTimeboxedProGrant(sub.providerSubscriptionId)) return false;
     if (sub.status === SubscriptionStatus.ACTIVE) return true;
     // Cancelled/past-due but still inside the paid period → treat as paid so a
     // referral grant never overwrites a sub the processor may still renew.
@@ -824,18 +842,45 @@ export class SubscriptionService {
   }
 
   /**
-   * Grant `days` of free Pro for a referral reward.
-   *  - Recipient already pays (or is mid-grace) → BANK the days on the user; the
-   *    hourly cron activates them once they drop to free. Their real sub is
-   *    never touched.
-   *  - Otherwise → create/extend a non-renewing `referral-` Pro subscription.
-   * Returns what happened, for logging/analytics.
+   * Grant `days` of free Pro earned via the referral program. Thin wrapper over
+   * {@link grantTimeboxedProDays} stamped with the `referral-` prefix.
    */
   async grantProReferralDays(
     userId: string,
     days: number,
   ): Promise<{ outcome: 'banked' | 'activated'; until?: Date }> {
+    return this.grantTimeboxedProDays(userId, days, REFERRAL_SUB_PREFIX);
+  }
+
+  /**
+   * Grant `days` of Pro access purchased as a one-time "day pass" (a top-up).
+   * Same lifecycle as a referral grant — see {@link grantTimeboxedProDays} — but
+   * stamped with `daypass-` so paid passes are distinguishable from earned
+   * rewards in analytics.
+   */
+  async grantPurchasedProDays(
+    userId: string,
+    days: number,
+  ): Promise<{ outcome: 'banked' | 'activated'; until?: Date }> {
+    return this.grantTimeboxedProDays(userId, days, DAYPASS_SUB_PREFIX);
+  }
+
+  /**
+   * Grant `days` of a non-renewing Pro grant (referral reward or purchased day
+   * pass, per `prefix`).
+   *  - Recipient already pays (or is mid-grace) → BANK the days on the user; the
+   *    hourly cron activates them once they drop to free. Their real sub is
+   *    never touched. (The bank field is shared across grant sources.)
+   *  - Otherwise → create/extend a non-renewing time-boxed Pro subscription.
+   * Returns what happened, for logging/analytics.
+   */
+  private async grantTimeboxedProDays(
+    userId: string,
+    days: number,
+    prefix: string,
+  ): Promise<{ outcome: 'banked' | 'activated'; until?: Date }> {
     if (days <= 0) return { outcome: 'activated' };
+    const label = prefix === DAYPASS_SUB_PREFIX ? 'Day-pass' : 'Referral';
     const sub = await this.prisma.subscription.findUnique({ where: { userId } });
 
     if (this.hasPaidAccess(sub)) {
@@ -844,25 +889,32 @@ export class SubscriptionService {
         data: { bankedProReferralDays: { increment: days } },
       });
       this.logger.log(
-        `Referral: banked ${days} Pro-day(s) for user ${userId} (has active paid sub).`,
+        `${label}: banked ${days} Pro-day(s) for user ${userId} (has active paid sub).`,
       );
       return { outcome: 'banked' };
     }
 
-    const until = await this.activateProReferralGrant(userId, days, sub);
+    const until = await this.activateTimeboxedProGrant(
+      userId,
+      days,
+      prefix,
+      sub,
+    );
     return { outcome: 'activated', until };
   }
 
   /**
-   * Create or extend the user's `referral-` Pro grant by `days`. Assumes the
-   * caller already confirmed the user has no active paid access (else this would
-   * overwrite a paid sub). Seeds Pro's credit allotment so the user isn't treated
-   * as "degraded" (which would route them to the cheap model). Returns the new
-   * period end. Pass `existing` to avoid a redundant read.
+   * Create or extend the user's non-renewing Pro grant by `days`, stamped with
+   * `prefix` (`referral-` or `daypass-`). Assumes the caller already confirmed the
+   * user has no active paid access (else this would overwrite a paid sub). Seeds
+   * Pro's credit allotment so the user isn't treated as "degraded" (which would
+   * route them to the cheap model). Returns the new period end. Pass `existing`
+   * to avoid a redundant read.
    */
-  private async activateProReferralGrant(
+  private async activateTimeboxedProGrant(
     userId: string,
     days: number,
+    prefix: string = REFERRAL_SUB_PREFIX,
     existing?: {
       id: string;
       status: SubscriptionStatus;
@@ -870,6 +922,7 @@ export class SubscriptionService {
       currentPeriodEnd: Date;
     } | null,
   ): Promise<Date> {
+    const label = prefix === DAYPASS_SUB_PREFIX ? 'Day-pass' : 'Referral';
     const proPlan = getPlanBySlug('pro');
     const proCredits = proPlan?.credits ?? 1_430_000;
     const sub =
@@ -878,14 +931,14 @@ export class SubscriptionService {
         : await this.prisma.subscription.findUnique({ where: { userId } });
 
     const now = Date.now();
-    const activeReferral =
+    const activeGrant =
       sub &&
-      isReferralSubscription(sub.providerSubscriptionId) &&
+      isTimeboxedProGrant(sub.providerSubscriptionId) &&
       sub.status === SubscriptionStatus.ACTIVE &&
       sub.currentPeriodEnd.getTime() > now;
 
-    // Stack onto an unexpired referral grant; otherwise start from now.
-    const base = activeReferral ? sub!.currentPeriodEnd.getTime() : now;
+    // Stack onto an unexpired time-boxed grant; otherwise start from now.
+    const base = activeGrant ? sub!.currentPeriodEnd.getTime() : now;
     const periodEnd = new Date(base + days * 24 * 60 * 60 * 1000);
 
     if (sub) {
@@ -894,13 +947,13 @@ export class SubscriptionService {
         data: {
           planSlug: 'pro',
           status: SubscriptionStatus.ACTIVE,
-          // Re-stamp the identifier as a referral grant unless it already is one,
-          // so a lapsed (expired/cancelled) paid sub row is cleanly repurposed.
-          providerSubscriptionId: isReferralSubscription(
+          // Keep an existing time-boxed identifier (so stacked days extend the
+          // same grant); otherwise re-stamp a lapsed paid/other row with `prefix`.
+          providerSubscriptionId: isTimeboxedProGrant(
             sub.providerSubscriptionId,
           )
             ? sub.providerSubscriptionId
-            : `${REFERRAL_SUB_PREFIX}${randomUUID()}`,
+            : `${prefix}${randomUUID()}`,
           provider: PaymentProviderEnum.LEMON_SQUEEZY,
           billingCycle: BillingCycle.MONTHLY,
           creditsPerPeriod: proCredits,
@@ -916,8 +969,8 @@ export class SubscriptionService {
           planSlug: 'pro',
           status: SubscriptionStatus.ACTIVE,
           provider: PaymentProviderEnum.LEMON_SQUEEZY,
-          providerSubscriptionId: `${REFERRAL_SUB_PREFIX}${randomUUID()}`,
-          providerCustomerId: `${REFERRAL_SUB_PREFIX}cust-${userId}`,
+          providerSubscriptionId: `${prefix}${randomUUID()}`,
+          providerCustomerId: `${prefix}cust-${userId}`,
           billingCycle: BillingCycle.MONTHLY,
           creditsPerPeriod: proCredits,
           currentPeriodStart: new Date(now),
@@ -930,7 +983,7 @@ export class SubscriptionService {
     await this.creditsService.resetCredits(userId, proCredits);
 
     this.logger.log(
-      `Referral: activated Pro grant for user ${userId} until ${periodEnd.toISOString()} (+${days}d).`,
+      `${label}: activated Pro grant for user ${userId} until ${periodEnd.toISOString()} (+${days}d).`,
     );
     return periodEnd;
   }
@@ -952,7 +1005,8 @@ export class SubscriptionService {
     const sub = await this.prisma.subscription.findUnique({ where: { userId } });
     if (this.hasPaidAccess(sub)) return false; // still paid — leave banked
 
-    await this.activateProReferralGrant(userId, days, sub);
+    // Banked days aren't tagged by source; reactivate under the referral prefix.
+    await this.activateTimeboxedProGrant(userId, days, REFERRAL_SUB_PREFIX, sub);
     await this.prisma.user.update({
       where: { id: userId },
       // Only clear what we consumed — a concurrent grant may have added more.

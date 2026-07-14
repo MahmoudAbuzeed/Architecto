@@ -51,7 +51,7 @@ export class SubscriptionCronService {
           this.reconcileProviderSubscriptions(),
           this.expirePastDueSubscriptions(),
           this.resetAnnualSubscriptionCreditsMonthly(),
-          this.expireReferralGrants(),
+          this.expireTimeboxedGrants(),
           this.applyBankedReferralGrants(),
         ]);
 
@@ -156,9 +156,11 @@ export class SubscriptionCronService {
           { providerSubscriptionId: { startsWith: 'admin-' } },
           { providerSubscriptionId: { startsWith: 'manual-' } },
           { providerSubscriptionId: { startsWith: 'ent_' } },
-          // Referral Pro grants aren't backed by a processor — expired by
-          // expireReferralGrants(), never reconciled against a provider API.
+          // Time-boxed Pro grants (referral rewards + purchased day passes) aren't
+          // backed by a processor — expired by expireTimeboxedGrants(), never
+          // reconciled against a provider API.
           { providerSubscriptionId: { startsWith: 'referral-' } },
+          { providerSubscriptionId: { startsWith: 'daypass-' } },
         ],
       },
       include: { user: { select: { email: true, name: true } } },
@@ -353,16 +355,20 @@ export class SubscriptionCronService {
   // ─── Referral Pro-Grant Lifecycle ─────────────────────────────────────
 
   /**
-   * Expire `referral-` Pro grants whose period has ended, dropping the user back
-   * to free. These are NON-renewing (unlike admin-/manual-/ent_ managed subs) and
-   * aren't backed by a processor, so no other cron path expires them.
+   * Expire time-boxed Pro grants (referral rewards + purchased `daypass-` passes)
+   * whose period has ended, dropping the user back to free. These are NON-renewing
+   * (unlike admin-/manual-/ent_ managed subs) and aren't backed by a processor, so
+   * no other cron path expires them.
    */
-  private async expireReferralGrants(): Promise<void> {
+  private async expireTimeboxedGrants(): Promise<void> {
     const due = await this.prisma.subscription.findMany({
       where: {
         status: SubscriptionStatus.ACTIVE,
         currentPeriodEnd: { lt: new Date() },
-        providerSubscriptionId: { startsWith: 'referral-' },
+        OR: [
+          { providerSubscriptionId: { startsWith: 'referral-' } },
+          { providerSubscriptionId: { startsWith: 'daypass-' } },
+        ],
       },
       select: { id: true, userId: true },
     });
@@ -384,7 +390,7 @@ export class SubscriptionCronService {
     });
 
     this.logger.log(
-      `Expired ${due.length} referral Pro grant(s) — users dropped to free (credits cleared).`,
+      `Expired ${due.length} time-boxed Pro grant(s) — users dropped to free (credits cleared).`,
     );
   }
 

@@ -535,7 +535,7 @@ export class ChatService {
       !(await this.freeTierBudget.canSpend())
     ) {
       throw new UpgradeRequiredException(
-        'Free AI is at capacity for this month. Upgrade to Pro to continue, or come back next month.',
+        'Free AI is busy right now. Upgrade to Pro to keep building — Pro members are unaffected. (Free AI also resets at the start of next month.)',
       );
     }
 
@@ -1195,7 +1195,7 @@ Answer with exactly one word: RELEVANT or OFFTOPIC.`;
     // (useLight === free tier.)
     if (useLight && !(await this.freeTierBudget.canSpend())) {
       const msg =
-        'Free AI is at capacity for this month. Upgrade to Pro for unlimited AI tutoring, or come back next month when it resets.';
+        'Free AI is busy right now — but your already-generated lessons still work. Upgrade to Pro for unlimited AI tutoring (Pro members are unaffected), or check back a little later.';
       yield { type: 'chunk', text: msg };
       yield {
         type: 'usage',
