@@ -8,6 +8,7 @@ import { CertificateCard } from './CertificateCard';
 import { LearnFeedbackPrompt, shouldShowFeedbackPrompt } from './LearnFeedbackPrompt';
 import { CountUp } from '@/components/animations/CountUp';
 import { GradientText } from '@/components/animations/GradientText';
+import { StarBorder } from '@/components/animations/StarBorder';
 import { useAuthStore } from '@/store/auth.store';
 import { learnService } from '@/services/learn.service';
 
@@ -236,14 +237,16 @@ export function TopicSummaryCard({ data, topicTitle, topicSlug, topicCategory, o
       {/* Actions */}
       <div className="px-5 py-3 flex flex-wrap items-center gap-2">
         {data.nextRecommendedTopic && onStartNext && (
-          <Button
-            size="sm"
-            className="gap-1.5 bg-primary h-8"
-            onClick={() => onStartNext(data.nextRecommendedTopic!)}
-          >
-            <ArrowRight className="h-3.5 w-3.5" />
-            Next Topic
-          </Button>
+          <StarBorder rounded="rounded-md">
+            <Button
+              size="sm"
+              className="gap-1.5 bg-primary h-8"
+              onClick={() => onStartNext(data.nextRecommendedTopic!)}
+            >
+              <ArrowRight className="h-3.5 w-3.5" />
+              Next Topic
+            </Button>
+          </StarBorder>
         )}
         {onReview && (
           <Button size="sm" variant="outline" className="gap-1.5 h-8" onClick={onReview}>

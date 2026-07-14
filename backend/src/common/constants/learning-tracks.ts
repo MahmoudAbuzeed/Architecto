@@ -18,6 +18,22 @@ export const TRACK_TO_BRANCHES: Record<LearningTrack, string[]> = {
 };
 
 /**
+ * Inverse of TRACK_TO_BRANCHES: branch slug → owning LearningTrack. Each branch
+ * currently belongs to exactly one track, so this is a clean 1:1 reverse map.
+ * Used by the dashboard global search to resolve which track a matched topic
+ * lives under (topic → category → branch → track).
+ */
+export const BRANCH_TO_TRACK: Record<string, LearningTrack> = Object.entries(
+  TRACK_TO_BRANCHES,
+).reduce(
+  (acc, [track, branches]) => {
+    for (const branch of branches) acc[branch] = track as LearningTrack;
+    return acc;
+  },
+  {} as Record<string, LearningTrack>,
+);
+
+/**
  * Every user also gets the 'fundamentals' branch as a bonus
  * (algorithms, data structures, etc. are universally useful).
  */

@@ -20,12 +20,10 @@ import { SEO } from '@/components/SEO';
 import { NewUserDemos } from '@/components/dashboard/NewUserDemos';
 import { TipOfTheDay } from '@/components/dashboard/TipOfTheDay';
 import { useIsNewUser } from '@/hooks/useIsNewUser';
-import { TiltCard } from '@/components/animations/TiltCard';
-import { SpotlightOverlay } from '@/components/animations/SpotlightCard';
-import { StarBorder } from '@/components/animations/StarBorder';
 import { RotatingText } from '@/components/animations/RotatingText';
 import { ShinyText } from '@/components/animations/ShinyText';
 import { GradientMesh } from '@/components/animations/GradientMesh';
+import { DashboardTopicSearch } from '@/components/dashboard/DashboardTopicSearch';
 
 interface ModuleCard {
   key: string;
@@ -49,7 +47,7 @@ function buildModules(track: LearningTrack): ModuleCard[] {
       title: 'System Design',
       subtitle: 'Architecture Studio',
       description: 'Design systems from scratch, get AI-powered architecture diagrams, database designs, API contracts, and scaling strategies.',
-      icon: <PenTool className="h-6 w-6" />,
+      icon: <PenTool className="h-5 w-5" />,
       gradient: 'from-violet-500/10 via-blue-500/5 to-transparent',
       iconBg: 'bg-violet-500/10 text-violet-500',
       accent: '#8b5cf6',
@@ -60,7 +58,7 @@ function buildModules(track: LearningTrack): ModuleCard[] {
       title: 'Start Learning',
       subtitle: 'Interactive Learning',
       description: `Interactive lessons, quizzes, and coding challenges — ${info.label.toLowerCase()} and beyond.`,
-      icon: <GraduationCap className="h-6 w-6" />,
+      icon: <GraduationCap className="h-5 w-5" />,
       gradient: 'from-emerald-500/10 via-teal-500/5 to-transparent',
       iconBg: 'bg-emerald-500/10 text-emerald-500',
       accent: '#10b981',
@@ -72,7 +70,7 @@ function buildModules(track: LearningTrack): ModuleCard[] {
       title: 'Interview Prep',
       subtitle: 'AI Mock Interviews',
       description: 'Practice technical interviews with AI. Get scored, receive feedback, and prepare for specific companies.',
-      icon: <Swords className="h-6 w-6" />,
+      icon: <Swords className="h-5 w-5" />,
       gradient: 'from-orange-500/10 via-amber-500/5 to-transparent',
       iconBg: 'bg-orange-500/10 text-orange-500',
       accent: '#f97316',
@@ -112,7 +110,7 @@ export function SoloDashboardPage() {
       title: 'Team Workspace',
       subtitle: 'Collaboration',
       description: 'Shared designs, whiteboards, comments, and architecture decision records for your team.',
-      icon: <Users className="h-6 w-6" />,
+      icon: <Users className="h-5 w-5" />,
       gradient: 'from-blue-500/10 via-indigo-500/5 to-transparent',
       iconBg: 'bg-blue-500/10 text-blue-500',
       accent: '#3b82f6',
@@ -153,7 +151,7 @@ export function SoloDashboardPage() {
           </button>
         </div>
       )}
-      <div className="relative mb-10 pt-2 pb-6">
+      <div className="relative mb-8 pt-2 pb-4">
         <GradientMesh />
         <div className="relative">
           <div className="flex items-center gap-2 mb-2">
@@ -173,64 +171,53 @@ export function SoloDashboardPage() {
         </div>
       </div>
 
-      {isNewUser && <NewUserDemos audience="solo" />}
-      <TipOfTheDay audience="solo" />
+      {/* Centerpiece: search for a topic (or generate one). */}
+      <div className="mb-10">
+        <h2 className="mb-1 text-center text-2xl sm:text-3xl font-bold tracking-tight">
+          <ShinyText>What do you want to learn?</ShinyText>
+        </h2>
+        <p className="mb-5 text-center text-sm text-muted-foreground">
+          Search {trackInfo.label.toLowerCase()} topics and beyond — or let AI build a lesson on anything.
+        </p>
+        <div className="mx-auto w-full max-w-2xl">
+          <DashboardTopicSearch />
+        </div>
+      </div>
 
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-        {visibleModules.map((mod, i) => {
-          const isRecommended = mod.key === recommendedKey;
-          const inner = (
-            <button
+      {/* Demoted, secondary: jump straight into a tool. */}
+      <div className="mb-8">
+        <p className="mb-3 text-xs font-medium uppercase tracking-wider text-muted-foreground/70">
+          Or jump into a tool
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {visibleModules.map((mod, i) => (
+            <motion.button
+              key={mod.key}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25, delay: i * 0.05 }}
               onClick={() => navigate(mod.href)}
-              className={`relative flex h-full w-full flex-col overflow-hidden rounded-2xl bg-gradient-to-br ${mod.gradient} bg-card p-5 sm:p-6 text-left transition-all duration-200 group hover:shadow-lg ${
-                isRecommended ? '' : 'border hover:border-primary/30'
+              className={`group relative flex items-center gap-3 rounded-xl border bg-card p-3 text-left transition-all hover:border-primary/30 hover:shadow-sm ${
+                mod.key === recommendedKey ? 'ring-1 ring-primary/30' : ''
               }`}
             >
-              <SpotlightOverlay color={`${mod.accent}22`} />
-              <div className="relative z-10 flex h-full flex-col">
-                <div className="flex items-start justify-between mb-4">
-                  <div
-                    className={`h-12 w-12 rounded-xl ${mod.iconBg} flex items-center justify-center transition-transform duration-200 group-hover:scale-110`}
-                  >
-                    {mod.icon}
-                  </div>
-                  <ArrowRight className="h-4 w-4 text-muted-foreground/40 group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
-                </div>
-                <h2 className="text-lg font-semibold mb-0.5">{mod.title}</h2>
-                <p className="text-xs font-medium text-muted-foreground/70 uppercase tracking-wider mb-2">
-                  {mod.subtitle}
-                </p>
-                <p className="text-sm text-muted-foreground leading-relaxed line-clamp-2">
-                  {mod.description}
-                </p>
-                {isRecommended && (
-                  <span className="mt-3 inline-flex w-fit items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary">
-                    <Sparkles className="h-3 w-3" /> Recommended for you
-                  </span>
-                )}
+              <div
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${mod.iconBg} transition-transform duration-200 group-hover:scale-110`}
+              >
+                {mod.icon}
               </div>
-            </button>
-          );
-          return (
-            <motion.div
-              key={mod.key}
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3, delay: i * 0.06 }}
-            >
-              <TiltCard className="h-full" max={5}>
-                {isRecommended ? (
-                  <StarBorder color={mod.accent} className="h-full">
-                    {inner}
-                  </StarBorder>
-                ) : (
-                  inner
-                )}
-              </TiltCard>
-            </motion.div>
-          );
-        })}
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold">{mod.title}</p>
+                <p className="truncate text-[11px] text-muted-foreground">{mod.subtitle}</p>
+              </div>
+              <ArrowRight className="ml-auto h-3.5 w-3.5 shrink-0 text-muted-foreground/40 transition-colors group-hover:text-primary" />
+            </motion.button>
+          ))}
+        </div>
       </div>
+
+      {isNewUser && <NewUserDemos audience="solo" />}
+      <TipOfTheDay audience="solo" />
     </div>
   );
 }

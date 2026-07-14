@@ -11,6 +11,7 @@ import { LearnScheduleService } from '../learn-schedule/learn-schedule.service';
 import { LearnCacheService } from './learn-cache.service';
 import { LearnCertificateService } from './learn-certificate.service';
 import { StudyBuddyService } from './study-buddy.service';
+import { UpgradeRequiredException } from '../common/exceptions/upgrade-required.exception';
 
 describe('LearnService', () => {
   let service: LearnService;
@@ -93,15 +94,25 @@ describe('LearnService', () => {
       designSession: {
         create: jest.fn(),
         findUnique: jest.fn(),
+        findFirst: jest.fn(),
         findMany: jest.fn(),
         update: jest.fn(),
       },
       message: {
         create: jest.fn(),
       },
+      user: {
+        findUnique: jest.fn().mockResolvedValue({
+          primaryTrack: 'SYSTEM_DESIGN',
+          additionalTracks: [],
+        }),
+      },
       generatedTopic: {
-        findMany: jest.fn(),
-        findUnique: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([]),
+        findUnique: jest.fn().mockResolvedValue(null),
+        findFirst: jest.fn().mockResolvedValue(null),
+        count: jest.fn().mockResolvedValue(0),
+        create: jest.fn(),
       },
       certificate: {
         findMany: jest.fn(),
@@ -129,7 +140,11 @@ describe('LearnService', () => {
     };
 
     planLimitService = {
-      getUserPlan: jest.fn(),
+      getUserPlan: jest.fn().mockResolvedValue({ price: 0, slug: 'free' }),
+      getLearnModelTier: jest.fn().mockResolvedValue('standard'),
+      hasUsedFreeTopic: jest.fn().mockResolvedValue(false),
+      claimFreeTaste: jest.fn().mockResolvedValue(undefined),
+      isFreeTopicLocked: jest.fn().mockResolvedValue(false),
     };
 
     mailService = {
@@ -992,4 +1007,160 @@ describe('LearnService', () => {
 
   // Certificate methods are now delegated to LearnCertificateService —
   // their behavior is covered in learn-certificate.service.spec.ts.
+
+  describe('generatePersonalTopic (free-taste)', () => {
+    const AI_TOPIC_JSON = JSON.stringify({
+      title: 'Consistent Hashing',
+      slug: 'consistent-hashing',
+      description: 'How consistent hashing distributes keys across nodes.',
+      category: 'SYSTEM_DESIGN',
+      level: 'INTERMEDIATE',
+      estimatedMinutes: 30,
+      learningObjectives: ['Understand the hash ring'],
+    });
+
+    beforeEach(() => {
+      aiService.chatWithCustomPrompt.mockResolvedValue({
+        text: AI_TOPIC_JSON,
+        usage: { creditsUsed: 5 },
+      });
+      prisma.generatedTopic.create.mockResolvedValue({
+        id: 'gt-1',
+        slug: 'consistent-hashing',
+        title: 'Consistent Hashing',
+        description: 'How consistent hashing distributes keys across nodes.',
+        category: 'SYSTEM_DESIGN',
+        level: 'INTERMEDIATE',
+        estimatedMinutes: 30,
+        learningObjectives: ['Understand the hash ring'],
+        createdById: mockUserId,
+        isActive: true,
+        createdAt: new Date(),
+      });
+    });
+
+    it('free user (first taste): claims the taste, generates creditlessly', async () => {
+      planLimitService.getUserPlan.mockResolvedValue({ price: 0, slug: 'free' });
+      planLimitService.hasUsedFreeTopic.mockResolvedValue(false);
+
+      const result = await service.generatePersonalTopic(
+        mockUserId,
+        'consistent hashing',
+      );
+
+      expect(planLimitService.claimFreeTaste).toHaveBeenCalledWith(
+        mockUserId,
+        'topic',
+      );
+      expect(creditsService.checkBalance).not.toHaveBeenCalled();
+      expect(creditsService.deductCredits).not.toHaveBeenCalled();
+      // Free users generate on Haiku.
+      expect(aiService.chatWithCustomPrompt).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.anything(),
+        { useLight: true },
+      );
+      expect(prisma.generatedTopic.create).toHaveBeenCalled();
+      expect(result.slug).toBe('consistent-hashing');
+    });
+
+    it('free user (already used): throws UpgradeRequired, no AI call', async () => {
+      planLimitService.getUserPlan.mockResolvedValue({ price: 0, slug: 'free' });
+      planLimitService.hasUsedFreeTopic.mockResolvedValue(true);
+
+      await expect(
+        service.generatePersonalTopic(mockUserId, 'consistent hashing'),
+      ).rejects.toThrow(UpgradeRequiredException);
+
+      expect(planLimitService.claimFreeTaste).not.toHaveBeenCalled();
+      expect(aiService.chatWithCustomPrompt).not.toHaveBeenCalled();
+    });
+
+    it('paid user: checks balance, deducts credits, no free-taste claim', async () => {
+      planLimitService.getUserPlan.mockResolvedValue({ price: 15, slug: 'pro' });
+
+      await service.generatePersonalTopic(mockUserId, 'consistent hashing');
+
+      expect(creditsService.checkBalance).toHaveBeenCalledWith(mockUserId);
+      expect(creditsService.deductCredits).toHaveBeenCalled();
+      expect(planLimitService.claimFreeTaste).not.toHaveBeenCalled();
+      expect(aiService.chatWithCustomPrompt).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.anything(),
+        { useLight: false },
+      );
+    });
+  });
+
+  describe('searchTopicsGlobal', () => {
+    const sdTopic = {
+      id: 't-sd',
+      slug: 'rate-limiter',
+      title: 'Rate Limiter',
+      description: 'Design a rate limiter.',
+      level: LearnerLevel.INTERMEDIATE,
+      order: 1,
+      estimatedMinutes: 30,
+      learningObjectives: [],
+      category: LearnCategory.SYSTEM_DESIGN,
+      isActive: true,
+    };
+    const feTopic = {
+      id: 't-fe',
+      slug: 'browser-caching',
+      title: 'Browser Caching',
+      description: 'HTTP caching in the browser.',
+      level: LearnerLevel.BEGINNER,
+      order: 1,
+      estimatedMinutes: 20,
+      learningObjectives: [],
+      category: LearnCategory.FRONTEND,
+      isActive: true,
+    };
+
+    it('groups matches by track and marks access from the user tracks only', async () => {
+      prisma.user.findUnique.mockResolvedValue({
+        primaryTrack: 'SYSTEM_DESIGN',
+        additionalTracks: [],
+      });
+      prisma.learnTopic.findMany.mockResolvedValue([sdTopic, feTopic]);
+      prisma.generatedTopic.findMany.mockResolvedValue([]);
+      planLimitService.isFreeTopicLocked.mockResolvedValue(false);
+
+      const result = await service.searchTopicsGlobal(mockUserId, 'caching');
+
+      expect(result.hasMatches).toBe(true);
+      expect(result.totalMatches).toBe(2);
+      expect(result.groups).toHaveLength(2);
+
+      const sdGroup = result.groups.find((g) => g.track === 'SYSTEM_DESIGN');
+      const feGroup = result.groups.find((g) => g.track === 'WEB_DEVELOPMENT');
+      expect(sdGroup?.hasAccess).toBe(true); // user's primary track
+      expect(feGroup?.hasAccess).toBe(false); // not in the user's tracks
+      // Accessible group is sorted first.
+      expect(result.groups[0].track).toBe('SYSTEM_DESIGN');
+    });
+
+    it('reflects the free generation lock', async () => {
+      prisma.learnTopic.findMany.mockResolvedValue([]);
+      prisma.generatedTopic.findMany.mockResolvedValue([]);
+      planLimitService.isFreeTopicLocked.mockResolvedValue(true);
+
+      const result = await service.searchTopicsGlobal(mockUserId, 'anything');
+
+      expect(result.hasMatches).toBe(false);
+      expect(result.groups).toEqual([]);
+      expect(result.generationLocked).toBe(true);
+      expect(result.canGenerate).toBe(false);
+    });
+
+    it('empty query short-circuits without hitting the topic tables', async () => {
+      planLimitService.isFreeTopicLocked.mockResolvedValue(false);
+
+      const result = await service.searchTopicsGlobal(mockUserId, '   ');
+
+      expect(result.hasMatches).toBe(false);
+      expect(prisma.learnTopic.findMany).not.toHaveBeenCalled();
+    });
+  });
 });

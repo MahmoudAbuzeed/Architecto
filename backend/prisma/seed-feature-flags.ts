@@ -65,6 +65,12 @@ const FEATURE_FLAGS: FeatureFlagSeed[] = [
   { key: 'signup_pow', label: 'Signup Proof-of-Work (anti-bot, self-hosted)', category: 'anti_abuse', enabled: true },
   { key: 'referral_require_verification', label: 'Referral: Grant Only After Email Verified', category: 'anti_abuse', enabled: true },
   { key: 'referral_block_shared_identity', label: 'Referral: Block Self-Referral (Shared IP/Email)', category: 'anti_abuse', enabled: true },
+  // Learn chat abuse controls. Keep free users on the lesson (no free general
+  // chatbot) and stop a finished/certified session from being milked for more
+  // free AI turns. Both use isEnabled() (missing → ON) so they fail safe toward
+  // protection; toggle OFF from the admin UI to disable without a redeploy.
+  { key: 'learn_topic_relevance_guard', label: 'Learn: Off-Topic Message Guard', category: 'anti_abuse', enabled: true },
+  { key: 'learn_post_certificate_lock', label: 'Learn: Lock Completed Sessions', category: 'anti_abuse', enabled: true },
 ];
 
 export async function seedFeatureFlags(prisma: PrismaClient): Promise<void> {

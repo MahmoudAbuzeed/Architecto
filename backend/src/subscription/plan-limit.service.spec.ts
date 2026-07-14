@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
-import { SubscriptionStatus, SessionMode } from '@prisma/client';
+import { SubscriptionStatus, SessionMode, Prisma } from '@prisma/client';
 import { PlanLimitService } from './plan-limit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PlanCapabilityService } from './plan-capability.service';
@@ -27,6 +27,9 @@ describe('PlanLimitService', () => {
         count: jest.fn().mockResolvedValue(0),
       },
       careerPath: {
+        count: jest.fn().mockResolvedValue(0),
+      },
+      generatedTopic: {
         count: jest.fn().mockResolvedValue(0),
       },
       mockInterview: {
@@ -339,6 +342,84 @@ describe('PlanLimitService', () => {
 
       expect(await service.isFreeInterviewPrepLocked('user-1')).toBe(true);
       expect(await service.isFreeMockInterviewLocked('user-1')).toBe(false);
+    });
+  });
+
+  describe('topic generation free-taste', () => {
+    const asFreeUser = () => {
+      prisma.subscription.findUnique.mockResolvedValue(null);
+      prisma.teamMember.findFirst.mockResolvedValue(null);
+    };
+    const asProUser = () => {
+      prisma.subscription.findUnique.mockResolvedValue({
+        planSlug: 'pro',
+        status: SubscriptionStatus.ACTIVE,
+      });
+    };
+
+    it('hasUsedFreeTopic: false when the user owns no generated topics', async () => {
+      prisma.generatedTopic.count.mockResolvedValue(0);
+      expect(await service.hasUsedFreeTopic('user-1')).toBe(false);
+    });
+
+    it('hasUsedFreeTopic: true once a generated topic exists', async () => {
+      prisma.generatedTopic.count.mockResolvedValue(1);
+      expect(await service.hasUsedFreeTopic('user-1')).toBe(true);
+    });
+
+    it('hasUsedFreeTopic: true via tombstone even with zero owned topics', async () => {
+      prisma.generatedTopic.count.mockResolvedValue(0);
+      prisma.freeTierEntitlement.findUnique.mockResolvedValue({
+        freeTopicUsed: true,
+        clearedAt: null,
+      });
+      expect(await service.hasUsedFreeTopic('user-1')).toBe(true);
+    });
+
+    it('isFreeTopicLocked: false for a free user who has not generated', async () => {
+      asFreeUser();
+      prisma.generatedTopic.count.mockResolvedValue(0);
+      expect(await service.isFreeTopicLocked('user-1')).toBe(false);
+    });
+
+    it('isFreeTopicLocked: true for a free user who spent their free topic', async () => {
+      asFreeUser();
+      prisma.generatedTopic.count.mockResolvedValue(1);
+      expect(await service.isFreeTopicLocked('user-1')).toBe(true);
+    });
+
+    it('isFreeTopicLocked: never locks a paid user (no count query needed)', async () => {
+      asProUser();
+      prisma.generatedTopic.count.mockResolvedValue(5);
+      expect(await service.isFreeTopicLocked('user-1')).toBe(false);
+      expect(prisma.generatedTopic.count).not.toHaveBeenCalled();
+    });
+
+    it("claimFreeTaste('topic'): no-ops for a paid user", async () => {
+      asProUser();
+      await service.claimFreeTaste('user-1', 'topic');
+      expect(prisma.freeTasteClaim.create).not.toHaveBeenCalled();
+    });
+
+    it("claimFreeTaste('topic'): writes the marker for a free user's first taste", async () => {
+      asFreeUser();
+      await service.claimFreeTaste('user-1', 'topic');
+      expect(prisma.freeTasteClaim.create).toHaveBeenCalledWith({
+        data: { userId: 'user-1', feature: 'topic' },
+      });
+    });
+
+    it("claimFreeTaste('topic'): throws UpgradeRequired on the unique-violation race", async () => {
+      asFreeUser();
+      prisma.freeTasteClaim.create.mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError('dupe', {
+          code: 'P2002',
+          clientVersion: '5',
+        }),
+      );
+      await expect(service.claimFreeTaste('user-1', 'topic')).rejects.toThrow(
+        UpgradeRequiredException,
+      );
     });
   });
 

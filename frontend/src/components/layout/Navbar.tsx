@@ -1,10 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { useAuthStore } from '@/store/auth.store';
 import { useChatStore } from '@/store/chat.store';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
 import { useIsFreeUser } from '@/hooks/useSubscription';
 import { useTeamSettings } from '@/hooks/useTeamSettings';
+import { useSpotlightMove } from '@/hooks/useSpotlightMove';
+import { useJuice } from '@/hooks/useJuice';
 import { isEnterpriseUser } from '@/components/auth/EnterpriseRoute';
 import { Button } from '@/components/ui/button';
 import {
@@ -14,14 +17,23 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import {
   LogOut, User, CreditCard, Menu, X, Shield, Gift, FileText, Users,
-  Sun, Moon, Monitor, ChevronDown,
+  Sun, Moon, Monitor, ChevronDown, Home,
   PenTool, GraduationCap, Swords, Route, ClipboardCheck, BarChart3,
   Sparkles, Infinity,
 } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
+import { SpotlightOverlay } from '@/components/animations/SpotlightCard';
+import { StarBorder } from '@/components/animations/StarBorder';
+import { ShinyText } from '@/components/animations/ShinyText';
 import { useThemeStore } from '@/store/theme.store';
 import { cn } from '@/lib/utils';
 
@@ -39,24 +51,27 @@ interface Mode {
   matchPrefixes?: string[];
   // Visually elevate this tab — the flagship destination we want to spotlight.
   highlight?: boolean;
+  // One-line, user-facing tab tooltip (desktop only).
+  description?: string;
 }
 
 const ALL_MODES: Mode[] = [
-  { to: '/learn', label: 'Learn', icon: GraduationCap, flag: 'learn', matchPrefixes: ['/learn'], highlight: true },
-  { to: '/career-paths', label: 'Careers', icon: Route, flag: 'career_paths', matchPrefixes: ['/career-paths'] },
-  { to: '/interview', label: 'Interview', icon: Swords, flag: 'interview', hideWhen: 'hideInterview', matchPrefixes: ['/interview', '/company-prep'] },
-  { to: '/dashboard', label: 'Design', icon: PenTool, matchPrefixes: ['/design', '/templates', '/gallery'] },
-  { to: '/teams', label: 'Teams', icon: Users, flag: 'teams', requires: 'enterprise-or-team', matchPrefixes: ['/teams'] },
-  { to: '/enterprise/screening', label: 'Hiring', icon: ClipboardCheck, flag: 'candidate_screening', requires: 'enterprise', matchPrefixes: ['/enterprise/screening'] },
-  { to: '/enterprise/kpi', label: 'KPI', icon: BarChart3, flag: 'kpi_dashboard', requires: 'enterprise', matchPrefixes: ['/enterprise/kpi'] },
+  { to: '/dashboard', label: 'Home', icon: Home, matchPrefixes: ['/dashboard'], description: 'Your dashboard — recent designs and quick actions' },
+  { to: '/learn', label: 'Learn', icon: GraduationCap, flag: 'learn', matchPrefixes: ['/learn'], highlight: true, description: 'Guided lessons and interactive practice' },
+  { to: '/career-paths', label: 'Careers', icon: Route, flag: 'career_paths', matchPrefixes: ['/career-paths'], description: 'AI-built roadmaps toward your target role' },
+  { to: '/interview', label: 'Interview', icon: Swords, flag: 'interview', hideWhen: 'hideInterview', matchPrefixes: ['/interview', '/company-prep'], description: 'Practice interviews with AI feedback' },
+  { to: '/design', label: 'Design', icon: PenTool, matchPrefixes: ['/design', '/templates', '/gallery'], description: 'Design and diagram system architectures with AI' },
+  { to: '/teams', label: 'Teams', icon: Users, flag: 'teams', requires: 'enterprise-or-team', matchPrefixes: ['/teams'], description: 'Shared workspaces and team activity' },
+  { to: '/enterprise/screening', label: 'Hiring', icon: ClipboardCheck, flag: 'candidate_screening', requires: 'enterprise', matchPrefixes: ['/enterprise/screening'], description: 'Screen engineering candidates' },
+  { to: '/enterprise/kpi', label: 'KPI', icon: BarChart3, flag: 'kpi_dashboard', requires: 'enterprise', matchPrefixes: ['/enterprise/kpi'], description: 'Team performance analytics' },
 ];
 
-const MAX_INLINE_MODES = 4;
+const MAX_INLINE_MODES = 5;
 
 // All session modes share the `/session/:id` URL, so the active tab can't be
 // derived from the path alone — map the session's mode to its owning tab.
 const MODE_TO_PATH: Record<string, string> = {
-  DESIGN: '/dashboard',
+  DESIGN: '/design',
   LEARN: '/learn',
   INTERVIEW: '/interview',
   ANALYZE: '/analyze',
@@ -81,6 +96,8 @@ export function Navbar() {
   const isFeatureEnabled = useFeatureFlagStore((s) => s.isEnabled);
   const { settings: teamSettings, hasTeams } = useTeamSettings();
   const { theme, setTheme } = useThemeStore();
+  const onSpotlightMove = useSpotlightMove();
+  const { reduced } = useJuice();
 
   const isEnterprise = isEnterpriseUser(user);
   // Show "My Teams" to anyone who actually belongs to a team, not just paying
@@ -158,42 +175,73 @@ export function Navbar() {
         visible ? 'translate-y-0' : '-translate-y-full',
       )}
     >
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:gap-4 sm:px-6">
+      {/* Spotlight host — clips ONLY the top row so the cursor glow tracks the
+          bar. Must NOT wrap the mobile panels below (they are `absolute top-full`
+          header children and `overflow-hidden` here would clip them). */}
+      <div className="group relative overflow-hidden" onPointerMove={onSpotlightMove}>
+        <SpotlightOverlay color="color-mix(in oklab, var(--primary) 18%, transparent)" size={280} />
+        <div className="relative z-10 mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:gap-4 sm:px-6">
         {/* Logo */}
         <Link
           to={isAuthenticated ? '/dashboard' : '/'}
-          className="group flex shrink-0 items-center gap-2.5"
+          className="group/logo flex shrink-0 items-center gap-2.5"
           aria-label="Architecto home"
         >
-          <OjitectoLogo size={34} className="shrink-0 transition-transform group-hover:scale-105" />
-          <span className="hidden text-lg font-bold tracking-tight sm:inline">Architecto</span>
+          <OjitectoLogo size={34} className="shrink-0 transition-transform group-hover/logo:scale-105" />
+          <ShinyText className="hidden text-lg font-bold tracking-tight sm:inline">Architecto</ShinyText>
         </Link>
 
         {/* Divider + mode tabs (desktop, authenticated only) */}
         {isAuthenticated && (
           <>
             <div className="hidden h-6 w-px bg-border/60 md:block" aria-hidden="true" />
+            <TooltipProvider delayDuration={400}>
             <nav className="hidden flex-1 items-center gap-0.5 md:flex" aria-label="Main navigation">
               {inlineModes.map((mode) => {
                 const active = isModeActive(pathname, mode, sessionActiveTo);
                 const Icon = mode.icon;
+                // Active pill sits BEHIND the content. Motion-on: a shared-layout
+                // `motion.span` glides between tabs. Reduced: a plain static span.
+                const pillClass =
+                  'absolute inset-0 rounded-md bg-gradient-to-r from-primary/15 to-primary/5 ring-1 ring-inset ring-primary/30';
                 return (
-                  <NavLink
-                    key={mode.to}
-                    to={mode.to}
-                    className={cn(
-                      'flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors',
-                      active
-                        ? 'bg-gradient-to-r from-primary/15 to-primary/5 text-primary ring-1 ring-inset ring-primary/30 hover:from-primary/25 hover:to-primary/10 hover:ring-primary/40'
-                        : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
-                    )}
-                  >
-                    <Icon className={cn('h-4 w-4 shrink-0', active && 'text-primary')} />
-                    <span>{mode.label}</span>
-                    {mode.highlight && active && (
-                      <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-                    )}
-                  </NavLink>
+                  <Tooltip key={mode.to}>
+                    <TooltipTrigger asChild>
+                      <NavLink
+                        to={mode.to}
+                        className={cn(
+                          'group/tab relative flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                          active ? 'text-primary' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
+                        )}
+                      >
+                        {active &&
+                          (reduced ? (
+                            <span aria-hidden className={pillClass} />
+                          ) : (
+                            <motion.span
+                              aria-hidden
+                              layoutId="navbar-active-pill"
+                              transition={{ type: 'spring', stiffness: 360, damping: 30 }}
+                              className={pillClass}
+                            />
+                          ))}
+                        <span className="relative z-10 flex items-center gap-2">
+                          <Icon
+                            className={cn(
+                              'h-4 w-4 shrink-0 transition-transform',
+                              active && 'text-primary',
+                              !reduced && 'group-hover/tab:-translate-y-px group-hover/tab:scale-110',
+                            )}
+                          />
+                          <span>{mode.label}</span>
+                          {mode.highlight && active && (
+                            <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                          )}
+                        </span>
+                      </NavLink>
+                    </TooltipTrigger>
+                    {mode.description && <TooltipContent side="bottom">{mode.description}</TooltipContent>}
+                  </Tooltip>
                 );
               })}
 
@@ -236,6 +284,7 @@ export function Navbar() {
                 </DropdownMenu>
               )}
             </nav>
+            </TooltipProvider>
           </>
         )}
 
@@ -247,14 +296,16 @@ export function Navbar() {
                   "Free · Upgrade" affordance. Subscribers: the credits pill. */}
               {isFreeUser ? (
                 paymentsEnabled ? (
-                  <Link
-                    to="/pricing"
-                    title="You're on the free plan — upgrade to Pro"
-                    className="flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/20 sm:px-3 sm:text-sm"
-                  >
-                    <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                    <span>Upgrade</span>
-                  </Link>
+                  <StarBorder rounded="rounded-full" color="var(--primary)" speed={6}>
+                    <Link
+                      to="/pricing"
+                      title="You're on the free plan — upgrade to Pro"
+                      className="flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/20 sm:px-3 sm:text-sm"
+                    >
+                      <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                      <span>Upgrade</span>
+                    </Link>
+                  </StarBorder>
                 ) : (
                   <span className="flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1.5 text-xs font-semibold text-muted-foreground sm:px-3 sm:text-sm">
                     <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
@@ -399,6 +450,7 @@ export function Navbar() {
               </Button>
             </>
           )}
+        </div>
         </div>
       </div>
 

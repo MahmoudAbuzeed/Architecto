@@ -27,6 +27,7 @@ import {
   CompleteDeepDiveDto,
   ExerciseResultDto,
   SearchTopicsDto,
+  SearchGlobalTopicsDto,
   GenerateTopicDto,
   SubmitLearnFeedbackDto,
   SetPresentationModeDto,
@@ -308,6 +309,17 @@ export class LearnController {
   @Post('topics/search')
   searchTopics(@Body() body: SearchTopicsDto) {
     return this.learnService.searchTopics(body.query ?? '', body.category);
+  }
+
+  // Dashboard "what do you want to learn?" search: track-grouped results across
+  // the whole catalogue + the user's generated topics, with per-track access and
+  // the free-generation lock state. Needs the user (access flags + gen lock).
+  @Post('topics/search-global')
+  searchGlobal(
+    @CurrentUser('id') userId: string,
+    @Body() body: SearchGlobalTopicsDto,
+  ) {
+    return this.learnService.searchTopicsGlobal(userId, body.query ?? '');
   }
 
   @Post('topics/generate')

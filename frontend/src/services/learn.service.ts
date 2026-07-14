@@ -1,6 +1,6 @@
 import type { AxiosRequestConfig } from 'axios';
 import api from './api';
-import type { CategoriesResponse, LearnerProgress, LearningTopic, GeneratedTopic, TopicSearchResult, LearnChallenge, QuizWithQuestions, QuizSubmitResult, AchievementWithStatus, LearnLeaderboardEntry, TopicMastery, LearnAnalytics } from '@/types';
+import type { CategoriesResponse, LearnerProgress, LearningTopic, GeneratedTopic, TopicSearchResult, GlobalSearchResult, LearnChallenge, QuizWithQuestions, QuizSubmitResult, AchievementWithStatus, LearnLeaderboardEntry, TopicMastery, LearnAnalytics } from '@/types';
 
 export interface LeagueMemberRow {
   rank: number;
@@ -209,6 +209,13 @@ export const learnService = {
 
   async searchTopics(query: string, category?: string): Promise<TopicSearchResult> {
     const { data } = await api.post('/learn/topics/search', { query, category });
+    return data;
+  },
+
+  // Dashboard "what do you want to learn?" search — track-grouped results across
+  // the whole catalogue + the user's generated topics, with per-track access.
+  async searchTopicsGlobal(query: string): Promise<GlobalSearchResult> {
+    const { data } = await api.post('/learn/topics/search-global', { query });
     return data;
   },
 

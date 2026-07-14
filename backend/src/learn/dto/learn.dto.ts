@@ -185,6 +185,12 @@ export class SearchTopicsDto {
   category?: string;
 }
 
+export class SearchGlobalTopicsDto {
+  @IsString()
+  @MaxLength(500)
+  query: string;
+}
+
 export class GenerateTopicDto {
   @IsString()
   @MaxLength(2000)

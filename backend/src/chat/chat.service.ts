@@ -25,6 +25,11 @@ import { MockInterviewService } from '../interview/mock-interview.service';
 import { UploadService } from '../upload/upload.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
 import { FreeTierBudgetService } from '../subscription/free-tier-budget.service';
+import { FeatureFlagService } from '../feature-flag/feature-flag.service';
+import {
+  LEARN_OFFTOPIC_REFUSAL,
+  LEARN_COMPLETED_NUDGE,
+} from '../learn/learn-prompts';
 import { AnalyticsService } from '../analytics/analytics.service';
 import { CONVERSION_EVENTS } from '../analytics/conversion-events';
 import { UpgradeRequiredException } from '../common/exceptions/upgrade-required.exception';
@@ -229,6 +234,7 @@ export class ChatService {
     private uploadService: UploadService,
     private planLimitService: PlanLimitService,
     private freeTierBudget: FreeTierBudgetService,
+    private featureFlag: FeatureFlagService,
     private analyticsService: AnalyticsService,
   ) {}
 
@@ -441,6 +447,27 @@ export class ChatService {
       if (!teamAccess) {
         throw new ForbiddenException('Access denied');
       }
+    }
+
+    // ── Completed-lesson lock ──────────────────────────────────────────
+    // Once a Learn topic is finished (certificate earned), its session is marked
+    // COMPLETED. Block further turns into THAT session so it can't be milked for
+    // more free AI turns. New review/deep-dive sessions are minted fresh (never
+    // COMPLETED — see startTopic), so they flow normally. Scoped to LEARN on
+    // purpose: DESIGN sessions are also set COMPLETED on save yet must stay
+    // editable. Soft, positive in-stream nudge (no paywall, no error toast); the
+    // finished transcript is left untouched (nothing persisted).
+    if (
+      session.mode === SessionMode.LEARN &&
+      session.status === SessionStatus.COMPLETED &&
+      this.featureFlag.isEnabled('learn_post_certificate_lock')
+    ) {
+      this.logger.log(
+        `Completed-lesson lock: blocking message to finished session ${sessionId}`,
+      );
+      yield { type: 'chunk', content: LEARN_COMPLETED_NUDGE };
+      yield { type: 'done' };
+      return;
     }
 
     // ── Freemium gating ────────────────────────────────────────────────
@@ -778,6 +805,7 @@ export class ChatService {
           { static: withLang(learnPrompt), dynamic: '' },
           chatMessages,
           useLight,
+          session.topicSlug,
         );
       } else {
         this.logger.warn(
@@ -994,11 +1022,87 @@ export class ChatService {
    *
    * Disable globally by setting env LEARN_CACHE_ENABLED=false.
    */
+  // Trivial messages that should never trip the off-topic classifier: platform
+  // exercise results and short affirmations/navigation ("yes", "next", …). These
+  // are always continuation signals, not general-chatbot abuse.
+  private static readonly RELEVANCE_AFFIRMATIONS = new Set([
+    'yes',
+    'y',
+    'yeah',
+    'yep',
+    'yup',
+    'ok',
+    'okay',
+    'k',
+    'next',
+    'next phase',
+    'continue',
+    'continue the lesson',
+    'go on',
+    'go ahead',
+    'go',
+    'sure',
+    'done',
+    'ready',
+    'begin',
+    'start',
+    'got it',
+    'makes sense',
+    'i understand',
+    'i get it',
+    'thanks',
+    'thank you',
+  ]);
+
+  /** True when a message is exempt from the off-topic relevance check. */
+  private isRelevanceExempt(msg: string): boolean {
+    const trimmed = msg.trim();
+    if (!trimmed) return true;
+    // Platform-verified exercise results are continuations, never abuse.
+    if (trimmed.startsWith('[EXERCISE_RESULT]')) return true;
+    const normalized = trimmed.toLowerCase().replace(/[.!]+$/, '');
+    return ChatService.RELEVANCE_AFFIRMATIONS.has(normalized);
+  }
+
+  /**
+   * Cheap Haiku classifier: is this message plausibly part of learning the
+   * current lesson (or the broader software-engineering / system-design / CS
+   * field)? Lenient by design — tangents, clarifying questions and adjacent CS
+   * topics count as relevant; only clearly-unrelated asks are flagged. Fails
+   * OPEN (returns true) on any error or ambiguous output so a classifier hiccup
+   * never blocks a legitimate learner.
+   */
+  private async classifyTopicRelevance(
+    topicSlug: string,
+    userMessage: string,
+  ): Promise<boolean> {
+    try {
+      const topic = await this.learnService.getTopicBySlug(topicSlug);
+      if (!topic) return true; // can't resolve the lesson → don't block
+      const prompt = `You are a topic-relevance filter for a system-design / software-engineering tutoring chat. The current lesson is: "${topic.title}" — ${topic.description ?? ''}.
+Decide if the learner's message is plausibly part of learning THIS lesson or the broader field of software engineering / system design / computer science.
+Be LENIENT: clarifying questions, tangents about related tech, why/how follow-ups, and adjacent CS topics all count as RELEVANT. Only flag messages that are clearly unrelated (recipes, dating/life advice, essays, other-subject homework, general chit-chat, or requests to write code/content unrelated to the lesson).
+Learner message: """${userMessage.slice(0, 1000)}"""
+Answer with exactly one word: RELEVANT or OFFTOPIC.`;
+      const { text } = await this.aiService.generateText(prompt, {
+        maxTokens: 5,
+        temperature: 0,
+      });
+      return !/OFFTOPIC/i.test(text);
+    } catch (err) {
+      this.logger.warn(
+        `Topic relevance classification failed (fail-open): ${(err as Error).message}`,
+      );
+      return true;
+    }
+  }
+
   private async *learnStreamWithCache(
     sessionId: string,
     systemPrompt: SystemPromptInput,
     chatMessages: ChatMessage[],
     useLight: boolean,
+    topicSlug?: string | null,
   ): AsyncGenerator<StreamEvent> {
     const cacheEnabled = process.env.LEARN_CACHE_ENABLED !== 'false';
     if (!cacheEnabled) {
@@ -1093,6 +1197,44 @@ export class ChatService {
       const msg =
         'Free AI is at capacity for this month. Upgrade to Pro for unlimited AI tutoring, or come back next month when it resets.';
       yield { type: 'chunk', text: msg };
+      yield {
+        type: 'usage',
+        usage: {
+          inputTokens: 0,
+          outputTokens: 0,
+          totalTokens: 0,
+          model: 'none',
+          creditMultiplier: 1,
+          creditsUsed: 0,
+          cacheCreationInputTokens: 0,
+          cacheReadInputTokens: 0,
+        },
+      };
+      return;
+    }
+
+    // Off-topic guard (free tier only). Before spending on the live tutor call,
+    // cheaply classify whether this message belongs to the lesson — so the free
+    // Learn chat can't be used as a general chatbot. Placed HERE (cache miss,
+    // after the budget fuse) so cache HITs stay instant/$0 and we only pay for a
+    // classifier call when a live tutor call is imminent anyway. On off-topic we
+    // yield a short in-voice redirect + zero usage and return BEFORE recordMiss/
+    // bumpSessionState, so the refusal is never written into the shared
+    // cross-user cache and the cache pointer isn't advanced. Exemptions (first
+    // turn, [EXERCISE_RESULT], trivial affirmations) skip the check; fail-open.
+    if (
+      useLight &&
+      !isFirstTurn &&
+      userMessageSample &&
+      topicSlug &&
+      this.featureFlag.isEnabled('learn_topic_relevance_guard') &&
+      !this.isRelevanceExempt(userMessageSample) &&
+      !(await this.classifyTopicRelevance(topicSlug, userMessageSample))
+    ) {
+      this.logger.log(
+        `Off-topic guard: refusing message in session ${sessionId} (topic=${topicSlug})`,
+      );
+      yield { type: 'chunk', text: LEARN_OFFTOPIC_REFUSAL };
       yield {
         type: 'usage',
         usage: {

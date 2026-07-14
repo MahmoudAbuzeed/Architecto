@@ -78,6 +78,9 @@ api.interceptors.response.use(
             // Map the request URL to the right upsell copy. Order matters:
             // '/mock-interview' must be checked before '/interview' (substring),
             // and specific feature paths before the generic '/learn' catch-all.
+            // Also: '/learn/topics/generated/:slug/start' CONTAINS the substring
+            // '/learn/topics/generate', so the generated-start path (a daily-lesson
+            // cap) must be matched BEFORE the generate path (the generation gate).
             const reasonByPath = [
               ['/tts', 'voice'],
               ['/company-prep', 'company-prep'],
@@ -85,6 +88,8 @@ api.interceptors.response.use(
               ['/mock-interview', 'mock'],
               ['/interview', 'interview'],
               ['/walkthrough', 'walkthrough'],
+              ['/learn/topics/generated', 'learn-daily'],
+              ['/learn/topics/generate', 'generate-topics'],
               ['/learn', 'learn-daily'],
             ] as const;
             const reason =

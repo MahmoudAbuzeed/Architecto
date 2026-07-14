@@ -39,6 +39,8 @@ export interface User {
   freeInterviewPrepLocked?: boolean;
   /** True for a free-tier user who has spent their one free mock interview — Mock Interview is locked behind an upgrade. */
   freeMockInterviewLocked?: boolean;
+  /** True for a free-tier user who has spent their one free AI-generated topic — topic generation is locked behind an upgrade. */
+  freeTopicLocked?: boolean;
 }
 
 // ─── Credits & Subscriptions ────────────────────────────────────────
@@ -1030,6 +1032,41 @@ export interface GeneratedTopic {
 export interface TopicSearchResult {
   topics: LearningTopic[];
   generatedTopics: GeneratedTopic[];
+}
+
+/** A single topic hit in the dashboard's track-grouped global search. */
+export interface GlobalSearchTopic {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  level: LearnerLevel;
+  estimatedMinutes: number;
+  learningObjectives: string[];
+  category: LearnCategory;
+  categoryLabel: string;
+  source: 'curriculum' | 'generated';
+  status: 'available';
+}
+
+/** Matches for one learning track, with the user's access state to that track. */
+export interface GlobalSearchGroup {
+  track: LearningTrack;
+  trackLabel: string;
+  icon: string;
+  hex: string;
+  hasAccess: boolean;
+  topics: GlobalSearchTopic[];
+}
+
+/** Result of the dashboard "what do you want to learn?" global search. */
+export interface GlobalSearchResult {
+  query: string;
+  totalMatches: number;
+  hasMatches: boolean;
+  groups: GlobalSearchGroup[];
+  canGenerate: boolean;
+  generationLocked: boolean;
 }
 
 export interface CareerPathTopic {

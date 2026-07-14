@@ -9,10 +9,11 @@ import { Button } from '@/components/ui/button';
 import { TopicSummaryCard } from '@/components/learn/TopicSummaryCard';
 import { GrowingArchitecture } from '@/components/learn/GrowingArchitecture';
 import { Archie } from '@/components/learn/Archie';
-import { Loader2, Cpu, GraduationCap, BookOpen, Globe, MessageSquare, Volume2, VolumeX, AlertTriangle, RefreshCw, X, Lock, Sparkles } from 'lucide-react';
+import { Loader2, Cpu, GraduationCap, BookOpen, Globe, MessageSquare, Volume2, VolumeX, AlertTriangle, RefreshCw, X, Lock, Sparkles, Trophy, ArrowRight } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { getLanguageByCode, SUPPORTED_LANGUAGES, ARABIC_DIALECTS, isArabic, toSpeechLocale, isVoiceEnabledForLang } from '@/lib/languages';
 import { cn } from '@/lib/utils';
-import { GENERATING_QUIPS } from '@/lib/quips';
+import { GENERATING_QUIPS, EMPTY_QUIPS } from '@/lib/quips';
 import { useSmoothedText } from '@/hooks/useSmoothedText';
 import { useTextToSpeech } from '@/hooks/useTextToSpeech';
 import { useSpeechHighlight } from '@/hooks/useSpeechHighlight';
@@ -20,7 +21,11 @@ import { useFeatureFlagStore } from '@/store/feature-flags.store';
 import { useIsFreeUser } from '@/hooks/useSubscription';
 import { GradientText } from '@/components/animations/GradientText';
 import { SpotlightOverlay } from '@/components/animations/SpotlightCard';
+import { StarBorder } from '@/components/animations/StarBorder';
+import { GradientMesh } from '@/components/animations/GradientMesh';
+import { RotatingText } from '@/components/animations/RotatingText';
 import { useSpotlightMove } from '@/hooks/useSpotlightMove';
+import { useJuice } from '@/hooks/useJuice';
 
 interface ChatPanelProps {
   onSendOverride?: (content: string) => void;
@@ -157,10 +162,87 @@ function StreamingPlaceholder({ isLearnMode }: { isLearnMode?: boolean }) {
   );
 }
 
+// ─── Lesson Complete Footer ───────────────────────────────────────────────────
+
+// Replaces the chat input once a Learn topic is finished (certificate earned).
+// The server also hard-blocks further turns into a COMPLETED session — this is
+// the matching UI: a locked, forward-looking bar instead of a dead-end input.
+function LessonCompleteFooter({
+  topicTitle,
+  nextTopic,
+  hasSummaryCard,
+  onNext,
+  onReviewScroll,
+  onBackToLessons,
+}: {
+  topicTitle?: string;
+  nextTopic?: string;
+  hasSummaryCard: boolean;
+  onNext?: (slug: string) => void;
+  onReviewScroll: () => void;
+  onBackToLessons: () => void;
+}) {
+  const { reduced } = useJuice();
+  const canStartNext = !!(nextTopic && onNext);
+  return (
+    <motion.div
+      className="relative overflow-hidden border-t px-4 py-3"
+      initial={reduced ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3 }}
+    >
+      <GradientMesh className="opacity-40" />
+      <div className="relative flex flex-col sm:flex-row sm:items-center gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="h-9 w-9 rounded-xl bg-emerald-500/10 flex items-center justify-center shrink-0">
+            <Trophy className="h-4.5 w-4.5 text-emerald-500" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-sm font-semibold leading-tight">
+              <GradientText>Lesson complete</GradientText>
+            </div>
+            <p className="text-xs text-muted-foreground truncate">
+              {topicTitle ? `You've mastered ${topicTitle} — what's next?` : "Nice work — what's next?"}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+          {canStartNext ? (
+            <StarBorder rounded="rounded-lg">
+              <Button
+                size="sm"
+                className="h-8 gap-1.5 bg-primary"
+                onClick={() => onNext!(nextTopic!)}
+              >
+                <ArrowRight className="h-3.5 w-3.5" />
+                Start next topic
+              </Button>
+            </StarBorder>
+          ) : (
+            <StarBorder rounded="rounded-lg">
+              <Button size="sm" className="h-8 gap-1.5 bg-primary" onClick={onBackToLessons}>
+                <BookOpen className="h-3.5 w-3.5" />
+                Back to lessons
+              </Button>
+            </StarBorder>
+          )}
+          {hasSummaryCard && (
+            <Button size="sm" variant="outline" className="h-8 gap-1.5" onClick={onReviewScroll}>
+              <BookOpen className="h-3.5 w-3.5" />
+              Review &amp; certificate
+            </Button>
+          )}
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
 // ─── ChatPanel ────────────────────────────────────────────────────────────────
 
 export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug, onStartNextTopic }: ChatPanelProps = {}) {
   const spotMove = useSpotlightMove();
+  const navigate = useNavigate();
   const currentSession = useChatStore((s) => s.currentSession);
   const messages = useChatStore((s) => s.messages);
   const streamingContent = useChatStore((s) => s.streamingContent);
@@ -510,6 +592,14 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
     handleSend(autoMessages[type]);
   }, [isStreaming, handleSend]);
 
+  // Reveal the TopicSummaryCard (last item in the scroll region) — used by the
+  // "Review & certificate" action on the completed-lesson footer.
+  const scrollToSummary = useCallback(() => {
+    userScrolledUp.current = false;
+    const el = scrollRef.current;
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+  }, []);
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-full">
@@ -606,8 +696,11 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
             <h2 className="text-xl font-semibold mb-2">
               <GradientText>What would you like to design?</GradientText>
             </h2>
-            <p className="text-muted-foreground text-sm max-w-md mb-6">
+            <p className="text-muted-foreground text-sm max-w-md mb-1.5">
               Describe your system, problem, or architecture question. I'll help you design, troubleshoot, or review it.
+            </p>
+            <p className="text-xs text-muted-foreground/60 mb-6 h-4">
+              <RotatingText words={EMPTY_QUIPS} />
             </p>
             {/* Language selector */}
             <div className="flex items-center gap-2 mb-5">
@@ -773,13 +866,18 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
           free tiers are creditless, so a credit cost + balance is never shown. */}
 
       <div className="shrink-0">
-        {isLearnMode && isTopicComplete ? (
-          <div className="px-4 py-3 border-t bg-emerald-500/5 flex items-center gap-2">
-            <BookOpen className="h-4 w-4 text-emerald-500" />
-            <span className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">
-              Topic complete! Start the next topic or review your notes above.
-            </span>
-          </div>
+        {isLearnMode && (currentSession?.status === 'COMPLETED' || isTopicComplete) ? (
+          // Locked completion state. Gated on session.status (not the dismissable
+          // summary card) so "Review Later" can't re-open the input on a finished
+          // lesson — matches the server-side completed-session lock.
+          <LessonCompleteFooter
+            topicTitle={topicTitle}
+            nextTopic={topicCompletionData?.nextRecommendedTopic}
+            hasSummaryCard={!!topicCompletionData}
+            onNext={onStartNextTopic}
+            onReviewScroll={scrollToSummary}
+            onBackToLessons={() => navigate('/learn')}
+          />
         ) : isDesignMode && designLocked ? (
           // Free user has spent their one design — keep this one viewable (read-only)
           // but close further generation behind an upgrade.

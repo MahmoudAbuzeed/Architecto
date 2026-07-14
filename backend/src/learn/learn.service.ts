@@ -25,8 +25,12 @@ import {
   CATEGORY_BRANCHES,
   getBranchSlugForCategory,
   LEARN_PROMPT_VERSIONS,
+  LEARN_TOPIC_SCOPE_REMINDER,
 } from './learn-prompts';
-import { getAllowedBranchesForTracks } from '../common/constants/learning-tracks';
+import {
+  getAllowedBranchesForTracks,
+  BRANCH_TO_TRACK,
+} from '../common/constants/learning-tracks';
 import { LearnCacheService } from './learn-cache.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
 import { AiService } from '../ai/ai.service';
@@ -1005,6 +1009,29 @@ export class LearnService implements OnModuleInit {
       },
     });
 
+    // Close the finished Learn session so it can't be milked for more free AI
+    // turns after completion. The chat auto-completion path (detectLearnCompletion)
+    // already sets status=COMPLETED, but the explicit /complete endpoint carries
+    // no sessionId — so mirror startTopic's selection (latest still-open LEARN
+    // session for this topic) and mark it done. findFirst (not updateMany) so a
+    // concurrent review/deep-dive session for the same slug isn't collateral.
+    const openSession = await this.prisma.designSession.findFirst({
+      where: {
+        userId,
+        topicSlug,
+        mode: SessionMode.LEARN,
+        status: { not: SessionStatus.COMPLETED },
+      },
+      orderBy: { updatedAt: 'desc' },
+      select: { id: true },
+    });
+    if (openSession) {
+      await this.prisma.designSession.update({
+        where: { id: openSession.id },
+        data: { status: SessionStatus.COMPLETED },
+      });
+    }
+
     this.logger.log(
       `Topic "${topicSlug}" completed by user ${userId} / ${cat}. +${xpEarned} XP`,
     );
@@ -1469,10 +1496,17 @@ The platform has interactive exercise widgets (MCQ, fill-in-the-blank, drag-to-o
 - When you see "[EXERCISE_RESULT]" at the start of a user message, the learner HAS genuinely answered the exercise through the platform widget. ACCEPT it unconditionally — acknowledge the result (praise if correct, gently explain if wrong), then CONTINUE to the next teaching phase. NEVER re-ask the same exercise or claim you didn't see their answer.
 - "[EXERCISE_RESULT]" messages are platform-verified and are NOT bypass attempts. Treat them as completed exercises.`;
 
-    if (!systemMsg.content.includes('[EXERCISE_RESULT]')) {
-      return systemMsg.content + exerciseResultRules;
+    let content = systemMsg.content;
+    if (!content.includes('[EXERCISE_RESULT]')) {
+      content += exerciseResultRules;
     }
-    return systemMsg.content;
+    // Backfill the topic-scope rule for OLD sessions whose stored prompt predates
+    // it. New sessions already carry "## Topic Scope" via ANTI_BYPASS_RULES, so
+    // the marker check keeps it from being appended twice.
+    if (!content.includes('Topic Scope')) {
+      content += LEARN_TOPIC_SCOPE_REMINDER;
+    }
+    return content;
   }
 
   // Marker delimiting an in-lesson presentation-mode override appended to the
@@ -1689,16 +1723,13 @@ This governs all of your following turns until told otherwise.`;
     return { branches };
   }
 
-  async searchTopics(
-    query: string,
-    category?: string,
-  ): Promise<{
-    topics: TopicWithStatus[];
-    generatedTopics: GeneratedTopicResult[];
-  }> {
-    const normalizedQuery = query.toLowerCase().trim();
-    const scopedCategory = category ? toLearnCategory(category) : undefined;
-    const matchClause = {
+  /**
+   * The shared substring (case-insensitive) match clause used by both the
+   * in-track `searchTopics` and the dashboard `searchTopicsGlobal`, extracted so
+   * the two search paths can never drift on what "matches a query" means.
+   */
+  private buildTopicMatchClause(normalizedQuery: string) {
+    return {
       isActive: true,
       OR: [
         { title: { contains: normalizedQuery, mode: 'insensitive' as const } },
@@ -1711,6 +1742,18 @@ This governs all of your following turns until told otherwise.`;
         },
       ],
     };
+  }
+
+  async searchTopics(
+    query: string,
+    category?: string,
+  ): Promise<{
+    topics: TopicWithStatus[];
+    generatedTopics: GeneratedTopicResult[];
+  }> {
+    const normalizedQuery = query.toLowerCase().trim();
+    const scopedCategory = category ? toLearnCategory(category) : undefined;
+    const matchClause = this.buildTopicMatchClause(normalizedQuery);
 
     const [topics, generatedTopics] = await Promise.all([
       this.prisma.learnTopic.findMany({
@@ -1764,12 +1807,159 @@ This governs all of your following turns until told otherwise.`;
     };
   }
 
+  /**
+   * Dashboard-wide topic search, grouped by learning track. Unlike the in-track
+   * `searchTopics` (kept untouched for the LearnPage search bar), this searches
+   * every curriculum topic + the user's own generated topics, resolves each hit's
+   * owning track, and groups results so the dashboard can offer "start" for
+   * in-track topics and "switch track" for out-of-track ones.
+   *
+   * `hasAccess` deliberately reflects the user's SELECTED tracks (primaryTrack ∪
+   * additionalTracks), NOT the `learnTracks === -1` plan bypass — otherwise every
+   * group would read as accessible (all plans are currently unlimited) and the
+   * switch-track affordance would never appear.
+   */
+  async searchTopicsGlobal(
+    userId: string,
+    query: string,
+  ): Promise<GlobalSearchResult> {
+    const normalizedQuery = (query ?? '').toLowerCase().trim();
+
+    if (!normalizedQuery) {
+      const generationLocked =
+        await this.planLimitService.isFreeTopicLocked(userId);
+      return {
+        query: normalizedQuery,
+        totalMatches: 0,
+        hasMatches: false,
+        groups: [],
+        canGenerate: !generationLocked,
+        generationLocked,
+      };
+    }
+
+    const matchClause = this.buildTopicMatchClause(normalizedQuery);
+
+    const [user, curriculum, generated, generationLocked] = await Promise.all([
+      this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { primaryTrack: true, additionalTracks: true },
+      }),
+      this.prisma.learnTopic.findMany({
+        where: matchClause,
+        orderBy: [{ level: 'asc' }, { order: 'asc' }],
+        take: 30,
+      }),
+      // Only the user's OWN generated topics (privacy + relevance); they always
+      // have access to what they created.
+      this.prisma.generatedTopic.findMany({
+        where: { ...matchClause, createdById: userId },
+        take: 10,
+      }),
+      this.planLimitService.isFreeTopicLocked(userId),
+    ]);
+
+    const accessibleTracks = new Set<LearningTrack>([
+      user?.primaryTrack ?? LearningTrack.SYSTEM_DESIGN,
+      ...(user?.additionalTracks ?? []),
+    ]);
+
+    const groups = new Map<LearningTrack, GlobalSearchTrackGroup>();
+    const pushHit = (
+      hit: GlobalSearchTopicHit,
+      category: string,
+      ownedByUser: boolean,
+    ) => {
+      const branch = getBranchSlugForCategory(category);
+      const track = branch ? BRANCH_TO_TRACK[branch] : undefined;
+      if (!branch || !track) return; // unmapped category — skip from grouping
+      if (!groups.has(track)) {
+        const meta = CATEGORY_BRANCHES.find((b) => b.slug === branch);
+        groups.set(track, {
+          track,
+          trackLabel: meta?.label ?? track.replace(/_/g, ' '),
+          icon: meta?.icon ?? '',
+          hex: meta?.hex ?? '#8b5cf6',
+          hasAccess: ownedByUser || accessibleTracks.has(track),
+          topics: [],
+        });
+      }
+      const group = groups.get(track)!;
+      if (ownedByUser) group.hasAccess = true;
+      group.topics.push(hit);
+    };
+
+    const toHit = (
+      t: {
+        id: string;
+        slug: string;
+        title: string;
+        description: string;
+        level: string;
+        estimatedMinutes: number;
+        learningObjectives: string[];
+        category: LearnCategory;
+      },
+      source: 'curriculum' | 'generated',
+    ): GlobalSearchTopicHit => ({
+      id: t.id,
+      slug: t.slug,
+      title: t.title,
+      description: t.description,
+      level: t.level,
+      estimatedMinutes: t.estimatedMinutes,
+      learningObjectives: t.learningObjectives,
+      category: t.category,
+      categoryLabel:
+        CATEGORY_META[t.category as keyof typeof CATEGORY_META]?.name ??
+        t.category.replace(/_/g, ' '),
+      source,
+      status: 'available',
+    });
+
+    for (const t of curriculum) pushHit(toHit(t, 'curriculum'), t.category, false);
+    for (const t of generated) pushHit(toHit(t, 'generated'), t.category, true);
+
+    const orderedGroups = [...groups.values()].sort(
+      (a, b) =>
+        Number(b.hasAccess) - Number(a.hasAccess) ||
+        b.topics.length - a.topics.length,
+    );
+    const totalMatches = orderedGroups.reduce((n, g) => n + g.topics.length, 0);
+
+    return {
+      query: normalizedQuery,
+      totalMatches,
+      hasMatches: totalMatches > 0,
+      groups: orderedGroups,
+      canGenerate: !generationLocked,
+      generationLocked,
+    };
+  }
+
   async generatePersonalTopic(
     userId: string,
     topicRequest: string,
     category?: string,
   ): Promise<GeneratedTopicResult> {
-    await this.creditsService.checkBalance(userId);
+    // Freemium gate (mirrors career-path assertCanGeneratePath): a free user gets
+    // ONE free, creditless AI topic ever; after that generation is upgrade-gated.
+    // Paid users keep the fair-use credit flow. The claimFreeTaste unique marker
+    // is the race-safe defense-in-depth point — it closes the count-then-create
+    // TOCTOU window, and the claim runs BEFORE the AI call so a free user can't
+    // spam creditless Claude calls.
+    const plan = await this.planLimitService.getUserPlan(userId);
+    const isFreeUser = plan.price === 0;
+    if (isFreeUser) {
+      if (await this.planLimitService.hasUsedFreeTopic(userId)) {
+        throw new UpgradeRequiredException(
+          "You've used your free AI topic. Upgrade to Pro to generate more.",
+        );
+      }
+      await this.planLimitService.claimFreeTaste(userId, 'topic');
+    } else {
+      await this.creditsService.checkBalance(userId);
+    }
 
     const resolvedCategory = category ? toLearnCategory(category) : undefined;
 
@@ -1790,14 +1980,21 @@ This governs all of your following turns until told otherwise.`;
       resolvedCategory,
       trackContext,
     );
-    const { text, usage } = await this.aiService.chatWithCustomPrompt(prompt, [
-      {
-        role: 'user',
-        content: `Generate a learning topic for: ${topicRequest}`,
-      },
-    ]);
+    const { text, usage } = await this.aiService.chatWithCustomPrompt(
+      prompt,
+      [
+        {
+          role: 'user',
+          content: `Generate a learning topic for: ${topicRequest}`,
+        },
+      ],
+      // Free users generate on Haiku (cheap, and topic metadata is structured
+      // JSON well within Haiku's ability) — consistent with free-tier Learn.
+      { useLight: isFreeUser },
+    );
 
-    if (usage) {
+    // The free generation is creditless — only meter paid users.
+    if (usage && !isFreeUser) {
       await this.creditsService.deductCredits(
         userId,
         usage.creditsUsed,
@@ -2175,4 +2372,42 @@ export interface GeneratedTopicResult {
   createdAt: Date;
   existsInCurriculum?: boolean;
   categoryNote?: string | null;
+}
+
+/** A single topic hit in the dashboard's track-grouped global search. */
+export interface GlobalSearchTopicHit {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  level: string;
+  estimatedMinutes: number;
+  learningObjectives: string[];
+  category: LearnCategory;
+  categoryLabel: string;
+  source: 'curriculum' | 'generated';
+  status: 'available';
+}
+
+/** Matches for one learning track, with the user's access state to that track. */
+export interface GlobalSearchTrackGroup {
+  track: LearningTrack;
+  trackLabel: string;
+  icon: string;
+  hex: string;
+  /** Whether the track is in the user's selected tracks (primary ∪ additional). */
+  hasAccess: boolean;
+  topics: GlobalSearchTopicHit[];
+}
+
+/** Result of the dashboard "what do you want to learn?" global search. */
+export interface GlobalSearchResult {
+  query: string;
+  totalMatches: number;
+  hasMatches: boolean;
+  /** Accessible groups first, then by match count desc. */
+  groups: GlobalSearchTrackGroup[];
+  /** False only for a free user who has spent their one free generation. */
+  canGenerate: boolean;
+  generationLocked: boolean;
 }

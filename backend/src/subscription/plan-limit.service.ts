@@ -12,6 +12,7 @@ type TombstoneFlags = {
   freeCareerUsed: boolean;
   freeInterviewUsed: boolean;
   freeMockUsed: boolean;
+  freeTopicUsed: boolean;
 };
 
 const NO_TOMBSTONE: TombstoneFlags = {
@@ -19,6 +20,7 @@ const NO_TOMBSTONE: TombstoneFlags = {
   freeCareerUsed: false,
   freeInterviewUsed: false,
   freeMockUsed: false,
+  freeTopicUsed: false,
 };
 
 // How many design generations a free user gets in total ("taste once"). Counts
@@ -42,6 +44,12 @@ const FREE_INTERVIEW_PREP_LIMIT = Number(
 const FREE_MOCK_INTERVIEW_LIMIT = Number(
   process.env.FREE_MOCK_INTERVIEW_LIMIT ?? 1,
 );
+
+// How many AI-generated learning topics a free user gets in total ("taste
+// once"). Counts GeneratedTopic rows owned by the user (createdById) — the
+// produced artifact — mirroring the career-path free-taste model. The one free
+// generation is creditless (see learn.service generatePersonalTopic).
+const FREE_TOPIC_GENERATION_LIMIT = Number(process.env.FREE_TOPIC_LIMIT ?? 1);
 
 // Per-DAY cap on billed AI turns a free user can extract from a creditless chat
 // session (LEARN / INTERVIEW / DESIGN). CRITICAL: the free-taste and daily-lesson
@@ -239,6 +247,7 @@ export class PlanLimitService {
       freeCareerUsed: tombstone.freeCareerUsed,
       freeInterviewUsed: tombstone.freeInterviewUsed,
       freeMockUsed: tombstone.freeMockUsed,
+      freeTopicUsed: tombstone.freeTopicUsed,
     };
   }
 
@@ -252,7 +261,7 @@ export class PlanLimitService {
    */
   async claimFreeTaste(
     userId: string,
-    feature: 'design' | 'career' | 'interview' | 'mock',
+    feature: 'design' | 'career' | 'interview' | 'mock' | 'topic',
   ): Promise<void> {
     // Paid tiers have no free-taste cap — never claim (a 2nd design would else
     // hit the unique marker and wrongly lock them).
@@ -282,7 +291,7 @@ export class PlanLimitService {
    * (session OR generation) so a session-only taste is also recorded.
    */
   async getRawFreeUsage(userId: string): Promise<TombstoneFlags> {
-    const [designSessions, designVersions, career, interview, mock] =
+    const [designSessions, designVersions, career, interview, mock, topic] =
       await Promise.all([
         this.prisma.designSession.count({
           where: { userId, mode: SessionMode.DESIGN },
@@ -297,6 +306,7 @@ export class PlanLimitService {
           where: { userId, mode: SessionMode.INTERVIEW },
         }),
         this.prisma.mockInterview.count({ where: { userId } }),
+        this.prisma.generatedTopic.count({ where: { createdById: userId } }),
       ]);
 
     return {
@@ -306,6 +316,7 @@ export class PlanLimitService {
       freeCareerUsed: career >= FREE_CAREER_PATH_LIMIT,
       freeInterviewUsed: interview >= FREE_INTERVIEW_PREP_LIMIT,
       freeMockUsed: mock >= FREE_MOCK_INTERVIEW_LIMIT,
+      freeTopicUsed: topic >= FREE_TOPIC_GENERATION_LIMIT,
     };
   }
 
@@ -445,6 +456,33 @@ export class PlanLimitService {
     const plan = await this.getUserPlan(userId);
     if (plan.price !== 0) return false;
     return this.hasUsedFreeMockInterview(userId);
+  }
+
+  /**
+   * Freemium "taste once" for AI topic generation: a free user gets a fixed
+   * number of AI-generated learning topics ever (default 1). Counts GeneratedTopic
+   * rows the user owns (createdById) — the produced artifact — so the cap survives
+   * across sessions, and OR-s the durable tombstone so it survives account
+   * deletion + re-register. Returns true once the allowance is spent.
+   */
+  async hasUsedFreeTopic(userId: string): Promise<boolean> {
+    const generated = await this.prisma.generatedTopic.count({
+      where: { createdById: userId },
+    });
+    if (generated >= FREE_TOPIC_GENERATION_LIMIT) return true;
+    return (await this.getTombstoneFlags(userId)).freeTopicUsed;
+  }
+
+  /**
+   * Whether AI topic generation is locked for this user RIGHT NOW: true for a
+   * FREE-tier user who has spent their one free AI-generated topic. Paid/enterprise
+   * tiers (price > 0) are never locked. Mirrors isFreeCareerPathLocked; used by the
+   * profile flag and the dashboard generate gate.
+   */
+  async isFreeTopicLocked(userId: string): Promise<boolean> {
+    const plan = await this.getUserPlan(userId);
+    if (plan.price !== 0) return false;
+    return this.hasUsedFreeTopic(userId);
   }
 
   /**

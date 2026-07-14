@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Send, Square, Paperclip, X, Mic, MicOff } from 'lucide-react';
 import { useSpeechToText } from '@/hooks/useSpeechToText';
+import { StarBorder } from '@/components/animations/StarBorder';
 import { log } from '@/lib/log';
 
 // Mirrors the backend SendMessageDto cap (MAX_MESSAGE_CONTENT_LENGTH). Prevents
@@ -285,11 +286,20 @@ export function ChatInput({
           >
             <Square className="h-4 w-4" />
           </Button>
+        ) : (message.trim().length > 0 || pendingAttachments.length > 0) && !disabled && !uploading ? (
+          // Primed: a message is ready to send — light the send button with a
+          // StarBorder sweep (static tinted ring under reduced motion) so "ready"
+          // reads as state, not decoration. Clears the moment it's sent/empty.
+          <StarBorder rounded="rounded-md" className="shrink-0">
+            <Button size="icon" onClick={handleSubmit} className="shrink-0">
+              <Send className="h-4 w-4" />
+            </Button>
+          </StarBorder>
         ) : (
           <Button
             size="icon"
             onClick={handleSubmit}
-            disabled={(!message.trim() && pendingAttachments.length === 0) || disabled || uploading}
+            disabled
             className="shrink-0"
           >
             <Send className="h-4 w-4" />

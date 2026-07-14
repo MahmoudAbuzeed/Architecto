@@ -15,6 +15,7 @@ import { MockInterviewService } from '../interview/mock-interview.service';
 import { UploadService } from '../upload/upload.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
 import { FreeTierBudgetService } from '../subscription/free-tier-budget.service';
+import { FeatureFlagService } from '../feature-flag/feature-flag.service';
 import { AnalyticsService } from '../analytics/analytics.service';
 
 describe('ChatService', () => {
@@ -35,6 +36,9 @@ describe('ChatService', () => {
     teamSession: {
       findFirst: jest.fn(),
     },
+    learnConversationNode: {
+      findUnique: jest.fn(),
+    },
   };
 
   const mockAiService = {
@@ -42,6 +46,7 @@ describe('ChatService', () => {
     streamDesign: jest.fn(),
     streamArchitect: jest.fn(),
     streamWithCustomPrompt: jest.fn(),
+    generateText: jest.fn(),
   };
 
   const mockCreditsService = {
@@ -52,6 +57,7 @@ describe('ChatService', () => {
   const mockLearnService = {
     getLearnSystemPrompt: jest.fn(),
     completeTopic: jest.fn(),
+    getTopicBySlug: jest.fn(),
   };
 
   const mockLearnCacheService = {
@@ -86,6 +92,7 @@ describe('ChatService', () => {
     didJustUseFreeDesign: jest.fn().mockResolvedValue(false),
     claimFreeTaste: jest.fn().mockResolvedValue(undefined),
     hasUsedFreeDesign: jest.fn().mockResolvedValue(false),
+    assertFreeChatTurnQuota: jest.fn().mockResolvedValue(undefined),
   };
   const mockAnalyticsService = {
     track: jest.fn().mockResolvedValue(undefined),
@@ -94,9 +101,18 @@ describe('ChatService', () => {
     canSpend: jest.fn().mockResolvedValue(true),
     record: jest.fn().mockResolvedValue(undefined),
   };
+  const mockFeatureFlag = {
+    isEnabled: jest.fn().mockReturnValue(true),
+    isExplicitlyEnabled: jest.fn().mockReturnValue(true),
+  };
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    // clearAllMocks resets call data but NOT implementations — restore the
+    // stateful defaults that individual tests override so they don't leak.
+    mockFeatureFlag.isEnabled.mockReturnValue(true);
+    mockPlanLimitService.getLearnModelTier.mockResolvedValue('standard');
+    mockLearnCacheService.getSessionState.mockResolvedValue(null);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -111,6 +127,7 @@ describe('ChatService', () => {
         { provide: UploadService, useValue: mockUploadService },
         { provide: PlanLimitService, useValue: mockPlanLimitService },
         { provide: FreeTierBudgetService, useValue: mockFreeTierBudget },
+        { provide: FeatureFlagService, useValue: mockFeatureFlag },
         { provide: AnalyticsService, useValue: mockAnalyticsService },
       ],
     }).compile();
@@ -640,6 +657,240 @@ Here is the architecture:
       const content =
         'prefix "summary" middle "components" end "diagrams" suffix';
       expect(callContains(content)).toBe(true);
+    });
+  });
+
+  // ─── isRelevanceExempt (off-topic guard exemptions) ──────────────────
+
+  describe('isRelevanceExempt', () => {
+    const isExempt = (msg: string) =>
+      (service as any).isRelevanceExempt(msg) as boolean;
+
+    it('exempts empty / whitespace messages', () => {
+      expect(isExempt('')).toBe(true);
+      expect(isExempt('   ')).toBe(true);
+    });
+
+    it('exempts platform exercise results', () => {
+      expect(isExempt('[EXERCISE_RESULT] answer=2 correct=true')).toBe(true);
+    });
+
+    it('exempts trivial affirmations regardless of case/punctuation', () => {
+      for (const m of ['yes', 'OK', 'Next.', 'continue', 'Got it!', 'ready']) {
+        expect(isExempt(m)).toBe(true);
+      }
+    });
+
+    it('does NOT exempt a real question', () => {
+      expect(isExempt('How does consistent hashing rebalance keys?')).toBe(
+        false,
+      );
+      expect(isExempt('write me a poem about my cat')).toBe(false);
+    });
+  });
+
+  // ─── classifyTopicRelevance (fail-open Haiku classifier) ─────────────
+
+  describe('classifyTopicRelevance', () => {
+    const classify = (slug: string, msg: string) =>
+      (service as any).classifyTopicRelevance(slug, msg) as Promise<boolean>;
+
+    beforeEach(() => {
+      mockLearnService.getTopicBySlug.mockResolvedValue({
+        title: 'Load Balancing',
+        description: 'Distributing traffic across servers.',
+      });
+    });
+
+    it('returns false (off-topic) when the classifier says OFFTOPIC', async () => {
+      mockAiService.generateText.mockResolvedValue({ text: 'OFFTOPIC' });
+      await expect(classify('load-balancing', 'best pizza recipe?')).resolves.toBe(
+        false,
+      );
+    });
+
+    it('returns true (relevant) when the classifier says RELEVANT', async () => {
+      mockAiService.generateText.mockResolvedValue({ text: 'RELEVANT' });
+      await expect(
+        classify('load-balancing', 'why use round-robin vs least-connections?'),
+      ).resolves.toBe(true);
+    });
+
+    it('fails OPEN when the topic cannot be resolved', async () => {
+      mockLearnService.getTopicBySlug.mockResolvedValue(null);
+      await expect(classify('missing', 'anything')).resolves.toBe(true);
+      expect(mockAiService.generateText).not.toHaveBeenCalled();
+    });
+
+    it('fails OPEN when the classifier call throws', async () => {
+      mockAiService.generateText.mockRejectedValue(new Error('api down'));
+      await expect(classify('load-balancing', 'anything')).resolves.toBe(true);
+    });
+  });
+
+  // ─── completed-lesson lock (streamResponse) ──────────────────────────
+
+  describe('completed-lesson lock', () => {
+    const collect = async (gen: AsyncGenerator<any>) => {
+      const events: any[] = [];
+      for await (const e of gen) events.push(e);
+      return events;
+    };
+
+    it('blocks a message to a COMPLETED Learn session with a positive nudge', async () => {
+      mockPrisma.designSession.findUnique.mockResolvedValue({
+        id: 's-done',
+        userId: 'user-1',
+        mode: 'LEARN',
+        status: 'COMPLETED',
+        topicSlug: 'load-balancing',
+        messages: [],
+      });
+
+      const events = await collect(
+        service.streamResponse('s-done', 'user-1', 'hello again'),
+      );
+
+      const chunk = events.find((e) => e.type === 'chunk');
+      expect(chunk?.content).toContain('already completed this lesson');
+      expect(events.some((e) => e.type === 'done')).toBe(true);
+      // Never reaches quota/credit/AI work for a locked session.
+      expect(mockPlanLimitService.assertFreeChatTurnQuota).not.toHaveBeenCalled();
+      expect(mockCreditsService.checkBalance).not.toHaveBeenCalled();
+      expect(mockAiService.streamWithCustomPrompt).not.toHaveBeenCalled();
+    });
+
+    it('does NOT block a COMPLETED Design session (must stay editable)', async () => {
+      mockPrisma.designSession.findUnique.mockResolvedValue({
+        id: 's-design',
+        userId: 'user-1',
+        mode: 'DESIGN',
+        status: 'COMPLETED',
+        topicSlug: null,
+        messages: [],
+      });
+
+      // Passing no content on an empty Design session proves we got PAST the
+      // lock (mode !== LEARN) and reached the normal content-required check.
+      await expect(
+        collect(service.streamResponse('s-design', 'user-1')),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('does NOT block when the flag is off', async () => {
+      mockFeatureFlag.isEnabled.mockReturnValue(false);
+      mockPrisma.designSession.findUnique.mockResolvedValue({
+        id: 's-done',
+        userId: 'user-1',
+        mode: 'LEARN',
+        status: 'COMPLETED',
+        topicSlug: 'load-balancing',
+        messages: [],
+      });
+      // Free Learn tier so it proceeds into quota gating rather than short-circuiting.
+      mockPlanLimitService.getLearnModelTier.mockResolvedValue('light');
+
+      await collect(service.streamResponse('s-done', 'user-1', 'hi')).catch(
+        () => undefined,
+      );
+
+      // Reached the freemium turn-quota gate → lock did not short-circuit.
+      expect(mockPlanLimitService.assertFreeChatTurnQuota).toHaveBeenCalled();
+    });
+  });
+
+  // ─── off-topic guard (learnStreamWithCache cache-miss path) ──────────
+
+  describe('off-topic guard', () => {
+    const collect = async (gen: AsyncGenerator<any>) => {
+      const events: any[] = [];
+      for await (const e of gen) events.push(e);
+      return events;
+    };
+
+    const runMiss = (userContent: string) =>
+      collect(
+        (service as any).learnStreamWithCache(
+          'sess-1',
+          { static: 'prompt', dynamic: '' },
+          [
+            { role: 'assistant', content: 'phase 1 …' },
+            { role: 'user', content: userContent },
+          ],
+          true, // useLight (free tier)
+          'load-balancing',
+        ),
+      );
+
+    beforeEach(() => {
+      // Non-first-turn cache state, node lookup MISSES → live path.
+      mockLearnCacheService.getSessionState.mockResolvedValue({
+        currentNodeId: 'node-1',
+        contextId: 'ctx-1',
+      });
+      mockLearnCacheService.computeUserMessageHash.mockReturnValue('hash-1');
+      mockLearnCacheService.lookupNode.mockResolvedValue(null);
+      mockPrisma.learnConversationNode.findUnique.mockResolvedValue({
+        turnIndex: 0,
+      });
+      mockLearnService.getTopicBySlug.mockResolvedValue({
+        title: 'Load Balancing',
+        description: 'Distributing traffic.',
+      });
+    });
+
+    it('refuses a clearly off-topic message WITHOUT authoring or caching', async () => {
+      mockAiService.generateText.mockResolvedValue({ text: 'OFFTOPIC' });
+
+      const events = await runMiss('write me a poem about my cat');
+
+      const chunk = events.find((e) => e.type === 'chunk');
+      expect(chunk?.text).toContain('outside our lesson');
+      // Cache-safety: the refusal is NOT written to the shared tree.
+      expect(mockLearnCacheService.recordMiss).not.toHaveBeenCalled();
+      expect(mockLearnCacheService.bumpSessionState).not.toHaveBeenCalled();
+      // No live tutor generation happened.
+      expect(mockAiService.streamWithCustomPrompt).not.toHaveBeenCalled();
+    });
+
+    it('lets a relevant message through to the tutor', async () => {
+      mockAiService.generateText.mockResolvedValue({ text: 'RELEVANT' });
+      mockAiService.streamWithCustomPrompt.mockImplementation(
+        async function* () {
+          yield { type: 'chunk', text: 'great question…' };
+        },
+      );
+
+      await runMiss('why round-robin vs least-connections?');
+
+      expect(mockAiService.streamWithCustomPrompt).toHaveBeenCalled();
+    });
+
+    it('skips the classifier for exempt (exercise-result) messages', async () => {
+      mockAiService.streamWithCustomPrompt.mockImplementation(
+        async function* () {
+          yield { type: 'chunk', text: 'next phase…' };
+        },
+      );
+
+      await runMiss('[EXERCISE_RESULT] answer=1 correct=true');
+
+      expect(mockAiService.generateText).not.toHaveBeenCalled();
+      expect(mockAiService.streamWithCustomPrompt).toHaveBeenCalled();
+    });
+
+    it('skips the classifier when the flag is off', async () => {
+      mockFeatureFlag.isEnabled.mockReturnValue(false);
+      mockAiService.streamWithCustomPrompt.mockImplementation(
+        async function* () {
+          yield { type: 'chunk', text: 'answer…' };
+        },
+      );
+
+      await runMiss('anything at all');
+
+      expect(mockAiService.generateText).not.toHaveBeenCalled();
+      expect(mockAiService.streamWithCustomPrompt).toHaveBeenCalled();
     });
   });
 });

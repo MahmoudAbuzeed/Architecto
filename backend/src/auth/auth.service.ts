@@ -862,11 +862,13 @@ export class AuthService {
       freeCareerPathLocked,
       freeInterviewPrepLocked,
       freeMockInterviewLocked,
+      freeTopicLocked,
     ] = await Promise.all([
       this.planLimitService.isFreeDesignLocked(userId),
       this.planLimitService.isFreeCareerPathLocked(userId),
       this.planLimitService.isFreeInterviewPrepLocked(userId),
       this.planLimitService.isFreeMockInterviewLocked(userId),
+      this.planLimitService.isFreeTopicLocked(userId),
     ]);
     return {
       ...user,
@@ -874,6 +876,7 @@ export class AuthService {
       freeCareerPathLocked,
       freeInterviewPrepLocked,
       freeMockInterviewLocked,
+      freeTopicLocked,
       subscription: user.subscription
         ? {
             planSlug: user.subscription.planSlug,
@@ -1264,6 +1267,8 @@ export class AuthService {
       freeInterviewUsed:
         (existing?.freeInterviewUsed ?? false) || rawUsage.freeInterviewUsed,
       freeMockUsed: (existing?.freeMockUsed ?? false) || rawUsage.freeMockUsed,
+      freeTopicUsed:
+        (existing?.freeTopicUsed ?? false) || rawUsage.freeTopicUsed,
     };
     const lastIpHash = ctx.ip ? hashIp(ctx.ip) : undefined;
 

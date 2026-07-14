@@ -1944,6 +1944,7 @@ model FreeTierEntitlement {
   freeCareerUsed    Boolean   @default(false)
   freeInterviewUsed Boolean   @default(false)
   freeMockUsed      Boolean   @default(false)
+  freeTopicUsed     Boolean   @default(false)
   deleteCount       Int       @default(0)
   firstSeenAt       DateTime  @default(now())
   lastDeletedAt     DateTime  @default(now())
@@ -1978,7 +1979,7 @@ model FreeTasteClaim {
   id        String   @id @default(uuid())
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  feature   String // 'design' | 'career' | 'interview' | 'mock'
+  feature   String // 'design' | 'career' | 'interview' | 'mock' | 'topic'
   createdAt DateTime @default(now())
 
   @@unique([userId, feature])
