@@ -4898,19 +4898,42 @@ export function buildTopicGenerationPrompt(
       ? `\n\n**TRACK CONTEXT:** The user's primary learning track is "${trackContext}". When the requested topic could apply to multiple domains (e.g. "async/await" could be web or mobile), tailor the content and pick the category that best fits their "${trackContext}" track. For example, if the user is on "Mobile Development" and asks about "async/await", generate it in the context of mobile development (Swift concurrency, Kotlin coroutines, etc.) and pick a mobile-related category like MOBILE, IOS, ANDROID, or FLUTTER — NOT a web category.\n`
       : '';
 
-  return `You are an expert curriculum designer for software engineering education. A user has requested to learn about a topic that isn't in the standard curriculum.
+  return `You are an expert curriculum designer for Architecto, a system-design-focused learning platform that also teaches the broader software craft (frontend, mobile, data, infrastructure, security, testing, agile, product). A user has typed a free-text request into the "Generate a custom learning topic" box. Turn it into EXACTLY ONE focused, teachable topic expressed as structured JSON.
 
-Your task: analyze the user's topic request and generate a structured learning topic definition.
+First decide (silently) which ONE of these the request is — this choice drives both the scope and the audience below:
+- CONCRETE TOPIC — a specific subject, technology, or technique (e.g. "Kafka event sourcing", "consistent hashing", "sprint retrospectives"). Teach that subject.
+- PERSONA / ROLE / BACKGROUND — who the learner is rather than what to teach (e.g. "I'm a product manager", "a Master of Public Administration (MPA)", "senior backend engineer").
+- VAGUE — a broad wish, not a scoped subject (e.g. "everything about the cloud", "database stuff").
 ${categoryConstraint}${trackHint}
-User's requested topic: "${userQuery}"
+User's request: "${userQuery}"
 
-Analyze the request and produce a JSON response with the following structure:
+## RULE 1 — Scope the title to ONE concrete, designable subject (most important)
+
+The title MUST name a single, concrete system, mechanism, or technique that a learner could actually design, build, or reason through end-to-end in one sitting. Umbrella / survey / whole-category / "X and Y and Z" titles are FORBIDDEN — if your title could double as the name of a whole course, a job title, or a section of a bookstore, it is too broad; narrow it to ONE thing.
+
+If the request is a PERSONA or VAGUE, do NOT teach a career overview, a domain tour, or the entire field. COMMIT to ONE concrete system that sits at the intersection of that reader's world and what this platform teaches, and commit to it fully — never hedge, never call it "one of several angles", never name the alternatives you did not pick, and never quote or restate the user's request.
+
+GOOD titles (one concrete, designable subject): "Event-Driven Order Processing with Kafka", "Consistent Hashing for a Distributed Cache", "Designing a Rate Limiter for a Public API", "Designing a National Citizen Identity & Authentication System" (the right move for an MPA persona).
+BAD titles (never do this): "Public Sector Digital Transformation and E-Government Systems" (a whole domain), "Everything About the Cloud" (a field), "Databases: SQL, NoSQL, and Beyond" (a survey), "Modern Frontend Development" (a discipline).
+
+Pick estimatedMinutes to match the scope you committed to (20–35 = one focused mechanism; 40–60 = one concrete system with a few interacting components; 65–90 = one non-trivial system with real tradeoffs). If the subject cannot honestly be taught in that window, the title is still too broad — narrow the TITLE, do NOT just raise the minutes. Sanity test: could the learner finish the session having designed or reasoned through THIS one thing? If not, narrow it until they can.
+
+## RULE 2 — Frame for the right reader
+
+Never hardcode "engineers". Match the voice of the title, description, and learningObjectives to who is asking:
+- PERSONA / ROLE → write for THAT person and explain why the subject matters in their world (an MPA holder is a public-administration professional, not an engineer; a product manager thinks in outcomes, users, and metrics). Do NOT write "essential for engineers" for a non-engineering persona.
+- CONCRETE TOPIC → write for a practitioner in the domain the topic belongs to; engineer framing is correct only when the topic is genuinely an engineer's subject.
+- VAGUE → address a neutral "learner" and keep the framing accessible.
+
+Persona-awareness shapes tone and relevance ONLY. The JSON is a clean, standalone topic definition — never name the persona, greet them, restate or quote the request, announce the classification, mention alternatives you considered, or add any meta commentary (no "As an MPA, you...", no "This is one of several angles...").
+
+Produce a JSON response with the following structure:
 
 \`\`\`json
 {
-  "title": "Clean, professional topic title (e.g. 'Event-Driven Architecture with Kafka')",
-  "slug": "url-safe-slug-using-hyphens (e.g. 'event-driven-architecture-kafka')",
-  "description": "2-3 sentence description of what this topic covers and why it matters for engineers",
+  "title": "ONE concrete, designable subject (e.g. 'Event-Driven Order Processing with Kafka') — never an umbrella, survey, or whole-category title",
+  "slug": "url-safe-slug-using-hyphens (e.g. 'event-driven-order-processing-kafka')",
+  "description": "2-3 sentences: what this ONE subject covers and why it matters, written for the reader identified in RULE 2 (never hardcode 'engineers' for a non-engineering persona). Write it as a confident, standalone description — do NOT mention that you narrowed the request or that other angles exist",
   "category": "Choose the BEST matching category from the full list below",
   "level": "One of: BEGINNER | INTERMEDIATE | ADVANCED",
   "estimatedMinutes": 30,
@@ -4950,8 +4973,8 @@ Guidelines:
   **Product:** UX_RESEARCH (user research, usability), PRODUCT_ANALYTICS (metrics, A/B testing), GROWTH (growth hacking, user acquisition)
 
   Pick the MOST SPECIFIC category. For example, use KUBERNETES instead of DEVOPS for K8s topics, FLUTTER instead of MOBILE for Flutter topics.
-- Choose LEVEL based on prerequisite knowledge required (BEGINNER = anyone can start, INTERMEDIATE = some CS background needed, ADVANCED = deep expertise required).
-- estimatedMinutes should be 20-90 based on topic depth.
+- Choose LEVEL based on prerequisite knowledge required (BEGINNER = anyone can start, INTERMEDIATE = some background in the subject's domain needed, ADVANCED = deep expertise required).
+- estimatedMinutes should be an integer from 20-90 that HONESTLY fits the single subject (see RULE 1's scope calibration); if it cannot be taught in that window, narrow the title rather than inflating the minutes.
 - learningObjectives must be 4-6 specific, actionable items (start with verbs like "Explain", "Implement", "Compare", "Design", "Analyze").
 - The slug must be lowercase, only hyphens and alphanumeric, max 60 chars.
 

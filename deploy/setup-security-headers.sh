@@ -55,7 +55,12 @@ LINK_HEADER='</.well-known/api-catalog>; rel=\"api-catalog\", </api/docs>; rel=\
 # Single-quoted CSP keywords ('self', 'unsafe-inline') don't need JSON-escaping.
 CSP="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' data: https://fonts.gstatic.com; media-src 'self' blob: data:; connect-src 'self' wss: https:; worker-src 'self' blob:; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
 
-PERMISSIONS_POLICY="camera=(), microphone=(), geolocation=(), payment=()"
+# microphone=(self): the app's own voice input (STT dictation + voice mode) needs
+# getUserMedia. An empty allowlist microphone=() disables the mic for EVERY origin
+# including self, so getUserMedia throws NotAllowedError no matter what the user
+# grants in the browser/OS — silently killing all voice features. Keep this in sync
+# with frontend/nginx.conf (which already uses microphone=(self)).
+PERMISSIONS_POLICY="camera=(), microphone=(self), geolocation=(), payment=()"
 
 # ─── Build the policy JSON ──────────────────────────────────────────────────
 POLICY_CONFIG_FILE="/tmp/${APP_NAME}-rhp-config.json"

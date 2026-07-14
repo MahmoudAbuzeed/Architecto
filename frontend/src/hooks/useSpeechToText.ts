@@ -57,7 +57,11 @@ async function describeMicBlocked(): Promise<string> {
   } catch {
     // Permissions API unavailable (or "microphone" not queryable) — fall through.
   }
-  return 'Microphone blocked. Click the lock icon in the address bar and allow microphone access, then try again.';
+  // Chrome does not apply a permission changed via the site-info popup to the
+  // already-loaded page — it takes effect only after a reload. Telling the user
+  // to "try again" here is what traps them: re-clicking the mic keeps failing
+  // because getUserMedia/permissions.query still report the old denied state.
+  return 'Microphone blocked. Click the lock icon in the address bar, set Microphone to "Allow", then reload the page.';
 }
 
 // `webkitSpeechRecognition` reports `not-allowed` unreliably — it fires even
