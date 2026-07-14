@@ -200,10 +200,15 @@ export function DashboardTopicSearch() {
   };
 
   const canUpgradeForTracks = !canAddTrack && tier !== 'free';
+  // The Generate button lives inside the search box, so clicking it blurs the
+  // input (isFocused → false after the 200ms grace). Generation takes several
+  // seconds, so we must NOT require focus once a generation is in flight or a
+  // result/error is waiting to be acted on — otherwise the generated topic
+  // comes back but its "Start learning" card never renders.
   const showPanel =
-    isFocused &&
     !!query.trim() &&
-    (isSearching || results || generated || genError);
+    (isFocused || isGenerating || !!generated || !!genError) &&
+    (isSearching || !!results || !!generated || !!genError || isGenerating);
 
   return (
     <motion.div
@@ -282,6 +287,14 @@ export function DashboardTopicSearch() {
             {isSearching && !results && (
               <div className="flex items-center gap-2 px-4 py-3 text-sm text-muted-foreground">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" /> Searching…
+              </div>
+            )}
+
+            {/* Generation in flight before any search result is on screen */}
+            {isGenerating && !results && !generated && (
+              <div className="flex items-center gap-2 px-4 py-3 text-sm text-muted-foreground">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-violet-500" />{' '}
+                Building your lesson with AI…
               </div>
             )}
 
