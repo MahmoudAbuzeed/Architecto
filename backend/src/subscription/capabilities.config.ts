@@ -71,7 +71,7 @@ export const CAPABILITY_CATALOG: CapabilityDef[] = [
   {
     key: 'priorityAi',
     label: 'Priority AI',
-    description: 'Top-tier model (Opus) for generation.',
+    description: 'Top-tier AI model for generation.',
     category: 'design',
   },
   {

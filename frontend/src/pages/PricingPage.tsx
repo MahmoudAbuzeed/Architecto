@@ -432,10 +432,10 @@ export function PricingPage() {
                     <Badge variant="secondary" className="mt-2 text-xs">
                       <Sparkles className="h-3 w-3 mr-1" />
                       {plan.slug === 'pro-plus'
-                        ? 'Opus · 50 premium designs/mo'
+                        ? 'Top-tier AI · 50 premium designs/mo'
                         : plan.slug === 'team'
-                          ? 'Opus · unlimited (fair use)'
-                          : 'Sonnet · unlimited (fair use)'}
+                          ? 'Top-tier AI · unlimited (fair use)'
+                          : 'Advanced AI · unlimited (fair use)'}
                     </Badge>
                   )}
                 </div>
@@ -575,7 +575,7 @@ export function PricingPage() {
               {[
                 ['Learning tracks & AI tutor', 'All · fast', 'All · advanced', 'All · advanced'],
                 ['System designs', '1 free', 'Unlimited', 'Unlimited'],
-                ['Top-tier AI (Opus) for design', '--', '--', '50 / mo'],
+                ['Top-tier AI for design', '--', '--', '50 / mo'],
                 ['Usage', '1 design', 'Unlimited (fair use)', 'Unlimited (fair use)'],
                 ['Career Paths', '--', true, true],
                 ['Voice — AI reads aloud', '--', true, true],
@@ -610,7 +610,7 @@ export function PricingPage() {
                 {[
                   ['Learning tracks & AI tutor', 'All · fast', 'All · advanced', 'All · advanced'],
                   ['System designs', '1 free', 'Unlimited', 'Unlimited'],
-                  ['Top-tier AI (Opus) for design', '--', '--', '50 / mo'],
+                  ['Top-tier AI for design', '--', '--', '50 / mo'],
                   ['Usage', '1 design', 'Unlimited (fair use)', 'Unlimited (fair use)'],
                   ['Career Paths', '--', true, true],
                   ['Voice — AI reads aloud', '--', true, true],

@@ -133,7 +133,7 @@ export const PLANS: PlanConfig[] = [
     features: [
       'Everything in Free',
       'Unlimited system designs (fair use)',
-      'Full-power AI tutor (Sonnet)',
+      'Full-power AI tutor (advanced model)',
       'Career Paths — guided role roadmaps',
       'Voice — AI reads aloud',
       'Priority email support',
@@ -189,7 +189,7 @@ export const PLANS: PlanConfig[] = [
     features: [
       'Everything in Pro',
       'Unlimited designs & interviews (fair use)',
-      'Opus (top-tier AI) — up to 50 premium design generations / month',
+      'Top-tier AI — up to 50 premium design generations / month',
       'CI/CD integration',
       'Priority support',
     ],
@@ -244,7 +244,7 @@ export const PLANS: PlanConfig[] = [
     },
     features: [
       'Everything in Pro+',
-      'Unlimited Opus design generations (fair use)',
+      'Unlimited top-tier AI design generations (fair use)',
       '5 team seats included',
       'Shared design workspace',
       'Comment threads on designs',
