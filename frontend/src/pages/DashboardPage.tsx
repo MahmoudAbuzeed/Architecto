@@ -1,14 +1,13 @@
-import { useAuthStore } from '@/store/auth.store';
-import { isEnterpriseUser } from '@/components/auth/EnterpriseRoute';
 import { SoloDashboardPage } from './SoloDashboardPage';
-import { EnterpriseDashboardPage } from './EnterpriseDashboardPage';
 
+/**
+ * Home dashboard. Every user now lands on the Solo (consumer) dashboard —
+ * the app is launch-focused on Learn + AI Design, and the enterprise surfaces
+ * (Team Workspace, AI Hiring/screening, KPI) are feature-flagged off. The old
+ * admin/enterprise branch used to send admins and enterprise accounts to
+ * EnterpriseDashboardPage; that page is kept in the codebase and can be routed
+ * back here once those flags are re-enabled.
+ */
 export function DashboardPage() {
-  const user = useAuthStore((s) => s.user);
-
-  if (isEnterpriseUser(user)) {
-    return <EnterpriseDashboardPage />;
-  }
-
   return <SoloDashboardPage />;
 }
