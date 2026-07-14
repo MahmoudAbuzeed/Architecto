@@ -177,7 +177,16 @@ function findCompletionInMessages(
 }
 
 /** What triggered the UpgradeToPro modal, so it can show tailored copy. */
-export type UpgradeReason = 'design' | 'learn-daily' | 'walkthrough';
+export type UpgradeReason =
+  | 'design'
+  | 'learn-daily'
+  | 'walkthrough'
+  | 'career'
+  | 'company-prep'
+  | 'interview'
+  | 'mock'
+  | 'generate-topics'
+  | 'voice';
 
 interface ChatState {
   sessions: DesignSession[];

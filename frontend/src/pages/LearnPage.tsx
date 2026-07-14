@@ -648,7 +648,7 @@ export function LearnPage() {
           onGenerate={handleGenerate}
           onStartTopic={(slug) => handleStartTopic(slug)}
           onStartGeneratedTopic={handleStartGeneratedTopic}
-          onUpgradeNeeded={() => useChatStore.getState().setShowUpgradeToPro(true)}
+          onUpgradeNeeded={() => useChatStore.getState().setShowUpgradeToPro(true, 'generate-topics')}
           generateError={generateError}
         />
 

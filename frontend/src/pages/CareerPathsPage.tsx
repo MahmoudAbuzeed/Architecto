@@ -115,7 +115,7 @@ export function CareerPathsPage() {
   const openCreateDialog = () => {
     // Manual path creation stays Pro+ — free users get the upgrade prompt.
     if (isFreeUser) {
-      setShowUpgradeToPro(true);
+      setShowUpgradeToPro(true, 'career');
       return;
     }
     navigate('/career-paths/new');
@@ -124,7 +124,7 @@ export function CareerPathsPage() {
   const handleAiGenerate = () => {
     // Free tier gets one free AI path; once spent, prompt the upgrade instead.
     if (careerPathLocked) {
-      setShowUpgradeToPro(true);
+      setShowUpgradeToPro(true, 'career');
       return;
     }
     navigate('/learn/paths/generate');

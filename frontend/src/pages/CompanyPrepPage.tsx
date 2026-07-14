@@ -43,7 +43,7 @@ export function CompanyPrepPage() {
 
   const handleNewPrep = () => {
     if (prepLocked) {
-      setShowUpgradeToPro(true);
+      setShowUpgradeToPro(true, 'company-prep');
       return;
     }
     setShowForm((v) => !v);
@@ -87,7 +87,7 @@ export function CompanyPrepPage() {
       const code = (err as { response?: { data?: { code?: string } } })?.response?.data?.code;
       if (code === 'UPGRADE_REQUIRED') {
         setShowForm(false);
-        setShowUpgradeToPro(true);
+        setShowUpgradeToPro(true, 'company-prep');
       } else {
         setError(getApiErrorMessage(err).message);
       }

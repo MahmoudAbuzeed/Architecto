@@ -171,7 +171,7 @@ export function DesignDashboardPage() {
               disabled={isCreating}
               variant={designLocked ? 'outline' : 'default'}
               className="w-full sm:w-auto"
-              title={designLocked ? 'Upgrade to Pro to design more systems' : undefined}
+              title={designLocked ? 'Go Pro to design unlimited systems' : undefined}
             >
               {isCreating ? (
                 <>

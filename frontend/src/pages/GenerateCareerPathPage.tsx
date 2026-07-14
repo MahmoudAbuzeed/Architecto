@@ -189,7 +189,7 @@ export default function GenerateCareerPathPage() {
   // open the generator — surface the upgrade modal and bounce to the list.
   useEffect(() => {
     if (user?.freeCareerPathLocked) {
-      setShowUpgradeToPro(true);
+      setShowUpgradeToPro(true, 'career');
       navigate('/career-paths');
     }
   }, [user?.freeCareerPathLocked, setShowUpgradeToPro, navigate]);
@@ -227,7 +227,7 @@ export default function GenerateCareerPathPage() {
       (message, code) => {
         if (code === 'UPGRADE_REQUIRED') {
           lockFreeCareerPath();
-          setShowUpgradeToPro(true);
+          setShowUpgradeToPro(true, 'career');
           navigate('/career-paths');
           return;
         }
@@ -256,7 +256,7 @@ export default function GenerateCareerPathPage() {
       const axiosErr = err as { response?: { data?: { message?: string; code?: string } } };
       if (axiosErr.response?.data?.code === 'UPGRADE_REQUIRED') {
         lockFreeCareerPath();
-        setShowUpgradeToPro(true);
+        setShowUpgradeToPro(true, 'career');
         navigate('/career-paths');
         return;
       }
@@ -914,7 +914,7 @@ export default function GenerateCareerPathPage() {
               <div className="sticky bottom-0 bg-background/95 backdrop-blur border-t mt-8 -mx-4 px-4 py-4">
                 <div className="max-w-3xl mx-auto flex items-center justify-between">
                   {isFreeUser ? (
-                    <Button variant="outline" onClick={() => setShowUpgradeToPro(true)}>
+                    <Button variant="outline" onClick={() => setShowUpgradeToPro(true, 'career')}>
                       <Sparkles className="w-4 h-4 mr-1" />
                       Upgrade to refine
                     </Button>

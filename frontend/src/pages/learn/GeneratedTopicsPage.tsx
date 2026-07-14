@@ -41,7 +41,7 @@ export function GeneratedTopicsPage() {
     } catch (error) {
       const code = (error as { response?: { data?: { code?: string } } })?.response?.data?.code;
       if (code === 'UPGRADE_REQUIRED') {
-        useChatStore.getState().setShowUpgradeToPro(true);
+        useChatStore.getState().setShowUpgradeToPro(true, 'generate-topics');
       } else {
         log.error('Failed to start generated topic', error);
       }

@@ -127,7 +127,7 @@ export default function MockInterviewPage() {
     // Proactive "one free try, then locked": a free user who has spent their one
     // mock interview gets the upgrade prompt without a doomed request.
     if (mockLocked) {
-      useChatStore.getState().setShowUpgradeToPro(true);
+      useChatStore.getState().setShowUpgradeToPro(true, 'mock');
       return;
     }
     try {
@@ -163,7 +163,7 @@ export default function MockInterviewPage() {
       const data = (err as { response?: { data?: { message?: string; code?: string } } })?.response?.data;
       if (data?.code === 'UPGRADE_REQUIRED') {
         lockFreeMockInterview();
-        useChatStore.getState().setShowUpgradeToPro(true);
+        useChatStore.getState().setShowUpgradeToPro(true, 'mock');
       } else {
         setError(getApiErrorMessage(err).message);
       }
@@ -220,10 +220,10 @@ export default function MockInterviewPage() {
               <Lock className="h-4 w-4 text-amber-500 shrink-0" />
               <p className="text-xs sm:text-sm text-muted-foreground">
                 You've used your free mock interview.{' '}
-                <span className="text-foreground font-medium">Subscribe to keep going.</span>
+                <span className="text-foreground font-medium">Go Pro to keep the reps coming.</span>
               </p>
             </div>
-            <Button size="sm" className="h-7 text-xs shrink-0" onClick={() => useChatStore.getState().setShowUpgradeToPro(true)}>
+            <Button size="sm" className="h-7 text-xs shrink-0" onClick={() => useChatStore.getState().setShowUpgradeToPro(true, 'mock')}>
               Upgrade
             </Button>
           </div>

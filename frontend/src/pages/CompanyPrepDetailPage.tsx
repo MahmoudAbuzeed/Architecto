@@ -85,7 +85,7 @@ export function CompanyPrepDetailPage() {
     } catch (err) {
       const data = (err as { response?: { data?: { message?: string; code?: string } } })?.response?.data;
       if (data?.code === 'UPGRADE_REQUIRED') {
-        setShowUpgradeToPro(true);
+        setShowUpgradeToPro(true, 'company-prep');
       } else {
         setError(getApiErrorMessage(err).message);
       }
@@ -97,7 +97,7 @@ export function CompanyPrepDetailPage() {
   // Regenerating an existing plan is Pro-only — free users get one generation.
   function handleRegenerate() {
     if (isFreeUser) {
-      setShowUpgradeToPro(true);
+      setShowUpgradeToPro(true, 'company-prep');
       return;
     }
     generatePlan();

@@ -245,7 +245,7 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
   const toggleVoiceMode = useCallback(() => {
     // Free tier: paid TTS is locked — turn the toggle into an upgrade prompt.
     if (isFreeUser) {
-      setShowUpgradeToPro(true);
+      setShowUpgradeToPro(true, 'voice');
       return;
     }
     setVoiceMode((prev) => {
@@ -533,7 +533,7 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
             isFreeUser ? (
               <button
                 onClick={toggleVoiceMode}
-                title="Voice mode is a Pro feature — upgrade to have the AI read responses aloud"
+                title="Voice mode is Pro — upgrade and let the AI read this aloud."
                 className="group relative overflow-hidden rounded-full p-px shadow-sm shadow-violet-500/20 transition-shadow hover:shadow-md hover:shadow-violet-500/30"
               >
                 {/* Moving light gradient that travels around the border (matches search/generate) */}
@@ -786,7 +786,8 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
           <div className="px-4 py-3 border-t bg-primary/5 flex flex-col sm:flex-row sm:items-center gap-2">
             <Lock className="h-4 w-4 text-primary shrink-0" />
             <span className="text-xs text-muted-foreground">
-              You've used your free design. Upgrade to Pro to keep building systems.
+              One free design, beautifully spent. Pro unlocks{' '}
+              <GradientText className="font-medium">unlimited systems</GradientText>.
             </span>
             <Button
               size="sm"

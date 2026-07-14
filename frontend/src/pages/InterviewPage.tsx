@@ -127,7 +127,7 @@ export function InterviewPage() {
     // Proactive "one free try, then locked": a free user who has spent their one
     // interview-prep session gets the upgrade prompt without a doomed request.
     if (prepLocked) {
-      useChatStore.getState().setShowUpgradeToPro(true);
+      useChatStore.getState().setShowUpgradeToPro(true, 'interview');
       return;
     }
     setStartError(null);
@@ -150,7 +150,7 @@ export function InterviewPage() {
       const data = (error as { response?: { data?: { message?: string; code?: string } } })?.response?.data;
       if (data?.code === 'UPGRADE_REQUIRED') {
         lockFreeInterviewPrep();
-        useChatStore.getState().setShowUpgradeToPro(true);
+        useChatStore.getState().setShowUpgradeToPro(true, 'interview');
       } else {
         setStartError(data?.message || 'Failed to start interview.');
       }
@@ -166,10 +166,10 @@ export function InterviewPage() {
         <Lock className="h-4 w-4 text-amber-500 shrink-0" />
         <p className="text-xs sm:text-sm text-muted-foreground">
           You've used your free interview practice.{' '}
-          <span className="text-foreground font-medium">Subscribe to keep practicing.</span>
+          <span className="text-foreground font-medium">Go Pro for unlimited reps.</span>
         </p>
       </div>
-      <Button size="sm" className="h-7 text-xs shrink-0" onClick={() => useChatStore.getState().setShowUpgradeToPro(true)}>
+      <Button size="sm" className="h-7 text-xs shrink-0" onClick={() => useChatStore.getState().setShowUpgradeToPro(true, 'interview')}>
         Upgrade
       </Button>
     </div>

@@ -75,11 +75,21 @@ api.interceptors.response.use(
             // Paid user out of credits → depletion modal, not the upsell.
             useChatStore.getState().setShowOutOfCredits(true);
           } else {
-            const reason = requestUrl.includes('/walkthrough')
-              ? 'walkthrough'
-              : requestUrl.includes('/learn')
-                ? 'learn-daily'
-                : 'design';
+            // Map the request URL to the right upsell copy. Order matters:
+            // '/mock-interview' must be checked before '/interview' (substring),
+            // and specific feature paths before the generic '/learn' catch-all.
+            const reasonByPath = [
+              ['/tts', 'voice'],
+              ['/company-prep', 'company-prep'],
+              ['/career-paths', 'career'],
+              ['/mock-interview', 'mock'],
+              ['/interview', 'interview'],
+              ['/walkthrough', 'walkthrough'],
+              ['/learn', 'learn-daily'],
+            ] as const;
+            const reason =
+              reasonByPath.find(([path]) => requestUrl.includes(path))?.[1] ??
+              'design';
             useChatStore.getState().setShowUpgradeToPro(true, reason);
           }
         });
