@@ -267,7 +267,12 @@ export function DashboardTopicSearch() {
             onBlur={() => setTimeout(() => setIsFocused(false), 200)}
             className="relative flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground/40 sm:text-base"
           />
-          {query.trim() && (
+          {/* Generation is a fallback for when the catalogue has no match — so
+              once matches are listed, hide the inline Generate button and let
+              users pick a topic (the no-match block below still offers to
+              generate). This also protects free users' one-shot generation from
+              being burned when a good curated topic already exists. */}
+          {query.trim() && !results?.hasMatches && (
             <Button
               size="sm"
               onClick={handleGenerate}
