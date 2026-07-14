@@ -62,6 +62,31 @@ function formatProviderAmount(amount: number, currency: string): string {
   return `${(amount / 100).toLocaleString()} ${currency}`;
 }
 
+// Single source of truth for the feature-comparison grid — the desktop table and
+// the mobile cards both render from this array (keeping two copies is what let it
+// drift out of date). Cell values: `true` → included (✓), '--' → not included (✗),
+// any other string → shown verbatim. This mirrors the live feature flags (learn,
+// interview = prep + mock, career_paths, gallery, certificates, voice_listen,
+// walkthroughs all ON; company_prep / teams OFF) and the "one free taste" gating
+// in the backend PlanLimitService (Free gets one of each, paid tiers unlimited).
+type ComparisonValue = string | boolean;
+const comparisonRows: [string, ComparisonValue, ComparisonValue, ComparisonValue][] = [
+  ['Learning tracks & AI tutor', 'All · fast', 'All · advanced', 'All · advanced'],
+  ['Interactive lessons, quizzes & challenges', true, true, true],
+  ['Custom AI-generated topics', '1 free', 'Unlimited', 'Unlimited'],
+  ['Guided walkthroughs ("Watch")', 'Daily limit', 'Unlimited', 'Unlimited'],
+  ['Completion certificates', true, true, true],
+  ['System designs', '1 free', 'Unlimited', 'Unlimited'],
+  ['Top-tier AI for design', '--', '--', '50 / mo'],
+  ['Interview prep', '1 free', 'Unlimited', 'Unlimited'],
+  ['Mock interviews', '1 free', 'Unlimited', 'Unlimited'],
+  ['Career Paths — guided roadmaps', '1 free', 'Unlimited', 'Unlimited'],
+  ['Voice — AI reads aloud', '--', true, true],
+  ['Voice input (speak to the tutor)', true, true, true],
+  ['Community gallery', true, true, true],
+  ['Priority support', '--', 'Email', true],
+];
+
 export function PricingPage() {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuthStore();
@@ -551,16 +576,7 @@ export function PricingPage() {
               </tr>
             </thead>
             <tbody>
-              {[
-                ['Learning tracks & AI tutor', 'All · fast', 'All · advanced', 'All · advanced'],
-                ['System designs', '1 free', 'Unlimited', 'Unlimited'],
-                ['Top-tier AI for design', '--', '--', '50 / mo'],
-                ['Usage', '1 design', 'Unlimited (fair use)', 'Unlimited (fair use)'],
-                ['Career Paths', '--', true, true],
-                ['Voice — AI reads aloud', '--', true, true],
-                ['Community gallery', true, true, true],
-                ['Priority support', '--', 'Email', true],
-              ].map(([feature, ...values], i) => (
+              {comparisonRows.map(([feature, ...values], i) => (
                 <tr key={i} className="border-b last:border-0">
                   <td className="py-3 px-4 text-muted-foreground">{feature}</td>
                   {values.map((v, j) => (
@@ -586,16 +602,7 @@ export function PricingPage() {
             <div key={planName} className={`rounded-lg border p-4 ${planIdx === 1 ? 'border-primary/40 bg-primary/5' : ''}`}>
               <h3 className={`font-semibold text-sm mb-3 ${planIdx === 1 ? 'text-primary' : ''}`}>{planName}</h3>
               <div className="space-y-2">
-                {[
-                  ['Learning tracks & AI tutor', 'All · fast', 'All · advanced', 'All · advanced'],
-                  ['System designs', '1 free', 'Unlimited', 'Unlimited'],
-                  ['Top-tier AI for design', '--', '--', '50 / mo'],
-                  ['Usage', '1 design', 'Unlimited (fair use)', 'Unlimited (fair use)'],
-                  ['Career Paths', '--', true, true],
-                  ['Voice — AI reads aloud', '--', true, true],
-                  ['Community gallery', true, true, true],
-                  ['Priority support', '--', 'Email', true],
-                ].map(([feature, ...values], i) => {
+                {comparisonRows.map(([feature, ...values], i) => {
                   const v = values[planIdx];
                   if (v === '--') return null;
                   return (
@@ -615,6 +622,11 @@ export function PricingPage() {
             </div>
           ))}
         </div>
+
+        <p className="text-center text-xs text-muted-foreground mt-6 max-w-2xl mx-auto">
+          &ldquo;1 free&rdquo; means one free taste on the Free plan, then upgrade for more.
+          &ldquo;Unlimited&rdquo; plans are subject to fair use.
+        </p>
       </div>
 
       {/* Payment Provider Picker */}
