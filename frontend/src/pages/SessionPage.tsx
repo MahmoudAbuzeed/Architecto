@@ -19,10 +19,10 @@ import { LearnSidebar, type LearnSidebarTab } from '@/components/session/LearnSi
 import { InterviewRightPanel } from '@/components/session/InterviewRightPanel';
 import { Loader2, Code2 } from 'lucide-react';
 
+/** Learn-mode categories that get the coding workspace. */
 const CODING_CATEGORIES = ['PROBLEM_SOLVING', 'DATA_STRUCTURES', 'DESIGN_PATTERNS'];
-/** Interview types that need only chat — no whiteboard or code editor */
-const CHAT_ONLY_CATEGORIES = ['BEHAVIORAL', 'LEADERSHIP', 'TECHNICAL_DEEP_DIVE', 'CASE_STUDY'];
-/** Interview types that need the whiteboard */
+/** Interview types that need the whiteboard. Everything else that isn't a coding
+ * question (see isCodingQuestion) is a plain conversation → full-width chat. */
 const WHITEBOARD_CATEGORIES = ['SYSTEM_DESIGN', 'ARCHITECTURE_REVIEW'];
 
 function useIsMobile(breakpoint = 640) {
@@ -196,8 +196,14 @@ export function SessionPage() {
   const isCodingInterview = isInterviewMode && codingQuestionInfo !== null;
   // Determine interview panel type from mock phase (primary) or question category (fallback)
   const effectiveCategory = currentSession?.mockPhase?.phaseType || interviewCategory;
-  const isChatOnlyInterview = isInterviewMode && effectiveCategory !== null && CHAT_ONLY_CATEGORIES.includes(effectiveCategory);
   const isWhiteboardInterview = isInterviewMode && effectiveCategory !== null && WHITEBOARD_CATEGORIES.includes(effectiveCategory);
+  // Chat-only is the DEFAULT for any interview that isn't a coding or whiteboard
+  // exercise. The question catalog has ~100 conversational categories (QA,
+  // product, agile, security, most engineering topics); enumerating them was
+  // impossible and unmapped ones fell through to a permanent right-panel
+  // spinner. Defaulting to chat also makes the interview usable during the brief
+  // window before the question's category loads.
+  const isChatOnlyInterview = isInterviewMode && !isCodingInterview && !isWhiteboardInterview;
   const isCodingLearn = isLearnMode && topicInfo !== null && CODING_CATEGORIES.includes(topicInfo.category);
 
   // Primitive-valued derived state for stable effect dependencies
@@ -272,9 +278,12 @@ export function SessionPage() {
 
     const processQuestion = (q: { interviewCategory: string; isCodingQuestion?: boolean; slug?: string; starterCode?: unknown; functionSignature?: string | null; constraints?: string | null; examples?: unknown }) => {
       setInterviewCategory(q.interviewCategory);
-      if (CODING_CATEGORIES.includes(q.interviewCategory)) {
+      // Trust the authoritative isCodingQuestion flag rather than a category
+      // allowlist — coding questions live under many categories (ALGORITHMS,
+      // FRONTEND, …) and gating on a short list left them without a code editor.
+      if (q.isCodingQuestion) {
         setCodingQuestionInfo({
-          questionId: q.isCodingQuestion ? (q.slug ?? null) : null,
+          questionId: q.slug ?? null,
           starterCode: q.starterCode as Record<string, string> | undefined,
           functionSignature: q.functionSignature,
           constraints: q.constraints,

@@ -4,7 +4,7 @@ import { InterviewResultPanel } from '@/components/interview/InterviewResultPane
 import type { WhiteboardHandle } from '@/components/interview/InterviewWhiteboard';
 import { Badge } from '@/components/ui/badge';
 import type { InterviewResult } from '@/types';
-import { Loader2, Trophy, Code2, PenTool } from 'lucide-react';
+import { Loader2, Trophy, Code2, PenTool, MessageSquare } from 'lucide-react';
 
 const InterviewWhiteboard = lazy(() =>
   import('@/components/interview/InterviewWhiteboard').then((m) => ({
@@ -106,9 +106,17 @@ export function InterviewRightPanel({
     );
   }
 
+  // Safety fallback. A conversational interview (QA, product, agile, behavioral,
+  // most engineering topics) is neither coding nor whiteboard — SessionPage
+  // renders those full-width in the chat, so this panel normally isn't shown for
+  // them. Never render a bare infinite spinner here: unmapped categories used to
+  // fall through to one, leaving the panel "stuck loading" forever.
   return (
-    <div className="flex-1 flex items-center justify-center">
-      <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+    <div className="flex-1 flex flex-col items-center justify-center gap-2 px-6 text-center">
+      <MessageSquare className="h-5 w-5 text-muted-foreground/60" />
+      <p className="text-xs text-muted-foreground">
+        This interview happens in the conversation on the left.
+      </p>
     </div>
   );
 }
