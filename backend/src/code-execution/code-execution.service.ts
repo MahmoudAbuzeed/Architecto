@@ -85,6 +85,9 @@ export class CodeExecutionService {
     private creditsService: CreditsService,
     private planLimitService: PlanLimitService,
   ) {
+    // Set PISTON_API_URL to a self-hosted Piston (see deploy/CODE_EXECUTION.md).
+    // The public emkc.org fallback rate-limits and 401s anonymous requests, so
+    // it only serves as a last resort — code execution is effectively down on it.
     this.pistonUrl =
       process.env.PISTON_API_URL || 'https://emkc.org/api/v2/piston';
   }
