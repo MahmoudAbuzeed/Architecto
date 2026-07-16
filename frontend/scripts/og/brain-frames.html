@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>brain frame probe</title>
+  <script src="/node_modules/lottie-web/build/player/lottie.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0f172a; display: flex; flex-wrap: wrap; gap: 8px; padding: 16px; width: 900px; }
+    .cell { width: 130px; text-align: center; color: #94a3b8; font: 13px system-ui; }
+    .b { width: 120px; height: 120px; margin: 0 auto; }
+  </style>
+</head>
+<body id="grid"></body>
+<script>
+  const frames = [8, 16, 24, 32, 40, 44, 47, 49];
+  fetch('/src/assets/animations/brain.json').then(r => r.json()).then(data => {
+    let done = 0;
+    frames.forEach(f => {
+      const cell = document.createElement('div'); cell.className = 'cell';
+      const b = document.createElement('div'); b.className = 'b';
+      const lbl = document.createElement('div'); lbl.textContent = 'frame ' + f;
+      cell.appendChild(b); cell.appendChild(lbl);
+      document.getElementById('grid').appendChild(cell);
+      const anim = lottie.loadAnimation({ container: b, renderer: 'svg', loop: false, autoplay: false, animationData: data });
+      anim.addEventListener('DOMLoaded', () => {
+        anim.goToAndStop(f, true);
+        if (++done === frames.length) {
+          const s = document.createElement('div'); s.id = 'ready'; s.style.display = 'none'; document.body.appendChild(s);
+        }
+      });
+    });
+  });
+</script>
+</html>

@@ -78,6 +78,14 @@ services:
     container_name: ai-architect-piston
     restart: unless-stopped
     privileged: true # Piston isolates each run in its own namespace/cgroup
+    environment:
+      # Piston's stock caps (run 3000ms / compile 10000ms) are LOWER than what the
+      # backend requests per test case (run_timeout up to min(TestCase.timeLimit,
+      # 30000) — default 5000 — and compile_timeout 15000). A request over the cap
+      # gets a 400, which the code-execution service treats as an outage and turns
+      # into a 503 CODE_EXECUTION_UNAVAILABLE. Raise the caps to cover the backend.
+      PISTON_RUN_TIMEOUT: 30000
+      PISTON_COMPILE_TIMEOUT: 30000
     ports:
       - '2000:2000' # host mapping is for the runtime-install script / debugging
     volumes:

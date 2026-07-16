@@ -10,13 +10,13 @@ interface SEOProps {
 const BASE_URL = 'https://www.archeticto.com';
 const DEFAULT_TITLE = 'Architecto — Learn System Design, Mock Interviews & AI Architecture Generator';
 const DEFAULT_DESCRIPTION =
-  'Master system design with 111 AI-powered learning categories, mock interviews for 24 roles, and instant architecture diagram generation. Learn distributed systems, microservices, databases, and ace your system design interview.';
+  "The system-design skill that gets engineers promoted isn't memorized — it's designed. Master system design with 111 AI-tutored topics, run mock interviews for 24 roles, and generate real architecture diagrams. Learn distributed systems, microservices & databases. Free to start.";
 
 export function SEO({
   title,
   description = DEFAULT_DESCRIPTION,
   path = '/',
-  image = '/og-image.png',
+  image = '/og-image.png?v=2',
 }: SEOProps) {
   const fullTitle = title ? `${title} | Architecto` : DEFAULT_TITLE;
   const url = `${BASE_URL}${path}`;

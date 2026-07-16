@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Architecto — OG card generator</title>
+  <!-- lottie-web is loaded from node_modules; serve frontend/ over http (see README) -->
+  <script src="/node_modules/lottie-web/build/player/lottie.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { background: #0b1220; }
+    :root {
+      --ink: #f8fafc;
+      --slate-200: #e2e8f0;
+      --slate-400: #94a3b8;
+      --slate-500: #64748b;
+      --indigo: #6366f1;
+      --violet: #8b5cf6;
+      --fuchsia: #d946ef;
+      --crimson: #de004c;
+      --sans: -apple-system, "Segoe UI", system-ui, Roboto, Helvetica, Arial, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .card {
+      position: relative;
+      width: 1200px;
+      height: 630px;
+      overflow: hidden;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      font-family: var(--sans);
+      color: var(--ink);
+    }
+
+    /* faint blueprint grid, fading toward the bottom */
+    .grid {
+      position: absolute; inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(51,65,85,.55) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(51,65,85,.55) 1px, transparent 1px);
+      background-size: 60px 60px;
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,.9), rgba(0,0,0,0) 78%);
+              mask-image: linear-gradient(to bottom, rgba(0,0,0,.9), rgba(0,0,0,0) 78%);
+      opacity: .4;
+    }
+
+    /* soft glow blobs */
+    .blob { position: absolute; border-radius: 50%; filter: blur(70px); }
+    .blob-violet  { width: 640px; height: 460px; top: -160px; right: -120px; background: radial-gradient(circle, rgba(139,92,246,.30), transparent 68%); }
+    .blob-indigo  { width: 520px; height: 380px; bottom: -160px; left: -100px; background: radial-gradient(circle, rgba(99,102,241,.24), transparent 68%); }
+    .blob-crimson { width: 360px; height: 300px; top: -110px; left: 40px;  background: radial-gradient(circle, rgba(222,0,76,.20),  transparent 66%); }
+
+    .hairline { position: absolute; left: 0; width: 100%; height: 4px; background: linear-gradient(90deg, var(--indigo), var(--violet), var(--fuchsia)); }
+    .hairline.top { top: 0; }
+    .hairline.bottom { bottom: 0; opacity: .55; }
+
+    .content { position: absolute; inset: 0; padding: 50px 80px; }
+
+    /* brand lockup */
+    .lockup { display: flex; align-items: center; gap: 14px; }
+    .brain { width: 52px; height: 52px; filter: drop-shadow(0 0 14px rgba(222,0,76,.45)); }
+    .brain svg { display: block; }
+    .wordmark {
+      font-size: 27px; font-weight: 700; letter-spacing: .3px;
+      background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+
+    /* headline */
+    .headline { margin-top: 62px; font-size: 58px; font-weight: 800; line-height: 1.1; letter-spacing: -1.6px; }
+    .headline .l1 { color: var(--ink); }
+    .headline .l2 {
+      background: linear-gradient(90deg, var(--indigo) 0%, var(--violet) 48%, var(--fuchsia) 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+
+    .subtitle { margin-top: 22px; font-size: 21px; font-weight: 500; color: var(--slate-400); letter-spacing: .2px; }
+
+    /* proof pills */
+    .pills { display: flex; gap: 14px; margin-top: 40px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 11px;
+      height: 48px; padding: 0 22px; border-radius: 24px;
+      font-size: 16px; font-weight: 600; letter-spacing: .1px;
+    }
+    .pill .dot { width: 14px; height: 14px; border-radius: 50%; }
+    .pill.green  { background: rgba(16,185,129,.12);  border: 1px solid rgba(16,185,129,.32);  color: #34d399; }
+    .pill.orange { background: rgba(249,115,22,.12);  border: 1px solid rgba(249,115,22,.32);  color: #fbbf24; }
+    .pill.blue   { background: rgba(59,130,246,.12);  border: 1px solid rgba(59,130,246,.32);  color: #60a5fa; }
+    .pill.green  .dot { background: linear-gradient(90deg,#10b981,#34d399); }
+    .pill.orange .dot { background: linear-gradient(90deg,#f97316,#fbbf24); }
+    .pill.blue   .dot { background: linear-gradient(90deg,#3b82f6,#60a5fa); }
+
+    /* footer */
+    .divider { position: absolute; left: 80px; bottom: 118px; width: 180px; height: 2px; border-radius: 1px; background: linear-gradient(90deg, var(--indigo), var(--violet)); opacity: .35; }
+    .url { position: absolute; left: 80px; bottom: 72px; font-size: 19px; color: var(--slate-500); letter-spacing: .5px; }
+    .free {
+      position: absolute; right: 80px; bottom: 68px;
+      display: inline-flex; align-items: center; height: 38px; padding: 0 20px; border-radius: 19px;
+      font-size: 15px; font-weight: 700; color: #a5b4fc;
+      background: rgba(99,102,241,.15); border: 1px solid rgba(99,102,241,.42);
+    }
+
+    /* decorative architecture blueprint, right side */
+    .diagram { position: absolute; top: 132px; right: 70px; opacity: .22; filter: drop-shadow(0 0 10px rgba(99,102,241,.5)); }
+    .diagram .node { fill: none; stroke: #818cf8; stroke-width: 1.6; }
+    .diagram .lbl  { fill: #a5b4fc; font-family: var(--mono); font-size: 12px; }
+    .diagram .edge { stroke: #6366f1; stroke-width: 1.2; }
+  </style>
+</head>
+<body>
+  <div class="card" id="card">
+    <div class="grid"></div>
+    <div class="blob blob-violet"></div>
+    <div class="blob blob-indigo"></div>
+    <div class="blob blob-crimson"></div>
+    <div class="hairline top"></div>
+    <div class="hairline bottom"></div>
+
+    <!-- decorative architecture blueprint -->
+    <svg class="diagram" width="240" height="300" viewBox="0 0 240 300" xmlns="http://www.w3.org/2000/svg">
+      <rect class="node" x="70" y="0"   width="100" height="42" rx="9"/>
+      <text class="lbl" x="120" y="26" text-anchor="middle">Client</text>
+      <rect class="node" x="8"   y="86"  width="100" height="42" rx="9"/>
+      <text class="lbl" x="58"  y="112" text-anchor="middle">API GW</text>
+      <rect class="node" x="132" y="86"  width="100" height="42" rx="9"/>
+      <text class="lbl" x="182" y="112" text-anchor="middle">Cache</text>
+      <rect class="node" x="8"   y="172" width="100" height="42" rx="9"/>
+      <text class="lbl" x="58"  y="198" text-anchor="middle">Service A</text>
+      <rect class="node" x="132" y="172" width="100" height="42" rx="9"/>
+      <text class="lbl" x="182" y="198" text-anchor="middle">Service B</text>
+      <rect class="node" x="70"  y="258" width="100" height="42" rx="9"/>
+      <text class="lbl" x="120" y="284" text-anchor="middle">DB</text>
+      <line class="edge" x1="120" y1="42"  x2="58"  y2="86"/>
+      <line class="edge" x1="120" y1="42"  x2="182" y2="86"/>
+      <line class="edge" x1="58"  y1="128" x2="58"  y2="172"/>
+      <line class="edge" x1="58"  y1="128" x2="182" y2="172"/>
+      <line class="edge" x1="182" y1="128" x2="182" y2="172"/>
+      <line class="edge" x1="58"  y1="214" x2="120" y2="258"/>
+      <line class="edge" x1="182" y1="214" x2="120" y2="258"/>
+    </svg>
+
+    <div class="content">
+      <div class="lockup">
+        <div class="brain" id="brain"></div>
+        <div class="wordmark">Architecto</div>
+      </div>
+
+      <div class="headline">
+        <div class="l1">Design any system.</div>
+        <div class="l2">Ace any interview.</div>
+      </div>
+
+      <div class="subtitle">The system-design skill that gets engineers promoted — powered by AI.</div>
+
+      <div class="pills">
+        <div class="pill green"><span class="dot"></span>111 Learning Topics</div>
+        <div class="pill orange"><span class="dot"></span>24 Interview Tracks</div>
+        <div class="pill blue"><span class="dot"></span>AI Architecture</div>
+      </div>
+
+      <div class="divider"></div>
+      <div class="url">archeticto.com</div>
+      <div class="free">Free to start</div>
+    </div>
+  </div>
+
+  <script>
+    // Freeze frame is selectable via ?frame=NN (default: last fully-drawn frame).
+    const params = new URLSearchParams(location.search);
+    const wantFrame = params.get('frame');
+
+    fetch('/src/assets/animations/brain.json')
+      .then(r => r.json())
+      .then(data => {
+        const anim = lottie.loadAnimation({
+          container: document.getElementById('brain'),
+          renderer: 'svg',
+          loop: false,
+          autoplay: false,
+          animationData: data,
+        });
+        anim.addEventListener('DOMLoaded', () => {
+          const total = anim.totalFrames; // 50
+          const frame = wantFrame !== null ? Number(wantFrame) : total - 1;
+          anim.goToAndStop(frame, true);
+          // signal readiness for the screenshot harness
+          const s = document.createElement('div');
+          s.id = 'ready'; s.style.display = 'none';
+          document.body.appendChild(s);
+        });
+      });
+  </script>
+</body>
+</html>

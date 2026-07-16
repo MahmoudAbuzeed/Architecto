@@ -32,13 +32,13 @@ export default function BlogPostPage() {
         <meta property="og:title" content={post.title} />
         <meta property="og:description" content={post.description} />
         <meta property="og:url" content={url} />
-        <meta property="og:image" content={`${BASE_URL}/og-image.png`} />
+        <meta property="og:image" content={`${BASE_URL}/og-image.png?v=2`} />
         <meta property="article:published_time" content={post.date} />
 
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={post.title} />
         <meta name="twitter:description" content={post.description} />
-        <meta name="twitter:image" content={`${BASE_URL}/og-image.png`} />
+        <meta name="twitter:image" content={`${BASE_URL}/og-image.png?v=2`} />
 
         <script type="application/ld+json">
           {JSON.stringify({

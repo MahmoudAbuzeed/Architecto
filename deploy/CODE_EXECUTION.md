@@ -43,9 +43,17 @@ host inside the backend VPC, and point the ECS tasks at it privately:
    docker run -d --name piston --restart unless-stopped --privileged \
      -p 2000:2000 -v piston_packages:/piston/packages \
      --tmpfs /piston/jobs:exec,uid=1000,gid=1000 \
+     -e PISTON_RUN_TIMEOUT=30000 -e PISTON_COMPILE_TIMEOUT=30000 \
      ghcr.io/engineer-man/piston:latest
    PISTON_URL=http://localhost:2000 ./deploy/piston-install-runtimes.sh
    ```
+   The two `-e` timeouts are **required**: Piston's stock caps (run 3000ms /
+   compile 10000ms) are below what the backend requests per test case
+   (`run_timeout` up to `min(TestCase.timeLimit, 30000)`, default 5000, and
+   `compile_timeout` 15000). Without them Piston 400s every over-cap request and
+   the backend surfaces it as `CODE_EXECUTION_UNAVAILABLE` — a reachable-but-
+   misconfigured Piston looks identical to an outage. (The compose sidecar sets
+   these already.)
 2. **Lock down the SG** so only the backend SG (`sg-0f2d96f01adaf7885`) can reach
    the host on `:2000`. Do **not** expose 2000 publicly — there is no auth.
 3. **Set `PISTON_API_URL`** to the host's private address, e.g.
