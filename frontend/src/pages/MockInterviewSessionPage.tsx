@@ -67,10 +67,12 @@ export default function MockInterviewSessionPage() {
   async function handleAbandon() {
     if (!id) return;
     try {
+      setError('');
       await mockInterviewService.abandonMockInterview(id);
       navigate('/interview/mock');
-    } catch {
-      setError('Failed to abandon interview');
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } };
+      setError(axiosErr.response?.data?.message || 'Failed to abandon interview');
     }
   }
 
