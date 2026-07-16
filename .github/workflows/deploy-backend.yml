@@ -5,8 +5,8 @@ on:
     branches: [main]
     paths:
       - 'backend/**'
-  # Manual trigger — lets you re-run the deploy without a backend code change
-  # (e.g. after editing this workflow or rotating secrets).
+  # Manual trigger — re-run the deploy without a backend code change (e.g. after
+  # rotating a secret, editing this workflow, or to ship an already-merged commit).
   workflow_dispatch:
 
 concurrency:
@@ -16,9 +16,13 @@ concurrency:
 env:
   AWS_REGION: us-east-1
   ECR_REPOSITORY: architecto-backend
-  # Security group on the EC2 box. Port 22 is normally closed to GitHub runners;
-  # the deploy job opens it for just the runner's IP and revokes it afterwards.
-  EC2_SG_ID: sg-0f2d96f01adaf7885
+  # Prod runs on ECS Fargate behind the ALB (cutover 2026-07-15). Deploys are a
+  # rolling update of this service — the single-EC2 box is only a warm fallback
+  # and is NOT deployed to here. See deploy/EC2-MIGRATION.md / the HA-ECS notes.
+  ECS_CLUSTER: architecto-cluster
+  ECS_SERVICE: architecto-backend-svc
+  ECS_TASK_FAMILY: architecto-backend
+  ECS_CONTAINER_NAME: architecto-backend
 
 jobs:
   test-migrations:
@@ -90,7 +94,7 @@ jobs:
         working-directory: backend
 
   deploy:
-    name: Build, Push & Deploy to EC2 box
+    name: Build, Push & Rolling-Deploy to ECS
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: test-migrations
@@ -110,7 +114,7 @@ jobs:
         id: ecr-login
         uses: aws-actions/amazon-ecr-login@v2
 
-      # The EC2 box is t4g.small (ARM/Graviton), so build for linux/arm64.
+      # ECS tasks run on Fargate ARM64 (Graviton), so build for linux/arm64.
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
       - name: Set up Docker Buildx
@@ -126,64 +130,53 @@ jobs:
                        -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG \
                        -t $ECR_REGISTRY/$ECR_REPOSITORY:latest \
                        ./backend --push
-          echo "image=$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" >> $GITHUB_OUTPUT
+          echo "image=$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" >> "$GITHUB_OUTPUT"
 
-      # The box's security group only allows SSH from a fixed home IP, so the
-      # GitHub runner can't connect. Open port 22 for JUST this runner's public
-      # IP for the duration of the deploy; the revoke step below always closes it.
-      - name: Open SSH ingress for this runner
-        id: ssh-ingress
+      # Clone the CURRENTLY-ACTIVE task definition so we preserve its secrets/env,
+      # CPU/memory, roles, log config, port mappings, etc. — and only swap the
+      # image. Strip the read-only fields describe-task-definition returns that
+      # register-task-definition would reject.
+      # ⚠️ Because we clone the active revision, a NEW key added to Secrets Manager
+      # does NOT reach ECS automatically — its `secrets` block must be added to the
+      # task def (via setup-ecs.sh / fix-ecs-config.sh) before it will appear here.
+      - name: Download active task definition
         run: |
-          RUNNER_IP=$(curl -s https://checkip.amazonaws.com | tr -d '[:space:]')
-          if [ -z "$RUNNER_IP" ]; then
-            echo "Could not determine runner public IP" >&2
-            exit 1
-          fi
-          echo "runner_ip=$RUNNER_IP" >> "$GITHUB_OUTPUT"
-          aws ec2 authorize-security-group-ingress \
-            --group-id "$EC2_SG_ID" \
-            --ip-permissions "IpProtocol=tcp,FromPort=22,ToPort=22,IpRanges=[{CidrIp=${RUNNER_IP}/32,Description=gha-deploy-temp}]" \
-            >/dev/null 2>&1 || echo "ingress for ${RUNNER_IP}/32 already present — continuing"
-          echo "Opened SSH for ${RUNNER_IP}/32"
+          aws ecs describe-task-definition \
+            --task-definition "$ECS_TASK_FAMILY" \
+            --query 'taskDefinition' --output json \
+          | jq 'del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy)' \
+          > task-definition.json
+          echo "Cloned $ECS_TASK_FAMILY task definition."
 
-      # Deploy by SSH-ing to the single EC2 box (/opt/architecto) and rolling the stack.
-      # Requires repo secrets: EC2_HOST (Elastic IP 54.165.172.186 or api.archeticto.com),
-      # EC2_USER (ec2-user), EC2_SSH_KEY (the architecto-box private key). The box uses its
-      # instance role for AWS access — no AWS keys in the SSH session. See deploy/BOX-STATE.md.
-      - name: Deploy to EC2 box
-        uses: appleboy/ssh-action@v1.2.0
+      - name: Render new image into task definition
+        id: render
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
         with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USER }}
-          key: ${{ secrets.EC2_SSH_KEY }}
-          command_timeout: 15m
-          script: |
-            set -euo pipefail
-            export PATH=/usr/local/bin:$PATH
-            cd /opt/architecto
-            # Refresh secrets.env + box.env from AWS in case prod config changed, then roll.
-            ./fetch-secrets.sh
-            aws ecr get-login-password --region us-east-1 \
-              | docker login --username AWS --password-stdin \
-                ${{ steps.ecr-login.outputs.registry }}
-            docker compose -f docker-compose.box.yml pull
-            docker compose -f docker-compose.box.yml up -d
-            # Wait for the backend container to report healthy.
-            for i in $(seq 1 30); do
-              status=$(docker inspect -f '{{.State.Health.Status}}' architecto-backend 2>/dev/null || echo starting)
-              echo "backend health: $status"
-              [ "$status" = "healthy" ] && break
-              [ "$i" = "30" ] && { docker compose -f docker-compose.box.yml logs --tail=80 backend; exit 1; }
-              sleep 10
-            done
-            docker image prune -f
+          task-definition: task-definition.json
+          container-name: ${{ env.ECS_CONTAINER_NAME }}
+          image: ${{ steps.build-image.outputs.image }}
 
-      # Always close port 22 again, even if the deploy failed or was cancelled.
-      - name: Revoke SSH ingress for this runner
-        if: always() && steps.ssh-ingress.outputs.runner_ip != ''
+      # Registers the new revision, updates the service, and blocks until the
+      # rollout is stable. The service's own deployment config (min/max healthy
+      # percent + circuit breaker with rollback) governs the rolling, zero-downtime
+      # swap — new tasks must pass ALB health checks before old tasks drain.
+      - name: Deploy to ECS (rolling, wait for stable)
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.render.outputs.task-definition }}
+          service: ${{ env.ECS_SERVICE }}
+          cluster: ${{ env.ECS_CLUSTER }}
+          wait-for-service-stability: true
+
+      # Post-deploy smoke check through the public ALB (global prefix is /api).
+      - name: Smoke test via ALB
         run: |
-          aws ec2 revoke-security-group-ingress \
-            --group-id "$EC2_SG_ID" \
-            --ip-permissions "IpProtocol=tcp,FromPort=22,ToPort=22,IpRanges=[{CidrIp=${{ steps.ssh-ingress.outputs.runner_ip }}/32}]" \
-            >/dev/null 2>&1 || echo "no matching ingress rule to revoke"
-          echo "Revoked SSH for ${{ steps.ssh-ingress.outputs.runner_ip }}/32"
+          set -e
+          for i in $(seq 1 10); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 https://api.archeticto.com/api || echo 000)
+            echo "attempt $i: GET https://api.archeticto.com/api → $code"
+            [ "$code" = "200" ] && { echo "✅ backend healthy via ALB"; exit 0; }
+            sleep 6
+          done
+          echo "❌ backend did not return 200 through the ALB after deploy" >&2
+          exit 1
