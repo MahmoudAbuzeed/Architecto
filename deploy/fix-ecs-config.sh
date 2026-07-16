@@ -86,7 +86,7 @@ cat > "/tmp/${APP_NAME}-task-def-fix.json" <<TASKDEF
       { "name": "LS_TOPUP_SMALL_VARIANT_ID", "value": "${LS_TOPUP_SMALL_VARIANT_ID:-}" },
       { "name": "LS_TOPUP_MEDIUM_VARIANT_ID", "value": "${LS_TOPUP_MEDIUM_VARIANT_ID:-}" },
       { "name": "LS_TOPUP_LARGE_VARIANT_ID", "value": "${LS_TOPUP_LARGE_VARIANT_ID:-}" },
-      { "name": "PISTON_API_URL", "value": "https://emkc.org/api/v2/piston" }
+      { "name": "PISTON_API_URL", "value": "${PISTON_API_URL:-https://emkc.org/api/v2/piston}" }
     ],
     "logConfiguration": {
       "logDriver": "awslogs",

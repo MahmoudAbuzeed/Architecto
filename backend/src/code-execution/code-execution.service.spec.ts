@@ -1,6 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { CodeExecutionService } from './code-execution.service';
+import {
+  CodeExecutionService,
+  CodeExecutionUnavailableException,
+} from './code-execution.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreditsService } from '../credits/credits.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
@@ -269,18 +272,44 @@ describe('CodeExecutionService', () => {
       expect(mockPrisma.interviewQuestion.findUnique).toHaveBeenCalledTimes(2);
     });
 
-    it('should handle Piston API errors gracefully', async () => {
+    it('throws 503 and does NOT charge credits when the executor is unreachable (401)', async () => {
+      // Mirrors the real outage: the public Piston endpoint rejecting every
+      // request with 401. This must abort the run — not silently mark all cases
+      // failed while still billing the user.
       mockFetch.mockResolvedValue({
         ok: false,
-        status: 500,
-        text: jest.fn().mockResolvedValue('Internal Server Error'),
+        status: 401,
+        text: jest.fn().mockResolvedValue('Unauthorized'),
       });
 
-      // The service catches errors per test case, so it should still return results
-      const result = await service.runCode(userId, questionId, code, language);
+      await expect(
+        service.runCode(userId, questionId, code, language),
+      ).rejects.toBeInstanceOf(CodeExecutionUnavailableException);
 
-      expect(result).toHaveProperty('results');
-      expect(result.results.every((r: any) => r.passed === false)).toBe(true);
+      expect(mockCreditsService.deductCredits).not.toHaveBeenCalled();
+      expect(mockPrisma.codeSubmission.create).not.toHaveBeenCalled();
+    });
+
+    it('treats a Piston 5xx as an outage too (not a per-case failure)', async () => {
+      mockFetch.mockResolvedValue({
+        ok: false,
+        status: 502,
+        text: jest.fn().mockResolvedValue('Bad Gateway'),
+      });
+
+      await expect(
+        service.runCode(userId, questionId, code, language),
+      ).rejects.toBeInstanceOf(CodeExecutionUnavailableException);
+      expect(mockCreditsService.deductCredits).not.toHaveBeenCalled();
+    });
+
+    it('treats a network/transport failure as an outage', async () => {
+      mockFetch.mockRejectedValue(new Error('fetch failed'));
+
+      await expect(
+        service.runCode(userId, questionId, code, language),
+      ).rejects.toBeInstanceOf(CodeExecutionUnavailableException);
+      expect(mockCreditsService.deductCredits).not.toHaveBeenCalled();
     });
 
     it('should handle compilation errors', async () => {

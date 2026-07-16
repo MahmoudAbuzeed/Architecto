@@ -38,9 +38,15 @@ services:
       # Non-secret runtime config only. Secrets must come from env_file above.
       PORT: 3000
       NODE_ENV: ${NODE_ENV:-development}
+      # Code execution (interview/screening). Defaults to the self-hosted Piston
+      # sidecar below. NEVER point this at the public emkc.org demo endpoint — it
+      # rate-limits and now 401s every anonymous request.
+      PISTON_API_URL: ${PISTON_API_URL:-http://piston:2000/api/v2}
     depends_on:
       postgres:
         condition: service_healthy
+      piston:
+        condition: service_started
     healthcheck:
       test: ['CMD-SHELL', 'node -e "require(\"http\").get(\"http://127.0.0.1:3000/api\", (r) => process.exit(r.statusCode === 200 ? 0 : 1)).on(\"error\", () => process.exit(1))"']
       interval: 10s
@@ -60,5 +66,26 @@ services:
       backend:
         condition: service_healthy
 
+  # Self-hosted code-execution engine for interview/screening. Replaces the
+  # public emkc.org demo API, which now rejects anonymous requests with 401.
+  # IMPORTANT: Piston ships with ZERO language runtimes. After first boot, install
+  # the ones Architecto needs (must match LANGUAGE_MAP in
+  # backend/src/code-execution/code-execution.service.ts):
+  #   ./deploy/piston-install-runtimes.sh
+  # Installed packages persist in the piston_packages volume.
+  piston:
+    image: ghcr.io/engineer-man/piston:latest
+    container_name: ai-architect-piston
+    restart: unless-stopped
+    privileged: true # Piston isolates each run in its own namespace/cgroup
+    ports:
+      - '2000:2000' # host mapping is for the runtime-install script / debugging
+    volumes:
+      - piston_packages:/piston/packages
+    tmpfs:
+      # Compiled languages need an exec-able jobs dir owned by the piston user.
+      - /piston/jobs:exec,uid=1000,gid=1000
+
 volumes:
   postgres_data:
+  piston_packages:

@@ -3,6 +3,7 @@ import {
   Logger,
   BadRequestException,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreditsService } from '../credits/credits.service';
@@ -40,6 +41,27 @@ export interface TestCaseResult {
   explanation?: string | null;
   runtime: number;
   error?: string;
+}
+
+/**
+ * Raised when the code-execution backend (Piston) is unreachable or rejects the
+ * request — i.e. an infrastructure failure, NOT a failing test case. Surfaces as
+ * HTTP 503 with a stable `code` the frontend keys on to show a "temporarily
+ * unavailable" banner instead of fake per-test-case failures. It MUST propagate
+ * out of the run BEFORE credits are deducted so a user is never charged for an
+ * outage (the public emkc.org demo endpoint started 401'ing every request,
+ * which was silently marking all cases failed AND still billing 50 credits).
+ */
+export class CodeExecutionUnavailableException extends ServiceUnavailableException {
+  constructor(detail: string) {
+    super({
+      statusCode: 503,
+      code: 'CODE_EXECUTION_UNAVAILABLE',
+      message:
+        'Code execution is temporarily unavailable. Your attempt was not counted and no credits were charged — please try again in a moment.',
+      detail,
+    });
+  }
 }
 
 const LANGUAGE_MAP: Record<string, { language: string; version: string }> = {
@@ -460,6 +482,11 @@ export class CodeExecutionService {
           runtime: elapsed,
         });
       } catch (err) {
+        // An executor outage is not a test-case failure. Abort the whole run so
+        // the caller returns a clean 503 and skips credit deduction — marking
+        // every case "failed" here would both mislead the user (fake red X's)
+        // and still bill them for a run that never happened.
+        if (err instanceof CodeExecutionUnavailableException) throw err;
         results.push({
           testCaseId: tc.id,
           order: tc.order,
@@ -622,17 +649,28 @@ func main() {
       if (!response.ok) {
         const text = await response.text();
         this.logger.error(`Piston API error: ${response.status} - ${text}`);
-        throw new Error(
-          `Code execution service unavailable (${response.status})`,
+        throw new CodeExecutionUnavailableException(
+          `Piston responded ${response.status}`,
         );
       }
 
       return response.json() as Promise<PistonRunResult>;
     } catch (err) {
-      if (err instanceof Error && err.name === 'AbortError') {
-        throw new Error('Code execution timed out');
+      // Already the typed outage error — let it bubble unchanged.
+      if (err instanceof CodeExecutionUnavailableException) throw err;
+      // Our own safety-net timeout fired: Piston never answered. This is an
+      // outage, NOT a per-test-case time limit (Piston reports genuine TLE
+      // in-band via run.signal on a 200 response).
+      if (
+        err instanceof Error &&
+        (err.name === 'AbortError' || err.name === 'TimeoutError')
+      ) {
+        throw new CodeExecutionUnavailableException('Piston request timed out');
       }
-      throw err;
+      // Transport failure — DNS, connection refused, TLS, offline, etc.
+      throw new CodeExecutionUnavailableException(
+        err instanceof Error ? err.message : 'Piston request failed',
+      );
     }
   }
 

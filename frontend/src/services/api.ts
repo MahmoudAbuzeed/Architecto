@@ -148,6 +148,14 @@ api.interceptors.response.use(
       return Promise.reject(error);
     }
 
+    // ---- Code-execution backend (Piston) outage. A 503 the CodingWorkspace
+    // renders inline as a "temporarily unavailable" banner in the Result panel,
+    // so keep the global toast quiet here to avoid double-surfacing. (Distinct
+    // from AI_UNAVAILABLE — this is only the interview code runner, not Claude.)
+    if (code === 'CODE_EXECUTION_UNAVAILABLE') {
+      return Promise.reject(error);
+    }
+
     // ---- Generic safety net: surface everything else the caller didn't opt
     // out of, so a user action never fails silently. ----
     if (!suppress) {

@@ -18,6 +18,9 @@ interface SubmissionResultsProps {
   submissions: SubmissionSummary[];
   onShowTab?: (tab: 'result' | 'history') => void;
   activeTab?: 'result' | 'history';
+  /** The execution backend was unreachable (503) — show a calm outage banner
+   * instead of an empty state or fake test-case failures. */
+  unavailable?: boolean;
 }
 
 const STATUS_CONFIG: Record<
@@ -93,11 +96,14 @@ export function SubmissionResults({
   result,
   submissions,
   activeTab = 'result',
+  unavailable = false,
 }: SubmissionResultsProps) {
   if (activeTab === 'result') {
     return (
       <div className="flex h-full min-h-0 flex-col overflow-y-auto px-3 py-3">
-        {!result ? (
+        {unavailable ? (
+          <UnavailableResult />
+        ) : !result ? (
           <EmptyResult />
         ) : (
           <div className="space-y-3">
@@ -246,6 +252,25 @@ export function SubmissionResults({
           })}
         </div>
       )}
+    </div>
+  );
+}
+
+function UnavailableResult() {
+  return (
+    <div className="flex h-full flex-col items-center justify-center px-6 text-center">
+      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-amber-500/10 text-amber-500">
+        <AlertTriangle className="h-4 w-4" />
+      </div>
+      <p className="text-xs font-medium text-foreground">
+        Code execution is temporarily unavailable
+      </p>
+      <p className="mt-1 max-w-[280px] text-[11px] leading-relaxed text-muted-foreground">
+        We couldn't reach the execution service, so your code wasn't run. Your
+        attempt wasn't counted and{' '}
+        <span className="font-medium text-foreground">no credits were charged</span>
+        . Please try again in a moment.
+      </p>
     </div>
   );
 }

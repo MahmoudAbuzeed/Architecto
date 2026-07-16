@@ -26,6 +26,22 @@ interface CodingWorkspaceProps {
 
 type BottomTab = 'testcases' | 'result' | 'history';
 
+/**
+ * True when a run/submit failed because the code-execution backend itself was
+ * unreachable (HTTP 503 / code CODE_EXECUTION_UNAVAILABLE) rather than because
+ * the candidate's code failed. Drives the inline "temporarily unavailable"
+ * banner instead of rendering fake per-test-case failures.
+ */
+function isExecUnavailable(err: unknown): boolean {
+  const e = err as {
+    response?: { status?: number; data?: { code?: string } };
+  };
+  return (
+    e?.response?.data?.code === 'CODE_EXECUTION_UNAVAILABLE' ||
+    e?.response?.status === 503
+  );
+}
+
 const MIN_BOTTOM = 140;
 const MAX_BOTTOM = 560;
 const DEFAULT_BOTTOM = 260;
@@ -41,6 +57,7 @@ export function CodingWorkspace({
   const [code, setCode] = useState('');
   const [testCases, setTestCases] = useState<VisibleTestCase[]>([]);
   const [runResult, setRunResult] = useState<RunResult | null>(null);
+  const [execUnavailable, setExecUnavailable] = useState(false);
   const [submissions, setSubmissions] = useState<SubmissionSummary[]>([]);
   const [isRunning, setIsRunning] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -75,11 +92,13 @@ export function CodingWorkspace({
     if (!questionId) return;
     setIsRunning(true);
     setBottomTab('result');
+    setExecUnavailable(false);
     try {
       const result = await codeService.runCode(questionId, code, language, sessionId);
       setRunResult(result);
-    } catch {
+    } catch (err) {
       setRunResult(null);
+      setExecUnavailable(isExecUnavailable(err));
     } finally {
       setIsRunning(false);
     }
@@ -89,13 +108,15 @@ export function CodingWorkspace({
     if (!questionId) return;
     setIsSubmitting(true);
     setBottomTab('result');
+    setExecUnavailable(false);
     try {
       const result = await codeService.submitCode(questionId, code, language, sessionId);
       setRunResult(result);
       const subs = await codeService.getSubmissions(questionId);
       setSubmissions(subs);
-    } catch {
+    } catch (err) {
       setRunResult(null);
+      setExecUnavailable(isExecUnavailable(err));
     } finally {
       setIsSubmitting(false);
     }
@@ -105,6 +126,7 @@ export function CodingWorkspace({
     const starter = initialCode.current[language] || '';
     setCode(starter);
     setRunResult(null);
+    setExecUnavailable(false);
   }, [language]);
 
   // Pixel-based drag (more reliable than percentage heights inside flex)
@@ -256,6 +278,7 @@ export function CodingWorkspace({
                 result={runResult}
                 submissions={submissions}
                 activeTab="result"
+                unavailable={execUnavailable}
               />
             </TabsContent>
 
