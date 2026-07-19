@@ -203,7 +203,11 @@ export function PricingPage() {
       const plan = plans.find((p) => p.slug === purchase.slug);
       const pricing = plan?.providerPricing?.[providerId];
       if (pricing && pricing.currency !== 'USD') {
-        const amt = billingPeriod === 'annual' ? pricing.annualAmount : pricing.monthlyAmount;
+        // Monthly honors the launch offer (matches what Paymob charges).
+        const amt =
+          billingPeriod === 'annual'
+            ? pricing.annualAmount
+            : (pricing.offerMonthlyAmount ?? pricing.monthlyAmount);
         if (amt != null) return formatProviderAmount(amt, pricing.currency);
       }
       if (!plan) return null;
@@ -440,19 +444,34 @@ export function PricingPage() {
                     </p>
                   )}
                   {/* EGP price (Paymob) shown alongside USD so the charged amount
-                      in Egyptian Pounds is visible on the card itself. */}
+                      in Egyptian Pounds is visible on the card. Mirrors the USD
+                      offer: monthly shows the discounted EGP (struck-through
+                      regular); annual has no offer. */}
                   {!isFreePlan &&
                     (() => {
                       const egp = plan.providerPricing?.PAYMOB;
-                      const egpLabel = formatEgp(
-                        billingPeriod === 'annual' ? egp?.annualAmount : egp?.monthlyAmount,
+                      if (!egp) return null;
+                      if (billingPeriod === 'annual') {
+                        const label = formatEgp(egp.annualAmount);
+                        return label ? (
+                          <p className="text-xs text-muted-foreground mt-1">
+                            {label}
+                            <span className="text-muted-foreground/70">/yr</span>
+                          </p>
+                        ) : null;
+                      }
+                      const hasEgpOffer = egp.offerMonthlyAmount != null;
+                      const mainLabel = formatEgp(
+                        hasEgpOffer ? egp.offerMonthlyAmount : egp.monthlyAmount,
                       );
-                      return egpLabel ? (
+                      const origLabel = hasEgpOffer ? formatEgp(egp.monthlyAmount) : null;
+                      return mainLabel ? (
                         <p className="text-xs text-muted-foreground mt-1">
-                          {egpLabel}
-                          <span className="text-muted-foreground/70">
-                            {billingPeriod === 'annual' ? '/yr' : '/mo'}
-                          </span>
+                          {origLabel && (
+                            <span className="line-through mr-1.5">{origLabel}</span>
+                          )}
+                          {mainLabel}
+                          <span className="text-muted-foreground/70">/mo</span>
                         </p>
                       ) : null;
                     })()}

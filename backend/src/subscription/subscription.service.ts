@@ -105,6 +105,7 @@ export class SubscriptionService {
                 {
                   currency: keys?.currency ?? 'USD',
                   monthlyAmount: keys?.monthlyAmount,
+                  offerMonthlyAmount: keys?.offerMonthlyAmount,
                   annualAmount: keys?.annualAmount,
                 },
               ]),

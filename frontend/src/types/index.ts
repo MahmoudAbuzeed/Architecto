@@ -67,6 +67,7 @@ export type PaymentProviderId = 'LEMON_SQUEEZY' | 'STRIPE' | 'PADDLE' | 'PAYMOB'
 export interface ProviderPricing {
   currency: string;
   monthlyAmount?: number;
+  offerMonthlyAmount?: number; // discounted monthly price (mirrors USD offerPrice)
   annualAmount?: number;
   amount?: number; // top-ups
 }

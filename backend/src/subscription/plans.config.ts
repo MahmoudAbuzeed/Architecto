@@ -11,7 +11,11 @@ export interface ProviderPriceKeys {
   monthlyEnvKey?: string;
   annualEnvKey?: string;
   currency?: string; // ISO code; defaults to 'USD' when omitted
-  monthlyAmount?: number; // minor units in `currency` (display only)
+  monthlyAmount?: number; // minor units in `currency` (regular monthly price)
+  // Discounted monthly price in minor units (mirrors the USD `offerPrice`). When
+  // set, this is what the frontend shows AND what Paymob charges for monthly —
+  // keeping display == charge. Annual has no offer.
+  offerMonthlyAmount?: number;
   annualAmount?: number; // minor units in `currency` (display only)
 }
 
@@ -129,7 +133,8 @@ export const PLANS: PlanConfig[] = [
       PAYMOB: {
         monthlyEnvKey: 'PAYMOB_PRO_INTEGRATION_ID',
         currency: 'EGP',
-        monthlyAmount: 145000, // ≈ $29 in EGP piastres; tune to live FX
+        monthlyAmount: 145000, // regular ≈ $29 at ~50 EGP/USD; tune to live FX
+        offerMonthlyAmount: 95000, // launch offer ≈ $19 (mirrors USD offerPrice)
         annualAmount: 1450000,
       },
     },
@@ -185,7 +190,8 @@ export const PLANS: PlanConfig[] = [
       PAYMOB: {
         monthlyEnvKey: 'PAYMOB_PROPLUS_INTEGRATION_ID',
         currency: 'EGP',
-        monthlyAmount: 195000, // ≈ $39 in EGP piastres; tune to live FX
+        monthlyAmount: 195000, // regular ≈ $39 at ~50 EGP/USD; tune to live FX
+        offerMonthlyAmount: 145000, // launch offer ≈ $29 (mirrors USD offerPrice)
         annualAmount: 1950000,
       },
     },
@@ -241,7 +247,8 @@ export const PLANS: PlanConfig[] = [
       PAYMOB: {
         monthlyEnvKey: 'PAYMOB_TEAM_INTEGRATION_ID',
         currency: 'EGP',
-        monthlyAmount: 495000, // ≈ $99 in EGP piastres; tune to live FX
+        monthlyAmount: 495000, // regular ≈ $99 at ~50 EGP/USD; tune to live FX
+        offerMonthlyAmount: 345000, // launch offer ≈ $69 (mirrors USD offerPrice)
         annualAmount: 4950000,
       },
     },

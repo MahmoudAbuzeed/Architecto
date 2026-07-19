@@ -113,10 +113,16 @@ export class PaymobProvider implements PaymentProvider {
     }
     const keys = plan.providerKeys?.[this.id];
     const integrationId = this.resolveIntegrationId(keys?.monthlyEnvKey);
+    // Monthly honors the launch offer (mirrors the USD offerPrice) so the EGP
+    // charged matches the discounted EGP shown on the pricing page. Annual has
+    // no offer.
     const amount =
       params.billing === 'annual'
         ? (keys?.annualAmount ?? plan.annualPrice ?? plan.price * 12)
-        : (keys?.monthlyAmount ?? plan.price);
+        : (keys?.offerMonthlyAmount ??
+          keys?.monthlyAmount ??
+          plan.offerPrice ??
+          plan.price);
     return this.createIntention({
       amount,
       currency: keys?.currency ?? 'EGP',
