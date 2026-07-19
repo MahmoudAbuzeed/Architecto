@@ -1,4 +1,5 @@
 import { SEO } from '@/components/SEO';
+import { BUSINESS } from '@/lib/business-info';
 
 export function PrivacyPage() {
   return (
@@ -237,10 +238,10 @@ export function PrivacyPage() {
           <p className="mt-2">
             To exercise any of these rights, contact us at{' '}
             <a
-              href="mailto:contact@archeticto.com"
+              href={`mailto:${BUSINESS.email}`}
               className="text-primary hover:underline"
             >
-              contact@archeticto.com
+              {BUSINESS.email}
             </a>
             . We will respond within 30 days.
           </p>
@@ -290,10 +291,10 @@ export function PrivacyPage() {
             If you have questions about this Privacy Policy or how we handle
             your data, contact us at{' '}
             <a
-              href="mailto:contact@archeticto.com"
+              href={`mailto:${BUSINESS.email}`}
               className="text-primary hover:underline"
             >
-              contact@archeticto.com
+              {BUSINESS.email}
             </a>
             .
           </p>

@@ -62,6 +62,15 @@ function formatProviderAmount(amount: number, currency: string): string {
   return `${(amount / 100).toLocaleString()} ${currency}`;
 }
 
+// EGP price (from Paymob's per-provider pricing) shown alongside the USD price
+// on the cards, so visitors — and Paymob's own approval review — see the amount
+// that will actually be charged in Egyptian Pounds. Returns null when there's
+// no EGP pricing configured. `amountInMinorUnits` is piastres (1 EGP = 100).
+function formatEgp(amountInMinorUnits?: number): string | null {
+  if (amountInMinorUnits == null) return null;
+  return `EGP ${(amountInMinorUnits / 100).toLocaleString()}`;
+}
+
 // Single source of truth for the feature-comparison grid — the desktop table and
 // the mobile cards both render from this array (keeping two copies is what let it
 // drift out of date). Cell values: `true` → included (✓), '--' → not included (✗),
@@ -430,6 +439,23 @@ export function PricingPage() {
                       Billed {formatPrice(plan.annualPrice)}/year
                     </p>
                   )}
+                  {/* EGP price (Paymob) shown alongside USD so the charged amount
+                      in Egyptian Pounds is visible on the card itself. */}
+                  {!isFreePlan &&
+                    (() => {
+                      const egp = plan.providerPricing?.PAYMOB;
+                      const egpLabel = formatEgp(
+                        billingPeriod === 'annual' ? egp?.annualAmount : egp?.monthlyAmount,
+                      );
+                      return egpLabel ? (
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {egpLabel}
+                          <span className="text-muted-foreground/70">
+                            {billingPeriod === 'annual' ? '/yr' : '/mo'}
+                          </span>
+                        </p>
+                      ) : null;
+                    })()}
                   {/* Model-tier badge (replaces the old monthly-credits badge) */}
                   {!isFreePlan && (
                     <Badge variant="secondary" className="mt-2 text-xs">
@@ -507,6 +533,12 @@ export function PricingPage() {
                 <div className="text-3xl font-bold mb-1">
                   ${(topUp.price / 100).toFixed(2)}
                 </div>
+                {(() => {
+                  const egpLabel = formatEgp(topUp.providerPricing?.PAYMOB?.amount);
+                  return egpLabel ? (
+                    <div className="text-xs text-muted-foreground mb-1">{egpLabel}</div>
+                  ) : null;
+                })()}
                 <Badge variant="secondary" className="gap-1">
                   <Sparkles className="h-3 w-3" />
                   Full Pro access · {topUp.days} {topUp.days === 1 ? 'day' : 'days'}

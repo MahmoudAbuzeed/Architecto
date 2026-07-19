@@ -1,16 +1,17 @@
 import { Link } from 'react-router-dom';
 import { SEO } from '@/components/SEO';
+import { BUSINESS } from '@/lib/business-info';
 
 export function RefundPage() {
   return (
     <div className="container mx-auto max-w-3xl px-4 py-12 sm:py-20">
       <SEO
-        title="Refund Policy"
-        description="Architecto Refund Policy — how refunds work for subscriptions and one-time day passes on our AI-powered system design platform."
+        title="Refund & Cancellation Policy"
+        description="Architecto Refund & Cancellation Policy — how refunds and cancellations work for subscriptions and one-time day passes."
         path="/refund"
       />
       <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-        Refund Policy
+        Refund &amp; Cancellation Policy
       </h1>
       <p className="mt-2 text-sm text-muted-foreground">
         Last updated: June 22, 2026
@@ -86,10 +87,10 @@ export function RefundPage() {
           <p className="mt-2">
             To request a refund, email{' '}
             <a
-              href="mailto:contact@archeticto.com"
+              href={`mailto:${BUSINESS.email}`}
               className="text-primary hover:underline"
             >
-              contact@archeticto.com
+              {BUSINESS.email}
             </a>{' '}
             from the address associated with your account, including your order
             or subscription details. We aim to respond to refund requests within
@@ -105,10 +106,10 @@ export function RefundPage() {
           <p className="mt-2">
             Questions about this policy? Contact us at{' '}
             <a
-              href="mailto:contact@archeticto.com"
+              href={`mailto:${BUSINESS.email}`}
               className="text-primary hover:underline"
             >
-              contact@archeticto.com
+              {BUSINESS.email}
             </a>
             .
           </p>

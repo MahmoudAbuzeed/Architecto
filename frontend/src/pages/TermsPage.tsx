@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { SEO } from '@/components/SEO';
+import { BUSINESS } from '@/lib/business-info';
 
 export function TermsPage() {
   return (
@@ -104,10 +105,10 @@ export function TermsPage() {
             purchase if you have not consumed more than 10% of your monthly
             credit allocation. Refund requests should be sent to{' '}
             <a
-              href="mailto:contact@archeticto.com"
+              href={`mailto:${BUSINESS.email}`}
               className="text-primary hover:underline"
             >
-              contact@archeticto.com
+              {BUSINESS.email}
             </a>
             . One-time day passes are non-refundable once purchased, as access
             begins immediately. Annual subscriptions may be refunded on a
@@ -269,10 +270,10 @@ export function TermsPage() {
           <p className="mt-2">
             If you have questions about these Terms, contact us at{' '}
             <a
-              href="mailto:contact@archeticto.com"
+              href={`mailto:${BUSINESS.email}`}
               className="text-primary hover:underline"
             >
-              contact@archeticto.com
+              {BUSINESS.email}
             </a>
             .
           </p>

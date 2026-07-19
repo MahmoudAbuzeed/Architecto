@@ -7,7 +7,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Building2, CheckCircle2, Loader2 } from 'lucide-react';
+import { Building2, CheckCircle2, Loader2, Mail, Phone, MapPin } from 'lucide-react';
+import { BUSINESS, BUSINESS_EMAIL_HREF } from '@/lib/business-info';
 
 export function ContactPage() {
   const { user } = useAuthStore();
@@ -37,7 +38,7 @@ export function ContactPage() {
       setSuccess(true);
     } catch {
       setError(
-        'Something went wrong. Please try again or email us directly at contact@archeticto.com.'
+        `Something went wrong. Please try again or email us directly at ${BUSINESS.email}.`
       );
     } finally {
       setLoading(false);
@@ -45,21 +46,65 @@ export function ContactPage() {
   }
 
   return (
-    <div className="container mx-auto max-w-2xl px-4 py-12 sm:py-20">
+    <div className="container mx-auto max-w-3xl px-4 py-12 sm:py-20">
       <SEO
         title="Contact Us"
-        description="Get in touch with the Architecto team. Enterprise inquiries, partnerships, and support."
+        description="Get in touch with the Architecto team by email or phone. Support, enterprise inquiries, and partnerships."
         path="/contact"
       />
+
+      <div className="mb-8 text-center">
+        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Contact Us</h1>
+        <p className="mx-auto mt-3 max-w-xl text-muted-foreground">
+          Have a question, need support, or want to talk to sales? Reach us directly, or send a
+          message using the form below and we'll get back to you within 1 business day.
+        </p>
+      </div>
+
+      {/* Direct contact details */}
+      <div className="mb-8 grid gap-4 sm:grid-cols-3">
+        <div className="flex flex-col items-center rounded-lg border bg-card p-4 text-center">
+          <Mail className="mb-2 h-5 w-5 text-primary" />
+          <span className="text-sm font-medium">Email</span>
+          <a
+            href={BUSINESS_EMAIL_HREF}
+            className="mt-1 text-sm text-muted-foreground hover:text-primary hover:underline break-all"
+          >
+            {BUSINESS.email}
+          </a>
+        </div>
+        <div className="flex flex-col items-center rounded-lg border bg-card p-4 text-center">
+          <Phone className="mb-2 h-5 w-5 text-primary" />
+          <span className="text-sm font-medium">Phone</span>
+          <a
+            href={BUSINESS.phoneHref}
+            className="mt-1 text-sm text-muted-foreground hover:text-primary hover:underline"
+          >
+            {BUSINESS.phone}
+          </a>
+        </div>
+        <div className="flex flex-col items-center rounded-lg border bg-card p-4 text-center">
+          <MapPin className="mb-2 h-5 w-5 text-primary" />
+          <span className="text-sm font-medium">Address</span>
+          <address className="mt-1 text-sm not-italic text-muted-foreground">
+            {BUSINESS.addressLines.map((line) => (
+              <span key={line} className="block">
+                {line}
+              </span>
+            ))}
+          </address>
+        </div>
+      </div>
+
       <Card>
         <CardHeader className="text-center">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
             <Building2 className="h-6 w-6 text-primary" />
           </div>
-          <CardTitle className="text-2xl">Contact Us</CardTitle>
+          <CardTitle className="text-2xl">Send us a message</CardTitle>
           <CardDescription>
-            Need SSO, dedicated support, on-premise analysis, custom prompts, or more than 5 seats?
-            Tell us about your team and we'll get back to you within 1 business day.
+            Support, enterprise needs (SSO, dedicated support, more than 5 seats), partnerships —
+            tell us what you need and we'll get back to you within 1 business day.
           </CardDescription>
         </CardHeader>
         <CardContent>

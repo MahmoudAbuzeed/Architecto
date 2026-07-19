@@ -33,7 +33,6 @@ import {
   XCircle,
   GitCompare,
 } from 'lucide-react';
-import { OjitectoLogo } from '@/components/OjitectoLogo';
 import { LottieDogLogo } from '@/components/animations/LottieDogLogo';
 import {
   fadeUp,
@@ -836,32 +835,7 @@ export function LandingPage() {
           </motion.div>
         </div>
       </section>
-
-
-      {/* =================== FOOTER =================== */}
-      <footer className="border-t py-6 sm:py-8">
-        <div className="container mx-auto max-w-7xl px-4 space-y-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <OjitectoLogo size={24} />
-              <span className="font-semibold">Architecto</span>
-            </div>
-            <div className="flex items-center gap-4 text-sm text-muted-foreground">
-              <Link to="/features" className="hover:text-primary">Features</Link>
-              {paymentsEnabled && <Link to="/pricing" className="hover:text-primary">Pricing</Link>}
-              <Link to="/contact" className="hover:text-primary">Contact</Link>
-            </div>
-          </div>
-          <div className="flex flex-col items-center justify-between gap-2 border-t pt-4 text-[11px] text-muted-foreground sm:flex-row sm:text-xs">
-            <span>&copy; {new Date().getFullYear()} Architecto. All rights reserved.</span>
-            <div className="flex items-center gap-3">
-              <Link to="/terms" className="hover:text-primary hover:underline">Terms of Service</Link>
-              <Link to="/privacy" className="hover:text-primary hover:underline">Privacy Policy</Link>
-              <Link to="/refund" className="hover:text-primary hover:underline">Refund Policy</Link>
-            </div>
-          </div>
-        </div>
-      </footer>
+      {/* Footer is rendered site-wide by Layout (see components/layout/Footer.tsx). */}
     </div>
   );
 }
