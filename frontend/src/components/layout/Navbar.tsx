@@ -313,10 +313,10 @@ export function Navbar() {
                   </span>
                 )
               ) : paymentsEnabled ? (
-                // Subscribers: no depleting meter — "Unlimited (fair use)".
+                // Subscribers: no depleting meter — just "Unlimited".
                 <Link
                   to="/pricing"
-                  title="Unlimited (fair use)"
+                  title="Unlimited"
                   className="flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/20 sm:px-3 sm:text-sm"
                 >
                   <Infinity className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
@@ -324,7 +324,7 @@ export function Navbar() {
                 </Link>
               ) : (
                 <span
-                  title="Unlimited (fair use)"
+                  title="Unlimited"
                   className="flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1.5 text-xs font-semibold text-primary sm:px-3 sm:text-sm"
                 >
                   <Infinity className="h-3.5 w-3.5 sm:h-4 sm:w-4" />

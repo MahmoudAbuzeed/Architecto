@@ -145,7 +145,7 @@ const pricingPlans = [
     offer: true,
     popular: false,
     description: 'For serious engineers leveling up',
-    highlights: ['Unlimited system designs (fair use)', 'Full-power AI tutor (advanced model)', 'Career Paths — role roadmaps', 'Voice mode — AI reads aloud'],
+    highlights: ['Unlimited system designs', 'Full-power AI tutor (advanced model)', 'Career Paths — role roadmaps', 'Voice mode — AI reads aloud'],
     cta: 'Get Pro',
   },
   {
@@ -157,7 +157,7 @@ const pricingPlans = [
     offer: true,
     popular: true,
     description: 'Maximum individual power',
-    highlights: ['Everything in Pro', 'Top-tier AI — 50 premium designs/mo', 'Unlimited designs & interviews (fair use)', 'Priority support'],
+    highlights: ['Everything in Pro', 'Top-tier AI — 50 premium designs/mo', 'Unlimited designs & interviews', 'Priority support'],
     cta: 'Get Pro+',
   },
 ];
@@ -762,7 +762,7 @@ export function LandingPage() {
               <motion.div
                 key={plan.name}
                 variants={fadeUp}
-                className={`relative rounded-2xl border bg-card p-6 sm:p-8 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg ${
+                className={`relative flex flex-col rounded-2xl border bg-card p-6 sm:p-8 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg ${
                   plan.popular ? 'ring-2 ring-primary' : ''
                 }`}
               >
@@ -803,7 +803,7 @@ export function LandingPage() {
                   )}
                 </div>
                 <p className="mt-3 text-sm text-muted-foreground">{plan.description}</p>
-                <ul className="mt-5 space-y-2">
+                <ul className="mt-5 flex-1 space-y-2">
                   {plan.highlights.map((h) => (
                     <li key={h} className="flex items-start gap-2 text-sm">
                       <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />

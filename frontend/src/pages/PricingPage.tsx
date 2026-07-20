@@ -528,8 +528,8 @@ export function PricingPage() {
                       {plan.slug === 'pro-plus'
                         ? 'Top-tier AI · 50 premium designs/mo'
                         : plan.slug === 'team'
-                          ? 'Top-tier AI · unlimited (fair use)'
-                          : 'Advanced AI · unlimited (fair use)'}
+                          ? 'Top-tier AI · unlimited'
+                          : 'Advanced AI · unlimited'}
                     </Badge>
                   )}
                 </div>
