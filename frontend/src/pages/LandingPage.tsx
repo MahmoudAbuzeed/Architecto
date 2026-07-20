@@ -40,6 +40,7 @@ import {
   scaleIn,
   staggerContainer,
 } from '@/lib/motion';
+import { SHOW_USD_PRICING, formatEgp } from '@/lib/pricing-display';
 
 /* ------------------------------------------------------------------ */
 /*  Animated counter                                                    */
@@ -119,11 +120,16 @@ const highlights = [
   },
 ];
 
+// EGP amounts are Paymob's charged prices in piastres — keep in sync with
+// backend/src/subscription/plans.config.ts (providerKeys.PAYMOB). Shown as the
+// primary price while SHOW_USD_PRICING is off (Paymob review mode).
 const pricingPlans = [
   {
     name: 'Free',
     price: 0,
     originalPrice: undefined as number | undefined,
+    egpPrice: undefined as number | undefined,
+    egpOriginalPrice: undefined as number | undefined,
     offer: false,
     popular: false,
     description: 'Learn system design, free forever',
@@ -134,6 +140,8 @@ const pricingPlans = [
     name: 'Pro',
     price: 19,
     originalPrice: 29,
+    egpPrice: 95000,
+    egpOriginalPrice: 145000,
     offer: true,
     popular: false,
     description: 'For serious engineers leveling up',
@@ -144,6 +152,8 @@ const pricingPlans = [
     name: 'Pro+',
     price: 29,
     originalPrice: 39,
+    egpPrice: 145000,
+    egpOriginalPrice: 195000,
     offer: true,
     popular: true,
     description: 'Maximum individual power',
@@ -767,16 +777,28 @@ export function LandingPage() {
                   </span>
                 )}
                 <h3 className="text-xl font-bold">{plan.name}</h3>
-                <div className="mt-3 flex items-baseline gap-1">
-                  {plan.originalPrice && (
-                    <span className="text-lg text-muted-foreground line-through mr-2">${plan.originalPrice}</span>
-                  )}
+                <div className="mt-3 flex flex-wrap items-baseline gap-1">
                   {plan.price === 0 ? (
                     <span className="text-4xl font-extrabold">Free</span>
-                  ) : (
+                  ) : SHOW_USD_PRICING ? (
                     <>
+                      {plan.originalPrice && (
+                        <span className="text-lg text-muted-foreground line-through mr-2">${plan.originalPrice}</span>
+                      )}
                       <span className="text-4xl font-extrabold">${plan.price}</span>
                       <span className="text-muted-foreground">/mo</span>
+                    </>
+                  ) : (
+                    <>
+                      {plan.egpOriginalPrice && (
+                        <span className="whitespace-nowrap text-base text-muted-foreground line-through mr-2">
+                          {formatEgp(plan.egpOriginalPrice)}
+                        </span>
+                      )}
+                      <span className="whitespace-nowrap text-3xl font-extrabold">
+                        {formatEgp(plan.egpPrice)}
+                        <span className="ml-1 text-base font-normal text-muted-foreground">/mo</span>
+                      </span>
                     </>
                   )}
                 </div>

@@ -29,6 +29,7 @@ import {
 import { Check, X, Zap, Crown, Users, Loader2, Sparkles, Tag, Receipt, ArrowLeft, Building2, Mail } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { SEO } from '@/components/SEO';
+import { SHOW_USD_PRICING, formatEgp } from '@/lib/pricing-display';
 
 function formatPrice(cents: number): string {
   if (cents === 0) return 'Free';
@@ -62,13 +63,35 @@ function formatProviderAmount(amount: number, currency: string): string {
   return `${(amount / 100).toLocaleString()} ${currency}`;
 }
 
-// EGP price (from Paymob's per-provider pricing) shown alongside the USD price
-// on the cards, so visitors — and Paymob's own approval review — see the amount
-// that will actually be charged in Egyptian Pounds. Returns null when there's
-// no EGP pricing configured. `amountInMinorUnits` is piastres (1 EGP = 100).
-function formatEgp(amountInMinorUnits?: number): string | null {
-  if (amountInMinorUnits == null) return null;
-  return `EGP ${(amountInMinorUnits / 100).toLocaleString()}`;
+// EGP-primary card display used while SHOW_USD_PRICING is off (Paymob review):
+// the EGP amount takes the place of the USD price. Mirrors getDisplayPrice —
+// monthly honors the launch offer (struck-through regular), annual shows the
+// monthly equivalent plus a "Billed EGP …/year" line. Null when the plan has
+// no Paymob pricing (caller falls back to USD).
+function getEgpDisplay(
+  plan: Plan,
+  billingPeriod: 'monthly' | 'annual',
+): { main: string; original?: string; billed?: string; savingsLabel?: string } | null {
+  const egp = plan.providerPricing?.PAYMOB;
+  if (!egp) return null;
+  if (billingPeriod === 'annual' && egp.annualAmount != null) {
+    const savedPerYear =
+      egp.monthlyAmount != null ? egp.monthlyAmount * 12 - egp.annualAmount : 0;
+    return {
+      // Monthly equivalent rounded to whole pounds (mirrors USD's toFixed(0)).
+      main: formatEgp(Math.round(egp.annualAmount / 1200) * 100)!,
+      original: formatEgp(egp.monthlyAmount) ?? undefined,
+      billed: formatEgp(egp.annualAmount)!,
+      savingsLabel: savedPerYear > 0 ? `Save ${formatEgp(savedPerYear)}/yr` : undefined,
+    };
+  }
+  const main = formatEgp(egp.offerMonthlyAmount ?? egp.monthlyAmount);
+  if (!main) return null;
+  return {
+    main,
+    original:
+      egp.offerMonthlyAmount != null ? (formatEgp(egp.monthlyAmount) ?? undefined) : undefined,
+  };
 }
 
 // Single source of truth for the feature-comparison grid — the desktop table and
@@ -210,7 +233,7 @@ export function PricingPage() {
             : (pricing.offerMonthlyAmount ?? pricing.monthlyAmount);
         if (amt != null) return formatProviderAmount(amt, pricing.currency);
       }
-      if (!plan) return null;
+      if (!plan || !SHOW_USD_PRICING) return null;
       const usd = billingPeriod === 'annual' && plan.annualPrice ? plan.annualPrice : plan.price;
       return formatProviderAmount(usd, 'USD') + (billingPeriod === 'annual' ? '/yr' : '/mo');
     }
@@ -219,7 +242,7 @@ export function PricingPage() {
     if (pricing && pricing.currency !== 'USD' && pricing.amount != null) {
       return formatProviderAmount(pricing.amount, pricing.currency);
     }
-    return topUp ? formatProviderAmount(topUp.price, 'USD') : null;
+    return topUp && SHOW_USD_PRICING ? formatProviderAmount(topUp.price, 'USD') : null;
   };
 
   const handleCancel = async () => {
@@ -378,6 +401,11 @@ export function PricingPage() {
           const isUserOnFree = isAuthenticated && (!subscription || subscription.status !== 'ACTIVE');
           const pricing = getDisplayPrice(plan);
           const hasOffer = billingPeriod === 'monthly' && plan.offerPrice !== undefined;
+          // EGP replaces USD as the primary price while the Paymob review is
+          // in progress (SHOW_USD_PRICING off). Null → USD display as usual.
+          const egpDisplay =
+            !SHOW_USD_PRICING && !isFreePlan ? getEgpDisplay(plan, billingPeriod) : null;
+          const savingsLabel = egpDisplay ? egpDisplay.savingsLabel : pricing.savingsLabel;
 
           return (
             <Card
@@ -395,10 +423,10 @@ export function PricingPage() {
                   </Badge>
                 </div>
               )}
-              {billingPeriod === 'annual' && pricing.savingsLabel && !isCurrentPlan && !isFreePlan && (
+              {billingPeriod === 'annual' && savingsLabel && !isCurrentPlan && !isFreePlan && (
                 <div className="absolute -top-3 right-3">
                   <Badge className="bg-emerald-500 text-white border-0">
-                    {pricing.savingsLabel}
+                    {savingsLabel}
                   </Badge>
                 </div>
               )}
@@ -424,7 +452,17 @@ export function PricingPage() {
               </CardHeader>
               <CardContent className="flex-1">
                 <div className="text-center mb-4">
-                  {pricing.original && !isFreePlan ? (
+                  {egpDisplay ? (
+                    <div>
+                      {egpDisplay.original && (
+                        <span className="text-base text-muted-foreground line-through mr-2">
+                          {egpDisplay.original}
+                        </span>
+                      )}
+                      <span className="text-3xl font-bold">{egpDisplay.main}</span>
+                      <span className="text-muted-foreground text-sm">/mo</span>
+                    </div>
+                  ) : pricing.original && !isFreePlan ? (
                     <div>
                       <span className="text-lg text-muted-foreground line-through mr-2">
                         {formatPrice(pricing.original)}
@@ -438,16 +476,24 @@ export function PricingPage() {
                       {pricing.main > 0 && <span className="text-muted-foreground text-sm">/mo</span>}
                     </div>
                   )}
-                  {billingPeriod === 'annual' && plan.annualPrice && !isFreePlan && (
-                    <p className="text-[11px] text-muted-foreground mt-1">
-                      Billed {formatPrice(plan.annualPrice)}/year
-                    </p>
+                  {billingPeriod === 'annual' && !isFreePlan && (
+                    egpDisplay?.billed ? (
+                      <p className="text-[11px] text-muted-foreground mt-1">
+                        Billed {egpDisplay.billed}/year
+                      </p>
+                    ) : plan.annualPrice && SHOW_USD_PRICING ? (
+                      <p className="text-[11px] text-muted-foreground mt-1">
+                        Billed {formatPrice(plan.annualPrice)}/year
+                      </p>
+                    ) : null
                   )}
                   {/* EGP price (Paymob) shown alongside USD so the charged amount
                       in Egyptian Pounds is visible on the card. Mirrors the USD
                       offer: monthly shows the discounted EGP (struck-through
-                      regular); annual has no offer. */}
+                      regular); annual has no offer. Skipped while EGP is already
+                      the primary price (Paymob review mode). */}
                   {!isFreePlan &&
+                    !egpDisplay &&
                     (() => {
                       const egp = plan.providerPricing?.PAYMOB;
                       if (!egp) return null;
@@ -549,14 +595,22 @@ export function PricingPage() {
                 <CardTitle className="text-lg">{topUp.name}</CardTitle>
               </CardHeader>
               <CardContent className="pb-2">
-                <div className="text-3xl font-bold mb-1">
-                  ${(topUp.price / 100).toFixed(2)}
-                </div>
                 {(() => {
                   const egpLabel = formatEgp(topUp.providerPricing?.PAYMOB?.amount);
-                  return egpLabel ? (
-                    <div className="text-xs text-muted-foreground mb-1">{egpLabel}</div>
-                  ) : null;
+                  // Paymob review mode: EGP is the primary (and only) price.
+                  if (!SHOW_USD_PRICING && egpLabel) {
+                    return <div className="text-3xl font-bold mb-1">{egpLabel}</div>;
+                  }
+                  return (
+                    <>
+                      <div className="text-3xl font-bold mb-1">
+                        ${(topUp.price / 100).toFixed(2)}
+                      </div>
+                      {egpLabel && (
+                        <div className="text-xs text-muted-foreground mb-1">{egpLabel}</div>
+                      )}
+                    </>
+                  );
                 })()}
                 <Badge variant="secondary" className="gap-1">
                   <Sparkles className="h-3 w-3" />
