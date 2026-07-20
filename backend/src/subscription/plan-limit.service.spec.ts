@@ -426,7 +426,7 @@ describe('PlanLimitService', () => {
   // ─── assertFreeChatTurnQuota (per-day creditless turn cap) ──────────────────
 
   describe('assertFreeChatTurnQuota', () => {
-    it('does not throw when today\'s turns are below the mode cap', async () => {
+    it("does not throw when today's turns are below the mode cap", async () => {
       // LEARN default cap is 50; 10 assistant turns today is well under.
       prisma.message.count.mockResolvedValue(10);
 

@@ -48,7 +48,9 @@ describe('PowService', () => {
     expect(makeService({ flag: false, secret: 'x' }).verify(undefined)).toBe(
       true,
     );
-    expect(makeService({ flag: true, secret: '' }).verify(undefined)).toBe(true);
+    expect(makeService({ flag: true, secret: '' }).verify(undefined)).toBe(
+      true,
+    );
     expect(makeService({ flag: true }).createChallenge()).toBeNull();
   });
 

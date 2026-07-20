@@ -9,10 +9,9 @@ import { normalizeEmail } from './normalize-email';
  * entries, and a typed JSON import would make tsc infer a giant tuple type and
  * blow up compilation. At runtime it's just a string[].
  */
-/* eslint-disable @typescript-eslint/no-var-requires */
+
 const exactList: string[] = require('disposable-email-domains');
 const wildcardList: string[] = require('disposable-email-domains/wildcard.json');
-/* eslint-enable @typescript-eslint/no-var-requires */
 
 const exact = new Set<string>(exactList);
 

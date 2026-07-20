@@ -3,7 +3,9 @@ import { buildTopicGenerationPrompt } from './learn-prompts';
 describe('buildTopicGenerationPrompt', () => {
   describe('audience framing (RULE 2 — no hardcoded "engineers")', () => {
     it('does NOT hardcode an engineer audience the way the old prompt did', () => {
-      const prompt = buildTopicGenerationPrompt('A Master of Public Administration (MPA)');
+      const prompt = buildTopicGenerationPrompt(
+        'A Master of Public Administration (MPA)',
+      );
       // Regression guard for the two exact strings that produced the
       // "...essential for engineers building systems..." seam on a non-engineer persona.
       expect(prompt).not.toContain('why it matters for engineers');
@@ -19,11 +21,15 @@ describe('buildTopicGenerationPrompt', () => {
 
   describe('scope (RULE 1 — one concrete designable subject, not a category)', () => {
     it('forbids umbrella/survey titles and gives the reported bug as a BAD example', () => {
-      const prompt = buildTopicGenerationPrompt('A Master of Public Administration (MPA)');
+      const prompt = buildTopicGenerationPrompt(
+        'A Master of Public Administration (MPA)',
+      );
       expect(prompt).toContain('ONE concrete, designable subject');
       expect(prompt).toContain('FORBIDDEN');
       // The exact real-world umbrella that triggered this fix is named as a BAD title.
-      expect(prompt).toContain('Public Sector Digital Transformation and E-Government Systems');
+      expect(prompt).toContain(
+        'Public Sector Digital Transformation and E-Government Systems',
+      );
     });
 
     it('tells the model to narrow the title rather than inflate the minutes', () => {
@@ -36,7 +42,7 @@ describe('buildTopicGenerationPrompt', () => {
     it('forbids hedging / naming alternatives / quoting the request in learner-facing copy', () => {
       const prompt = buildTopicGenerationPrompt('database stuff');
       expect(prompt).toContain('one of several angles');
-      expect(prompt).toContain('never quote or restate the user\'s request');
+      expect(prompt).toContain("never quote or restate the user's request");
     });
   });
 
@@ -53,7 +59,11 @@ describe('buildTopicGenerationPrompt', () => {
     });
 
     it('injects the track hint (not the hard constraint) when only a track context is given', () => {
-      const prompt = buildTopicGenerationPrompt('async/await', undefined, 'Mobile Development');
+      const prompt = buildTopicGenerationPrompt(
+        'async/await',
+        undefined,
+        'Mobile Development',
+      );
       expect(prompt).toContain('TRACK CONTEXT');
       expect(prompt).toContain('Mobile Development');
       expect(prompt).not.toContain('IMPORTANT CONSTRAINT');

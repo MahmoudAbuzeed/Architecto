@@ -5,7 +5,9 @@ import { FreeTierBudgetService } from './free-tier-budget.service';
 const MONTH_BUDGET_CENTS = 500 * 100; // 50_000
 
 describe('FreeTierBudgetService', () => {
-  let prisma: { freeTierSpendLedger: { findUnique: jest.Mock; upsert: jest.Mock } };
+  let prisma: {
+    freeTierSpendLedger: { findUnique: jest.Mock; upsert: jest.Mock };
+  };
   let featureFlags: { isEnabled: jest.Mock };
   let service: FreeTierBudgetService;
 

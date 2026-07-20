@@ -4,12 +4,14 @@ import { FeatureFlagService } from '../feature-flag/feature-flag.service';
 
 // USD per 1,000,000 tokens (input / output) per model tier. Kept local so the
 // budget accounting stays honest even if the admin dashboard's numbers drift.
-const PRICING: Record<'haiku' | 'sonnet' | 'opus', { in: number; out: number }> =
-  {
-    haiku: { in: 1, out: 5 },
-    sonnet: { in: 3, out: 15 },
-    opus: { in: 15, out: 75 },
-  };
+const PRICING: Record<
+  'haiku' | 'sonnet' | 'opus',
+  { in: number; out: number }
+> = {
+  haiku: { in: 1, out: 5 },
+  sonnet: { in: 3, out: 15 },
+  opus: { in: 15, out: 75 },
+};
 
 function tierFor(model: string): 'haiku' | 'sonnet' | 'opus' {
   const m = (model || '').toLowerCase();

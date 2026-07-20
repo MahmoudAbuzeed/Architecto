@@ -43,7 +43,9 @@ export class TurnstileService {
       const json = (await res.json()) as { success?: boolean };
       return json.success === true;
     } catch (e) {
-      this.logger.warn(`Turnstile verify failed, allowing signup: ${String(e)}`);
+      this.logger.warn(
+        `Turnstile verify failed, allowing signup: ${String(e)}`,
+      );
       return true; // fail-open
     }
   }

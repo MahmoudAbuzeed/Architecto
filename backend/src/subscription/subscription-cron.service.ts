@@ -423,7 +423,9 @@ export class SubscriptionCronService {
     }
 
     if (applied > 0) {
-      this.logger.log(`Activated banked referral Pro-days for ${applied} user(s).`);
+      this.logger.log(
+        `Activated banked referral Pro-days for ${applied} user(s).`,
+      );
     }
   }
 

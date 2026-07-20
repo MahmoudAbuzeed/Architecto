@@ -246,13 +246,13 @@ export class PaymobProvider implements PaymentProvider {
     const orderId = String(order.id ?? obj.id ?? '');
     const success = obj.success === true || obj.success === 'true';
 
+    const billing: 'monthly' | 'annual' =
+      extra.billing === 'annual' ? 'annual' : 'monthly';
     const base = {
       provider: this.id,
       userId: extra.userId || undefined,
       planSlug: extra.planSlug || undefined,
-      billing: (extra.billing === 'annual' ? 'annual' : 'monthly') as
-        | 'monthly'
-        | 'annual',
+      billing,
       raw: body,
     };
 

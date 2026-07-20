@@ -220,13 +220,13 @@ export class PaddleProvider implements PaymentProvider {
     };
     const data = event.data ?? {};
     const custom = (data.custom_data ?? {}) as Record<string, string>;
+    const billing: 'monthly' | 'annual' =
+      custom.billing === 'annual' ? 'annual' : 'monthly';
     const base = {
       provider: this.id,
       userId: custom.userId || undefined,
       planSlug: custom.planSlug || undefined,
-      billing: (custom.billing === 'annual' ? 'annual' : 'monthly') as
-        | 'monthly'
-        | 'annual',
+      billing,
       raw: body,
     };
 

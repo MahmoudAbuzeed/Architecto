@@ -707,7 +707,10 @@ describe('SubscriptionService', () => {
       const created = prisma.subscription.create.mock.calls[0][0].data;
       expect(created.providerSubscriptionId).toMatch(/^referral-/);
       // Seeds Pro credits so the user isn't treated as degraded → real Pro model.
-      expect(creditsService.resetCredits).toHaveBeenCalledWith('user-1', 1_430_000);
+      expect(creditsService.resetCredits).toHaveBeenCalledWith(
+        'user-1',
+        1_430_000,
+      );
     });
 
     it('banks the days (and never touches the sub) when the user already pays', async () => {

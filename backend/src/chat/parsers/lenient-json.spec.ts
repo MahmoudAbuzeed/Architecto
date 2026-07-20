@@ -31,7 +31,8 @@ describe('lenientJsonParse', () => {
   });
 
   it('closes a response truncated mid-object', () => {
-    const truncated = '{"summary": "URL shortener", "components": [{"name": "API"';
+    const truncated =
+      '{"summary": "URL shortener", "components": [{"name": "API"';
     expect(lenientJsonParse(truncated)).toEqual({
       summary: 'URL shortener',
       components: [{ name: 'API' }],

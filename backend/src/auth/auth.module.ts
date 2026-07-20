@@ -10,6 +10,7 @@ import { DiscoveryController } from './discovery.controller';
 import { OauthController } from './oauth.controller';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { GoogleStrategy } from './strategies/google.strategy';
+import { GoogleIdTokenVerifier } from './google-id-token.verifier';
 import { TurnstileService } from '../common/captcha/turnstile.service';
 import { PowService } from '../common/captcha/pow.service';
 import { AntiAbuseCronService } from './anti-abuse-cron.service';
@@ -65,6 +66,7 @@ import { decodePem } from './jwt-keys.util';
     CliAuthService,
     JwtStrategy,
     GoogleStrategy,
+    GoogleIdTokenVerifier,
     TurnstileService,
     PowService,
     AntiAbuseCronService,

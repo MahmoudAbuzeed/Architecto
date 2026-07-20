@@ -51,6 +51,9 @@ export const envValidationSchema = Joi.object({
   // Google
   GOOGLE_CLIENT_ID: Joi.string().optional().allow(''),
   GOOGLE_CLIENT_SECRET: Joi.string().optional().allow(''),
+  // Native mobile Google Sign-In audiences (POST /api/auth/google/mobile)
+  GOOGLE_IOS_CLIENT_ID: Joi.string().optional().allow(''),
+  GOOGLE_ANDROID_CLIENT_ID: Joi.string().optional().allow(''),
   GOOGLE_TTS_API_KEY: Joi.string().optional().allow(''),
 
   // Anti-abuse

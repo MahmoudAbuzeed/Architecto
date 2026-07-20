@@ -180,7 +180,10 @@ export class PlanLimitService {
       plan.slug,
       'priorityAi' as CapabilityKey,
     );
-    if (premiumEligible && (await this.hasPremiumGenerationsRemaining(userId))) {
+    if (
+      premiumEligible &&
+      (await this.hasPremiumGenerationsRemaining(userId))
+    ) {
       return 'premium';
     }
     return 'standard';

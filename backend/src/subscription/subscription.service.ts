@@ -45,7 +45,9 @@ function isInternallyManaged(providerSubscriptionId: string): boolean {
  * SubscriptionCronService.expireReferralGrants.
  */
 export const REFERRAL_SUB_PREFIX = 'referral-';
-export function isReferralSubscription(providerSubscriptionId: string): boolean {
+export function isReferralSubscription(
+  providerSubscriptionId: string,
+): boolean {
   return providerSubscriptionId.startsWith(REFERRAL_SUB_PREFIX);
 }
 
@@ -826,11 +828,13 @@ export class SubscriptionService {
   // applied when they lapse. See auth.service.grantReferralIfEligible.
 
   /** Whether the user currently has (or is mid-grace on) a NON-referral paid sub. */
-  private hasPaidAccess(sub: {
-    status: SubscriptionStatus;
-    providerSubscriptionId: string;
-    currentPeriodEnd: Date;
-  } | null): boolean {
+  private hasPaidAccess(
+    sub: {
+      status: SubscriptionStatus;
+      providerSubscriptionId: string;
+      currentPeriodEnd: Date;
+    } | null,
+  ): boolean {
     if (!sub) return false;
     if (isTimeboxedProGrant(sub.providerSubscriptionId)) return false;
     if (sub.status === SubscriptionStatus.ACTIVE) return true;
@@ -882,7 +886,9 @@ export class SubscriptionService {
   ): Promise<{ outcome: 'banked' | 'activated'; until?: Date }> {
     if (days <= 0) return { outcome: 'activated' };
     const label = prefix === DAYPASS_SUB_PREFIX ? 'Day-pass' : 'Referral';
-    const sub = await this.prisma.subscription.findUnique({ where: { userId } });
+    const sub = await this.prisma.subscription.findUnique({
+      where: { userId },
+    });
 
     if (this.hasPaidAccess(sub)) {
       await this.prisma.user.update({
@@ -939,7 +945,7 @@ export class SubscriptionService {
       sub.currentPeriodEnd.getTime() > now;
 
     // Stack onto an unexpired time-boxed grant; otherwise start from now.
-    const base = activeGrant ? sub!.currentPeriodEnd.getTime() : now;
+    const base = activeGrant ? sub.currentPeriodEnd.getTime() : now;
     const periodEnd = new Date(base + days * 24 * 60 * 60 * 1000);
 
     if (sub) {
@@ -1003,11 +1009,18 @@ export class SubscriptionService {
     const days = user?.bankedProReferralDays ?? 0;
     if (days <= 0) return false;
 
-    const sub = await this.prisma.subscription.findUnique({ where: { userId } });
+    const sub = await this.prisma.subscription.findUnique({
+      where: { userId },
+    });
     if (this.hasPaidAccess(sub)) return false; // still paid — leave banked
 
     // Banked days aren't tagged by source; reactivate under the referral prefix.
-    await this.activateTimeboxedProGrant(userId, days, REFERRAL_SUB_PREFIX, sub);
+    await this.activateTimeboxedProGrant(
+      userId,
+      days,
+      REFERRAL_SUB_PREFIX,
+      sub,
+    );
     await this.prisma.user.update({
       where: { id: userId },
       // Only clear what we consumed — a concurrent grant may have added more.

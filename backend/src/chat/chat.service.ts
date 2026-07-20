@@ -883,10 +883,14 @@ export class ChatService {
         const interviewPrompt =
           await this.interviewService.getInterviewSystemPrompt(sessionId);
         retryStream = interviewPrompt
-          ? this.aiService.streamWithCustomPrompt(interviewPrompt, retryMessages, {
-              useLight: isFreeUser || degraded,
-              maxTokens: INTERVIEW_MAX_TOKENS,
-            })
+          ? this.aiService.streamWithCustomPrompt(
+              interviewPrompt,
+              retryMessages,
+              {
+                useLight: isFreeUser || degraded,
+                maxTokens: INTERVIEW_MAX_TOKENS,
+              },
+            )
           : this.aiService.streamChat(retryMessages);
       } else {
         // DESIGN / ANALYZE: mirror the original tier selection (same model as the

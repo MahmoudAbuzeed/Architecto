@@ -34,9 +34,7 @@ export class PowService {
 
   /** Whether PoW is active (flag on + secret configured). */
   isEnabled(): boolean {
-    return (
-      this.flags.isEnabled('signup_pow') && !!this.getSecret()
-    );
+    return this.flags.isEnabled('signup_pow') && !!this.getSecret();
   }
 
   private getSecret(): string | undefined {

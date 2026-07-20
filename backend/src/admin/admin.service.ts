@@ -1989,30 +1989,32 @@ export class AdminService {
    */
   async getAbuseSignals() {
     const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-    const [repeatDeleters, topSignupIps, rejectedReferrals] = await Promise.all([
-      this.prisma.freeTierEntitlement.findMany({
-        where: { deleteCount: { gte: 2 } },
-        orderBy: { deleteCount: 'desc' },
-        take: 50,
-        select: {
-          emailHash: true,
-          deleteCount: true,
-          lastDeletedAt: true,
-          clearedAt: true,
-        },
-      }),
-      this.prisma.signupAttempt.groupBy({
-        by: ['ipHash'],
-        where: { succeeded: true, createdAt: { gte: since } },
-        _count: { ipHash: true },
-        orderBy: { _count: { ipHash: 'desc' } },
-        having: { ipHash: { _count: { gte: 3 } } },
-        take: 50,
-      }),
-      this.prisma.referralReward.count({
-        where: { status: 'REJECTED', createdAt: { gte: since } },
-      }),
-    ]);
+    const [repeatDeleters, topSignupIps, rejectedReferrals] = await Promise.all(
+      [
+        this.prisma.freeTierEntitlement.findMany({
+          where: { deleteCount: { gte: 2 } },
+          orderBy: { deleteCount: 'desc' },
+          take: 50,
+          select: {
+            emailHash: true,
+            deleteCount: true,
+            lastDeletedAt: true,
+            clearedAt: true,
+          },
+        }),
+        this.prisma.signupAttempt.groupBy({
+          by: ['ipHash'],
+          where: { succeeded: true, createdAt: { gte: since } },
+          _count: { ipHash: true },
+          orderBy: { _count: { ipHash: 'desc' } },
+          having: { ipHash: { _count: { gte: 3 } } },
+          take: 50,
+        }),
+        this.prisma.referralReward.count({
+          where: { status: 'REJECTED', createdAt: { gte: since } },
+        }),
+      ],
+    );
 
     return {
       repeatDeleters,

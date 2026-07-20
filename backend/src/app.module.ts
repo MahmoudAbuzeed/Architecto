@@ -32,6 +32,7 @@ import { CareerPathModule } from './career-path/career-path.module';
 import { CompanyPrepModule } from './company-prep/company-prep.module';
 import { ScreeningModule } from './screening/screening.module';
 import { TtsModule } from './tts/tts.module';
+import { RepModule } from './rep/rep.module';
 import { UploadModule } from './upload/upload.module';
 import { AuditModule } from './audit/audit.module';
 import { ApiKeyModule } from './api-key/api-key.module';
@@ -118,6 +119,7 @@ import { AppService } from './app.service';
     FreeTierBudgetModule,
     AnalyticsModule,
     TtsModule,
+    RepModule,
     McpModule,
   ],
   controllers: [AppController],

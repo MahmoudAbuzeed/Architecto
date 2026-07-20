@@ -315,7 +315,9 @@ describe('MockInterviewService', () => {
     });
 
     it('should throw UpgradeRequiredException when free mock interview is locked', async () => {
-      mockPlanLimitService.isFreeMockInterviewLocked.mockResolvedValueOnce(true);
+      mockPlanLimitService.isFreeMockInterviewLocked.mockResolvedValueOnce(
+        true,
+      );
 
       await expect(
         service.startMockInterview(

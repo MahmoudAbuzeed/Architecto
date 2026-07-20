@@ -40,9 +40,11 @@ jest.mock('@anthropic-ai/sdk', () => {
 
 // Helper: build a mocked Anthropic APIError with a given status/message.
 function apiError(status: number, message: string): Error {
-  return new (Anthropic as unknown as {
-    APIError: new (s: number, b: unknown, m: string) => Error;
-  }).APIError(status, {}, message);
+  return new (
+    Anthropic as unknown as {
+      APIError: new (s: number, b: unknown, m: string) => Error;
+    }
+  ).APIError(status, {}, message);
 }
 
 describe('AiService', () => {

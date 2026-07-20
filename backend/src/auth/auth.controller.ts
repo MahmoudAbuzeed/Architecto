@@ -17,6 +17,8 @@ import { AuthGuard } from '@nestjs/passport';
 import { ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
 import { CliAuthService } from './cli-auth.service';
+import { GoogleIdTokenVerifier } from './google-id-token.verifier';
+import { GoogleMobileDto } from './dto/google-mobile.dto';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
@@ -31,6 +33,7 @@ export class AuthController {
     private authService: AuthService,
     private cliAuthService: CliAuthService,
     private configService: ConfigService,
+    private googleIdTokenVerifier: GoogleIdTokenVerifier,
   ) {}
 
   // Registration is unauthenticated, so the throttle keys on IP (see
@@ -254,6 +257,22 @@ export class AuthController {
     const result = this.authService.exchangeOAuthCode(code);
     if (!result) throw new BadRequestException('Invalid or expired code');
     return result;
+  }
+
+  // Mobile apps sign in natively and post the resulting Google ID token;
+  // unlike the web flow above there is no redirect, so tokens return in the
+  // response body directly.
+  @Throttle({
+    short: { limit: 5, ttl: 10000 },
+    long: { limit: 30, ttl: 3600000 },
+  })
+  @Post('google/mobile')
+  async googleMobile(@Body() dto: GoogleMobileDto, @Req() req: Request) {
+    const profile = await this.googleIdTokenVerifier.verify(dto.idToken);
+    return this.authService.googleLogin(profile, {
+      ip: req.ip,
+      userAgent: req.headers['user-agent'],
+    });
   }
 
   // ─── CLI Device Auth Flow ────────────────────────────────────────

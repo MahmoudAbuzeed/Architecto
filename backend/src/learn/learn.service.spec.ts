@@ -1040,7 +1040,10 @@ describe('LearnService', () => {
     });
 
     it('free user (first taste): claims the taste, generates creditlessly', async () => {
-      planLimitService.getUserPlan.mockResolvedValue({ price: 0, slug: 'free' });
+      planLimitService.getUserPlan.mockResolvedValue({
+        price: 0,
+        slug: 'free',
+      });
       planLimitService.hasUsedFreeTopic.mockResolvedValue(false);
 
       const result = await service.generatePersonalTopic(
@@ -1065,7 +1068,10 @@ describe('LearnService', () => {
     });
 
     it('free user (already used): throws UpgradeRequired, no AI call', async () => {
-      planLimitService.getUserPlan.mockResolvedValue({ price: 0, slug: 'free' });
+      planLimitService.getUserPlan.mockResolvedValue({
+        price: 0,
+        slug: 'free',
+      });
       planLimitService.hasUsedFreeTopic.mockResolvedValue(true);
 
       await expect(
@@ -1077,7 +1083,10 @@ describe('LearnService', () => {
     });
 
     it('paid user: checks balance, deducts credits, no free-taste claim', async () => {
-      planLimitService.getUserPlan.mockResolvedValue({ price: 15, slug: 'pro' });
+      planLimitService.getUserPlan.mockResolvedValue({
+        price: 15,
+        slug: 'pro',
+      });
 
       await service.generatePersonalTopic(mockUserId, 'consistent hashing');
 

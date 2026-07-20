@@ -1432,10 +1432,18 @@ export class LearnService implements OnModuleInit {
       startOfDay.setHours(0, 0, 0, 0);
       const [lessonUsed, walkthroughUsed] = await Promise.all([
         this.prisma.designSession.count({
-          where: { userId, mode: SessionMode.LEARN, createdAt: { gte: startOfDay } },
+          where: {
+            userId,
+            mode: SessionMode.LEARN,
+            createdAt: { gte: startOfDay },
+          },
         }),
         this.prisma.designSession.count({
-          where: { userId, mode: SessionMode.WALKTHROUGH, createdAt: { gte: startOfDay } },
+          where: {
+            userId,
+            mode: SessionMode.WALKTHROUGH,
+            createdAt: { gte: startOfDay },
+          },
         }),
       ]);
       freeSessions = {
@@ -1447,7 +1455,10 @@ export class LearnService implements OnModuleInit {
         walkthrough: {
           used: walkthroughUsed,
           limit: FREE_WALKTHROUGH_DAILY_LIMIT,
-          remaining: Math.max(0, FREE_WALKTHROUGH_DAILY_LIMIT - walkthroughUsed),
+          remaining: Math.max(
+            0,
+            FREE_WALKTHROUGH_DAILY_LIMIT - walkthroughUsed,
+          ),
         },
       };
     }
@@ -1917,7 +1928,8 @@ This governs all of your following turns until told otherwise.`;
       status: 'available',
     });
 
-    for (const t of curriculum) pushHit(toHit(t, 'curriculum'), t.category, false);
+    for (const t of curriculum)
+      pushHit(toHit(t, 'curriculum'), t.category, false);
     for (const t of generated) pushHit(toHit(t, 'generated'), t.category, true);
 
     const orderedGroups = [...groups.values()].sort(

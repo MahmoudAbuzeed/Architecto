@@ -38,7 +38,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
       timestamp: new Date().toISOString(),
       path: request.url,
       method: request.method,
-      message: details ? (details.message ?? exceptionResponse) : exceptionResponse,
+      message: details
+        ? (details.message ?? exceptionResponse)
+        : exceptionResponse,
       // Preserve structured discriminators the client branches on (e.g.
       // code: 'UPGRADE_REQUIRED' / 'TOPIC_LOCKED'). The old shape kept only
       // `message`, silently swallowing these — which broke every REST-based

@@ -2,7 +2,10 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiService, type TokenUsage } from '../ai/ai.service';
 import { buildLanguageInstruction } from '../chat/chat.service';
-import { LearnCacheService, EMPTY_USER_MESSAGE_HASH } from './learn-cache.service';
+import {
+  LearnCacheService,
+  EMPTY_USER_MESSAGE_HASH,
+} from './learn-cache.service';
 import {
   buildTeachingPrompt,
   LEARN_PROMPT_VERSIONS,
@@ -78,14 +81,16 @@ export class LearnCachePrewarmService {
     }
 
     const maxCombos =
-      opts.maxCombos ?? Number(process.env.LEARN_CACHE_PREWARM_MAX_COMBOS ?? 60);
-    const languages =
-      opts.languages ??
-      (process.env.LEARN_CACHE_PREWARM_LANGS?.split(',')
+      opts.maxCombos ??
+      Number(process.env.LEARN_CACHE_PREWARM_MAX_COMBOS ?? 60);
+    const languages = opts.languages ??
+      process.env.LEARN_CACHE_PREWARM_LANGS?.split(',')
         .map((s) => s.trim())
-        .filter(Boolean) ?? ['en']);
-    const presentationModes: PresentationMode[] =
-      opts.presentationModes ?? ['adventure', 'calm'];
+        .filter(Boolean) ?? ['en'];
+    const presentationModes: PresentationMode[] = opts.presentationModes ?? [
+      'adventure',
+      'calm',
+    ];
 
     const topics = await this.prisma.learnTopic.findMany({
       where: { isActive: true },
@@ -114,7 +119,7 @@ export class LearnCachePrewarmService {
         order: topic.order,
         estimatedMinutes: topic.estimatedMinutes ?? 30,
         learningObjectives: Array.isArray(topic.learningObjectives)
-          ? (topic.learningObjectives as string[])
+          ? topic.learningObjectives
           : [],
       };
       // Non-personalized narrative (no "previously on" cliffhanger) → the

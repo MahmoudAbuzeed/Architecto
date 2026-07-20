@@ -61,6 +61,7 @@
     "date-fns-tz": "^3.2.0",
     "disposable-email-domains": "^1.0.62",
     "edge-tts-universal": "^1.4.0",
+    "google-auth-library": "^10.9.0",
     "handlebars": "^4.7.8",
     "helmet": "^8.1.0",
     "joi": "^18.1.2",

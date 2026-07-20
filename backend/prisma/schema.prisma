@@ -55,6 +55,8 @@ model User {
   userStreak                UserStreak?
   interviewResults          InterviewResult[]
   interviewRankings         InterviewLeaderboard[]
+  dailyReps                 DailyRep[]
+  repAttempts               RepAttempt[]
   teamMemberships           TeamMember[]
   ownedTeams                Team[]
   designComments            DesignComment[]
@@ -1124,6 +1126,8 @@ model InterviewQuestion {
   examples          Json?
   testCases         TestCase[]
   codeSubmissions   CodeSubmission[]
+  dailyReps         DailyRep[]
+  repAttempts       RepAttempt[]
   createdAt         DateTime         @default(now())
   updatedAt         DateTime         @updatedAt
 
@@ -1209,6 +1213,61 @@ model InterviewResult {
   @@index([userId, createdAt])
   @@index([questionSlug])
   @@index([interviewCategory])
+}
+
+// ─── Mobile Daily Rep ───────────────────────────────────────────────
+// One short voice/typed answer per question, graded in a single AI call.
+// Deliberately separate from InterviewResult, which is tied 1:1 to a
+// multi-turn DesignSession and six-dimension scoring.
+
+enum RepSource {
+  DAILY
+  DRILL
+}
+
+model DailyRep {
+  id         String            @id @default(uuid())
+  userId     String
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  day        DateTime          @db.Date // UTC day, matches UserStreak.lastActiveDay convention
+  questionId String
+  question   InterviewQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  attemptId  String?           @unique // set when completed; race-safe completion marker
+  attempt    RepAttempt?       @relation(fields: [attemptId], references: [id], onDelete: SetNull)
+  createdAt  DateTime          @default(now())
+
+  @@unique([userId, day])
+}
+
+model RepAttempt {
+  id                 String            @id @default(uuid())
+  userId             String
+  user               User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  questionId         String
+  question           InterviewQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  source             RepSource         @default(DAILY)
+  language           String            @default("en")
+  inputMode          String // 'voice' | 'typed'
+  transcript         String
+  durationSeconds    Int?
+  score              Int
+  scoreLabel         String // 'strong' | 'almost' | 'keep-going'
+  verdict            String
+  covered            String[]
+  missed             String[]
+  followUpQuestion   String?
+  followUpTranscript String?
+  followUpFeedback   String?
+  followUpXp         Int               @default(0)
+  followUpAnsweredAt DateTime?
+  xpEarned           Int               @default(0)
+  dailyRep           DailyRep?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([userId, questionId])
+  @@index([userId, source, createdAt])
 }
 
 model InterviewLeaderboard {

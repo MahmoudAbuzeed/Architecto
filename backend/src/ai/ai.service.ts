@@ -116,9 +116,7 @@ export class AiService {
       const haystack = `${error.message ?? ''}`.toLowerCase();
       return /credit balance|too low|billing/.test(haystack);
     }
-    return (
-      status === 401 || status === 403 || status === 429 || status === 529
-    );
+    return status === 401 || status === 403 || status === 429 || status === 529;
   }
 
   /** True while AI is serviceable (kill-switch on AND breaker closed). */
@@ -263,8 +261,8 @@ export class AiService {
           ? [AI_MODEL_LIGHT, LIGHT_CREDIT_MULTIPLIER]
           : [AI_MODEL_CHAT, CHAT_CREDIT_MULTIPLIER];
     yield* this.streamWithModel(
-      model as string,
-      multiplier as number,
+      model,
+      multiplier,
       { static: ARCHITECT_SYSTEM_PROMPT, dynamic: extraInstruction ?? '' },
       messages,
       options.maxTokens,

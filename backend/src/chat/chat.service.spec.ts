@@ -704,9 +704,9 @@ Here is the architecture:
 
     it('returns false (off-topic) when the classifier says OFFTOPIC', async () => {
       mockAiService.generateText.mockResolvedValue({ text: 'OFFTOPIC' });
-      await expect(classify('load-balancing', 'best pizza recipe?')).resolves.toBe(
-        false,
-      );
+      await expect(
+        classify('load-balancing', 'best pizza recipe?'),
+      ).resolves.toBe(false);
     });
 
     it('returns true (relevant) when the classifier says RELEVANT', async () => {
@@ -755,7 +755,9 @@ Here is the architecture:
       expect(chunk?.content).toContain('already completed this lesson');
       expect(events.some((e) => e.type === 'done')).toBe(true);
       // Never reaches quota/credit/AI work for a locked session.
-      expect(mockPlanLimitService.assertFreeChatTurnQuota).not.toHaveBeenCalled();
+      expect(
+        mockPlanLimitService.assertFreeChatTurnQuota,
+      ).not.toHaveBeenCalled();
       expect(mockCreditsService.checkBalance).not.toHaveBeenCalled();
       expect(mockAiService.streamWithCustomPrompt).not.toHaveBeenCalled();
     });
