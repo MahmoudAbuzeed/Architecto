@@ -66,6 +66,7 @@ model User {
   generatedTopics           GeneratedTopic[]
   learnChallengeSubmissions LearnChallengeSubmission[]
   learnQuizAttempts         LearnQuizAttempt[]
+  microLessonAttempts       MicroLessonAttempt[]
   assessmentAttempts        AssessmentAttempt[]
   topicMasteries            TopicMastery[]
   learnSchedules            LearnSchedule[]
@@ -1225,6 +1226,13 @@ enum RepSource {
   DRILL
 }
 
+// COMPLETED is the default so every legacy single-shot attempt reads as
+// finished; PROBING marks an open multi-turn session awaiting probe answers.
+enum RepAttemptStatus {
+  COMPLETED
+  PROBING
+}
+
 model DailyRep {
   id         String            @id @default(uuid())
   userId     String
@@ -1261,6 +1269,17 @@ model RepAttempt {
   followUpXp         Int               @default(0)
   followUpAnsweredAt DateTime?
   xpEarned           Int               @default(0)
+  // Probing session fields (opt-in multi-turn drills). Legacy single-shot
+  // attempts keep the defaults: COMPLETED / 0 probes / null finals.
+  status             RepAttemptStatus  @default(COMPLETED)
+  maxProbes          Int               @default(0)
+  finalScore         Int?
+  finalVerdict       String?
+  // Sum of all probe XP + mastery bonus for the session, so getStats stays
+  // consistent with the LearnerProfile XP the probes actually awarded.
+  probeXp            Int               @default(0)
+  completedAt        DateTime?
+  probes             RepProbe[]
   dailyRep           DailyRep?
   createdAt          DateTime          @default(now())
   updatedAt          DateTime          @updatedAt
@@ -1268,6 +1287,31 @@ model RepAttempt {
   @@index([userId, createdAt])
   @@index([userId, questionId])
   @@index([userId, source, createdAt])
+}
+
+// One targeted probe question inside a probing RepAttempt session. Row is
+// created when the probe is asked; answer fields fill in when it's answered
+// (answeredAt doubles as the race-guard marker).
+model RepProbe {
+  id            String     @id @default(uuid())
+  attemptId     String
+  attempt       RepAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  index         Int // 1-based position in the session
+  question      String
+  targetGap     String? // missed topic this probe chases (null when only the score was weak)
+  transcript    String?
+  inputMode     String? // 'voice' | 'typed'
+  addressed     Boolean?
+  feedback      String?
+  // The grader's authoritative open-gap set AFTER this probe was answered.
+  // The next turn derives its open gaps from the latest answered probe, so a
+  // gap closed off-target is never resurrected.
+  remainingGaps String[]
+  xpEarned      Int        @default(0)
+  answeredAt    DateTime?
+  createdAt     DateTime   @default(now())
+
+  @@unique([attemptId, index])
 }
 
 model InterviewLeaderboard {
@@ -2377,4 +2421,57 @@ model LearnCacheInvalidation {
   createdAt     DateTime @default(now())
 
   @@index([scope, createdAt])
+}
+
+// ─── Daily Micro-Lessons (mobile "5 minutes a day" loop) ────────────
+//
+// A MicroLesson is a condensed ~5-minute read + MCQs for a LearnTopic,
+// generated once per (topicSlug, language, version) by the LLM and cached
+// cross-user forever — same lifecycle as AssessmentQuestionSet. It does NOT
+// replace the long web lessons (streamed chat sessions); it's a lightweight
+// daily dose that still marks the underlying topic complete via
+// LearnService.completeTopic, so mobile and web progress stay in sync.
+model MicroLesson {
+  id        String   @id @default(uuid())
+  // FK-by-convention to LearnTopic.slug (LearnTopic has no relations; follow suit).
+  topicSlug String
+  language  String   @default("en")
+  version   Int      @default(1)
+  title     String
+  hook      String // 1-2 sentence curiosity opener
+  body      String // markdown, ~600-800 words, a ~5 minute read
+  keyPoints String[]
+  // [{ id: "q1", question, options: [4 strings], correctIndex: 0-3, explanation }]
+  questions Json
+  model     String? // AI model that generated it (usage.model)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  attempts MicroLessonAttempt[]
+
+  @@unique([topicSlug, language, version])
+  @@index([topicSlug, language, isActive])
+}
+
+// One row = one completed daily dose. The @@unique([userId, dateKey]) IS the
+// one-per-day gate (dateKey is the user's LOCAL YYYY-MM-DD, so the day boundary
+// respects the user's timezone). A duplicate insert throws P2002 → 409.
+model MicroLessonAttempt {
+  id          String        @id @default(uuid())
+  userId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId    String
+  lesson      MicroLesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  topicSlug   String
+  track       LearningTrack
+  dateKey     String // user-tz day, "YYYY-MM-DD"
+  answers     Json // Record<questionId, optionIndex>
+  score       Int
+  total       Int
+  xpEarned    Int           @default(0)
+  completedAt DateTime      @default(now())
+
+  @@unique([userId, dateKey])
+  @@index([userId, completedAt])
 }

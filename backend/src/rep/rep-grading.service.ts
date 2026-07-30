@@ -6,6 +6,7 @@ import { extractJsonObject } from '../common/parsers/extract-json-object';
 import {
   buildFollowUpPrompt,
   buildGradingPrompt,
+  buildProbePrompt,
   RETRY_SUFFIX,
 } from './rep-prompts';
 
@@ -22,6 +23,15 @@ const FollowUpSchema = z.object({
   feedback: z.string().min(1),
 });
 
+const ProbeSchema = z.object({
+  addressed: z.boolean(),
+  feedback: z.string().min(1),
+  remainingGaps: z.array(z.string()).default([]),
+  nextProbe: z.string().nullish(),
+  combinedScore: z.number(),
+  combinedVerdict: z.string().min(1),
+});
+
 export interface GradingResult {
   verdict: string;
   score: number;
@@ -33,6 +43,15 @@ export interface GradingResult {
 export interface FollowUpResult {
   addressed: boolean;
   feedback: string;
+}
+
+export interface ProbeGradingResult {
+  addressed: boolean;
+  feedback: string;
+  remainingGaps: string[];
+  nextProbe: string | null;
+  combinedScore: number;
+  combinedVerdict: string;
 }
 
 @Injectable()
@@ -75,6 +94,37 @@ export class RepGradingService {
       useLight: true,
     });
     return { addressed: raw.addressed, feedback: raw.feedback.trim() };
+  }
+
+  async gradeProbe(input: {
+    title: string;
+    keyTopics: string[];
+    initialScore: number;
+    initialTranscript: string;
+    priorProbes: { question: string; transcript: string; addressed: boolean }[];
+    openGaps: string[];
+    probeQuestion: string;
+    transcript: string;
+    inputMode: string;
+    language?: string;
+  }): Promise<ProbeGradingResult> {
+    const { system, userMessage } = buildProbePrompt(input);
+    const raw = await this.completeJson(system, userMessage, ProbeSchema, {
+      useLight: true,
+    });
+    // The prompt demands remainingGaps ⊆ openGaps; enforce it anyway so a
+    // hallucinated gap can never keep a session open forever.
+    const openSet = new Set(input.openGaps);
+    return {
+      addressed: raw.addressed,
+      feedback: raw.feedback.trim(),
+      remainingGaps: raw.remainingGaps
+        .map((s) => s.trim())
+        .filter((s) => openSet.has(s)),
+      nextProbe: raw.nextProbe?.trim() || null,
+      combinedScore: Math.min(10, Math.max(0, Math.round(raw.combinedScore))),
+      combinedVerdict: raw.combinedVerdict.trim().slice(0, 200),
+    };
   }
 
   // One-shot completion → JSON extraction → zod validation, with a single

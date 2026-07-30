@@ -1,4 +1,5 @@
 import {
+  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
@@ -9,6 +10,7 @@ import {
   MinLength,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import { LearnCategory, LearningTrack } from '@prisma/client';
 import { REP_LANGUAGES } from '../rep.config';
 
 export class SubmitAnswerDto {
@@ -32,6 +34,12 @@ export class SubmitAnswerDto {
   @Min(0)
   @Max(3600)
   durationSeconds?: number;
+
+  // Opt-in probing session: a weak answer opens 1-3 targeted probes instead
+  // of finishing immediately. Omitted/false = legacy single-shot behavior.
+  @IsOptional()
+  @IsBoolean()
+  probing?: boolean;
 }
 
 export class SubmitFollowUpDto {
@@ -45,11 +53,41 @@ export class SubmitFollowUpDto {
   inputMode: 'voice' | 'typed';
 }
 
+export class SubmitProbeDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(8000)
+  transcript: string;
+
+  @IsString()
+  @IsIn(['voice', 'typed'])
+  inputMode: 'voice' | 'typed';
+
+  // Accepted for parity with SubmitAnswerDto (mobile always sends it);
+  // grading uses the language stored on the attempt, not this field.
+  @IsOptional()
+  @IsString()
+  @IsIn([...REP_LANGUAGES])
+  language?: string;
+}
+
 export class DrillsQueryDto {
   @IsOptional()
   @IsString()
   @IsIn(['all', 'engineering', 'management', 'product'])
   group?: 'all' | 'engineering' | 'management' | 'product';
+
+  // Finer-grained than group: filters win by specificity —
+  // category > track > group.
+  @IsOptional()
+  @IsString()
+  @IsIn(Object.values(LearnCategory))
+  category?: LearnCategory;
+
+  @IsOptional()
+  @IsString()
+  @IsIn(Object.values(LearningTrack))
+  track?: LearningTrack;
 
   @IsOptional()
   @IsString()
@@ -68,6 +106,12 @@ export class DrillsQueryDto {
   @Min(1)
   @Max(100)
   limit?: number;
+}
+
+export class TrackParamDto {
+  @IsString()
+  @IsIn(Object.values(LearningTrack))
+  track: LearningTrack;
 }
 
 export class RepAudioQueryDto {

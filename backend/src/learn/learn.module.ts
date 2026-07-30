@@ -13,11 +13,14 @@ import { LeagueController } from './league.controller';
 import { StudyBuddyService } from './study-buddy.service';
 import { StudyBuddyController } from './study-buddy.controller';
 import { AssessmentService } from './assessment.service';
+import { LearnDailyService } from './learn-daily.service';
+import { LearnDailyController } from './learn-daily.controller';
 import { CreditsModule } from '../credits/credits.module';
 import { AiModule } from '../ai/ai.module';
 import { SubscriptionModule } from '../subscription/subscription.module';
 import { MailModule } from '../mail/mail.module';
 import { LearnScheduleModule } from '../learn-schedule/learn-schedule.module';
+import { TtsModule } from '../tts/tts.module';
 
 @Module({
   imports: [
@@ -26,12 +29,14 @@ import { LearnScheduleModule } from '../learn-schedule/learn-schedule.module';
     SubscriptionModule,
     MailModule,
     LearnScheduleModule,
+    TtsModule,
   ],
   controllers: [
     LearnController,
     LearnGamificationController,
     LeagueController,
     StudyBuddyController,
+    LearnDailyController,
   ],
   providers: [
     LearnService,
@@ -44,6 +49,7 @@ import { LearnScheduleModule } from '../learn-schedule/learn-schedule.module';
     LeagueService,
     StudyBuddyService,
     AssessmentService,
+    LearnDailyService,
   ],
   exports: [
     LearnService,

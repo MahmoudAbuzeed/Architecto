@@ -24,6 +24,8 @@ import {
   RepAudioQueryDto,
   SubmitAnswerDto,
   SubmitFollowUpDto,
+  SubmitProbeDto,
+  TrackParamDto,
 } from './dto/rep.dto';
 
 // Rep-question audio follows the /tts/welcome cost model, not /tts/synthesize:
@@ -66,6 +68,27 @@ export class RepController {
   }
 
   @ApiOperation({
+    summary: 'All learning tracks with per-track progress and drill counts',
+  })
+  @Throttle({ medium: { limit: 30, ttl: 10000 } })
+  @Get('tracks')
+  getTracks(@CurrentUser('id') userId: string) {
+    return this.repService.getTracks(userId);
+  }
+
+  @ApiOperation({
+    summary: "One track's categories with topic progress and drill counts",
+  })
+  @Throttle({ medium: { limit: 30, ttl: 10000 } })
+  @Get('tracks/:track')
+  getTrackDetail(
+    @CurrentUser('id') userId: string,
+    @Param() params: TrackParamDto,
+  ) {
+    return this.repService.getTrackDetail(userId, params.track);
+  }
+
+  @ApiOperation({
     summary: "Submit today's rep answer (transcript) for AI grading",
   })
   @Throttle({ long: { limit: 6, ttl: 60000 } })
@@ -99,6 +122,19 @@ export class RepController {
     @Body() dto: SubmitFollowUpDto,
   ) {
     return this.repService.submitFollowUp(userId, attemptId, dto);
+  }
+
+  @ApiOperation({
+    summary: 'Answer the current probe in an open probing session',
+  })
+  @Throttle({ long: { limit: 6, ttl: 60000 } })
+  @Post('attempts/:attemptId/probe')
+  submitProbe(
+    @CurrentUser('id') userId: string,
+    @Param('attemptId') attemptId: string,
+    @Body() dto: SubmitProbeDto,
+  ) {
+    return this.repService.submitProbe(userId, attemptId, dto);
   }
 
   @ApiOperation({

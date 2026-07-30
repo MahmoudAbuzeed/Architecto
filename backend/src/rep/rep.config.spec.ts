@@ -1,10 +1,12 @@
-import { LearnCategory } from '@prisma/client';
+import { LearnCategory, LearningTrack } from '@prisma/client';
 import {
   allowedDifficulties,
   CATEGORY_GROUPS,
   fnv1a,
   groupForCategory,
+  REP_TARGET_SECONDS,
   scoreLabelFor,
+  trackMeta,
 } from './rep.config';
 
 describe('scoreLabelFor', () => {
@@ -40,6 +42,36 @@ describe('CATEGORY_GROUPS', () => {
     expect(groupForCategory(LearnCategory.PRODUCT_STRATEGY)).toBe('product');
     expect(groupForCategory(LearnCategory.UI_DESIGN)).toBe('product');
     expect(groupForCategory(LearnCategory.KUBERNETES)).toBe('engineering');
+  });
+});
+
+describe('REP_TARGET_SECONDS', () => {
+  it('pitches every rep as a 5-minute session', () => {
+    expect(REP_TARGET_SECONDS).toBe(300);
+  });
+});
+
+describe('trackMeta', () => {
+  it('derives label/icon/hex/categories from the owning branch', () => {
+    const meta = trackMeta(LearningTrack.SYSTEM_DESIGN);
+    expect(meta.label).toBe('Architecture');
+    expect(meta.icon).toBe('Component');
+    expect(meta.hex).toBe('#3b82f6');
+    expect(meta.categories).toContain(LearnCategory.SYSTEM_DESIGN);
+    // Fundamentals is its own track — never folded into the others.
+    expect(meta.categories).not.toContain(LearnCategory.PROBLEM_SOLVING);
+  });
+
+  it('gives FUNDAMENTALS its own branch categories', () => {
+    const meta = trackMeta(LearningTrack.FUNDAMENTALS);
+    expect(meta.label).toBe('Fundamentals');
+    expect(meta.categories).toContain(LearnCategory.PROBLEM_SOLVING);
+  });
+
+  it('maps every track to a non-empty category list', () => {
+    for (const track of Object.values(LearningTrack)) {
+      expect(trackMeta(track).categories.length).toBeGreaterThan(0);
+    }
   });
 });
 

@@ -5,6 +5,7 @@ import {
   MaxLength,
   IsArray,
 } from 'class-validator';
+import { LearningTrack } from '@prisma/client';
 
 export class UpdateProfileDto {
   @IsOptional()
@@ -29,10 +30,12 @@ export class UpdateProfileDto {
 
   @IsOptional()
   @IsString()
+  @IsIn(Object.values(LearningTrack))
   primaryTrack?: string;
 
   @IsOptional()
   @IsArray()
   @IsString({ each: true })
+  @IsIn(Object.values(LearningTrack), { each: true })
   additionalTracks?: string[];
 }

@@ -37,12 +37,29 @@ Decide whether the follow-up answer genuinely addressed the gap, and give one sh
 Return ONLY a JSON object, no prose, no code fences:
 {"addressed": true, "feedback": "..."}`;
 
+const PROBE_STATIC = `You are Archie, Architecto's interview coach. The candidate answered an interview question, and because their first answer left gaps you are running a short probing session: one targeted question per open gap. They just answered the current probe (out loud or typed, under a minute).
+
+Decide and return:
+- "addressed": did this probe answer genuinely close the gap it targeted?
+- "feedback": 2-3 sentences max — specific, warm, senior-engineer register, no emoji. Do not punish informal spoken style or transcription artifacts.
+- "remainingGaps": which of the provided OPEN GAPS are still open after this answer. This MUST be a subset of the provided open gaps, copied verbatim — never invent new gaps. An empty array means every gap is closed.
+- "nextProbe": exactly one short, specific question targeting the FIRST remaining gap, answerable out loud in under a minute — or null when no gaps remain.
+- "combinedScore": integer 0-10 grading the WHOLE session so far (initial answer plus every probe answer). Never below the provided current score — probing can only improve it.
+- "combinedVerdict": one funny senior-engineer one-liner for the whole session (max 90 characters). Dry, warm, never mean, no emoji.
+
+Return ONLY a JSON object, no prose, no code fences:
+{"addressed": true, "feedback": "...", "remainingGaps": ["..."], "nextProbe": "...", "combinedScore": 8, "combinedVerdict": "..."}`;
+
+// Keep the probe user message bounded: the initial transcript only anchors
+// context, the probe answer itself is what gets graded.
+const PROBE_TRANSCRIPT_MAX_CHARS = 1500;
+
 function languageInstruction(language?: string): string {
   if (!language || language === 'en') return '';
   const arabicNote = language.startsWith('ar')
     ? ' Use natural Arabic; keep well-known technical terms (e.g. cache, load balancer, API) in English script where that is how engineers actually say them.'
     : '';
-  return `\n\nIMPORTANT: Write every JSON string VALUE (verdict, covered, missed, followUp, feedback) in the language "${language}". Keep all JSON KEYS in English.${arabicNote}`;
+  return `\n\nIMPORTANT: Write every JSON string VALUE (verdict, covered, missed, followUp, feedback, nextProbe, combinedVerdict) in the language "${language}". Keep all JSON KEYS in English.${arabicNote}`;
 }
 
 export function buildGradingPrompt(input: {
@@ -87,6 +104,43 @@ export function buildFollowUpPrompt(input: {
     `## Your follow-up question\n${input.followUpQuestion}`,
     `## Candidate follow-up answer (${input.inputMode === 'typed' ? 'typed' : 'spoken, auto-transcribed'})\n${input.transcript}`,
   ].join('\n\n');
+  return { system, userMessage };
+}
+
+export function buildProbePrompt(input: {
+  title: string;
+  keyTopics: string[];
+  initialScore: number;
+  initialTranscript: string;
+  priorProbes: { question: string; transcript: string; addressed: boolean }[];
+  openGaps: string[];
+  probeQuestion: string;
+  transcript: string;
+  inputMode: string;
+  language?: string;
+}): { system: SystemPromptInput; userMessage: string } {
+  const system: SystemPromptInput = {
+    static: PROBE_STATIC,
+    dynamic: languageInstruction(input.language),
+  };
+  const userMessage = [
+    `## Original question\n${input.title}`,
+    `## Key topics\n${input.keyTopics.map((t) => `- ${t}`).join('\n') || '- (none listed)'}`,
+    `## Initial answer (current session score: ${input.initialScore}/10)\n${input.initialTranscript.slice(0, PROBE_TRANSCRIPT_MAX_CHARS)}`,
+    input.priorProbes.length
+      ? `## Earlier probes\n${input.priorProbes
+          .map(
+            (p, i) =>
+              `${i + 1}. Q: ${p.question}\n   A: ${p.transcript}\n   addressed: ${p.addressed ? 'yes' : 'no'}`,
+          )
+          .join('\n')}`
+      : null,
+    `## Open gaps\n${input.openGaps.map((g) => `- ${g}`).join('\n') || '- (none)'}`,
+    `## Current probe question\n${input.probeQuestion}`,
+    `## Candidate probe answer (${input.inputMode === 'typed' ? 'typed' : 'spoken, auto-transcribed'})\n${input.transcript}`,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
   return { system, userMessage };
 }
 

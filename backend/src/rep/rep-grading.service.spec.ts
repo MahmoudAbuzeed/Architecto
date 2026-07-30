@@ -126,4 +126,65 @@ describe('RepGradingService', () => {
     });
     expect(chatWithCustomPrompt.mock.calls[0][2]).toEqual({ useLight: true });
   });
+
+  describe('gradeProbe', () => {
+    const PROBE_INPUT = {
+      title: 'Design a URL shortener',
+      keyTopics: ['Short-code generation', 'Redirect path', 'Caching'],
+      initialScore: 5,
+      initialTranscript: 'Hash the URL and store it...',
+      priorProbes: [],
+      openGaps: ['Caching', 'Sharding'],
+      probeQuestion: 'How do you invalidate the cache?',
+      transcript: 'Pub/sub fanout to every edge...',
+      inputMode: 'voice',
+    };
+
+    it('parses a probe grading and uses the light model', async () => {
+      chatWithCustomPrompt.mockResolvedValue({
+        text: '{"addressed": true, "feedback": "Nice.", "remainingGaps": ["Sharding"], "nextProbe": "How would you shard?", "combinedScore": 7, "combinedVerdict": "Getting there."}',
+        usage: {},
+      });
+      const result = await service.gradeProbe(PROBE_INPUT);
+      expect(result).toEqual({
+        addressed: true,
+        feedback: 'Nice.',
+        remainingGaps: ['Sharding'],
+        nextProbe: 'How would you shard?',
+        combinedScore: 7,
+        combinedVerdict: 'Getting there.',
+      });
+      expect(chatWithCustomPrompt.mock.calls[0][2]).toEqual({ useLight: true });
+    });
+
+    it('drops hallucinated gaps that were never open', async () => {
+      chatWithCustomPrompt.mockResolvedValue({
+        text: '{"addressed": false, "feedback": "Hmm.", "remainingGaps": ["Sharding", "Made-up gap"], "nextProbe": "q", "combinedScore": 5, "combinedVerdict": "v"}',
+        usage: {},
+      });
+      const result = await service.gradeProbe(PROBE_INPUT);
+      expect(result.remainingGaps).toEqual(['Sharding']);
+    });
+
+    it('clamps combinedScore and normalizes a null nextProbe', async () => {
+      chatWithCustomPrompt.mockResolvedValue({
+        text: '{"addressed": true, "feedback": "f", "remainingGaps": [], "nextProbe": null, "combinedScore": 14, "combinedVerdict": "v"}',
+        usage: {},
+      });
+      const result = await service.gradeProbe(PROBE_INPUT);
+      expect(result.combinedScore).toBe(10);
+      expect(result.nextProbe).toBeNull();
+    });
+
+    it('rejects schema-invalid probe JSON after retry', async () => {
+      chatWithCustomPrompt.mockResolvedValue({
+        text: '{"addressed": true, "remainingGaps": []}',
+        usage: {},
+      });
+      await expect(service.gradeProbe(PROBE_INPUT)).rejects.toBeInstanceOf(
+        AiUnavailableException,
+      );
+      expect(chatWithCustomPrompt).toHaveBeenCalledTimes(2);
+    });
+  });
 });

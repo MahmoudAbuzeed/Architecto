@@ -1,4 +1,6 @@
-import { LearnCategory } from '@prisma/client';
+import { LearnCategory, LearningTrack } from '@prisma/client';
+import { TRACK_TO_BRANCHES } from '../common/constants/learning-tracks';
+import { CATEGORY_BRANCHES } from '../learn/learn-prompts';
 
 // ─── Category groups (mobile drill chips) ─────────────────────────────
 // The mobile app shows three coarse buckets instead of the ~110-category
@@ -66,6 +68,36 @@ export function groupForCategory(category: LearnCategory): RepCategoryGroup {
   return 'engineering';
 }
 
+// ─── Session timing ───────────────────────────────────────────────────
+// One rep is pitched as a ~5-minute voice session regardless of the
+// question's web-interview estimate. InterviewQuestion.estimatedMinutes
+// stays untouched (the web interview module still uses it).
+
+export const REP_TARGET_SECONDS = 300;
+
+// ─── Track metadata (mobile catalog) ──────────────────────────────────
+// track ↔ branch is 1:1 (TRACK_TO_BRANCHES), so a track's label/icon/hex
+// and category list come straight from its owning branch. Derived here so
+// the rep module never has to touch the shared learn files.
+
+export interface TrackMeta {
+  label: string;
+  icon: string;
+  hex: string;
+  categories: LearnCategory[];
+}
+
+export function trackMeta(track: LearningTrack): TrackMeta {
+  const branchSlug = TRACK_TO_BRANCHES[track]?.[0];
+  const branch = CATEGORY_BRANCHES.find((b) => b.slug === branchSlug);
+  return {
+    label: branch?.label ?? track,
+    icon: branch?.icon ?? 'BookOpen',
+    hex: branch?.hex ?? '#f97316',
+    categories: (branch?.categories ?? []) as LearnCategory[],
+  };
+}
+
 // ─── Scoring bands & XP ───────────────────────────────────────────────
 // Bands drive both the XP award and the mobile copy/color; the numeric
 // 0–10 score still travels alongside for the score ring.
@@ -92,6 +124,26 @@ export const DRILL_XP: Record<RepScoreLabel, number> = {
 
 export const FOLLOW_UP_XP = 15;
 export const FOLLOW_UP_CONSOLATION_XP = 5;
+
+// ─── Probing sessions (opt-in multi-turn drill completion) ────────────
+// With `probing: true` a weak first answer opens a short session of 1-3
+// targeted probes instead of finishing immediately. Streak/XP/DailyRep
+// marking still land on the FIRST answer — probes only add bonus XP and a
+// combined final score, so an abandoned session never holds a streak
+// hostage.
+
+// First answers scoring at/above this with no missed topics skip probing.
+export const PROBE_TRIGGER_SCORE = 8;
+// Probe count ceiling per session, by plan.
+export const MAX_PROBES = 3;
+export const FREE_MAX_PROBES = Number(process.env.FREE_MAX_PROBES ?? 1);
+// XP per answered probe: full when the gap was addressed, consolation not.
+export const PROBE_XP = 15;
+export const PROBE_CONSOLATION_XP = 5;
+// Extra XP when the session closes every open gap.
+export const SESSION_MASTERY_BONUS_XP = 10;
+// Sessions older than this are lazily finalized on the next read/write.
+export const PROBE_SESSION_TTL_HOURS = 24;
 
 // ─── Free-tier limits (env-overridable, mirrors plan-limit defaults) ──
 

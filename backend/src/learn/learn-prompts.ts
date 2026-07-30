@@ -2550,6 +2550,78 @@ Return only the JSON array. Begin your response with \`[\` and end with \`]\`.`;
 }
 
 // ═══════════════════════════════════════════════════════════════════════
+// DAILY MICRO-LESSON — condensed ~5-minute read + MCQs (mobile daily dose)
+// ═══════════════════════════════════════════════════════════════════════
+
+/**
+ * Prompt for a single condensed "5 minutes a day" lesson: a ~700-word read on
+ * one topic plus 3–5 MCQs. Modeled on buildAssessmentGenerationPrompt. Output
+ * is one JSON object, validated + cached cross-user per (topicSlug, language).
+ *
+ * The body is ALSO read aloud (TTS), so it must be flowing prose — no code
+ * fences, tables, or ASCII diagrams. Questions must be answerable from the
+ * body alone (the learner has only read this lesson).
+ */
+export function buildMicroLessonPrompt(
+  topic: {
+    slug: string;
+    title: string;
+    description: string;
+    learningObjectives: string[];
+    category: LearnCategorySlug;
+  },
+  language: string,
+): string {
+  const meta = CATEGORY_META[topic.category] ?? CATEGORY_META.SYSTEM_DESIGN;
+  const baseLang = language.split('-')[0];
+  const langName = LANGUAGE_NAMES[baseLang] ?? 'English';
+  const objectives = topic.learningObjectives.length
+    ? topic.learningObjectives.map((o, i) => `${i + 1}. ${o}`).join('\n')
+    : '(none provided — infer the essentials from the title and description)';
+
+  return `You are **${meta.tutorName}**, the ${meta.name} tutor on Architecto, an AI-powered learning platform. Write a single **condensed 5-minute daily lesson** on the topic below for a motivated learner who has just 5 minutes today.
+
+## Topic
+- **Title:** ${topic.title}
+- **Track:** ${meta.name}
+- **Description:** ${topic.description}
+- **Learning objectives:**
+${objectives}
+
+## What to produce
+A compact, high-signal lesson the learner can read (or listen to) in ~5 minutes, followed by 3–5 multiple-choice questions that check they absorbed the core ideas.
+
+## Output requirements
+- Return ONLY a single valid JSON object. No prose before or after. No code fences around the JSON.
+- Write EVERYTHING (title, hook, body, key points, questions, options, explanations) in **${langName}**${baseLang === 'ar' ? ' (use Modern Standard Arabic; it should read naturally in Arabic)' : ''}.
+- **body**: markdown, **600–800 words**, a genuine ~5-minute read. Use short \`##\` section headings and flowing prose. This lesson is ALSO READ ALOUD by a text-to-speech voice, so:
+  - NO code fences, NO tables, NO ASCII diagrams, NO bullet-only content — write in sentences.
+  - Spell out anything that wouldn't make sense spoken aloud.
+- Cover the learning objectives above. Prefer a concrete example or scenario over abstract definitions.
+- **hook**: 1–2 sentences that create curiosity about why this topic matters. Spoken first, so make it inviting.
+- **keyPoints**: 3–5 one-line takeaways, each a complete thought.
+- **questions**: 3–5 MCQs, each with exactly 4 options (single-select, one correct). Questions MUST be answerable from the body alone — do not require outside knowledge the lesson didn't cover. Keep them practical, not trivia. \`correctIndex\` is the 0-based index of the correct option. Each \`explanation\` is 1–2 sentences on why the answer is right.
+
+## Output schema (exactly this JSON shape)
+{
+  "title": "A crisp lesson title",
+  "hook": "One or two curiosity-building sentences.",
+  "body": "## Section\\nMarkdown prose, 600-800 words...",
+  "keyPoints": ["Takeaway one", "Takeaway two", "Takeaway three"],
+  "questions": [
+    {
+      "question": "A scenario-based question answerable from the lesson.",
+      "options": ["First option", "Second option", "Third option", "Fourth option"],
+      "correctIndex": 0,
+      "explanation": "Why the correct option is right."
+    }
+  ]
+}
+
+Return only the JSON object. Begin your response with \`{\` and end with \`}\`.`;
+}
+
+// ═══════════════════════════════════════════════════════════════════════
 // TEACHING PROMPTS — one builder per category
 // ═══════════════════════════════════════════════════════════════════════
 

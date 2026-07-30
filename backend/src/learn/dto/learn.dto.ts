@@ -11,6 +11,7 @@ import {
   IsObject,
   MaxLength,
 } from 'class-validator';
+import { LearningTrack } from '@prisma/client';
 
 export class CategoryBodyDto {
   @IsOptional()
@@ -240,4 +241,55 @@ export class SubmitLearnFeedbackDto {
   @IsOptional()
   @IsObject()
   context?: Record<string, any>;
+}
+
+// ─── Daily micro-lesson DTOs ──────────────────────────────────────────
+
+export class DailyLessonQueryDto {
+  // Defaults to the user's primaryTrack server-side when omitted.
+  @IsOptional()
+  @IsString()
+  @IsIn(Object.values(LearningTrack))
+  track?: LearningTrack;
+
+  // Region tag allowed (e.g. "ar-eg"); the service clamps to a base language.
+  @IsOptional()
+  @IsString()
+  language?: string;
+}
+
+export class DailyAudioQueryDto {
+  @IsOptional()
+  @IsString()
+  @IsIn(Object.values(LearningTrack))
+  track?: LearningTrack;
+
+  // `lang` (not `language`) to mirror RepAudioQueryDto — the mobile TTS client
+  // appends `?lang=` to a bare audio path.
+  @IsOptional()
+  @IsString()
+  lang?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsIn(['male', 'female'])
+  gender?: 'male' | 'female';
+}
+
+export class SubmitDailyLessonDto {
+  @IsString()
+  @IsIn(Object.values(LearningTrack))
+  track: LearningTrack;
+
+  @IsString()
+  topicSlug: string;
+
+  // Pins grading to the exact lesson/version/language the learner read.
+  @IsOptional()
+  @IsString()
+  lessonId?: string;
+
+  // Record<questionId, optionIndex>. Range-checked in the service.
+  @IsObject()
+  answers: Record<string, number>;
 }
