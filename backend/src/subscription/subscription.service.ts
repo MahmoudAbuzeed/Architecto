@@ -573,7 +573,6 @@ export class SubscriptionService {
             recipient.email,
             recipient.name,
             plan.name,
-            subscription.creditsPerPeriod,
           ),
           'mail.sendSubscriptionRenewedEmail',
           { logger: this.logger },

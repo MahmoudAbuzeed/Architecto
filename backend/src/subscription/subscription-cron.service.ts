@@ -117,7 +117,6 @@ export class SubscriptionCronService {
               sub.user.email,
               sub.user.name,
               plan.name,
-              sub.creditsPerPeriod,
             ),
             'mail.sendSubscriptionRenewedEmail',
             { logger: this.logger },
@@ -472,19 +471,9 @@ export class SubscriptionCronService {
           data: { lastCreditResetAt: new Date() },
         });
 
-        const plan = getPlanBySlug(sub.planSlug);
-        if (sub.user && plan) {
-          runInBackground(
-            this.mailService.sendSubscriptionRenewedEmail(
-              sub.user.email,
-              sub.user.name,
-              plan.name,
-              sub.creditsPerPeriod,
-            ),
-            'mail.sendSubscriptionRenewedEmail',
-            { logger: this.logger },
-          );
-        }
+        // No email here: under "unlimited" pricing the monthly credit reset is
+        // an internal fair-use accounting event, not a customer-facing renewal.
+        // The actual (yearly) renewal is announced via onRenewed / managed renew.
 
         this.logger.log(
           `Monthly credit reset for annual subscription ${sub.id}: user=${sub.userId} credits=${sub.creditsPerPeriod}`,

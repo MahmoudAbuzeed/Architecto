@@ -360,17 +360,16 @@ export class MailService {
     );
   }
 
-  // ─── 12. Subscription Renewed (Credits Refreshed) ─────────────────
+  // ─── 12. Subscription Renewed ─────────────────────────────────────
 
   async sendSubscriptionRenewedEmail(
     to: string,
     name: string,
     planName: string,
-    credits: number,
   ): Promise<void> {
     await this.sendTemplated(
       to,
-      subscriptionRenewedTemplate(name, planName, credits, this.frontendUrl),
+      subscriptionRenewedTemplate(name, planName, this.frontendUrl),
     );
   }
 

@@ -101,36 +101,35 @@ export class CreditsService {
       `Deducted ${amount} credits from user ${userId}. Remaining: ${result}`,
     );
 
-    // Send credits depleted email when balance hits zero
-    if (result === 0) {
-      const depletedUser = await this.prisma.user.findUnique({
-        where: { id: userId },
-        select: { email: true, name: true },
-      });
-      if (depletedUser) {
-        runInBackground(
-          this.mailService.sendCreditsDepletedEmail(
-            depletedUser.email,
-            depletedUser.name,
-          ),
-          'mail.sendCreditsDepletedEmail',
-          { logger: this.logger },
-        );
-      }
-    }
-
-    // Send low-credit warning once per session (avoid spamming)
-    if (
+    // Credit-balance warning emails ("you've used all your credits" / "running
+    // on fumes") only make sense for users who can actually run out. Active
+    // subscribers are "unlimited" — they degrade to a lighter model instead of
+    // being blocked and never see a draining-credits number, so sending them
+    // these old-model emails contradicts what they're paying for. Skip both for
+    // subscribers; only pay for the subscription lookup when a threshold is hit.
+    const crossedDepleted = result === 0;
+    const crossedLow =
       result > 0 &&
       result <= LOW_CREDIT_THRESHOLD &&
-      !this.lowCreditNotified.has(userId)
+      !this.lowCreditNotified.has(userId);
+
+    if (
+      (crossedDepleted || crossedLow) &&
+      !(await this.hasActiveSubscription(userId))
     ) {
-      this.lowCreditNotified.add(userId);
       const user = await this.prisma.user.findUnique({
         where: { id: userId },
         select: { email: true, name: true },
       });
-      if (user) {
+      if (user && crossedDepleted) {
+        runInBackground(
+          this.mailService.sendCreditsDepletedEmail(user.email, user.name),
+          'mail.sendCreditsDepletedEmail',
+          { logger: this.logger },
+        );
+      } else if (user) {
+        // Send low-credit warning once per session (avoid spamming)
+        this.lowCreditNotified.add(userId);
         runInBackground(
           this.mailService.sendLowCreditsEmail(user.email, user.name, result),
           'mail.sendLowCreditsEmail',

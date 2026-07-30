@@ -218,6 +218,32 @@ describe('CreditsService', () => {
       expect(mailService.sendLowCreditsEmail).toHaveBeenCalledTimes(1);
     });
 
+    it('does not send depleted email to active "unlimited" subscribers', async () => {
+      prisma.subscription.findUnique.mockResolvedValue({
+        status: SubscriptionStatus.ACTIVE,
+      });
+      prisma.user.findUnique.mockResolvedValueOnce({ credits: 10 }); // in transaction
+      prisma.user.update.mockResolvedValue({ credits: 0 });
+      prisma.creditTransaction.create.mockResolvedValue({});
+
+      await service.deductCredits('user-1', 10);
+
+      expect(mailService.sendCreditsDepletedEmail).not.toHaveBeenCalled();
+    });
+
+    it('does not send low-credit email to active "unlimited" subscribers', async () => {
+      prisma.subscription.findUnique.mockResolvedValue({
+        status: SubscriptionStatus.ACTIVE,
+      });
+      prisma.user.findUnique.mockResolvedValueOnce({ credits: 6000 }); // in transaction
+      prisma.user.update.mockResolvedValue({ credits: 4000 });
+      prisma.creditTransaction.create.mockResolvedValue({});
+
+      await service.deductCredits('user-1', 2000);
+
+      expect(mailService.sendLowCreditsEmail).not.toHaveBeenCalled();
+    });
+
     it('should include metadata in transaction when provided', async () => {
       prisma.user.findUnique.mockResolvedValue({ credits: 100 });
       prisma.user.update.mockResolvedValue({ credits: 90 });

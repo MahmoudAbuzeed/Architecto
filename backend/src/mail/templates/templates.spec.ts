@@ -194,19 +194,15 @@ describe('Email templates', () => {
   });
 
   describe('subscriptionRenewedTemplate', () => {
-    it('formats credits as K for under 1M', () => {
-      const t = subscriptionRenewedTemplate('A', 'PRO', 500_000, 'https://x');
-      expect(t.body).toContain('500K');
-    });
-
-    it('formats credits as M for over 1M', () => {
-      const t = subscriptionRenewedTemplate(
-        'A',
-        'PRO+',
-        2_500_000,
-        'https://x',
-      );
-      expect(t.body).toContain('2.5M');
+    it('confirms renewal with unlimited framing and no credit numbers', () => {
+      const t = subscriptionRenewedTemplate('A', 'PRO+', 'https://x');
+      expect(t.subject).toContain('PRO+');
+      expect(t.subject.toLowerCase()).toContain('unlimited');
+      expect(t.body).toContain('PRO+');
+      expect(t.body.toLowerCase()).toContain('unlimited');
+      // No leftover old credit-refresh framing.
+      expect(t.body.toLowerCase()).not.toContain('credit');
+      expect(t.subject.toLowerCase()).not.toContain('credit');
     });
   });
 
@@ -604,7 +600,7 @@ describe('Email templates', () => {
       reviewStatusTemplate('a', 'b', 'APPROVED', 'c', 'https://y'),
       commentNotificationTemplate('a', 'b', 'c', 'https://y'),
       subscriptionActivatedTemplate('a', 'PRO', 'https://y'),
-      subscriptionRenewedTemplate('a', 'PRO', 100_000, 'https://y'),
+      subscriptionRenewedTemplate('a', 'PRO', 'https://y'),
       subscriptionCancelledTemplate('a', 'PRO', 'https://y'),
       creditsGrantedTemplate('a', 1000, 'reason', 'https://y'),
       lowCreditsTemplate('a', 100, 'https://y'),
