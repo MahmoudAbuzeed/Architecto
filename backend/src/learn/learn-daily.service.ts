@@ -564,6 +564,40 @@ export class LearnDailyService {
     return { lessonId: lesson.id, text };
   }
 
+  /**
+   * Spoken text for a specific topic's lesson (Learn-tab read-along audio).
+   * Same gating as getTopicLesson: a free user may only hear a topic they've
+   * already completed (review); a new topic on demand stays Pro-only.
+   */
+  async getTopicAudioText(
+    userId: string,
+    topicSlug: string,
+    lang?: string,
+  ): Promise<{ lessonId: string; text: string }> {
+    const language = normalizeLessonLanguage(lang);
+    const topic = await this.prisma.learnTopic.findUnique({
+      where: { slug: topicSlug },
+      select: { slug: true, title: true, category: true, isActive: true },
+    });
+    if (!topic || !topic.isActive) {
+      throw new NotFoundException(`Topic "${topicSlug}" not found`);
+    }
+    const profile = await this.prisma.learnerProfile.findUnique({
+      where: { userId_category: { userId, category: topic.category } },
+      select: { completedTopics: true },
+    });
+    const completed = profile?.completedTopics.includes(topicSlug) ?? false;
+    if (!completed) {
+      await this.assertProForBrowse(userId);
+    }
+    const lesson = await this.getOrGenerateLesson(
+      { slug: topic.slug, title: topic.title, category: topic.category },
+      language,
+    );
+    const text = `${lesson.title}. ${lesson.hook} ${lesson.body}`;
+    return { lessonId: lesson.id, text };
+  }
+
   // ─── Topic selection ────────────────────────────────────────────────
 
   /**

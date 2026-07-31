@@ -102,6 +102,44 @@ export class LearnDailyController {
     @Query() query: DailyAudioQueryDto,
     @Res() res: Response,
   ) {
+    const { lessonId, text } = await this.dailyService.getDailyAudioText(
+      userId,
+      query.track,
+      normalizeLessonLanguage(query.lang),
+    );
+    await this.streamLessonAudio(res, userId, lessonId, text, query.lang, query.gender);
+  }
+
+  @ApiOperation({ summary: "Spoken audio for a specific topic's lesson (mp3)" })
+  @Get('lesson/:topicSlug/audio')
+  async getTopicAudio(
+    @CurrentUser('id') userId: string,
+    @Param('topicSlug') topicSlug: string,
+    @Query() query: DailyAudioQueryDto,
+    @Res() res: Response,
+  ) {
+    const { lessonId, text } = await this.dailyService.getTopicAudioText(
+      userId,
+      topicSlug,
+      normalizeLessonLanguage(query.lang),
+    );
+    await this.streamLessonAudio(res, userId, lessonId, text, query.lang, query.gender);
+  }
+
+  /**
+   * Shared lesson-audio pipeline: TTS availability + free-tier daily cap +
+   * synth + in-process cache + binary mp3 response. Used by both the daily
+   * dose and topic-browse audio routes (lesson resolution differs; everything
+   * downstream is identical, keyed by lessonId).
+   */
+  private async streamLessonAudio(
+    res: Response,
+    userId: string,
+    lessonId: string,
+    text: string,
+    langParam: string | undefined,
+    gender: 'male' | 'female' | undefined,
+  ) {
     if (!this.ttsService.isConfigured()) {
       throw new HttpException(
         'Text-to-speech is not available',
@@ -109,14 +147,7 @@ export class LearnDailyController {
       );
     }
 
-    const lang = normalizeLessonLanguage(query.lang);
-    const gender = query.gender;
-
-    const { lessonId, text } = await this.dailyService.getDailyAudioText(
-      userId,
-      query.track,
-      lang,
-    );
+    const lang = normalizeLessonLanguage(langParam);
 
     // Free users get a per-day cap; Pro users skip it entirely.
     const plan = await this.planLimit.getUserPlan(userId);
