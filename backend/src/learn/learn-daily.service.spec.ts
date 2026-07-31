@@ -9,6 +9,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AiService } from '../ai/ai.service';
 import { LearnService } from './learn.service';
 import { LearnGamificationService } from './learn-gamification.service';
+import { PlanLimitService } from '../subscription/plan-limit.service';
+import { UpgradeRequiredException } from '../common/exceptions/upgrade-required.exception';
 import { LearnDailyService } from './learn-daily.service';
 import {
   userDateKey,
@@ -16,12 +18,21 @@ import {
   normalizeLessonLanguage,
 } from './learn-daily.config';
 
+// A Pro plan (price > 0) exempts the topic-browse gate; a free plan (price 0)
+// is what triggers UPGRADE_REQUIRED. See assertProForBrowse.
+const PRO_PLAN = { slug: 'pro', price: 2900 };
+const FREE_PLAN = { slug: 'free', price: 0 };
+
 // A valid lesson the LLM would return.
 const validRaw = {
   title: 'Caching Basics',
   hook: 'Ever wondered why some pages load instantly?',
   body: Array.from({ length: 320 }, (_, i) => `word${i}`).join(' '),
-  keyPoints: ['Caches trade freshness for speed', 'TTLs bound staleness', 'Invalidation is hard'],
+  keyPoints: [
+    'Caches trade freshness for speed',
+    'TTLs bound staleness',
+    'Invalidation is hard',
+  ],
   questions: [
     {
       question: 'What does a cache primarily improve?',
@@ -111,10 +122,13 @@ const mockPrisma = () => {
         title: 'Caching',
         category: 'SYSTEM_DESIGN',
       }),
-      groupBy: jest.fn().mockResolvedValue([{ category: 'SYSTEM_DESIGN', _count: 10 }]),
+      groupBy: jest
+        .fn()
+        .mockResolvedValue([{ category: 'SYSTEM_DESIGN', _count: 10 }]),
     },
     learnerProfile: {
       findMany: jest.fn().mockResolvedValue([]),
+      findUnique: jest.fn().mockResolvedValue(null),
     },
     $transaction: jest.fn().mockImplementation(async (fn) => fn(tx)),
     __tx: tx,
@@ -128,6 +142,7 @@ describe('LearnDailyService', () => {
   let completeTopic: jest.Mock;
   let getGlobalStreak: jest.Mock;
   let tickGlobalStreak: jest.Mock;
+  let getUserPlan: jest.Mock;
 
   beforeEach(async () => {
     prisma = mockPrisma();
@@ -138,6 +153,9 @@ describe('LearnDailyService', () => {
     completeTopic = jest.fn().mockResolvedValue({ nextTopic: null });
     getGlobalStreak = jest.fn().mockResolvedValue(STREAK);
     tickGlobalStreak = jest.fn().mockResolvedValue({});
+    // Default Pro so the existing topic-browse tests pass the gate; the gate
+    // tests below override this to FREE_PLAN.
+    getUserPlan = jest.fn().mockResolvedValue(PRO_PLAN);
 
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -149,6 +167,7 @@ describe('LearnDailyService', () => {
           provide: LearnGamificationService,
           useValue: { getGlobalStreak, tickGlobalStreak },
         },
+        { provide: PlanLimitService, useValue: { getUserPlan } },
       ],
     }).compile();
     service = moduleRef.get(LearnDailyService);
@@ -170,7 +189,8 @@ describe('LearnDailyService', () => {
 
   describe('stripMarkdownForSpeech', () => {
     it('removes headings, bold, code fences and links', () => {
-      const md = '## Title\nThis is **bold** and `code`.\n```js\nx=1\n```\nSee [docs](http://x).';
+      const md =
+        '## Title\nThis is **bold** and `code`.\n```js\nx=1\n```\nSee [docs](http://x).';
       const out = stripMarkdownForSpeech(md);
       expect(out).not.toContain('##');
       expect(out).not.toContain('**');
@@ -211,7 +231,10 @@ describe('LearnDailyService', () => {
         category: 'SYSTEM_DESIGN',
         isActive: true,
       });
-      const topic = await service.pickTodaysTopic(userId(), LearningTrack.SYSTEM_DESIGN);
+      const topic = await service.pickTodaysTopic(
+        userId(),
+        LearningTrack.SYSTEM_DESIGN,
+      );
       expect(topic?.slug).toBe('sharding');
     });
 
@@ -234,7 +257,10 @@ describe('LearnDailyService', () => {
         title: 'Caching',
         category: 'SYSTEM_DESIGN',
       });
-      const topic = await service.pickTodaysTopic(userId(), LearningTrack.SYSTEM_DESIGN);
+      const topic = await service.pickTodaysTopic(
+        userId(),
+        LearningTrack.SYSTEM_DESIGN,
+      );
       expect(topic?.slug).toBe('caching');
       // ordered by level then order
       const orderBy = prisma.learnTopic.findFirst.mock.calls[0][0].orderBy;
@@ -243,10 +269,17 @@ describe('LearnDailyService', () => {
 
     it('returns null when every topic is completed (track_complete)', async () => {
       prisma.learnerProfile.findMany.mockResolvedValue([
-        { completedTopics: ['caching'], currentTopicSlug: null, lastActivityAt: null },
+        {
+          completedTopics: ['caching'],
+          currentTopicSlug: null,
+          lastActivityAt: null,
+        },
       ]);
       prisma.learnTopic.findFirst.mockResolvedValue(null);
-      const topic = await service.pickTodaysTopic(userId(), LearningTrack.SYSTEM_DESIGN);
+      const topic = await service.pickTodaysTopic(
+        userId(),
+        LearningTrack.SYSTEM_DESIGN,
+      );
       expect(topic).toBeNull();
     });
   });
@@ -256,7 +289,11 @@ describe('LearnDailyService', () => {
   describe('getDaily', () => {
     it('serves a ready lesson without leaking correctIndex/explanation', async () => {
       prisma.microLesson.findFirst.mockResolvedValue(STORED_LESSON);
-      const res = await service.getDaily(userId(), LearningTrack.SYSTEM_DESIGN, 'en');
+      const res = await service.getDaily(
+        userId(),
+        LearningTrack.SYSTEM_DESIGN,
+        'en',
+      );
       expect(res.status).toBe('ready');
       expect(res.lesson?.lessonId).toBe('lesson-1');
       expect(res.questions).toHaveLength(3);
@@ -275,7 +312,11 @@ describe('LearnDailyService', () => {
         completedAt: new Date('2026-07-30T09:00:00Z'),
         lesson: STORED_LESSON,
       });
-      const res = await service.getDaily(userId(), LearningTrack.SYSTEM_DESIGN, 'en');
+      const res = await service.getDaily(
+        userId(),
+        LearningTrack.SYSTEM_DESIGN,
+        'en',
+      );
       expect(res.status).toBe('completed');
       expect(res.attempt).toEqual({
         score: 2,
@@ -287,7 +328,11 @@ describe('LearnDailyService', () => {
     it('returns track_complete when no topic remains', async () => {
       prisma.learnerProfile.findMany.mockResolvedValue([]);
       prisma.learnTopic.findFirst.mockResolvedValue(null);
-      const res = await service.getDaily(userId(), LearningTrack.SYSTEM_DESIGN, 'en');
+      const res = await service.getDaily(
+        userId(),
+        LearningTrack.SYSTEM_DESIGN,
+        'en',
+      );
       expect(res.status).toBe('track_complete');
       expect(res.lesson).toBeNull();
     });
@@ -311,13 +356,19 @@ describe('LearnDailyService', () => {
     it('retries once on invalid JSON then succeeds', async () => {
       generateText
         .mockResolvedValueOnce({ text: 'not json', usage: { model: 'm' } })
-        .mockResolvedValueOnce({ text: JSON.stringify(validRaw), usage: { model: 'm' } });
+        .mockResolvedValueOnce({
+          text: JSON.stringify(validRaw),
+          usage: { model: 'm' },
+        });
       await service.getDaily(userId(), LearningTrack.SYSTEM_DESIGN, 'en');
       expect(generateText).toHaveBeenCalledTimes(2);
     });
 
     it('throws after two failed generations', async () => {
-      generateText.mockResolvedValue({ text: 'garbage', usage: { model: 'm' } });
+      generateText.mockResolvedValue({
+        text: 'garbage',
+        usage: { model: 'm' },
+      });
       await expect(
         service.getDaily(userId(), LearningTrack.SYSTEM_DESIGN, 'en'),
       ).rejects.toBeInstanceOf(InternalServerErrorException);
@@ -327,9 +378,16 @@ describe('LearnDailyService', () => {
     it('rejects a lesson with the wrong option count', async () => {
       const bad = {
         ...validRaw,
-        questions: [{ ...validRaw.questions[0], options: ['A', 'B', 'C'] }, validRaw.questions[1], validRaw.questions[2]],
+        questions: [
+          { ...validRaw.questions[0], options: ['A', 'B', 'C'] },
+          validRaw.questions[1],
+          validRaw.questions[2],
+        ],
       };
-      generateText.mockResolvedValue({ text: JSON.stringify(bad), usage: { model: 'm' } });
+      generateText.mockResolvedValue({
+        text: JSON.stringify(bad),
+        usage: { model: 'm' },
+      });
       await expect(
         service.getDaily(userId(), LearningTrack.SYSTEM_DESIGN, 'en'),
       ).rejects.toBeInstanceOf(InternalServerErrorException);
@@ -346,7 +404,11 @@ describe('LearnDailyService', () => {
       prisma.microLesson.findFirst
         .mockResolvedValueOnce(null)
         .mockResolvedValueOnce(STORED_LESSON);
-      const res = await service.getDaily(userId(), LearningTrack.SYSTEM_DESIGN, 'en');
+      const res = await service.getDaily(
+        userId(),
+        LearningTrack.SYSTEM_DESIGN,
+        'en',
+      );
       expect(res.lesson?.lessonId).toBe('lesson-1');
     });
   });
@@ -421,6 +483,148 @@ describe('LearnDailyService', () => {
       ).rejects.toBeInstanceOf(ConflictException);
       // completeTopic must NOT run when the gate rejects.
       expect(completeTopic).not.toHaveBeenCalled();
+    });
+  });
+
+  // ── getTopicLesson (Learn-tab browse, off the daily dose) ────────────
+
+  describe('getTopicLesson', () => {
+    it('serves a ready lesson without leaking correctIndex/explanation', async () => {
+      const res = await service.getTopicLesson(userId(), 'caching', 'en');
+      expect(res.status).toBe('ready');
+      expect(res.topic?.slug).toBe('caching');
+      expect(res.attempt).toBeNull();
+      expect(res.questions?.[0]).not.toHaveProperty('correctIndex');
+      expect(res.questions?.[0]).not.toHaveProperty('explanation');
+      // Browsing must NOT consult the once-per-day dose record.
+      expect(prisma.microLessonAttempt.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('marks status completed when the topic is already in completedTopics', async () => {
+      prisma.learnerProfile.findUnique.mockResolvedValue({
+        completedTopics: ['caching'],
+      });
+      const res = await service.getTopicLesson(userId(), 'caching', 'en');
+      expect(res.status).toBe('completed');
+    });
+
+    it('rejects an unknown or inactive topic', async () => {
+      prisma.learnTopic.findUnique.mockResolvedValue(null);
+      await expect(
+        service.getTopicLesson(userId(), 'nope', 'en'),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+  });
+
+  // ── submitTopicLesson (grades + completes, but never spends the dose) ─
+
+  describe('submitTopicLesson', () => {
+    it('grades, awards XP, completes the topic, and does NOT create a dose attempt', async () => {
+      const res = await service.submitTopicLesson(userId(), 'caching', {
+        lessonId: 'lesson-1',
+        answers: { q1: 0, q2: 0, q3: 1 }, // all correct
+      });
+      expect(res.score).toBe(3);
+      expect(res.total).toBe(3);
+      expect(res.xpEarned).toBe(50 + 5 * 3);
+      expect(res.results[0]).toHaveProperty('correctIndex', 0);
+      expect(completeTopic).toHaveBeenCalledWith(
+        expect.any(String),
+        'caching',
+        65,
+        'SYSTEM_DESIGN',
+      );
+      // The defining difference from submitDaily: no once-per-day gate row.
+      expect(prisma.microLessonAttempt.create).not.toHaveBeenCalled();
+    });
+
+    it('reports streak.extended=true when the user was not active today', async () => {
+      const res = await service.submitTopicLesson(userId(), 'caching', {
+        lessonId: 'lesson-1',
+        answers: { q1: 0 },
+      });
+      expect(res.streak.extended).toBe(true);
+    });
+
+    it('rejects an out-of-range option index', async () => {
+      await expect(
+        service.submitTopicLesson(userId(), 'caching', {
+          lessonId: 'lesson-1',
+          answers: { q1: 9 },
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('awards no XP and skips re-completion when the topic is already done', async () => {
+      prisma.learnerProfile.findUnique.mockResolvedValue({
+        completedTopics: ['caching'],
+      });
+      const res = await service.submitTopicLesson(userId(), 'caching', {
+        lessonId: 'lesson-1',
+        answers: { q1: 0, q2: 0, q3: 1 }, // all correct
+      });
+      expect(res.score).toBe(3); // still graded for review
+      expect(res.xpEarned).toBe(0); // but no farmable XP
+      expect(res.streak.extended).toBe(false);
+      expect(completeTopic).not.toHaveBeenCalled();
+    });
+  });
+
+  // ── topic-browse Pro gate (free = daily dose only; browse is Pro) ────
+  //
+  // Everyone gets one auto-picked daily dose free (getDaily/submitDaily are
+  // untouched); browsing any topic on demand is the unlimited path, so it is
+  // Pro-only. Free users get UPGRADE_REQUIRED (403) BEFORE any lesson
+  // generation or XP award.
+  describe('topic-browse Pro gate', () => {
+    it('blocks a FREE user from getTopicLesson before generating anything', async () => {
+      getUserPlan.mockResolvedValue(FREE_PLAN);
+      await expect(
+        service.getTopicLesson(userId(), 'caching', 'en'),
+      ).rejects.toBeInstanceOf(UpgradeRequiredException);
+      expect(generateText).not.toHaveBeenCalled();
+    });
+
+    it('blocks a FREE user from submitTopicLesson before awarding XP', async () => {
+      getUserPlan.mockResolvedValue(FREE_PLAN);
+      await expect(
+        service.submitTopicLesson(userId(), 'caching', {
+          lessonId: 'lesson-1',
+          answers: { q1: 0, q2: 0, q3: 1 },
+        }),
+      ).rejects.toBeInstanceOf(UpgradeRequiredException);
+      expect(completeTopic).not.toHaveBeenCalled();
+      expect(prisma.microLessonAttempt.create).not.toHaveBeenCalled();
+    });
+
+    it('lets a PRO user browse and submit unlimited topic lessons', async () => {
+      getUserPlan.mockResolvedValue(PRO_PLAN);
+      const lesson = await service.getTopicLesson(userId(), 'caching', 'en');
+      expect(lesson.status).toBe('ready');
+      const graded = await service.submitTopicLesson(userId(), 'caching', {
+        lessonId: 'lesson-1',
+        answers: { q1: 0, q2: 0, q3: 1 },
+      });
+      expect(graded.score).toBe(3);
+      expect(completeTopic).toHaveBeenCalled();
+    });
+
+    it('does not gate the free daily dose (getDaily/submitDaily) for a FREE user', async () => {
+      getUserPlan.mockResolvedValue(FREE_PLAN);
+      prisma.microLesson.findFirst.mockResolvedValue(STORED_LESSON);
+      const dose = await service.getDaily(
+        userId(),
+        LearningTrack.SYSTEM_DESIGN,
+        'en',
+      );
+      expect(dose.status).toBe('ready');
+      const submitted = await service.submitDaily(userId(), {
+        track: LearningTrack.SYSTEM_DESIGN,
+        topicSlug: 'caching',
+        lessonId: 'lesson-1',
+        answers: { q1: 0 },
+      });
+      expect(submitted.total).toBe(3);
     });
   });
 });

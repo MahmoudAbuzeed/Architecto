@@ -293,3 +293,24 @@ export class SubmitDailyLessonDto {
   @IsObject()
   answers: Record<string, number>;
 }
+
+// ─── Topic-browse lesson DTOs (Learn tab: any topic's lesson, off the daily
+// dose track). topicSlug travels in the path, not the body/query. ────────────
+
+export class TopicLessonQueryDto {
+  // Region tag allowed (e.g. "ar-eg"); the service clamps to a base language.
+  @IsOptional()
+  @IsString()
+  language?: string;
+}
+
+export class SubmitTopicLessonDto {
+  // Pins grading to the exact lesson/version/language the learner read.
+  @IsOptional()
+  @IsString()
+  lessonId?: string;
+
+  // Record<questionId, optionIndex>. Range-checked in the service.
+  @IsObject()
+  answers: Record<string, number>;
+}

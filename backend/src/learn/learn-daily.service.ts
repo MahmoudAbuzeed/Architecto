@@ -15,10 +15,12 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AiService } from '../ai/ai.service';
 import { LearnService } from './learn.service';
 import { LearnGamificationService } from './learn-gamification.service';
+import { PlanLimitService } from '../subscription/plan-limit.service';
+import { UpgradeRequiredException } from '../common/exceptions/upgrade-required.exception';
 import { buildMicroLessonPrompt, CATEGORY_META } from './learn-prompts';
 import type { LearnCategorySlug } from './topics.config';
 import { trackMeta } from '../rep/rep.config';
-import { SubmitDailyLessonDto } from './dto/learn.dto';
+import { SubmitDailyLessonDto, SubmitTopicLessonDto } from './dto/learn.dto';
 import {
   MICRO_LESSON_QUESTION_MIN,
   MICRO_LESSON_QUESTION_MAX,
@@ -26,6 +28,7 @@ import {
   MICRO_LESSON_XP_PER_CORRECT,
   MICRO_LESSON_MAX_TOKENS,
   MICRO_LESSON_MIN_BODY_WORDS,
+  TOPIC_BROWSE_PRO_ONLY,
   normalizeLessonLanguage,
   userDateKey,
 } from './learn-daily.config';
@@ -114,7 +117,27 @@ export class LearnDailyService {
     private readonly ai: AiService,
     private readonly learnService: LearnService,
     private readonly gamification: LearnGamificationService,
+    private readonly planLimit: PlanLimitService,
   ) {}
+
+  /**
+   * Freemium gate for the topic-browse "keep learning" path. Everyone gets one
+   * auto-picked daily dose (/learn/daily) for free; browsing any topic on
+   * demand is unlimited practice, so it's Pro-only. Free users (plan.price ===
+   * 0) get a 403 UPGRADE_REQUIRED, which the mobile client turns into the
+   * paywall. Called at the very top of getTopicLesson/submitTopicLesson so a
+   * free user never triggers lesson generation or earns XP off this path.
+   */
+  private async assertProForBrowse(userId: string): Promise<void> {
+    if (!TOPIC_BROWSE_PRO_ONLY) return;
+    const plan = await this.planLimit.getUserPlan(userId);
+    if (plan.price === 0) {
+      throw new UpgradeRequiredException(
+        'Keep learning is a Pro feature. Upgrade to Pro to study any topic — ' +
+          'or come back tomorrow for your daily lesson.',
+      );
+    }
+  }
 
   // ─── GET /learn/daily ───────────────────────────────────────────────
 
@@ -127,7 +150,8 @@ export class LearnDailyService {
       where: { id: userId },
       select: { primaryTrack: true, timezone: true },
     });
-    const track = trackParam ?? user?.primaryTrack ?? LearningTrack.SYSTEM_DESIGN;
+    const track =
+      trackParam ?? user?.primaryTrack ?? LearningTrack.SYSTEM_DESIGN;
     const lang = normalizeLessonLanguage(language);
     const dateKey = userDateKey(new Date(), user?.timezone);
 
@@ -249,8 +273,7 @@ export class LearnDailyService {
     });
     const score = results.filter((r) => r.correct).length;
     const total = questions.length;
-    const xpEarned =
-      MICRO_LESSON_XP_BASE + MICRO_LESSON_XP_PER_CORRECT * score;
+    const xpEarned = MICRO_LESSON_XP_BASE + MICRO_LESSON_XP_PER_CORRECT * score;
 
     // Snapshot the streak BEFORE completing, so we can report whether this
     // dose extended it (was the user not yet active today?).
@@ -321,6 +344,172 @@ export class LearnDailyService {
     };
   }
 
+  // ─── GET /learn/daily/lesson/:topicSlug (topic-browse, off the dose) ─
+
+  /**
+   * A specific topic's lesson + MCQ, for the Learn tab. Unlike the daily dose
+   * this is NOT gated to one-per-day and never records a MicroLessonAttempt —
+   * it's free browsing. `status: 'completed'` just reflects that the topic is
+   * already in the learner's completedTopics (no per-topic score is kept).
+   */
+  async getTopicLesson(
+    userId: string,
+    topicSlug: string,
+    language?: string,
+  ): Promise<DailyLessonPayload> {
+    await this.assertProForBrowse(userId);
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { primaryTrack: true, timezone: true },
+    });
+    const lang = normalizeLessonLanguage(language);
+    const dateKey = userDateKey(new Date(), user?.timezone);
+
+    const topic = await this.prisma.learnTopic.findUnique({
+      where: { slug: topicSlug },
+      select: { slug: true, title: true, category: true, isActive: true },
+    });
+    if (!topic || !topic.isActive) {
+      throw new BadRequestException(`Topic "${topicSlug}" not found`);
+    }
+
+    const track =
+      this.trackForCategory(topic.category) ??
+      user?.primaryTrack ??
+      LearningTrack.SYSTEM_DESIGN;
+
+    const [streak, profile] = await Promise.all([
+      this.streakBlock(userId),
+      this.prisma.learnerProfile.findUnique({
+        where: { userId_category: { userId, category: topic.category } },
+        select: { completedTopics: true },
+      }),
+    ]);
+    const completed = profile?.completedTopics.includes(topicSlug) ?? false;
+
+    const lesson = await this.getOrGenerateLesson(
+      { slug: topic.slug, title: topic.title, category: topic.category },
+      lang,
+    );
+    return {
+      date: dateKey,
+      track,
+      status: completed ? 'completed' : 'ready',
+      topic: {
+        slug: topic.slug,
+        title: topic.title,
+        category: topic.category,
+        categoryName: this.categoryName(topic.category),
+      },
+      lesson: this.toClientLesson(lesson),
+      questions: this.sanitizeQuestions(lesson),
+      attempt: null,
+      streak,
+    };
+  }
+
+  // ─── POST /learn/daily/lesson/:topicSlug/submit ─────────────────────
+
+  /**
+   * Grade a topic-browse quiz. Marks the topic complete (XP + streak parity via
+   * completeTopic, idempotent) but — unlike submitDaily — never creates the
+   * once-per-day MicroLessonAttempt, so browsing a topic doesn't spend the
+   * daily dose.
+   */
+  async submitTopicLesson(
+    userId: string,
+    topicSlug: string,
+    dto: SubmitTopicLessonDto,
+  ): Promise<DailySubmitPayload> {
+    await this.assertProForBrowse(userId);
+    const topic = await this.prisma.learnTopic.findUnique({
+      where: { slug: topicSlug },
+      select: { slug: true, title: true, category: true },
+    });
+    if (!topic) {
+      throw new BadRequestException(`Topic "${topicSlug}" not found`);
+    }
+
+    const lesson = await this.resolveLesson(dto.lessonId, topicSlug);
+    const questions = this.storedQuestions(lesson);
+
+    // Validate answer keys/values against the lesson's questions.
+    for (const [qid, idx] of Object.entries(dto.answers ?? {})) {
+      if (!questions.some((q) => q.id === qid)) {
+        throw new BadRequestException(`Unknown question "${qid}"`);
+      }
+      if (!Number.isInteger(idx) || idx < 0 || idx > 3) {
+        throw new BadRequestException(
+          `Answer for "${qid}" must be an option index 0–3`,
+        );
+      }
+    }
+
+    // Grade. Unanswered questions count as wrong.
+    const results = questions.map((q) => {
+      const chosen = dto.answers?.[q.id];
+      return {
+        id: q.id,
+        correct: chosen === q.correctIndex,
+        correctIndex: q.correctIndex,
+        explanation: q.explanation,
+      };
+    });
+    const score = results.filter((r) => r.correct).length;
+    const total = questions.length;
+
+    // Already completed? Grade for review but award NOTHING — there's no
+    // once-per-day gate on this path, so re-completing would otherwise farm XP
+    // (completeTopic increments xp unconditionally).
+    const profile = await this.prisma.learnerProfile.findUnique({
+      where: { userId_category: { userId, category: topic.category } },
+      select: { completedTopics: true },
+    });
+    const alreadyCompleted =
+      profile?.completedTopics.includes(topicSlug) ?? false;
+
+    const prevStreak = await this.streakBlock(userId);
+    const xpEarned = alreadyCompleted
+      ? 0
+      : MICRO_LESSON_XP_BASE + MICRO_LESSON_XP_PER_CORRECT * score;
+
+    if (!alreadyCompleted) {
+      // Mark the topic complete (web parity). No MicroLessonAttempt row: this
+      // path deliberately doesn't consume the daily dose.
+      await this.learnService.completeTopic(
+        userId,
+        topicSlug,
+        xpEarned,
+        topic.category,
+      );
+      await this.gamification.tickGlobalStreak(userId).catch(() => undefined);
+    }
+    const newStreak = await this.streakBlock(userId);
+
+    const track =
+      this.trackForCategory(topic.category) ?? LearningTrack.SYSTEM_DESIGN;
+    const trackProgress = await this.trackProgress(userId, track);
+    const next = await this.pickTodaysTopic(userId, track);
+
+    this.logger.log(
+      `User ${userId} ${alreadyCompleted ? 're-reviewed' : 'completed'} topic lesson ${lesson.id} (${topicSlug}) ${score}/${total}, +${xpEarned} XP (browse)`,
+    );
+
+    return {
+      score,
+      total,
+      results,
+      xpEarned,
+      streak: {
+        current: newStreak.current,
+        longest: newStreak.longest,
+        extended: !alreadyCompleted && !prevStreak.doneToday,
+      },
+      trackProgress,
+      nextTopic: next ? { slug: next.slug, title: next.title } : null,
+    };
+  }
+
   // ─── GET /learn/daily/audio (text side) ─────────────────────────────
 
   /**
@@ -337,7 +526,8 @@ export class LearnDailyService {
       where: { id: userId },
       select: { primaryTrack: true, timezone: true },
     });
-    const track = trackParam ?? user?.primaryTrack ?? LearningTrack.SYSTEM_DESIGN;
+    const track =
+      trackParam ?? user?.primaryTrack ?? LearningTrack.SYSTEM_DESIGN;
     const language = normalizeLessonLanguage(lang);
     const dateKey = userDateKey(new Date(), user?.timezone);
 
@@ -345,7 +535,8 @@ export class LearnDailyService {
       where: { userId_dateKey: { userId, dateKey } },
       include: { lesson: true },
     });
-    const lesson = attempt?.lesson ?? (await this.lessonForToday(userId, track, language));
+    const lesson =
+      attempt?.lesson ?? (await this.lessonForToday(userId, track, language));
     if (!lesson) {
       throw new BadRequestException('No lesson available for today.');
     }
@@ -527,10 +718,10 @@ export class LearnDailyService {
             topicSlug: topic.slug,
             language,
             version: (newest?.version ?? 0) + 1,
-            title: raw!.title,
-            hook: raw!.hook,
-            body: raw!.body,
-            keyPoints: raw!.keyPoints,
+            title: raw.title,
+            hook: raw.hook,
+            body: raw.body,
+            keyPoints: raw.keyPoints,
             questions: questions as unknown as Prisma.InputJsonValue,
             model: usedModel,
           },
@@ -611,7 +802,9 @@ export class LearnDailyService {
         qq.options.length !== 4 ||
         !qq.options.every((o) => typeof o === 'string' && o.length > 0)
       ) {
-        throw new Error(`Question ${i + 1} must have 4 non-empty string options`);
+        throw new Error(
+          `Question ${i + 1} must have 4 non-empty string options`,
+        );
       }
       if (
         !Number.isInteger(qq.correctIndex) ||
@@ -629,8 +822,8 @@ export class LearnDailyService {
       title: obj.title,
       hook: obj.hook,
       body: obj.body,
-      keyPoints: obj.keyPoints as string[],
-      questions: (obj.questions as RawMicroLesson['questions']).map((q) => ({
+      keyPoints: obj.keyPoints,
+      questions: obj.questions.map((q) => ({
         question: q.question,
         options: q.options,
         correctIndex: q.correctIndex,
@@ -696,6 +889,15 @@ export class LearnDailyService {
     );
   }
 
+  /** The track that owns a category (first match in track order), or null. */
+  private trackForCategory(category: LearnCategory): LearningTrack | null {
+    for (const track of Object.values(LearningTrack)) {
+      const categories = trackMeta(track).categories;
+      if (categories.includes(category)) return track;
+    }
+    return null;
+  }
+
   private async streakBlock(
     userId: string,
   ): Promise<{ current: number; longest: number; doneToday: boolean }> {
@@ -737,9 +939,7 @@ export class LearnDailyService {
       0,
     );
     const percentComplete =
-      topicsTotal === 0
-        ? 0
-        : Math.round((topicsCompleted / topicsTotal) * 100);
+      topicsTotal === 0 ? 0 : Math.round((topicsCompleted / topicsTotal) * 100);
     return { topicsCompleted, topicsTotal, percentComplete };
   }
 }

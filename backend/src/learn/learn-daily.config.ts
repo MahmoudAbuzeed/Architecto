@@ -31,6 +31,15 @@ export const FREE_LESSON_TTS_DAILY_LIMIT = Number(
   process.env.FREE_LESSON_TTS_DAILY_LIMIT ?? 3,
 );
 
+// Freemium gate for the topic-browse "keep learning" path
+// (/learn/daily/lesson/:slug). Everyone gets one auto-picked daily dose
+// (/learn/daily) for free; browsing ANY topic on demand is unlimited practice,
+// so it's Pro-only — free users hit the paywall (403 UPGRADE_REQUIRED). Mirrors
+// web's free-vs-Pro learn gating. Set TOPIC_BROWSE_PRO_ONLY=false to open it up
+// (e.g. a promo) without a deploy.
+export const TOPIC_BROWSE_PRO_ONLY =
+  (process.env.TOPIC_BROWSE_PRO_ONLY ?? 'true') !== 'false';
+
 // Base language codes the lesson is generated in (region stripped, e.g.
 // "ar-eg" → "ar"). Cached globally per (topicSlug, language), so an
 // unvalidated language code would be a permanent cache-miss + fresh Haiku
@@ -62,7 +71,10 @@ export function normalizeLessonLanguage(language?: string): string {
  * and one in LA at the same UTC instant can be on different days). Falls back
  * to UTC for an invalid/unknown tz string rather than throwing.
  */
-export function userDateKey(now: Date, timezone: string | null | undefined): string {
+export function userDateKey(
+  now: Date,
+  timezone: string | null | undefined,
+): string {
   const tz = timezone || 'UTC';
   try {
     return formatInTimeZone(now, tz, 'yyyy-MM-dd');
@@ -79,27 +91,29 @@ export function userDateKey(now: Date, timezone: string | null | undefined): str
  * [text](url) links).
  */
 export function stripMarkdownForSpeech(markdown: string): string {
-  return markdown
-    // Drop fenced code blocks entirely — never spoken.
-    .replace(/```[\s\S]*?```/g, ' ')
-    // Links [text](url) → text
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-    // Images ![alt](url) → alt
-    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
-    // Headings: strip leading #'s but keep the heading text as a sentence.
-    .replace(/^#{1,6}\s+/gm, '')
-    // Blockquote markers
-    .replace(/^>\s?/gm, '')
-    // List markers (-, *, +, 1.) at line start → nothing
-    .replace(/^\s*[-*+]\s+/gm, '')
-    .replace(/^\s*\d+\.\s+/gm, '')
-    // Bold/italic/strikethrough markers
-    .replace(/(\*\*|__)(.*?)\1/g, '$2')
-    .replace(/(\*|_)(.*?)\1/g, '$2')
-    .replace(/~~(.*?)~~/g, '$1')
-    // Inline code backticks
-    .replace(/`([^`]+)`/g, '$1')
-    // Collapse whitespace
-    .replace(/\s+/g, ' ')
-    .trim();
+  return (
+    markdown
+      // Drop fenced code blocks entirely — never spoken.
+      .replace(/```[\s\S]*?```/g, ' ')
+      // Links [text](url) → text
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+      // Images ![alt](url) → alt
+      .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+      // Headings: strip leading #'s but keep the heading text as a sentence.
+      .replace(/^#{1,6}\s+/gm, '')
+      // Blockquote markers
+      .replace(/^>\s?/gm, '')
+      // List markers (-, *, +, 1.) at line start → nothing
+      .replace(/^\s*[-*+]\s+/gm, '')
+      .replace(/^\s*\d+\.\s+/gm, '')
+      // Bold/italic/strikethrough markers
+      .replace(/(\*\*|__)(.*?)\1/g, '$2')
+      .replace(/(\*|_)(.*?)\1/g, '$2')
+      .replace(/~~(.*?)~~/g, '$1')
+      // Inline code backticks
+      .replace(/`([^`]+)`/g, '$1')
+      // Collapse whitespace
+      .replace(/\s+/g, ' ')
+      .trim()
+  );
 }

@@ -3,6 +3,7 @@ import {
   Get,
   Post,
   Body,
+  Param,
   Query,
   Res,
   HttpException,
@@ -27,6 +28,8 @@ import {
   DailyLessonQueryDto,
   DailyAudioQueryDto,
   SubmitDailyLessonDto,
+  TopicLessonQueryDto,
+  SubmitTopicLessonDto,
 } from './dto/learn.dto';
 
 // Lesson audio follows the /rep/daily/audio cost model: fixed server-side text
@@ -64,11 +67,32 @@ export class LearnDailyController {
   @ApiOperation({ summary: "Submit today's lesson MCQ answers" })
   @Throttle({ long: { limit: 6, ttl: 60000 } })
   @Post('submit')
-  submit(
-    @CurrentUser('id') userId: string,
-    @Body() dto: SubmitDailyLessonDto,
-  ) {
+  submit(@CurrentUser('id') userId: string, @Body() dto: SubmitDailyLessonDto) {
     return this.dailyService.submitDaily(userId, dto);
+  }
+
+  @ApiOperation({
+    summary: "A specific topic's lesson + MCQs (Learn tab; off the daily dose)",
+  })
+  @Throttle({ medium: { limit: 30, ttl: 10000 } })
+  @Get('lesson/:topicSlug')
+  getTopicLesson(
+    @CurrentUser('id') userId: string,
+    @Param('topicSlug') topicSlug: string,
+    @Query() query: TopicLessonQueryDto,
+  ) {
+    return this.dailyService.getTopicLesson(userId, topicSlug, query.language);
+  }
+
+  @ApiOperation({ summary: "Submit a topic-browse lesson's MCQ answers" })
+  @Throttle({ long: { limit: 20, ttl: 60000 } })
+  @Post('lesson/:topicSlug/submit')
+  submitTopicLesson(
+    @CurrentUser('id') userId: string,
+    @Param('topicSlug') topicSlug: string,
+    @Body() dto: SubmitTopicLessonDto,
+  ) {
+    return this.dailyService.submitTopicLesson(userId, topicSlug, dto);
   }
 
   @ApiOperation({ summary: "Spoken audio for today's lesson (mp3)" })
