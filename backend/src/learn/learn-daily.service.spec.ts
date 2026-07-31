@@ -3,6 +3,7 @@ import {
   BadRequestException,
   ConflictException,
   InternalServerErrorException,
+  NotFoundException,
 } from '@nestjs/common';
 import { LearningTrack, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -508,11 +509,22 @@ describe('LearnDailyService', () => {
       expect(res.status).toBe('completed');
     });
 
-    it('rejects an unknown or inactive topic', async () => {
+    it('rejects an unknown or inactive topic with 404', async () => {
       prisma.learnTopic.findUnique.mockResolvedValue(null);
       await expect(
         service.getTopicLesson(userId(), 'nope', 'en'),
-      ).rejects.toBeInstanceOf(BadRequestException);
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('lets a FREE user re-open a topic they already completed (review)', async () => {
+      getUserPlan.mockResolvedValue(FREE_PLAN);
+      prisma.learnerProfile.findUnique.mockResolvedValue({
+        completedTopics: ['caching'],
+      });
+      const res = await service.getTopicLesson(userId(), 'caching', 'en');
+      expect(res.status).toBe('completed');
+      // The Pro gate must NOT have been consulted for a completed review.
+      expect(getUserPlan).not.toHaveBeenCalled();
     });
   });
 

@@ -4,6 +4,7 @@ import {
   BadRequestException,
   ConflictException,
   InternalServerErrorException,
+  NotFoundException,
 } from '@nestjs/common';
 import {
   Prisma,
@@ -80,6 +81,11 @@ export interface DailyLessonPayload {
   questions: Array<{ id: string; question: string; options: string[] }> | null;
   attempt: { score: number; total: number; completedAt: string } | null;
   streak: { current: number; longest: number; doneToday: boolean };
+  // What the user will get next. On a 'completed' payload this is TOMORROW's
+  // pick (pickTodaysTopic skips completed topics), so a fresh app launch can
+  // render "come back tomorrow" without the cached submit response. Null on
+  // 'ready'/'track_complete'.
+  nextTopic: { slug: string; title: string } | null;
 }
 
 export interface DailySubmitPayload {
@@ -164,10 +170,14 @@ export class LearnDailyService {
       include: { lesson: true },
     });
     if (attempt) {
-      const topic = await this.prisma.learnTopic.findUnique({
-        where: { slug: attempt.topicSlug },
-        select: { title: true, category: true },
-      });
+      const [topic, next] = await Promise.all([
+        this.prisma.learnTopic.findUnique({
+          where: { slug: attempt.topicSlug },
+          select: { title: true, category: true },
+        }),
+        // Tomorrow's pick (skips today's just-completed topic).
+        this.pickTodaysTopic(userId, attempt.track),
+      ]);
       return {
         date: dateKey,
         track: attempt.track,
@@ -188,6 +198,7 @@ export class LearnDailyService {
           completedAt: attempt.completedAt.toISOString(),
         },
         streak,
+        nextTopic: next ? { slug: next.slug, title: next.title } : null,
       };
     }
 
@@ -203,6 +214,7 @@ export class LearnDailyService {
         questions: null,
         attempt: null,
         streak,
+        nextTopic: null,
       };
     }
 
@@ -221,6 +233,7 @@ export class LearnDailyService {
       questions: this.sanitizeQuestions(lesson),
       attempt: null,
       streak,
+      nextTopic: null,
     };
   }
 
@@ -357,7 +370,6 @@ export class LearnDailyService {
     topicSlug: string,
     language?: string,
   ): Promise<DailyLessonPayload> {
-    await this.assertProForBrowse(userId);
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { primaryTrack: true, timezone: true },
@@ -370,7 +382,7 @@ export class LearnDailyService {
       select: { slug: true, title: true, category: true, isActive: true },
     });
     if (!topic || !topic.isActive) {
-      throw new BadRequestException(`Topic "${topicSlug}" not found`);
+      throw new NotFoundException(`Topic "${topicSlug}" not found`);
     }
 
     const track =
@@ -386,6 +398,13 @@ export class LearnDailyService {
       }),
     ]);
     const completed = profile?.completedTopics.includes(topicSlug) ?? false;
+
+    // Free users may re-open a topic they've ALREADY completed (read-only
+    // review — the quiz submit stays Pro-gated). Studying a new topic on
+    // demand is still Pro-only, so gate only when it isn't a review.
+    if (!completed) {
+      await this.assertProForBrowse(userId);
+    }
 
     const lesson = await this.getOrGenerateLesson(
       { slug: topic.slug, title: topic.title, category: topic.category },
@@ -405,6 +424,7 @@ export class LearnDailyService {
       questions: this.sanitizeQuestions(lesson),
       attempt: null,
       streak,
+      nextTopic: null,
     };
   }
 
@@ -427,7 +447,7 @@ export class LearnDailyService {
       select: { slug: true, title: true, category: true },
     });
     if (!topic) {
-      throw new BadRequestException(`Topic "${topicSlug}" not found`);
+      throw new NotFoundException(`Topic "${topicSlug}" not found`);
     }
 
     const lesson = await this.resolveLesson(dto.lessonId, topicSlug);
@@ -630,9 +650,26 @@ export class LearnDailyService {
     const pending = this.inFlight.get(key);
     if (pending) return pending;
 
-    const promise = this.generateAndPersist(topic, language).finally(() => {
-      this.inFlight.delete(key);
-    });
+    const promise = this.generateAndPersist(topic, language)
+      .catch(async (err) => {
+        // Generation failed. Rather than 500 the user's one daily session, fall
+        // back to any previously-generated version (even a deactivated one)
+        // before giving up. Rethrow only when there's truly nothing to serve.
+        const stale = await this.prisma.microLesson.findFirst({
+          where: { topicSlug: topic.slug, language },
+          orderBy: { version: 'desc' },
+        });
+        if (stale) {
+          this.logger.warn(
+            `Generation failed for ${topic.slug}/${language}; serving stale v${stale.version}: ${(err as Error).message}`,
+          );
+          return stale;
+        }
+        throw err;
+      })
+      .finally(() => {
+        this.inFlight.delete(key);
+      });
     this.inFlight.set(key, promise);
     return promise;
   }
@@ -653,7 +690,7 @@ export class LearnDailyService {
       },
     });
     if (!full) {
-      throw new BadRequestException(`Topic "${topic.slug}" not found`);
+      throw new NotFoundException(`Topic "${topic.slug}" not found`);
     }
 
     this.logger.log(
