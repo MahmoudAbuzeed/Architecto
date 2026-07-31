@@ -16,6 +16,8 @@ model User {
   normalizedEmail           String?                        @unique
   // Stable Google subject id — dedupes OAuth accounts by identity, not just email.
   googleId                  String?                        @unique
+  // Stable Apple subject id (Sign in with Apple) — same identity-dedupe role.
+  appleId                   String?                        @unique
   password                  String
   name                      String
   avatarUrl                 String?

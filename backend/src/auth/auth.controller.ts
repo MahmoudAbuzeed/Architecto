@@ -18,7 +18,9 @@ import { ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
 import { CliAuthService } from './cli-auth.service';
 import { GoogleIdTokenVerifier } from './google-id-token.verifier';
+import { AppleIdTokenVerifier } from './apple-id-token.verifier';
 import { GoogleMobileDto } from './dto/google-mobile.dto';
+import { AppleMobileDto } from './dto/apple-mobile.dto';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
@@ -34,6 +36,7 @@ export class AuthController {
     private cliAuthService: CliAuthService,
     private configService: ConfigService,
     private googleIdTokenVerifier: GoogleIdTokenVerifier,
+    private appleIdTokenVerifier: AppleIdTokenVerifier,
   ) {}
 
   // Registration is unauthenticated, so the throttle keys on IP (see
@@ -270,6 +273,24 @@ export class AuthController {
   async googleMobile(@Body() dto: GoogleMobileDto, @Req() req: Request) {
     const profile = await this.googleIdTokenVerifier.verify(dto.idToken);
     return this.authService.googleLogin(profile, {
+      ip: req.ip,
+      userAgent: req.headers['user-agent'],
+    });
+  }
+
+  // Sign in with Apple (native iOS): the app posts the Apple identity token
+  // (plus the user's name on first authorization, which Apple only sends once).
+  @Throttle({
+    short: { limit: 5, ttl: 10000 },
+    long: { limit: 30, ttl: 3600000 },
+  })
+  @Post('apple/mobile')
+  async appleMobile(@Body() dto: AppleMobileDto, @Req() req: Request) {
+    const profile = await this.appleIdTokenVerifier.verify(
+      dto.identityToken,
+      dto.fullName,
+    );
+    return this.authService.appleLogin(profile, {
       ip: req.ip,
       userAgent: req.headers['user-agent'],
     });

@@ -1054,6 +1054,116 @@ export class AuthService {
     return { user, isNewUser, ...tokens };
   }
 
+  async appleLogin(
+    profile: {
+      email: string;
+      name: string;
+      appleId: string;
+    },
+    ctx: SignupContext = {},
+  ) {
+    if (!profile.email) {
+      throw new BadRequestException('Apple account has no email');
+    }
+
+    const normalizedEmail = normalizeEmail(profile.email);
+    const appleSelect = {
+      id: true,
+      email: true,
+      name: true,
+      avatarUrl: true,
+      credits: true,
+      totalCreditsUsed: true,
+      isEmailVerified: true,
+      isAdmin: true,
+      gender: true,
+      primaryTrack: true,
+      additionalTracks: true,
+      accountType: true,
+      googleId: true,
+      appleId: true,
+    } as const;
+
+    // Dedupe by stable Apple subject id, then normalized email, then raw email
+    // (matches the Google flow so a user who signed up either way is one account).
+    let user = await this.prisma.user.findFirst({
+      where: {
+        OR: [
+          { appleId: profile.appleId },
+          { normalizedEmail },
+          { email: profile.email },
+        ],
+      },
+      select: appleSelect,
+    });
+
+    let isNewUser = false;
+
+    if (!user) {
+      // New Apple signup — apply the same abuse gates as password/Google signup.
+      this.assertNotDisposable(profile.email);
+      await this.assertSignupVelocity(ctx.ip);
+
+      isNewUser = true;
+      const randomPassword = crypto.randomBytes(32).toString('hex');
+      const hashedPassword = await bcrypt.hash(randomPassword, 12);
+
+      user = await this.prisma.user.create({
+        data: {
+          name: profile.name || profile.email.split('@')[0],
+          email: profile.email,
+          normalizedEmail,
+          appleId: profile.appleId,
+          password: hashedPassword,
+          isEmailVerified: true,
+        },
+        select: appleSelect,
+      });
+
+      await this.creditsService.addCredits(
+        user.id,
+        0,
+        CreditTransactionType.INITIAL_GRANT,
+        'Account created — free plan (Learn is free; credits arrive with a subscription)',
+      );
+
+      await this.recordSignupAttempt(normalizedEmail, true, ctx.ip);
+
+      runInBackground(
+        this.mailService.sendWelcomeEmail(user.email, user.name),
+        'mail.sendWelcomeEmail.apple',
+      );
+      runInBackground(
+        this.mailService.sendNewUserNotificationEmail({
+          name: user.name,
+          email: user.email,
+          method: 'apple',
+        }),
+        'mail.sendNewUserNotificationEmail.apple',
+      );
+    } else {
+      // Existing account matched — backfill missing apple id / verification.
+      const patch: { isEmailVerified?: boolean; appleId?: string } = {};
+      if (!user.isEmailVerified) patch.isEmailVerified = true;
+      if (!user.appleId) patch.appleId = profile.appleId;
+      if (Object.keys(patch).length > 0) {
+        try {
+          await this.prisma.user.update({
+            where: { id: user.id },
+            data: patch,
+          });
+          user = { ...user, ...patch };
+        } catch {
+          // An appleId unique clash is not expected (stable per person); ignore
+          // and proceed with login.
+        }
+      }
+    }
+
+    const tokens = await this.generateTokens(user.id, user.email);
+    return { user, isNewUser, ...tokens };
+  }
+
   // ─── Two-Factor Authentication ──────────────────────────────────
 
   async enableTwoFactor(userId: string) {
