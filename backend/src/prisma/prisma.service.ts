@@ -23,6 +23,7 @@ export const CRON_LOCK = {
   SCREENING_CLEANUP: 6,
   LEARN_CACHE_PREWARM: 7,
   SIGNUP_ATTEMPT_CLEANUP: 8,
+  WALKTHROUGH_RECONCILE: 9,
 } as const;
 
 @Injectable()

@@ -39,6 +39,17 @@ const FREE_WALKTHROUGH_ASK_DAILY_LIMIT = Number(
   process.env.FREE_WALKTHROUGH_ASK_DAILY_LIMIT ?? 30,
 );
 
+// A walkthrough only ever leaves 'generating' from inside streamWalkthrough
+// (→ 'completed' on success, 'failed' on error). If that generator is killed
+// abnormally — an ECS task SIGTERM'd during a rolling deploy, a crash, a hung
+// AI call — the row is stranded at 'generating' forever, with no other code
+// path to move it. A full generation finishes in well under a minute, so any
+// row still 'generating' this long past creation was abandoned mid-stream and
+// is safe for the reconciler to finalize. Overridable for tests/tuning.
+const WALKTHROUGH_STALE_MS = Number(
+  process.env.WALKTHROUGH_STALE_MS ?? 15 * 60 * 1000,
+);
+
 @Injectable()
 export class WalkthroughService {
   private readonly logger = new Logger(WalkthroughService.name);
@@ -214,6 +225,94 @@ export class WalkthroughService {
   }
 
   /**
+   * Flip a walkthrough to the terminal 'failed' status. Centralises the update
+   * every streaming early-exit and the reconciler share, so a 0-step attempt
+   * never lingers at 'generating'.
+   */
+  private async markFailed(walkthroughId: string): Promise<void> {
+    await this.prisma.walkthrough.update({
+      where: { id: walkthroughId },
+      data: { status: 'failed' },
+    });
+  }
+
+  /**
+   * Finalize an interrupted-but-partial walkthrough as watchable. Its steps were
+   * already persisted (and replayed to the client), so mark it 'completed' with
+   * the step count it actually has instead of re-running a full billable
+   * generation — the user watches the partial lesson rather than hitting a
+   * dead-end. Also flips the parent DesignSession to COMPLETED for consistency.
+   */
+  private async finalizePartial(
+    walkthroughId: string,
+    sessionId: string,
+    stepCount: number,
+  ): Promise<void> {
+    await this.prisma.walkthrough.update({
+      where: { id: walkthroughId },
+      data: {
+        status: 'completed',
+        totalSteps: stepCount,
+        completedAt: new Date(),
+      },
+    });
+    await this.prisma.designSession.update({
+      where: { id: sessionId },
+      data: { status: SessionStatus.COMPLETED },
+    });
+  }
+
+  /**
+   * Sweep walkthroughs stranded in 'generating' by a generator process that died
+   * mid-stream (rolling deploy, crash, hung AI call) before writing a terminal
+   * status — nothing else will ever move them. Rows with steps already persisted
+   * are finalized as watchable partials; zero-step rows are marked failed.
+   * Only touches rows older than WALKTHROUGH_STALE_MS so a legitimately in-flight
+   * generation is never cut off. Idempotent; safe to run repeatedly. Called by
+   * the reconcile cron. Returns how many rows were recovered vs. failed.
+   */
+  async reconcileStaleWalkthroughs(): Promise<{
+    swept: number;
+    recovered: number;
+    failed: number;
+  }> {
+    const cutoff = new Date(Date.now() - WALKTHROUGH_STALE_MS);
+    const stale = await this.prisma.walkthrough.findMany({
+      where: { status: 'generating', createdAt: { lt: cutoff } },
+      select: {
+        id: true,
+        sessionId: true,
+        _count: { select: { steps: true } },
+      },
+    });
+
+    let recovered = 0;
+    let failed = 0;
+    for (const w of stale) {
+      try {
+        if (w._count.steps > 0) {
+          await this.finalizePartial(w.id, w.sessionId, w._count.steps);
+          recovered++;
+        } else {
+          await this.markFailed(w.id);
+          failed++;
+        }
+      } catch (e) {
+        this.logger.warn(
+          `walkthrough.reconcile.error id=${w.id} message="${(e as Error).message}"`,
+        );
+      }
+    }
+
+    if (stale.length > 0) {
+      this.logger.log(
+        `walkthrough.reconcile swept=${stale.length} recovered=${recovered} failed=${failed}`,
+      );
+    }
+    return { swept: stale.length, recovered, failed };
+  }
+
+  /**
    * Stream walkthrough step generation. If the walkthrough already has
    * persisted steps from a prior run, those are replayed first without
    * re-calling Claude, and generation only continues if the walkthrough
@@ -276,24 +375,27 @@ export class WalkthroughService {
       return;
     }
 
-    // Re-bill guard: a walkthrough still 'generating' but with steps already
-    // persisted is a prior attempt that was interrupted mid-stream (client
-    // disconnect / aborted SSE). Re-running the generation here would re-bill the
-    // full 16K-token Claude call while the unique (walkthroughId, stepIndex)
+    // Interrupted-mid-stream recovery: a walkthrough still 'generating' but with
+    // steps already persisted is a prior attempt cut short (client disconnect /
+    // aborted SSE / a deploy that killed the generator). Re-running would re-bill
+    // the full 16K-token Claude call while the unique (walkthroughId, stepIndex)
     // constraint only dedups the DB writes — the actual re-streaming vector. The
-    // persisted steps were already replayed above, so mark it failed and stop;
-    // the user starts a fresh walkthrough instead of us paying twice. (A brand-new
-    // generation has zero persisted steps, so the legitimate first run is
-    // unaffected.)
+    // persisted steps were already replayed above, so instead of bricking the
+    // session behind a dead-end error, finalize it as a watchable partial lesson:
+    // the user watches/exports the steps that exist and we never pay twice. (A
+    // brand-new generation has zero persisted steps, so the legitimate first run
+    // is unaffected and falls through to the fresh-generation path below.)
     if (walkthrough.steps.length > 0 && walkthrough.status === 'generating') {
-      await this.prisma.walkthrough.update({
-        where: { id: walkthrough.id },
-        data: { status: 'failed' },
-      });
+      await this.finalizePartial(
+        walkthrough.id,
+        sessionId,
+        walkthrough.steps.length,
+      );
+      const balance = await this.creditsService.getBalance(userId);
       yield {
-        type: 'error',
-        message:
-          'This walkthrough was interrupted. Please start a new one to continue.',
+        type: 'done',
+        totalSteps: walkthrough.steps.length,
+        creditsRemaining: balance.credits,
       };
       return;
     }
@@ -312,7 +414,11 @@ export class WalkthroughService {
     } else if (!(await this.freeTierBudget.canSpend())) {
       // Free live-AI budget fuse: generating a walkthrough is a live Haiku call.
       // Already-generated walkthroughs still replay (handled above); only NEW
-      // generations are blocked once the monthly free budget is spent.
+      // generations are blocked once the monthly free budget is spent. Mark
+      // failed so this 0-step row reaches a terminal state instead of lingering
+      // at 'generating' (which would re-enter this same blocked path on every
+      // reload and never let the row settle).
+      await this.markFailed(walkthrough.id);
       yield {
         type: 'error',
         message:
@@ -323,6 +429,9 @@ export class WalkthroughService {
 
     const topic = getTopicBySlug(walkthrough.topicSlug);
     if (!topic) {
+      // Permanent error (the slug will never resolve) — mark failed so the row
+      // settles rather than re-running this doomed path on every reload.
+      await this.markFailed(walkthrough.id);
       yield {
         type: 'error',
         message: `Unknown topic: ${walkthrough.topicSlug}`,
@@ -430,10 +539,7 @@ export class WalkthroughService {
       this.logger.error(
         `walkthrough.stream.error sessionId=${sessionId} message="${(err as Error).message}" duration_ms=${Date.now() - streamStart}`,
       );
-      await this.prisma.walkthrough.update({
-        where: { id: walkthrough.id },
-        data: { status: 'failed' },
-      });
+      await this.markFailed(walkthrough.id);
       yield {
         type: 'error',
         message: 'Failed to generate walkthrough. Please try again.',
@@ -442,10 +548,7 @@ export class WalkthroughService {
     }
 
     if (stepsEmitted === 0) {
-      await this.prisma.walkthrough.update({
-        where: { id: walkthrough.id },
-        data: { status: 'failed' },
-      });
+      await this.markFailed(walkthrough.id);
       yield {
         type: 'error',
         message: 'Walkthrough generation produced no usable steps.',

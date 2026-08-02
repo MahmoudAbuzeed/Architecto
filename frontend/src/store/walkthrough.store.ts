@@ -127,14 +127,36 @@ export const useWalkthroughStore = create<WalkthroughState>((set, get) => ({
     });
     try {
       const session: WalkthroughSession = await walkthroughService.getSession(sessionId);
+      const hasSteps = session.steps.length > 0;
+      const isTerminal =
+        session.status === 'completed' || session.status === 'failed';
+      // Map the persisted status to a UI status. A completed session — or a
+      // failed/interrupted one that still has steps — is watchable, so play it
+      // from what we have and never reopen the stream. A failed session with no
+      // steps is a true dead-end → show the error screen (previously this fell
+      // into 'streaming', leaving an empty shell that useWalkthroughStream
+      // refused to reopen because isGenerationDone short-circuits it). Only a
+      // live 'generating' session opens the stream.
+      let uiStatus: WalkthroughStatus;
+      let errorMessage: string | null = null;
+      if (session.status === 'completed' || (session.status === 'failed' && hasSteps)) {
+        uiStatus = 'playing';
+      } else if (session.status === 'failed') {
+        uiStatus = 'error';
+        errorMessage =
+          'This walkthrough could not be generated. Please start a new one.';
+      } else {
+        uiStatus = 'streaming';
+      }
       set({
         topicSlug: session.topicSlug,
         audience: session.audience,
         language: session.language || 'en-US',
         title: session.title,
         steps: session.steps,
-        isGenerationDone: session.status === 'completed' || session.status === 'failed',
-        status: session.status === 'completed' ? 'playing' : 'streaming',
+        isGenerationDone: isTerminal,
+        status: uiStatus,
+        errorMessage,
         // Carry forward checkpoint answers persisted from a prior session so
         // we don't re-pose questions the user already answered.
         resolvedCheckpoints: session.attempts.map((a) => a.stepIndex),
@@ -170,15 +192,35 @@ export const useWalkthroughStore = create<WalkthroughState>((set, get) => ({
         creditsRemaining: event.creditsRemaining,
       });
     } else if (event.type === 'error') {
-      set({ status: 'error', errorMessage: event.message });
-      // Platform AI outage → also raise the app-wide banner (lazy import avoids
-      // a static store cycle). The full-page error above already shows the
-      // sanitized honest message; this makes the outage consistent app-wide.
+      const state = get();
+      // Platform AI outage → raise the app-wide banner regardless (lazy import
+      // avoids a static store cycle), so the outage reads consistently app-wide.
       if ((event as { code?: string }).code === 'AI_UNAVAILABLE') {
         void import('./chat.store').then(({ useChatStore }) =>
           useChatStore.getState().setAiOutage(true),
         );
       }
+      // If steps already streamed in, an error mid/post-generation (a deploy that
+      // cut the stream, a network blip, the backend's interrupted-session guard)
+      // shouldn't nuke the page to a dead-end — keep the partial walkthrough and
+      // let the user watch what exists. Otherwise fall through to the full-page
+      // error, which is the honest state when nothing was generated.
+      if (state.steps.length > 0) {
+        set({
+          isGenerationDone: true,
+          status:
+            state.status === 'streaming' || state.status === 'loading'
+              ? 'playing'
+              : state.status,
+        });
+        void import('../lib/toast').then(({ toast }) =>
+          toast.info(
+            'This walkthrough was interrupted — showing the steps generated so far.',
+          ),
+        );
+        return;
+      }
+      set({ status: 'error', errorMessage: event.message });
     }
   },
 
