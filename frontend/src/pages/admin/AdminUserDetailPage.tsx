@@ -13,7 +13,16 @@ import {
 } from '@/components/ui/dialog';
 import { adminService } from '@/services/admin.service';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2, ArrowLeft, Shield, Coins, ArrowUpDown, KeyRound, Ban, Flame } from 'lucide-react';
+import { Loader2, ArrowLeft, Shield, Coins, ArrowUpDown, KeyRound, Ban, Flame, Gift } from 'lucide-react';
+import { StatusChip } from '@/components/admin/primitives/StatusChip';
+import {
+  planLabel,
+  planAccessLabel,
+  grantTypeOf,
+  grantLabel,
+  grantTone,
+  type GrantType,
+} from '@/lib/plan-display';
 
 const PLANS = ['free', 'pro', 'pro-plus', 'team'];
 
@@ -44,6 +53,13 @@ interface UserSubscription {
   status: string;
   creditsPerPeriod: number;
   currentPeriodEnd: string;
+  providerSubscriptionId?: string;
+}
+
+interface UserAccess {
+  isDegraded: boolean;
+  grantType: GrantType;
+  proDaysLeft: number | null;
 }
 
 interface AdminUserDetail {
@@ -52,6 +68,8 @@ interface AdminUserDetail {
   email: string;
   credits: number;
   totalCreditsUsed: number;
+  bankedProReferralDays?: number;
+  access?: UserAccess;
   isAdmin: boolean;
   isBanned: boolean;
   banReason?: string;
@@ -108,6 +126,9 @@ export function AdminUserDetailPage() {
   const [creditDialog, setCreditDialog] = useState(false);
   const [creditAmount, setCreditAmount] = useState('');
   const [creditDesc, setCreditDesc] = useState('');
+  const [proDaysDialog, setProDaysDialog] = useState(false);
+  const [proDays, setProDays] = useState('');
+  const [proDaysNote, setProDaysNote] = useState('');
   const [planDialog, setPlanDialog] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState('');
   const [adminDialog, setAdminDialog] = useState(false);
@@ -150,6 +171,10 @@ export function AdminUserDetailPage() {
 
   if (!user) return <p className="text-center mt-8">User not found</p>;
 
+  const grantType: GrantType =
+    user.access?.grantType ??
+    grantTypeOf(user.subscription?.providerSubscriptionId);
+
   const handleAdjustCredits = async () => {
     if (!creditAmount) return;
     setActionLoading(true);
@@ -158,6 +183,21 @@ export function AdminUserDetailPage() {
       setCreditDialog(false);
       setCreditAmount('');
       setCreditDesc('');
+      loadUser();
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleGrantProDays = async () => {
+    const days = parseInt(proDays, 10);
+    if (!days || days <= 0) return;
+    setActionLoading(true);
+    try {
+      await adminService.grantProDays(user.id, days, proDaysNote || undefined);
+      setProDaysDialog(false);
+      setProDays('');
+      setProDaysNote('');
       loadUser();
     } finally {
       setActionLoading(false);
@@ -232,7 +272,11 @@ export function AdminUserDetailPage() {
         </div>
       )}
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
+        <Button variant="default" size="sm" onClick={() => setProDaysDialog(true)}>
+          <Gift className="h-3.5 w-3.5 mr-2" />
+          Grant Pro days
+        </Button>
         <Button
           variant="outline"
           size="sm"
@@ -244,9 +288,9 @@ export function AdminUserDetailPage() {
           <ArrowUpDown className="h-3.5 w-3.5 mr-2" />
           Change Plan
         </Button>
-        <Button variant="outline" size="sm" onClick={() => setCreditDialog(true)}>
+        <Button variant="ghost" size="sm" onClick={() => setCreditDialog(true)}>
           <Coins className="h-3.5 w-3.5 mr-2" />
-          Adjust Credits
+          Adjust balance
         </Button>
         <Button variant="outline" size="sm" onClick={() => setAdminDialog(true)}>
           <Shield className="h-3.5 w-3.5 mr-2" />
@@ -267,33 +311,45 @@ export function AdminUserDetailPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Credits</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">Access</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            <div className="flex items-center gap-2">
+              <span className="text-2xl font-bold">{planLabel(user.subscription?.planSlug)}</span>
+              {user.access?.isDegraded && <StatusChip tone="red">Degraded</StatusChip>}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {planAccessLabel(user.subscription?.planSlug, user.subscription?.status)}
+            </p>
+            {user.subscription && (
+              <StatusChip tone={grantTone(grantType)}>
+                {grantLabel(grantType)}
+                {user.access?.proDaysLeft != null ? ` · ${user.access.proDaysLeft}d left` : ''}
+              </StatusChip>
+            )}
+            {!!user.bankedProReferralDays && (
+              <p className="text-xs text-muted-foreground">
+                +{user.bankedProReferralDays} Pro days banked
+              </p>
+            )}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">Internal balance</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold font-mono">{user.credits.toLocaleString()}</div>
+            <p className="text-xs text-muted-foreground mt-1">Internal AI fuel · not shown to the user</p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Total Used</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">Lifetime AI usage</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold font-mono">{user.totalCreditsUsed.toLocaleString()}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Plan</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Badge variant="default">
-              {user.subscription?.planSlug?.replace('-', ' ') || 'Free'}
-            </Badge>
-            {user.subscription && (
-              <p className="text-xs text-muted-foreground mt-1">
-                {user.subscription.status}
-              </p>
-            )}
+            <p className="text-xs text-muted-foreground mt-1">internal units</p>
           </CardContent>
         </Card>
         <Card>
@@ -376,15 +432,19 @@ export function AdminUserDetailPage() {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
               <div>
                 <p className="text-muted-foreground">Plan</p>
-                <p className="font-medium capitalize">{user.subscription.planSlug.replace('-', ' ')}</p>
+                <p className="font-medium">{planLabel(user.subscription.planSlug)}</p>
               </div>
               <div>
-                <p className="text-muted-foreground">Status</p>
-                <p className="font-medium">{user.subscription.status}</p>
+                <p className="text-muted-foreground">Access</p>
+                <p className="font-medium">
+                  {planAccessLabel(user.subscription.planSlug, user.subscription.status)}
+                </p>
               </div>
               <div>
-                <p className="text-muted-foreground">Credits/Period</p>
-                <p className="font-medium">{user.subscription.creditsPerPeriod?.toLocaleString()}</p>
+                <p className="text-muted-foreground">Grant</p>
+                <div className="mt-0.5">
+                  <StatusChip tone={grantTone(grantType)}>{grantLabel(grantType)}</StatusChip>
+                </div>
               </div>
               <div>
                 <p className="text-muted-foreground">Period End</p>
@@ -395,6 +455,19 @@ export function AdminUserDetailPage() {
                 </p>
               </div>
             </div>
+            {(user.access?.proDaysLeft != null || !!user.bankedProReferralDays) && (
+              <p className="text-xs text-muted-foreground mt-3">
+                {user.access?.proDaysLeft != null && (
+                  <span>{user.access.proDaysLeft} Pro day(s) remaining. </span>
+                )}
+                {!!user.bankedProReferralDays && (
+                  <span>{user.bankedProReferralDays} Pro day(s) banked (applied when they lapse to free).</span>
+                )}
+              </p>
+            )}
+            <p className="text-xs text-muted-foreground mt-1">
+              Status: {user.subscription.status}
+            </p>
           </CardContent>
         </Card>
       )}
@@ -426,7 +499,10 @@ export function AdminUserDetailPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Recent Credit Transactions</CardTitle>
+          <CardTitle className="text-lg">Internal balance ledger</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Internal AI fuel accounting — not shown to the user.
+          </p>
         </CardHeader>
         <CardContent>
           {user.recentTransactions?.length === 0 ? (
@@ -546,7 +622,7 @@ export function AdminUserDetailPage() {
               <>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                   <div className="p-3 rounded-lg bg-muted/30">
-                    <p className="text-xs text-muted-foreground">Credits Used</p>
+                    <p className="text-xs text-muted-foreground">AI usage (internal units)</p>
                     <p className="text-lg font-bold font-mono">{aiUsage.totals.credits.toLocaleString()}</p>
                   </div>
                   <div className="p-3 rounded-lg bg-muted/30">
@@ -566,7 +642,7 @@ export function AdminUserDetailPage() {
                 {/* Daily timeseries */}
                 {aiUsage.daily.length > 0 && (
                   <div>
-                    <p className="text-sm font-medium mb-2">Daily Credits</p>
+                    <p className="text-sm font-medium mb-2">Daily AI usage (internal units)</p>
                     <div className="flex items-end gap-px h-24 bg-muted/20 rounded p-1">
                       {(() => {
                         const maxDay = Math.max(...aiUsage.daily.map((d) => d.credits), 1);
@@ -670,13 +746,17 @@ export function AdminUserDetailPage() {
         )}
       </Card>
 
-      {/* Credit Dialog */}
+      {/* Internal balance Dialog */}
       <Dialog open={creditDialog} onOpenChange={setCreditDialog}>
         <DialogContent aria-describedby={undefined}>
           <DialogHeader>
-            <DialogTitle>Adjust Credits</DialogTitle>
+            <DialogTitle>Adjust internal balance</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
+            <p className="text-sm text-muted-foreground">
+              Internal AI fuel only — this is not shown to the user and does not change their
+              plan. To comp access, use <span className="font-medium">Grant Pro days</span> instead.
+            </p>
             <div>
               <label className="text-sm font-medium">Amount</label>
               <Input
@@ -699,6 +779,45 @@ export function AdminUserDetailPage() {
             <Button variant="outline" onClick={() => setCreditDialog(false)}>Cancel</Button>
             <Button onClick={handleAdjustCredits} disabled={actionLoading || !creditAmount}>
               {actionLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Apply'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Grant Pro days Dialog */}
+      <Dialog open={proDaysDialog} onOpenChange={setProDaysDialog}>
+        <DialogContent aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle>Grant Pro days</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <p className="text-sm text-muted-foreground">
+              Grants a non-renewing “day pass” of full Pro access. If the user already pays, the
+              days are banked and applied automatically when they lapse to free.
+            </p>
+            <div>
+              <label className="text-sm font-medium">Days</label>
+              <Input
+                type="number"
+                min={1}
+                value={proDays}
+                onChange={(e) => setProDays(e.target.value)}
+                placeholder="e.g. 7"
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium">Note (optional)</label>
+              <Input
+                value={proDaysNote}
+                onChange={(e) => setProDaysNote(e.target.value)}
+                placeholder="Reason for the grant"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setProDaysDialog(false)}>Cancel</Button>
+            <Button onClick={handleGrantProDays} disabled={actionLoading || !proDays}>
+              {actionLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Grant'}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -105,7 +105,7 @@ export function AdminBulkOpsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold">Bulk Operations</h1>
-        <p className="text-muted-foreground">Invite users and adjust credits in bulk</p>
+        <p className="text-muted-foreground">Invite users and adjust internal balance in bulk</p>
       </div>
 
       <div className="grid md:grid-cols-2 gap-6">
@@ -181,15 +181,16 @@ export function AdminBulkOpsPage() {
           </CardContent>
         </Card>
 
-        {/* Bulk Adjust Credits */}
+        {/* Bulk adjust internal balance */}
         <Card>
           <CardContent className="p-6 space-y-4">
             <div className="flex items-center gap-2">
               <CreditCard className="h-5 w-5 text-purple-600" />
-              <h2 className="text-lg font-semibold">Bulk Adjust Credits</h2>
+              <h2 className="text-lg font-semibold">Bulk adjust internal balance</h2>
             </div>
             <p className="text-sm text-muted-foreground">
-              Paste user IDs below, one per line. Use negative amounts to deduct credits.
+              Internal AI fuel only — not shown to users. Paste user IDs below, one per line. Use
+              negative amounts to deduct.
             </p>
 
             <div className="space-y-3">
@@ -203,7 +204,7 @@ export function AdminBulkOpsPage() {
 
               <Input
                 type="number"
-                placeholder="Credit amount (e.g. 100 or -50)"
+                placeholder="Amount (e.g. 100 or -50)"
                 value={creditAmount || ''}
                 onChange={(e) => setCreditAmount(Number(e.target.value))}
               />
@@ -218,12 +219,12 @@ export function AdminBulkOpsPage() {
                 {creditsLoading ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                    Adjusting Credits...
+                    Adjusting...
                   </>
                 ) : (
                   <>
                     <CreditCard className="h-4 w-4 mr-2" />
-                    Adjust Credits
+                    Adjust balance
                   </>
                 )}
               </Button>

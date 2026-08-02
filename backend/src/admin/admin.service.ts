@@ -18,6 +18,39 @@ import { CATEGORY_META, CATEGORY_BRANCHES } from '../learn/learn-prompts';
 import { CreditTransactionType, Prisma } from '@prisma/client';
 import { parseJson } from '../common/parsers/parse-json';
 import { CreditTransactionMetadataSchema } from './parsers/credit-transaction-metadata.schema';
+import { getPlanBySlug } from '../subscription/plans.config';
+import {
+  SubscriptionService,
+  DAYPASS_SUB_PREFIX,
+  REFERRAL_SUB_PREFIX,
+} from '../subscription/subscription.service';
+import { PlanLimitService } from '../subscription/plan-limit.service';
+
+/** Provenance of a Subscription row, derived from its providerSubscriptionId. */
+export type SubscriptionGrantType =
+  | 'paid'
+  | 'daypass'
+  | 'referral'
+  | 'admin'
+  | 'manual'
+  | 'enterprise';
+
+/**
+ * Classify a subscription by how it was granted. Mirrors the prefix scheme owned
+ * by SubscriptionService (daypass-/referral-/admin-/manual-/ent_); anything else
+ * is a real processor-backed paid sub.
+ */
+export function subscriptionGrantType(
+  providerSubscriptionId?: string | null,
+): SubscriptionGrantType {
+  const id = providerSubscriptionId ?? '';
+  if (id.startsWith(DAYPASS_SUB_PREFIX)) return 'daypass';
+  if (id.startsWith(REFERRAL_SUB_PREFIX)) return 'referral';
+  if (id.startsWith('admin-')) return 'admin';
+  if (id.startsWith('manual-')) return 'manual';
+  if (id.startsWith('ent_')) return 'enterprise';
+  return 'paid';
+}
 
 @Injectable()
 export class AdminService {
@@ -28,6 +61,8 @@ export class AdminService {
     private creditsService: CreditsService,
     private auditService: AuditService,
     private mailService: MailService,
+    private subscriptionService: SubscriptionService,
+    private planLimitService: PlanLimitService,
   ) {}
 
   // ─── Dashboard Stats ──────────────────────────────────────────────
@@ -159,6 +194,7 @@ export class AdminService {
               billingCycle: true,
               currentPeriodStart: true,
               currentPeriodEnd: true,
+              providerSubscriptionId: true,
             },
           },
           _count: {
@@ -191,6 +227,7 @@ export class AdminService {
           avatarUrl: true,
           credits: true,
           totalCreditsUsed: true,
+          bankedProReferralDays: true,
           isAdmin: true,
           isEmailVerified: true,
           createdAt: true,
@@ -265,8 +302,17 @@ export class AdminService {
           }),
         ]);
 
+      // New "unlimited (fair use)" framing for the admin UI: whether a PAID user
+      // has burned their invisible ceiling (degraded → Haiku), how the current
+      // subscription was granted (paid / day pass / referral / managed), and how
+      // many time-boxed Pro days remain. `credits` stays in the payload but is now
+      // an internal fuel gauge, not the product's currency.
+      const isDegraded = await this.planLimitService.isDegraded(userId);
+      const access = this.deriveAccess(user.subscription, isDegraded);
+
       return {
         ...user,
+        access,
         learnerProfiles,
         recentSessions,
         recentTransactions,
@@ -277,6 +323,35 @@ export class AdminService {
       this.logger.error(`getUserDetail failed for ${userId}: ${err}`);
       throw new InternalServerErrorException('Failed to load user details');
     }
+  }
+
+  /**
+   * Derive the new-model access summary from a subscription row. `proDaysLeft` is
+   * only meaningful for time-boxed grants (day passes / referral rewards), which the
+   * cron expires back to free at period end.
+   */
+  private deriveAccess(
+    subscription: {
+      planSlug: string;
+      status: string;
+      providerSubscriptionId: string;
+      currentPeriodEnd: Date;
+    } | null,
+    isDegraded: boolean,
+  ) {
+    const grantType = subscriptionGrantType(
+      subscription?.providerSubscriptionId,
+    );
+    let proDaysLeft: number | null = null;
+    if (
+      subscription &&
+      subscription.status === 'ACTIVE' &&
+      (grantType === 'daypass' || grantType === 'referral')
+    ) {
+      const ms = subscription.currentPeriodEnd.getTime() - Date.now();
+      proDaysLeft = ms > 0 ? Math.ceil(ms / (24 * 60 * 60 * 1000)) : 0;
+    }
+    return { isDegraded, grantType, proDaysLeft };
   }
 
   async updateUserSubscription(userId: string, planSlug: string) {
@@ -293,14 +368,11 @@ export class AdminService {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new NotFoundException('User not found');
 
-    const planCredits: Record<string, number> = {
-      free: 100_000,
-      pro: 1_430_000,
-      'pro-plus': 2_420_000,
-      team: 7_360_000,
-    };
-
-    const credits = planCredits[slug] ?? 100_000;
+    // Internal credit allotment is derived from the plans config (single source of
+    // truth) under the "unlimited (fair use)" model: free → 0 (creditless), paid
+    // tiers get their monthly internal allotment. No magic numbers, and setting a
+    // user to Free no longer hands them a phantom paid-sized balance.
+    const credits = getPlanBySlug(slug)?.credits ?? 0;
     const now = new Date();
     const periodEnd = new Date(now);
     periodEnd.setMonth(periodEnd.getMonth() + 1);
@@ -420,6 +492,41 @@ export class AdminService {
     }
 
     return { userId, newBalance, amount };
+  }
+
+  /**
+   * Grant a user `days` of Pro access as a "day pass" — the new-model equivalent
+   * of comping someone. Reuses the SubscriptionService machinery: if the user is
+   * already paying the days are banked and activated by the cron when they lapse;
+   * otherwise a non-renewing `daypass-` Pro grant is activated immediately (with
+   * Pro's internal credits seeded so they aren't treated as degraded).
+   */
+  async grantProDays(userId: string, days: number, note?: string) {
+    const d = Math.floor(Number(days));
+    if (!Number.isFinite(d) || d <= 0) {
+      throw new BadRequestException('days must be a positive integer');
+    }
+
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new NotFoundException('User not found');
+
+    const result = await this.subscriptionService.grantPurchasedProDays(
+      userId,
+      d,
+    );
+
+    runInBackground(
+      this.auditService.log({
+        action: 'admin.grant_pro_days',
+        resource: 'user',
+        resourceId: userId,
+        metadata: { days: d, outcome: result.outcome, note: note ?? null, userId },
+      }),
+      'audit.grant_pro_days',
+      { logger: this.logger },
+    );
+
+    return { userId, days: d, ...result };
   }
 
   async toggleAdmin(userId: string, isAdmin: boolean) {

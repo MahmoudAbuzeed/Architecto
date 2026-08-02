@@ -9,6 +9,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreditsService } from '../credits/credits.service';
 import { AuditService } from '../audit/audit.service';
 import { MailService } from '../mail/mail.service';
+import { SubscriptionService } from '../subscription/subscription.service';
+import { PlanLimitService } from '../subscription/plan-limit.service';
 import { CreditTransactionType } from '@prisma/client';
 
 // Mock learn-prompts to avoid importing the full config
@@ -28,6 +30,8 @@ describe('AdminService', () => {
   let creditsService: { addCredits: jest.Mock };
   let auditService: { log: jest.Mock };
   let mailService: Record<string, jest.Mock>;
+  let subscriptionService: { grantPurchasedProDays: jest.Mock };
+  let planLimitService: { isDegraded: jest.Mock };
 
   beforeEach(async () => {
     prisma = {
@@ -123,6 +127,16 @@ describe('AdminService', () => {
       sendVerificationEmail: jest.fn().mockResolvedValue(undefined),
     };
 
+    subscriptionService = {
+      grantPurchasedProDays: jest
+        .fn()
+        .mockResolvedValue({ outcome: 'activated', until: new Date() }),
+    };
+
+    planLimitService = {
+      isDegraded: jest.fn().mockResolvedValue(false),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AdminService,
@@ -130,6 +144,8 @@ describe('AdminService', () => {
         { provide: CreditsService, useValue: creditsService },
         { provide: AuditService, useValue: auditService },
         { provide: MailService, useValue: mailService },
+        { provide: SubscriptionService, useValue: subscriptionService },
+        { provide: PlanLimitService, useValue: planLimitService },
       ],
     }).compile();
 
@@ -393,6 +409,57 @@ describe('AdminService', () => {
           resourceId: 'u1',
         }),
       );
+    });
+
+    it('grants free plan zero internal credits (creditless)', async () => {
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'u1',
+        email: 'a@b.com',
+        name: 'Test',
+      });
+      prisma.subscription.findUnique.mockResolvedValue({ id: 'sub-1', userId: 'u1' });
+      prisma.subscription.update.mockResolvedValue({ id: 'sub-1', planSlug: 'free' });
+      prisma.user.update.mockResolvedValue({});
+
+      await service.updateUserSubscription('u1', 'free');
+
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { id: 'u1' },
+        data: { credits: 0 },
+      });
+    });
+  });
+
+  // ─── grantProDays ──────────────────────────────────────────────
+
+  describe('grantProDays', () => {
+    it('grants Pro days via SubscriptionService and audits it', async () => {
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'u1',
+        email: 'a@b.com',
+        name: 'Test',
+      });
+
+      const result = await service.grantProDays('u1', 7, 'goodwill');
+
+      expect(subscriptionService.grantPurchasedProDays).toHaveBeenCalledWith('u1', 7);
+      expect(result).toEqual(
+        expect.objectContaining({ userId: 'u1', days: 7, outcome: 'activated' }),
+      );
+      expect(auditService.log).toHaveBeenCalledWith(
+        expect.objectContaining({ action: 'admin.grant_pro_days', resourceId: 'u1' }),
+      );
+    });
+
+    it('rejects non-positive day counts', async () => {
+      await expect(service.grantProDays('u1', 0)).rejects.toThrow(BadRequestException);
+      expect(subscriptionService.grantPurchasedProDays).not.toHaveBeenCalled();
+    });
+
+    it('throws NotFoundException when the user does not exist', async () => {
+      prisma.user.findUnique.mockResolvedValue(null);
+
+      await expect(service.grantProDays('nope', 3)).rejects.toThrow(NotFoundException);
     });
   });
 

@@ -99,6 +99,15 @@ export class AdminController {
     return this.adminService.adjustCredits(id, amount, description);
   }
 
+  @Post('users/:id/pro-days')
+  grantProDays(
+    @Param('id') id: string,
+    @Body('days') days: number,
+    @Body('note') note?: string,
+  ) {
+    return this.adminService.grantProDays(id, days, note);
+  }
+
   @Patch('users/:id/admin')
   toggleAdmin(@Param('id') id: string, @Body('isAdmin') isAdmin: boolean) {
     return this.adminService.toggleAdmin(id, isAdmin);

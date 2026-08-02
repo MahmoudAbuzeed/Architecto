@@ -98,7 +98,7 @@ export function AdminAiUsagePage() {
       <div>
         <h1 className="text-2xl font-bold">Claude AI Usage</h1>
         <p className="text-muted-foreground">
-          Top credit consumers and per-feature breakdown. Use this to find runaway flows or abusive users.
+          Top AI consumers and per-feature breakdown (internal usage units). Use this to find runaway flows or abusive users.
         </p>
       </div>
 
@@ -161,7 +161,7 @@ export function AdminAiUsagePage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Top 25 Users by Credits Consumed</CardTitle>
+          <CardTitle className="text-lg">Top 25 Users by AI Usage</CardTitle>
         </CardHeader>
         <CardContent>
           {!topUsers || topUsers.users.length === 0 ? (
@@ -173,14 +173,14 @@ export function AdminAiUsagePage() {
                   <tr className="border-b bg-muted/50">
                     <th className="text-left p-3 font-medium">#</th>
                     <th className="text-left p-3 font-medium">User</th>
-                    <th className="text-right p-3 font-medium">Credits</th>
+                    <th className="text-right p-3 font-medium">AI usage</th>
                     <th className="text-right p-3 font-medium">Est. Cost</th>
                     <th className="text-right p-3 font-medium">Input</th>
                     <th className="text-right p-3 font-medium">Output</th>
                     <th className="text-right p-3 font-medium">Calls</th>
                     <th className="text-left p-3 font-medium">Top Feature</th>
                     <th className="text-left p-3 font-medium">Last Activity</th>
-                    <th className="text-right p-3 font-medium">Balance</th>
+                    <th className="text-right p-3 font-medium">Internal balance</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -227,7 +227,7 @@ export function AdminAiUsagePage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Credits by Feature</CardTitle>
+          <CardTitle className="text-lg">AI usage by Feature</CardTitle>
         </CardHeader>
         <CardContent>
           {!byFeature || byFeature.features.length === 0 ? (

@@ -205,7 +205,7 @@ export function AdminDashboardPage() {
           icon={<TrendingUpIcon className="h-3.5 w-3.5" />}
         />
         <MetricCard
-          label="Credits Burned"
+          label="AI usage (internal)"
           value={data.kpis.creditsBurned.current}
           format={formatCompact}
           previous={data.kpis.creditsBurned.previous}
@@ -274,9 +274,9 @@ export function AdminDashboardPage() {
         </ChartCard>
 
         <ChartCard
-          eyebrow="Credits · Granted vs Used"
+          eyebrow="AI usage · Granted vs Used"
           title="Token economy"
-          trailing={`${formatCompact(totalCredits)} burned`}
+          trailing={`${formatCompact(totalCredits)} units`}
         >
           <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
             <LineChart data={data.series.creditsByDay}>
@@ -328,7 +328,7 @@ export function AdminDashboardPage() {
 
             >
               <ZapIcon className="h-3 w-3 text-primary" />
-              Total Credits Burned · Period
+              Total AI usage · Period
             </div>
             <div className="flex items-baseline gap-3">
               <MonoCount
@@ -395,9 +395,9 @@ export function AdminDashboardPage() {
                 key: u.id,
                 label: u.email,
                 value: u.creditsUsed,
-                caption: 'credits',
+                caption: 'units',
               }))}
-              valueLabel="credits"
+              valueLabel="units"
               emptyMessage="No usage in this period."
               onSelect={(id) => (window.location.href = `/admin/users/${id}`)}
             />

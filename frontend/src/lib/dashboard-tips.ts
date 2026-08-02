@@ -46,7 +46,7 @@ export const DASHBOARD_TIPS: DashboardTip[] = [
   {
     id: 'learn-streak',
     title: 'Keep your learning streak alive',
-    body: 'Complete one quiz or challenge per day to grow your streak. Streaks unlock badges and bonus credits.',
+    body: 'Complete one quiz or challenge per day to grow your streak. Streaks unlock badges and bonus XP.',
     icon: Flame,
     href: '/learn',
     cta: 'Continue learning',

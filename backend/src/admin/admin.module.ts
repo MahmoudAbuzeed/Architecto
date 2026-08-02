@@ -8,6 +8,7 @@ import { ContactModule } from '../contact/contact.module';
 import { MailModule } from '../mail/mail.module';
 import { LearnModule } from '../learn/learn.module';
 import { AiModule } from '../ai/ai.module';
+import { SubscriptionModule } from '../subscription/subscription.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { AiModule } from '../ai/ai.module';
     MailModule,
     LearnModule,
     AiModule,
+    SubscriptionModule,
   ],
   controllers: [AdminController],
   providers: [AdminService, AdminAnalyticsService],

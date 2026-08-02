@@ -22,6 +22,10 @@ export const adminService = {
   adjustCredits: (id: string, amount: number, description: string) =>
     api.post(`/admin/users/${id}/credits`, { amount, description }).then((r) => r.data),
 
+  // Grant time-boxed Pro access ("day pass") — the new-model way to comp a user.
+  grantProDays: (id: string, days: number, note?: string) =>
+    api.post(`/admin/users/${id}/pro-days`, { days, note }).then((r) => r.data),
+
   toggleAdmin: (id: string, isAdmin: boolean) =>
     api.patch(`/admin/users/${id}/admin`, { isAdmin }).then((r) => r.data),
 

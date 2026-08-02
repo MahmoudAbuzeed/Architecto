@@ -214,7 +214,7 @@ export function CliAuthPage() {
                   {[
                     'Submit codebase analysis reports',
                     'View your account information',
-                    'Use your credits for AI analysis',
+                    'Run AI analyses',
                   ].map((perm) => (
                     <div key={perm} className="flex items-center gap-2 text-sm">
                       <Shield className="h-3.5 w-3.5 text-primary shrink-0" />

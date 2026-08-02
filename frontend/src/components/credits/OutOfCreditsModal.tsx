@@ -35,7 +35,7 @@ export function OutOfCreditsModal() {
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10">
             <Coins className="h-6 w-6 text-destructive" />
           </div>
-          <DialogTitle className="text-center">Out of Credits</DialogTitle>
+          <DialogTitle className="text-center">You've hit your free limit</DialogTitle>
           <DialogDescription className="text-center">
             {paymentsEnabled
               ? "You've reached your free limit. To keep designing architectures, grab a day pass for full Pro access, or upgrade your plan."

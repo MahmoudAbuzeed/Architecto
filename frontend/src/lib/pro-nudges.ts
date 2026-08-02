@@ -25,7 +25,7 @@ export const PRO_NUDGES: ProNudge[] = [
   {
     id: 'credits',
     emoji: '🪙',
-    line: 'Free credits run on vibes. Pro runs on ~14x the fuel. Just sayin\'.',
+    line: 'Free runs on a daily nibble. Pro is unlimited (fair use) — all-you-can-design. Just sayin\'.',
   },
   {
     id: 'career',

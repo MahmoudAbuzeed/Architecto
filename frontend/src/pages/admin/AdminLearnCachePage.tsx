@@ -267,9 +267,9 @@ export function AdminLearnCachePage() {
   return (
     <div className="space-y-6 pb-12">
       <PageHeader
-        eyebrow="AI & Credits · Learn Cache"
+        eyebrow="AI & Usage · Learn Cache"
         title="Cache Engine"
-        description="Live readout of the conversation-tree cache. Each hit is one Claude call avoided — credits are charged identically to the user."
+        description="Live readout of the conversation-tree cache. Each hit is one Claude call avoided — internal usage is metered identically to a live call."
         actions={
           <>
             <LivePulse syncedAt={syncedAt} />

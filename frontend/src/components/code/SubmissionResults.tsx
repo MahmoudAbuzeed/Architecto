@@ -268,7 +268,7 @@ function UnavailableResult() {
       <p className="mt-1 max-w-[280px] text-[11px] leading-relaxed text-muted-foreground">
         We couldn't reach the execution service, so your code wasn't run. Your
         attempt wasn't counted and{' '}
-        <span className="font-medium text-foreground">no credits were charged</span>
+        <span className="font-medium text-foreground">this run is free</span>
         . Please try again in a moment.
       </p>
     </div>

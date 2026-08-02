@@ -4,6 +4,15 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { adminService } from '@/services/admin.service';
 import { Loader2, ChevronLeft, ChevronRight, DollarSign } from 'lucide-react';
+import { StatusChip } from '@/components/admin/primitives/StatusChip';
+import {
+  planLabel,
+  planTone,
+  planAccessLabel,
+  grantTypeOf,
+  grantLabel,
+  grantTone,
+} from '@/lib/plan-display';
 
 interface SubscriptionUser {
   name: string;
@@ -79,8 +88,8 @@ export function AdminSubscriptionsPage() {
         {data?.activeByPlan?.map((g) => (
           <Card key={g.planSlug}>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground capitalize">
-                {g.planSlug.replace('-', ' ')} Active
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                {planLabel(g.planSlug)} Active
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -124,10 +133,10 @@ export function AdminSubscriptionsPage() {
                   <th className="text-left p-3 font-medium">User</th>
                   <th className="text-left p-3 font-medium">Plan</th>
                   <th className="text-left p-3 font-medium">Status</th>
-                  <th className="text-right p-3 font-medium">Credits/Period</th>
+                  <th className="text-left p-3 font-medium">Access</th>
                   <th className="text-left p-3 font-medium">Period Start</th>
                   <th className="text-left p-3 font-medium">Period End</th>
-                  <th className="text-left p-3 font-medium">Payment ID</th>
+                  <th className="text-left p-3 font-medium">Grant</th>
                 </tr>
               </thead>
               <tbody>
@@ -140,24 +149,29 @@ export function AdminSubscriptionsPage() {
                       </div>
                     </td>
                     <td className="p-3">
-                      <Badge variant="default" className="capitalize">
-                        {s.planSlug.replace('-', ' ')}
-                      </Badge>
+                      <StatusChip tone={planTone(s.planSlug)}>{planLabel(s.planSlug)}</StatusChip>
                     </td>
                     <td className="p-3">
                       <Badge variant={s.status === 'ACTIVE' ? 'default' : 'secondary'}>
                         {s.status}
                       </Badge>
                     </td>
-                    <td className="p-3 text-right font-mono">{s.creditsPerPeriod?.toLocaleString()}</td>
+                    <td className="p-3 text-muted-foreground">
+                      {planAccessLabel(s.planSlug, s.status)}
+                    </td>
                     <td className="p-3 text-muted-foreground">
                       {new Date(s.currentPeriodStart).toLocaleDateString()}
                     </td>
                     <td className="p-3 text-muted-foreground">
                       {new Date(s.currentPeriodEnd).toLocaleDateString()}
                     </td>
-                    <td className="p-3 text-xs text-muted-foreground font-mono truncate max-w-[150px]">
-                      {s.provider ? `${s.provider}: ` : ''}{s.providerSubscriptionId}
+                    <td
+                      className="p-3"
+                      title={`${s.provider ? `${s.provider}: ` : ''}${s.providerSubscriptionId}`}
+                    >
+                      <StatusChip tone={grantTone(grantTypeOf(s.providerSubscriptionId))}>
+                        {grantLabel(grantTypeOf(s.providerSubscriptionId))}
+                      </StatusChip>
                     </td>
                   </tr>
                 ))}

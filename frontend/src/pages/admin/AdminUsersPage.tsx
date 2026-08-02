@@ -13,13 +13,22 @@ import {
 import { adminService } from '@/services/admin.service';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2, ChevronLeft, ChevronRight, Shield, Coins, ArrowUpDown, Ban } from 'lucide-react';
+import { Loader2, ChevronLeft, ChevronRight, Shield, Coins, ArrowUpDown, Ban, Gift } from 'lucide-react';
 import {
   PageHeader,
   StatusChip,
   TableSkeleton,
 } from '@/components/admin/primitives';
 import { FilterBar, FilterPills } from '@/components/admin/primitives/FilterBar';
+import {
+  planLabel,
+  planTone,
+  planAccessLabel,
+  grantTypeOf,
+  grantLabel,
+  grantTone,
+  isPaidDegraded,
+} from '@/lib/plan-display';
 
 
 interface UserRow {
@@ -33,7 +42,7 @@ interface UserRow {
   banReason: string | null;
   isEmailVerified: boolean;
   createdAt: string;
-  subscription: { planSlug: string; status: string; creditsPerPeriod: number; billingCycle: string; currentPeriodStart: string; currentPeriodEnd: string } | null;
+  subscription: { planSlug: string; status: string; creditsPerPeriod: number; billingCycle: string; currentPeriodStart: string; currentPeriodEnd: string; providerSubscriptionId?: string } | null;
   _count: { sessions: number; interviewResults: number };
 }
 
@@ -52,6 +61,9 @@ export function AdminUsersPage() {
   const [creditDialog, setCreditDialog] = useState<{ userId: string; name: string } | null>(null);
   const [creditAmount, setCreditAmount] = useState('');
   const [creditDesc, setCreditDesc] = useState('');
+  const [proDaysDialog, setProDaysDialog] = useState<{ userId: string; name: string } | null>(null);
+  const [proDays, setProDays] = useState('');
+  const [proDaysNote, setProDaysNote] = useState('');
   const [planDialog, setPlanDialog] = useState<{ userId: string; name: string; current: string } | null>(null);
   const [selectedPlan, setSelectedPlan] = useState('');
   const [adminDialog, setAdminDialog] = useState<{ userId: string; name: string; isCurrentAdmin: boolean } | null>(null);
@@ -112,6 +124,22 @@ export function AdminUsersPage() {
       setCreditDialog(null);
       setCreditAmount('');
       setCreditDesc('');
+      loadUsers();
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleGrantProDays = async () => {
+    if (!proDaysDialog) return;
+    const days = parseInt(proDays, 10);
+    if (!days || days <= 0) return;
+    setActionLoading(true);
+    try {
+      await adminService.grantProDays(proDaysDialog.userId, days, proDaysNote || undefined);
+      setProDaysDialog(null);
+      setProDays('');
+      setProDaysNote('');
       loadUsers();
     } finally {
       setActionLoading(false);
@@ -183,7 +211,7 @@ export function AdminUsersPage() {
                     <th className="text-left p-3 font-normal">Name</th>
                     <th className="text-left p-3 font-normal">Email</th>
                     <th className="text-left p-3 font-normal">Plan</th>
-                    <th className="text-right p-3 font-normal">Credits</th>
+                    <th className="text-left p-3 font-normal">Access</th>
                     <th className="text-right p-3 font-normal">Sessions</th>
                     <th className="text-left p-3 font-normal">Period Start</th>
                     <th className="text-left p-3 font-normal">Period End</th>
@@ -207,25 +235,24 @@ export function AdminUsersPage() {
                       </td>
                       <td className="p-3 text-muted-foreground">{u.email}</td>
                       <td className="p-3">
-                        <StatusChip
-                          tone={
-                            u.subscription?.planSlug === 'team'
-                              ? 'orange'
-                              : u.subscription?.planSlug === 'pro-plus'
-                              ? 'purple'
-                              : u.subscription?.planSlug === 'pro'
-                              ? 'blue'
-                              : 'neutral'
-                          }
-                        >
-                          {u.subscription?.planSlug?.replace('-', ' ') || 'Free'}
+                        <StatusChip tone={planTone(u.subscription?.planSlug)}>
+                          {planLabel(u.subscription?.planSlug)}
                         </StatusChip>
                       </td>
-                      <td
-                        className="p-3 text-right tabular-nums"
-
-                      >
-                        {u.credits.toLocaleString()}
+                      <td className="p-3">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-xs text-muted-foreground">
+                            {planAccessLabel(u.subscription?.planSlug, u.subscription?.status)}
+                          </span>
+                          {u.subscription && (
+                            <StatusChip tone={grantTone(grantTypeOf(u.subscription.providerSubscriptionId))}>
+                              {grantLabel(grantTypeOf(u.subscription.providerSubscriptionId))}
+                            </StatusChip>
+                          )}
+                          {isPaidDegraded(u.subscription?.planSlug, u.subscription?.status, u.credits) && (
+                            <StatusChip tone="red">Degraded</StatusChip>
+                          )}
+                        </div>
                       </td>
                       <td
                         className="p-3 text-right tabular-nums text-muted-foreground"
@@ -253,6 +280,14 @@ export function AdminUsersPage() {
                           <Button
                             variant="ghost"
                             size="sm"
+                            title="Grant Pro days"
+                            onClick={() => setProDaysDialog({ userId: u.id, name: u.name })}
+                          >
+                            <Gift className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
                             title="Change plan"
                             onClick={() => {
                               setPlanDialog({ userId: u.id, name: u.name, current: u.subscription?.planSlug || 'free' });
@@ -264,7 +299,7 @@ export function AdminUsersPage() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            title="Adjust credits"
+                            title="Adjust internal balance"
                             onClick={() => setCreditDialog({ userId: u.id, name: u.name })}
                           >
                             <Coins className="h-3.5 w-3.5" />
@@ -312,13 +347,56 @@ export function AdminUsersPage() {
         </div>
       </div>
 
-      {/* Credit Adjustment Dialog */}
+      {/* Grant Pro Days Dialog */}
+      <Dialog open={!!proDaysDialog} onOpenChange={() => setProDaysDialog(null)}>
+        <DialogContent aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle>Grant Pro days to {proDaysDialog?.name}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <p className="text-sm text-muted-foreground">
+              Grants a non-renewing “day pass” of full Pro access. If the user already pays, the
+              days are banked and applied automatically when they lapse to free.
+            </p>
+            <div>
+              <label className="text-sm font-medium">Days</label>
+              <Input
+                type="number"
+                min={1}
+                value={proDays}
+                onChange={(e) => setProDays(e.target.value)}
+                placeholder="e.g. 7"
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium">Note (optional)</label>
+              <Input
+                value={proDaysNote}
+                onChange={(e) => setProDaysNote(e.target.value)}
+                placeholder="Reason for the grant"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setProDaysDialog(null)}>Cancel</Button>
+            <Button onClick={handleGrantProDays} disabled={actionLoading || !proDays}>
+              {actionLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Grant'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Internal balance Dialog */}
       <Dialog open={!!creditDialog} onOpenChange={() => setCreditDialog(null)}>
         <DialogContent aria-describedby={undefined}>
           <DialogHeader>
-            <DialogTitle>Adjust Credits for {creditDialog?.name}</DialogTitle>
+            <DialogTitle>Adjust internal balance for {creditDialog?.name}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
+            <p className="text-sm text-muted-foreground">
+              Internal AI fuel only — not shown to the user and does not change their plan. To
+              comp access, use <span className="font-medium">Grant Pro days</span> instead.
+            </p>
             <div>
               <label className="text-sm font-medium">Amount (positive to add, negative to remove)</label>
               <Input

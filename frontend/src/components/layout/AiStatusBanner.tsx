@@ -52,7 +52,7 @@ export function AiStatusBanner() {
   const message = isOutage
     ? isFree
       ? 'AI features are taking a short break — we’re on it. Your work is saved. Please try again shortly.'
-      : 'AI is temporarily unavailable — this is on our side, not your plan. You haven’t been charged and no credits were used. We’re restoring it now.'
+      : 'AI is temporarily unavailable — this is on our side, not your plan. You weren’t charged and this doesn’t affect your access. We’re restoring it now.'
     : 'Free AI is busy right now — your already-generated lessons still work. Pro members are unaffected.';
 
   return (
