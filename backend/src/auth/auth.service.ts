@@ -1733,6 +1733,38 @@ export class AuthService {
     };
   }
 
+  /**
+   * Mobile → web session handoff. The caller is already authenticated (this runs
+   * behind JwtAuthGuard); mint a fresh token pair for that user and stash it
+   * behind the same short-lived one-time code that POST /auth/oauth/exchange
+   * consumes, so no long-lived token ever rides in the browser URL. Used by the
+   * app to open the web checkout already signed in.
+   */
+  async createWebHandoffCode(
+    userId: string,
+  ): Promise<{ code: string; expiresIn: number }> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        isEmailVerified: true,
+        isAdmin: true,
+        accountType: true,
+      },
+    });
+    if (!user) throw new UnauthorizedException();
+    const tokens = await this.generateTokens(user.id, user.email);
+    const code = this.storeOAuthCode(
+      tokens.accessToken,
+      tokens.refreshToken,
+      user,
+      false,
+    );
+    return { code, expiresIn: 60 };
+  }
+
   private async generateTokens(userId: string, email: string) {
     const payload = { sub: userId, email };
 

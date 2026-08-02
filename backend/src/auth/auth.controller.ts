@@ -262,6 +262,22 @@ export class AuthController {
     return result;
   }
 
+  // Mobile → web session handoff. The app (already signed in) trades its JWT for
+  // a short-lived one-time code, then opens the web app at
+  // /auth/callback?code=… so the user lands on the web checkout already
+  // authenticated. The code is consumed by POST /auth/oauth/exchange above.
+  // Rate limited per user: a handful of taps a minute is plenty, and it blunts
+  // any attempt to mint tokens in bulk.
+  @UseGuards(JwtAuthGuard)
+  @Throttle({
+    short: { limit: 5, ttl: 60000 },
+    long: { limit: 30, ttl: 3600000 },
+  })
+  @Post('web-handoff')
+  createWebHandoff(@CurrentUser('id') userId: string) {
+    return this.authService.createWebHandoffCode(userId);
+  }
+
   // Mobile apps sign in natively and post the resulting Google ID token;
   // unlike the web flow above there is no redirect, so tokens return in the
   // response body directly.

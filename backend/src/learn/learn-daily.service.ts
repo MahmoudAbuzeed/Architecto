@@ -34,6 +34,20 @@ import {
   userDateKey,
 } from './learn-daily.config';
 
+/**
+ * A 1–5 performance rating from MCQ accuracy (0% → 1, 100% → 5), mirroring the
+ * chat tutor's accuracy fallback in chat.service. Fed into completeTopic so
+ * Track B level progression works for quiz-only completions. Exported for
+ * tests.
+ */
+export function quizPerformanceRating(
+  score: number,
+  total: number,
+): number | undefined {
+  if (total <= 0) return undefined;
+  return Math.max(1, Math.min(5, Math.round(1 + (score / total) * 4)));
+}
+
 // A question as stored in MicroLesson.questions (Json). The correctIndex +
 // explanation are NEVER sent on GET — only after a submit.
 interface StoredQuestion {
@@ -323,12 +337,15 @@ export class LearnDailyService {
 
     // Mark the underlying topic complete (web parity: completedTopics, XP,
     // streak, leaderboard, achievements, mastery, schedule). Idempotent if the
-    // topic was already completed on the web.
+    // topic was already completed on the web. The 1–5 rating derived from quiz
+    // accuracy (0% → 1, 100% → 5, like the chat tutor's accuracy fallback)
+    // feeds Track B level progression so MCQ-only learners can be promoted.
     await this.learnService.completeTopic(
       userId,
       dto.topicSlug,
       xpEarned,
       topic.category,
+      quizPerformanceRating(score, total),
     );
     // completeTopic ticks the global streak fire-and-forget; tick again for a
     // synchronous read (a second same-day tick is a no-op).
@@ -495,12 +512,14 @@ export class LearnDailyService {
 
     if (!alreadyCompleted) {
       // Mark the topic complete (web parity). No MicroLessonAttempt row: this
-      // path deliberately doesn't consume the daily dose.
+      // path deliberately doesn't consume the daily dose. Quiz-accuracy rating
+      // feeds Track B level progression, same as submitDaily.
       await this.learnService.completeTopic(
         userId,
         topicSlug,
         xpEarned,
         topic.category,
+        quizPerformanceRating(score, total),
       );
       await this.gamification.tickGlobalStreak(userId).catch(() => undefined);
     }

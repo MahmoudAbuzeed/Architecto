@@ -1238,4 +1238,67 @@ describe('AuthService', () => {
       );
     });
   });
+
+  // ─── createWebHandoffCode() ───────────────────────────────────────
+
+  describe('createWebHandoffCode', () => {
+    const handoffUser = {
+      id: mockUser.id,
+      email: mockUser.email,
+      name: mockUser.name,
+      isEmailVerified: true,
+      isAdmin: false,
+      accountType: AccountType.SOLO,
+    };
+
+    it('should throw UnauthorizedException when the user no longer exists', async () => {
+      prisma.user.findUnique.mockResolvedValue(null);
+
+      await expect(service.createWebHandoffCode('gone')).rejects.toThrow(
+        UnauthorizedException,
+      );
+    });
+
+    it('should mint a 60s code that exchanges once for fresh tokens', async () => {
+      prisma.user.findUnique.mockResolvedValue(handoffUser);
+      jwtService.signAsync
+        .mockResolvedValueOnce('handoff-access')
+        .mockResolvedValueOnce('handoff-refresh');
+
+      const { code, expiresIn } = await service.createWebHandoffCode(
+        mockUser.id,
+      );
+
+      expect(code).toMatch(/^[0-9a-f]{64}$/);
+      expect(expiresIn).toBe(60);
+
+      const exchanged = service.exchangeOAuthCode(code);
+      expect(exchanged).toMatchObject({
+        accessToken: 'handoff-access',
+        refreshToken: 'handoff-refresh',
+        isNewUser: false,
+      });
+    });
+
+    it('should reject a replayed code (single-use)', async () => {
+      prisma.user.findUnique.mockResolvedValue(handoffUser);
+
+      const { code } = await service.createWebHandoffCode(mockUser.id);
+
+      expect(service.exchangeOAuthCode(code)).not.toBeNull();
+      expect(service.exchangeOAuthCode(code)).toBeNull();
+    });
+
+    it('should reject a code after its 60s TTL elapses', async () => {
+      prisma.user.findUnique.mockResolvedValue(handoffUser);
+      const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+
+      const { code } = await service.createWebHandoffCode(mockUser.id);
+
+      nowSpy.mockReturnValue(1_000_000 + 61_000);
+      expect(service.exchangeOAuthCode(code)).toBeNull();
+
+      nowSpy.mockRestore();
+    });
+  });
 });

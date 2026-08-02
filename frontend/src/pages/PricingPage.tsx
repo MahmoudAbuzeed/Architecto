@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
 import { creditsService } from '@/services/credits.service';
@@ -121,6 +121,7 @@ const comparisonRows: [string, ComparisonValue, ComparisonValue, ComparisonValue
 
 export function PricingPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { isAuthenticated } = useAuthStore();
   const teamsEnabled = useFeatureFlagStore((s) => s.isEnabled('teams'));
   const [plans, setPlans] = useState<Plan[]>([]);
@@ -144,6 +145,16 @@ export function PricingPage() {
       trackConversion('pricing_viewed');
     }
   }, [isAuthenticated]);
+
+  // Remember when checkout was opened from the mobile app (?from=mobile). Stored
+  // in sessionStorage so it survives the redirect out to the payment provider
+  // and back, but dies with the tab — the subscription callback reads it to show
+  // a "Return to app" affordance instead of routing web-ward.
+  useEffect(() => {
+    if (searchParams.get('from') === 'mobile') {
+      sessionStorage.setItem('checkoutOrigin', 'mobile');
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     const load = async () => {

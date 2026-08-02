@@ -127,6 +127,26 @@ export interface LearnerProgress {
   };
 }
 
+/**
+ * The highest tier a learner has cleared by completion alone: finishing every
+ * BEGINNER topic in the category yields 1 (INTERMEDIATE open), finishing every
+ * INTERMEDIATE topic too yields 2 (ADVANCED open). An empty tier counts as
+ * cleared so a category without topics at some level can't dead-end. Exported
+ * for tests.
+ */
+export function clearedTierOrder(
+  catTopics: Array<{ slug: string; level: string }>,
+  completedSet: Set<string>,
+): number {
+  let cleared = 0;
+  for (const level of ['BEGINNER', 'INTERMEDIATE']) {
+    const tier = catTopics.filter((t) => t.level === level);
+    if (!tier.every((t) => completedSet.has(t.slug))) break;
+    cleared += 1;
+  }
+  return cleared;
+}
+
 export function toLearnCategory(cat?: string): LearnCategory {
   const valid: LearnCategory[] = [
     // Original tracks
@@ -471,18 +491,28 @@ export class LearnService implements OnModuleInit {
 
     const titleBySlug = new Map(rawTopics.map((t) => [t.slug, t.title]));
 
+    // The learner's effective level is the higher of their profile level
+    // (assessment placement + Track B promotions; pre-assessment counts as
+    // BEGINNER) and the highest tier they've cleared outright — completing
+    // every topic of a tier always opens the next one. Without tier-clearing,
+    // flows with no assessment and no rated completions (the mobile MCQ loop)
+    // dead-end at BEGINNER with everything above permanently locked.
+    const levelOrder = { BEGINNER: 0, INTERMEDIATE: 1, ADVANCED: 2 };
+    const effectiveLevelOrder = Math.max(
+      profile.assessmentCompleted ? levelOrder[profile.level] : 0,
+      clearedTierOrder(rawTopics, completedSet),
+    );
+
     const standardTopics = topics.map((topic) => {
       let status: 'locked' | 'available' | 'completed' = 'available';
 
       if (completedSet.has(topic.slug)) {
         status = 'completed';
-      } else if (!profile.assessmentCompleted) {
-        status = topic.level === 'BEGINNER' ? 'available' : 'locked';
       } else {
-        const levelOrder = { BEGINNER: 0, INTERMEDIATE: 1, ADVANCED: 2 };
-        const userLevelOrder = levelOrder[profile.level];
-        const topicLevelOrder = levelOrder[topic.level];
-        status = topicLevelOrder <= userLevelOrder ? 'available' : 'locked';
+        status =
+          levelOrder[topic.level] <= effectiveLevelOrder
+            ? 'available'
+            : 'locked';
       }
 
       // Curriculum gating: an otherwise-available topic stays locked until its
@@ -666,16 +696,19 @@ export class LearnService implements OnModuleInit {
     // Already completed → always replayable.
     if (completedSet.has(topic.slug)) return;
 
+    // Same effective-level rule as getTopics: profile level (pre-assessment =
+    // BEGINNER) lifted by tiers cleared outright.
     const levelOrder = { BEGINNER: 0, INTERMEDIATE: 1, ADVANCED: 2 };
-    if (!profile.assessmentCompleted) {
-      if (topic.level !== LearnerLevel.BEGINNER) {
-        throw new TopicLockedException(
-          'Complete the skill assessment to unlock this topic.',
-        );
-      }
-    } else if (levelOrder[topic.level] > levelOrder[profile.level]) {
+    const catTopics = await this.getTopicsByCategory(cat);
+    const effectiveLevelOrder = Math.max(
+      profile.assessmentCompleted ? levelOrder[profile.level] : 0,
+      clearedTierOrder(catTopics, completedSet),
+    );
+    if (levelOrder[topic.level] > effectiveLevelOrder) {
       throw new TopicLockedException(
-        'This topic is above your current level. Keep progressing to unlock it.',
+        profile.assessmentCompleted
+          ? 'This topic is above your current level. Keep progressing to unlock it.'
+          : 'Finish the earlier topics or take the skill assessment to unlock this one.',
       );
     }
 

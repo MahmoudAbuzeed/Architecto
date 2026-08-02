@@ -443,6 +443,44 @@ describe('LearnService', () => {
       expect(result[1].status).toBe('available'); // BEGINNER
       expect(result[2].status).toBe('locked'); // ADVANCED
     });
+
+    it('unlocks the next tier once every topic of the tier below is completed, even without assessment', async () => {
+      // The mobile MCQ loop never runs the assessment and never rates
+      // completions — clearing a tier outright must still open the next one.
+      const clearedBeginner = {
+        ...mockProfile,
+        completedTopics: ['intro-to-system-design', 'scalability-fundamentals'],
+      };
+      prisma.learnerProfile.upsert.mockResolvedValue(clearedBeginner);
+      prisma.learnTopic.findMany.mockResolvedValue(mockTopics);
+      prisma.designSession.findMany.mockResolvedValue([]);
+      prisma.generatedTopic.findMany.mockResolvedValue([]);
+
+      const result = await service.getTopics(mockUserId, mockCategory);
+
+      expect(result[0].status).toBe('completed');
+      expect(result[1].status).toBe('completed');
+      // No INTERMEDIATE topics exist in this category (empty tier counts as
+      // cleared), so ADVANCED opens as soon as BEGINNER is finished.
+      expect(result[2].status).toBe('available');
+    });
+
+    it('keeps higher tiers locked while the current tier is only partially completed', async () => {
+      const partialBeginner = {
+        ...mockProfile,
+        completedTopics: ['intro-to-system-design'],
+      };
+      prisma.learnerProfile.upsert.mockResolvedValue(partialBeginner);
+      prisma.learnTopic.findMany.mockResolvedValue(mockTopics);
+      prisma.designSession.findMany.mockResolvedValue([]);
+      prisma.generatedTopic.findMany.mockResolvedValue([]);
+
+      const result = await service.getTopics(mockUserId, mockCategory);
+
+      expect(result[0].status).toBe('completed');
+      expect(result[1].status).toBe('available');
+      expect(result[2].status).toBe('locked');
+    });
   });
 
   // ─── skipAssessment ────────────────────────────────────────────────────────

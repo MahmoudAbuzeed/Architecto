@@ -440,6 +440,7 @@ describe('LearnDailyService', () => {
         'caching',
         65,
         'SYSTEM_DESIGN',
+        5, // 3/3 correct → top performance rating
       );
     });
 
@@ -450,6 +451,14 @@ describe('LearnDailyService', () => {
       });
       expect(res.score).toBe(1);
       expect(res.total).toBe(3);
+      // 1/3 accuracy → round(1 + 4/3) = 2, feeding Track B level progression.
+      expect(completeTopic).toHaveBeenCalledWith(
+        expect.any(String),
+        'caching',
+        expect.any(Number),
+        'SYSTEM_DESIGN',
+        2,
+      );
     });
 
     it('reports streak.extended=true when the user was not active today', async () => {
@@ -545,6 +554,7 @@ describe('LearnDailyService', () => {
         'caching',
         65,
         'SYSTEM_DESIGN',
+        5, // 3/3 correct → top performance rating
       );
       // The defining difference from submitDaily: no once-per-day gate row.
       expect(prisma.microLessonAttempt.create).not.toHaveBeenCalled();

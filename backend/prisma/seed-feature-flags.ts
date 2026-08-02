@@ -50,6 +50,13 @@ const FEATURE_FLAGS: FeatureFlagSeed[] = [
   { key: 'payment_paddle', label: 'Paddle Payments', category: 'payments', enabled: false },
   { key: 'payment_paymob', label: 'Paymob Payments', category: 'payments', enabled: false },
   { key: 'payment_apple', label: 'Apple In-App Purchases (RevenueCat)', category: 'payments', enabled: false },
+  // Client-side visibility flag for the MOBILE app only — the backend never
+  // reads it. Gates whether the app shows its "Upgrade on the web" CTA, so web
+  // checkout can be live for web users while the app stays purchase-free during
+  // Apple review (and can be re-hidden for any later re-review). The app treats
+  // it fail-closed and only shows the CTA when BOTH `subscription` and this are
+  // on. Kept OFF here so it never turns itself on via a re-seed.
+  { key: 'payment_web_mobile', label: 'Mobile Upgrade CTA (web checkout)', category: 'payments', enabled: false },
   { key: 'enterprise_dashboard', label: 'Enterprise Dashboard', category: 'enterprise', enabled: false },
   { key: 'company_prep', label: 'Company-Specific Interview Prep', category: 'features', enabled: false },
   { key: 'candidate_screening', label: 'AI Candidate Screening', category: 'enterprise', enabled: false },
