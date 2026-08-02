@@ -137,6 +137,13 @@ export const PLANS: PlanConfig[] = [
         offerMonthlyAmount: 95000, // launch offer ≈ $19 (mirrors USD offerPrice)
         annualAmount: 1450000,
       },
+      // App Store product identifiers (RevenueCat sends product_id in webhooks).
+      // The env values must equal the exact App Store Connect product ids; price
+      // is set/displayed by StoreKit, so no amount fields are needed here.
+      APPLE: {
+        monthlyEnvKey: 'APPLE_PRO_MONTHLY_PRODUCT_ID',
+        annualEnvKey: 'APPLE_PRO_ANNUAL_PRODUCT_ID',
+      },
     },
     features: [
       'Everything in Free',

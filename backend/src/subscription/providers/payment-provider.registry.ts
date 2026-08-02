@@ -9,6 +9,7 @@ import { LemonSqueezyService } from '../lemonsqueezy.service';
 import { StripeProvider } from './stripe.provider';
 import { PaddleProvider } from './paddle.provider';
 import { PaymobProvider } from './paymob.provider';
+import { RevenueCatProvider } from './revenuecat.provider';
 
 /** Master kill-switch flag — payments are fully off unless this is enabled. */
 const MASTER_FLAG = 'subscription';
@@ -29,12 +30,14 @@ export class PaymentProviderRegistry {
     stripe: StripeProvider,
     paddle: PaddleProvider,
     paymob: PaymobProvider,
+    revenueCat: RevenueCatProvider,
   ) {
     this.byId = {
       LEMON_SQUEEZY: lemonSqueezy,
       STRIPE: stripe,
       PADDLE: paddle,
       PAYMOB: paymob,
+      APPLE: revenueCat,
     };
   }
 

@@ -13,13 +13,15 @@ export type PaymentProviderId =
   | 'LEMON_SQUEEZY'
   | 'STRIPE'
   | 'PADDLE'
-  | 'PAYMOB';
+  | 'PAYMOB'
+  | 'APPLE'; // Apple In-App Purchase via RevenueCat
 
 export const PAYMENT_PROVIDER_IDS: PaymentProviderId[] = [
   'LEMON_SQUEEZY',
   'STRIPE',
   'PADDLE',
   'PAYMOB',
+  'APPLE',
 ];
 
 export interface CheckoutParams {

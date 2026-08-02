@@ -5,6 +5,7 @@ import { LemonSqueezyService } from './lemonsqueezy.service';
 import { StripeProvider } from './providers/stripe.provider';
 import { PaddleProvider } from './providers/paddle.provider';
 import { PaymobProvider } from './providers/paymob.provider';
+import { RevenueCatProvider } from './providers/revenuecat.provider';
 import { PaymentProviderRegistry } from './providers/payment-provider.registry';
 import { PlanLimitService } from './plan-limit.service';
 import { SubscriptionCronService } from './subscription-cron.service';
@@ -20,6 +21,7 @@ import { AnalyticsModule } from '../analytics/analytics.module';
     StripeProvider,
     PaddleProvider,
     PaymobProvider,
+    RevenueCatProvider,
     PaymentProviderRegistry,
     PlanLimitService,
     SubscriptionCronService,

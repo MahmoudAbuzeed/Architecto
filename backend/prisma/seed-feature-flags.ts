@@ -49,6 +49,7 @@ const FEATURE_FLAGS: FeatureFlagSeed[] = [
   { key: 'payment_stripe', label: 'Stripe Payments', category: 'payments', enabled: false },
   { key: 'payment_paddle', label: 'Paddle Payments', category: 'payments', enabled: false },
   { key: 'payment_paymob', label: 'Paymob Payments', category: 'payments', enabled: false },
+  { key: 'payment_apple', label: 'Apple In-App Purchases (RevenueCat)', category: 'payments', enabled: false },
   { key: 'enterprise_dashboard', label: 'Enterprise Dashboard', category: 'enterprise', enabled: false },
   { key: 'company_prep', label: 'Company-Specific Interview Prep', category: 'features', enabled: false },
   { key: 'candidate_screening', label: 'AI Candidate Screening', category: 'enterprise', enabled: false },

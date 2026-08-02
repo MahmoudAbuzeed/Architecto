@@ -151,6 +151,8 @@ export class SubscriptionController {
       stripe: 'STRIPE',
       paddle: 'PADDLE',
       paymob: 'PAYMOB',
+      revenuecat: 'APPLE',
+      apple: 'APPLE',
     };
     const providerId = map[providerParam.toLowerCase()];
     if (!providerId) {

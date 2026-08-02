@@ -306,6 +306,7 @@ enum PaymentProvider {
   STRIPE
   PADDLE
   PAYMOB
+  APPLE
 }
 
 enum BillingCycle {
