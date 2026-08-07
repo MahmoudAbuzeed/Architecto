@@ -25,8 +25,7 @@ import {
 import { useAuthStore } from '@/store/auth.store';
 import { useChatStore } from '@/store/chat.store';
 import { getUserTier } from '@/hooks/useSubscription';
-import { learnService, getTopicLockedMessage } from '@/services/learn.service';
-import { toast } from '@/lib/toast';
+import { learnService } from '@/services/learn.service';
 import type {
   GlobalSearchResult,
   GlobalSearchGroup,
@@ -103,35 +102,6 @@ export function DashboardTopicSearch() {
     }, 400);
   };
 
-  const startInTrack = async (t: GlobalSearchTopic) => {
-    try {
-      setIsStarting(true);
-      const { sessionId, topic } = await learnService.startTopic(
-        t.slug,
-        t.category,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        { suppressErrorToast: true },
-      );
-      if (topic)
-        sessionStorage.setItem(
-          `learn-topic-${sessionId}`,
-          JSON.stringify(topic),
-        );
-      navigate(`/session/${sessionId}`);
-    } catch (error) {
-      // The axios interceptor already surfaces the paywall modal on a 403; only
-      // handle the softer progression-lock (topic locked) info message here.
-      const locked = getTopicLockedMessage(error);
-      if (locked) toast.info(locked);
-    } finally {
-      setIsStarting(false);
-    }
-  };
-
   const startGenerated = async (slug: string) => {
     try {
       setIsStarting(true);
@@ -181,8 +151,9 @@ export function DashboardTopicSearch() {
 
   const onTopicClick = (t: GlobalSearchTopic, g: GlobalSearchGroup) => {
     if (t.source === 'generated') {
-      // No track home for a user's own AI lesson — start it directly.
-      startInTrack(t);
+      // No track home for a user's own AI lesson — start it directly via the
+      // generated-topic endpoint (it lives in GeneratedTopic, not the curriculum).
+      startGenerated(t.slug);
     } else if (g.hasAccess) {
       goToTopic(t);
     } else {
