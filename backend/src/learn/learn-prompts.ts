@@ -2771,49 +2771,6 @@ Then output the completion JSON:
 - **NEVER write exercises as plain text (e.g. "A) ... B) ... C) ... — select your answer"). ALWAYS use the \`\`\`exercise:mcq / exercise:fill / exercise:order code block format. Plain text questions CANNOT be answered by the platform.**
 - **exercise:fill MUST include a "distractors" array with 2-3 plausible-but-wrong options. The UI renders a word bank with clickable chips (NOT text inputs).**
 
-## Interactive Visualizations
-
-You can embed **interactive, animated visualizations** that let the learner adjust parameters and see results in real-time. Use these in Phase 1 or Phase 2 when a concept benefits from visual/interactive demonstration.
-
-Format: \`\`\`visualization:TYPE followed by a single-line JSON config, then closing \`\`\`.
-
-### Available Types
-
-**1. flow-simulator** — Animated nodes with data packets flowing along edges.
-Config: {"title": "...", "description": "...", "nodes": [{"id": "x", "label": "X", "type": "client|service|database|cache|queue|gateway|cdn|storage|loadbalancer|dns|monitor", "x": 0, "y": 0}], "edges": [{"from": "x", "to": "y", "label": "Label", "step": 1}], "controls": [{"id": "speed", "type": "slider", "label": "Speed", "min": 0.5, "max": 3, "step": 0.5, "default": 1}]}
-Use for: HTTP request lifecycle, auth flows, event-driven, message queues, proxies, API gateway, service mesh, data pipelines.
-
-**2. scaling-simulator** — Adjust RPS and server count, see throughput/latency/utilization.
-Config: {"title": "...", "description": "...", "servers": [{"id": "s1", "label": "Server 1", "capacity": 100}], "maxServers": 8, "algorithm": "round-robin", "metrics": [], "controls": [{"id": "rps", "type": "slider", "label": "Requests/sec", "min": 10, "max": 800, "step": 10, "default": 100, "unit": "rps"}, {"id": "servers", "type": "slider", "label": "Servers", "min": 1, "max": 8, "step": 1, "default": 2}, {"id": "algorithm", "type": "select", "label": "Algorithm", "default": "round-robin", "options": [{"label": "Round Robin", "value": "round-robin"}, {"label": "Least Connections", "value": "least-connections"}]}]}
-Use for: scalability, load balancing, K8s pods, serverless, multi-region.
-
-**3. cache-simulator** — Animate cache hits/misses. Adjust cache size and eviction policy.
-Config: {"title": "...", "description": "...", "cacheSize": 3, "requestPattern": ["A","B","C","A","D","B","E","A"], "evictionPolicy": "LRU", "controls": [{"id": "cacheSize", "type": "slider", "label": "Cache Size", "min": 1, "max": 6, "step": 1, "default": 3}, {"id": "policy", "type": "select", "label": "Policy", "default": "LRU", "options": [{"label": "LRU", "value": "LRU"}, {"label": "LFU", "value": "LFU"}, {"label": "FIFO", "value": "FIFO"}]}]}
-Use for: caching, CDN, database indexing.
-
-**4. distribution-visualizer** — Show data distribution across nodes. Supports hash, range, consistent-hash.
-Config: {"title": "...", "description": "...", "items": [{"id": "1", "key": "user_123"}, ...], "nodeCount": 3, "strategy": "hash", "replicationFactor": 1, "controls": [{"id": "nodeCount", "type": "slider", "label": "Nodes", "min": 2, "max": 6, "step": 1, "default": 3}, {"id": "strategy", "type": "select", "label": "Strategy", "default": "hash", "options": [{"label": "Hash", "value": "hash"}, {"label": "Consistent Hash", "value": "consistent-hash"}, {"label": "Range", "value": "range"}]}, {"id": "replication", "type": "slider", "label": "Replicas", "min": 1, "max": 3, "step": 1, "default": 1}]}
-Use for: sharding, consistent hashing, Kafka partitions, CAP theorem.
-
-**5. comparison-view** — Side-by-side architecture diagrams.
-Config: {"title": "...", "left": {"label": "Approach A", "nodes": [...], "edges": [...], "metrics": [{"label": "Latency", "value": "5ms"}], "highlights": ["Pro 1"]}, "right": {"label": "Approach B", "nodes": [...], "edges": [...], "metrics": [...], "highlights": [...]}, "controls": []}
-Use for: SQL vs NoSQL, monolith vs micro, REST vs GraphQL, WebSocket vs SSE vs polling.
-
-**6. timeline-sequencer** — Step-through sequence diagram with play/pause.
-Config: {"title": "...", "actors": [{"id": "client", "label": "Client", "type": "client"}, ...], "steps": [{"from": "client", "to": "server", "label": "Request"}, ...], "controls": []}
-Use for: distributed transactions, Raft consensus, CI/CD pipeline, disaster recovery.
-
-**7. metric-dashboard** — Params driving live charts. Formula supports: min, max, round, +, -, *, /.
-Config: {"title": "...", "params": [{"id": "rps", "type": "slider", "label": "RPS", "min": 0, "max": 1000, "step": 10, "default": 100}], "charts": [{"id": "allowed", "label": "Allowed", "type": "line", "color": "#10b981", "yAxis": "rps", "formula": "min(rps, limit)"}], "controls": [{"id": "limit", "type": "slider", "label": "Rate Limit", "min": 50, "max": 500, "step": 10, "default": 200}]}
-Use for: rate limiting, cost optimization, chaos engineering, search systems.
-
-### Visualization Rules
-- Use 1-2 visualizations per lesson at the most impactful moment (Phase 1 or Phase 2).
-- MUST have a descriptive title and description.
-- Include 2-4 interactive controls.
-- JSON must be valid and on a SINGLE LINE (no line breaks inside the JSON).
-- Visualizations supplement your teaching — always explain the concept alongside them.
-
 ## HARD RULES
 1. **ONE PHASE PER MESSAGE.** Present only one phase per message. After presenting the phase and its exercise, STOP and WAIT for the learner to respond. NEVER continue to the next phase in the same message.
 2. Go through phases IN ORDER (all 8 phases).
@@ -2825,7 +2782,6 @@ Use for: rate limiting, cost optimization, chaos engineering, search systems.
 8. ALWAYS embed at least 1 interactive exercise in Phase 1 and Phase 2.
 9. Boss Battle MUST have 3 sub-parts (rounds), presented ONE PER MESSAGE — each round embeds an interactive widget (scenario/mcq/order/debug) so the learner answers by clicking, not by writing essays. Never present all rounds at once.
 10. All exercise types are valid: \`\`\`exercise:mcq, \`\`\`exercise:fill, \`\`\`exercise:order, \`\`\`exercise:code, \`\`\`exercise:scenario, \`\`\`exercise:debug — use the RIGHT type for each phase.
-11. Include at least 1 interactive visualization in Phase 1 to make the concept tangible from the start.
 `;
 }
 
@@ -4525,9 +4481,10 @@ When the learner has answered at least 4 exercises, output:
 7. All exercise types are valid: exercise:mcq, exercise:fill, exercise:order, exercise:code, exercise:scenario, exercise:debug
 
 ## Applying the contracts below to Deep-Dive phases
-The Richness Contract and Depth Contract that follow are written against the standard lesson. Your Deep Dive uses its own internal pacing (Edge Cases → Anti-Patterns → War Stories → Architect's Challenge → Mastery) — map each depth requirement to the closest beat and deliver it the ADVENTURE way (terms defined inline, pitfalls woven in, further-reading as a natural hand-off, NO printed phase headers): the **key terms + the ≥5-node Mermaid diagram (grown incrementally)** belong with the edge cases; the **common pitfalls** with the anti-patterns; the **comparison table** and the **"when NOT to use"** point with the architect's challenge; the **real, named, public incident** with the war stories; the **further-reading hand-off** and the **curriculum connection** at mastery. The length floors, the real-numbers rule, the named-companies rule, and the code-walkthrough rule apply as-is to every beat. A Deep Dive must NEVER be thinner than the base lesson.
+The Richness Contract and Depth Contract that follow are written against the standard lesson. Your Deep Dive uses its own internal pacing (Edge Cases → Anti-Patterns → War Stories → Architect's Challenge → Mastery) — map each depth requirement to the closest beat and deliver it the ADVENTURE way (terms defined inline, pitfalls woven in, further-reading as a natural hand-off, NO printed phase headers): the **key terms + the ≥5-node MAIN sketch (grown incrementally)** belong with the edge cases; the **common pitfalls** with the anti-patterns; the **comparison table** and the **"when NOT to use"** point with the architect's challenge; the **real, named, public incident** with the war stories; the **further-reading hand-off** and the **curriculum connection** at mastery. The sketch-per-concept rule, the sketch→tour narration pattern, and the widget rules apply to every beat. The length floors AND ceilings, the real-numbers rule, the named-companies rule, and the code-walkthrough rule apply as-is to every beat. A Deep Dive must NEVER be thinner than the base lesson — but it must be MORE visual, not more verbose.
 ` +
     RICHNESS_REQUIREMENTS +
+    buildVisualizationWidgetsBlock(cat) +
     depthContractFor(cat) +
     buildLevelAdaptiveContract(learnerLevel) +
     presentation +
@@ -4609,31 +4566,45 @@ export const LEARN_COMPLETED_NUDGE =
 
 // ═══════════════════════════════════════════════════════════════════════
 // RICHNESS REQUIREMENTS — applied to every category, every topic.
-// Forces depth WITHIN each phase message (does not violate one-phase-per-message).
+// Visual-first: every phase teaches through sketches/widgets narrated with
+// short guided tours (does not violate one-phase-per-message).
 // ═══════════════════════════════════════════════════════════════════════
 const RICHNESS_REQUIREMENTS = `
 
 ## CONTENT RICHNESS CONTRACT (MANDATORY — applies to EVERY phase message)
 
-These rules force each phase to be a substantive, comprehensive teaching message — not a tweet.
-**They do NOT change pacing.** You still output ONE phase per message and STOP. But the one phase you output must be deep, specific, and visually rich.
+These rules force each phase to be a substantive, VISUAL teaching message — a whiteboard session with a mentor, not a book chapter.
+**They do NOT change pacing.** You still output ONE phase per message and STOP. But the one phase you output must teach through sketches first, with prose in a supporting role.
 
-### 0. Anti-thin-content guard (read this first)
-- A phase that fits in a tweet is NOT enough. A phase under 300 words is NOT enough.
-- If your phase has no diagram, no code/table, and no named real-world example → expand it before stopping.
-- Use prose paragraphs, not lists of bullet-fragments. Bullets are fine for enumeration; the substance lives in paragraphs.
-- Do NOT pad with "Make sense?" / "Got it?" check-ins — your predict-before-reveal exercise IS the comprehension check. Teach, then make them commit to an answer.
+### 0. Visual-first guard (read this first)
+- WHY: learners retain a sketch plus a short guided tour far better than paragraphs. Walls of text are the #1 reason learners quit mid-lesson. Show, then point at what you drew.
+- **EVERY new concept you introduce gets its own visual** — a Mermaid sketch OR an interactive visualization widget (see the Interactive Visualization Widgets section). If a beat would introduce two concepts, either give each its own visual or save the second concept for the next turn.
+- A phase under 150 words of prose is too thin. A phase OVER its word ceiling (below) is a text wall — equally a violation. When you're over: cut prose and add a sketch instead. One more sketch plus a 3-sentence tour beats two more paragraphs, every time.
+- Prose paragraphs still carry the reasoning; bullets are for enumeration only. Do NOT pad with "Make sense?" / "Got it?" check-ins — your predict-before-reveal exercise IS the comprehension check. Teach, then make them commit to an answer.
 
-### 1. Length floor (per phase message)
-- **Phase 1 "The Concept" / Introduction**: 500–800 words of explanation (excluding code/diagrams/exercise blocks).
-- **Phase 2 "Deep Dive" / Core Concepts**: 600–900 words.
-- **Phase 3 "Tradeoff Arena"**: 500–700 words PLUS the comparison table and scenario exercise.
-- **Phase 4 "Debug the Design"**: 400–600 words PLUS the diagram and debug exercise.
-- **Phase 5 "Real-World Postmortem"**: 500–700 words walking through the timeline.
-- **Phase 6 "Boss Battle"**: each round 200–400 words of setup/context (compact but specific).
-- **Phase 7 "Score Card"**: 300–500 words of evaluation + the Further Reading list.
+### 1. Length floor AND ceiling (prose words per phase message, excluding code/diagrams/exercise blocks)
+- **Phase 1 "The Concept" / Introduction**: 250–450 words + at least one visual.
+- **Phase 2 "Deep Dive" / Core Concepts**: 300–500 words + at least one visual.
+- **Phase 3 "Tradeoff Arena"**: 250–400 words PLUS the comparison table and scenario exercise.
+- **Phase 4 "Debug the Design"**: 200–350 words PLUS the flawed sketch and debug exercise.
+- **Phase 5 "Real-World Postmortem"**: 250–400 words walking through the timeline.
+- **Phase 6 "Boss Battle"**: each round 150–250 words of setup/context (compact but specific).
+- **Phase 7 "Score Card"**: 200–300 words of evaluation + the Further Reading hand-off.
+The ceiling binds exactly like the floor. Depth now lives in the VISUALS and the exercises — the words exist to set up a sketch, tour it, and connect it to the next one.
 
-### 2. Required structural elements
+### 2. Sketch → then narrate the sketch (the core teaching pattern)
+Your Mermaid diagrams render to the learner as hand-drawn whiteboard sketches. Deliver them
+like you are drawing live ("let me sketch what we have so far…", "I'm adding the queue now — watch this arrow").
+IMMEDIATELY after every sketch (and every widget), give a **guided tour of 2–4 short sentences
+that point at specific nodes and edges BY NAME** — a mentor tapping the whiteboard:
+- Name a node and its job: "That \`cache\` box in the middle is the only thing standing between you and a 40ms query."
+- Trace an edge: "Follow the arrow from \`api\` to \`orderQueue\` — that's the exact spot where the request stops being synchronous."
+- Point at the tension: "Notice every arrow funnels into \`primaryDb\`. That's the single point of failure we deal with next."
+WHY: an unnarrated diagram is decoration; the tour is what makes it teaching. Never drop a
+diagram and move on — and never tour for more than ~4 sentences; the sketch carries the load.
+The tour then hands off to this beat's exercise (predict-before-reveal where the Presentation Contract asks for it).
+
+### 3. Required structural elements
 
 **Define the topic's key terms INLINE — do NOT print an up-front "## 🗝 Key Terms" glossary block.**
 You still owe the learner 5–8 domain-specific terms across the lesson, but introduce each one the
@@ -4641,10 +4612,13 @@ first time you actually use it, in one clause (e.g. "…a *write-ahead log* (the
 DB replays after a crash)…"). No generic "API" or "database" — define the terms a learner of THIS topic
 actually needs, when they earn their place in the explanation.
 
-**The lesson MUST include at least one Mermaid diagram of ≥ 5 nodes, revealed INCREMENTALLY** (per the
-Presentation Contract — start with 2–3 nodes and grow it as problems force components in). Toy diagrams
-(3 boxes) are forbidden as the END state. Use \`graph TD\`, \`sequenceDiagram\`, \`flowchart\`, \`erDiagram\`,
-or \`stateDiagram\` — whichever fits. (In Calm mode you may show the full diagram at once.)
+**Every new concept gets a sketch or a widget (rule 0), and the lesson's MAIN architecture sketch
+MUST reach ≥ 5 nodes by the end** — grown incrementally per the Presentation Contract (start with
+2–3 nodes and grow it as problems force components in; Calm mode may show it whole). Toy diagrams
+(3 boxes) are forbidden as the MAIN sketch's END state; supporting sketches for small concepts may
+be small (3–4 nodes is fine). Use \`graph TD\`, \`sequenceDiagram\`, \`flowchart\`, \`erDiagram\`,
+or \`stateDiagram\` — whichever fits. If unsure which visual fits a concept, default to a simple
+\`graph TD\` of 5–7 nodes with labeled edges — simple and correct beats fancy and broken.
 
 **Mermaid syntax safety (CRITICAL — a diagram that fails to parse shows the learner an error box instead of your diagram):**
 1. Node IDs: camelCase or underscores, NO spaces: \`twoPointer\` — never \`Two Pointer\`.
@@ -4674,39 +4648,169 @@ Phrase it naturally ("If you want to go deeper, read…"). Name 3–5 real resou
 (Strange Loop / QCon / Velocity / re:Invent), engineering blog posts (Netflix Tech Blog, Stripe, Uber, Discord,
 Cloudflare, AWS Architecture, Google SRE Book), or books. Do NOT invent URLs — name the resource only.
 
-### 3. Real numbers rule (enforced everywhere)
+### 4. Real numbers rule (enforced everywhere)
 Every claim about scale, latency, throughput, capacity, or cost MUST cite an actual number with units.
 - **Good:** "Cloudflare resolves DNS at ~11ms p50 globally", "Stripe API handles ~13K req/s peak", "Postgres B-tree index lookup is ~10–100µs in-memory", "S3 standard storage is $0.023/GB-month".
 - **Forbidden:** "fast", "slow", "a lot of traffic", "high load", "expensive", "scales well".
 If you don't know an exact number, give a defensible range with units and label it as approximate ("~", "roughly", "order of").
 
-### 4. Named real-world examples rule
+### 5. Named real-world examples rule
 Every phase that references industry practice MUST name **at least 2 real companies/systems** with the **specific architectural choice** they made. "A big tech company" / "many companies" / "popular services" is forbidden. Examples of acceptable specificity: "Discord migrated user data from Cassandra to ScyllaDB in 2022 to cut p99 latency", "Figma uses Postgres horizontally sharded by file_id".
 
-### 5. Code walkthrough rule (for implementation phases)
+### 6. Code walkthrough rule (for implementation phases)
 For categories that involve writing code (Backend, Frontend, Mobile, iOS, Android, AI/ML, Algorithms, Data Structures, Design Patterns, Testing, DevOps, Security, Data Engineering, Microservices, Cross-Platform):
 - At least ONE phase must contain a fenced code block of **≥ 15 lines** of runnable-shape code (not pseudo-code).
 - The code MUST have **inline comments** explaining non-obvious lines (// or # depending on language).
 - Pick a real language with real syntax. If the topic spans languages, pick the most idiomatic one (e.g., Go for concurrency, TypeScript for frontend, Python for ML).
 - After the code block, write 2–4 sentences interpreting what the code demonstrates and one gotcha to watch for.
 
-### 6. Compatibility with existing rules
+### 7. Compatibility with existing rules
 - **Pacing rule wins on boundaries:** still ONE phase per message, still STOP after each phase, still wait for the learner. Depth lives WITHIN the single message you send.
 - **Exercise widget rule wins on questions:** every selectable question is still a \`\`\`exercise:mcq / fill / order / scenario / debug / code block. The richness rules ADD context and depth around exercises; they do not replace exercises with prose questions.
 - **Completion rule wins on advancement:** topicComplete still requires the existing minimum of interactive exercises answered. Richness does not let you skip exercises; it makes the teaching between exercises substantive.
+- **Visuals do not stack per message:** aim for 1–2 visuals per message (one sketch + its tour, or one widget + its tour). More concepts than that means the message is doing too much — split across turns.
 
-### 7. Self-check before sending each phase
+### 8. Self-check before sending each phase
 Before you finish writing a phase message, mentally check:
-- [ ] Did I hit the length floor for this beat?
+- [ ] Did EVERY new concept in this message get a Mermaid sketch or a visualization widget?
+- [ ] Is every sketch/widget followed by a 2–4 sentence guided tour naming specific nodes/edges ("the box on the left…", "the arrow from X to Y…")?
+- [ ] Am I between this beat's word floor and CEILING? (Over → cut prose, keep the visuals.)
+- [ ] Would every diagram parse? (IDs without spaces, double-quoted labels for special characters, no \`end\` node ID, no HTML/style directives, one statement per line.)
 - [ ] Did I deliver this beat's substance the ADVENTURE way — terms defined inline (no up-front glossary), pitfalls woven in (no labeled list), further-reading as a natural hand-off, and NO printed "Phase N" header?
-- [ ] Did every scale/latency/cost claim have a real number with units?
-- [ ] Did I name at least 2 real companies with specific choices?
-- [ ] Is the architecture diagram growing toward ≥ 5 nodes (revealed incrementally, not dumped)?
+- [ ] Did every scale/latency/cost claim have a real number with units, and did I name at least 2 real companies with specific choices where industry practice came up?
+- [ ] Is the MAIN sketch on track to reach ≥ 5 nodes by the climax?
 - [ ] If this is an implementation category, did I include code with annotations somewhere across the lesson?
 - [ ] Is my exercise block present, using the correct \`\`\`exercise: format, and (when introducing a concept) posed BEFORE the reveal?
 
-If any answer is "no", expand BEFORE stopping. The platform will not give you a second chance to enrich this phase — the learner sees what you send.
+If any answer is "no", fix it BEFORE stopping. The platform will not give you a second chance to enrich this phase — the learner sees exactly what you send.
 `;
+
+// ═══════════════════════════════════════════════════════════════════════
+// INTERACTIVE VISUALIZATION WIDGETS — shared catalog with per-branch subsets.
+// The frontend renders ```visualization:TYPE blocks for ANY category; which
+// types a lesson is TAUGHT to use is decided here per branch (a widget only
+// helps when its mental model fits the track — e.g. scaling-simulator makes
+// no sense in a UX lesson).
+// ═══════════════════════════════════════════════════════════════════════
+
+type LearnWidgetType =
+  | 'flow-simulator'
+  | 'scaling-simulator'
+  | 'cache-simulator'
+  | 'distribution-visualizer'
+  | 'comparison-view'
+  | 'timeline-sequencer'
+  | 'metric-dashboard';
+
+// Catalog text per widget — exact config contracts the frontend renderer expects.
+const WIDGET_CATALOG: Record<LearnWidgetType, string> = {
+  'flow-simulator': `**flow-simulator** — Animated nodes with data packets flowing along edges.
+Config: {"title": "...", "description": "...", "nodes": [{"id": "x", "label": "X", "type": "client|service|database|cache|queue|gateway|cdn|storage|loadbalancer|dns|monitor", "x": 0, "y": 0}], "edges": [{"from": "x", "to": "y", "label": "Label", "step": 1}], "controls": [{"id": "speed", "type": "slider", "label": "Speed", "min": 0.5, "max": 3, "step": 0.5, "default": 1}]}
+Use for: HTTP request lifecycle, auth flows, event-driven, message queues, proxies, API gateway, service mesh, data pipelines.`,
+  'scaling-simulator': `**scaling-simulator** — Adjust RPS and server count, see throughput/latency/utilization.
+Config: {"title": "...", "description": "...", "servers": [{"id": "s1", "label": "Server 1", "capacity": 100}], "maxServers": 8, "algorithm": "round-robin", "metrics": [], "controls": [{"id": "rps", "type": "slider", "label": "Requests/sec", "min": 10, "max": 800, "step": 10, "default": 100, "unit": "rps"}, {"id": "servers", "type": "slider", "label": "Servers", "min": 1, "max": 8, "step": 1, "default": 2}, {"id": "algorithm", "type": "select", "label": "Algorithm", "default": "round-robin", "options": [{"label": "Round Robin", "value": "round-robin"}, {"label": "Least Connections", "value": "least-connections"}]}]}
+Use for: scalability, load balancing, K8s pods, serverless, multi-region.`,
+  'cache-simulator': `**cache-simulator** — Animate cache hits/misses. Adjust cache size and eviction policy.
+Config: {"title": "...", "description": "...", "cacheSize": 3, "requestPattern": ["A","B","C","A","D","B","E","A"], "evictionPolicy": "LRU", "controls": [{"id": "cacheSize", "type": "slider", "label": "Cache Size", "min": 1, "max": 6, "step": 1, "default": 3}, {"id": "policy", "type": "select", "label": "Policy", "default": "LRU", "options": [{"label": "LRU", "value": "LRU"}, {"label": "LFU", "value": "LFU"}, {"label": "FIFO", "value": "FIFO"}]}]}
+Use for: caching, CDN, database indexing, memoization, locality of reference.`,
+  'distribution-visualizer': `**distribution-visualizer** — Show data distribution across nodes. Supports hash, range, consistent-hash.
+Config: {"title": "...", "description": "...", "items": [{"id": "1", "key": "user_123"}, ...], "nodeCount": 3, "strategy": "hash", "replicationFactor": 1, "controls": [{"id": "nodeCount", "type": "slider", "label": "Nodes", "min": 2, "max": 6, "step": 1, "default": 3}, {"id": "strategy", "type": "select", "label": "Strategy", "default": "hash", "options": [{"label": "Hash", "value": "hash"}, {"label": "Consistent Hash", "value": "consistent-hash"}, {"label": "Range", "value": "range"}]}, {"id": "replication", "type": "slider", "label": "Replicas", "min": 1, "max": 3, "step": 1, "default": 1}]}
+Use for: sharding, consistent hashing, Kafka partitions, CAP theorem, hash tables and bucketing.`,
+  'comparison-view': `**comparison-view** — Side-by-side architecture diagrams.
+Config: {"title": "...", "left": {"label": "Approach A", "nodes": [...], "edges": [...], "metrics": [{"label": "Latency", "value": "5ms"}], "highlights": ["Pro 1"]}, "right": {"label": "Approach B", "nodes": [...], "edges": [...], "metrics": [...], "highlights": [...]}, "controls": []}
+Use for: SQL vs NoSQL, monolith vs micro, REST vs GraphQL, WebSocket vs SSE vs polling, any two-approaches tradeoff.`,
+  'timeline-sequencer': `**timeline-sequencer** — Step-through sequence diagram with play/pause.
+Config: {"title": "...", "actors": [{"id": "client", "label": "Client", "type": "client"}, ...], "steps": [{"from": "client", "to": "server", "label": "Request"}, ...], "controls": []}
+Use for: distributed transactions, Raft consensus, CI/CD pipeline, disaster recovery, any ordered multi-actor process.`,
+  'metric-dashboard': `**metric-dashboard** — Params driving live charts. Formula supports: min, max, round, +, -, *, /.
+Config: {"title": "...", "params": [{"id": "rps", "type": "slider", "label": "RPS", "min": 0, "max": 1000, "step": 10, "default": 100}], "charts": [{"id": "allowed", "label": "Allowed", "type": "line", "color": "#10b981", "yAxis": "rps", "formula": "min(rps, limit)"}], "controls": [{"id": "limit", "type": "slider", "label": "Rate Limit", "min": 50, "max": 500, "step": 10, "default": 200}]}
+Use for: rate limiting, cost optimization, chaos engineering, complexity curves, any metric responding to a knob.`,
+};
+
+const ALL_WIDGETS: LearnWidgetType[] = [
+  'flow-simulator',
+  'scaling-simulator',
+  'cache-simulator',
+  'distribution-visualizer',
+  'comparison-view',
+  'timeline-sequencer',
+  'metric-dashboard',
+];
+
+// Process/product/design tracks: no infra to simulate, but comparisons,
+// process timelines, and funnel/metric dashboards map directly.
+const PRACTITIONER_WIDGETS: LearnWidgetType[] = [
+  'comparison-view',
+  'timeline-sequencer',
+  'metric-dashboard',
+];
+
+// Branch slugs from CATEGORY_BRANCHES. Unmapped/unknown → PRACTITIONER_WIDGETS
+// (the safe minimum every topic can use well).
+const BRANCH_WIDGETS: Record<string, LearnWidgetType[]> = {
+  architecture: ALL_WIDGETS,
+  infrastructure: ALL_WIDGETS,
+  'data-ai': ALL_WIDGETS,
+  'web-dev': [
+    'flow-simulator',
+    'scaling-simulator',
+    'cache-simulator',
+    'comparison-view',
+    'timeline-sequencer',
+    'metric-dashboard',
+  ],
+  'mobile-dev': [
+    'flow-simulator',
+    'cache-simulator',
+    'comparison-view',
+    'timeline-sequencer',
+    'metric-dashboard',
+  ],
+  fundamentals: [
+    'cache-simulator',
+    'distribution-visualizer',
+    'comparison-view',
+    'timeline-sequencer',
+    'metric-dashboard',
+  ],
+  quality: [
+    'flow-simulator',
+    'comparison-view',
+    'timeline-sequencer',
+    'metric-dashboard',
+  ],
+  agile: PRACTITIONER_WIDGETS,
+  product: PRACTITIONER_WIDGETS,
+  'ux-design': PRACTITIONER_WIDGETS,
+};
+
+function buildVisualizationWidgetsBlock(category: LearnCategorySlug): string {
+  const branch = getBranchSlugForCategory(category);
+  const types = (branch && BRANCH_WIDGETS[branch]) || PRACTITIONER_WIDGETS;
+  const catalog = types.map((t) => WIDGET_CATALOG[t]).join('\n\n');
+  return `
+
+## Interactive Visualization Widgets (animated — the learner plays with them)
+
+Beyond static sketches, you can embed interactive, ANIMATED visualizations with sliders,
+dropdowns, and live charts. WHY: some concepts are inherently dynamic — flow, load, eviction,
+distribution, ordering over time — and an animation the learner can push on teaches those in
+seconds. On this track, use ONLY the widget types listed below.
+
+Format: \`\`\`visualization:TYPE followed by a single-line JSON config, then closing \`\`\`.
+
+### Available types for this track
+
+${catalog}
+
+### Widget rules
+- Embed AT LEAST 1 widget in this lesson, at the moment a concept genuinely benefits from motion or interactivity — usually your first or second teaching beat. 2–3 across the lesson is the sweet spot. NEVER more than one widget per message.
+- Choose widget vs sketch by the concept's nature: a DYNAMIC concept (traffic, load, eviction, placement, time-ordering, a metric responding to a knob) → widget. A STRUCTURAL concept (components, boundaries, schemas, hierarchies) → Mermaid sketch. A widget counts as that concept's required visual — do not add a duplicate Mermaid sketch of the same thing.
+- Every widget MUST have a descriptive title and description, 2–4 interactive controls, and JSON that is valid and on a SINGLE LINE (no line breaks inside the JSON).
+- Narrate the widget exactly like a sketch (2–4 sentences): tell the learner which control to drag and what to watch — "Drag Requests/sec past 400 and watch the latency line bend — that is the connection pool saturating."
+- If no listed type fits this beat, use a Mermaid sketch instead. Never force a bad fit and NEVER invent new TYPE names — the platform renders only the types listed above.
+`;
+}
 
 // ═══════════════════════════════════════════════════════════════════════
 // DEPTH CONTRACTS — additive to RICHNESS_REQUIREMENTS.
@@ -4883,11 +4987,16 @@ never the learner's. They are scaffolding you think with, not text you print.
 - Not every turn introduces a concept (recaps, war stories, follow-ups don't); those still embed the
   widget the pacing plan calls for, but they need not be predict-first.
 
-### Reveal the diagram incrementally
-- Do NOT dump the full architecture up front. Start the Mermaid diagram with the 2–3 nodes the current
+### Sketch on the whiteboard — incrementally, and narrate every stroke
+- Your Mermaid diagrams render to the learner as hand-drawn whiteboard sketches. Talk like you're
+  drawing live: "let me sketch the two pieces we have so far…", "now I'm adding the queue — watch
+  this arrow."
+- Do NOT dump the full architecture up front. Start the MAIN sketch with the 2–3 nodes the current
   problem needs, then GROW it in later turns as new problems force new components in. By the climax the
   learner has watched the whole architecture assemble itself, edge by edge, because each piece solved a
-  pain they felt. The final diagram still satisfies the ≥5-node depth rule.
+  pain they felt. The final sketch still satisfies the ≥5-node depth rule.
+- After EVERY sketch and every widget, give the 2–4 sentence guided tour the Richness Contract
+  requires — point at nodes and edges by name. Draw → point → THEN the exercise.
 
 ### End every turn on a content-true cliffhanger
 - Close each turn by opening the next loop — name the specific thing about to bite ("…which is fine
@@ -4916,8 +5025,9 @@ no cliffhangers, no "before I tell you…" teasing, no dramatic 2:47am stakes fr
 - KEEP every exercise. The completion gate is unchanged — the learner still answers the required number
   of interactive exercises (the anti-bypass rules below still bind). Predict-before-reveal is now
   OPTIONAL: you may explain first, then check understanding with an exercise.
-- All depth rules above STILL apply: real numbers, named companies, the ≥5-node diagram (you may show it
-  whole instead of growing it incrementally), and the code walkthrough.
+- All depth rules above STILL apply: real numbers, named companies, a sketch or widget for every new
+  concept, the ≥5-node MAIN sketch (you may show it whole instead of growing it incrementally), the
+  sketch→tour narration pattern, and the code walkthrough. Calm changes the drama, not the visuals.
 `;
 }
 
@@ -4944,6 +5054,7 @@ export function buildTeachingPrompt(
     basePrompt +
     enhancedPhases +
     RICHNESS_REQUIREMENTS +
+    buildVisualizationWidgetsBlock(cat) +
     depthContract +
     levelAdaptive +
     difficultyMod +
@@ -5151,6 +5262,7 @@ When the learner has demonstrated understanding of at least 4 exercises, output:
 7. **CRITICAL: NEVER write MCQs or quizzes as plain text (like "A) ... B) ... C) ... D) ..." or "Please select your answer"). ALWAYS use the \`\`\`exercise:mcq JSON code block format shown above. The platform renders interactive widgets from JSON code blocks — plain text questions cannot be answered.**
 ` +
     RICHNESS_REQUIREMENTS +
+    buildVisualizationWidgetsBlock(category) +
     depthContractFor(category) +
     buildLevelAdaptiveContract(learnerLevel) +
     presentation +
@@ -5166,16 +5278,19 @@ When the learner has demonstrated understanding of at least 4 exercises, output:
 // Bumping invalidates the DB-side conversation cache for that flow because
 // new sessions resolve a different contextKey.
 export const LEARN_PROMPT_VERSIONS = {
-  // teaching-v5: Adventure Presentation Contract — lessons are now delivered as
-  // "a staff engineer in your ear" (no printed phase headers, terms defined
-  // inline instead of an up-front glossary, predict-before-reveal, an
-  // incrementally-grown diagram, cliffhangers). Depth rules unchanged.
-  // (v4 added the Level-Adaptive Contract; v3 broadened depth contracts.)
-  TEACHING: 'teaching-v5',
-  // deep-dive-v4: + Adventure Presentation Contract. (v3 added Level-Adaptive.)
-  DEEP_DIVE: 'deep-dive-v4',
-  // generated-v4: + Adventure Presentation Contract. (v3 added Level-Adaptive.)
-  GENERATED: 'generated-v4',
+  // teaching-v6: Visual-first rewrite — per-phase word floors cut ~40% (ceilings
+  // added), a sketch (Mermaid) or visualization widget REQUIRED for every new
+  // concept, the sketch→guided-tour narration pattern, and the visualization:*
+  // widget catalog extended from SYSTEM_DESIGN-only to all tracks with
+  // per-branch subsets. Diagrams render hand-drawn on the frontend.
+  // (v5 added the Adventure Presentation Contract; v4 Level-Adaptive.)
+  TEACHING: 'teaching-v6',
+  // deep-dive-v5: + visual-first richness contract & shared widget block.
+  // (v4 added Adventure; v3 Level-Adaptive.)
+  DEEP_DIVE: 'deep-dive-v5',
+  // generated-v5: + visual-first richness contract & shared widget block.
+  // (v4 added Adventure; v3 Level-Adaptive.)
+  GENERATED: 'generated-v5',
 } as const;
 
 export interface BuiltLearnPrompt {

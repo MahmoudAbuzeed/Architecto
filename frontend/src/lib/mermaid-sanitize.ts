@@ -19,6 +19,12 @@ export function sanitizeMermaidCode(raw: string): string {
   code = code.replace(/\n?\s*```\s*$/i, '');
   code = code.trim();
 
+  // 1b. Strip any AI-authored YAML frontmatter. The renderer injects its own
+  //     config frontmatter AFTER sanitizing (see mermaid-frontmatter.ts) —
+  //     keeping model-authored frontmatter would double it up, and step 11's
+  //     `---` heuristic would corrupt it anyway.
+  code = code.replace(/^---\s*\n[\s\S]*?\n---\s*\n?/, '').trim();
+
   // 2. Replace ONLY actual HTML tags — NOT comparison operators like <= or >=
   //    Match tags with proper tag names: <br>, </div>, <img/>, <span class="x">
   code = code.replace(/<br\s*\/?>/gi, '\\n');

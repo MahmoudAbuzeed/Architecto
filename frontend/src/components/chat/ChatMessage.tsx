@@ -15,6 +15,13 @@ import { ReadOnlyCodeBlock } from './ReadOnlyCodeBlock';
 import { GENERATING_QUIPS, pickQuip } from '@/lib/quips';
 import { VisualizationBlock } from '@/components/visualizations/VisualizationBlock';
 import { StreamingStatus } from './StreamingStatus';
+import { LessonCallout } from './LessonCallout';
+import { detectCallout, hastToText } from '@/lib/lesson-callouts';
+import { KeyTermHighlight } from './KeyTermHighlight';
+import {
+  AnnotationBudgetContext,
+  createAnnotationBudget,
+} from '@/lib/annotation-budget';
 import type { MessageRole } from '@/types';
 
 // ─── CATEGORY TUTOR NAME MAP ─────────────────────────────────────────────────
@@ -367,8 +374,13 @@ function CodeBlock({
   isStreaming,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   isDesignMode,
+  isLearnMode,
   ...props
-}: React.HTMLAttributes<HTMLElement> & { isStreaming?: boolean; isDesignMode?: boolean }) {
+}: React.HTMLAttributes<HTMLElement> & {
+  isStreaming?: boolean;
+  isDesignMode?: boolean;
+  isLearnMode?: boolean;
+}) {
   // Match "language-xxx" or "language-exercise:mcq" or "language-visualization:flow-simulator"
   const match = /language-([\w:.-]+)/.exec(className || '');
   const language = match ? match[1] : '';
@@ -400,7 +412,7 @@ function CodeBlock({
     return (
       <div className="my-3 not-prose">
         <Suspense fallback={<div className="h-[200px] flex items-center justify-center text-muted-foreground text-sm">Loading diagram...</div>}>
-          <MermaidDiagram code={codeString} />
+          <MermaidDiagram code={codeString} sketchy={isLearnMode} />
         </Suspense>
       </div>
     );
@@ -487,6 +499,10 @@ export const ChatMessage = memo(function ChatMessage({
 }: ChatMessageProps) {
   const isUser = role === 'USER';
 
+  // One underline budget per message instance — shared across sticker-split
+  // markdown parts so a message never exceeds the highlight cap.
+  const annotationBudget = useMemo(() => createAnnotationBudget(), []);
+
   const tutorName = useMemo(() => {
     if (!isLearnMode) return isInterviewMode ? 'AI Interviewer' : 'Chief Technology Architect';
     return CATEGORY_TUTOR_NAMES[topicCategory ?? ''] ?? 'Archie';
@@ -555,8 +571,12 @@ export const ChatMessage = memo(function ChatMessage({
   const markdownComponents = useMemo(
     () => ({
       code: (props: React.HTMLAttributes<HTMLElement>) => (
-        <CodeBlock {...props} isStreaming={isStreaming} isDesignMode={isDesignMode} />
+        <CodeBlock {...props} isStreaming={isStreaming} isDesignMode={isDesignMode} isLearnMode={isLearnMode} />
       ),
+      // Learn-only: hand-sketched underlines on key terms, but only once the
+      // message has settled — during streaming, bold stays plain so annotation
+      // work never thrashes with token re-renders.
+      ...(isLearnMode && !isStreaming ? { strong: KeyTermHighlight } : {}),
       pre: ({ children, ...props }: React.HTMLAttributes<HTMLPreElement>) => (
         <div className="not-prose" {...(props as React.HTMLAttributes<HTMLDivElement>)}>
           {children}
@@ -576,11 +596,23 @@ export const ChatMessage = memo(function ChatMessage({
       td: (props: React.HTMLAttributes<HTMLTableCellElement>) => (
         <td className="px-3 py-2 border-b border-border/50" {...props} />
       ),
-      blockquote: (props: React.HTMLAttributes<HTMLQuoteElement>) => (
-        <blockquote className="border-l-4 border-primary/30 pl-4 my-2 text-muted-foreground italic" {...props} />
-      ),
+      blockquote: ({
+        node,
+        children,
+        ...props
+      }: React.HTMLAttributes<HTMLQuoteElement> & { node?: unknown }) => {
+        if (isLearnMode) {
+          const kind = detectCallout(hastToText(node));
+          if (kind) return <LessonCallout kind={kind}>{children}</LessonCallout>;
+        }
+        return (
+          <blockquote className="border-l-4 border-primary/30 pl-4 my-2 text-muted-foreground italic" {...props}>
+            {children}
+          </blockquote>
+        );
+      },
     }),
-    [isStreaming, isDesignMode],
+    [isStreaming, isDesignMode, isLearnMode],
   );
 
   const renderMarkdown = (text: string, showCursor?: boolean) => (
@@ -643,6 +675,7 @@ export const ChatMessage = memo(function ChatMessage({
           )}
         </div>
 
+        <AnnotationBudgetContext.Provider value={annotationBudget}>
         <div dir="auto" className="text-xs sm:text-sm text-foreground/90 leading-relaxed min-w-0 overflow-x-hidden">
           {isUser ? (() => {
             const selPairs = parseSelections(displayContent);
@@ -703,6 +736,7 @@ export const ChatMessage = memo(function ChatMessage({
             />
           )}
         </div>
+        </AnnotationBudgetContext.Provider>
 
         {/* Reaction buttons — hidden for now across all modes */}
         {/* <AnimatePresence>

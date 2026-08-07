@@ -34,6 +34,24 @@ const ARRAY_MASTERY_DIAGRAM = `graph TD
     I --> K
     J --> L["Might need O(n²) brute force"]`;
 
+describe('sanitizeMermaidCode — AI-authored frontmatter is stripped', () => {
+  it('removes a YAML frontmatter block so injected config stays the single source of truth', () => {
+    const out = sanitizeMermaidCode(
+      '---\nconfig:\n  look: handDrawn\n  theme: forest\n---\ngraph TD\n  a --> b',
+    );
+    expect(out.startsWith('graph TD')).toBe(true);
+    expect(out).not.toContain('handDrawn');
+    expect(out).not.toContain('forest');
+  });
+
+  it('no longer prepends "graph TD" above a frontmatter block (old `---` heuristic)', () => {
+    const out = sanitizeMermaidCode(
+      '---\ntitle: My diagram\n---\nsequenceDiagram\n  A->>B: hi',
+    );
+    expect(out.startsWith('sequenceDiagram')).toBe(true);
+  });
+});
+
 describe('sanitizeMermaidCode — cross-line corruption regression', () => {
   const out = sanitizeMermaidCode(ARRAY_MASTERY_DIAGRAM);
 

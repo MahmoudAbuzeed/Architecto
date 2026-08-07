@@ -5,8 +5,14 @@ import { Button } from '@/components/ui/button';
 import { Copy, Download, AlertCircle, RefreshCw, Code2 } from 'lucide-react';
 import { log } from '@/lib/log';
 import { sanitizeMermaidCode, aggressiveSimplify } from '@/lib/mermaid-sanitize';
+import { injectMermaidConfig } from '@/lib/mermaid-frontmatter';
+import { animateDrawOn, isRoughlyInViewport } from '@/lib/svg-draw-on';
+import { useIsDark } from '@/hooks/useIsDark';
+import { useJuice } from '@/hooks/useJuice';
 
-// Initialize mermaid v10 with permissive settings and better spacing
+// Initialize mermaid v11 with permissive settings and better spacing.
+// Per-diagram theme/look overrides ride in as YAML frontmatter (injected at
+// render time by injectMermaidConfig) — never by mutating this global config.
 mermaid.initialize({
   startOnLoad: false,
   theme: 'default',
@@ -18,7 +24,6 @@ mermaid.initialize({
     rankSpacing: 80,
     nodeSpacing: 60,
     padding: 20,
-    defaultRenderer: 'dagre-wrapper',
   },
   sequence: {
     useMaxWidth: true,
@@ -71,18 +76,25 @@ function queuedRender(
 interface MermaidDiagramProps {
   code: string;
   title?: string;
+  /** Learn-mode whiteboard styling: hand-drawn look + one-time draw-on animation. */
+  sketchy?: boolean;
 }
 
 // ─── Component ───────────────────────────────────────────────────────
 
 let renderCounter = 0;
 
-export function MermaidDiagram({ code, title }: MermaidDiagramProps) {
+export function MermaidDiagram({ code, title, sketchy }: MermaidDiagramProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [svgContent, setSvgContent] = useState<string>('');
   const [cleanCode, setCleanCode] = useState<string>('');
   const [showRawCode, setShowRawCode] = useState(false);
+  const isDark = useIsDark();
+  const { reduced } = useJuice();
+  // Draw-on runs once per component instance — never again on retries,
+  // theme-flip re-renders, or prop-identical re-renders.
+  const hasDrawnRef = useRef(false);
 
   const renderDiagram = useCallback(async (diagramCode: string) => {
     if (!diagramCode?.trim() || !containerRef.current) return;
@@ -104,7 +116,12 @@ export function MermaidDiagram({ code, title }: MermaidDiagramProps) {
 
       try {
         const id = `mermaid-${++renderCounter}-${Date.now()}`;
-        const { svg } = await queuedRender(id, attempt.code);
+        // Theme/look ride in as per-diagram frontmatter — injected AFTER
+        // sanitizing (the sanitizer would mangle a frontmatter block).
+        const { svg } = await queuedRender(
+          id,
+          injectMermaidConfig(attempt.code, { sketchy: !!sketchy, dark: isDark }),
+        );
 
         if (svg) {
           setSvgContent(svg);
@@ -118,6 +135,15 @@ export function MermaidDiagram({ code, title }: MermaidDiagramProps) {
             containerRef.current.replaceChildren(
               document.importNode(svgElement, true),
             );
+            if (sketchy && !hasDrawnRef.current) {
+              hasDrawnRef.current = true;
+              const svgEl = containerRef.current.querySelector('svg');
+              // Off-screen (reopening an old session): show the final state —
+              // no mass animation; the draw-on is for the diagram just taught.
+              if (svgEl && !reduced && isRoughlyInViewport(svgEl)) {
+                animateDrawOn(svgEl);
+              }
+            }
           }
           console.log(
             `[MermaidDiagram] Rendered successfully with ${attempt.label} strategy`,
@@ -140,7 +166,7 @@ export function MermaidDiagram({ code, title }: MermaidDiagramProps) {
       diagramCode,
       sanitized,
     });
-  }, []);
+  }, [sketchy, isDark, reduced]);
 
   useEffect(() => {
     renderDiagram(code);

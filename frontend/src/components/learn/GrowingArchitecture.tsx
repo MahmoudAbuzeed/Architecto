@@ -55,7 +55,7 @@ export function GrowingArchitecture() {
           <DialogTitle>Your architecture so far</DialogTitle>
         </DialogHeader>
         <div className="max-h-[70vh] overflow-auto">
-          <MermaidDiagram code={diagram} title="Architecture" />
+          <MermaidDiagram code={diagram} title="Architecture" sketchy />
         </div>
       </DialogContent>
     </Dialog>
