@@ -1,7 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
-import { useFeatureFlagStore } from '@/store/feature-flags.store';
 import { authService } from '@/services/auth.service';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -80,9 +79,6 @@ export function ProfilePage() {
   useEffect(() => { fetchCategories(); }, [fetchCategories]);
 
   const { user, updateProfile, logout } = useAuthStore();
-  const isFeatureEnabled = useFeatureFlagStore((s) => s.isEnabled);
-  // Payments gated while migrating payout providers — hide upgrade prompts (fail-closed for all).
-  const paymentsEnabled = isFeatureEnabled('subscription');
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState('');
@@ -482,29 +478,16 @@ export function ProfilePage() {
           </CardTitle>
           <CardDescription>
             Your primary track plus additional tracks. Click to set primary, or toggle secondary tracks.
-            {user.subscription?.planSlug === 'free' || !user.subscription
-              ? ' Upgrade to Pro for 3 tracks, or Pro+ for all.'
-              : ''}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {(() => {
-            const planSlug = user.subscription?.planSlug;
-            const isEnterprise = user.accountType === 'ENTERPRISE' || planSlug === 'enterprise';
-            const isTeamOrHigher = isEnterprise || planSlug === 'team' || planSlug === 'pro-plus';
-            const isPro = planSlug === 'pro';
-            const isFree = !isTeamOrHigher && !isPro && (!planSlug || planSlug === 'free');
-            // Pro = 3 tracks (primary + 2 additional), Pro+/Team/Enterprise = unlimited
-            const maxAdditional = isFree ? 0 : isPro ? 2 : Infinity;
-            const currentAdditionalCount = (user.additionalTracks ?? []).length;
-
             return (
               <>
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
                   {LEARNING_TRACKS.map((track) => {
                     const isPrimary = user.primaryTrack === track.value;
                     const isAdditional = (user.additionalTracks ?? []).includes(track.value);
-                    const isLocked = !isPrimary && !isAdditional && currentAdditionalCount >= maxAdditional;
 
                     return (
                       <button
@@ -513,12 +496,6 @@ export function ProfilePage() {
                         disabled={savingTrack}
                         onClick={async () => {
                           if (isPrimary) return;
-                          if (isLocked) {
-                            showMessage('error', isFree
-                              ? 'Free plan includes 1 track only. Upgrade to Pro for 3 tracks, or Pro+ for all.'
-                              : `Your plan allows ${maxAdditional + 1} tracks. Upgrade to add more.`);
-                            return;
-                          }
                           setSavingTrack(true);
                           try {
                             if (isAdditional) {
@@ -546,9 +523,7 @@ export function ProfilePage() {
                             ? 'border-primary bg-primary/10 text-primary font-semibold ring-1 ring-primary/30'
                             : isAdditional
                               ? 'border-emerald-500 bg-emerald-500/5 text-emerald-700 font-medium'
-                              : isLocked
-                                ? 'border-border bg-muted/50 text-muted-foreground/60 cursor-not-allowed'
-                                : 'border-border hover:border-primary/30 text-muted-foreground',
+                              : 'border-border hover:border-primary/30 text-muted-foreground',
                           savingTrack && 'opacity-50 cursor-not-allowed',
                         )}
                       >
@@ -557,24 +532,10 @@ export function ProfilePage() {
                           <span className="text-[9px] uppercase tracking-wider text-primary/70">Primary</span>
                         )}
                         {isAdditional && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />}
-                        {isLocked && <Lock className="h-3 w-3 text-muted-foreground/50" />}
                       </button>
                     );
                   })}
                 </div>
-
-                {isFree && paymentsEnabled && (
-                  <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400">
-                    <Lock className="h-3.5 w-3.5 shrink-0" />
-                    <p className="text-xs">
-                      Free plan includes your primary track only.{' '}
-                      <button onClick={() => navigate('/pricing')} className="underline font-medium hover:text-amber-800 dark:hover:text-amber-300">
-                        Upgrade to Pro
-                      </button>{' '}
-                      for 3 tracks, or Pro+ for all.
-                    </p>
-                  </div>
-                )}
 
                 <p className="text-xs text-muted-foreground">
                   To change your primary track, click below:
@@ -589,14 +550,11 @@ export function ProfilePage() {
                         setSavingTrack(true);
                         try {
                           const currentAdditional = user.additionalTracks ?? [];
+                          // Promote the clicked track to primary and demote the old primary into additional.
                           const next = currentAdditional
                             .filter((t: string) => t !== track.value)
                             .concat(user.primaryTrack && user.primaryTrack !== track.value ? [user.primaryTrack] : []);
-                          // If moving primary to additional would exceed the limit, just swap without keeping old primary
-                          const effectiveNext = next.length > maxAdditional
-                            ? currentAdditional.filter((t: string) => t !== track.value)
-                            : next;
-                          await updateProfile({ primaryTrack: track.value, additionalTracks: effectiveNext });
+                          await updateProfile({ primaryTrack: track.value, additionalTracks: next });
                           showMessage('success', `Primary track set to ${track.label}`);
                           invalidateCategories();
                         } catch (err) {

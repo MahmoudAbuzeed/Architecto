@@ -205,7 +205,7 @@ export function TopicCard({ topic, onStart, onStartGenerated, onStartWalkthrough
                     disabled={isStarting || isStartingWalkthrough}
                     title="Watch an interactive walkthrough of this topic"
                     aria-label="Watch walkthrough"
-                    className="group/watch relative flex h-7 shrink-0 items-center gap-1.5 rounded-full border border-primary/30 bg-primary/5 px-2.5 text-[11px] font-medium text-primary transition-all hover:scale-[1.03] hover:border-primary/60 hover:bg-primary/10 disabled:pointer-events-none disabled:opacity-50"
+                    className="group/watch relative ml-0.5 mr-auto flex h-7 shrink-0 items-center gap-1.5 rounded-full border border-primary/30 bg-primary/5 px-2.5 text-[11px] font-medium text-primary transition-all hover:scale-[1.03] hover:border-primary/60 hover:bg-primary/10 disabled:pointer-events-none disabled:opacity-50"
                   >
                     {isStartingWalkthrough ? (
                       <>
