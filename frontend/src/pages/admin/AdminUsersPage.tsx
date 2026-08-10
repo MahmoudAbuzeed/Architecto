@@ -11,6 +11,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { adminService } from '@/services/admin.service';
+import { useDebounce } from '@/hooks/useDebounce';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Loader2, ChevronLeft, ChevronRight, Shield, Coins, ArrowUpDown, Ban, Gift } from 'lucide-react';
@@ -56,6 +57,7 @@ export function AdminUsersPage() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebounce(search, 350);
   const [planFilter, setPlanFilter] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -78,7 +80,7 @@ export function AdminUsersPage() {
       const data = await adminService.getUsers({
         page,
         limit: 20,
-        search: search || undefined,
+        search: debouncedSearch || undefined,
         plan: planFilter || undefined,
       });
       setUsers(data.users);
@@ -87,7 +89,7 @@ export function AdminUsersPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, search, planFilter]);
+  }, [page, debouncedSearch, planFilter]);
 
   useEffect(() => {
     loadUsers();
