@@ -110,6 +110,7 @@ model User {
   // `referral-` Pro grant the moment they drop back to free. See
   // SubscriptionService.grantProReferralDays + SubscriptionCronService.applyBankedReferralGrants.
   bankedProReferralDays     Int                            @default(0)
+  lastLoginAt               DateTime?
   createdAt                 DateTime                       @default(now())
   updatedAt                 DateTime                       @updatedAt
 }

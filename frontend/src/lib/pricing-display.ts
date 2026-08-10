@@ -1,13 +1,12 @@
 /**
- * Paymob's approval review requires the charged EGP amounts to be the prices
- * shown on public pages. While the review is in progress, USD prices are
- * hidden on the landing page and /pricing and the EGP (Paymob) price is shown
- * as the primary figure instead.
+ * USD is the primary displayed price on the landing page and /pricing, with the
+ * charged EGP (Paymob) amount shown as a small secondary label on /pricing.
  *
- * Flip back to `true` once Paymob approves to restore USD-primary display
- * (EGP then shows as the small secondary label again).
+ * Flip to `false` to hide USD and promote the EGP (Paymob) price to primary
+ * (used during Paymob's approval review, when the charged EGP amounts must be
+ * the prices shown on public pages).
  */
-export const SHOW_USD_PRICING = false;
+export const SHOW_USD_PRICING = true;
 
 /**
  * Format a Paymob amount in minor units (piastres, 1 EGP = 100) as a display

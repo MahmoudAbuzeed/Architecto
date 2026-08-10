@@ -1,30 +1,9 @@
 import { Navigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
-
-/**
- * Subscription tier hierarchy (each includes all lower tiers):
- *   free < pro < pro-plus < team < enterprise
- */
-const TIER_ORDER: Record<string, number> = {
-  free: 0,
-  pro: 1,
-  'pro-plus': 2,
-  team: 3,
-  enterprise: 4,
-};
-
-function getUserTier(user: { subscription?: { planSlug: string; status: string } | null; accountType?: string; isAdmin?: boolean } | null): string {
-  if (!user) return 'free';
-  // Admins get full access to every tier
-  if (user.isAdmin) return 'enterprise';
-  // Enterprise account type gets highest tier
-  if (user.accountType === 'ENTERPRISE') return 'enterprise';
-  // Active subscription tier
-  if (user.subscription?.status === 'ACTIVE' && user.subscription.planSlug) {
-    return user.subscription.planSlug;
-  }
-  return 'free';
-}
+// Single source of truth for tier resolution — must NOT be re-implemented here,
+// or the route guard drifts from the ad/paywall gating (a cancelled-in-period
+// subscriber would keep paid access to features but get bounced off paid routes).
+import { getUserTier, TIER_RANK as TIER_ORDER } from '@/hooks/useSubscription';
 
 interface SubscriptionRouteProps {
   /** Minimum plan required to access this route */

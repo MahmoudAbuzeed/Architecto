@@ -186,6 +186,7 @@ export class AdminService {
           banReason: true,
           isEmailVerified: true,
           createdAt: true,
+          lastLoginAt: true,
           subscription: {
             select: {
               planSlug: true,
@@ -232,6 +233,7 @@ export class AdminService {
           isEmailVerified: true,
           createdAt: true,
           updatedAt: true,
+          lastLoginAt: true,
           subscription: true,
           _count: {
             select: {

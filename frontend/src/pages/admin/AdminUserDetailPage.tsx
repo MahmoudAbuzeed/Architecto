@@ -78,6 +78,8 @@ interface AdminUserDetail {
   twoFactorEnabled: boolean;
   failedLoginAttempts: number;
   lockedUntil?: string;
+  createdAt?: string;
+  lastLoginAt?: string | null;
   subscription?: UserSubscription;
   recentSessions?: UserSession[];
   recentTransactions?: CreditTransaction[];
@@ -418,6 +420,22 @@ export function AdminUserDetailPage() {
               ) : (
                 <p className="font-medium text-green-600">Not locked</p>
               )}
+            </div>
+            <div>
+              <p className="text-muted-foreground">Joined</p>
+              <p className="font-medium">
+                {user.createdAt
+                  ? new Date(user.createdAt).toLocaleString()
+                  : '—'}
+              </p>
+            </div>
+            <div>
+              <p className="text-muted-foreground">Last login</p>
+              <p className="font-medium">
+                {user.lastLoginAt
+                  ? new Date(user.lastLoginAt).toLocaleString()
+                  : 'Never'}
+              </p>
             </div>
           </div>
         </CardContent>

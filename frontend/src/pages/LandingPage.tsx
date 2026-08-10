@@ -832,6 +832,171 @@ export function LandingPage() {
       </section>
       )}
 
+      {/* =================== MOBILE APP — COMING SOON =================== */}
+      <section className="relative overflow-hidden border-t py-16 sm:py-24">
+        {/* Ambient brand blobs, same language as the hero */}
+        <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+          <div
+            className="absolute -top-24 -left-24 h-[380px] w-[380px] rounded-full bg-violet-500/15 opacity-40"
+            style={{ animation: 'blob 9s ease-in-out infinite, float 7s ease-in-out infinite' }}
+          />
+          <div
+            className="absolute -bottom-24 -right-24 h-[340px] w-[340px] rounded-full bg-amber-400/15 opacity-30"
+            style={{ animation: 'blob 11s ease-in-out infinite 2s, float 8s ease-in-out infinite 1s' }}
+          />
+        </div>
+
+        <div className="container mx-auto max-w-6xl px-4">
+          <motion.div
+            className="grid items-center gap-12 lg:grid-cols-2"
+            variants={staggerContainer}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, margin: '-60px' }}
+          >
+            {/* ---- Copy side ---- */}
+            <motion.div variants={fadeUp}>
+              <span className="inline-flex items-center gap-2 rounded-full border border-violet-500/20 bg-violet-500/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-wide text-violet-600 dark:text-violet-300">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-violet-500/70" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-violet-500" />
+                </span>
+                In the kitchen · Coming soon
+              </span>
+
+              <h2 className="mt-5 text-3xl font-extrabold tracking-tight sm:text-4xl md:text-5xl">
+                Architecto is going
+                <br />
+                <span className="bg-gradient-to-r from-primary via-violet-500 to-amber-500 bg-clip-text text-transparent">
+                  mobile.
+                </span>
+              </h2>
+
+              <p className="mt-5 max-w-xl text-lg text-muted-foreground">
+                We're cooking a native iOS &amp; Android app so you can learn a concept, sketch an
+                architecture, and keep your streak alive from anywhere. Same AI tutor, same design
+                partner — now in your pocket.
+              </p>
+
+              {/* Subscription unlock highlight */}
+              <div className="mt-6 rounded-2xl border bg-card/80 p-4 shadow-sm backdrop-blur-sm sm:p-5">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-violet-600 text-white shadow-sm">
+                    <Sparkles className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="font-semibold">Your subscription comes with you</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      One Pro plan unlocks every Pro feature on <span className="font-medium text-foreground">both web and mobile</span>.
+                      Subscribe today and you're ready the moment the app drops — no extra cost.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <ul className="mt-6 grid gap-2.5 sm:grid-cols-2">
+                {[
+                  { icon: GraduationCap, label: 'AI tutor on the go' },
+                  { icon: PenTool, label: 'Design & diagram anywhere' },
+                  { icon: Trophy, label: 'Streaks & XP synced' },
+                  { icon: Cloud, label: 'Picks up where web left off' },
+                ].map(({ icon: Icon, label }) => (
+                  <li key={label} className="flex items-center gap-2 text-sm">
+                    <Icon className="h-4 w-4 shrink-0 text-primary" />
+                    {label}
+                  </li>
+                ))}
+              </ul>
+
+              {/* Store "coming soon" chips */}
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <span className="inline-flex items-center gap-2 rounded-xl border bg-card px-4 py-2.5 text-sm font-medium opacity-80">
+                  <Smartphone className="h-4 w-4 text-primary" />
+                  App Store
+                  <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    Soon
+                  </span>
+                </span>
+                <span className="inline-flex items-center gap-2 rounded-xl border bg-card px-4 py-2.5 text-sm font-medium opacity-80">
+                  <Smartphone className="h-4 w-4 text-primary" />
+                  Google Play
+                  <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    Soon
+                  </span>
+                </span>
+                {paymentsEnabled && (
+                  <Button asChild variant="outline" className="hover:scale-105 transition-transform">
+                    <Link to={isAuthenticated ? '/pricing' : '/register'}>
+                      Go Pro now <ArrowRight className="ml-1 h-4 w-4" />
+                    </Link>
+                  </Button>
+                )}
+              </div>
+            </motion.div>
+
+            {/* ---- Phone mockup side ---- */}
+            <motion.div variants={scaleIn} className="flex justify-center lg:justify-end">
+              <div
+                className="relative"
+                style={{ animation: 'float 6s ease-in-out infinite' }}
+              >
+                {/* Glow behind the device */}
+                <div className="pointer-events-none absolute inset-0 -z-10 scale-110 rounded-[3rem] bg-gradient-to-br from-primary/25 via-violet-500/20 to-amber-400/20 blur-2xl" />
+
+                {/* Device frame */}
+                <div className="relative w-[260px] rounded-[2.5rem] border border-white/10 bg-neutral-900 p-3 shadow-2xl sm:w-[280px]">
+                  {/* Notch */}
+                  <div className="absolute left-1/2 top-3 z-10 h-5 w-24 -translate-x-1/2 rounded-full bg-neutral-900" />
+                  {/* Screen */}
+                  <div className="relative overflow-hidden rounded-[2rem] bg-background">
+                    {/* App header */}
+                    <div className="bg-gradient-to-br from-primary via-violet-600 to-indigo-700 px-4 pb-6 pt-8 text-white">
+                      <div className="flex items-center gap-2">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15">
+                          <Sparkles className="h-4 w-4" />
+                        </div>
+                        <span className="text-sm font-bold">Architecto</span>
+                        <span className="ml-auto rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-semibold">
+                          PRO
+                        </span>
+                      </div>
+                      <p className="mt-4 text-xs text-white/70">Today's loop</p>
+                      <p className="text-lg font-bold leading-tight">Design a URL shortener</p>
+                    </div>
+
+                    {/* App body */}
+                    <div className="space-y-3 p-4">
+                      {[
+                        { icon: GraduationCap, title: 'Learn: Consistent hashing', tone: 'from-emerald-500 to-teal-500' },
+                        { icon: PenTool, title: 'Build: Sketch the write path', tone: 'from-violet-500 to-purple-500' },
+                        { icon: BarChart3, title: 'Score: 92 / 100', tone: 'from-amber-500 to-orange-500' },
+                      ].map(({ icon: Icon, title, tone }) => (
+                        <div key={title} className="flex items-center gap-3 rounded-xl border bg-card p-3">
+                          <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br ${tone} text-white`}>
+                            <Icon className="h-4 w-4" />
+                          </div>
+                          <span className="text-xs font-medium leading-tight">{title}</span>
+                          <CheckCircle2 className="ml-auto h-4 w-4 text-primary" />
+                        </div>
+                      ))}
+
+                      {/* Streak card */}
+                      <div className="flex items-center gap-3 rounded-xl bg-gradient-to-br from-primary/10 to-violet-500/10 p-3">
+                        <Trophy className="h-5 w-5 text-amber-500" />
+                        <div>
+                          <p className="text-xs font-semibold">12-day streak 🔥</p>
+                          <p className="text-[10px] text-muted-foreground">Keep it going on mobile</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        </div>
+      </section>
+
       {/* =================== FINAL CTA =================== */}
       <section className="relative overflow-hidden py-20 sm:py-28 bg-gradient-to-br from-primary via-violet-600 to-indigo-700 text-white">
         <div className="pointer-events-none absolute inset-0 -z-0">

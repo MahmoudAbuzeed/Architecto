@@ -423,6 +423,11 @@ export class AuthService {
     // Now issue tokens since the user is verified
     const tokens = await this.generateTokens(user.id, user.email);
 
+    runInBackground(
+      this.stampLastLogin(user.id),
+      'auth.stampLastLogin.verifyEmail',
+    );
+
     const subscription = await this.prisma.subscription.findUnique({
       where: { userId: user.id },
       select: { planSlug: true, status: true },
@@ -754,6 +759,8 @@ export class AuthService {
 
     const tokens = await this.generateTokens(user.id, user.email);
 
+    runInBackground(this.stampLastLogin(user.id), 'auth.stampLastLogin.login');
+
     const subscription = await this.prisma.subscription.findUnique({
       where: { userId: user.id },
       select: { planSlug: true, status: true },
@@ -848,7 +855,7 @@ export class AuthService {
         companyName: true,
         createdAt: true,
         subscription: {
-          select: { planSlug: true, status: true },
+          select: { planSlug: true, status: true, currentPeriodEnd: true },
         },
       },
     });
@@ -881,6 +888,10 @@ export class AuthService {
         ? {
             planSlug: user.subscription.planSlug,
             status: user.subscription.status,
+            // Lets the client apply the same grace-period rule as the server
+            // (see PlanLimitService.subscriptionEntitlesPaidPlan) so a user who
+            // cancels auto-renew isn't shown upgrade ads while still in-period.
+            currentPeriodEnd: user.subscription.currentPeriodEnd,
           }
         : null,
     };
@@ -1051,6 +1062,7 @@ export class AuthService {
     }
 
     const tokens = await this.generateTokens(user.id, user.email);
+    runInBackground(this.stampLastLogin(user.id), 'auth.stampLastLogin.google');
     return { user, isNewUser, ...tokens };
   }
 
@@ -1161,6 +1173,7 @@ export class AuthService {
     }
 
     const tokens = await this.generateTokens(user.id, user.email);
+    runInBackground(this.stampLastLogin(user.id), 'auth.stampLastLogin.apple');
     return { user, isNewUser, ...tokens };
   }
 
@@ -1274,6 +1287,8 @@ export class AuthService {
     }
 
     const tokens = await this.generateTokens(user.id, user.email);
+
+    runInBackground(this.stampLastLogin(user.id), 'auth.stampLastLogin.2fa');
 
     const subscription = await this.prisma.subscription.findUnique({
       where: { userId: user.id },
@@ -1778,5 +1793,15 @@ export class AuthService {
     ]);
 
     return { accessToken, refreshToken };
+  }
+
+  // Records the moment of a successful login for admin visibility.
+  // Called fire-and-forget from every real login path (password, 2FA,
+  // OAuth, email-verify auto-login) — NOT from silent token refresh.
+  private async stampLastLogin(userId: string) {
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { lastLoginAt: new Date() },
+    });
   }
 }

@@ -123,10 +123,10 @@ export class PlanLimitService {
   async getUserPlan(userId: string): Promise<PlanConfig> {
     const subscription = await this.prisma.subscription.findUnique({
       where: { userId },
-      select: { planSlug: true, status: true },
+      select: { planSlug: true, status: true, currentPeriodEnd: true },
     });
 
-    if (subscription?.status === SubscriptionStatus.ACTIVE) {
+    if (subscription && this.subscriptionEntitlesPaidPlan(subscription)) {
       const plan = getPlanBySlug(subscription.planSlug);
       if (plan) return plan;
       // planSlug not in PLANS (e.g. 'enterprise') — fall through to enterprise check
@@ -141,6 +141,30 @@ export class PlanLimitService {
 
     // If subscription was active but slug unrecognized and not enterprise, still treat as free
     return FREE_PLAN;
+  }
+
+  /**
+   * Whether a subscription row currently entitles its paid plan. Mirrors
+   * {@link SubscriptionService.hasPaidAccess}: ACTIVE always counts; CANCELLED /
+   * PAST_DUE count while still inside the paid period — cancelling only stops
+   * auto-renew, access runs to `currentPeriodEnd`, after which the cron flips the
+   * row to EXPIRED. Without this grace window a user who cancels auto-renew is
+   * instantly dropped to the free plan mid-period (wrong model tier + limits, and
+   * every "upgrade to Pro" banner reappears despite them still paying).
+   *
+   * Note (vs. hasPaidAccess): we intentionally do NOT exclude `referral-`/
+   * `daypass-` timeboxed grants here — those ARE the user's current paid
+   * entitlement (they carry status ACTIVE), so they resolve via the ACTIVE branch.
+   */
+  private subscriptionEntitlesPaidPlan(sub: {
+    status: SubscriptionStatus;
+    currentPeriodEnd: Date | null;
+  }): boolean {
+    if (sub.status === SubscriptionStatus.ACTIVE) return true;
+    const inGrace =
+      sub.status === SubscriptionStatus.CANCELLED ||
+      sub.status === SubscriptionStatus.PAST_DUE;
+    return inGrace && !!sub.currentPeriodEnd && sub.currentPeriodEnd.getTime() > Date.now();
   }
 
   /**

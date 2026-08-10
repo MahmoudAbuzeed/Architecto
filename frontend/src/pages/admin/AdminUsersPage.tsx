@@ -42,6 +42,7 @@ interface UserRow {
   banReason: string | null;
   isEmailVerified: boolean;
   createdAt: string;
+  lastLoginAt: string | null;
   subscription: { planSlug: string; status: string; creditsPerPeriod: number; billingCycle: string; currentPeriodStart: string; currentPeriodEnd: string; providerSubscriptionId?: string } | null;
   _count: { sessions: number; interviewResults: number };
 }
@@ -216,6 +217,7 @@ export function AdminUsersPage() {
                     <th className="text-left p-3 font-normal">Period Start</th>
                     <th className="text-left p-3 font-normal">Period End</th>
                     <th className="text-left p-3 font-normal">Joined</th>
+                    <th className="text-left p-3 font-normal">Last login</th>
                     <th className="text-right p-3 font-normal">Actions</th>
                   </tr>
                 </thead>
@@ -274,6 +276,11 @@ export function AdminUsersPage() {
                       </td>
                       <td className="p-3 text-muted-foreground">
                         {new Date(u.createdAt).toLocaleDateString()}
+                      </td>
+                      <td className="p-3 text-muted-foreground text-xs">
+                        {u.lastLoginAt
+                          ? new Date(u.lastLoginAt).toLocaleString()
+                          : 'Never'}
                       </td>
                       <td className="p-3 text-right" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center gap-1 justify-end">

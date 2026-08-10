@@ -103,16 +103,45 @@ describe('PlanLimitService', () => {
       expect(plan.slug).toBe('pro');
     });
 
-    it('should return free plan when subscription is cancelled', async () => {
+    it('should return free plan when a cancelled subscription is past its period', async () => {
       prisma.subscription.findUnique.mockResolvedValue({
         planSlug: 'pro',
         status: SubscriptionStatus.CANCELLED,
+        currentPeriodEnd: new Date(Date.now() - 60_000), // lapsed a minute ago
       });
       prisma.teamMember.findFirst.mockResolvedValue(null);
 
       const plan = await service.getUserPlan('user-1');
 
       expect(plan.slug).toBe('free');
+    });
+
+    it('should keep the paid plan while a cancelled subscription is still in-period', async () => {
+      // Cancelling only turns off auto-renew — paid access runs to currentPeriodEnd,
+      // so the user must NOT be dropped to free (or shown upgrade ads) mid-period.
+      prisma.subscription.findUnique.mockResolvedValue({
+        planSlug: 'pro',
+        status: SubscriptionStatus.CANCELLED,
+        currentPeriodEnd: new Date(Date.now() + 7 * 24 * 3600_000), // ~a week left
+      });
+      prisma.teamMember.findFirst.mockResolvedValue(null);
+
+      const plan = await service.getUserPlan('user-1');
+
+      expect(plan.slug).toBe('pro');
+    });
+
+    it('should keep the paid plan while a past-due subscription is still in-period', async () => {
+      prisma.subscription.findUnique.mockResolvedValue({
+        planSlug: 'pro',
+        status: SubscriptionStatus.PAST_DUE,
+        currentPeriodEnd: new Date(Date.now() + 3 * 24 * 3600_000),
+      });
+      prisma.teamMember.findFirst.mockResolvedValue(null);
+
+      const plan = await service.getUserPlan('user-1');
+
+      expect(plan.slug).toBe('pro');
     });
 
     it('should return free plan when subscription is expired', async () => {

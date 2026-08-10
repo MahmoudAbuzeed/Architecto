@@ -34,15 +34,26 @@ export class CreditsService {
   }
 
   /**
-   * Whether the user has an active subscription. Queried directly (not via
+   * Whether the user currently has PAID access — used to "degrade, don't block"
+   * metered features and to suppress the out-of-credits/low-credit emails (both
+   * contradict what a paying user is promised). "Active" here means currently
+   * entitled: an ACTIVE sub, OR a CANCELLED/PAST_DUE sub still inside its paid
+   * period — cancelling only stops auto-renew; access runs to currentPeriodEnd,
+   * after which the cron flips the row to EXPIRED. Mirrors
+   * PlanLimitService.subscriptionEntitlesPaidPlan. Queried directly (not via
    * PlanLimitService) to avoid a Credits↔Subscription module DI cycle.
    */
   private async hasActiveSubscription(userId: string): Promise<boolean> {
     const sub = await this.prisma.subscription.findUnique({
       where: { userId },
-      select: { status: true },
+      select: { status: true, currentPeriodEnd: true },
     });
-    return sub?.status === SubscriptionStatus.ACTIVE;
+    if (!sub) return false;
+    if (sub.status === SubscriptionStatus.ACTIVE) return true;
+    const inGrace =
+      sub.status === SubscriptionStatus.CANCELLED ||
+      sub.status === SubscriptionStatus.PAST_DUE;
+    return inGrace && !!sub.currentPeriodEnd && sub.currentPeriodEnd.getTime() > Date.now();
   }
 
   /**

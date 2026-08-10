@@ -30,7 +30,7 @@ export interface User {
   companyName?: string | null;
   createdAt?: string;
   /** Present when profile is loaded from /auth/me or login; used for plan-gated features (e.g. generateTopics). */
-  subscription?: { planSlug: string; status: string } | null;
+  subscription?: { planSlug: string; status: string; currentPeriodEnd?: string | null } | null;
   /** True for a free-tier user who has spent their one free design — the Design tool is locked behind an upgrade. */
   freeDesignLocked?: boolean;
   /** True for a free-tier user who has spent their one free AI career path — the generator is locked behind an upgrade. */
