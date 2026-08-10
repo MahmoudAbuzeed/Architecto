@@ -729,11 +729,8 @@ export const ChatMessage = memo(function ChatMessage({
             <DesignGeneratingIndicator percent={streamingDesignState.percent} stage={streamingDesignState.stage} />
           )}
 
-          {isStreaming && !streamingDesignState && (
-            <StreamingStatus
-              variant={streamingDisplayContent ? 'questions' : 'thinking'}
-              size="pill"
-            />
+          {isStreaming && !streamingDesignState && !streamingDisplayContent && (
+            <StreamingStatus variant="thinking" size="pill" />
           )}
         </div>
         </AnnotationBudgetContext.Provider>

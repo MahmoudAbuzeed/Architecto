@@ -350,9 +350,17 @@ export function ChatPanel({ onSendOverride, topicCategory, topicTitle, topicSlug
 
   useEffect(() => {
     if (isStreaming) {
+      // A new part started generating. Interrupt whatever the previous part is
+      // still reading aloud — speak() only *appends* to the TTS queue, so
+      // without this the new part's audio would play behind the old one (the
+      // user answers, the next part streams, but the voice keeps reading the
+      // previous part). stop() clears the queue + halts current audio; the
+      // streaming-voice effect below re-arms it via autoSpeak() (speak() resets
+      // the stopped flag), so the new part starts reading immediately.
+      stopAutoSpeak();
       spokenLengthRef.current = 0;
     }
-  }, [isStreaming]);
+  }, [isStreaming, stopAutoSpeak]);
 
   useEffect(() => {
     if (!voiceMode || !voiceListenAllowed || !isStreaming || !streamingContent) return;

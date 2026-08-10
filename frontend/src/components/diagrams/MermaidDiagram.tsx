@@ -2,7 +2,16 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import mermaid from 'mermaid';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Copy, Download, AlertCircle, RefreshCw, Code2 } from 'lucide-react';
+import {
+  Copy,
+  Download,
+  AlertCircle,
+  RefreshCw,
+  Code2,
+  ZoomIn,
+  ZoomOut,
+  Maximize2,
+} from 'lucide-react';
 import { log } from '@/lib/log';
 import { sanitizeMermaidCode, aggressiveSimplify } from '@/lib/mermaid-sanitize';
 import { injectMermaidConfig } from '@/lib/mermaid-frontmatter';
@@ -90,6 +99,11 @@ export function MermaidDiagram({ code, title, sketchy }: MermaidDiagramProps) {
   const [svgContent, setSvgContent] = useState<string>('');
   const [cleanCode, setCleanCode] = useState<string>('');
   const [showRawCode, setShowRawCode] = useState(false);
+  // User-controlled zoom for the rendered diagram. Uses the CSS `zoom`
+  // property (not transform) so the layout box resizes too — big diagrams
+  // can be shrunk to fit and small ones enlarged, with the scroll container
+  // adapting automatically. 1 = the diagram's natural fit (default look).
+  const [zoom, setZoom] = useState(1);
   const isDark = useIsDark();
   const { reduced } = useJuice();
   // Draw-on runs once per component instance — never again on retries,
@@ -180,6 +194,10 @@ export function MermaidDiagram({ code, title, sketchy }: MermaidDiagramProps) {
     navigator.clipboard.writeText(cleanCode || code);
   };
 
+  const zoomIn = () => setZoom((z) => Math.min(3, +(z + 0.2).toFixed(2)));
+  const zoomOut = () => setZoom((z) => Math.max(0.4, +(z - 0.2).toFixed(2)));
+  const zoomReset = () => setZoom(1);
+
   const handleDownloadSvg = () => {
     if (!svgContent) return;
     const blob = new Blob([svgContent], { type: 'image/svg+xml' });
@@ -263,10 +281,55 @@ export function MermaidDiagram({ code, title, sketchy }: MermaidDiagramProps) {
             </details>
           </div>
         ) : (
-          <div
-            ref={containerRef}
-            className="overflow-x-auto min-h-[200px] [&>svg]:max-w-full [&>svg]:h-auto [&>svg]:min-h-[200px]"
-          />
+          <div className="relative">
+            {svgContent && (
+              <div className="absolute top-1 right-1 z-10 flex items-center gap-0.5 rounded-md border border-border bg-background/90 p-0.5 shadow-sm backdrop-blur">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7"
+                  onClick={zoomOut}
+                  disabled={zoom <= 0.4}
+                  title="Zoom out"
+                >
+                  <ZoomOut className="h-4 w-4" />
+                </Button>
+                <button
+                  onClick={zoomReset}
+                  title="Reset zoom"
+                  className="min-w-[2.75rem] rounded px-1 text-xs font-medium tabular-nums text-muted-foreground hover:text-foreground"
+                >
+                  {Math.round(zoom * 100)}%
+                </button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7"
+                  onClick={zoomIn}
+                  disabled={zoom >= 3}
+                  title="Zoom in"
+                >
+                  <ZoomIn className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7"
+                  onClick={zoomReset}
+                  title="Fit to width"
+                >
+                  <Maximize2 className="h-4 w-4" />
+                </Button>
+              </div>
+            )}
+            <div className="overflow-auto max-h-[75vh]">
+              <div
+                ref={containerRef}
+                style={{ zoom }}
+                className="min-h-[200px] [&>svg]:max-w-full [&>svg]:h-auto [&>svg]:min-h-[200px]"
+              />
+            </div>
+          </div>
         )}
       </CardContent>
     </Card>
