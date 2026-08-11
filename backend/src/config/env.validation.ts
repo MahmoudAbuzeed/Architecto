@@ -56,6 +56,12 @@ export const envValidationSchema = Joi.object({
   GOOGLE_ANDROID_CLIENT_ID: Joi.string().optional().allow(''),
   GOOGLE_TTS_API_KEY: Joi.string().optional().allow(''),
 
+  // Sign in with Apple — accepted `aud` values for native mobile identity tokens
+  // (POST /api/auth/apple/mobile). At least one must be set or Apple login 401s
+  // with "Apple sign-in is not configured". For native iOS this is the app bundle id.
+  APPLE_CLIENT_ID: Joi.string().optional().allow(''),
+  APPLE_BUNDLE_ID: Joi.string().optional().allow(''),
+
   // Anti-abuse
   // Server-side pepper mixed into email/IP hashes so the durable identity
   // tombstone can't be reversed if the DB leaks. Optional in dev (empty pepper is
