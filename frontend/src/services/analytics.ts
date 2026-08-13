@@ -1,4 +1,5 @@
 import api from './api';
+import { phCapture } from '../lib/posthog';
 
 /**
  * Canonical client-emittable conversion-funnel event names. Mirrors the
@@ -24,6 +25,9 @@ export function trackConversion(
   api.post('/analytics/event', { type, metadata }).catch(() => {
     /* swallow — tracking is best-effort */
   });
+  // Mirror into PostHog (no-op unless configured) so external dashboards see
+  // the same funnel names as the first-party admin report.
+  phCapture(type, metadata);
 }
 
 export interface FunnelStep {
@@ -37,7 +41,21 @@ export interface FunnelReport {
   steps: FunnelStep[];
 }
 
+export interface SourceRow {
+  source: string;
+  signups: number;
+  conversions: number;
+}
+
+export interface SourceReport {
+  since: string;
+  sources: SourceRow[];
+}
+
 export const analyticsService = {
   getFunnel: (days = 30): Promise<FunnelReport> =>
     api.get('/analytics/funnel', { params: { days } }).then((r) => r.data),
+
+  getSources: (days = 30): Promise<SourceReport> =>
+    api.get('/analytics/sources', { params: { days } }).then((r) => r.data),
 };

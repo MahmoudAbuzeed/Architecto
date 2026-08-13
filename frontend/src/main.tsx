@@ -5,7 +5,14 @@ import * as Sentry from '@sentry/react';
 import './index.css';
 // Self-host Monaco (loader.config) before any editor mounts — see lib/monaco-setup.
 import './lib/monaco-setup';
+import { captureAttribution } from './lib/attribution';
+import { initPosthog } from './lib/posthog';
 import App from './App';
+
+// Remember first-touch utm_*/referrer before the router strips the URL.
+captureAttribution();
+// No-op unless VITE_POSTHOG_KEY is configured.
+initPosthog();
 
 // After a new deploy, Vite rotates hashed chunk filenames. A tab still holding a
 // stale index.html requests an old chunk (e.g. MermaidDiagram-<hash>.js) that no

@@ -18,6 +18,15 @@ function handler(event) {
     }
 
     if (uri.indexOf('.') !== -1) return request; // has extension, e.g. /assets/foo.js, /favicon.svg
+
+    // Prerendered SEO pages: /topics/** exists as real per-route HTML in S3
+    // (dist/topics/<slug>/index.html, written by scripts/prerender-topics.mjs),
+    // so serve that file instead of the SPA shell.
+    if (uri === '/topics' || uri.startsWith('/topics/')) {
+        request.uri = uri.replace(/\/+$/, '') + '/index.html';
+        return request;
+    }
+
     request.uri = '/index.html';
     return request;
 }

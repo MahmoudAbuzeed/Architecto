@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import path from 'path'
 
-export default defineConfig({
+export default defineConfig(({ isSsrBuild }) => ({
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
@@ -14,12 +14,17 @@ export default defineConfig({
     sourcemap: false,
     rollupOptions: {
       output: {
-        manualChunks: {
-          'editor': ['@monaco-editor/react', 'monaco-editor'],
-          'diagrams': ['mermaid'],
-          'whiteboard': ['@excalidraw/excalidraw'],
-          'reactflow': ['@xyflow/react'],
-        },
+        // manualChunks conflicts with the SSR build (node_modules are external
+        // there) — only chunk the client bundle. SSR build = entry-ssg.tsx,
+        // used by scripts/prerender-topics.mjs for the /topics SEO pages.
+        manualChunks: isSsrBuild
+          ? undefined
+          : {
+              'editor': ['@monaco-editor/react', 'monaco-editor'],
+              'diagrams': ['mermaid'],
+              'whiteboard': ['@excalidraw/excalidraw'],
+              'reactflow': ['@xyflow/react'],
+            },
       },
     },
     chunkSizeWarningLimit: 500,
@@ -33,4 +38,4 @@ export default defineConfig({
       },
     },
   },
-})
+}))

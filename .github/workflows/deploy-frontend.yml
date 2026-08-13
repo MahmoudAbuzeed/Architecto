@@ -5,6 +5,13 @@ on:
     branches: [main]
     paths:
       - 'frontend/**'
+      # The public /topics SEO pages are generated from the backend topic
+      # catalogue at build time (scripts/build-topics-data.mjs) — curriculum
+      # edits must redeploy the frontend or the static pages go stale.
+      - 'backend/src/learn/topics*.config.ts'
+      - 'backend/src/learn/topic-prerequisites.config.ts'
+      - 'backend/src/learn/learn-prompts.ts'
+  workflow_dispatch:
 
 concurrency:
   group: deploy-frontend
@@ -45,6 +52,8 @@ jobs:
         working-directory: frontend
         env:
           VITE_WS_URL: wss://ws.archeticto.com
+          # Optional PostHog analytics — empty (disabled) until the repo secret is set.
+          VITE_POSTHOG_KEY: ${{ secrets.VITE_POSTHOG_KEY }}
           NODE_OPTIONS: --max-old-space-size=4096
 
       - name: Configure AWS credentials

@@ -1,5 +1,12 @@
 # Architecto Soft-Launch Kit
 
+> ⚠️ **DEPRECATED as marketing plan (2026-08-12).** The posting calendar below
+> required daily community engagement and is paused. The current strategy —
+> programmatic SEO topic pages, the referral program, one-time directory
+> submissions, and attribution — lives in [`../STRATEGY.md`](../STRATEGY.md).
+> This kit stays as a copy bank: `08-directory-blurbs.md` is still actively
+> used, and the posts can be adapted for any one-off channel push.
+
 Global English soft launch. Lead hook: **free Learn mode** wrapped in a **builder story**, connected by the core narrative:
 
 > AI writes code, plans, even designs systems now — and it's confidently wrong just often enough to be dangerous. The engineers who thrive aren't the best prompters; they're the ones with the judgment to challenge the AI. Architecto trains that judgment.

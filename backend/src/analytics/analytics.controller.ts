@@ -40,4 +40,14 @@ export class AnalyticsController {
     const since = new Date(Date.now() - window * 24 * 60 * 60 * 1000);
     return this.analytics.getFunnel(since);
   }
+
+  /** Admin-only signups + paid conversions by marketing source (default 30 days). */
+  @Get('sources')
+  @UseGuards(AdminGuard)
+  async sources(@Query('days') days?: string) {
+    const parsed = Number(days);
+    const window = Number.isFinite(parsed) && parsed > 0 ? parsed : 30;
+    const since = new Date(Date.now() - window * 24 * 60 * 60 * 1000);
+    return this.analytics.getSources(since);
+  }
 }

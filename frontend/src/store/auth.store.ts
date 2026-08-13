@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { User } from '../types';
 import { authService } from '../services/auth.service';
 import { tokenStorage } from '../lib/tokenStorage';
+import { phCapture, phIdentify, phReset } from '../lib/posthog';
 import type { WelcomeKind } from '../lib/welcome-messages';
 
 // NestJS ValidationPipe returns `message` as `string | string[]`. Flatten so the
@@ -79,6 +80,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         return;
       }
       tokenStorage.setTokens(data.accessToken, data.refreshToken);
+      if (data.user?.id) phIdentify(data.user.id);
       set({ user: data.user, isAuthenticated: true, isLoading: false, welcomeKind: 'login' });
     } catch (err: unknown) {
       set({ error: extractErrorMessage(err, 'Login failed'), isLoading: false });
@@ -111,6 +113,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ isLoading: true, error: null, requiresVerification: false, verificationEmail: null });
     try {
       const data = await authService.register(name, email, password, referralCode, gender, accountType, companyName, primaryTrack, turnstileToken, powSolution);
+      phCapture('signup');
       // OTP verification flow — backend returns requiresVerification without tokens
       if (data.requiresVerification) {
         // Clear any stale tokens so ProtectedRoute won't let them through
@@ -136,6 +139,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       const data = await authService.verifyOtp(email, otp);
       tokenStorage.setTokens(data.accessToken, data.refreshToken);
+      if (data.user?.id) phIdentify(data.user.id);
       set({
         user: data.user,
         isAuthenticated: true,
@@ -168,6 +172,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   logout: () => {
     tokenStorage.clear();
+    phReset();
     set({ user: null, isAuthenticated: false, requiresTwoFactor: false, twoFactorUserId: null, welcomeKind: null });
   },
 

@@ -41,6 +41,7 @@ import {
 } from '@/components/admin/primitives';
 import { PeriodSelector } from '@/components/admin/primitives/FilterBar';
 import { ConversionFunnelCard } from '@/components/admin/ConversionFunnelCard';
+import { SignupSourcesCard } from '@/components/admin/SignupSourcesCard';
 import { Button } from '@/components/ui/button';
 import { formatCompact, formatRelativeTerse } from '@/lib/admin-theme';
 import { useAdminPeriod } from '@/hooks/useAdminPeriod';
@@ -314,9 +315,10 @@ export function AdminDashboardPage() {
         </ChartCard>
       </div>
 
-      {/* Free → paid conversion funnel */}
+      {/* Free → paid conversion funnel + acquisition sources */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <ConversionFunnelCard period={period} />
+        <SignupSourcesCard period={period} />
       </div>
 
       {/* Hero strip with running totals + subscription donut */}

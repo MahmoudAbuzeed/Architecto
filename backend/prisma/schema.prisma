@@ -41,6 +41,12 @@ model User {
   primaryTrack              LearningTrack                  @default(SYSTEM_DESIGN)
   additionalTracks          LearningTrack[]                @default([])
   companyName               String?
+  // Marketing attribution captured at signup (from utm_* params / referrer on
+  // the visitor's first page load). Nullable: absent for organic/direct signups.
+  signupSource              String?
+  signupMedium              String?
+  signupCampaign            String?
+  signupReferrer            String?
   isBanned                  Boolean                        @default(false)
   banReason                 String?
   bannedAt                  DateTime?

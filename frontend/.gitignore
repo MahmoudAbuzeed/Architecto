@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Generated public topic catalogue (scripts/build-topics-data.mjs)
+src/data/topics/
+# SSG output (scripts/prerender-topics.mjs)
+dist-ssg

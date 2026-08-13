@@ -4,6 +4,7 @@ import {
   IsIn,
   IsOptional,
   IsString,
+  MaxLength,
   MinLength,
   Matches,
 } from 'class-validator';
@@ -62,4 +63,26 @@ export class RegisterDto {
   @IsOptional()
   @IsString()
   powSolution?: string;
+
+  // Marketing attribution: utm_* params + referrer captured on the visitor's
+  // first page load and replayed at signup. Untrusted display-only strings.
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  signupSource?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  signupMedium?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  signupCampaign?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  signupReferrer?: string;
 }

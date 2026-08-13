@@ -83,6 +83,24 @@ const BlueprintStepDetailPage = lazy(() => import('@/pages/enterprise/screening/
 const BatchesListPage = lazy(() => import('@/pages/enterprise/screening/BatchesListPage'));
 const BatchDetailPage = lazy(() => import('@/pages/enterprise/screening/BatchDetailPage'));
 const StandardsPage = lazy(() => import('@/pages/enterprise/screening/StandardsPage'));
+// Public SEO topic catalogue — lazy so the ~1,900-topic data stays out of the main bundle.
+const TopicsHubPage = lazy(() => import('@/pages/topics/TopicsHubPage'));
+const TopicCategoryPage = lazy(() => import('@/pages/topics/TopicCategoryPage'));
+const TopicLandingPage = lazy(() => import('@/pages/topics/TopicLandingPage'));
+
+function TopicsSuspense({ children }: { children: React.ReactNode }) {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-[60vh] flex items-center justify-center text-sm text-muted-foreground">
+          Loading topics…
+        </div>
+      }
+    >
+      {children}
+    </Suspense>
+  );
+}
 
 function ScreeningSuspense({ children }: { children: React.ReactNode }) {
   return (
@@ -170,6 +188,9 @@ function App() {
           <Route path="/features" element={<FeaturesPage />} />
           <Route path="/blog" element={<BlogPage />} />
           <Route path="/blog/:slug" element={<BlogPostPage />} />
+          <Route path="/topics" element={<TopicsSuspense><TopicsHubPage /></TopicsSuspense>} />
+          <Route path="/topics/category/:category" element={<TopicsSuspense><TopicCategoryPage /></TopicsSuspense>} />
+          <Route path="/topics/:slug" element={<TopicsSuspense><TopicLandingPage /></TopicsSuspense>} />
           <Route path="/pricing" element={<PaymentsRoute><PricingPage /></PaymentsRoute>} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/unsubscribe" element={<UnsubscribePage />} />

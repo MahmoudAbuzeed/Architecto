@@ -31,7 +31,8 @@ const FEATURE_FLAGS: FeatureFlagSeed[] = [
   { key: 'analytics', label: 'Analytics Features', category: 'modules', enabled: false },
   { key: 'career_paths', label: 'Career Paths', category: 'features', enabled: true },
   { key: 'leaderboard', label: 'Leaderboard', category: 'features', enabled: false },
-  { key: 'referrals', label: 'Referral System', category: 'features', enabled: false },
+  // Live since 20260812000000_enable_referrals_flag (growth channel).
+  { key: 'referrals', label: 'Referral System', category: 'features', enabled: true },
   { key: 'templates', label: 'Template Gallery', category: 'features', enabled: true },
   { key: 'whiteboard', label: 'Team Whiteboard', category: 'features', enabled: false },
   { key: 'daily_challenges', label: 'Daily Challenges', category: 'features', enabled: true },

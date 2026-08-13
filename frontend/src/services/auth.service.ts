@@ -1,4 +1,5 @@
 import api from './api';
+import { getStoredAttribution } from '../lib/attribution';
 import type { AuthResponse, User, TwoFactorSetup, ApiKey, ApiKeyCreated, WebhookEndpoint, WebhookDelivery } from '../types';
 
 export const authService = {
@@ -14,6 +15,7 @@ export const authService = {
       ...(primaryTrack && { primaryTrack }),
       ...(turnstileToken && { turnstileToken }),
       ...(powSolution && { powSolution }),
+      ...getStoredAttribution(),
     });
     return data;
   },

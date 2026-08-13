@@ -16,7 +16,7 @@ export function Footer() {
   return (
     <footer className="border-t py-10">
       <div className="container mx-auto max-w-7xl px-4">
-        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
           {/* Brand + contact details */}
           <div className="space-y-3">
             <div className="flex items-center gap-2">
@@ -59,6 +59,28 @@ export function Footer() {
               )}
               <li>
                 <Link to="/blog" className="hover:text-primary">Blog</Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Popular topics — crawl entry into the public topic catalogue */}
+          <div className="space-y-2 text-sm">
+            <h3 className="font-medium text-foreground">Popular Topics</h3>
+            <ul className="space-y-1.5 text-muted-foreground">
+              <li>
+                <Link to="/topics/load-balancing" className="hover:text-primary">Load Balancing</Link>
+              </li>
+              <li>
+                <Link to="/topics/caching-fundamentals" className="hover:text-primary">Caching</Link>
+              </li>
+              <li>
+                <Link to="/topics/database-sharding-replication" className="hover:text-primary">Sharding &amp; Replication</Link>
+              </li>
+              <li>
+                <Link to="/topics/consistent-hashing" className="hover:text-primary">Consistent Hashing</Link>
+              </li>
+              <li>
+                <Link to="/topics" className="hover:text-primary">All topics →</Link>
               </li>
             </ul>
           </div>

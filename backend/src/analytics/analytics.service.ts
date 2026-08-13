@@ -18,6 +18,19 @@ export interface FunnelReport {
   steps: FunnelStep[];
 }
 
+export interface SourceRow {
+  /** utm_source captured at signup; '(direct)' when none was recorded. */
+  source: string;
+  signups: number;
+  /** Signups from this source that later activated a paid subscription. */
+  conversions: number;
+}
+
+export interface SourceReport {
+  since: string;
+  sources: SourceRow[];
+}
+
 @Injectable()
 export class AnalyticsService {
   private readonly logger = new Logger(AnalyticsService.name);
@@ -75,5 +88,38 @@ export class AnalyticsService {
     });
 
     return { since: since.toISOString(), steps };
+  }
+
+  /**
+   * Signups and paid conversions grouped by signup attribution source since
+   * `since`. Answers "which marketing channel brings users who pay".
+   */
+  async getSources(since: Date): Promise<SourceReport> {
+    const rows = await this.prisma.$queryRaw<
+      Array<{ source: string | null; signups: bigint; conversions: bigint }>
+    >`
+      SELECT
+        u."signupSource" AS source,
+        COUNT(*)::bigint AS signups,
+        COUNT(*) FILTER (
+          WHERE EXISTS (
+            SELECT 1 FROM "ConversionEvent" e
+            WHERE e."userId" = u.id AND e.type = 'subscription_activated'
+          )
+        )::bigint AS conversions
+      FROM "User" u
+      WHERE u."createdAt" >= ${since}
+      GROUP BY u."signupSource"
+      ORDER BY signups DESC
+    `;
+
+    return {
+      since: since.toISOString(),
+      sources: rows.map((r) => ({
+        source: r.source ?? '(direct)',
+        signups: Number(r.signups),
+        conversions: Number(r.conversions),
+      })),
+    };
   }
 }
