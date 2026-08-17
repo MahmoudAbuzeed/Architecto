@@ -6,7 +6,7 @@
  * (used during Paymob's approval review, when the charged EGP amounts must be
  * the prices shown on public pages).
  */
-export const SHOW_USD_PRICING = false;
+export const SHOW_USD_PRICING = true;
 
 /**
  * Format a Paymob amount in minor units (piastres, 1 EGP = 100) as a display
