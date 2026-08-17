@@ -1987,12 +1987,17 @@ This governs all of your following turns until told otherwise.`;
     topicRequest: string,
     category?: string,
   ): Promise<GeneratedTopicResult> {
+    // Zero-cost junk gate: reject obviously-meaningless input ("sssss") before
+    // the free taste is claimed or an AI call is spent.
+    this.assertPlausibleTopicRequest(topicRequest);
+
     // Freemium gate (mirrors career-path assertCanGeneratePath): a free user gets
     // ONE free, creditless AI topic ever; after that generation is upgrade-gated.
     // Paid users keep the fair-use credit flow. The claimFreeTaste unique marker
     // is the race-safe defense-in-depth point — it closes the count-then-create
     // TOCTOU window, and the claim runs BEFORE the AI call so a free user can't
-    // spam creditless Claude calls.
+    // spam creditless Claude calls (a FAILED generation refunds the claim — see
+    // the catch below).
     const plan = await this.planLimitService.getUserPlan(userId);
     const isFreeUser = plan.price === 0;
     if (isFreeUser) {
@@ -2006,6 +2011,50 @@ This governs all of your following turns until told otherwise.`;
       await this.creditsService.checkBalance(userId);
     }
 
+    try {
+      return await this.generateTopicFromAi(
+        userId,
+        topicRequest,
+        category,
+        isFreeUser,
+      );
+    } catch (e) {
+      // The claimed generation produced no GeneratedTopic artifact (AI outage,
+      // unparseable output, or the model rejecting the request as gibberish /
+      // off-track) — release the free-taste marker so the user's single taste
+      // isn't burned on nothing. Retrying gains the user no artifact, and spam
+      // is bounded by the junk gate above plus global rate limiting. Refund is
+      // best-effort: it must never mask the original error.
+      if (isFreeUser) {
+        await this.planLimitService
+          .releaseFreeTaste(userId, 'topic')
+          .catch(() => undefined);
+      }
+      throw e;
+    }
+  }
+
+  /**
+   * Zero-cost sanity gate on the raw topic request: rejects empty/one-character
+   * input and single-repeated-character mashes ("sssss") before any plan lookup,
+   * free-taste claim, or AI spend. Subtler gibberish ("asdfjkl") is left to the
+   * generation prompt's own GIBBERISH rejection branch.
+   */
+  private assertPlausibleTopicRequest(topicRequest: string): void {
+    const compact = topicRequest.trim().toLowerCase().replace(/\s+/g, '');
+    if (compact.length < 2 || new Set(compact).size < 2) {
+      throw new BadRequestException(
+        'That doesn\'t look like a topic yet — try something like "offline-first data sync" or "Kafka basics".',
+      );
+    }
+  }
+
+  private async generateTopicFromAi(
+    userId: string,
+    topicRequest: string,
+    category: string | undefined,
+    isFreeUser: boolean,
+  ): Promise<GeneratedTopicResult> {
     const resolvedCategory = category ? toLearnCategory(category) : undefined;
 
     // Fetch user's primary track to contextualize the generated topic

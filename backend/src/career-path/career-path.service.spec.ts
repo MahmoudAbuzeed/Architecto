@@ -15,6 +15,7 @@ jest.mock('./career-path-prompts', () => ({
   buildPathGenerationPrompt: jest.fn().mockReturnValue('mocked prompt'),
   isValidLevelProgression: jest.fn().mockReturnValue(true),
   getCareerLevelLabel: jest.fn((level) => level),
+  CAREER_PATH_PROMPT_VERSION: 'path-gen-test',
 }));
 
 import { isValidLevelProgression } from './career-path-prompts';
@@ -48,6 +49,11 @@ const mockPrisma = {
   generatedTopic: {
     findUnique: jest.fn(),
     create: jest.fn(),
+  },
+  careerPathGenerationCache: {
+    findUnique: jest.fn(),
+    update: jest.fn(),
+    upsert: jest.fn(),
   },
 };
 
@@ -700,6 +706,210 @@ describe('CareerPathService', () => {
           'SENIOR' as any,
         ),
       ).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  // ─── generation cache ─────────────────────────────────────────────
+
+  describe('generatePath cache', () => {
+    const validText =
+      '```json\n{"pathName":"Cached Path","description":"Desc","estimatedWeeks":8,"phases":[{"name":"Phase 1","topics":[]}]}\n```';
+    const cachedRow = {
+      id: 'cache-1',
+      responseText: validText,
+      inputTokens: 40,
+      outputTokens: 60,
+      totalTokens: 100,
+      creditsUsed: 100,
+      creditMultiplier: 1,
+      modelUsed: 'sonnet',
+      hitCount: 3,
+    };
+
+    beforeEach(() => {
+      (isValidLevelProgression as jest.Mock).mockReturnValue(true);
+      mockPrisma.learnTopic.findMany.mockResolvedValue([]);
+      mockCreditsService.checkBalance.mockResolvedValue(undefined);
+      mockCreditsService.deductCredits.mockResolvedValue(undefined);
+      mockPrisma.careerPathGenerationCache.findUnique.mockResolvedValue(null);
+      mockPrisma.careerPathGenerationCache.update.mockResolvedValue({});
+      mockPrisma.careerPathGenerationCache.upsert.mockResolvedValue({});
+    });
+
+    it('serves a goal-less request from cache without calling the AI, charging replayed usage', async () => {
+      mockPrisma.careerPathGenerationCache.findUnique.mockResolvedValue(
+        cachedRow,
+      );
+
+      const result = await service.generatePath(
+        userId,
+        'SYSTEM_DESIGN' as any,
+        'JUNIOR' as any,
+        'SENIOR' as any,
+      );
+
+      expect(result.pathName).toBe('Cached Path');
+      expect(mockAiService.chatWithCustomPrompt).not.toHaveBeenCalled();
+      expect(mockCreditsService.deductCredits).toHaveBeenCalledWith(
+        userId,
+        100,
+        expect.objectContaining({
+          feature: 'career_path_generation',
+          inputTokens: 40,
+          outputTokens: 60,
+          model: 'sonnet',
+        }),
+      );
+      // Hit bookkeeping
+      expect(mockPrisma.careerPathGenerationCache.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'cache-1' },
+          data: expect.objectContaining({ hitCount: { increment: 1 } }),
+        }),
+      );
+    });
+
+    it('stores a goal-less generation in the cache on a miss', async () => {
+      mockAiService.chatWithCustomPrompt.mockResolvedValue({
+        text: validText,
+        usage: {
+          creditsUsed: 100,
+          inputTokens: 40,
+          outputTokens: 60,
+          totalTokens: 100,
+          model: 'sonnet',
+          creditMultiplier: 1,
+        },
+      });
+
+      const result = await service.generatePath(
+        userId,
+        'SYSTEM_DESIGN' as any,
+        'JUNIOR' as any,
+        'SENIOR' as any,
+      );
+
+      expect(result.pathName).toBe('Cached Path');
+      expect(mockAiService.chatWithCustomPrompt).toHaveBeenCalled();
+      expect(mockPrisma.careerPathGenerationCache.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          create: expect.objectContaining({
+            track: 'SYSTEM_DESIGN',
+            currentLevel: 'JUNIOR',
+            targetLevel: 'SENIOR',
+            responseText: validText,
+            creditsUsed: 100,
+            modelUsed: 'sonnet',
+          }),
+        }),
+      );
+    });
+
+    it('bypasses the cache entirely when a goal is provided', async () => {
+      mockAiService.chatWithCustomPrompt.mockResolvedValue({
+        text: validText,
+        usage: {
+          creditsUsed: 100,
+          inputTokens: 40,
+          outputTokens: 60,
+          totalTokens: 100,
+          model: 'sonnet',
+          creditMultiplier: 1,
+        },
+      });
+
+      await service.generatePath(
+        userId,
+        'SYSTEM_DESIGN' as any,
+        'JUNIOR' as any,
+        'SENIOR' as any,
+        'Become a senior',
+      );
+
+      expect(
+        mockPrisma.careerPathGenerationCache.findUnique,
+      ).not.toHaveBeenCalled();
+      expect(
+        mockPrisma.careerPathGenerationCache.upsert,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('does not cache malformed AI output', async () => {
+      mockAiService.chatWithCustomPrompt.mockResolvedValue({
+        text: 'No JSON here',
+        usage: {
+          creditsUsed: 10,
+          inputTokens: 5,
+          outputTokens: 5,
+          totalTokens: 10,
+          model: 'sonnet',
+          creditMultiplier: 1,
+        },
+      });
+
+      await expect(
+        service.generatePath(
+          userId,
+          'SYSTEM_DESIGN' as any,
+          'JUNIOR' as any,
+          'SENIOR' as any,
+        ),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(
+        mockPrisma.careerPathGenerationCache.upsert,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('does not let a failed cache write break the generation', async () => {
+      mockAiService.chatWithCustomPrompt.mockResolvedValue({
+        text: validText,
+        usage: {
+          creditsUsed: 100,
+          inputTokens: 40,
+          outputTokens: 60,
+          totalTokens: 100,
+          model: 'sonnet',
+          creditMultiplier: 1,
+        },
+      });
+      mockPrisma.careerPathGenerationCache.upsert.mockRejectedValue(
+        new Error('db down'),
+      );
+
+      const result = await service.generatePath(
+        userId,
+        'SYSTEM_DESIGN' as any,
+        'JUNIOR' as any,
+        'SENIOR' as any,
+      );
+
+      expect(result.pathName).toBe('Cached Path');
+    });
+
+    it('streamGeneratePath serves a cache hit as an immediate done event', async () => {
+      mockPrisma.careerPathGenerationCache.findUnique.mockResolvedValue(
+        cachedRow,
+      );
+
+      const events: any[] = [];
+      for await (const event of service.streamGeneratePath(
+        userId,
+        'SYSTEM_DESIGN' as any,
+        'JUNIOR' as any,
+        'SENIOR' as any,
+      )) {
+        events.push(event);
+      }
+
+      expect(events).toHaveLength(1);
+      expect(events[0].type).toBe('done');
+      expect(events[0].path.pathName).toBe('Cached Path');
+      expect(mockCreditsService.deductCredits).toHaveBeenCalledWith(
+        userId,
+        100,
+        expect.objectContaining({ feature: 'career_path_generation' }),
+      );
     });
   });
 

@@ -5087,6 +5087,13 @@ First decide (silently) which ONE of these the request is — this choice drives
 - CONCRETE TOPIC — a specific subject, technology, or technique (e.g. "Kafka event sourcing", "consistent hashing", "sprint retrospectives"). Teach that subject.
 - PERSONA / ROLE / BACKGROUND — who the learner is rather than what to teach (e.g. "I'm a product manager", "a Master of Public Administration (MPA)", "senior backend engineer").
 - VAGUE — a broad wish, not a scoped subject (e.g. "everything about the cloud", "database stuff").
+- GIBBERISH — text with no discernible learning intent in ANY language: keyboard mashing ("asdfjkl"), one repeated character ("sssss"), random symbols, or a stray fragment. A short but real term ("Go", "C#", "K8s", "CQRS") is NOT gibberish — treat it as a CONCRETE TOPIC.
+
+If the request is GIBBERISH, do NOT invent a topic — not from the track context, not from this platform's focus, not from anything else. Respond ONLY with:
+\`\`\`json
+{"rejected": true, "reason": "I couldn't tell what you'd like to learn from that. Try a topic like 'offline-first data sync' or 'Kafka basics', or describe your goal."}
+\`\`\`
+Every rule below applies only to the three interpretable kinds.
 ${categoryConstraint}${trackHint}
 User's request: "${userQuery}"
 

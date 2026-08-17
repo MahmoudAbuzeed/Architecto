@@ -54,6 +54,7 @@ describe('PlanLimitService', () => {
       },
       freeTasteClaim: {
         create: jest.fn().mockResolvedValue(undefined),
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
     };
 
@@ -449,6 +450,13 @@ describe('PlanLimitService', () => {
       await expect(service.claimFreeTaste('user-1', 'topic')).rejects.toThrow(
         UpgradeRequiredException,
       );
+    });
+
+    it("releaseFreeTaste('topic'): deletes the marker so a failed generation can be retried", async () => {
+      await service.releaseFreeTaste('user-1', 'topic');
+      expect(prisma.freeTasteClaim.deleteMany).toHaveBeenCalledWith({
+        where: { userId: 'user-1', feature: 'topic' },
+      });
     });
   });
 

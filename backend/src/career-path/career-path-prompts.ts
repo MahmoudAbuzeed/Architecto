@@ -55,6 +55,11 @@ export function getCareerLevelLabel(level: CareerLevel): string {
   return LEVEL_META[level].label;
 }
 
+// Part of the CareerPathGenerationCache key. Bump on ANY change to
+// buildPathGenerationPrompt (or the user message built from it) so cached
+// paths generated under the old prompt stop matching.
+export const CAREER_PATH_PROMPT_VERSION = 'path-gen-v1';
+
 interface ExistingTopic {
   slug: string;
   title: string;

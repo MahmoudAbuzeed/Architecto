@@ -1114,6 +1114,39 @@ model CareerPathAssignment {
   @@unique([careerPathId, userId])
 }
 
+// Cross-user cache of AI path generations. Goal-less requests are keyed by
+// (track, levels, promptVersion, topicsFingerprint) — a small space where
+// traffic concentrates on a few combos, and generation is the slowest AI call
+// in the app (needs SSE to survive CloudFront's 60s timeout). Requests with a
+// free-text goal are effectively unique and bypass the cache entirely.
+// Stale rows self-invalidate: a prompt bump or any change to the track's
+// active topic list produces a new fingerprint, so old keys simply stop
+// matching. Usage numbers are replayed on hit so credit accounting is
+// identical to a live call (same policy as the Learn cache).
+model CareerPathGenerationCache {
+  id                String        @id @default(cuid())
+  track             LearnCategory
+  currentLevel      CareerLevel
+  targetLevel       CareerLevel
+  promptVersion     String
+  // sha256 of the track's active LearnTopic (slug, level) list that fed the prompt
+  topicsFingerprint String
+  // Raw model output; re-parsed by buildPathResult on every hit so hits and
+  // misses share one validation path.
+  responseText      String        @db.Text
+  inputTokens       Int
+  outputTokens      Int
+  totalTokens       Int
+  creditsUsed       Float
+  creditMultiplier  Float
+  modelUsed         String
+  hitCount          Int           @default(0)
+  lastHitAt         DateTime?
+  createdAt         DateTime      @default(now())
+
+  @@unique([track, currentLevel, targetLevel, promptVersion, topicsFingerprint], name: "genKey")
+}
+
 // ─── Interview Mode ─────────────────────────────────────────────────
 
 model InterviewQuestion {

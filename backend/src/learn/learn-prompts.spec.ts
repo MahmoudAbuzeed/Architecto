@@ -45,6 +45,26 @@ describe('buildTopicGenerationPrompt', () => {
     });
   });
 
+  describe('gibberish rejection', () => {
+    it('classifies uninterpretable input as GIBBERISH and forbids inventing a topic from track context', () => {
+      const prompt = buildTopicGenerationPrompt(
+        'sssss',
+        undefined,
+        'Mobile Development',
+      );
+      expect(prompt).toContain('GIBBERISH');
+      expect(prompt).toContain('"rejected": true');
+      // The exact failure mode this guards: gibberish + track context must not
+      // become a confident track-flavored topic.
+      expect(prompt).toContain('not from the track context');
+    });
+
+    it('protects short-but-real terms from the gibberish branch', () => {
+      const prompt = buildTopicGenerationPrompt('Go');
+      expect(prompt).toContain('NOT gibberish');
+    });
+  });
+
   describe('no meta-narration seam', () => {
     it('forbids hedging / naming alternatives / quoting the request in learner-facing copy', () => {
       const prompt = buildTopicGenerationPrompt('database stuff');

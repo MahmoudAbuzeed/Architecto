@@ -26,7 +26,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Check, X, Zap, Crown, Users, Loader2, Sparkles, Tag, Receipt, ArrowLeft, Building2, Mail } from 'lucide-react';
+import { Check, X, Zap, Crown, Users, Loader2, Sparkles, Tag, Receipt, ArrowLeft, Building2, Mail, Globe, Wallet } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { SEO } from '@/components/SEO';
 import { SHOW_USD_PRICING, formatEgp } from '@/lib/pricing-display';
@@ -57,13 +57,31 @@ const providerLabels: Record<PaymentProviderId, string> = {
   PAYMOB: 'Paymob (EGP)',
 };
 
+type PayCurrency = 'USD' | 'EGP';
+
+// Paymob is the only EGP provider; everything else charges USD. Keeps the
+// page-level currency toggle mapped to a concrete provider without a modal.
+function providerCurrency(id: PaymentProviderId): PayCurrency {
+  return id === 'PAYMOB' ? 'EGP' : 'USD';
+}
+
+const PAY_CURRENCY_STORAGE_KEY = 'payCurrency';
+
+// Default the currency switch: explicit past choice wins, otherwise USD.
+function detectDefaultCurrency(): PayCurrency {
+  const saved = localStorage.getItem(PAY_CURRENCY_STORAGE_KEY);
+  if (saved === 'USD' || saved === 'EGP') return saved;
+  return 'USD';
+}
+
 function formatProviderAmount(amount: number, currency: string): string {
   if (currency === 'USD') return `$${(amount / 100).toFixed(0)}`;
   // Minor-unit currencies (EGP piastres etc.) — show whole units with code.
   return `${(amount / 100).toLocaleString()} ${currency}`;
 }
 
-// EGP-primary card display used while SHOW_USD_PRICING is off (Paymob review):
+// EGP-primary card display, used whenever EGP is the active pay currency
+// (user toggle, or forced while SHOW_USD_PRICING is off for Paymob review):
 // the EGP amount takes the place of the USD price. Mirrors getDisplayPrice —
 // monthly honors the launch offer (struck-through regular), annual shows the
 // monthly equivalent plus a "Billed EGP …/year" line. Null when the plan has
@@ -134,9 +152,64 @@ export function PricingPage() {
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
   const [providers, setProviders] = useState<ProviderInfo[]>([]);
+  const [payCurrency, setPayCurrency] = useState<PayCurrency>(detectDefaultCurrency);
   const [pendingPurchase, setPendingPurchase] = useState<
     { type: 'plan' | 'topup'; slug: string } | null
   >(null);
+
+  const selectCurrency = (currency: PayCurrency) => {
+    setPayCurrency(currency);
+    localStorage.setItem(PAY_CURRENCY_STORAGE_KEY, currency);
+  };
+
+  // The currency the page prices and charges in. The toggle only exists when
+  // both a USD and an EGP provider are live; otherwise the available side wins,
+  // and Paymob-review mode (SHOW_USD_PRICING off) forces EGP.
+  const egpAvailable = providers.some((p) => providerCurrency(p.id) === 'EGP');
+  const usdAvailable = providers.some((p) => providerCurrency(p.id) === 'USD');
+  const showCurrencyToggle = SHOW_USD_PRICING && egpAvailable && usdAvailable;
+  const activeCurrency: PayCurrency = !SHOW_USD_PRICING
+    ? 'EGP'
+    : !egpAvailable
+      ? 'USD'
+      : !usdAvailable
+        ? 'EGP'
+        : payCurrency;
+
+  // Providers eligible for checkout under the active currency. Normally one
+  // (toggle → straight to checkout); more than one falls back to the picker
+  // dialog; empty (misconfig) falls back to every enabled provider.
+  const currencyProviders = providers.filter((p) => providerCurrency(p.id) === activeCurrency);
+  const providerPool = currencyProviders.length > 0 ? currencyProviders : providers;
+
+  // Compact USD/EGP segmented switch shown under the price on every purchasable
+  // card. Currency is page-global state, so flipping it on one card updates all
+  // prices and the checkout provider everywhere.
+  const renderCurrencySwitch = () => (
+    <div className="inline-flex items-center gap-0.5 rounded-full border p-0.5">
+      {(
+        [
+          { currency: 'USD' as const, icon: <Globe className="h-3 w-3" /> },
+          { currency: 'EGP' as const, icon: <Wallet className="h-3 w-3" /> },
+        ]
+      ).map(({ currency, icon }) => (
+        <button
+          key={currency}
+          onClick={() => selectCurrency(currency)}
+          aria-pressed={activeCurrency === currency}
+          aria-label={`Pay in ${currency}`}
+          className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
+            activeCurrency === currency
+              ? 'bg-primary text-primary-foreground'
+              : 'text-muted-foreground hover:text-foreground'
+          }`}
+        >
+          {icon}
+          {currency}
+        </button>
+      ))}
+    </div>
+  );
 
   // Conversion funnel: pricing page viewed (authenticated users only — the
   // track endpoint is auth-gated and anon hits would just 401).
@@ -207,11 +280,11 @@ export function PricingPage() {
       return;
     }
     if (providers.length === 0) return;
-    if (providers.length === 1) {
-      void startCheckout(purchase, providers[0].id);
+    if (providerPool.length === 1) {
+      void startCheckout(purchase, providerPool[0].id);
       return;
     }
-    // Multiple providers enabled — let the user choose.
+    // Multiple providers for this currency — let the user choose.
     setPendingPurchase(purchase);
   };
 
@@ -411,11 +484,13 @@ export function PricingPage() {
           // "Get Started Free" CTA instead.
           const isUserOnFree = isAuthenticated && (!subscription || subscription.status !== 'ACTIVE');
           const pricing = getDisplayPrice(plan);
-          const hasOffer = billingPeriod === 'monthly' && plan.offerPrice !== undefined;
-          // EGP replaces USD as the primary price while the Paymob review is
-          // in progress (SHOW_USD_PRICING off). Null → USD display as usual.
+          // One price per card, in the active pay currency. Null (no Paymob
+          // pricing on the plan) → USD display as a fallback.
           const egpDisplay =
-            !SHOW_USD_PRICING && !isFreePlan ? getEgpDisplay(plan, billingPeriod) : null;
+            activeCurrency === 'EGP' && !isFreePlan ? getEgpDisplay(plan, billingPeriod) : null;
+          const hasOffer =
+            billingPeriod === 'monthly' &&
+            (egpDisplay ? egpDisplay.original != null : plan.offerPrice !== undefined);
           const savingsLabel = egpDisplay ? egpDisplay.savingsLabel : pricing.savingsLabel;
 
           return (
@@ -498,40 +573,16 @@ export function PricingPage() {
                       </p>
                     ) : null
                   )}
-                  {/* EGP price (Paymob) shown alongside USD so the charged amount
-                      in Egyptian Pounds is visible on the card. Mirrors the USD
-                      offer: monthly shows the discounted EGP (struck-through
-                      regular); annual has no offer. Skipped while EGP is already
-                      the primary price (Paymob review mode). */}
-                  {!isFreePlan &&
-                    !egpDisplay &&
-                    (() => {
-                      const egp = plan.providerPricing?.PAYMOB;
-                      if (!egp) return null;
-                      if (billingPeriod === 'annual') {
-                        const label = formatEgp(egp.annualAmount);
-                        return label ? (
-                          <p className="text-xs text-muted-foreground mt-1">
-                            {label}
-                            <span className="text-muted-foreground/70">/yr</span>
-                          </p>
-                        ) : null;
-                      }
-                      const hasEgpOffer = egp.offerMonthlyAmount != null;
-                      const mainLabel = formatEgp(
-                        hasEgpOffer ? egp.offerMonthlyAmount : egp.monthlyAmount,
-                      );
-                      const origLabel = hasEgpOffer ? formatEgp(egp.monthlyAmount) : null;
-                      return mainLabel ? (
-                        <p className="text-xs text-muted-foreground mt-1">
-                          {origLabel && (
-                            <span className="line-through mr-1.5">{origLabel}</span>
-                          )}
-                          {mainLabel}
-                          <span className="text-muted-foreground/70">/mo</span>
-                        </p>
-                      ) : null;
-                    })()}
+                  {!isFreePlan && showCurrencyToggle && (
+                    <div className="mt-2 flex flex-col items-center gap-1">
+                      {renderCurrencySwitch()}
+                      <span className="text-[11px] text-muted-foreground">
+                        {activeCurrency === 'EGP'
+                          ? 'One-time payment · renew manually'
+                          : 'Auto-renews · cancel anytime'}
+                      </span>
+                    </div>
+                  )}
                   {/* Model-tier badge (replaces the old monthly-credits badge) */}
                   {!isFreePlan && (
                     <Badge variant="secondary" className="mt-2 text-xs">
@@ -607,22 +658,21 @@ export function PricingPage() {
               </CardHeader>
               <CardContent className="pb-2">
                 {(() => {
+                  // One price, in the active pay currency (USD fallback when
+                  // the pass has no Paymob pricing).
                   const egpLabel = formatEgp(topUp.providerPricing?.PAYMOB?.amount);
-                  // Paymob review mode: EGP is the primary (and only) price.
-                  if (!SHOW_USD_PRICING && egpLabel) {
+                  if (activeCurrency === 'EGP' && egpLabel) {
                     return <div className="text-3xl font-bold mb-1">{egpLabel}</div>;
                   }
                   return (
-                    <>
-                      <div className="text-3xl font-bold mb-1">
-                        ${(topUp.price / 100).toFixed(2)}
-                      </div>
-                      {egpLabel && (
-                        <div className="text-xs text-muted-foreground mb-1">{egpLabel}</div>
-                      )}
-                    </>
+                    <div className="text-3xl font-bold mb-1">
+                      ${(topUp.price / 100).toFixed(2)}
+                    </div>
                   );
                 })()}
+                {showCurrencyToggle && (
+                  <div className="mb-2 flex justify-center">{renderCurrencySwitch()}</div>
+                )}
                 <Badge variant="secondary" className="gap-1">
                   <Sparkles className="h-3 w-3" />
                   Full Pro access · {topUp.days} {topUp.days === 1 ? 'day' : 'days'}
@@ -745,7 +795,9 @@ export function PricingPage() {
         </p>
       </div>
 
-      {/* Payment Provider Picker */}
+      {/* Payment Provider Picker — fallback only, when more than one provider
+          serves the active currency (normally the toggle resolves it and
+          Subscribe goes straight to checkout). */}
       <Dialog open={!!pendingPurchase} onOpenChange={(open) => !open && setPendingPurchase(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -755,7 +807,7 @@ export function PricingPage() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            {providers.map((p) => {
+            {providerPool.map((p) => {
               const priceLabel = pendingPurchase
                 ? providerPriceLabel(pendingPurchase, p.id)
                 : null;

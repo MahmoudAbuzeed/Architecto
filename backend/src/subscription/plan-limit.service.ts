@@ -310,6 +310,23 @@ export class PlanLimitService {
   }
 
   /**
+   * Refund of claimFreeTaste for a generation that failed to produce its
+   * artifact (AI outage, unparseable output, or the model rejecting the
+   * request): deletes the unique marker so the free user can retry their
+   * single taste. Call ONLY when no artifact row was written — the artifact
+   * counts in hasUsedFree* are the real gate; the marker only closes the
+   * concurrent first-claim race. Idempotent (deleteMany).
+   */
+  async releaseFreeTaste(
+    userId: string,
+    feature: 'design' | 'career' | 'interview' | 'mock' | 'topic',
+  ): Promise<void> {
+    await this.prisma.freeTasteClaim.deleteMany({
+      where: { userId, feature },
+    });
+  }
+
+  /**
    * Plan-agnostic, artifact-only view of which free tastes an account has spent.
    * Unlike hasUsedFree*, this does NOT consult the tombstone (avoids circularity)
    * and does NOT early-return for paid users — it's the raw truth captured at

@@ -11,13 +11,19 @@ import { AiService, type TokenUsage } from '../ai/ai.service';
 import { CreditsService } from '../credits/credits.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
 import { UpgradeRequiredException } from '../common/exceptions/upgrade-required.exception';
-import { CareerLevel, LearnCategory } from '@prisma/client';
+import {
+  CareerLevel,
+  LearnCategory,
+  type CareerPathGenerationCache,
+} from '@prisma/client';
+import { createHash } from 'node:crypto';
 import { parseJson } from '../common/parsers/parse-json';
 import { GeneratedPathSchema } from './parsers/path-generation.schema';
 import {
   buildPathGenerationPrompt,
   isValidLevelProgression,
   getCareerLevelLabel,
+  CAREER_PATH_PROMPT_VERSION,
 } from './career-path-prompts';
 
 export interface CareerPathTopicInput {
@@ -69,6 +75,33 @@ function buildSlug(name: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
     .substring(0, 60);
+}
+
+interface PathGenerationCacheKey {
+  track: LearnCategory;
+  currentLevel: CareerLevel;
+  targetLevel: CareerLevel;
+  promptVersion: string;
+  topicsFingerprint: string;
+}
+
+/**
+ * Rebuild the generation-time TokenUsage from a cache row so a hit charges
+ * exactly what the live call did — same policy as the Learn cache: the user
+ * buys the output, not the compute.
+ */
+function replayUsage(cached: CareerPathGenerationCache): TokenUsage {
+  return {
+    inputTokens: cached.inputTokens,
+    outputTokens: cached.outputTokens,
+    totalTokens: cached.totalTokens,
+    model: cached.modelUsed,
+    creditMultiplier: cached.creditMultiplier,
+    creditsUsed: cached.creditsUsed,
+    // Replay carries no Anthropic prompt-cache info (no Claude call happened).
+    cacheCreationInputTokens: 0,
+    cacheReadInputTokens: 0,
+  };
 }
 
 @Injectable()
@@ -527,6 +560,25 @@ export class CareerPathService {
     const existingTopics = await this.fetchExistingTopics(track);
     const { isFreeUser } = await this.assertCanGeneratePath(userId);
 
+    const cacheKey = this.buildCacheKey(
+      track,
+      currentLevel,
+      targetLevel,
+      goal,
+      existingTopics,
+    );
+    const cached = cacheKey && (await this.lookupCachedGeneration(cacheKey));
+    if (cached) {
+      await this.chargeForGeneration(userId, isFreeUser, replayUsage(cached));
+      return this.buildPathResult(
+        cached.responseText,
+        track,
+        currentLevel,
+        targetLevel,
+        goal,
+      );
+    }
+
     const prompt = buildPathGenerationPrompt(
       track,
       currentLevel,
@@ -548,7 +600,15 @@ export class CareerPathService {
 
     await this.chargeForGeneration(userId, isFreeUser, usage);
 
-    return this.buildPathResult(text, track, currentLevel, targetLevel, goal);
+    const result = this.buildPathResult(
+      text,
+      track,
+      currentLevel,
+      targetLevel,
+      goal,
+    );
+    if (cacheKey) await this.storeCachedGeneration(cacheKey, text, usage);
+    return result;
   }
 
   /**
@@ -574,6 +634,29 @@ export class CareerPathService {
 
     const existingTopics = await this.fetchExistingTopics(track);
     const { isFreeUser } = await this.assertCanGeneratePath(userId);
+
+    const cacheKey = this.buildCacheKey(
+      track,
+      currentLevel,
+      targetLevel,
+      goal,
+      existingTopics,
+    );
+    const cached = cacheKey && (await this.lookupCachedGeneration(cacheKey));
+    if (cached) {
+      await this.chargeForGeneration(userId, isFreeUser, replayUsage(cached));
+      yield {
+        type: 'done' as const,
+        path: this.buildPathResult(
+          cached.responseText,
+          track,
+          currentLevel,
+          targetLevel,
+          goal,
+        ),
+      };
+      return;
+    }
 
     const prompt = buildPathGenerationPrompt(
       track,
@@ -601,10 +684,16 @@ export class CareerPathService {
 
     await this.chargeForGeneration(userId, isFreeUser, usage);
 
-    yield {
-      type: 'done' as const,
-      path: this.buildPathResult(text, track, currentLevel, targetLevel, goal),
-    };
+    const path = this.buildPathResult(
+      text,
+      track,
+      currentLevel,
+      targetLevel,
+      goal,
+    );
+    if (cacheKey) await this.storeCachedGeneration(cacheKey, text, usage);
+
+    yield { type: 'done' as const, path };
   }
 
   // ─── Generation helpers (shared by streaming + non-streaming) ─────────
@@ -615,6 +704,86 @@ export class CareerPathService {
       select: { slug: true, title: true, level: true },
       orderBy: [{ level: 'asc' }, { order: 'asc' }],
     });
+  }
+
+  /**
+   * Cache key for a goal-less generation, or null when a free-text goal is
+   * present — goals make the request effectively unique per user, so caching
+   * them would only accumulate dead rows. The fingerprint covers the active
+   * topic list that fed the prompt, so activating/deactivating any topic in
+   * the track naturally busts that track's entries.
+   */
+  private buildCacheKey(
+    track: LearnCategory,
+    currentLevel: CareerLevel,
+    targetLevel: CareerLevel,
+    goal: string | undefined,
+    existingTopics: { slug: string; level: string }[],
+  ): PathGenerationCacheKey | null {
+    if (goal?.trim()) return null;
+    const topicsFingerprint = createHash('sha256')
+      .update(
+        existingTopics
+          .map((t) => `${t.slug}:${t.level}`)
+          .sort()
+          .join('\n'),
+      )
+      .digest('hex');
+    return {
+      track,
+      currentLevel,
+      targetLevel,
+      promptVersion: CAREER_PATH_PROMPT_VERSION,
+      topicsFingerprint,
+    };
+  }
+
+  private async lookupCachedGeneration(
+    key: PathGenerationCacheKey,
+  ): Promise<CareerPathGenerationCache | null> {
+    const cached = await this.prisma.careerPathGenerationCache.findUnique({
+      where: { genKey: key },
+    });
+    if (!cached) return null;
+    try {
+      await this.prisma.careerPathGenerationCache.update({
+        where: { id: cached.id },
+        data: { hitCount: { increment: 1 }, lastHitAt: new Date() },
+      });
+    } catch (err) {
+      // Observability only — never let hit bookkeeping break a generation.
+      this.logger.warn(`Cache hit-count bump failed: ${err}`);
+    }
+    return cached;
+  }
+
+  private async storeCachedGeneration(
+    key: PathGenerationCacheKey,
+    responseText: string,
+    usage: TokenUsage | undefined,
+  ): Promise<void> {
+    // Without usage there is nothing to replay-charge on a future hit.
+    if (!usage) return;
+    try {
+      await this.prisma.careerPathGenerationCache.upsert({
+        where: { genKey: key },
+        create: {
+          ...key,
+          responseText,
+          inputTokens: usage.inputTokens,
+          outputTokens: usage.outputTokens,
+          totalTokens: usage.totalTokens,
+          creditsUsed: usage.creditsUsed,
+          creditMultiplier: usage.creditMultiplier,
+          modelUsed: usage.model,
+        },
+        // A concurrent miss already stored an equivalent generation; keep it.
+        update: {},
+      });
+    } catch (err) {
+      // The user already has their path — a failed cache write must not 500.
+      this.logger.warn(`Cache store failed: ${err}`);
+    }
   }
 
   /**

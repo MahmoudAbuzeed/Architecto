@@ -12,6 +12,7 @@ import { LearnCacheService } from './learn-cache.service';
 import { LearnCertificateService } from './learn-certificate.service';
 import { StudyBuddyService } from './study-buddy.service';
 import { UpgradeRequiredException } from '../common/exceptions/upgrade-required.exception';
+import { BadRequestException } from '@nestjs/common';
 
 describe('LearnService', () => {
   let service: LearnService;
@@ -144,6 +145,7 @@ describe('LearnService', () => {
       getLearnModelTier: jest.fn().mockResolvedValue('standard'),
       hasUsedFreeTopic: jest.fn().mockResolvedValue(false),
       claimFreeTaste: jest.fn().mockResolvedValue(undefined),
+      releaseFreeTaste: jest.fn().mockResolvedValue(undefined),
       isFreeTopicLocked: jest.fn().mockResolvedValue(false),
     };
 
@@ -1103,6 +1105,93 @@ describe('LearnService', () => {
       );
       expect(prisma.generatedTopic.create).toHaveBeenCalled();
       expect(result.slug).toBe('consistent-hashing');
+      expect(planLimitService.releaseFreeTaste).not.toHaveBeenCalled();
+    });
+
+    it('gibberish request ("sssss"): rejected before any gate, claim, or AI call', async () => {
+      await expect(
+        service.generatePersonalTopic(mockUserId, 'sssss'),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(planLimitService.getUserPlan).not.toHaveBeenCalled();
+      expect(planLimitService.claimFreeTaste).not.toHaveBeenCalled();
+      expect(aiService.chatWithCustomPrompt).not.toHaveBeenCalled();
+    });
+
+    it('single-character and whitespace-padded mash requests are rejected', async () => {
+      for (const junk of ['s', '  ', 'aa aa  aa']) {
+        await expect(
+          service.generatePersonalTopic(mockUserId, junk),
+        ).rejects.toThrow(BadRequestException);
+      }
+      // Short but real terms pass the cheap gate (the AI judges the rest).
+      await expect(
+        service.generatePersonalTopic(mockUserId, 'Go'),
+      ).resolves.toBeDefined();
+    });
+
+    it('AI rejects the request: 400 with reason and the free taste is refunded', async () => {
+      planLimitService.getUserPlan.mockResolvedValue({
+        price: 0,
+        slug: 'free',
+      });
+      planLimitService.hasUsedFreeTopic.mockResolvedValue(false);
+      aiService.chatWithCustomPrompt.mockResolvedValue({
+        text: JSON.stringify({
+          rejected: true,
+          reason: 'No discernible learning intent.',
+        }),
+        usage: { creditsUsed: 1 },
+      });
+
+      await expect(
+        service.generatePersonalTopic(mockUserId, 'qqqq wwww'),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(planLimitService.claimFreeTaste).toHaveBeenCalledWith(
+        mockUserId,
+        'topic',
+      );
+      expect(planLimitService.releaseFreeTaste).toHaveBeenCalledWith(
+        mockUserId,
+        'topic',
+      );
+      expect(prisma.generatedTopic.create).not.toHaveBeenCalled();
+    });
+
+    it('AI call fails: free taste refunded, error rethrown', async () => {
+      planLimitService.getUserPlan.mockResolvedValue({
+        price: 0,
+        slug: 'free',
+      });
+      planLimitService.hasUsedFreeTopic.mockResolvedValue(false);
+      aiService.chatWithCustomPrompt.mockRejectedValue(new Error('AI down'));
+
+      await expect(
+        service.generatePersonalTopic(mockUserId, 'consistent hashing'),
+      ).rejects.toThrow('AI down');
+
+      expect(planLimitService.releaseFreeTaste).toHaveBeenCalledWith(
+        mockUserId,
+        'topic',
+      );
+    });
+
+    it('paid user rejection: no free-taste refund attempted', async () => {
+      planLimitService.getUserPlan.mockResolvedValue({
+        price: 15,
+        slug: 'pro',
+      });
+      aiService.chatWithCustomPrompt.mockResolvedValue({
+        text: JSON.stringify({ rejected: true, reason: 'nope' }),
+        usage: { creditsUsed: 1 },
+      });
+
+      await expect(
+        service.generatePersonalTopic(mockUserId, 'asdf jkl'),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(planLimitService.releaseFreeTaste).not.toHaveBeenCalled();
     });
 
     it('free user (already used): throws UpgradeRequired, no AI call', async () => {
