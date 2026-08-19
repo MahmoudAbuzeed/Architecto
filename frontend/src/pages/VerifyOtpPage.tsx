@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
 import { Button } from '@/components/ui/button';
@@ -12,17 +12,28 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Loader2, Mail, ArrowLeft, RefreshCw } from 'lucide-react';
+import { Loader2, Mail, ArrowLeft, RefreshCw, Check, Timer } from 'lucide-react';
 import { OjitectoLogo } from '@/components/OjitectoLogo';
+import { OtpInput, type OtpStatus } from '@/components/auth/OtpInput';
 import { SEO } from '@/components/SEO';
+import { cn } from '@/lib/utils';
+
+const OTP_TTL_SECONDS = 10 * 60;
+
+function formatCountdown(totalSeconds: number) {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = String(totalSeconds % 60).padStart(2, '0');
+  return `${minutes}:${seconds}`;
+}
 
 export function VerifyOtpPage() {
   const [otp, setOtp] = useState('');
+  const [status, setStatus] = useState<OtpStatus | 'verifying'>('idle');
+  const [secondsLeft, setSecondsLeft] = useState(OTP_TTL_SECONDS);
   const [resendCooldown, setResendCooldown] = useState(0);
   const [resendSuccess, setResendSuccess] = useState(false);
   const [recoveryEmail, setRecoveryEmail] = useState('');
   const [recoverySending, setRecoverySending] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
   const {
     verifyOtp,
     resendOtp,
@@ -34,12 +45,6 @@ export function VerifyOtpPage() {
   } = useAuthStore();
   const navigate = useNavigate();
 
-  useEffect(() => {
-    if (verificationEmail) {
-      inputRef.current?.focus();
-    }
-  }, [verificationEmail]);
-
   // Cooldown timer for resend
   useEffect(() => {
     if (resendCooldown <= 0) return;
@@ -47,24 +52,53 @@ export function VerifyOtpPage() {
     return () => clearTimeout(timer);
   }, [resendCooldown]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  // Live expiry countdown for the current code
+  useEffect(() => {
+    if (secondsLeft <= 0 || status === 'success') return;
+    const timer = setTimeout(() => setSecondsLeft((s) => s - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [secondsLeft, status]);
+
+  const handleVerify = useCallback(
+    async (code: string) => {
+      if (code.length !== 6 || status === 'verifying' || status === 'success') return;
+      setStatus('verifying');
+      try {
+        await verifyOtp(code);
+        setStatus('success');
+        setTimeout(() => navigate('/dashboard'), 900);
+      } catch {
+        setStatus('error');
+        setOtp('');
+      }
+    },
+    [status, verifyOtp, navigate],
+  );
+
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (otp.length !== 6) return;
-    try {
-      await verifyOtp(otp);
-      navigate('/dashboard');
-    } catch {
-      setOtp('');
+    handleVerify(otp);
+  };
+
+  const handleOtpChange = (value: string) => {
+    setOtp(value);
+    if (status === 'error') {
+      setStatus('idle');
+      clearError();
     }
   };
 
   const handleResend = async () => {
     if (resendCooldown > 0) return;
     setResendSuccess(false);
+    setOtp('');
+    setStatus('idle');
+    clearError();
     await resendOtp();
     setResendCooldown(60);
+    setSecondsLeft(OTP_TTL_SECONDS);
     setResendSuccess(true);
-    setTimeout(() => setResendSuccess(false), 3000);
+    setTimeout(() => setResendSuccess(false), 5000);
   };
 
   const handleBack = () => {
@@ -85,6 +119,8 @@ export function VerifyOtpPage() {
       setRecoverySending(true);
       try {
         await resendOtp(recoveryEmail);
+        setSecondsLeft(OTP_TTL_SECONDS);
+        setResendCooldown(60);
       } finally {
         setRecoverySending(false);
       }
@@ -159,6 +195,9 @@ export function VerifyOtpPage() {
     );
   }
 
+  const expired = secondsLeft <= 0;
+  const verifying = status === 'verifying' || isLoading;
+
   return (
     <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4">
       <SEO
@@ -171,70 +210,80 @@ export function VerifyOtpPage() {
           <div className="flex justify-center mb-3">
             <OjitectoLogo size={64} />
           </div>
-          <div className="flex justify-center mb-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-              <Mail className="h-6 w-6 text-primary" />
-            </div>
+          <CardTitle className="text-2xl">Check your email</CardTitle>
+          <CardDescription>We sent a 6-digit code to</CardDescription>
+          <div className="flex justify-center pt-1">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-sm font-medium text-foreground">
+              <Mail className="h-3.5 w-3.5 text-muted-foreground" />
+              {maskedEmail}
+            </span>
           </div>
-          <CardTitle className="text-2xl">Verify Your Email</CardTitle>
-          <CardDescription>
-            We sent a 6-digit code to <strong>{maskedEmail}</strong>
-          </CardDescription>
         </CardHeader>
 
         <form onSubmit={handleSubmit}>
           <CardContent className="space-y-4 pt-0">
-            {error && (
-              <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+            {error && status === 'error' && (
+              <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive text-center">
                 {error}
               </div>
             )}
 
             {resendSuccess && (
-              <div className="rounded-md bg-green-500/10 border border-green-500/20 p-3 text-sm text-green-700 dark:text-green-400">
-                A new code has been sent to your email.
+              <div className="rounded-md bg-emerald-500/10 border border-emerald-500/20 p-3 text-sm text-emerald-700 dark:text-emerald-400 text-center">
+                New code sent — check your inbox and spam folder.
               </div>
             )}
 
-            <div className="space-y-2">
-              <Label htmlFor="otp">Verification Code</Label>
-              <Input
-                ref={inputRef}
-                id="otp"
-                type="text"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                maxLength={6}
-                placeholder="000000"
-                value={otp}
-                onChange={(e) => {
-                  const val = e.target.value.replace(/\D/g, '');
-                  setOtp(val);
-                  clearError();
-                }}
-                className="text-center text-2xl tracking-[0.5em] font-mono"
-                autoComplete="one-time-code"
-                required
-              />
-              <p className="text-xs text-muted-foreground text-center">
-                Code expires in 10 minutes
+            <OtpInput
+              value={otp}
+              onChange={handleOtpChange}
+              onComplete={handleVerify}
+              status={status === 'verifying' ? 'idle' : status}
+              disabled={status === 'success'}
+              autoFocus
+            />
+
+            {expired ? (
+              <p className="text-xs text-destructive text-center">
+                That code has expired — send yourself a new one below.
               </p>
-            </div>
+            ) : (
+              <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
+                <Timer className="h-3 w-3" />
+                Code expires in{' '}
+                <span
+                  className={cn(
+                    'font-mono font-medium tabular-nums',
+                    secondsLeft < 60 ? 'text-destructive' : 'text-foreground',
+                  )}
+                >
+                  {formatCountdown(secondsLeft)}
+                </span>
+              </p>
+            )}
           </CardContent>
 
           <CardFooter className="flex flex-col gap-4">
             <Button
               type="submit"
-              className="w-full"
-              disabled={isLoading || otp.length !== 6}
+              className={cn(
+                'w-full',
+                status === 'success' && 'bg-emerald-600 hover:bg-emerald-600 text-white',
+              )}
+              disabled={(verifying || otp.length !== 6) && status !== 'success'}
             >
-              {isLoading ? (
+              {status === 'success' ? (
+                <>
+                  <Check className="mr-2 h-4 w-4" />
+                  Verified
+                </>
+              ) : verifying ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   Verifying...
                 </>
               ) : (
-                'Verify & Continue'
+                'Verify & continue'
               )}
             </Button>
 
@@ -242,16 +291,17 @@ export function VerifyOtpPage() {
               <button
                 type="button"
                 onClick={handleBack}
-                className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
+                disabled={status === 'success'}
+                className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
               >
                 <ArrowLeft className="h-3 w-3" />
-                Back
+                Use a different email
               </button>
 
               <button
                 type="button"
                 onClick={handleResend}
-                disabled={resendCooldown > 0 || isLoading}
+                disabled={resendCooldown > 0 || verifying || status === 'success'}
                 className="flex items-center gap-1 text-sm text-primary hover:text-primary/80 transition-colors disabled:text-muted-foreground disabled:cursor-not-allowed"
               >
                 <RefreshCw className="h-3 w-3" />

@@ -54,6 +54,7 @@ export function DesignDashboardPage() {
   const lockFreeDesign = useAuthStore((s) => s.lockFreeDesign);
   const designLocked = useAuthStore((s) => s.user?.freeDesignLocked ?? false);
   const learnEnabled = useFeatureFlagStore((s) => s.isEnabled('learn'));
+  const teamsEnabled = useFeatureFlagStore((s) => s.isEnabled('teams'));
   const navigate = useNavigate();
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<{ title?: string; message: string } | null>(null);
@@ -251,17 +252,19 @@ export function DesignDashboardPage() {
                   <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
                     {session.status === 'COMPLETED' && (
                       <>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          title="Share with Team"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setShareTarget({ id: session.id, title: session.title });
-                          }}
-                        >
-                          <Users className="h-4 w-4 text-blue-500" />
-                        </Button>
+                        {teamsEnabled && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            title="Share with Team"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShareTarget({ id: session.id, title: session.title });
+                            }}
+                          >
+                            <Users className="h-4 w-4 text-blue-500" />
+                          </Button>
+                        )}
                         <Button
                           variant="ghost"
                           size="icon"

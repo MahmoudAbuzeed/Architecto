@@ -57,7 +57,12 @@ export const authService = {
   },
 
   async verifyOtp(email: string, otp: string): Promise<AuthResponse> {
-    const { data } = await api.post<AuthResponse>('/auth/verify-otp', { email, otp });
+    // The OTP page renders its own inline error (shake + red cells) — skip the global toast.
+    const { data } = await api.post<AuthResponse>(
+      '/auth/verify-otp',
+      { email, otp },
+      { suppressErrorToast: true },
+    );
     return data;
   },
 

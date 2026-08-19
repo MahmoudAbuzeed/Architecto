@@ -5,6 +5,7 @@ import { getApiErrorMessage } from '@/lib/api-error';
 import { teamService } from '@/services/team.service';
 import { useAuthStore } from '@/store/auth.store';
 import { useChatStore } from '@/store/chat.store';
+import { useFeatureFlagStore } from '@/store/feature-flags.store';
 import { getUserTier } from '@/hooks/useSubscription';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
@@ -115,6 +116,7 @@ export default function GenerateCareerPathPage() {
   const lockFreeCareerPath = useAuthStore((s) => s.lockFreeCareerPath);
   const setShowUpgradeToPro = useChatStore((s) => s.setShowUpgradeToPro);
   const setAiOutage = useChatStore((s) => s.setAiOutage);
+  const teamsEnabled = useFeatureFlagStore((s) => s.isEnabled('teams'));
   const isFreeUser = getUserTier(user) === 'free';
 
   const [step, setStep] = useState(0);
@@ -178,13 +180,17 @@ export default function GenerateCareerPathPage() {
   })();
 
   useEffect(() => {
-    teamService.getMyTeams().then(setTeams).catch(() => {});
+    // Teams are optional here (they only enable "team mode"), and the feature
+    // is flag-gated on the backend — so skip the fetch entirely while the flag
+    // is off, and ignore ?teamId= deep links so team mode can't half-activate.
+    if (!teamsEnabled) return;
+    teamService.getMyTeams({ suppressErrorToast: true }).then(setTeams).catch(() => {});
     const teamId = searchParams.get('teamId');
     if (teamId) {
       setIsTeamMode(true);
       setSelectedTeamIds([teamId]);
     }
-  }, [searchParams]);
+  }, [searchParams, teamsEnabled]);
 
   // Entry gate: a free user who already spent their one AI career path can't
   // open the generator — surface the upgrade modal and bounce to the list.

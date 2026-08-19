@@ -40,7 +40,7 @@ import {
   scaleIn,
   staggerContainer,
 } from '@/lib/motion';
-import { SHOW_USD_PRICING, formatEgp } from '@/lib/pricing-display';
+import { SHOW_USD_PRICING, formatEgp, detectPreferredCurrency } from '@/lib/pricing-display';
 
 /* ------------------------------------------------------------------ */
 /*  Animated counter                                                    */
@@ -122,7 +122,8 @@ const highlights = [
 
 // EGP amounts are Paymob's charged prices in piastres — keep in sync with
 // backend/src/subscription/plans.config.ts (providerKeys.PAYMOB). Shown as the
-// primary price while SHOW_USD_PRICING is off (Paymob review mode).
+// primary price for Egyptian visitors (detectPreferredCurrency) and while
+// SHOW_USD_PRICING is off (Paymob review mode).
 const pricingPlans = [
   {
     name: 'Free',
@@ -174,6 +175,9 @@ const stats = [
 /* ------------------------------------------------------------------ */
 export function LandingPage() {
   const { isAuthenticated } = useAuthStore();
+  // Match /pricing: Egyptian visitors (or a saved EGP toggle choice) see EGP
+  // as the primary price so landing and /pricing never disagree.
+  const showEgpPricing = !SHOW_USD_PRICING || detectPreferredCurrency() === 'EGP';
   const isFeatureEnabled = useFeatureFlagStore((s) => s.isEnabled);
   // Hide pricing while payments are gated (migrating payout providers). Fail-closed for all.
   const paymentsEnabled = isFeatureEnabled('subscription');
@@ -780,7 +784,7 @@ export function LandingPage() {
                 <div className="mt-3 flex flex-wrap items-baseline gap-1">
                   {plan.price === 0 ? (
                     <span className="text-4xl font-extrabold">Free</span>
-                  ) : SHOW_USD_PRICING ? (
+                  ) : !(showEgpPricing && plan.egpPrice != null) ? (
                     <>
                       {plan.originalPrice && (
                         <span className="text-lg text-muted-foreground line-through mr-2">${plan.originalPrice}</span>

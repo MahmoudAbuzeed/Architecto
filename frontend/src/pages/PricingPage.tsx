@@ -29,7 +29,12 @@ import {
 import { Check, X, Zap, Crown, Users, Loader2, Sparkles, Tag, Receipt, ArrowLeft, Building2, Mail, Globe, Wallet } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { SEO } from '@/components/SEO';
-import { SHOW_USD_PRICING, formatEgp } from '@/lib/pricing-display';
+import {
+  SHOW_USD_PRICING,
+  formatEgp,
+  detectPreferredCurrency,
+  PAY_CURRENCY_STORAGE_KEY,
+} from '@/lib/pricing-display';
 
 function formatPrice(cents: number): string {
   if (cents === 0) return 'Free';
@@ -63,15 +68,6 @@ type PayCurrency = 'USD' | 'EGP';
 // page-level currency toggle mapped to a concrete provider without a modal.
 function providerCurrency(id: PaymentProviderId): PayCurrency {
   return id === 'PAYMOB' ? 'EGP' : 'USD';
-}
-
-const PAY_CURRENCY_STORAGE_KEY = 'payCurrency';
-
-// Default the currency switch: explicit past choice wins, otherwise USD.
-function detectDefaultCurrency(): PayCurrency {
-  const saved = localStorage.getItem(PAY_CURRENCY_STORAGE_KEY);
-  if (saved === 'USD' || saved === 'EGP') return saved;
-  return 'USD';
 }
 
 function formatProviderAmount(amount: number, currency: string): string {
@@ -152,7 +148,9 @@ export function PricingPage() {
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
   const [providers, setProviders] = useState<ProviderInfo[]>([]);
-  const [payCurrency, setPayCurrency] = useState<PayCurrency>(detectDefaultCurrency);
+  // Default: saved toggle choice, then EGP for devices that look Egyptian
+  // (timezone/locale), then USD. See detectPreferredCurrency.
+  const [payCurrency, setPayCurrency] = useState<PayCurrency>(detectPreferredCurrency);
   const [pendingPurchase, setPendingPurchase] = useState<
     { type: 'plan' | 'topup'; slug: string } | null
   >(null);

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useFeatureFlagStore } from '@/store/feature-flags.store';
 import { exportService } from '@/services/export.service';
 import { log } from '@/lib/log';
 import { Button } from '@/components/ui/button';
@@ -51,6 +52,7 @@ export function SessionHeader({
 }: SessionHeaderProps) {
   const navigate = useNavigate();
   const [exportingPdf, setExportingPdf] = useState(false);
+  const teamsEnabled = useFeatureFlagStore((s) => s.isEnabled('teams'));
   const showExportShare =
     !isLearnMode && !isAnalyzeMode && !isInterviewMode && status === 'COMPLETED';
 
@@ -127,10 +129,12 @@ export function SessionHeader({
             )}
             <span className="hidden sm:inline">Export</span>
           </Button>
-          <Button variant="outline" size="sm" className="gap-1.5" onClick={onShare}>
-            <Share2 className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Share</span>
-          </Button>
+          {teamsEnabled && (
+            <Button variant="outline" size="sm" className="gap-1.5" onClick={onShare}>
+              <Share2 className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Share</span>
+            </Button>
+          )}
         </>
       )}
 

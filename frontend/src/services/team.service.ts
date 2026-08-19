@@ -22,8 +22,8 @@ export const teamService = {
     return data;
   },
 
-  async getMyTeams(): Promise<Team[]> {
-    const { data } = await api.get('/teams');
+  async getMyTeams(config?: AxiosRequestConfig): Promise<Team[]> {
+    const { data } = await api.get('/teams', config);
     return data;
   },
 

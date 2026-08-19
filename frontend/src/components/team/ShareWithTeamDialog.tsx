@@ -37,7 +37,7 @@ export function ShareWithTeamDialog({
     setLoading(true);
     setError(null);
     teamService
-      .getMyTeams()
+      .getMyTeams({ suppressErrorToast: true })
       .then(setTeams)
       .catch(() => setError('Failed to load teams'))
       .finally(() => setLoading(false));
