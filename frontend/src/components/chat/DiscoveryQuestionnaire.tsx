@@ -2,8 +2,9 @@ import { useState, useCallback } from 'react';
 import { useChatStore } from '@/store/chat.store';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Check, CheckCircle, ChevronRight, ChevronLeft, ArrowRight, PenLine } from 'lucide-react';
+import { Check, CheckCircle, ChevronRight, ChevronLeft, ArrowRight, ArrowLeft, PenLine } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { getLanguageByCode } from '@/lib/languages';
 
 // ─── Types ──────────────────────────────────────────────────────────
 
@@ -55,6 +56,14 @@ interface DiscoveryQuestionnaireProps {
 export function DiscoveryQuestionnaire({ data, readOnly, onSendOverride }: DiscoveryQuestionnaireProps) {
   const sendMessage = useChatStore((state) => state.sendMessage);
   const isStreaming = useChatStore((state) => state.isStreaming);
+  const lang = useChatStore((state) => state.currentSession?.language);
+
+  // In RTL languages (Arabic dialects) the wrapper's dir="auto" mirrors the
+  // layout, so forward icons must point left and backward icons right.
+  const isRtl = lang ? getLanguageByCode(lang).dir === 'rtl' : false;
+  const ForwardChevron = isRtl ? ChevronLeft : ChevronRight;
+  const BackwardChevron = isRtl ? ChevronRight : ChevronLeft;
+  const ForwardArrow = isRtl ? ArrowLeft : ArrowRight;
 
   const [currentStep, setCurrentStep] = useState(0);
   const [selections, setSelections] = useState<Record<string, string | string[]>>({});
@@ -321,7 +330,7 @@ export function DiscoveryQuestionnaire({ data, readOnly, onSendOverride }: Disco
           disabled={currentStep === 0}
           className="gap-1"
         >
-          <ChevronLeft className="h-3.5 w-3.5" />
+          <BackwardChevron className="h-3.5 w-3.5" />
           Back
         </Button>
 
@@ -336,18 +345,18 @@ export function DiscoveryQuestionnaire({ data, readOnly, onSendOverride }: Disco
               <>
                 <CheckCircle className="h-3.5 w-3.5" />
                 Confirm & Generate
-                <ChevronRight className="h-3.5 w-3.5" />
+                <ForwardChevron className="h-3.5 w-3.5" />
               </>
             ) : isArchitectContext ? (
               <>
                 <CheckCircle className="h-3.5 w-3.5" />
                 Let's Go
-                <ArrowRight className="h-3.5 w-3.5" />
+                <ForwardArrow className="h-3.5 w-3.5" />
               </>
             ) : (
               <>
                 Next
-                <ArrowRight className="h-3.5 w-3.5" />
+                <ForwardArrow className="h-3.5 w-3.5" />
               </>
             )}
           </Button>
@@ -359,7 +368,7 @@ export function DiscoveryQuestionnaire({ data, readOnly, onSendOverride }: Disco
             className="gap-1"
           >
             Next
-            <ChevronRight className="h-3.5 w-3.5" />
+            <ForwardChevron className="h-3.5 w-3.5" />
           </Button>
         )}
       </div>
