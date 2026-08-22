@@ -6,6 +6,7 @@ import {
   ActivityIcon,
   BrainIcon,
   Building2Icon,
+  ChartLineIcon,
   ChevronRight,
   CreditCardIcon,
   DatabaseIcon,
@@ -39,6 +40,7 @@ interface NavItem {
 
 const NAV: NavItem[] = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboardIcon, group: 'Overview' },
+  { to: '/admin/user-analytics', label: 'User Analytics', icon: ChartLineIcon, group: 'Overview', keywords: 'dau mau wau pageviews page views sessions time engagement mixpanel tracking' },
   { to: '/admin/activity', label: 'Activity Feed', icon: ActivityIcon, group: 'Overview' },
   { to: '/admin/users', label: 'Users', icon: UsersIcon, group: 'People & Money' },
   { to: '/admin/subscriptions', label: 'Subscriptions', icon: CreditCardIcon, group: 'People & Money' },

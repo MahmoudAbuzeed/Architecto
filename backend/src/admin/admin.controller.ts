@@ -13,6 +13,7 @@ import { ContactService } from '../contact/contact.service';
 import { AdminGuard } from '../common/guards/admin.guard';
 import { AdminService } from './admin.service';
 import { AdminAnalyticsService } from './admin-analytics.service';
+import { ActivityAnalyticsService } from '../analytics/activity-analytics.service';
 import { FeatureFlagService } from '../feature-flag/feature-flag.service';
 import { PlanCapabilityService } from '../subscription/plan-capability.service';
 import { AuditService } from '../audit/audit.service';
@@ -39,6 +40,7 @@ export class AdminController {
   constructor(
     private readonly adminService: AdminService,
     private readonly analytics: AdminAnalyticsService,
+    private readonly activityAnalytics: ActivityAnalyticsService,
     private readonly contactService: ContactService,
     private readonly featureFlagService: FeatureFlagService,
     private readonly planCapabilityService: PlanCapabilityService,
@@ -593,6 +595,24 @@ export class AdminController {
   @Get('dashboard/recent-actions')
   recentAdminActions(@Query('limit') limit?: string) {
     return this.analytics.recentAdminActions(limit ? +limit : 10);
+  }
+
+  // ─── User Activity Analytics (first-party) ──────────────────────────
+
+  @Get('user-activity')
+  userActivity(@Query('period') period?: string) {
+    return this.activityAnalytics.overview(parsePeriod(period));
+  }
+
+  @Get('user-activity/feed')
+  userActivityFeed(
+    @Query('limit') limit?: string,
+    @Query('cursor') cursor?: string,
+  ) {
+    return this.activityAnalytics.feed({
+      limit: limit ? +limit : 20,
+      cursor,
+    });
   }
 
   // ─── Sessions Analytics ──────────────────────────────────────────────

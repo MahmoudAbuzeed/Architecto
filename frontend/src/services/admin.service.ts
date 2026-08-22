@@ -169,6 +169,12 @@ export const adminService = {
   getRecentAdminActions: (limit = 10) =>
     api.get('/admin/dashboard/recent-actions', { params: { limit } }).then((r) => r.data),
 
+  // User activity analytics (first-party page views / time-on-page / interactions)
+  getUserActivity: (params?: { period?: string }) =>
+    api.get('/admin/user-activity', { params }).then((r) => r.data),
+  getUserActivityFeed: (params?: { limit?: number; cursor?: string }) =>
+    api.get('/admin/user-activity/feed', { params }).then((r) => r.data),
+
   // Sessions
   getSessionsAnalytics: (params?: { period?: string }) =>
     api.get('/admin/sessions/analytics', { params }).then((r) => r.data),

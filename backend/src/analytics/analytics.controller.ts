@@ -14,10 +14,15 @@ import { AdminGuard } from '../common/guards/admin.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AnalyticsService } from './analytics.service';
 import { TrackEventDto } from './analytics.dto';
+import { ActivityService } from './activity.service';
+import { TrackActivityBatchDto } from './activity.dto';
 
 @Controller('analytics')
 export class AnalyticsController {
-  constructor(private readonly analytics: AnalyticsService) {}
+  constructor(
+    private readonly analytics: AnalyticsService,
+    private readonly activity: ActivityService,
+  ) {}
 
   /** Record a client-side funnel event for the current user. */
   @Post('event')
@@ -29,6 +34,18 @@ export class AnalyticsController {
     @Body() dto: TrackEventDto,
   ): Promise<void> {
     await this.analytics.track(userId, dto.type, dto.metadata);
+  }
+
+  /** Batched first-party activity ingest (page views / time-on-page / interactions). */
+  @Post('activity')
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ long: { limit: 60, ttl: 60000 } })
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async trackActivity(
+    @CurrentUser('id') userId: string,
+    @Body() dto: TrackActivityBatchDto,
+  ): Promise<void> {
+    await this.activity.ingest(userId, dto);
   }
 
   /** Admin-only conversion funnel over a trailing window (default 30 days). */

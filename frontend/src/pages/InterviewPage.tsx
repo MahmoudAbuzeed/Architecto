@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { interviewService } from '@/services/interview.service';
+import { trackInteraction } from '@/lib/activity-tracker';
 import { useTeamSettings } from '@/hooks/useTeamSettings';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -137,6 +138,7 @@ export function InterviewPage() {
       const res = await interviewService.startInterview(slug, effectiveLang !== 'en' ? effectiveLang : undefined, { suppressErrorToast: true });
       const sessionId = res?.sessionId;
       if (sessionId) {
+        trackInteraction('interview_started', { slug });
         // Free user just spent their one free interview practice — lock optimistically
         // so it's gated immediately (the server confirms on next profile load).
         if (isFreeUser) lockFreeInterviewPrep();

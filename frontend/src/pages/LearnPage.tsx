@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { learnService, getTopicLockedMessage } from '@/services/learn.service';
+import { trackInteraction } from '@/lib/activity-tracker';
 import { SEO } from '@/components/SEO';
 import { useAuthStore } from '@/store/auth.store';
 import { hasMinTier, useIsFreeUser } from '@/hooks/useSubscription';
@@ -434,6 +435,7 @@ export function LearnPage() {
     try {
       setIsStarting(true);
       const { sessionId, topic } = await learnService.startTopic(slug, selectedCategory, language, forceNew, difficultyTier, isDeepDive, undefined, { suppressErrorToast: true });
+      trackInteraction('learn_topic_opened', { topicSlug: slug, category: selectedCategory });
       if (topic) sessionStorage.setItem(`learn-topic-${sessionId}`, JSON.stringify(topic));
       navigate(`/session/${sessionId}`);
     } catch (error) {

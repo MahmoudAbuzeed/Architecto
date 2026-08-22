@@ -9,6 +9,7 @@ import { MailModule } from '../mail/mail.module';
 import { LearnModule } from '../learn/learn.module';
 import { AiModule } from '../ai/ai.module';
 import { SubscriptionModule } from '../subscription/subscription.module';
+import { AnalyticsModule } from '../analytics/analytics.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { SubscriptionModule } from '../subscription/subscription.module';
     LearnModule,
     AiModule,
     SubscriptionModule,
+    AnalyticsModule,
   ],
   controllers: [AdminController],
   providers: [AdminService, AdminAnalyticsService],

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useChatStore } from '@/store/chat.store';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
 import { trackConversion } from '@/services/analytics';
+import { trackInteraction } from '@/lib/activity-tracker';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -25,6 +26,7 @@ export function OutOfCreditsModal() {
   useEffect(() => {
     if (showOutOfCredits) {
       trackConversion('upgrade_modal_shown', { source: 'out_of_credits' });
+      trackInteraction('upgrade_modal_shown', { source: 'out_of_credits' });
     }
   }, [showOutOfCredits]);
 

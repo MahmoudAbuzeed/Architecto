@@ -5,6 +5,7 @@ import { learnService } from '../services/learn.service';
 import { useAuthStore } from './auth.store';
 import { getUserTier } from '../hooks/useSubscription';
 import { celebrate } from '../lib/celebrate';
+import { trackInteraction } from '../lib/activity-tracker';
 import { useArchieStore } from './archie.store';
 import { toast } from '../lib/toast';
 
@@ -297,6 +298,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       mode,
       language,
     );
+    trackInteraction('design_session_started', { mode: mode ?? 'DESIGN' });
     return sessionId;
   },
 

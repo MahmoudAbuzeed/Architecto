@@ -2,6 +2,7 @@ import { useEffect, lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { ActivityTrackerBridge } from '@/components/ActivityTrackerBridge';
 import { FeedbackWidget } from '@/components/FeedbackWidget';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AdminRoute } from '@/components/auth/AdminRoute';
@@ -68,6 +69,7 @@ import { AdminTeamDetailPage } from '@/pages/admin/AdminTeamDetailPage';
 import { AdminScreeningPage } from '@/pages/admin/AdminScreeningPage';
 import { AdminIntegrationsPage } from '@/pages/admin/AdminIntegrationsPage';
 import { AdminHealthPage } from '@/pages/admin/AdminHealthPage';
+import { AdminUserActivityPage } from '@/pages/admin/AdminUserActivityPage';
 import { CareerPathsPage } from '@/pages/CareerPathsPage';
 import { CompanyPrepPage } from '@/pages/CompanyPrepPage';
 import { CompanyPrepDetailPage } from '@/pages/CompanyPrepDetailPage';
@@ -173,6 +175,7 @@ function App() {
     <ErrorBoundary>
     <BrowserRouter>
       <WebMCPRegistrar />
+      <ActivityTrackerBridge />
       <Routes>
         {/* Candidate-facing screening routes — standalone, no app navbar */}
         <Route path="/screening/interview/:token" element={<FlaggedRoute flag="candidate_screening"><CandidateInterviewPage /></FlaggedRoute>} />
@@ -505,6 +508,7 @@ function App() {
             }
           >
             <Route index element={<AdminDashboardPage />} />
+            <Route path="user-analytics" element={<AdminUserActivityPage />} />
             <Route path="users" element={<AdminUsersPage />} />
             <Route path="users/:id" element={<AdminUserDetailPage />} />
             <Route path="subscriptions" element={<AdminSubscriptionsPage />} />

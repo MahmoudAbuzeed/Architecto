@@ -4,6 +4,7 @@ import { useAuthStore } from '@/store/auth.store';
 import { useFeatureFlagStore } from '@/store/feature-flags.store';
 import { creditsService } from '@/services/credits.service';
 import { trackConversion } from '@/services/analytics';
+import { trackInteraction } from '@/lib/activity-tracker';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -292,6 +293,7 @@ export function PricingPage() {
       window.location.href = '/register';
       return;
     }
+    trackInteraction('checkout_clicked', { plan: planSlug });
     beginPurchase({ type: 'plan', slug: planSlug });
   };
 

@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { exportService } from '@/services/export.service';
 import { getApiErrorMessage } from '@/lib/api-error';
+import { trackInteraction } from '@/lib/activity-tracker';
 import type { ExportFormat, ExportResult } from '@/types';
 
 interface ExportDialogProps {
@@ -103,6 +104,7 @@ export function ExportDialog({
       try {
         const data = await exportService.exportDesign(sessionId, format, { suppressErrorToast: true });
         setResult(data);
+        trackInteraction('diagram_exported', { format });
       } catch (err: unknown) {
         setError(getApiErrorMessage(err).message);
       } finally {

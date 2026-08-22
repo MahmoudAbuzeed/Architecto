@@ -31,6 +31,7 @@ import {
 } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { templateService, type GeneratedTemplatePreview } from '@/services/template.service';
+import { trackInteraction } from '@/lib/activity-tracker';
 import { useChatStore } from '@/store/chat.store';
 import { TiltCard } from '@/components/animations/TiltCard';
 import { SpotlightOverlay } from '@/components/animations/SpotlightCard';
@@ -153,6 +154,10 @@ export default function TemplatesPage() {
     setUsingTemplateId(selectedTemplate.id);
     try {
       await templateService.useTemplate(selectedTemplate.id);
+      trackInteraction('template_used', {
+        templateId: selectedTemplate.id,
+        name: selectedTemplate.name,
+      });
       const lang = isArabic(sessionLanguage) ? sessionDialect : sessionLanguage;
       const sessionId = await createSession(
         sessionTitle || selectedTemplate.name,

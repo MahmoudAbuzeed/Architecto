@@ -96,6 +96,7 @@ model User {
   careerPathAssignments     CareerPathAssignment[]
   feedbackInquiries         ContactInquiry[]
   conversionEvents          ConversionEvent[]
+  activityEvents            ActivityEvent[]
   certificates              Certificate[]
   learnFeedbacks            LearnFeedback[]
   walkthroughAttempts       WalkthroughCheckpointAttempt[]
@@ -1619,6 +1620,29 @@ model ConversionEvent {
 
   @@index([type, createdAt])
   @@index([userId, createdAt])
+}
+
+// ─── User Activity Analytics ────────────────────────────────────────────
+// First-party Mixpanel-style event log for logged-in users (page views,
+// time-on-page deltas, key interactions). `eventType` is a free-form string
+// ('page_view' | 'page_leave' | 'interaction') so new kinds need no migration.
+// Raw rows are pruned after 180 days by ActivityCronService.
+model ActivityEvent {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessionId  String // client-generated per-tab session id (sessionStorage)
+  eventType  String // 'page_view' | 'page_leave' | 'interaction'
+  path       String // normalized pathname (:id-collapsed), ≤512 chars (DTO-enforced)
+  name       String? // interaction name, e.g. 'diagram_exported'
+  durationMs Int? // visible-time delta, page_leave only
+  referrer   String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+  @@index([eventType, createdAt])
 }
 
 // ─── Enterprise Accounts ────────────────────────────────────────────────
