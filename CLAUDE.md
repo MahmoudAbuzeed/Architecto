@@ -66,39 +66,148 @@ docker compose up         # Start all services
 
 ---
 
-## Production Infrastructure (READ BEFORE DEPLOYING)
+## Production Infrastructure (READ BEFORE DEPLOYING OR DEBUGGING)
 
-Prod migrated **off ECS/Fargate onto a single EC2 box** (cost reduction). The
-`deploy/SECRETS.md` and `setup-ecs.sh` ECS references are legacy — **the live
-runtime is the EC2 box**, not ECS.
+**Live runtime = ECS Fargate behind an ALB** (cutover 2026-07-15). The single EC2 box, its
+Elastic IP and the RDS bastion were **decommissioned 2026-07-19** — there are currently **zero EC2
+instances** in the account. Infra is codified in `~/workspace/personal/architecto-infra`
+(Terragrunt/OpenTofu, imported from live; live AWS state is authoritative). Treat
+`deploy/*.sh`, `deploy/.*-output`, `EC2-MIGRATION.md`, `BOX-STATE.md`, `SECRETS.md` as
+**historical hints only** — `.bastion-output` and the TG ARN / ALB DNS in `.ecs-output` are stale.
 
-### Topology
-- **Backend:** one EC2 box (`t4g.small`, **ARM/Graviton → images built `linux/arm64`**) at `/opt/architecto`, inside the RDS VPC.
-- **TLS / entrypoint:** Caddy (auto-TLS) is the sole public entrypoint; backend is internal-only on `:3000`. Box at Elastic IP `54.165.172.186` / `api.archeticto.com`.
-- **DB:** PostgreSQL on **RDS** (reached over private SG; no Postgres container in prod).
-- **Frontend:** S3 + CloudFront (see `.github/workflows/deploy-frontend.yml`).
-- **AWS:** account `390926054705`, region `us-east-1`. ECR repo `architecto-backend`. Backend SG `sg-0f2d96f01adaf7885`.
+### Topology (AWS account `390926054705`, region `us-east-1`)
 
-### Deploy flow — `.github/workflows/deploy-backend.yml`
-Triggers on **push to `main` touching `backend/**`** (or manual `workflow_dispatch`). Steps:
-1. Validate migrations/seeds against a fresh Postgres.
-2. Build `linux/arm64` image → push to ECR (`:<sha>` + `:latest`).
-3. Temporarily open box SG port 22 for the runner IP (revoked at end).
-4. SSH to box → `./fetch-secrets.sh` → `docker compose -f docker-compose.box.yml pull && up -d` → wait healthy.
+| Layer | Resource |
+|-------|----------|
+| DNS | Route53 zone `archeticto.com` (`Z06266183E0KJOULZ9KU9`); apex/www → CloudFront; `api.`/`ws.` → ALB |
+| Frontend | CloudFront `E2VAANDT5QVNNN` → S3 `architecto-frontend-054705` (OAC); behaviors `/api/*`, `/socket.io/*`, `/.well-known/*` → origin `api.archeticto.com` |
+| Load balancer | ALB `architecto-alb` (:443, SGs `sg-06c45d2124aaa2ff4`) → target group `architecto-backend-tg` (:3000, health `GET /api/health`, lb_cookie stickiness for Socket.IO) |
+| Backend | ECS cluster `architecto-cluster`, service `architecto-backend-svc`, task family `architecto-backend`, container `architecto-backend`; Fargate **ARM64** 1 vCPU / 2 GB; autoscale min 2 / max 4 (CPU 60 %, 500 req/target); SG `sg-09f8766d33b2b3946`; **ECS Exec is OFF** |
+| Image | ECR `architecto-backend:<git sha>` (+ `:latest`) — the tag **is** the deployed commit |
+| Logs | CloudWatch `/ecs/architecto`, streams `backend/architecto-backend/<taskId>`, **3-day retention** (anything older is gone) |
+| DB | RDS `architecto-db` — Postgres 16, `db.t3.micro`, single-AZ, **private** (`PubliclyAccessible=false`), db `ai_architect`, user `architect`, SG `sg-00f40f1c975f28421` |
+| Uploads | S3 `architecto-uploads` |
+| Secrets | Secrets Manager `architecto/prod` (JSON, 24 keys) |
+| IAM | task exec role `architecto-ecs-exec-role`; GitHub OIDC roles `architecto-backend-deploy`, `architecto-frontend-deploy`, `architecto-infra-ci` |
 
-So: **to ship a backend change, push to `main`.** To re-deploy without a code change (e.g. after a secret update), run the workflow via `workflow_dispatch`.
+**Observability is CloudWatch logs only.** `SENTRY_DSN` and `NEW_RELIC_LICENSE_KEY` are not set in
+prod, so Sentry/New Relic are inert. The CloudWatch alarms named `Backend-API-*` / `RDS-High-*` /
+`Prediction-Service-*` belong to a *different* project (ai-stock-picker) sharing the account —
+Architecto has **no alerting** beyond the autoscaling alarms.
+
+### Deploy flow
+- **Backend** — `.github/workflows/deploy-backend.yml`, on push to `main` touching `backend/**` (or `workflow_dispatch`): validate migrations + seed on a fresh Postgres → build `linux/arm64` → push ECR `:<sha>`/`:latest` → clone the ACTIVE task def with the new image → register → rolling update (min 100 % / max 200 %, circuit breaker with auto-rollback) → wait stable → smoke `GET https://api.archeticto.com/api`.
+- **Migrations run inside the container at task start** (`docker-entrypoint.sh`: `migrate deploy` with P3009 retry → seed (non-fatal) → node). A bad migration ⇒ new tasks never pass health ⇒ circuit breaker rolls back and the old revision keeps serving. Diagnose with `deploy/prod.sh events` + `deploy/prod.sh logs --since 30m "migrat|P30|Error"`.
+- **Frontend** — `deploy-frontend.yml`, on push touching `frontend/**` or the learn topic configs: build → `s3 sync --delete` → CloudFront invalidation `/*`. Security headers / CF functions are applied by the manually-run `deploy/setup-security-headers.sh` (not CI).
+- **Which commit is live:** `deploy/prod.sh status`. **Rollback:** `aws ecs update-service --cluster architecto-cluster --service architecto-backend-svc --task-definition architecto-backend:<prev-rev> --force-new-deployment`, or re-run the workflow from an older commit.
 
 ### Secrets — AWS Secrets Manager `architecto/prod` (JSON)
-- `deploy/fetch-secrets.sh` (runs on box during deploy) dumps the **entire** secret JSON → `deploy/secrets.env`, and the ECS task-def `environment` block → `deploy/box.env`. `docker-compose.box.yml` loads **both** via `env_file`. ⇒ **Any key added to the `architecto/prod` secret automatically reaches the container** on the next deploy — no compose edit needed.
-- Local files: `backend/.env` (dev), `backend/.env.prod` (gitignored prod *seed* snapshot — NOT read by the running box).
+- Key names: `deploy/prod.sh secret-keys`. Values are injected via the task definition's **explicit `secrets` block**; non-secret config (`FRONTEND_URL`, `SMTP_HOST`, `LS_*_VARIANT_ID`, `JWT_EXPIRATION`, `GOOGLE_CLIENT_ID`, …) lives in its `environment` block. Both blocks are visible with `aws ecs describe-task-definition --task-definition architecto-backend`.
+- ⚠️ **A NEW key added to Secrets Manager does NOT reach the container by itself.** CI clones the active task def (preserving existing entries, never adding). Add the key to the task def `secrets` block (register a new revision) and redeploy. Changing an **existing** key's value only needs a redeploy (`workflow_dispatch`) — ECS resolves secrets at task start.
+- **Safe way to add/change one value:** AWS Console → Secrets Manager → `architecto/prod` → Retrieve → Edit → Save (merges), or `get-secret-value` → merge with `jq` → `put-secret-value`.
+- **No secrets in this repo or in CLAUDE.md.** The local `aws` default profile is already authenticated to the account; everything else (`DATABASE_URL`, API keys) is pulled at call time by `deploy/prod.sh` and never echoed. Personal notes that must hold credentials go in `CLAUDE.local.md` (gitignored).
 
-### ⚠️ DANGER: do NOT run `deploy/rotate-secrets.sh` blindly
-It builds a payload from `backend/.env.prod` and does a **full `put-secret-value` REPLACE** of the secret. The local `.env.prod` currently has **empty values for ~11 critical keys** (JWT_*, ANTHROPIC_API_KEY, GOOGLE_CLIENT_SECRET, LEMONSQUEEZY_*, SMTP_PASS, AWS_*, SENTRY_DSN), so running it would **wipe those from prod → full outage**. The script's "will not overwrite" comment is wrong (put-secret-value does not merge).
-
-**Safe way to add/change one prod secret:** edit it in the **AWS Console** (Secrets Manager → `architecto/prod` → Retrieve → Edit → add key → Save — this merges), OR `get-secret-value` → merge with `jq` → `put-secret-value`. Then re-run the deploy workflow so the box re-fetches.
+### ⚠️ DANGER: do NOT run `deploy/rotate-secrets.sh`
+It builds a payload from `backend/.env.prod` and does a **full `put-secret-value` REPLACE**. `.env.prod` has **empty values for ~11 critical keys** (JWT_*, ANTHROPIC_API_KEY, GOOGLE_CLIENT_SECRET, LEMONSQUEEZY_*, SMTP_PASS, AWS_*), so running it would wipe them → full outage. Its "will not overwrite" comment is wrong.
 
 ### TTS provider note
-**Azure is the PRIMARY TTS provider for ALL languages** (`AZURE_SPEECH_KEY`/`AZURE_SPEECH_REGION` in Secrets Manager) — Google billing was closed so the Google key is dead. Azure gives per-dialect Arabic neural voices + neural voices for en/es/fr/hi/de/pt/zh/ja/ko/tr. Google remains only a last-resort fallback if Azure is unconfigured (currently non-functional). Every voice feature (chat, interview, learn, walkthrough/"watch", welcome teaser) funnels through `TtsService.synthesize()` → Azure. See `backend/src/tts/tts.service.ts`.
+**Azure is the PRIMARY TTS provider for ALL languages** (`AZURE_SPEECH_KEY`/`AZURE_SPEECH_REGION` in Secrets Manager) — Google billing was closed so the Google key is dead. Every voice feature funnels through `TtsService.synthesize()` → Azure (`backend/src/tts/tts.service.ts`). If all voice is down, check the Azure *subscription* state first (it was disabled once, 2026-08-02, with a still-valid key).
+
+---
+
+## Production Debugging Runbook — `deploy/prod.sh`
+
+One entrypoint, **read-only by default**, uses the local AWS CLI identity, never prints credentials.
+Run from the repo root. Use it *before* reaching for raw `aws` commands.
+
+| Command | What it shows |
+|---------|---------------|
+| `deploy/prod.sh status` | service state, desired/running tasks, rollout state, **live image → git commit**, ALB target health, per-task AZ/start time, RDS status |
+| `deploy/prod.sh health` | `GET /api/health` through the public ALB (`{status, database}`) |
+| `deploy/prod.sh logs [--since 15m] [regex]` | app logs with ALB health-check spam removed; optional case-insensitive filter (e.g. `"user@x.com"`, `"tts|azure"`, `"P30"`) |
+| `deploy/prod.sh errors [--since 1h]` | only warn/error lines (pino level ≥ 40), one per line with method/url/status/msg |
+| `deploy/prod.sh requests [--since 15m]` | one line per HTTP request: time, status, method, url, ms — quick 4xx/5xx and latency scan |
+| `deploy/prod.sh events` | ECS service events: deployments, rollbacks, task churn, scaling |
+| `deploy/prod.sh deploys` | task-def revisions + ECR tags (which commits were built/deployed); `gh run list` if `gh auth login` was done |
+| `deploy/prod.sh secret-keys` | key NAMES in `architecto/prod` (never values) |
+| `deploy/prod.sh secret-get KEY` | ONE value, after an explicit y/N prompt — only when the user asks for it |
+| `deploy/prod.sh tunnel` | open `localhost:15432` → RDS through the SSM bastion (starts the bastion if stopped). **Preferred DB route** |
+| `deploy/prod.sh tunnel-status` / `tunnel-stop [--stop-bastion]` | check / close the tunnel; `--stop-bastion` also stops the instance to save cost |
+| `deploy/prod.sh bastion-up` / `bastion-stop` / `bastion-down` | create-or-start / stop / fully remove the SSM-only bastion (state change → ask first) |
+| `deploy/prod.sh install-ssm-plugin` | installs `session-manager-plugin` into `~/.local/bin` without sudo (already done on this Mac) |
+| `deploy/prod.sh db-open` / `db-close` | **legacy fallback**: make RDS publicly accessible + allow your IP — only if the tunnel is impossible; **always close** |
+| `deploy/prod.sh psql [--rw] [args]` | `psql` against prod, auto-routed through the tunnel when it is up. Default = server-side read-only transaction (writes fail); `--rw` prompts |
+| `deploy/prod.sh sql "SELECT …"` | shorthand for a single read-only query |
+
+Raw equivalents when you need them: `aws logs tail /ecs/architecto --since 30m --follow --format short`,
+CloudWatch Logs Insights on `/ecs/architecto` (e.g. `fields @timestamp, req.method, req.url, res.statusCode, responseTime | filter res.statusCode >= 500 | sort @timestamp desc`).
+
+### Reading the logs
+- Lines are **pino JSON**: `level` (30 info / 40 warn / 50 error), `req.method`, `req.url`, `req.headers["x-forwarded-for"]` (client IP is the first entry), `res.statusCode`, `responseTime` (ms), `msg`, `err`. `hostname` (`ip-172-31-…`) tells which of the two tasks handled it.
+- `GET /api/health` from `ELB-HealthChecker/2.0` fires every few seconds per task — `prod.sh` filters it; when using raw `aws logs tail`, `grep -v ELB-HealthChecker`.
+- Auth headers are redacted; request bodies are not logged. Follow a user by filtering on their id/email in URLs or by the `x-forwarded-for` IP.
+
+### Database access (RDS is private) — use the tunnel
+RDS has no public endpoint. The direct route is an **SSM port-forward through a tiny bastion** in the RDS VPC (this is the modern form of the old `deploy/setup-bastion.sh` idea: same VPC/subnet, but `t4g.nano`, **no SSH port, no key pair, no inbound rules** — Systems Manager reaches it over outbound 443). Local port is **15432** so it never collides with the local dev DB on 5433.
+```bash
+deploy/prod.sh tunnel                 # starts the bastion if stopped (~40s), waits for SSM, opens localhost:15432 → RDS:5432
+deploy/prod.sh sql "SELECT count(*) FROM \"User\";"   # psql/sql detect the tunnel and route through it
+deploy/prod.sh psql                   # interactive, read-only transaction enforced server-side
+deploy/prod.sh tunnel-stop --stop-bastion   # close tunnel; stop the instance (EBS-only cost while stopped)
+```
+- Bastion lifecycle: `bastion-up` (idempotent: IAM role `architecto-bastion-ssm` + SG `architecto-bastion-sg` + RDS-SG ingress from that SG + instance tagged `Name=architecto-bastion`), `bastion-stop`, `bastion-down` (terminate + clean up SG/IAM/ingress). Running cost ≈ $3/mo, stopped ≈ $0.70/mo. **As of 2026-09-06 the bastion does not exist yet** — the Feb-2026 one (`i-0865175aa032ca258`, in the stale `deploy/.bastion-output`) was terminated; only its key pair `architecto-bastion-key` and the local `.pem` remain and are no longer needed.
+- Connection string comes from the secret (`DATABASE_URL_READONLY` if present, else `DATABASE_URL`) with pool params stripped and host:port rewritten to `localhost:15432` while the tunnel is up. `PROD_PSQL_URL=…` bypasses the secret lookup. Table names are Prisma-cased: quote them (`"User"`, `"DesignSession"`).
+- Raw equivalent (what `tunnel` runs): `aws ssm start-session --target <bastion-id> --document-name AWS-StartPortForwardingSessionToRemoteHost --parameters '{"host":["architecto-db.cg9a8qkaw0ft.us-east-1.rds.amazonaws.com"],"portNumber":["5432"],"localPortNumber":["15432"]}'`.
+- **Legacy fallback** `db-open`/`db-close` (wraps `rds-allow-dbeaver.sh`, needs gitignored `deploy/env.sh`) flips RDS to publicly accessible + adds your IP to the RDS SG. Use only if SSM is broken, and always `db-close`.
+
+**Recommended one-time hardening (not done yet):** create a Postgres role `claude_readonly` with `SELECT` on all tables and store its URL as `DATABASE_URL_READONLY` in the secret — `prod.sh` will prefer it automatically. ECS Exec is a further option (`taskRoleArn` with `ssmmessages:*`, `update-service --enable-execute-command`) for running `npx prisma db execute` inside a task.
+
+### Useful queries (all read-only)
+```sql
+-- who is this user / what plan
+SELECT id, email, name, credits, "isAdmin", "isBanned", "isEmailVerified", "signupSource", "lastLoginAt", "createdAt"
+FROM "User" WHERE email ILIKE 'someone@%';
+SELECT "planSlug", status, provider, "providerSubscriptionId", "currentPeriodEnd", "cancelledAt"
+FROM "Subscription" WHERE "userId" = '<id>';
+SELECT amount, type, description, "createdAt" FROM "CreditTransaction" WHERE "userId" = '<id>' ORDER BY "createdAt" DESC LIMIT 20;
+SELECT id, mode, status, title, "topicSlug", "createdAt" FROM "DesignSession" WHERE "userId" = '<id>' ORDER BY "createdAt" DESC LIMIT 20;
+-- feature flags / plan gates
+SELECT key, enabled, category FROM "FeatureFlag" ORDER BY category, key;
+-- migration state on prod (failed rows have finished_at IS NULL)
+SELECT migration_name, started_at, finished_at, rolled_back_at FROM _prisma_migrations ORDER BY started_at DESC LIMIT 10;
+-- connection pressure (pool exhaustion / cron bursts)
+SELECT state, count(*) FROM pg_stat_activity WHERE datname = 'ai_architect' GROUP BY 1;
+-- abuse / signups
+SELECT date_trunc('day', "createdAt") d, count(*) FILTER (WHERE succeeded) ok, count(*) total FROM "SignupAttempt" GROUP BY 1 ORDER BY 1 DESC LIMIT 14;
+SELECT action, resource, "createdAt" FROM "AuditLog" WHERE "userId" = '<id>' ORDER BY "createdAt" DESC LIMIT 20;
+```
+Admin API alternatives (JWT of an admin user): `GET /api/admin/health`, `/api/admin/ai-health` (AI circuit-breaker + free-tier budget), `/api/admin/users?search=`, `/api/admin/feature-flags`, `/api/admin/ai-cost`. OpenAPI UI: `https://api.archeticto.com/api/docs`.
+
+### Known failure signatures
+| Symptom (in `prod.sh errors`) | Cause → where to look |
+|---|---|
+| Hourly at **:00:10**: `Timed out fetching a new connection from the connection pool … connection limit: 3` on `subscription/walkthrough/candidateScreening.findMany` | The hourly crons (`subscription-cron`, `learn-reminder-cron` ×2, `walkthrough-reconcile` every 30 min, `screening` every 10 min) all fire at the top of the hour against a pool of **3 connections per task** (`connection_limit=3` in `DATABASE_URL`). Observed live 2026-09-06. Fix = raise `connection_limit` in the secret (console merge, then redeploy) and/or stagger cron minutes. |
+| ALB 502/503, targets `unhealthy` in `prod.sh status` | New tasks failing `/api/health` (DB unreachable, migration crash-loop, OOM at 2 GB). `prod.sh events` + `prod.sh logs --since 30m "migrat|P30|FATAL|heap"`. |
+| Deploy "rolling back" in `prod.sh events` | Circuit breaker: the new revision never became healthy. Read the **new** task's stream (`backend/architecto-backend/<newTaskId>`), not the old one. |
+| `P3009` in migration logs | Failed migration recorded in `_prisma_migrations`; entrypoint auto-resolves up to 3×. If it persists, inspect the failing SQL against the Migration Rules below. |
+| 504 on long AI endpoints | CloudFront 60 s idle timeout — any AI endpoint that can exceed ~60 s **must stream (SSE)**. |
+| `undefined` env var in prod that works locally | Key exists in Secrets Manager but not in the task-def `secrets`/`environment` block (see Secrets above). |
+| All voice/TTS failing | Azure subscription disabled or key rotated — `prod.sh logs --since 1h "tts|azure"`. |
+| `CODE_EXECUTION_UNAVAILABLE` / 503 on Run | `PISTON_API_URL` unset → falls back to public emkc.org which 401s. Needs a self-hosted Piston host (`deploy/CODE_EXECUTION.md`); Fargate cannot run it as a sidecar. |
+| Frontend shows old build after deploy | CloudFront invalidation still in progress or `index.html` cached — `aws cloudfront list-invalidations --distribution-id E2VAANDT5QVNNN`. |
+| Mic permission denied in browser | CloudFront `Permissions-Policy` header — `deploy/setup-security-headers.sh`. |
+
+### Safety rules for prod work
+- Read first. `status`, `health`, `logs`, `errors`, `requests`, `events`, `deploys`, `secret-keys`, `sql`/`psql` (read-only) are always safe to run.
+- Anything that **changes prod or spends money** — `psql --rw`, `secret-get`, `bastion-up`/`bastion-down`, `db-open` (flips RDS public), `update-service`, editing the secret, registering task defs, Terragrunt `apply` — needs the user's explicit go-ahead for that specific action. `tunnel` / `tunnel-stop` / `bastion-stop` are fine to run when needed. Never run `deploy/rotate-secrets.sh`. Never `stop-task`/scale to 0 to "restart" — use `update-service --force-new-deployment`.
+- Finish a DB session with `tunnel-stop` (add `--stop-bastion` if no one else needs it). If you ever used `db-open`, run `db-close` before finishing, even on failure.
+- Logs are retained **3 days**: capture evidence (copy lines into the conversation or scratchpad) while investigating.
+
+### Account housekeeping (open items as of 2026-09-06)
+- The local `aws` default profile is the **account ROOT** (key `…YRPL`, created 2025-08); a second root key from **2020** is also Active. IAM user `mahmoudabuzeed` exists but only has `IAMUserChangePassword`. → give that user an admin (or ReadOnlyAccess + scoped) policy, switch the local profile, delete both root keys. Root MFA is on.
+- Two **unassociated Elastic IPs** (`100.60.136.32`, `3.211.225.194`) — leftovers billing ~$3.6/mo each.
+- Stray SG ingress `156.213.10.27/32:5432` on both `architecto-rds-sg` and `architecto-ecs-sg` from a `db-open` that was never closed. Key pair `architecto-bastion-key` (AWS) + `deploy/architecto-bastion-key.pem` (local) are leftovers of the Feb-2026 SSH bastion — the SSM bastion needs neither; delete both.
+- Consider `RDS` `db.t3.micro` single-AZ + 1-day backups vs. the traffic; `MultiAZ=false`.
 
 ---
 
@@ -108,6 +217,7 @@ It builds a payload from `backend/.env.prod` and does a **full `put-secret-value
 - **Local:** `postgresql://architect:architect_secret@localhost:5433/ai_architect`
 - **Docker internal:** `postgresql://architect:architect_secret@postgres:5432/ai_architect`
 - **Port:** 5433 on host → 5432 in container
+- **Prod:** private RDS `architecto-db` — never reachable directly; use `deploy/prod.sh db-open` → `deploy/prod.sh sql "…"` → `deploy/prod.sh db-close` (see Production Debugging Runbook)
 
 ### Migration Rules (CRITICAL)
 
@@ -218,6 +328,7 @@ src/
 
 | File | Purpose |
 |------|---------|
+| `deploy/prod.sh` | **Prod debugging entrypoint** — status / logs / errors / psql (read-only by default) |
 | `backend/prisma/schema.prisma` | Database schema (1046 lines, 50+ models) |
 | `backend/docker-entrypoint.sh` | Production migration + seed runner |
 | `backend/src/learn/topics.config.ts` | Learning topics config (953 lines) |

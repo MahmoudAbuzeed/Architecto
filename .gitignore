@@ -49,3 +49,8 @@ deploy/box.env
 
 # Browser-automation artifacts (Playwright MCP snapshots/screenshots)
 .playwright-mcp/
+
+# Personal Claude Code notes (may hold credentials) — never commit
+CLAUDE.local.md
+deploy/.tunnel.pid
+deploy/.tunnel.log
