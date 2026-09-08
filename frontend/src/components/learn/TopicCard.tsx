@@ -29,6 +29,25 @@ const MASTERY_BADGE: Record<string, { label: string; emoji: string; className: s
   MASTERED: { label: 'Mastered', emoji: '\u{1F947}', className: 'text-amber-500 bg-amber-500/10 border-amber-500/20' },
 };
 
+/**
+ * Outline CTA that turns solid-primary while the whole CARD (`.group`) is
+ * hovered, not just the button. shadcn's outline Button ships dark-mode
+ * overrides (`dark:bg-input/30`, `dark:border-input`, `dark:hover:bg-input/50`)
+ * that have the same specificity as plain `group-hover:*` but come later in the
+ * stylesheet, so in dark mode they won: the text flipped to primary-foreground
+ * (dark) while the background stayed dark — an invisible "Continue" / "Start".
+ * Restating bg + border under `dark:group-hover:` / `dark:hover:` (and the
+ * button's own `hover:` colours) keeps all three properties moving together in
+ * both themes.
+ */
+const CTA_LIFT_CLASSES = [
+  'transition-colors',
+  'group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary',
+  'hover:bg-primary/90 hover:text-primary-foreground hover:border-primary',
+  'dark:group-hover:bg-primary dark:group-hover:border-primary',
+  'dark:hover:bg-primary/90 dark:hover:border-primary',
+].join(' ');
+
 interface TopicCardProps {
   topic: LearningTopic;
   onStart: (language?: string, forceNew?: boolean, difficultyTier?: string, isDeepDive?: boolean) => void;
@@ -230,7 +249,7 @@ export function TopicCard({ topic, onStart, onStartGenerated, onStartWalkthrough
                           variant="outline"
                           onClick={() => onStart()}
                           disabled={isStarting}
-                          className="text-xs h-7 px-2.5 group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary transition-colors"
+                          className={`text-xs h-7 px-2.5 ${CTA_LIFT_CLASSES}`}
                         >
                           Continue <ArrowRight className="h-3 w-3 ml-1" />
                         </Button>
@@ -247,7 +266,7 @@ export function TopicCard({ topic, onStart, onStartGenerated, onStartWalkthrough
                         onSelect={(tier) => handleTierStart(tier)}
                         disabled={isStarting}
                         label="Start"
-                        className="text-xs h-7 px-3 group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary transition-colors"
+                        className={`text-xs h-7 px-3 ${CTA_LIFT_CLASSES}`}
                       />
                     )}
                   </>

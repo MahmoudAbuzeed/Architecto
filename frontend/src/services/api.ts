@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { tokenStorage } from '../lib/tokenStorage';
 import { toast } from '../lib/toast';
-import { getApiErrorMessage } from '../lib/api-error';
+import { getApiErrorMessage, isCancelledRequest } from '../lib/api-error';
 
 declare module 'axios' {
   // Per-request opt-out of the global error toast. Set this on requests whose
@@ -36,6 +36,16 @@ const AUTH_ENDPOINTS = ['/auth/login', '/auth/register', '/auth/refresh'];
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
+    // Deliberate client-side cancellation (AbortController / superseded
+    // request — e.g. the walkthrough TTS hook aborting an in-flight
+    // /tts/synthesize when the user skips or pauses). Axios rejects these as an
+    // AxiosError with NO response, which is byte-for-byte the shape of an
+    // offline failure, so bail out before any handling below: no refresh, no
+    // modal routing and — the bug this guards — no "Network error" toast.
+    if (isCancelledRequest(error)) {
+      return Promise.reject(error);
+    }
+
     const requestUrl = error.config?.url || '';
 
     // Skip the refresh/redirect logic for auth endpoints — let the
