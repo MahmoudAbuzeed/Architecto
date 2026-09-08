@@ -1,7 +1,7 @@
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, Download, Loader2, Sparkles } from 'lucide-react';
+import { ArrowLeft, Download, Loader2, Sparkles, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toSpeechLocale, isVoiceEnabledForLang } from '@/lib/languages';
 import { exportWalkthroughJson } from '@/lib/walkthrough-diagram';
@@ -153,6 +153,24 @@ export function WalkthroughPage() {
       useWalkthroughStore.setState({ status: 'completed' });
     }
   }, [isGenerationDone, status, currentStepIndex, steps.length]);
+
+  // The completion overlay can be closed to stay on the page and review the
+  // steps. Remember WHICH step it was closed on: replaying the final step after
+  // closing it stays quiet, while going back and reaching the end again shows
+  // it again. (A derived flag instead of a reset-in-effect keeps this free of
+  // setState-in-effect.)
+  const [completionDismissedAt, setCompletionDismissedAt] = useState<number | null>(null);
+  const showCompletion = status === 'completed' && completionDismissedAt !== currentStepIndex;
+  const dismissCompletion = () => setCompletionDismissedAt(currentStepIndex);
+
+  useEffect(() => {
+    if (!showCompletion) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCompletionDismissedAt(currentStepIndex);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showCompletion, currentStepIndex]);
 
   const canPrev = currentStepIndex > 0;
   const canNext = currentStepIndex < steps.length - 1 || !isGenerationDone;
@@ -371,25 +389,41 @@ export function WalkthroughPage() {
         />
       </div>
 
-      {/* Completion overlay — shown above everything else */}
+      {/* Completion overlay — shown above everything else. Dismissable (X, "Review
+          steps", Escape, backdrop click) so the learner can stay and re-read the
+          steps; "Back" and "Export" remain in the header once it is closed. */}
       <AnimatePresence>
-        {status === 'completed' && (
+        {showCompletion && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            onClick={dismissCompletion}
             className="absolute inset-0 z-30 flex items-center justify-center bg-background/70 p-6 backdrop-blur-md"
           >
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="walkthrough-complete-title"
+              onClick={(e) => e.stopPropagation()}
               initial={{ opacity: 0, y: 20, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={{ duration: 0.4, ease: 'easeOut' }}
-              className="flex max-w-md flex-col items-center gap-4 rounded-2xl border border-primary/30 bg-card p-8 text-center shadow-2xl"
+              className="relative flex max-w-md flex-col items-center gap-4 rounded-2xl border border-primary/30 bg-card p-8 text-center shadow-2xl"
             >
+              <button
+                type="button"
+                onClick={dismissCompletion}
+                aria-label="Close and stay on this page"
+                title="Close"
+                className="absolute right-3 top-3 rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <X className="h-4 w-4" />
+              </button>
               <div className="flex h-14 w-14 items-center justify-center rounded-full border border-primary/40 bg-primary/10 text-primary">
                 ✓
               </div>
-              <h2 className="text-2xl font-semibold tracking-tight">
+              <h2 id="walkthrough-complete-title" className="text-2xl font-semibold tracking-tight">
                 <GradientText>Walkthrough complete</GradientText>
               </h2>
               <p className="text-sm text-muted-foreground">
@@ -413,7 +447,15 @@ export function WalkthroughPage() {
                   </Button>
                 </div>
               )}
-              <div className="mt-2 flex items-center gap-2">
+              <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={dismissCompletion}
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  Review steps
+                </Button>
                 <Button
                   variant="outline"
                   size="sm"

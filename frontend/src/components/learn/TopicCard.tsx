@@ -118,8 +118,11 @@ export function TopicCard({ topic, onStart, onStartGenerated, onStartWalkthrough
       animate={isHighlighted ? { scale: [1, 1.03, 1] } : undefined}
       transition={{ duration: 0.5 }}
     >
+      {/* gap-3 overrides the shadcn Card default (gap-6): together with the header's
+          pb-2 that default left 32px of dead space between the description and the
+          progress / metadata rows on every card. */}
       <Card
-        className={`relative h-full flex flex-col overflow-hidden transition-all duration-300 group ${
+        className={`relative h-full flex flex-col gap-3 overflow-hidden transition-all duration-300 group ${
           isHighlighted ? 'ring-2 ring-primary ring-offset-2 ring-offset-background shadow-lg shadow-primary/20 ' : ''
         }${
           isLocked
@@ -215,8 +218,12 @@ export function TopicCard({ topic, onStart, onStartGenerated, onStartWalkthrough
                 />
               </div>
 
-              {/* Button row — Watch as a distinctive circular accent, primary actions right-aligned */}
-              <div className="flex items-center justify-end gap-1.5">
+              {/* Button row — Watch pinned left, primary actions clustered right. The
+                  cluster wraps below Watch as ONE unit when the card is too narrow for
+                  everything (the completed state — Watch + Revisit + Deep Dive — at the
+                  300px rail width) instead of overflowing past the card padding, which
+                  is what pushed Watch flush against the card's left border. */}
+              <div className="flex flex-wrap items-center justify-end gap-1.5">
                 {onStartWalkthrough && !topic.isGenerated && (
                   <button
                     type="button"
@@ -240,59 +247,61 @@ export function TopicCard({ topic, onStart, onStartGenerated, onStartWalkthrough
                     )}
                   </button>
                 )}
-                {!isCompleted && (
-                  <>
-                    {topic.inProgress ? (
-                      <>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => onStart()}
-                          disabled={isStarting}
-                          className={`text-xs h-7 px-2.5 ${CTA_LIFT_CLASSES}`}
-                        >
-                          Continue <ArrowRight className="h-3 w-3 ml-1" />
-                        </Button>
+                <div className="flex items-center gap-1.5">
+                  {!isCompleted && (
+                    <>
+                      {topic.inProgress ? (
+                        <>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => onStart()}
+                            disabled={isStarting}
+                            className={`text-xs h-7 px-2.5 ${CTA_LIFT_CLASSES}`}
+                          >
+                            Continue <ArrowRight className="size-3" />
+                          </Button>
+                          <TierMenu
+                            onSelect={(tier) => handleTierStart(tier, true)}
+                            disabled={isStarting}
+                            label="Fresh"
+                            variant="ghost"
+                            className="text-xs h-7 px-2 text-muted-foreground"
+                          />
+                        </>
+                      ) : (
                         <TierMenu
-                          onSelect={(tier) => handleTierStart(tier, true)}
+                          onSelect={(tier) => handleTierStart(tier)}
                           disabled={isStarting}
-                          label="Fresh"
-                          variant="ghost"
-                          className="text-xs h-7 px-2 text-muted-foreground"
+                          label="Start"
+                          className={`text-xs h-7 px-3 ${CTA_LIFT_CLASSES}`}
                         />
-                      </>
-                    ) : (
-                      <TierMenu
-                        onSelect={(tier) => handleTierStart(tier)}
+                      )}
+                    </>
+                  )}
+                  {isCompleted && (
+                    <>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => onStart(effectiveLang, true)}
                         disabled={isStarting}
-                        label="Start"
-                        className={`text-xs h-7 px-3 ${CTA_LIFT_CLASSES}`}
-                      />
-                    )}
-                  </>
-                )}
-                {isCompleted && (
-                  <>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => onStart(effectiveLang, true)}
-                      disabled={isStarting}
-                      className="text-xs h-7 px-2 text-muted-foreground hover:text-emerald-500"
-                    >
-                      <RefreshCw className="h-3 w-3 mr-1" /> Revisit
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => onStart(effectiveLang, true, undefined, true)}
-                      disabled={isStarting}
-                      className="text-xs h-7 px-2.5 text-violet-500 border-violet-500/30 hover:bg-violet-500/10"
-                    >
-                      <BookOpen className="h-3 w-3 mr-1" /> Deep Dive
-                    </Button>
-                  </>
-                )}
+                        className="text-xs h-7 px-2 text-muted-foreground hover:text-emerald-500"
+                      >
+                        <RefreshCw className="size-3" /> Revisit
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => onStart(effectiveLang, true, undefined, true)}
+                        disabled={isStarting}
+                        className="text-xs h-7 px-2 text-violet-500 border-violet-500/30 hover:bg-violet-500/10"
+                      >
+                        <BookOpen className="size-3" /> Deep Dive
+                      </Button>
+                    </>
+                  )}
+                </div>
               </div>
             </div>
           )}
