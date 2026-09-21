@@ -78,3 +78,37 @@ jobs:
           aws cloudfront create-invalidation \
             --distribution-id ${{ env.CF_DISTRIBUTION_ID }} \
             --paths "/*"
+
+      # Keep the viewer-request CloudFront Functions in sync with the repo. The
+      # spa-rewrite function decides which S3 object a path maps to (SPA shell vs
+      # prerendered /topics/** HTML); if it drifts from the code, crawlers get the
+      # empty shell and Search Console reports Soft 404s. Runs last so a failure
+      # here never blocks the S3 sync above — but it does fail the run loudly.
+      # Needs cloudfront:{Describe,Get,Update,Publish}Function on the role
+      # (architecto-infra modules/github-oidc, sid CloudFrontFunctions).
+      - name: Publish CloudFront functions (if changed)
+        run: |
+          set -euo pipefail
+          publish() {
+            local name="$1" file="$2" comment="$3"
+            local live
+            live=$(mktemp)
+            aws cloudfront get-function --name "$name" --stage LIVE "$live" >/dev/null
+            if cmp -s "$live" "$file"; then
+              echo "$name: LIVE matches repo, nothing to publish"
+              return
+            fi
+            echo "$name: LIVE differs from repo, updating + publishing"
+            local etag
+            etag=$(aws cloudfront describe-function --name "$name" --query ETag --output text)
+            aws cloudfront update-function --name "$name" \
+              --function-config "Comment=${comment},Runtime=cloudfront-js-1.0" \
+              --function-code "fileb://${file}" --if-match "$etag" >/dev/null
+            etag=$(aws cloudfront describe-function --name "$name" --query ETag --output text)
+            aws cloudfront publish-function --name "$name" --if-match "$etag" >/dev/null
+            echo "$name: published"
+          }
+          publish architecto-spa-rewrite deploy/cloudfront-functions/spa-rewrite.js \
+            "SPA rewrite + prerendered /topics + markdown-for-agents"
+          publish architecto-discovery-rewrite deploy/cloudfront-functions/discovery-rewrite.js \
+            "Rewrite /.well-known/oauth+oidc paths to backend routes"

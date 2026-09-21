@@ -54,14 +54,14 @@ console.log(
 );
 
 // ── Sitemap ──────────────────────────────────────────────────────────────
+// /login and /register are deliberately excluded: they are thin auth forms
+// that Search Console reports as Soft 404 / low-value pages.
 const staticRoutes = [
   '/',
   '/features',
   '/gallery',
   '/templates',
   '/pricing',
-  '/register',
-  '/login',
   '/blog',
   '/contact',
   '/about',

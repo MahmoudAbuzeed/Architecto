@@ -6,7 +6,7 @@ import { SEO } from '@/components/SEO';
 export function NotFoundPage() {
   return (
     <div className="container mx-auto flex min-h-[calc(100vh-8rem)] max-w-xl flex-col items-center justify-center px-4 py-16 text-center">
-      <SEO title="Page not found" description="The page you're looking for doesn't exist." />
+      <SEO title="Page not found" description="The page you're looking for doesn't exist." noindex />
 
       <div className="mb-6 text-7xl font-bold tracking-tight text-primary sm:text-8xl">
         404

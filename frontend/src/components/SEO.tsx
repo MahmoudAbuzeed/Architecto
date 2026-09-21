@@ -5,6 +5,9 @@ interface SEOProps {
   description?: string;
   path?: string;
   image?: string;
+  /** Emit <meta name="robots" content="noindex"> — for 404 / error pages so Google
+   *  does not record the SPA shell as a Soft 404. */
+  noindex?: boolean;
 }
 
 const BASE_URL = 'https://www.archeticto.com';
@@ -17,6 +20,7 @@ export function SEO({
   description = DEFAULT_DESCRIPTION,
   path = '/',
   image = '/og-image.png?v=2',
+  noindex = false,
 }: SEOProps) {
   const fullTitle = title ? `${title} | Architecto` : DEFAULT_TITLE;
   const url = `${BASE_URL}${path}`;
@@ -26,7 +30,11 @@ export function SEO({
     <Helmet>
       <title>{fullTitle}</title>
       <meta name="description" content={description} />
-      <link rel="canonical" href={url} />
+      {noindex ? (
+        <meta name="robots" content="noindex, follow" />
+      ) : (
+        <link rel="canonical" href={url} />
+      )}
 
       <meta property="og:type" content="website" />
       <meta property="og:title" content={fullTitle} />
