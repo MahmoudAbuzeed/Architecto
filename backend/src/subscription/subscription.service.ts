@@ -4,6 +4,7 @@ import {
   NotFoundException,
   BadRequestException,
   ForbiddenException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { ConfigService } from '@nestjs/config';
@@ -70,6 +71,27 @@ export function isTimeboxedProGrant(providerSubscriptionId: string): boolean {
     providerSubscriptionId.startsWith(REFERRAL_SUB_PREFIX) ||
     providerSubscriptionId.startsWith(DAYPASS_SUB_PREFIX)
   );
+}
+
+/**
+ * True only when `providerSubscriptionId` is a real subscription the payment
+ * processor knows about. Managed rows (admin-/manual-/ent_) and time-boxed Pro
+ * grants (referral-/daypass-) carry synthetic IDs under a provider enum (usually
+ * LEMON_SQUEEZY) — sending those to the processor API returns 404. Gate every
+ * processor call (plan change, cancel) on this, not on isInternallyManaged alone.
+ */
+export function isProcessorBackedSubscription(
+  providerSubscriptionId: string,
+): boolean {
+  return (
+    !isInternallyManaged(providerSubscriptionId) &&
+    !isTimeboxedProGrant(providerSubscriptionId)
+  );
+}
+
+/** HTTP status a processor API call failed with (axios-shaped errors), if any. */
+function providerErrorStatus(error: unknown): number | undefined {
+  return (error as { response?: { status?: number } } | null)?.response?.status;
 }
 
 @Injectable()
@@ -182,7 +204,7 @@ export class SubscriptionService {
       willKeepRenewing &&
       existing.provider === (provider as PaymentProviderEnum) &&
       existing.providerSubscriptionId &&
-      !isInternallyManaged(existing.providerSubscriptionId) &&
+      isProcessorBackedSubscription(existing.providerSubscriptionId) &&
       paymentProvider.changePlan
     ) {
       const targetCycle =
@@ -195,11 +217,32 @@ export class SubscriptionService {
         );
       }
 
-      const changed = await paymentProvider.changePlan(
-        existing.providerSubscriptionId,
-        planSlug,
-        billing,
-      );
+      let changed = false;
+      try {
+        changed = await paymentProvider.changePlan(
+          existing.providerSubscriptionId,
+          planSlug,
+          billing,
+        );
+      } catch (error: unknown) {
+        const status = providerErrorStatus(error);
+        if (status !== 404) {
+          // The sub exists but the processor refused/failed the change. Do NOT
+          // fall through to a fresh checkout — that would start a second
+          // concurrent subscription and double-bill on the next renewal.
+          this.logger.error(
+            `Plan change failed: user=${userId} sub=${existing.providerSubscriptionId} provider=${provider} status=${status ?? 'n/a'}: ${error instanceof Error ? error.message : String(error)}`,
+          );
+          throw new ServiceUnavailableException(
+            'We could not change your plan right now. Please try again in a few minutes.',
+          );
+        }
+        // 404: the processor has no such subscription (stale/foreign ID), so
+        // nothing is billing it — a fresh checkout is safe.
+        this.logger.warn(
+          `Plan change: ${provider} has no subscription ${existing.providerSubscriptionId} (user=${userId}) — falling back to a fresh checkout`,
+        );
+      }
       if (changed) {
         this.logger.log(
           `Plan change initiated: user=${userId} ${existing.planSlug}/${existing.billingCycle} → ${planSlug}/${targetCycle} (provider=${provider})`,
@@ -305,7 +348,7 @@ export class SubscriptionService {
       throw new ForbiddenException('Subscription is not active');
     }
 
-    if (!isInternallyManaged(subscription.providerSubscriptionId)) {
+    if (isProcessorBackedSubscription(subscription.providerSubscriptionId)) {
       await this.registry
         .get(subscription.provider as PaymentProviderId)
         .cancelSubscription(subscription.providerSubscriptionId);
@@ -434,7 +477,7 @@ export class SubscriptionService {
 
     if (replacesExisting && previous) {
       const oldId = previous.providerSubscriptionId;
-      if (!isInternallyManaged(oldId)) {
+      if (isProcessorBackedSubscription(oldId)) {
         const cancelled = await this.registry
           .get(previous.provider as PaymentProviderId)
           .cancelSubscription(oldId);

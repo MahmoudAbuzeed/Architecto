@@ -23,6 +23,8 @@ import {
   SubscriptionService,
   DAYPASS_SUB_PREFIX,
   REFERRAL_SUB_PREFIX,
+  isTimeboxedProGrant,
+  isProcessorBackedSubscription,
 } from '../subscription/subscription.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
 
@@ -389,6 +391,20 @@ export class AdminService {
       let subscription: SubscriptionRow;
 
       if (existing) {
+        // Re-stamp the row as admin-managed unless it is a live processor sub.
+        // Otherwise an admin grant inherits the old ID: a referral-/daypass- ID
+        // gets the grant expired back to free by the time-boxed-grant cron (the
+        // user sees "Upgrade" despite the admin plan), and a lapsed processor ID
+        // makes checkout attempt an in-place change the processor rejects.
+        const oldId = existing.providerSubscriptionId ?? '';
+        const liveProcessorSub =
+          isProcessorBackedSubscription(oldId) &&
+          (existing.status === 'ACTIVE' ||
+            existing.status === 'PAUSED' ||
+            existing.status === 'PAST_DUE');
+        const restamp =
+          isTimeboxedProGrant(oldId) ||
+          (isProcessorBackedSubscription(oldId) && !liveProcessorSub);
         subscription = await this.prisma.subscription.update({
           where: { userId },
           data: {
@@ -398,6 +414,12 @@ export class AdminService {
             currentPeriodStart: now,
             currentPeriodEnd: periodEnd,
             cancelledAt: null,
+            ...(restamp
+              ? {
+                  providerSubscriptionId: `admin-${randomUUID()}`,
+                  providerCustomerId: `admin-cust-${userId}`,
+                }
+              : {}),
           },
         });
       } else {
@@ -522,7 +544,12 @@ export class AdminService {
         action: 'admin.grant_pro_days',
         resource: 'user',
         resourceId: userId,
-        metadata: { days: d, outcome: result.outcome, note: note ?? null, userId },
+        metadata: {
+          days: d,
+          outcome: result.outcome,
+          note: note ?? null,
+          userId,
+        },
       }),
       'audit.grant_pro_days',
       { logger: this.logger },

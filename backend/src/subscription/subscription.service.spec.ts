@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import {
   NotFoundException,
   BadRequestException,
+  ServiceUnavailableException,
   ForbiddenException,
 } from '@nestjs/common';
 import {
@@ -257,6 +258,78 @@ describe('SubscriptionService', () => {
       );
       expect(provider.changePlan).not.toHaveBeenCalled();
       expect(provider.createSubscriptionCheckout).toHaveBeenCalled();
+    });
+
+    it.each(['referral-abc', 'daypass-abc'])(
+      'creates a fresh checkout (no processor call) for a time-boxed grant %s',
+      async (subId) => {
+        prisma.subscription.findUnique.mockResolvedValue({
+          userId: 'user-1',
+          planSlug: 'pro-plus',
+          status: SubscriptionStatus.ACTIVE,
+          billingCycle: BillingCycle.MONTHLY,
+          provider: 'STRIPE',
+          providerSubscriptionId: subId,
+        });
+        provider.createSubscriptionCheckout.mockResolvedValue({
+          url: 'https://pay.example.com/co/new',
+        });
+        const url = await service.createCheckoutUrl(
+          'user-1',
+          'pro',
+          'monthly',
+          'STRIPE',
+        );
+        expect(provider.changePlan).not.toHaveBeenCalled();
+        expect(url).toBe('https://pay.example.com/co/new');
+      },
+    );
+
+    it('falls back to a fresh checkout when the processor has no such subscription (404)', async () => {
+      prisma.subscription.findUnique.mockResolvedValue({
+        userId: 'user-1',
+        planSlug: 'pro-plus',
+        status: SubscriptionStatus.ACTIVE,
+        billingCycle: BillingCycle.MONTHLY,
+        provider: 'STRIPE',
+        providerSubscriptionId: 'sub-gone',
+      });
+      provider.changePlan.mockRejectedValueOnce(
+        Object.assign(new Error('Request failed with status code 404'), {
+          response: { status: 404 },
+        }),
+      );
+      provider.createSubscriptionCheckout.mockResolvedValue({
+        url: 'https://pay.example.com/co/new',
+      });
+      const url = await service.createCheckoutUrl(
+        'user-1',
+        'pro',
+        'monthly',
+        'STRIPE',
+      );
+      expect(provider.changePlan).toHaveBeenCalled();
+      expect(url).toBe('https://pay.example.com/co/new');
+    });
+
+    it('returns 503 and does NOT open a second checkout when a plan change fails otherwise', async () => {
+      prisma.subscription.findUnique.mockResolvedValue({
+        userId: 'user-1',
+        planSlug: 'pro-plus',
+        status: SubscriptionStatus.ACTIVE,
+        billingCycle: BillingCycle.MONTHLY,
+        provider: 'STRIPE',
+        providerSubscriptionId: 'sub-abc',
+      });
+      provider.changePlan.mockRejectedValueOnce(
+        Object.assign(new Error('Request failed with status code 422'), {
+          response: { status: 422 },
+        }),
+      );
+      await expect(
+        service.createCheckoutUrl('user-1', 'pro', 'monthly', 'STRIPE'),
+      ).rejects.toThrow(ServiceUnavailableException);
+      expect(provider.createSubscriptionCheckout).not.toHaveBeenCalled();
     });
   });
 

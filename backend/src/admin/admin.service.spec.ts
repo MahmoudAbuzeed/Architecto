@@ -326,6 +326,80 @@ describe('AdminService', () => {
       });
     });
 
+    it('re-stamps a time-boxed (referral-) row as admin-managed so the cron cannot expire the grant', async () => {
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'u1',
+        email: 'a@b.com',
+        name: 'T',
+      });
+      prisma.subscription.findUnique.mockResolvedValue({
+        id: 'sub-1',
+        userId: 'u1',
+        status: 'ACTIVE',
+        providerSubscriptionId: 'referral-abc',
+      });
+      prisma.subscription.update.mockResolvedValue({
+        id: 'sub-1',
+        planSlug: 'pro-plus',
+      });
+      prisma.user.update.mockResolvedValue({});
+
+      await service.updateUserSubscription('u1', 'pro-plus');
+
+      const data = prisma.subscription.update.mock.calls[0][0].data;
+      expect(data.planSlug).toBe('pro-plus');
+      expect(data.providerSubscriptionId).toMatch(/^admin-/);
+      expect(data.providerCustomerId).toBe('admin-cust-u1');
+    });
+
+    it('keeps the ID of a live processor subscription', async () => {
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'u1',
+        email: 'a@b.com',
+        name: 'T',
+      });
+      prisma.subscription.findUnique.mockResolvedValue({
+        id: 'sub-1',
+        userId: 'u1',
+        status: 'ACTIVE',
+        providerSubscriptionId: '123456',
+      });
+      prisma.subscription.update.mockResolvedValue({
+        id: 'sub-1',
+        planSlug: 'pro-plus',
+      });
+      prisma.user.update.mockResolvedValue({});
+
+      await service.updateUserSubscription('u1', 'pro-plus');
+
+      const data = prisma.subscription.update.mock.calls[0][0].data;
+      expect(data.providerSubscriptionId).toBeUndefined();
+    });
+
+    it('re-stamps a lapsed processor subscription as admin-managed', async () => {
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'u1',
+        email: 'a@b.com',
+        name: 'T',
+      });
+      prisma.subscription.findUnique.mockResolvedValue({
+        id: 'sub-1',
+        userId: 'u1',
+        status: 'EXPIRED',
+        providerSubscriptionId: '123456',
+      });
+      prisma.subscription.update.mockResolvedValue({
+        id: 'sub-1',
+        planSlug: 'pro',
+      });
+      prisma.user.update.mockResolvedValue({});
+
+      await service.updateUserSubscription('u1', 'pro');
+
+      const data = prisma.subscription.update.mock.calls[0][0].data;
+      expect(data.providerSubscriptionId).toMatch(/^admin-/);
+    });
+
     it('should create new subscription when none exists', async () => {
       prisma.user.findUnique.mockResolvedValue({
         id: 'u1',
@@ -417,8 +491,14 @@ describe('AdminService', () => {
         email: 'a@b.com',
         name: 'Test',
       });
-      prisma.subscription.findUnique.mockResolvedValue({ id: 'sub-1', userId: 'u1' });
-      prisma.subscription.update.mockResolvedValue({ id: 'sub-1', planSlug: 'free' });
+      prisma.subscription.findUnique.mockResolvedValue({
+        id: 'sub-1',
+        userId: 'u1',
+      });
+      prisma.subscription.update.mockResolvedValue({
+        id: 'sub-1',
+        planSlug: 'free',
+      });
       prisma.user.update.mockResolvedValue({});
 
       await service.updateUserSubscription('u1', 'free');
@@ -442,24 +522,38 @@ describe('AdminService', () => {
 
       const result = await service.grantProDays('u1', 7, 'goodwill');
 
-      expect(subscriptionService.grantPurchasedProDays).toHaveBeenCalledWith('u1', 7);
+      expect(subscriptionService.grantPurchasedProDays).toHaveBeenCalledWith(
+        'u1',
+        7,
+      );
       expect(result).toEqual(
-        expect.objectContaining({ userId: 'u1', days: 7, outcome: 'activated' }),
+        expect.objectContaining({
+          userId: 'u1',
+          days: 7,
+          outcome: 'activated',
+        }),
       );
       expect(auditService.log).toHaveBeenCalledWith(
-        expect.objectContaining({ action: 'admin.grant_pro_days', resourceId: 'u1' }),
+        expect.objectContaining({
+          action: 'admin.grant_pro_days',
+          resourceId: 'u1',
+        }),
       );
     });
 
     it('rejects non-positive day counts', async () => {
-      await expect(service.grantProDays('u1', 0)).rejects.toThrow(BadRequestException);
+      await expect(service.grantProDays('u1', 0)).rejects.toThrow(
+        BadRequestException,
+      );
       expect(subscriptionService.grantPurchasedProDays).not.toHaveBeenCalled();
     });
 
     it('throws NotFoundException when the user does not exist', async () => {
       prisma.user.findUnique.mockResolvedValue(null);
 
-      await expect(service.grantProDays('nope', 3)).rejects.toThrow(NotFoundException);
+      await expect(service.grantProDays('nope', 3)).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
