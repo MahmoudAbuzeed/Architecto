@@ -10,11 +10,21 @@ export const adminService = {
     limit?: number;
     search?: string;
     plan?: string;
+    cohort?: string;
     sortBy?: string;
     sortOrder?: string;
   }) => api.get('/admin/users', { params }).then((r) => r.data),
 
   getUserDetail: (id: string) => api.get(`/admin/users/${id}`).then((r) => r.data),
+
+  // Dormant cohorts / founder check-in emails (backend: src/lifecycle)
+  exportDormantCsv: (cohort: string) =>
+    api
+      .get('/admin/users/dormant.csv', { params: { cohort }, responseType: 'blob' })
+      .then((r) => r.data as Blob),
+  getLifecycleStats: () => api.get('/admin/lifecycle/stats').then((r) => r.data),
+  sendLifecycleTest: (cohort: string) =>
+    api.post('/admin/lifecycle/test-send', { cohort }).then((r) => r.data as { cohort: string; sentTo: string }),
 
   updateUserSubscription: (id: string, planSlug: string) =>
     api.patch(`/admin/users/${id}/subscription`, { planSlug }).then((r) => r.data),

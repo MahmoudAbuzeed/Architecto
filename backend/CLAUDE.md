@@ -108,6 +108,24 @@ MAIL_FROM
 AWS_REGION / AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY / AWS_S3_BUCKET
 ```
 
+## Founder Check-in Emails (src/lifecycle)
+Dormant-user follow-up in the "founder asks why" style (plain text, four numbered
+reasons, reply-able). Two cohorts, defined once in `lifecycle/dormant-cohorts.ts`
+and reused by the cron, the admin Users list (`?cohort=`), the CSV export and
+`deploy/sql/dormant-users.sql`:
+- `never-activated` — signed up ≥3 days ago, zero `DesignSession` + zero `RepAttempt`
+- `went-quiet` — activated, then nothing for ≥14 days (sent only if active within 90d)
+
+Mechanics: hourly cron at **:05** (`LifecycleCronService`, advisory lock
+`CRON_LOCK.LIFECYCLE_CHECKINS`) → users whose **local** hour is 10 → atomic
+`updateMany … WHERE stamp IS NULL` claim → send. One email per user per cohort,
+ever (`User.activationCheckinSentAt` / `winbackCheckinSentAt`). Opt-out reuses
+`learningRemindersEnabled` + the existing `/unsubscribe?token=` link.
+**Gated by feature flag `lifecycle_checkins` (fail-closed, ships OFF).** Preview the
+copy from Admin → Users → Cohort → "Email me a preview", then flip the flag.
+Env: `FOUNDER_NAME` / `FOUNDER_EMAIL` (must be on the verified sending domain) /
+`FOUNDER_REPLY_TO` — all non-secret, so they go in the task-def `environment` block.
+
 ## Docker Entrypoint Logic
 1. `prisma migrate deploy` (3 retries with P3009 auto-rollback)
 2. `prisma db seed` (non-fatal)

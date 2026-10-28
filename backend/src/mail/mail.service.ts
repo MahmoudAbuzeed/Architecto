@@ -5,9 +5,10 @@ import {
   baseLayout as renderBaseLayout,
   btn as renderBtn,
   companyHeader as renderCompanyHeader,
+  plainLayout as renderPlainLayout,
   EmailTheme,
 } from './mail-layout';
-import type { BuiltTemplate } from './templates/types';
+import type { BuiltTemplate, PlainTemplate } from './templates/types';
 import { otpTemplate } from './templates/otp.template';
 import { verificationTemplate } from './templates/verification.template';
 import { passwordResetTemplate } from './templates/password-reset.template';
@@ -85,12 +86,20 @@ import {
   challengeNudgeTemplate,
   type ChallengeNudgePayload,
 } from './templates/challenge-nudge.template';
+import {
+  activationCheckinTemplate,
+  winbackCheckinTemplate,
+} from './templates/founder-checkin.template';
 
 interface SendMailOptions {
   to: string;
   subject: string;
   html: string;
   text?: string;
+  /** Overrides the default "Architecto <MAIL_FROM>" sender. */
+  from?: string;
+  replyTo?: string;
+  headers?: Record<string, string>;
 }
 
 @Injectable()
@@ -101,6 +110,9 @@ export class MailService {
   private readonly fromName: string;
   private readonly contactEmail: string;
   private readonly frontendUrl: string;
+  private readonly founderName: string;
+  private readonly founderEmail: string | undefined;
+  private readonly founderReplyTo: string;
   private readonly year = new Date().getFullYear();
 
   constructor(private configService: ConfigService) {
@@ -120,6 +132,16 @@ export class MailService {
       'FRONTEND_URL',
       'http://localhost:5173',
     );
+    // Founder check-in emails go out as a person, not a brand. FOUNDER_EMAIL
+    // must live on the verified sending domain (same as MAIL_FROM); when unset
+    // we fall back to the default sender and only set Reply-To.
+    this.founderName = this.configService.get<string>('FOUNDER_NAME', 'Mahmoud');
+    this.founderEmail =
+      this.configService.get<string>('FOUNDER_EMAIL') || undefined;
+    this.founderReplyTo =
+      this.configService.get<string>('FOUNDER_REPLY_TO') ||
+      this.founderEmail ||
+      this.contactEmail;
 
     const host = this.configService.get<string>('SMTP_HOST');
     if (host) {
@@ -150,11 +172,13 @@ export class MailService {
     }
     try {
       await this.transporter.sendMail({
-        from: `"${this.fromName}" <${this.fromEmail}>`,
+        from: options.from ?? `"${this.fromName}" <${this.fromEmail}>`,
         to: options.to,
         subject: options.subject,
         html: options.html,
         ...(options.text && { text: options.text }),
+        ...(options.replyTo && { replyTo: options.replyTo }),
+        ...(options.headers && { headers: options.headers }),
       });
       this.logger.log(`Email sent to ${options.to}: ${options.subject}`);
     } catch (err) {
@@ -835,5 +859,72 @@ export class MailService {
       to,
       challengeNudgeTemplate(name, unsubscribeToken, payload, this.frontendUrl),
     );
+  }
+
+  // ─── Founder check-ins (lifecycle: never started / went quiet) ──────
+  // Plain, personal, reply-able — no branded header on purpose. Dispatched by
+  // LifecycleService (once per user per cohort, ever); replies land at
+  // FOUNDER_REPLY_TO. Both templates live in templates/founder-checkin.template.ts.
+
+  async sendActivationCheckinEmail(params: {
+    to: string;
+    name: string;
+    unsubscribeToken: string;
+    daysSinceSignup: number;
+  }): Promise<void> {
+    await this.sendPlain(
+      params.to,
+      activationCheckinTemplate({
+        name: params.name,
+        daysSinceSignup: params.daysSinceSignup,
+        founderName: this.founderName,
+        frontendUrl: this.frontendUrl,
+      }),
+      params.unsubscribeToken,
+    );
+  }
+
+  async sendWinbackCheckinEmail(params: {
+    to: string;
+    name: string;
+    unsubscribeToken: string;
+    daysQuiet: number;
+    sessionCount: number;
+  }): Promise<void> {
+    await this.sendPlain(
+      params.to,
+      winbackCheckinTemplate({
+        name: params.name,
+        daysQuiet: params.daysQuiet,
+        sessionCount: params.sessionCount,
+        founderName: this.founderName,
+        frontendUrl: this.frontendUrl,
+      }),
+      params.unsubscribeToken,
+    );
+  }
+
+  /** Person-to-person send: plain layout, founder From/Reply-To, List-Unsubscribe. */
+  private async sendPlain(
+    to: string,
+    template: PlainTemplate,
+    unsubscribeToken: string,
+  ): Promise<void> {
+    const unsubscribeUrl = `${this.frontendUrl}/unsubscribe?token=${unsubscribeToken}`;
+    await this.send({
+      to,
+      subject: template.subject,
+      html: renderPlainLayout(
+        { year: this.year, frontendUrl: this.frontendUrl },
+        template.bodyHtml,
+        unsubscribeUrl,
+      ),
+      text: `${template.text}\n\nDon't want these emails? Unsubscribe: ${unsubscribeUrl}`,
+      from: this.founderEmail
+        ? `"${this.founderName}" <${this.founderEmail}>`
+        : undefined,
+      replyTo: this.founderReplyTo,
+      headers: { 'List-Unsubscribe': `<${unsubscribeUrl}>` },
+    });
   }
 }

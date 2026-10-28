@@ -33,6 +33,9 @@ const FEATURE_FLAGS: FeatureFlagSeed[] = [
   { key: 'leaderboard', label: 'Leaderboard', category: 'features', enabled: false },
   // Live since 20260812000000_enable_referrals_flag (growth channel).
   { key: 'referrals', label: 'Referral System', category: 'features', enabled: true },
+  // Founder check-in emails to dormant users (src/lifecycle). OFF by default:
+  // preview the copy from Admin → Users first, then flip it in Feature Flags.
+  { key: 'lifecycle_checkins', label: 'Founder Check-in Emails', category: 'features', enabled: false },
   { key: 'templates', label: 'Template Gallery', category: 'features', enabled: true },
   { key: 'whiteboard', label: 'Team Whiteboard', category: 'features', enabled: false },
   { key: 'daily_challenges', label: 'Daily Challenges', category: 'features', enabled: true },

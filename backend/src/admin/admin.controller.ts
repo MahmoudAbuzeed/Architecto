@@ -8,7 +8,10 @@ import {
   Query,
   Body,
   UseGuards,
+  Res,
+  BadRequestException,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { ContactService } from '../contact/contact.service';
 import { AdminGuard } from '../common/guards/admin.guard';
 import { AdminService } from './admin.service';
@@ -26,6 +29,8 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { AiService } from '../ai/ai.service';
 import { FreeTierBudgetService } from '../subscription/free-tier-budget.service';
+import { LifecycleService } from '../lifecycle/lifecycle.service';
+import { isDormantCohort } from '../lifecycle/dormant-cohorts';
 
 type Period = '7d' | '30d' | '90d' | 'all';
 
@@ -49,6 +54,7 @@ export class AdminController {
     private readonly prisma: PrismaService,
     private readonly aiService: AiService,
     private readonly freeTierBudget: FreeTierBudgetService,
+    private readonly lifecycle: LifecycleService,
   ) {}
 
   // ─── Dashboard ────────────────────────────────────────────────────
@@ -68,6 +74,7 @@ export class AdminController {
     @Query('plan') planFilter?: string,
     @Query('sortBy') sortBy?: string,
     @Query('sortOrder') sortOrder?: 'asc' | 'desc',
+    @Query('cohort') cohort?: string,
   ) {
     return this.adminService.getUsers({
       page: page ? +page : undefined,
@@ -76,7 +83,51 @@ export class AdminController {
       planFilter,
       sortBy,
       sortOrder,
+      cohort: isDormantCohort(cohort) ? cohort : undefined,
     });
+  }
+
+  // ─── Dormant users / founder check-ins ────────────────────────────
+  // Declared before `users/:id` so the literal path wins the route match.
+
+  /** CSV of a dormant cohort (never-activated | went-quiet) for manual outreach. */
+  @Get('users/dormant.csv')
+  async exportDormantCsv(
+    @Query('cohort') cohort: string,
+    @Res() res: Response,
+  ) {
+    if (!isDormantCohort(cohort)) {
+      throw new BadRequestException(
+        'cohort must be "never-activated" or "went-quiet"',
+      );
+    }
+    const csv = await this.lifecycle.exportCsv(cohort);
+    const day = new Date().toISOString().slice(0, 10);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="architecto-${cohort}-${day}.csv"`,
+    );
+    res.send(csv);
+  }
+
+  @Get('lifecycle/stats')
+  getLifecycleStats() {
+    return this.lifecycle.stats();
+  }
+
+  /** Send the cohort's founder email to the calling admin's own inbox. */
+  @Post('lifecycle/test-send')
+  sendLifecycleTest(
+    @CurrentUser('id') userId: string,
+    @Body('cohort') cohort: string,
+  ) {
+    if (!isDormantCohort(cohort)) {
+      throw new BadRequestException(
+        'cohort must be "never-activated" or "went-quiet"',
+      );
+    }
+    return this.lifecycle.sendPreviewTo(userId, cohort);
   }
 
   @Get('users/:id')

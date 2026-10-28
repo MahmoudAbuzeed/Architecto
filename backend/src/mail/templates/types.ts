@@ -15,3 +15,16 @@ export interface BuiltTemplate {
   body: string;
   text: string;
 }
+
+/**
+ * A plain, person-to-person email (no branded header, no buttons). Rendered
+ * through plainLayout() — used for the founder check-in emails, which must
+ * read like a human wrote them, not like a campaign.
+ */
+export interface PlainTemplate {
+  subject: string;
+  /** Plain-text body (also the source of truth for what the email says). */
+  text: string;
+  /** Same content as `text`, as simple <p> blocks. */
+  bodyHtml: string;
+}

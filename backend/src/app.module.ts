@@ -42,6 +42,7 @@ import { FeatureFlagModule } from './feature-flag/feature-flag.module';
 import { PlanCapabilityModule } from './subscription/plan-capability.module';
 import { FreeTierBudgetModule } from './subscription/free-tier-budget.module';
 import { AnalyticsModule } from './analytics/analytics.module';
+import { LifecycleModule } from './lifecycle/lifecycle.module';
 import { McpModule } from './mcp/mcp.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -118,6 +119,7 @@ import { AppService } from './app.service';
     PlanCapabilityModule,
     FreeTierBudgetModule,
     AnalyticsModule,
+    LifecycleModule,
     TtsModule,
     RepModule,
     McpModule,

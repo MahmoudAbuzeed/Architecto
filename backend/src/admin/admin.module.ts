@@ -10,6 +10,7 @@ import { LearnModule } from '../learn/learn.module';
 import { AiModule } from '../ai/ai.module';
 import { SubscriptionModule } from '../subscription/subscription.module';
 import { AnalyticsModule } from '../analytics/analytics.module';
+import { LifecycleModule } from '../lifecycle/lifecycle.module';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { AnalyticsModule } from '../analytics/analytics.module';
     AiModule,
     SubscriptionModule,
     AnalyticsModule,
+    LifecycleModule,
   ],
   controllers: [AdminController],
   providers: [AdminService, AdminAnalyticsService],

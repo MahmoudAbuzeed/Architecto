@@ -151,3 +151,32 @@ function sanitizeHttpUrl(url?: string | null): string | null {
     return null;
   }
 }
+
+/**
+ * Minimal layout for person-to-person emails (founder check-ins). Deliberately
+ * no gradient header, no emoji banner, no button — the point is that it looks
+ * like a note someone typed, with a quiet unsubscribe line at the bottom.
+ */
+export function plainLayout(
+  ctx: BaseLayoutContext,
+  bodyHtml: string,
+  unsubscribeUrl: string,
+): string {
+  const host = ctx.frontendUrl.replace(/^https?:\/\//, '');
+  return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">
+<style>
+  @media(prefers-color-scheme:dark){
+    .plain-body{background:#18181b!important}
+    .plain-text{color:#e4e4e7!important}
+    .plain-muted{color:#a1a1aa!important}
+  }
+</style>
+</head>
+<body class="plain-body" style="margin:0;padding:0;background:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased">
+<div class="plain-text" style="max-width:560px;margin:0 auto;padding:28px 20px;font-size:15px;line-height:1.65;color:#18181b">
+${bodyHtml}
+<p class="plain-muted" style="margin:32px 0 0;font-size:12px;line-height:1.6;color:#a1a1aa">Don't want these emails? <a href="${escapeAttr(unsubscribeUrl)}" style="color:#71717a">Unsubscribe</a>. &copy; ${ctx.year} Architecto &middot; <a href="${escapeAttr(ctx.frontendUrl)}" style="color:#71717a;text-decoration:none">${escapeHtml(host)}</a></p>
+</div>
+</body></html>`;
+}

@@ -27,6 +27,7 @@ import {
   isProcessorBackedSubscription,
 } from '../subscription/subscription.service';
 import { PlanLimitService } from '../subscription/plan-limit.service';
+import { cohortWhere, type DormantCohort } from '../lifecycle/dormant-cohorts';
 
 /** Provenance of a Subscription row, derived from its providerSubscriptionId. */
 export type SubscriptionGrantType =
@@ -140,6 +141,7 @@ export class AdminService {
     planFilter?: string;
     sortBy?: string;
     sortOrder?: 'asc' | 'desc';
+    cohort?: DormantCohort;
   }) {
     const {
       page = 1,
@@ -148,6 +150,7 @@ export class AdminService {
       planFilter,
       sortBy = 'createdAt',
       sortOrder = 'desc',
+      cohort,
     } = params;
     const skip = (page - 1) * limit;
 
@@ -165,6 +168,13 @@ export class AdminService {
       } else {
         where.subscription = { is: { planSlug: planFilter } };
       }
+    }
+
+    // Dormant cohorts (never started / went quiet): the exact definition the
+    // founder check-in cron uses, nested under AND so its own OR/AND can't
+    // collide with the search OR above.
+    if (cohort) {
+      where.AND = [cohortWhere(cohort, new Date(), { forSending: false })];
     }
 
     const orderBy: Prisma.UserOrderByWithRelationInput = {
@@ -189,6 +199,8 @@ export class AdminService {
           isEmailVerified: true,
           createdAt: true,
           lastLoginAt: true,
+          activationCheckinSentAt: true,
+          winbackCheckinSentAt: true,
           subscription: {
             select: {
               planSlug: true,

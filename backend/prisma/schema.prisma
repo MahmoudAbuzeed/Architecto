@@ -92,6 +92,10 @@ model User {
   lastReminderSentAt        DateTime?
   // One-time "your challenge is waiting" nudge (learned a topic, never built)
   challengeNudgeSentAt      DateTime?
+  // Founder check-in emails (lifecycle). One-time stamps — each goes out at most
+  // once per user, ever. See src/lifecycle/lifecycle.service.ts.
+  activationCheckinSentAt   DateTime?
+  winbackCheckinSentAt      DateTime?
   createdCareerPaths        CareerPath[]                   @relation("CareerPathCreator")
   careerPathAssignments     CareerPathAssignment[]
   feedbackInquiries         ContactInquiry[]

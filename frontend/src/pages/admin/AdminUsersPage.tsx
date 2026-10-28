@@ -14,7 +14,7 @@ import { adminService } from '@/services/admin.service';
 import { useDebounce } from '@/hooks/useDebounce';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2, ChevronLeft, ChevronRight, Shield, Coins, ArrowUpDown, Ban, Gift } from 'lucide-react';
+import { Loader2, ChevronLeft, ChevronRight, Shield, Coins, ArrowUpDown, Ban, Gift, Download, Mail } from 'lucide-react';
 import {
   PageHeader,
   StatusChip,
@@ -44,6 +44,8 @@ interface UserRow {
   isEmailVerified: boolean;
   createdAt: string;
   lastLoginAt: string | null;
+  activationCheckinSentAt?: string | null;
+  winbackCheckinSentAt?: string | null;
   subscription: { planSlug: string; status: string; creditsPerPeriod: number; billingCycle: string; currentPeriodStart: string; currentPeriodEnd: string; providerSubscriptionId?: string } | null;
   _count: { sessions: number; interviewResults: number };
 }
@@ -59,6 +61,9 @@ export function AdminUsersPage() {
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounce(search, 350);
   const [planFilter, setPlanFilter] = useState('');
+  // Dormant cohorts (never-activated | went-quiet) — same definition the founder check-in cron uses.
+  const [cohortFilter, setCohortFilter] = useState('');
+  const [lifecycleMsg, setLifecycleMsg] = useState('');
   const [loading, setLoading] = useState(true);
 
   const [creditDialog, setCreditDialog] = useState<{ userId: string; name: string } | null>(null);
@@ -82,6 +87,7 @@ export function AdminUsersPage() {
         limit: 20,
         search: debouncedSearch || undefined,
         plan: planFilter || undefined,
+        cohort: cohortFilter || undefined,
       });
       setUsers(data.users);
       setTotal(data.total);
@@ -89,7 +95,7 @@ export function AdminUsersPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, debouncedSearch, planFilter]);
+  }, [page, debouncedSearch, planFilter, cohortFilter]);
 
   useEffect(() => {
     loadUsers();
@@ -170,6 +176,40 @@ export function AdminUsersPage() {
     { value: 'team', label: 'Team' },
   ];
 
+  const cohortOptions = [
+    { value: '', label: 'All' },
+    { value: 'never-activated', label: 'Never started' },
+    { value: 'went-quiet', label: 'Went quiet' },
+  ];
+
+  const handleExportCsv = async () => {
+    if (!cohortFilter) return;
+    setActionLoading(true);
+    try {
+      const blob = await adminService.exportDormantCsv(cohortFilter);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `architecto-${cohortFilter}-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handlePreviewEmail = async () => {
+    if (!cohortFilter) return;
+    setActionLoading(true);
+    setLifecycleMsg('');
+    try {
+      const r = await adminService.sendLifecycleTest(cohortFilter);
+      setLifecycleMsg(`Preview sent to ${r.sentTo}`);
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   return (
     <div className="space-y-6 pb-12">
       <PageHeader
@@ -185,6 +225,19 @@ export function AdminUsersPage() {
           setPage(1);
         }}
         searchPlaceholder="Search by name or email…"
+        trailing={
+          cohortFilter ? (
+            <>
+              {lifecycleMsg && <span className="text-xs text-muted-foreground">{lifecycleMsg}</span>}
+              <Button variant="outline" size="sm" onClick={handleExportCsv} disabled={actionLoading}>
+                <Download className="h-3.5 w-3.5 mr-1.5" /> Export CSV
+              </Button>
+              <Button variant="outline" size="sm" onClick={handlePreviewEmail} disabled={actionLoading}>
+                <Mail className="h-3.5 w-3.5 mr-1.5" /> Email me a preview
+              </Button>
+            </>
+          ) : undefined
+        }
       >
         <FilterPills
           label="Plan"
@@ -192,6 +245,15 @@ export function AdminUsersPage() {
           options={planOptions}
           onChange={(v) => {
             setPlanFilter(v);
+            setPage(1);
+          }}
+        />
+        <FilterPills
+          label="Cohort"
+          value={cohortFilter}
+          options={cohortOptions}
+          onChange={(v) => {
+            setCohortFilter(v);
             setPage(1);
           }}
         />
@@ -233,6 +295,9 @@ export function AdminUsersPage() {
                       <td className="p-3">
                         <div className="flex items-center gap-2">
                           {u.name}
+                          {cohortFilter && (u.activationCheckinSentAt || u.winbackCheckinSentAt) && (
+                            <Badge variant="outline" className="text-[10px] font-normal">check-in sent</Badge>
+                          )}
                           {u.isAdmin && <StatusChip tone="purple">Admin</StatusChip>}
                           {u.isBanned && <StatusChip tone="red">Banned</StatusChip>}
                         </div>
