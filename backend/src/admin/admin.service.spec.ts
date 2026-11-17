@@ -376,6 +376,33 @@ describe('AdminService', () => {
       expect(data.providerSubscriptionId).toBeUndefined();
     });
 
+    it('re-stamps an enterprise (ent_) row when moving it to a self-serve plan', async () => {
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'u1',
+        email: 'a@b.com',
+        name: 'T',
+      });
+      prisma.subscription.findUnique.mockResolvedValue({
+        id: 'sub-1',
+        userId: 'u1',
+        planSlug: 'enterprise',
+        status: 'ACTIVE',
+        providerSubscriptionId: 'ent_member_1713052800000',
+      });
+      prisma.subscription.update.mockResolvedValue({
+        id: 'sub-1',
+        planSlug: 'free',
+      });
+      prisma.user.update.mockResolvedValue({});
+
+      await service.updateUserSubscription('u1', 'free');
+
+      const data = prisma.subscription.update.mock.calls[0][0].data;
+      expect(data.planSlug).toBe('free');
+      expect(data.providerSubscriptionId).toMatch(/^admin-/);
+      expect(data.providerCustomerId).toBe('admin-cust-u1');
+    });
+
     it('re-stamps a lapsed processor subscription as admin-managed', async () => {
       prisma.user.findUnique.mockResolvedValue({
         id: 'u1',

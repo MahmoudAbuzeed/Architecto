@@ -365,7 +365,13 @@ export function AdminUsersPage() {
                             title="Change plan"
                             onClick={() => {
                               setPlanDialog({ userId: u.id, name: u.name, current: u.subscription?.planSlug || 'free' });
-                              setSelectedPlan(u.subscription?.planSlug || 'free');
+                              {
+                                // An unassignable current plan (e.g. enterprise) isn't a
+                                // <select> option: the browser would show "Free" while
+                                // state still holds the old slug and submits it.
+                                const cur = u.subscription?.planSlug || 'free';
+                                setSelectedPlan(PLANS.includes(cur) ? cur : 'free');
+                              }
                             }}
                           >
                             <ArrowUpDown className="h-3.5 w-3.5" />

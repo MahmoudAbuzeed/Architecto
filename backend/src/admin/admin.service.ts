@@ -407,7 +407,8 @@ export class AdminService {
         // Otherwise an admin grant inherits the old ID: a referral-/daypass- ID
         // gets the grant expired back to free by the time-boxed-grant cron (the
         // user sees "Upgrade" despite the admin plan), and a lapsed processor ID
-        // makes checkout attempt an in-place change the processor rejects.
+        // makes checkout attempt an in-place change the processor rejects. An
+        // ent_ ID would keep the row labelled as an enterprise grant.
         const oldId = existing.providerSubscriptionId ?? '';
         const liveProcessorSub =
           isProcessorBackedSubscription(oldId) &&
@@ -416,6 +417,7 @@ export class AdminService {
             existing.status === 'PAST_DUE');
         const restamp =
           isTimeboxedProGrant(oldId) ||
+          oldId.startsWith('ent_') ||
           (isProcessorBackedSubscription(oldId) && !liveProcessorSub);
         subscription = await this.prisma.subscription.update({
           where: { userId },
