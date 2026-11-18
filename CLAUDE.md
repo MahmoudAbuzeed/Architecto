@@ -69,8 +69,8 @@ docker compose up         # Start all services
 ## Production Infrastructure (READ BEFORE DEPLOYING OR DEBUGGING)
 
 **Live runtime = ECS Fargate behind an ALB** (cutover 2026-07-15). The single EC2 box, its
-Elastic IP and the RDS bastion were **decommissioned 2026-07-19** — there are currently **zero EC2
-instances** in the account. Infra is codified in `~/workspace/personal/architecto-infra`
+Elastic IP and the RDS bastion were **decommissioned 2026-07-19** — the only EC2 instance in the
+account is the stopped SSM bastion `architecto-bastion` (see the runbook below). Infra is codified in `~/workspace/personal/architecto-infra`
 (Terragrunt/OpenTofu, imported from live; live AWS state is authoritative). Treat
 `deploy/*.sh`, `deploy/.*-output`, `EC2-MIGRATION.md`, `BOX-STATE.md`, `SECRETS.md` as
 **historical hints only** — `.bastion-output` and the TG ARN / ALB DNS in `.ecs-output` are stale.
@@ -155,7 +155,7 @@ deploy/prod.sh sql "SELECT count(*) FROM \"User\";"   # psql/sql detect the tunn
 deploy/prod.sh psql                   # interactive, read-only transaction enforced server-side
 deploy/prod.sh tunnel-stop --stop-bastion   # close tunnel; stop the instance (EBS-only cost while stopped)
 ```
-- Bastion lifecycle: `bastion-up` (idempotent: IAM role `architecto-bastion-ssm` + SG `architecto-bastion-sg` + RDS-SG ingress from that SG + instance tagged `Name=architecto-bastion`), `bastion-stop`, `bastion-down` (terminate + clean up SG/IAM/ingress). Running cost ≈ $3/mo, stopped ≈ $0.70/mo. **As of 2026-09-06 the bastion does not exist yet** — the Feb-2026 one (`i-0865175aa032ca258`, in the stale `deploy/.bastion-output`) was terminated; only its key pair `architecto-bastion-key` and the local `.pem` remain and are no longer needed.
+- Bastion lifecycle: `bastion-up` (idempotent: IAM role `architecto-bastion-ssm` + SG `architecto-bastion-sg` + RDS-SG ingress from that SG + instance tagged `Name=architecto-bastion`), `bastion-stop`, `bastion-down` (terminate + clean up SG/IAM/ingress). Running cost ≈ $3/mo, stopped ≈ $0.70/mo. **The bastion exists since 2026-11-18 (`i-0978d8b89d688749f`) and is kept stopped** — `tunnel` starts it; finish with `tunnel-stop --stop-bastion`. The Feb-2026 one (`i-0865175aa032ca258`, in the stale `deploy/.bastion-output`) was terminated; only its key pair `architecto-bastion-key` and the local `.pem` remain and are no longer needed.
 - Connection string comes from the secret (`DATABASE_URL_READONLY` if present, else `DATABASE_URL`) with pool params stripped and host:port rewritten to `localhost:15432` while the tunnel is up. `PROD_PSQL_URL=…` bypasses the secret lookup. Table names are Prisma-cased: quote them (`"User"`, `"DesignSession"`).
 - Raw equivalent (what `tunnel` runs): `aws ssm start-session --target <bastion-id> --document-name AWS-StartPortForwardingSessionToRemoteHost --parameters '{"host":["architecto-db.cg9a8qkaw0ft.us-east-1.rds.amazonaws.com"],"portNumber":["5432"],"localPortNumber":["15432"]}'`.
 - **Legacy fallback** `db-open`/`db-close` (wraps `rds-allow-dbeaver.sh`, needs gitignored `deploy/env.sh`) flips RDS to publicly accessible + adds your IP to the RDS SG. Use only if SSM is broken, and always `db-close`.

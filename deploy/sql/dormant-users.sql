@@ -39,7 +39,7 @@ SELECT cohort,
        count(*)                                                                     AS users,
        count(*) FILTER (WHERE "isEmailVerified")                                    AS verified,
        count(*) FILTER (WHERE "isEmailVerified" AND "learningRemindersEnabled")     AS emailable,
-       count(*) FILTER (WHERE "planSlug" IS NOT NULL AND sub_status = 'ACTIVE')     AS paying
+       count(*) FILTER (WHERE "planSlug" <> 'free' AND sub_status = 'ACTIVE')       AS paying
 FROM cohorts
 WHERE cohort IS NOT NULL
 GROUP BY 1 ORDER BY 1;

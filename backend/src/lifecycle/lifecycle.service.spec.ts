@@ -1,3 +1,4 @@
+import { ServiceUnavailableException } from '@nestjs/common';
 import { LifecycleService } from './lifecycle.service';
 import { cohortWhere, daysBetween, LIFECYCLE_WINDOWS } from './dormant-cohorts';
 
@@ -13,8 +14,8 @@ function makeService() {
     },
   };
   const mail = {
-    sendActivationCheckinEmail: jest.fn().mockResolvedValue(undefined),
-    sendWinbackCheckinEmail: jest.fn().mockResolvedValue(undefined),
+    sendActivationCheckinEmail: jest.fn().mockResolvedValue(true),
+    sendWinbackCheckinEmail: jest.fn().mockResolvedValue(true),
   };
   const flags = { isExplicitlyEnabled: jest.fn().mockReturnValue(true) };
   const service = new LifecycleService(
@@ -150,16 +151,91 @@ describe('LifecycleService.runCheckins', () => {
     );
   });
 
-  it('a failed send is counted, logged and NOT retried (stamp stays)', async () => {
+  it.each([
+    [
+      'the transport rejects the message',
+      (m: AnyFn) => m.mockResolvedValueOnce(false),
+    ],
+    [
+      'the send throws',
+      (m: AnyFn) => m.mockRejectedValueOnce(new Error('smtp down')),
+    ],
+  ])(
+    'releases the claim when %s, so a later tick retries',
+    async (_label, fail) => {
+      const { service, prisma, mail } = makeService();
+      prisma.user.findMany
+        .mockResolvedValueOnce([user()])
+        .mockResolvedValueOnce([]);
+      prisma.user.updateMany.mockResolvedValue({ count: 1 });
+      fail(mail.sendActivationCheckinEmail);
+
+      const res = await service.runCheckins(NOW);
+
+      expect(res['never-activated']).toMatchObject({ sent: 0, failed: 1 });
+      expect(prisma.user.updateMany).toHaveBeenCalledTimes(2);
+      // Release is keyed on this run's timestamp, never on "any stamp".
+      expect(prisma.user.updateMany).toHaveBeenLastCalledWith({
+        where: { id: 'u1', activationCheckinSentAt: NOW },
+        data: { activationCheckinSentAt: null },
+      });
+    },
+  );
+
+  it('went-quiet: a rejected send releases the win-back stamp', async () => {
     const { service, prisma, mail } = makeService();
-    prisma.user.findMany.mockResolvedValueOnce([user()]).mockResolvedValueOnce([]);
+    prisma.user.findMany
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([user({ id: 'q', _count: { sessions: 2 } })]);
     prisma.user.updateMany.mockResolvedValue({ count: 1 });
-    mail.sendActivationCheckinEmail.mockRejectedValueOnce(new Error('smtp down'));
+    mail.sendWinbackCheckinEmail.mockResolvedValueOnce(false);
+
+    await service.runCheckins(NOW);
+
+    expect(prisma.user.updateMany).toHaveBeenLastCalledWith({
+      where: { id: 'q', winbackCheckinSentAt: NOW },
+      data: { winbackCheckinSentAt: null },
+    });
+  });
+
+  it('stops a cohort after sendsPerTick attempts and leaves the rest unclaimed', async () => {
+    const { service, prisma, mail } = makeService();
+    const cap = LIFECYCLE_WINDOWS.sendsPerTick;
+    const backlog = Array.from({ length: cap + 5 }, (_, i) =>
+      user({ id: `u${i}`, email: `u${i}@example.com` }),
+    );
+    prisma.user.findMany
+      .mockResolvedValueOnce(backlog)
+      .mockResolvedValueOnce([]);
+    prisma.user.updateMany.mockResolvedValue({ count: 1 });
 
     const res = await service.runCheckins(NOW);
 
-    expect(res['never-activated']).toMatchObject({ sent: 0, failed: 1 });
-    expect(prisma.user.updateMany).toHaveBeenCalledTimes(1);
+    expect(res['never-activated']).toMatchObject({
+      candidates: cap + 5,
+      sent: cap,
+      failed: 0,
+    });
+    expect(mail.sendActivationCheckinEmail).toHaveBeenCalledTimes(cap);
+    expect(prisma.user.updateMany).toHaveBeenCalledTimes(cap);
+  });
+
+  it('failed attempts count against the cap, so a dead transport is not hammered', async () => {
+    const { service, prisma, mail } = makeService();
+    const cap = LIFECYCLE_WINDOWS.sendsPerTick;
+    const backlog = Array.from({ length: cap + 5 }, (_, i) =>
+      user({ id: `u${i}`, email: `u${i}@example.com` }),
+    );
+    prisma.user.findMany
+      .mockResolvedValueOnce(backlog)
+      .mockResolvedValueOnce([]);
+    prisma.user.updateMany.mockResolvedValue({ count: 1 });
+    mail.sendActivationCheckinEmail.mockResolvedValue(false);
+
+    const res = await service.runCheckins(NOW);
+
+    expect(res['never-activated']).toMatchObject({ sent: 0, failed: cap });
+    expect(mail.sendActivationCheckinEmail).toHaveBeenCalledTimes(cap);
   });
 });
 
@@ -180,6 +256,20 @@ describe('LifecycleService.sendPreviewTo', () => {
       }),
     );
     expect(prisma.user.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('fails loudly when the mail transport rejects the preview', async () => {
+    const { service, prisma, mail } = makeService();
+    prisma.user.findUnique.mockResolvedValue({
+      email: 'admin@example.com',
+      name: 'Mahmoud A',
+      emailUnsubscribeToken: 'adm',
+    });
+    mail.sendActivationCheckinEmail.mockResolvedValueOnce(false);
+
+    await expect(
+      service.sendPreviewTo('admin-id', 'never-activated'),
+    ).rejects.toThrow(ServiceUnavailableException);
   });
 });
 

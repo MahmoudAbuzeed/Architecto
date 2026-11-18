@@ -1228,6 +1228,54 @@ describe('LearnService', () => {
     });
   });
 
+  describe('startTopic (free daily quota vs. resume)', () => {
+    const slug = 'intro-to-system-design';
+
+    beforeEach(() => {
+      prisma.learnTopic.findUnique.mockResolvedValue(mockTopics[0]);
+      prisma.learnTopic.findMany.mockResolvedValue(mockTopics);
+      prisma.learnerProfile.upsert.mockResolvedValue(mockProfile);
+      planLimitService.getUserPlan.mockResolvedValue({
+        price: 0,
+        slug: 'free',
+        limits: { learnTracks: 1 },
+      });
+      // Free tier, and today's one free lesson is already spent.
+      planLimitService.getLearnModelTier.mockResolvedValue('light');
+      prisma.designSession.count = jest.fn().mockResolvedValue(1);
+    });
+
+    it('re-opens an in-progress lesson even when the daily quota is spent', async () => {
+      prisma.designSession.findFirst.mockResolvedValue({ id: 'sess-open' });
+
+      const result = await service.startTopic(mockUserId, slug, mockCategory);
+
+      expect(result).toMatchObject({ sessionId: 'sess-open', resumed: true });
+      expect(prisma.designSession.count).not.toHaveBeenCalled();
+      expect(prisma.designSession.create).not.toHaveBeenCalled();
+    });
+
+    it('refuses a NEW lesson once the daily quota is spent', async () => {
+      prisma.designSession.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.startTopic(mockUserId, slug, mockCategory),
+      ).rejects.toThrow(UpgradeRequiredException);
+
+      expect(prisma.designSession.create).not.toHaveBeenCalled();
+    });
+
+    it('counts a forced restart of an in-progress lesson as a new lesson', async () => {
+      prisma.designSession.findFirst.mockResolvedValue({ id: 'sess-open' });
+
+      await expect(
+        service.startTopic(mockUserId, slug, mockCategory, 'en', true),
+      ).rejects.toThrow(UpgradeRequiredException);
+
+      expect(prisma.designSession.create).not.toHaveBeenCalled();
+    });
+  });
+
   describe('searchTopicsGlobal', () => {
     const sdTopic = {
       id: 't-sd',

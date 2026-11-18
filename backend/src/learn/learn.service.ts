@@ -782,13 +782,12 @@ export class LearnService implements OnModuleInit {
     if (!topic) {
       throw new NotFoundException(`Topic "${topicSlug}" not found`);
     }
-    await this.assertFreeLearnDailyQuota(userId);
     await this.assertTrackAccess(userId, topic.category);
     // Topics started from a career/learning path follow that path's own ordering
     // — not the per-category assessment/level curriculum gate. Skip that gate
     // only when the topic genuinely belongs to a path the user can access;
-    // otherwise fall back to the standard progression lock. (Daily quota and
-    // track/plan access above still apply either way.)
+    // otherwise fall back to the standard progression lock. (Track/plan access
+    // above and the daily quota below still apply either way.)
     const fromCareerPath = pathId
       ? await this.isCareerPathTopicAccessible(userId, topicSlug, pathId)
       : false;
@@ -831,6 +830,10 @@ export class LearnService implements OnModuleInit {
         };
       }
     }
+
+    // Checked only once a NEW session is certain: re-opening a lesson already
+    // in progress must not be refused as a second lesson of the day.
+    await this.assertFreeLearnDailyQuota(userId);
 
     const learningObjectives = Array.isArray(topic.learningObjectives)
       ? topic.learningObjectives

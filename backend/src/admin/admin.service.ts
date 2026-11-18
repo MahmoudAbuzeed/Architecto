@@ -468,22 +468,25 @@ export class AdminService {
         { logger: this.logger },
       );
 
-      // Notify user about their plan upgrade
-      const planNames: Record<string, string> = {
-        free: 'Free',
-        pro: 'Pro',
-        'pro-plus': 'Pro Plus',
-        team: 'Team',
-      };
-      runInBackground(
-        this.mailService.sendSubscriptionActivatedEmail(
-          user.email,
-          user.name,
-          planNames[slug] ?? slug,
-        ),
-        'mail.sendSubscriptionActivatedEmail',
-        { logger: this.logger },
-      );
+      // Notify user about their plan upgrade. Moving someone to Free is not an
+      // upgrade: the "you're officially <plan> royalty" email would congratulate
+      // them on a downgrade.
+      if (slug !== 'free') {
+        const planNames: Record<string, string> = {
+          pro: 'Pro',
+          'pro-plus': 'Pro Plus',
+          team: 'Team',
+        };
+        runInBackground(
+          this.mailService.sendSubscriptionActivatedEmail(
+            user.email,
+            user.name,
+            planNames[slug] ?? slug,
+          ),
+          'mail.sendSubscriptionActivatedEmail',
+          { logger: this.logger },
+        );
+      }
 
       return subscription;
     } catch (err) {

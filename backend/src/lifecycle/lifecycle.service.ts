@@ -1,4 +1,9 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { toZonedTime } from 'date-fns-tz';
 import { PrismaService } from '../prisma/prisma.service';
@@ -84,8 +89,8 @@ function csvCell(v: unknown): string {
  * Founder check-in emails for dormant users ("you signed up but never started"
  * / "you used it, then went quiet"). One email per user per cohort, ever:
  * the User stamp is claimed with an atomic updateMany BEFORE the send, so two
- * instances or two ticks can never double-send, and a failed send is logged
- * rather than retried (a duplicate founder email costs more than a missed one).
+ * instances or two ticks can never double-send. A send the mail transport
+ * rejects releases the claim, so that user is tried again on a later tick.
  */
 @Injectable()
 export class LifecycleService {
@@ -231,24 +236,32 @@ export class LifecycleService {
       });
       summary.candidates = candidates.length;
 
+      let attempts = 0;
       for (const u of candidates) {
         if (this.localHour(now, u.timezone) !== LIFECYCLE_WINDOWS.sendLocalHour) {
           summary.notLocalHour++;
           continue;
         }
+        if (attempts >= LIFECYCLE_WINDOWS.sendsPerTick) break;
         const claimed = await this.claim(cohort, u.id, now);
         if (!claimed) {
           summary.alreadyClaimed++;
           continue;
         }
+        attempts++;
+        let delivered = false;
         try {
-          await this.sendFor(cohort, u, now);
-          summary.sent++;
+          delivered = await this.sendFor(cohort, u, now);
         } catch (err) {
-          summary.failed++;
           this.logger.warn(
-            `Founder check-in (${cohort}) failed for user=${u.id}: ${String(err)}`,
+            `Founder check-in (${cohort}) threw for user=${u.id}: ${String(err)}`,
           );
+        }
+        if (delivered) {
+          summary.sent++;
+        } else {
+          summary.failed++;
+          await this.release(cohort, u.id, now);
         }
       }
       out[cohort] = summary;
@@ -269,21 +282,27 @@ export class LifecycleService {
       select: { email: true, name: true, emailUnsubscribeToken: true },
     });
     if (!admin) throw new NotFoundException('User not found');
-    if (cohort === 'never-activated') {
-      await this.mail.sendActivationCheckinEmail({
-        to: admin.email,
-        name: admin.name,
-        unsubscribeToken: admin.emailUnsubscribeToken,
-        daysSinceSignup: LIFECYCLE_WINDOWS.activation.minDays,
-      });
-    } else {
-      await this.mail.sendWinbackCheckinEmail({
-        to: admin.email,
-        name: admin.name,
-        unsubscribeToken: admin.emailUnsubscribeToken,
-        daysQuiet: LIFECYCLE_WINDOWS.quiet.minDays,
-        sessionCount: 3,
-      });
+    const delivered =
+      cohort === 'never-activated'
+        ? await this.mail.sendActivationCheckinEmail({
+            to: admin.email,
+            name: admin.name,
+            unsubscribeToken: admin.emailUnsubscribeToken,
+            daysSinceSignup: LIFECYCLE_WINDOWS.activation.minDays,
+          })
+        : await this.mail.sendWinbackCheckinEmail({
+            to: admin.email,
+            name: admin.name,
+            unsubscribeToken: admin.emailUnsubscribeToken,
+            daysQuiet: LIFECYCLE_WINDOWS.quiet.minDays,
+            sessionCount: 3,
+          });
+    // The preview is the go/no-go check before the flag is flipped: a rejected
+    // send has to surface here, not look like a mail that is still on its way.
+    if (!delivered) {
+      throw new ServiceUnavailableException(
+        'The mail server rejected the preview. Check the mail settings before turning check-ins on.',
+      );
     }
     return { cohort, sentTo: admin.email };
   }
@@ -307,21 +326,50 @@ export class LifecycleService {
     return res.count === 1;
   }
 
+  /**
+   * Undo this tick's claim after a send the transport rejected, so the user is
+   * picked up again on a later tick instead of being marked "sent" forever.
+   * Matches on the claim timestamp so it can never clear another run's stamp.
+   */
+  private async release(
+    cohort: DormantCohort,
+    userId: string,
+    now: Date,
+  ): Promise<void> {
+    try {
+      if (cohort === 'never-activated') {
+        await this.prisma.user.updateMany({
+          where: { id: userId, activationCheckinSentAt: now },
+          data: { activationCheckinSentAt: null },
+        });
+      } else {
+        await this.prisma.user.updateMany({
+          where: { id: userId, winbackCheckinSentAt: now },
+          data: { winbackCheckinSentAt: null },
+        });
+      }
+    } catch (err) {
+      this.logger.warn(
+        `Founder check-in (${cohort}) could not release claim for user=${userId}: ${String(err)}`,
+      );
+    }
+  }
+
+  /** Resolves false when the mail transport rejected the message. */
   private async sendFor(
     cohort: DormantCohort,
     u: Candidate,
     now: Date,
-  ): Promise<void> {
+  ): Promise<boolean> {
     if (cohort === 'never-activated') {
-      await this.mail.sendActivationCheckinEmail({
+      return this.mail.sendActivationCheckinEmail({
         to: u.email,
         name: u.name,
         unsubscribeToken: u.emailUnsubscribeToken,
         daysSinceSignup: daysBetween(u.createdAt, now),
       });
-      return;
     }
-    await this.mail.sendWinbackCheckinEmail({
+    return this.mail.sendWinbackCheckinEmail({
       to: u.email,
       name: u.name,
       unsubscribeToken: u.emailUnsubscribeToken,

@@ -119,8 +119,12 @@ and reused by the cron, the admin Users list (`?cohort=`), the CSV export and
 Mechanics: hourly cron at **:05** (`LifecycleCronService`, advisory lock
 `CRON_LOCK.LIFECYCLE_CHECKINS`) → users whose **local** hour is 10 → atomic
 `updateMany … WHERE stamp IS NULL` claim → send. One email per user per cohort,
-ever (`User.activationCheckinSentAt` / `winbackCheckinSentAt`). Opt-out reuses
-`learningRemindersEnabled` + the existing `/unsubscribe?token=` link.
+ever (`User.activationCheckinSentAt` / `winbackCheckinSentAt`). A send the mail
+transport rejects releases the claim, so that user is retried on a later tick.
+At most `LIFECYCLE_WINDOWS.sendsPerTick` (20) attempts per cohort per tick: every
+account defaults to timezone UTC, so the backlog drips out over days instead of
+spending the mail provider's daily quota (shared with OTP mail) in one burst.
+Opt-out reuses `learningRemindersEnabled` + the existing `/unsubscribe?token=` link.
 **Gated by feature flag `lifecycle_checkins` (fail-closed, ships OFF).** Preview the
 copy from Admin → Users → Cohort → "Email me a preview", then flip the flag.
 Env: `FOUNDER_NAME` / `FOUNDER_EMAIL` (must be on the verified sending domain) /

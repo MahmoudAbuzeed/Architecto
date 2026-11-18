@@ -362,4 +362,36 @@ describe('MailService', () => {
       expect(mockSendMail).toHaveBeenCalledTimes(1);
     });
   });
+
+  describe('founder check-in delivery result', () => {
+    const params = {
+      to: 'user@test.com',
+      name: 'Dev Tester',
+      unsubscribeToken: 'tok-1',
+      daysSinceSignup: 4,
+    };
+
+    it('resolves true when the transport accepts the message', async () => {
+      await expect(service.sendActivationCheckinEmail(params)).resolves.toBe(
+        true,
+      );
+    });
+
+    it('resolves false (does not throw) when the transport rejects it', async () => {
+      mockSendMail.mockRejectedValueOnce(new Error('429 daily_quota_exceeded'));
+
+      await expect(service.sendActivationCheckinEmail(params)).resolves.toBe(
+        false,
+      );
+      await expect(
+        service.sendWinbackCheckinEmail({
+          to: 'user@test.com',
+          name: 'Dev Tester',
+          unsubscribeToken: 'tok-1',
+          daysQuiet: 20,
+          sessionCount: 3,
+        }),
+      ).resolves.toBe(true);
+    });
+  });
 });

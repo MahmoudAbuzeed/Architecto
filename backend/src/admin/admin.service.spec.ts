@@ -403,6 +403,29 @@ describe('AdminService', () => {
       expect(data.providerCustomerId).toBe('admin-cust-u1');
     });
 
+    it('does not send the "plan activated" email when moving a user to Free', async () => {
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'u1',
+        email: 'a@b.com',
+        name: 'T',
+      });
+      prisma.subscription.findUnique.mockResolvedValue({
+        id: 'sub-1',
+        userId: 'u1',
+        status: 'ACTIVE',
+        providerSubscriptionId: 'admin-abc',
+      });
+      prisma.subscription.update.mockResolvedValue({
+        id: 'sub-1',
+        planSlug: 'free',
+      });
+      prisma.user.update.mockResolvedValue({});
+
+      await service.updateUserSubscription('u1', 'free');
+
+      expect(mailService.sendSubscriptionActivatedEmail).not.toHaveBeenCalled();
+    });
+
     it('re-stamps a lapsed processor subscription as admin-managed', async () => {
       prisma.user.findUnique.mockResolvedValue({
         id: 'u1',

@@ -39,6 +39,13 @@ export const LIFECYCLE_WINDOWS = {
   sendLocalHour: 10,
   /** Max candidates examined per cohort per cron tick. */
   batchLimit: 200,
+  /**
+   * Max send attempts per cohort per cron tick. Nearly every account sits on
+   * the default UTC timezone, so without this the whole backlog would leave in
+   * one tick and could exhaust the mail provider's daily quota that OTP and
+   * password-reset mail share. The rest goes out on the following days.
+   */
+  sendsPerTick: 20,
 } as const;
 
 const DAY_MS = 86_400_000;

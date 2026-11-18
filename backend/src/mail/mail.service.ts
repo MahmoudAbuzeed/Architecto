@@ -163,12 +163,17 @@ export class MailService {
     }
   }
 
-  private async send(options: SendMailOptions): Promise<void> {
+  /**
+   * Never throws. Resolves false when the transport rejected the message, so
+   * callers that must not lose a send (founder check-ins) can retry; everyone
+   * else ignores the result. Dry mode (no SMTP_HOST) counts as delivered.
+   */
+  private async send(options: SendMailOptions): Promise<boolean> {
     if (!this.transporter) {
       this.logger.log(
         `[MAIL-DRY] To: ${options.to} | Subject: ${options.subject}`,
       );
-      return;
+      return true;
     }
     try {
       await this.transporter.sendMail({
@@ -181,8 +186,10 @@ export class MailService {
         ...(options.headers && { headers: options.headers }),
       });
       this.logger.log(`Email sent to ${options.to}: ${options.subject}`);
+      return true;
     } catch (err) {
       this.logger.error(`Failed to send email to ${options.to}`, err);
+      return false;
     }
   }
 
@@ -871,8 +878,8 @@ export class MailService {
     name: string;
     unsubscribeToken: string;
     daysSinceSignup: number;
-  }): Promise<void> {
-    await this.sendPlain(
+  }): Promise<boolean> {
+    return this.sendPlain(
       params.to,
       activationCheckinTemplate({
         name: params.name,
@@ -890,8 +897,8 @@ export class MailService {
     unsubscribeToken: string;
     daysQuiet: number;
     sessionCount: number;
-  }): Promise<void> {
-    await this.sendPlain(
+  }): Promise<boolean> {
+    return this.sendPlain(
       params.to,
       winbackCheckinTemplate({
         name: params.name,
@@ -909,9 +916,9 @@ export class MailService {
     to: string,
     template: PlainTemplate,
     unsubscribeToken: string,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const unsubscribeUrl = `${this.frontendUrl}/unsubscribe?token=${unsubscribeToken}`;
-    await this.send({
+    return this.send({
       to,
       subject: template.subject,
       html: renderPlainLayout(
