@@ -872,12 +872,17 @@ export class SubscriptionService {
   /** Whether the user currently has (or is mid-grace on) a NON-referral paid sub. */
   private hasPaidAccess(
     sub: {
+      planSlug: string;
       status: SubscriptionStatus;
       providerSubscriptionId: string;
       currentPeriodEnd: Date;
     } | null,
   ): boolean {
     if (!sub) return false;
+    // The admin "Change plan → Free" action leaves an ACTIVE row on the free
+    // plan. That is not paid access: days granted to it must activate, because
+    // a row that never lapses would keep them banked forever.
+    if (sub.planSlug === 'free') return false;
     if (isTimeboxedProGrant(sub.providerSubscriptionId)) return false;
     if (sub.status === SubscriptionStatus.ACTIVE) return true;
     // Cancelled/past-due but still inside the paid period → treat as paid so a

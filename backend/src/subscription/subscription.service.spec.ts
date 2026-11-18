@@ -876,6 +876,32 @@ describe('SubscriptionService', () => {
       expect(prisma.subscription.create).not.toHaveBeenCalled();
     });
 
+    it('activates (does not bank) when the only sub is an ACTIVE free-plan row', async () => {
+      prisma.subscription.findUnique.mockResolvedValue({
+        id: 'sub-1',
+        planSlug: 'free',
+        status: SubscriptionStatus.ACTIVE,
+        providerSubscriptionId: 'admin-123',
+        currentPeriodEnd: new Date(Date.now() + 30 * 864e5),
+      });
+
+      const res = await service.grantPurchasedProDays('user-1', 7);
+
+      expect(res.outcome).toBe('activated');
+      const data = prisma.subscription.update.mock.calls[0][0].data;
+      expect(data.planSlug).toBe('pro');
+      expect(data.providerSubscriptionId).toMatch(/^daypass-/);
+      // 7 days from now, not stacked on the free row's own period end.
+      const days = (data.currentPeriodEnd.getTime() - Date.now()) / 864e5;
+      expect(days).toBeGreaterThan(6.9);
+      expect(days).toBeLessThan(7.1);
+      expect(prisma.user.update).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: { bankedProReferralDays: { increment: 7 } },
+        }),
+      );
+    });
+
     it('stacks onto an unexpired referral grant (keeps the existing id)', async () => {
       const existingEnd = new Date(Date.now() + 3 * 864e5);
       prisma.subscription.findUnique.mockResolvedValue({
@@ -913,6 +939,22 @@ describe('SubscriptionService', () => {
 
       expect(await service.applyBankedReferralDays('user-1')).toBe(false);
       expect(prisma.user.update).not.toHaveBeenCalled();
+    });
+
+    it('activates banked days for a user sitting on an ACTIVE free-plan row', async () => {
+      prisma.user.findUnique.mockResolvedValue({ bankedProReferralDays: 7 });
+      prisma.subscription.findUnique.mockResolvedValue({
+        id: 'sub-1',
+        planSlug: 'free',
+        status: SubscriptionStatus.ACTIVE,
+        providerSubscriptionId: 'admin-123',
+        currentPeriodEnd: new Date(Date.now() + 30 * 864e5),
+      });
+
+      expect(await service.applyBankedReferralDays('user-1')).toBe(true);
+      expect(prisma.subscription.update.mock.calls[0][0].data.planSlug).toBe(
+        'pro',
+      );
     });
 
     it('activates banked days and clears the bank once the user is free', async () => {
