@@ -2,101 +2,9 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Command } from 'cmdk';
 import { Dialog as DialogPrimitive } from 'radix-ui';
-import {
-  ActivityIcon,
-  BellRingIcon,
-  BotIcon,
-  CalendarDaysIcon,
-  LibraryIcon,
-  MedalIcon,
-  MessageCircleIcon,
-  RadioIcon,
-  ShieldCheckIcon,
-  WalletIcon,
-  FlagIcon,
-  Gamepad2Icon,
-  HistoryIcon,
-  InboxIcon,
-  ToggleRightIcon,
-  UserRoundIcon,
-  BrainIcon,
-  Building2Icon,
-  ChartLineIcon,
-  ChevronRight,
-  CreditCardIcon,
-  DatabaseIcon,
-  FileTextIcon,
-  FlameIcon,
-  GraduationCapIcon,
-  HeartPulseIcon,
-  LayersIcon,
-  LayoutDashboardIcon,
-  MailIcon,
-  MessageSquareIcon,
-  PlugIcon,
-  ScrollTextIcon,
-  SearchIcon,
-  TargetIcon,
-  ToggleLeftIcon,
-  TrophyIcon,
-  UploadIcon,
-  Users2Icon,
-  UsersIcon,
-} from 'lucide-react';
+import { ChevronRight, SearchIcon, UsersIcon } from 'lucide-react';
 import { adminService } from '@/services/admin.service';
-
-interface NavItem {
-  to: string;
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-  group: string;
-  keywords?: string;
-  /** Active only on this exact path, not on the pages below it. */
-  end?: boolean;
-}
-
-const NAV: NavItem[] = [
-  { to: '/admin', label: 'Dashboard', icon: LayoutDashboardIcon, group: 'Overview' },
-  { to: '/admin/user-analytics', label: 'User Analytics', icon: ChartLineIcon, group: 'Overview', keywords: 'dau mau wau pageviews page views sessions time engagement mixpanel tracking' },
-  { to: '/admin/activity', label: 'Activity Feed', icon: ActivityIcon, group: 'Overview' },
-  { to: '/admin/users', label: 'Users', icon: UsersIcon, group: 'People & Money' },
-  { to: '/admin/subscriptions', label: 'Subscriptions', icon: CreditCardIcon, group: 'People & Money' },
-  { to: '/admin/inquiries', label: 'Inquiries', icon: MailIcon, group: 'People & Money' },
-  { to: '/admin/enterprise', label: 'Enterprise', icon: Building2Icon, group: 'People & Money' },
-  { to: '/admin/bulk-ops', label: 'Bulk Operations', icon: UploadIcon, group: 'People & Money' },
-  { to: '/admin/ai-cost', label: 'AI Cost', icon: BrainIcon, group: 'AI & Usage'},
-  { to: '/admin/ai-usage', label: 'AI Usage', icon: FlameIcon, group: 'AI & Usage'},
-  { to: '/admin/learn-cache', label: 'Learn Cache', icon: DatabaseIcon, group: 'AI & Usage'},
-  { to: '/admin/sessions', label: 'Sessions', icon: MessageSquareIcon, group: 'Engagement' },
-  { to: '/admin/learn', label: 'Learn Analytics', icon: GraduationCapIcon, group: 'Engagement' },
-  { to: '/admin/interview', label: 'Interview Analytics', icon: TrophyIcon, group: 'Engagement' },
-  { to: '/admin/teams', label: 'Teams', icon: Users2Icon, group: 'Teams & Screening' },
-  { to: '/admin/screening', label: 'Screening Pipeline', icon: TargetIcon, group: 'Teams & Screening' },
-  { to: '/admin/content', label: 'Content', icon: FileTextIcon, group: 'Content' },
-  { to: '/admin/audit-logs', label: 'Audit Logs', icon: ScrollTextIcon, group: 'System' },
-  { to: '/admin/feature-flags', label: 'Feature Flags', icon: ToggleLeftIcon, group: 'System' },
-  { to: '/admin/plan-features', label: 'Plan Features', icon: LayersIcon, group: 'System', keywords: 'plans capabilities subscription tiers' },
-  { to: '/admin/integrations', label: 'Integrations', icon: PlugIcon, group: 'System' },
-  { to: '/admin/health', label: 'System Health', icon: HeartPulseIcon, group: 'System' },
-  { to: '/admin/lamma', label: 'Lamma Overview', icon: Gamepad2Icon, group: 'Lamma', end: true, keywords: 'lamma trivia game لمة' },
-  { to: '/admin/lamma/review', label: 'Packs to Review', icon: InboxIcon, group: 'Lamma', keywords: 'lamma approve public packs quizzes review queue' },
-  { to: '/admin/lamma/quizzes', label: 'Quizzes & Packs', icon: LibraryIcon, group: 'Lamma', keywords: 'lamma quiz pack create new house editor catalogue' },
-  { to: '/admin/lamma/reports', label: 'Reports', icon: FlagIcon, group: 'Lamma', keywords: 'lamma moderation reported' },
-  { to: '/admin/lamma/comments', label: 'Comments', icon: MessageCircleIcon, group: 'Lamma', keywords: 'lamma comments moderation' },
-  { to: '/admin/lamma/users', label: 'Players', icon: UserRoundIcon, group: 'Lamma', keywords: 'lamma users ban trust pro days' },
-  { to: '/admin/lamma/curators', label: 'Curators & Editors', icon: ShieldCheckIcon, group: 'Lamma', keywords: 'lamma curator editor assign' },
-  { to: '/admin/lamma/daily', label: 'Daily Quiz', icon: CalendarDaysIcon, group: 'Lamma', keywords: 'lamma daily dose schedule' },
-  { to: '/admin/lamma/badges', label: 'Badges & Missions', icon: MedalIcon, group: 'Lamma', keywords: 'lamma badges missions' },
-  { to: '/admin/lamma/billing', label: 'Plans & Billing', icon: WalletIcon, group: 'Lamma', keywords: 'lamma subscriptions plans capabilities store payments revenuecat' },
-  { to: '/admin/lamma/live', label: 'Live Rooms', icon: RadioIcon, group: 'Lamma', keywords: 'lamma rooms matches live close' },
-  { to: '/admin/lamma/push', label: 'Push to Players', icon: BellRingIcon, group: 'Lamma', keywords: 'lamma push notification broadcast' },
-  { to: '/admin/lamma/flags', label: 'Lamma Flags', icon: ToggleRightIcon, group: 'Lamma', keywords: 'lamma feature flags' },
-  { to: '/admin/lamma/ai-packs', label: 'AI Packs', icon: BotIcon, group: 'Lamma', keywords: 'lamma ai packs retract' },
-  { to: '/admin/lamma/audit', label: 'Lamma Audit Log', icon: HistoryIcon, group: 'Lamma', keywords: 'lamma audit' },
-];
-
-export const ADMIN_NAV = NAV;
-export const NAV_GROUPS = Array.from(new Set(NAV.map((n) => n.group)));
+import { ADMIN_SECTIONS } from './admin-nav';
 
 interface UserHit {
   id: string;
@@ -143,10 +51,12 @@ export function AdminCommandPalette({
     return () => clearTimeout(t);
   }, [query, open]);
 
-  const groups = NAV_GROUPS.map((g) => ({
-    name: g,
-    items: NAV.filter((n) => n.group === g),
-  }));
+  const groups = ADMIN_SECTIONS.flatMap((section) =>
+    section.groups.map((group) => ({
+      name: group.items.length === 1 && section.key === 'architecto' ? group.label : `${section.label} · ${group.label}`,
+      items: group.items,
+    })),
+  );
 
   const go = (to: string) => {
     onOpenChange(false);
@@ -218,7 +128,7 @@ export function AdminCommandPalette({
                   {g.items.map((item) => (
                     <Command.Item
                       key={item.to}
-                      value={`${g.name}-${item.label}`}
+                      value={`${g.name} ${item.label} ${item.keywords ?? ''}`}
                       onSelect={() => go(item.to)}
                       className="flex items-center gap-3 px-3 py-2 rounded-md cursor-pointer aria-selected:bg-muted"
                     >

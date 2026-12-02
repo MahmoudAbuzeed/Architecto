@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { ArrowLeft, ChevronsLeft, ChevronsRight, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { ADMIN_NAV, AdminCommandPalette, NAV_GROUPS } from './AdminCommandPalette';
+import { AdminCommandPalette } from './AdminCommandPalette';
+import { AdminSidebarNav } from './AdminSidebarNav';
+import { activeNavEntry } from './admin-nav';
 
 const COMPACT_KEY = 'admin-sidebar-compact';
 
@@ -30,17 +32,7 @@ export function AdminLayout() {
     return () => window.removeEventListener('keydown', handler);
   }, []);
 
-  const groups = useMemo(
-    () =>
-      NAV_GROUPS.map((g) => ({ name: g, items: ADMIN_NAV.filter((n) => n.group === g) })),
-    [],
-  );
-
-  // The deepest match wins, so /admin/lamma/users names Players, not Lamma Overview.
-  const activeItem = ADMIN_NAV.filter((item) => {
-    if (item.to === '/admin') return location.pathname === '/admin';
-    return location.pathname === item.to || location.pathname.startsWith(item.to + '/');
-  }).sort((a, b) => b.to.length - a.to.length)[0];
+  const activeItem = activeNavEntry(location.pathname);
 
   return (
     <div className="flex min-h-[calc(100vh-4rem)]">
@@ -104,43 +96,10 @@ export function AdminLayout() {
             )}
           </button>
 
-          {/* Nav groups */}
-          <nav className="flex-1 overflow-y-auto -mx-1 px-1 space-y-4">
-            {groups.map((group) => (
-              <div key={group.name} className="space-y-0.5">
-                {!compact && (
-                  <div className="px-3 pb-1.5 text-xs font-medium text-muted-foreground">
-                    {group.name}
-                  </div>
-                )}
-                {compact && (
-                  <div className="border-t border-border mx-2 mb-2 first:border-t-0 first:mb-0" />
-                )}
-                {group.items.map((item) => (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={item.end ?? item.to === '/admin'}
-                    title={compact ? item.label : undefined}
-                    className={({ isActive }) =>
-                      cn(
-                        'flex items-center rounded-md text-sm font-medium transition-colors',
-                        compact
-                          ? 'justify-center h-9 w-12 mx-auto'
-                          : 'gap-2.5 px-3 py-1.5',
-                        isActive
-                          ? 'bg-sidebar-primary text-sidebar-primary-foreground'
-                          : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
-                      )
-                    }
-                  >
-                    <item.icon className="h-4 w-4 shrink-0" />
-                    {!compact && <span className="truncate">{item.label}</span>}
-                  </NavLink>
-                ))}
-              </div>
-            ))}
-          </nav>
+          {/* Menus and sub-menus */}
+          <div className="flex-1 overflow-y-auto -mx-1 px-1">
+            <AdminSidebarNav compact={compact} />
+          </div>
         </div>
       </aside>
 
@@ -149,7 +108,13 @@ export function AdminLayout() {
           <div className="flex items-center gap-2 px-6 py-2 border-b border-border bg-background/50 backdrop-blur-sm text-xs text-muted-foreground">
             <span>Admin</span>
             <span className="text-muted-foreground/40">/</span>
-            <span>{activeItem.group}</span>
+            <span>{activeItem.section.label}</span>
+            {activeItem.group.items.length > 1 && activeItem.group.label !== activeItem.label && (
+              <>
+                <span className="text-muted-foreground/40">/</span>
+                <span>{activeItem.group.label}</span>
+              </>
+            )}
             <span className="text-muted-foreground/40">/</span>
             <span className="text-foreground font-medium">{activeItem.label}</span>
           </div>
