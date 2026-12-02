@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ImageIcon, Loader2, Music, Upload, Video, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/lib/toast';
@@ -56,6 +56,12 @@ export function MediaPicker({
 }) {
   const { doc, upload, readOnly } = useEditor();
   const input = useRef<HTMLInputElement>(null);
+  // An upload ends after the admin may have typed more: hand the file to the
+  // handler of the latest render, which holds what they typed.
+  const latestOnChange = useRef(onChange);
+  useEffect(() => {
+    latestOnChange.current = onChange;
+  });
   const [busy, setBusy] = useState<string | null>(null);
   const options = (doc.media ?? []).filter((m) => m.kind === kind);
   const current = (doc.media ?? []).find((m) => m.id === value);
@@ -66,7 +72,7 @@ export function MediaPicker({
     try {
       setBusy('Uploading…');
       const ref = await upload(file);
-      onChange(ref.id, ref);
+      latestOnChange.current(ref.id, ref);
     } catch (e) {
       toast.error((e as Error).message || 'Upload failed');
     } finally {

@@ -15,9 +15,10 @@ describe('defaultDoc', () => {
   });
 
   it.each(QUIZ_FORMATS.filter((f) => f !== 'PICTURE_CLICK' && f !== 'MAP'))(
-    '%s passes the schema as created',
+    '%s starts needing nothing but the answers the admin writes',
     (format) => {
-      expect(schemaGaps(defaultDoc(format))).toEqual([]);
+      // The schema refuses an empty answer, so a blank typed question waits for one.
+      expect(schemaGaps(defaultDoc(format)).every((g) => g.endsWith('write the answer.'))).toBe(true);
     },
   );
 

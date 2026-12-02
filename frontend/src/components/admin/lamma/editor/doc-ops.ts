@@ -1,7 +1,17 @@
-import type { DocItem, DocOption, InputKind, QuizDoc } from '@/types/lamma';
-import { blankInput, DEFAULT_SETTINGS, FORMAT_INPUTS, newItem, TEXT_INPUTS } from './formats';
+import type { DocItem, DocOption, InputKind, QuizDoc, QuizDraft } from '@/types/lamma';
+import { blankInput, DEFAULT_SETTINGS, defaultDoc, FORMAT_INPUTS, newItem, TEXT_INPUTS } from './formats';
 import { syncGrid } from './grid';
 import { newId, takenIds } from './ids';
+
+/**
+ * A pack the server has just made holds no question: its schema refuses a
+ * blank one, so the editor starts from the format's blank questions and keeps
+ * them here until they pass.
+ */
+export function starterDoc(draft: Pick<QuizDraft, 'doc' | 'format' | 'publishedVersion'>): QuizDoc {
+  if (draft.publishedVersion > 0 || (draft.doc.items?.length ?? 0) > 0) return draft.doc;
+  return { ...defaultDoc(draft.format), ...(draft.doc.media && { media: draft.doc.media }) };
+}
 
 /**
  * Fills what a format needs but a stored draft may lack (a new quiz the server

@@ -1,19 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { QuizDoc } from '@/types/lamma';
 import { defaultDoc } from './formats';
-import {
-  addItem,
-  appendItems,
-  duplicateItem,
-  mediaUsage,
-  moveItem,
-  normalizeDoc,
-  removeBucket,
-  removeItem,
-  removeMedia,
-  setItemKind,
-  toggleMapRegion,
-} from './doc-ops';
+import { addItem, appendItems, duplicateItem, mediaUsage, moveItem, normalizeDoc, removeBucket, removeItem, removeMedia, setItemKind, toggleMapRegion, starterDoc } from './doc-ops';
 
 describe('ORDER_UP', () => {
   it('writes each item’s position as its orderIndex when items move', () => {
@@ -186,5 +174,21 @@ describe('normalizeDoc', () => {
     });
     expect(doc.settings.allowedInputs).toEqual(['typed']);
     expect(doc.settings.defaultInput).toBe('typed');
+  });
+});
+
+describe('starterDoc', () => {
+  const empty = { version: 1 as const, format: 'CLASSIC' as const, settings: { defaultInput: 'typed' as const, allowedInputs: ['typed' as const] }, items: [] };
+
+  it('gives a pack the server just made its first blank question', () => {
+    const doc = starterDoc({ doc: empty, format: 'CLASSIC', publishedVersion: 0 });
+    expect(doc.items).toHaveLength(1);
+    expect(doc.items[0].input.kind).toBe('typed');
+  });
+
+  it('leaves a draft with questions, or a published quiz, as it is', () => {
+    const withItems = { ...empty, items: [{ id: 'q1', prompt: { kind: 'text' as const, text: 'x' }, input: { kind: 'typed' as const } }] };
+    expect(starterDoc({ doc: withItems, format: 'CLASSIC', publishedVersion: 0 })).toBe(withItems);
+    expect(starterDoc({ doc: empty, format: 'CLASSIC', publishedVersion: 2 })).toBe(empty);
   });
 });

@@ -30,7 +30,8 @@ export function DetailsPanel({
   format,
 }: {
   meta: EditableMeta;
-  onChange: (meta: EditableMeta) => void;
+  /** Takes an update of the latest details, so an upload that ends later keeps what was typed meanwhile. */
+  onChange: (update: (meta: EditableMeta) => EditableMeta) => void;
   format: QuizFormat;
 }) {
   const { readOnly, doc, quizId } = useEditor();
@@ -39,7 +40,7 @@ export function DetailsPanel({
   const [tag, setTag] = useState('');
   const [uploading, setUploading] = useState(false);
   const file = useRef<HTMLInputElement>(null);
-  const set = (patch: Partial<EditableMeta>) => onChange({ ...meta, ...patch });
+  const set = (patch: Partial<EditableMeta>) => onChange((current) => ({ ...current, ...patch }));
   const party = meta.tags.includes(PARTY_TAG);
   const images = (doc.media ?? []).filter((m) => m.kind === 'image');
 

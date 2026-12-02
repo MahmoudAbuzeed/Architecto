@@ -11,6 +11,7 @@ describe('schemaGaps', () => {
   it('waits for a chosen file behind a picture question', () => {
     const doc = defaultDoc('SLIDESHOW');
     doc.items[0].prompt = { kind: 'image', text: '' };
+    doc.items[0].answer = { canonical: 'القاهرة' };
     expect(schemaGaps(doc)).toEqual(['Question 1: choose the picture for the question.']);
   });
 
@@ -28,8 +29,13 @@ describe('schemaGaps', () => {
     expect(gaps.some((g) => g.startsWith('Settings: the time limit'))).toBe(true);
   });
 
-  it('lets an empty answer through for the server to report', () => {
-    expect(schemaGaps(defaultDoc('CLASSIC'))).toEqual([]);
+  it('holds a question whose answer is empty, which the server refuses', () => {
+    expect(schemaGaps(defaultDoc('CLASSIC'))).toEqual(['Question 1: write the answer.']);
+    const doc = defaultDoc('CLASSIC');
+    doc.items[0].answer = { canonical: 'القاهرة', aliases: ['', 'Cairo'] };
+    expect(schemaGaps(doc)).toEqual(['Question 1: remove the empty other answer.']);
+    doc.items[0].answer.aliases = ['Cairo'];
+    expect(schemaGaps(doc)).toEqual([]);
   });
 
   it('wants a quiz to have questions and sortable groups', () => {

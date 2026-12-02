@@ -12,7 +12,7 @@ import { QuizDocView } from '../QuizDocView';
 import { QuizStatusChip, Spinner, UserLink } from '../ui';
 import { formatLabel } from '../format';
 import { EditorContext, type EditorApi } from './editor-context';
-import { normalizeDoc } from './doc-ops';
+import { normalizeDoc, starterDoc } from './doc-ops';
 import { newId, takenIds } from './ids';
 import { uploadToLamma } from './upload';
 import { useAutosave, type SaveState } from './useAutosave';
@@ -69,7 +69,7 @@ function SaveBadge({ state, error }: { state: SaveState; error: string | null })
 function Editor({ draft }: { draft: QuizDraft }) {
   const navigate = useNavigate();
   const readOnly = draft.readOnly;
-  const [doc, setDoc] = useState<QuizDoc>(() => normalizeDoc(draft.doc));
+  const [doc, setDoc] = useState<QuizDoc>(() => normalizeDoc(starterDoc(draft)));
   const [meta, setMeta] = useState<EditableMeta>(() => metaOf(draft));
   const [tab, setTab] = useState('questions');
   const [publishing, setPublishing] = useState(false);

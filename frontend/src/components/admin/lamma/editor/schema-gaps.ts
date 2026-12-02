@@ -8,9 +8,9 @@ const isNum = (n: unknown): n is number => typeof n === 'number' && Number.isFin
 
 /**
  * What still keeps the document from the quiz-document JSON Schema. The server
- * refuses to save a draft that fails the schema, so the editor waits for these
- * instead of sending; questions that are merely incomplete (an empty answer)
- * pass and come back from the server as problems.
+ * refuses to save a draft that fails the schema (an empty answer included), so
+ * the editor waits for these instead of sending; what the schema allows but a
+ * player could not play comes back from the server as problems.
  */
 export function schemaGaps(doc: QuizDoc): string[] {
   const gaps: string[] = [];
@@ -90,8 +90,11 @@ function itemGaps(
   if ((item.group ?? '').length > 60) gaps.push(`${where}: the group is at most 60 characters.`);
 
   const input = item.input;
-  if (TEXT_INPUTS.has(input.kind) && typeof item.answer?.canonical !== 'string') {
-    gaps.push(`${where}: needs an answer.`);
+  if (TEXT_INPUTS.has(input.kind) && !item.answer?.canonical) {
+    gaps.push(`${where}: write the answer.`);
+  }
+  if ((item.answer?.aliases ?? []).some((a) => !a)) {
+    gaps.push(`${where}: remove the empty other answer.`);
   }
   switch (input.kind) {
     case 'mcq': {
