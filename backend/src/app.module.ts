@@ -26,6 +26,7 @@ import { InterviewModule } from './interview/interview.module';
 import { TeamModule } from './team/team.module';
 import { MailModule } from './mail/mail.module';
 import { AdminModule } from './admin/admin.module';
+import { LammaBridgeModule } from './lamma-bridge/lamma-bridge.module';
 import { CodeExecutionModule } from './code-execution/code-execution.module';
 import { ContactModule } from './contact/contact.module';
 import { CareerPathModule } from './career-path/career-path.module';
@@ -105,6 +106,7 @@ import { AppService } from './app.service';
     InterviewModule,
     TeamModule,
     AdminModule,
+    LammaBridgeModule,
     CodeExecutionModule,
     ContactModule,
     CareerPathModule,

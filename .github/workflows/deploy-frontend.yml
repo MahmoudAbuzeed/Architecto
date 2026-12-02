@@ -52,6 +52,8 @@ jobs:
         working-directory: frontend
         env:
           VITE_WS_URL: wss://ws.archeticto.com
+          # The /admin/lamma pages talk to Lamma's API directly (its CORS allows this site).
+          VITE_LAMMA_API_URL: https://api.lamma.archeticto.com/api
           # Optional PostHog analytics — empty (disabled) until the repo secret is set.
           VITE_POSTHOG_KEY: ${{ secrets.VITE_POSTHOG_KEY }}
           NODE_OPTIONS: --max-old-space-size=4096

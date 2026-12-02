@@ -1,0 +1,166 @@
+/** Shapes of Lamma's admin routes beyond quizzes (comments, daily quiz, badges, billing, rooms, push). */
+
+export interface PersonRef {
+  id: string;
+  name: string;
+  username: string | null;
+}
+
+export interface AdminComment {
+  id: string;
+  body: string;
+  parentId: string | null;
+  createdAt: string;
+  deletedAt: string | null;
+  user: PersonRef;
+  quiz: { id: string; title: string; lang: string };
+}
+
+export interface CurationAssignments {
+  curators: Array<{
+    id: string;
+    since: string;
+    user: PersonRef;
+    subcategory: {
+      id: string;
+      slug: string;
+      nameAr: string;
+      nameEn: string;
+      category: { id: string; nameAr: string; nameEn: string };
+    };
+  }>;
+  editors: Array<{
+    id: string;
+    since: string;
+    user: PersonRef;
+    category: { id: string; slug: string; nameAr: string; nameEn: string };
+  }>;
+}
+
+export interface CuratorApplication {
+  id: string;
+  userId: string | null;
+  resourceId: string | null;
+  metadata: Record<string, unknown> | null;
+  createdAt: string;
+  user: { name: string; username: string | null; email: string } | null;
+}
+
+export interface DailyDay {
+  id: string;
+  date: string;
+  lang: string;
+  quiz: { id: string; title: string; format: string; status: string };
+  mode: { id: string; slug: string };
+}
+
+export interface DailyRange {
+  from: string;
+  to: string;
+  today: string;
+  items: DailyDay[];
+}
+
+export interface AdminBadge {
+  id: string;
+  slug: string;
+  nameAr: string;
+  nameEn: string;
+  descriptionEn: string;
+  icon: string;
+  category: string;
+  maxLevel: number;
+  xpReward: number;
+  isActive: boolean;
+  earnedBy: number;
+}
+
+export interface AdminMission {
+  id: string;
+  lang: string;
+  slug: string;
+  titleAr: string;
+  titleEn: string;
+  rule: unknown;
+  rewardXp: number;
+  rewardCoins: number;
+  started: number;
+  completed: number;
+}
+
+export interface AdminSubscription {
+  id: string;
+  planSlug: string;
+  status: string;
+  provider: string;
+  billingCycle: string;
+  currentPeriodEnd: string;
+  passUntil: string | null;
+  cancelledAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  user: PersonRef & { email: string };
+}
+
+export interface PaymentEvent {
+  id: string;
+  provider: string;
+  eventId: string | null;
+  rawType: string | null;
+  type: string;
+  userId: string | null;
+  productId: string | null;
+  environment: string | null;
+  price: number | null;
+  currency: string | null;
+  outcome: string;
+  payload: unknown;
+  createdAt: string;
+}
+
+export interface CapabilityMatrix {
+  plans: Array<{ slug: string; name: string }>;
+  capabilities: Array<{
+    key: string;
+    label: string;
+    labelAr?: string;
+    description?: string;
+    featureFlagKey?: string;
+  }>;
+  matrix: Record<string, Record<string, boolean>>;
+}
+
+export interface LiveRoom {
+  id: string;
+  code: string;
+  title: string | null;
+  lang: string;
+  visibility: 'PRIVATE' | 'PUBLIC';
+  status: 'OPEN' | 'IN_MATCH' | 'CLOSED';
+  createdAt: string;
+  lastActivityAt: string;
+  closedAt: string | null;
+  host: PersonRef;
+  members: number;
+  match: {
+    id: string;
+    kind: string;
+    startedAt: string | null;
+    quiz: { id: string; title: string };
+  } | null;
+}
+
+export type BroadcastLang = 'all' | 'ar' | 'en';
+
+export interface BroadcastResult {
+  recipients: number;
+  ready: boolean;
+  sent: boolean;
+}
+
+export interface BroadcastRecord {
+  id: string;
+  createdAt: string;
+  metadata: { title?: string; body?: string; lang?: string; recipients?: number } | null;
+  user: { name: string } | null;
+}

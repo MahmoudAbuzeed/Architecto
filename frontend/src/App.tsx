@@ -85,6 +85,8 @@ const BlueprintStepDetailPage = lazy(() => import('@/pages/enterprise/screening/
 const BatchesListPage = lazy(() => import('@/pages/enterprise/screening/BatchesListPage'));
 const BatchDetailPage = lazy(() => import('@/pages/enterprise/screening/BatchDetailPage'));
 const StandardsPage = lazy(() => import('@/pages/enterprise/screening/StandardsPage'));
+// Lamma's admin pages (/admin/lamma/*): their own chunk, loaded when an admin opens them.
+const LammaAdminRoutes = lazy(() => import('@/pages/admin/lamma/LammaAdminRoutes'));
 // Public SEO topic catalogue — lazy so the ~1,900-topic data stays out of the main bundle.
 const TopicsHubPage = lazy(() => import('@/pages/topics/TopicsHubPage'));
 const TopicCategoryPage = lazy(() => import('@/pages/topics/TopicCategoryPage'));
@@ -96,6 +98,20 @@ function TopicsSuspense({ children }: { children: React.ReactNode }) {
       fallback={
         <div className="min-h-[60vh] flex items-center justify-center text-sm text-muted-foreground">
           Loading topics…
+        </div>
+      }
+    >
+      {children}
+    </Suspense>
+  );
+}
+
+function LammaSuspense({ children }: { children: React.ReactNode }) {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-[40vh] flex items-center justify-center text-sm text-muted-foreground">
+          Loading Lamma…
         </div>
       }
     >
@@ -532,6 +548,14 @@ function App() {
             <Route path="health" element={<AdminHealthPage />} />
             <Route path="audit-logs" element={<AdminAuditLogsPage />} />
             <Route path="bulk-ops" element={<AdminBulkOpsPage />} />
+            <Route
+              path="lamma/*"
+              element={
+                <LammaSuspense>
+                  <LammaAdminRoutes />
+                </LammaSuspense>
+              }
+            />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Route>

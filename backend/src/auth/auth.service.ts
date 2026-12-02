@@ -23,6 +23,7 @@ import { runInBackground } from '../common/utils/run-in-background';
 import { normalizeEmail } from '../common/utils/normalize-email';
 import { emailHash, hashIp } from '../common/utils/hash';
 import { isDisposableEmail } from '../common/utils/disposable-email';
+import { isScopedToken } from './scoped-token';
 import {
   CreditTransactionType,
   AccountType,
@@ -811,6 +812,9 @@ export class AuthService {
     try {
       payload = await this.jwtService.verifyAsync(refreshToken);
     } catch {
+      throw new UnauthorizedException('Invalid or expired refresh token');
+    }
+    if (isScopedToken(payload)) {
       throw new UnauthorizedException('Invalid or expired refresh token');
     }
 

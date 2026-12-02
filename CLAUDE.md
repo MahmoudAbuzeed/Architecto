@@ -281,6 +281,13 @@ src/
 - **CLI device flow:** `/api/auth/cli/code` → poll → approve
 - **Guard:** `JwtAuthGuard` on all protected routes
 - **Decorator:** `@CurrentUser('id')` extracts userId from payload
+- **Lamma admin bridge** (`src/lamma-bridge/`): every admin (`isAdmin`) is also an admin of Lamma,
+  the trivia app in `../lamma-backend`. `POST /api/admin/lamma/token` signs a 15-minute RS256 token
+  (`aud: lamma-admin`, `typ: lamma_admin`) that Lamma verifies against `/api/auth/jwks`.
+  `isScopedToken` (`src/auth/scoped-token.ts`) keeps such a token from ever being an Architecto
+  session: the JWT strategy, `/auth/refresh` and the whiteboard socket refuse it. The pages are
+  `frontend/src/pages/admin/lamma/*` (`/admin/lamma`), talking to Lamma through
+  `src/services/lamma/client.ts`, never through `tokenStorage`.
 
 ### Rate Limiting
 - short: 3 req/1s

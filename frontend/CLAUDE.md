@@ -90,8 +90,18 @@ The app has ONE visual language. Every new page/feature must look like it belong
 ## Environment Variables
 ```
 VITE_API_URL=http://localhost:3000/api
+VITE_LAMMA_API_URL=            # Lamma's API for /admin/lamma; blank in dev = Vite proxies /lamma-api to 127.0.0.1:3100
 ```
 Prefix all env vars with `VITE_` for Vite access.
+
+## Lamma admin pages (`/admin/lamma/*`)
+- One lazy chunk (`src/pages/admin/lamma/LammaAdminRoutes.tsx`); the pack editor
+  (`src/components/admin/lamma/editor/`) is a chunk of its own because of Monaco.
+- Calls go through `src/services/lamma/client.ts`: an in-memory token minted by Architecto's
+  `POST /api/admin/lamma/token`, minted again once on a Lamma 401. It must never touch
+  `tokenStorage` or redirect: a Lamma error never signs anyone out of Architecto.
+- Lamma content is Arabic: give text cells and inputs `dir="auto"`. Sidebar entries are the
+  `group: 'Lamma'` rows of `ADMIN_NAV` (`AdminCommandPalette.tsx`).
 
 ## Adding New Pages
 1. Create component in `src/pages/`

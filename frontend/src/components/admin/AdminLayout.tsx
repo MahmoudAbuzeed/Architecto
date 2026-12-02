@@ -36,10 +36,11 @@ export function AdminLayout() {
     [],
   );
 
-  const activeItem = ADMIN_NAV.find((item) => {
+  // The deepest match wins, so /admin/lamma/users names Players, not Lamma Overview.
+  const activeItem = ADMIN_NAV.filter((item) => {
     if (item.to === '/admin') return location.pathname === '/admin';
     return location.pathname === item.to || location.pathname.startsWith(item.to + '/');
-  });
+  }).sort((a, b) => b.to.length - a.to.length)[0];
 
   return (
     <div className="flex min-h-[calc(100vh-4rem)]">
@@ -119,7 +120,7 @@ export function AdminLayout() {
                   <NavLink
                     key={item.to}
                     to={item.to}
-                    end={item.to === '/admin'}
+                    end={item.end ?? item.to === '/admin'}
                     title={compact ? item.label : undefined}
                     className={({ isActive }) =>
                       cn(

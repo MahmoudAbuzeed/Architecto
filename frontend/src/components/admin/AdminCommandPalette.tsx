@@ -4,6 +4,21 @@ import { Command } from 'cmdk';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import {
   ActivityIcon,
+  BellRingIcon,
+  BotIcon,
+  CalendarDaysIcon,
+  LibraryIcon,
+  MedalIcon,
+  MessageCircleIcon,
+  RadioIcon,
+  ShieldCheckIcon,
+  WalletIcon,
+  FlagIcon,
+  Gamepad2Icon,
+  HistoryIcon,
+  InboxIcon,
+  ToggleRightIcon,
+  UserRoundIcon,
   BrainIcon,
   Building2Icon,
   ChartLineIcon,
@@ -36,6 +51,8 @@ interface NavItem {
   icon: React.ComponentType<{ className?: string }>;
   group: string;
   keywords?: string;
+  /** Active only on this exact path, not on the pages below it. */
+  end?: boolean;
 }
 
 const NAV: NavItem[] = [
@@ -61,6 +78,21 @@ const NAV: NavItem[] = [
   { to: '/admin/plan-features', label: 'Plan Features', icon: LayersIcon, group: 'System', keywords: 'plans capabilities subscription tiers' },
   { to: '/admin/integrations', label: 'Integrations', icon: PlugIcon, group: 'System' },
   { to: '/admin/health', label: 'System Health', icon: HeartPulseIcon, group: 'System' },
+  { to: '/admin/lamma', label: 'Lamma Overview', icon: Gamepad2Icon, group: 'Lamma', end: true, keywords: 'lamma trivia game لمة' },
+  { to: '/admin/lamma/review', label: 'Packs to Review', icon: InboxIcon, group: 'Lamma', keywords: 'lamma approve public packs quizzes review queue' },
+  { to: '/admin/lamma/quizzes', label: 'Quizzes & Packs', icon: LibraryIcon, group: 'Lamma', keywords: 'lamma quiz pack create new house editor catalogue' },
+  { to: '/admin/lamma/reports', label: 'Reports', icon: FlagIcon, group: 'Lamma', keywords: 'lamma moderation reported' },
+  { to: '/admin/lamma/comments', label: 'Comments', icon: MessageCircleIcon, group: 'Lamma', keywords: 'lamma comments moderation' },
+  { to: '/admin/lamma/users', label: 'Players', icon: UserRoundIcon, group: 'Lamma', keywords: 'lamma users ban trust pro days' },
+  { to: '/admin/lamma/curators', label: 'Curators & Editors', icon: ShieldCheckIcon, group: 'Lamma', keywords: 'lamma curator editor assign' },
+  { to: '/admin/lamma/daily', label: 'Daily Quiz', icon: CalendarDaysIcon, group: 'Lamma', keywords: 'lamma daily dose schedule' },
+  { to: '/admin/lamma/badges', label: 'Badges & Missions', icon: MedalIcon, group: 'Lamma', keywords: 'lamma badges missions' },
+  { to: '/admin/lamma/billing', label: 'Plans & Billing', icon: WalletIcon, group: 'Lamma', keywords: 'lamma subscriptions plans capabilities store payments revenuecat' },
+  { to: '/admin/lamma/live', label: 'Live Rooms', icon: RadioIcon, group: 'Lamma', keywords: 'lamma rooms matches live close' },
+  { to: '/admin/lamma/push', label: 'Push to Players', icon: BellRingIcon, group: 'Lamma', keywords: 'lamma push notification broadcast' },
+  { to: '/admin/lamma/flags', label: 'Lamma Flags', icon: ToggleRightIcon, group: 'Lamma', keywords: 'lamma feature flags' },
+  { to: '/admin/lamma/ai-packs', label: 'AI Packs', icon: BotIcon, group: 'Lamma', keywords: 'lamma ai packs retract' },
+  { to: '/admin/lamma/audit', label: 'Lamma Audit Log', icon: HistoryIcon, group: 'Lamma', keywords: 'lamma audit' },
 ];
 
 export const ADMIN_NAV = NAV;

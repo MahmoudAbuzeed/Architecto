@@ -18,39 +18,14 @@ import { AntiAbuseCronService } from './anti-abuse-cron.service';
 import { CreditsModule } from '../credits/credits.module';
 import { UploadModule } from '../upload/upload.module';
 import { SubscriptionModule } from '../subscription/subscription.module';
-import { decodePem } from './jwt-keys.util';
+import { jwtModuleOptions } from './jwt-options';
 
 @Module({
   imports: [
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.registerAsync({
       inject: [ConfigService],
-      useFactory: (configService: ConfigService) => {
-        const privatePem = decodePem(
-          configService.get('JWT_PRIVATE_KEY'),
-          'JWT_PRIVATE_KEY',
-        );
-        const publicPem = decodePem(
-          configService.get('JWT_PUBLIC_KEY'),
-          'JWT_PUBLIC_KEY',
-        );
-        const issuer = configService.get<string>('OAUTH_ISSUER');
-        const keyid = configService.get<string>('JWT_KEY_ID');
-        return {
-          privateKey: privatePem,
-          publicKey: publicPem,
-          signOptions: {
-            algorithm: 'RS256',
-            expiresIn: configService.get('JWT_EXPIRATION', '6h'),
-            issuer,
-            keyid,
-          },
-          verifyOptions: {
-            algorithms: ['RS256'],
-            issuer,
-          },
-        };
-      },
+      useFactory: jwtModuleOptions,
     }),
     CreditsModule,
     UploadModule,

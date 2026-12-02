@@ -12,6 +12,7 @@ import { JwtService } from '@nestjs/jwt';
 import { Server, Socket } from 'socket.io';
 import { WhiteboardService } from './whiteboard.service';
 import { WhiteboardPermission } from '@prisma/client';
+import { isScopedToken } from '../auth/scoped-token';
 
 interface AuthenticatedSocket extends Socket {
   userId?: string;
@@ -108,6 +109,10 @@ export class WhiteboardGateway
         return;
       }
       const payload = this.jwtService.verify<{ sub: string }>(token);
+      if (isScopedToken(payload)) {
+        client.disconnect();
+        return;
+      }
       client.userId = payload.sub;
       this.logger.debug(
         `Client connected: ${client.id} (user: ${client.userId})`,

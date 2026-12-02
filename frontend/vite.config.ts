@@ -36,6 +36,12 @@ export default defineConfig(({ isSsrBuild }) => ({
         target: 'http://localhost:3000',
         changeOrigin: true,
       },
+      // A local Lamma backend for the /admin/lamma pages (VITE_LAMMA_API_URL unset).
+      '/lamma-api': {
+        target: process.env.LAMMA_API_PROXY ?? 'http://127.0.0.1:3100',
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/lamma-api/, '/api'),
+      },
     },
   },
 }))

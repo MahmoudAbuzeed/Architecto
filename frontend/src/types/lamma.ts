@@ -1,0 +1,502 @@
+/**
+ * Shapes of Lamma's admin API (lamma-backend, `/api/admin/*`) as the
+ * Lamma pages of the admin area use them.
+ */
+
+export interface Page<T> {
+  items: T[];
+  nextCursor: string | null;
+}
+
+export interface LammaMe {
+  id: string;
+  name: string;
+  email: string;
+  username: string | null;
+  source: 'architecto' | 'lamma';
+  houseUserId: string;
+  bridgeEnabled: boolean;
+}
+
+export interface LammaStats {
+  users: { total: number; guests: number; new24h: number; active7d: number };
+  quizzes: { total: number; byStatus: Partial<Record<QuizStatus, number>> };
+  activity: { plays24h: number; rooms24h: number; matches24h: number };
+  moderation: { openReports: number; reviewQueue: number };
+  ai: { available: boolean; recentCalls: number };
+  redis: boolean;
+}
+
+export interface AnalyticsSummary {
+  days: number;
+  /** Client events per day and name, newest day first. */
+  events: Array<{ day: string; name: string; n: number; users: number }>;
+  /** Distinct players with a finished play, per day, newest first. */
+  dailyActivePlayers: Array<{ day: string; users: number }>;
+}
+
+export interface AiUsage {
+  available: boolean;
+  calls: number;
+  totals: { input: number; output: number; cacheRead: number; cacheWrite: number };
+  byModel: Record<string, number>;
+}
+
+// ─── Users ──────────────────────────────────────────────────────────────
+
+export interface SubscriptionSummary {
+  planSlug: string;
+  status: string;
+  currentPeriodEnd: string | null;
+}
+
+export interface LammaUser {
+  id: string;
+  email: string | null;
+  name: string;
+  username: string | null;
+  country: string | null;
+  locale: string;
+  isAdmin: boolean;
+  isGuest: boolean;
+  isBanned: boolean;
+  banReason: string | null;
+  trustLevel: number;
+  xp: number;
+  coins: number;
+  lastLoginAt: string | null;
+  createdAt: string;
+  signupSource?: string | null;
+  kind?: UserKind;
+  subscription: SubscriptionSummary | null;
+}
+
+export type UserKind = 'player' | 'guest' | 'staff' | 'house';
+
+export interface LammaUserDetail extends LammaUser {
+  bio: string | null;
+  bannedAt: string | null;
+  lastSeenAt: string | null;
+  paymentsPreview?: boolean;
+  subscription:
+    | (SubscriptionSummary & {
+        provider: string;
+        billingCycle: string | null;
+        passUntil: string | null;
+      })
+    | null;
+  _count: {
+    quizzes: number;
+    plays: number;
+    comments: number;
+    reports: number;
+    hostedRooms: number;
+    deviceTokens?: number;
+  };
+  quizzesByStatus?: Partial<Record<QuizStatus, number>>;
+  auditLogs: Array<{
+    action: string;
+    resource: string | null;
+    resourceId: string | null;
+    createdAt: string;
+    ipAddress: string | null;
+  }>;
+}
+
+export interface UserPatch {
+  isAdmin?: boolean;
+  trustLevel?: number;
+  isBanned?: boolean;
+  banReason?: string;
+}
+
+// ─── Flags, audit ───────────────────────────────────────────────────────
+
+export interface LammaFlag {
+  key: string;
+  label: string | null;
+  description: string | null;
+  enabled: boolean;
+  category: string | null;
+}
+
+export interface AuditRow {
+  id: string;
+  userId: string | null;
+  action: string;
+  resource: string | null;
+  resourceId: string | null;
+  metadata: unknown;
+  ipAddress: string | null;
+  createdAt: string;
+  user: { name: string; email: string } | null;
+}
+
+// ─── Quizzes ────────────────────────────────────────────────────────────
+
+export const QUIZ_STATUSES = [
+  'DRAFT',
+  'REVIEW',
+  'LAB',
+  'CURATOR_PICK',
+  'EDITOR_PICK',
+  'FEATURED',
+  'UNLISTED',
+  'REMOVED',
+  'PRIVATE',
+] as const;
+export type QuizStatus = (typeof QUIZ_STATUSES)[number];
+
+export const QUIZ_FORMATS = [
+  'CLASSIC',
+  'MULTIPLE_CHOICE',
+  'CLICKABLE',
+  'PICTURE_CLICK',
+  'MAP',
+  'GRID',
+  'ORDER_UP',
+  'SORTABLE',
+  'SLIDESHOW',
+  'PICTURE_BOX',
+] as const;
+export type QuizFormat = (typeof QUIZ_FORMATS)[number];
+
+export const DIFFICULTIES = ['EASY', 'MEDIUM', 'HARD', 'EXPERT'] as const;
+export type Difficulty = (typeof DIFFICULTIES)[number];
+
+export const LANGS = ['ar-EG', 'ar', 'en'] as const;
+export type Lang = (typeof LANGS)[number];
+
+export type PickType = 'CURATOR' | 'EDITOR' | 'FEATURED';
+
+export interface Author {
+  id: string;
+  name: string;
+  username: string | null;
+  trustLevel?: number;
+}
+
+export interface ReviewNotes {
+  verdict?: 'pass' | 'flag';
+  reviewedAt?: string;
+  duplicateOf?: { id: string; title: string };
+  aiError?: string;
+  ai?: {
+    verdict?: string;
+    summary?: string;
+    issues?: unknown[];
+    suggestedTags?: string[];
+    suggestedDifficulty?: string;
+  };
+  [key: string]: unknown;
+}
+
+export interface ReviewQueueItem {
+  id: string;
+  title: string;
+  format: QuizFormat;
+  lang: string;
+  reviewNotes: ReviewNotes | null;
+  publishedVersion: number;
+  itemCount: number;
+  coverMediaId: string | null;
+  updatedAt: string;
+  author: Author;
+}
+
+export interface ReviewDetail extends ReviewQueueItem {
+  description: string | null;
+  status: QuizStatus;
+  doc: QuizDoc | null;
+}
+
+export interface QuizRow {
+  id: string;
+  title: string;
+  format: QuizFormat;
+  status: QuizStatus;
+  lang: string;
+  difficulty: Difficulty | null;
+  tags: string[];
+  itemCount: number;
+  plays: number;
+  coverMediaId: string | null;
+  publishedVersion: number;
+  draftVersion: number;
+  updatedAt: string;
+  createdAt: string;
+  author: Author;
+  source: QuizSource;
+  catalogSlug: string | null;
+}
+
+export type QuizSource = 'house' | 'catalog' | 'community' | 'ai';
+
+export interface QuizDetail extends QuizRow {
+  description: string | null;
+  categoryId: string | null;
+  subcategoryId: string | null;
+  reviewNotes: ReviewNotes | null;
+  ratingSum: number;
+  ratingCount: number;
+  featuredAt: string | null;
+  removedAt: string | null;
+  isAiGenerated: boolean;
+  defaultModeId: string | null;
+  picks: Array<{ type: PickType; createdAt: string; user: Author | null }>;
+  openReports: number;
+  versions: Array<{ version: number; publishedAt: string | null; itemCount: number }>;
+  doc: QuizDoc | null;
+  readOnly: boolean;
+}
+
+export interface DraftProblem {
+  path?: string;
+  message: string;
+  [key: string]: unknown;
+}
+
+export interface QuizDraft {
+  id: string;
+  title: string;
+  description: string | null;
+  format: QuizFormat;
+  lang: string;
+  status: QuizStatus;
+  categoryId: string | null;
+  subcategoryId: string | null;
+  tags: string[];
+  difficulty: Difficulty | null;
+  coverMediaId: string | null;
+  defaultModeId: string | null;
+  draftVersion: number;
+  publishedVersion: number;
+  doc: QuizDoc;
+  problems: Array<DraftProblem | string>;
+  partyProblems: string[];
+  readOnly: boolean;
+  catalogSlug: string | null;
+}
+
+export interface QuizMeta {
+  title?: string;
+  description?: string | null;
+  lang?: string;
+  categoryId?: string | null;
+  subcategoryId?: string | null;
+  tags?: string[];
+  difficulty?: Difficulty | null;
+  coverMediaId?: string | null;
+  defaultModeId?: string | null;
+}
+
+export interface Subcategory {
+  id: string;
+  slug: string;
+  nameAr: string;
+  nameEn: string;
+  /** In the request locale (English for the admin pages). */
+  name?: string;
+  order?: number;
+}
+
+/** `GET /categories`: categories with their subcategories, in display order. */
+export interface Category {
+  id: string;
+  slug: string;
+  nameAr: string;
+  nameEn: string;
+  name?: string;
+  icon?: string | null;
+  order?: number;
+  subcategories?: Subcategory[];
+}
+
+// ─── The quiz document (contracts/schemas/quiz-document.schema.json) ────
+
+export type InputKind =
+  | 'typed'
+  | 'mcq'
+  | 'true_false'
+  | 'handwriting'
+  | 'voice'
+  | 'tap_region'
+  | 'drag_order'
+  | 'drag_bucket'
+  | 'slider'
+  | 'point_map'
+  | 'emoji';
+
+export type PromptKind = 'text' | 'image' | 'audio' | 'tts' | 'emoji' | 'video';
+
+export interface MediaRef {
+  id: string;
+  assetId: string;
+  kind: 'image' | 'audio' | 'video';
+  alt?: string;
+  startMs?: number;
+  endMs?: number;
+}
+
+export interface DocOption {
+  id: string;
+  text?: string;
+  mediaId?: string;
+}
+
+export interface RegionShape {
+  type: 'rect' | 'polygon' | 'circle';
+  x?: number;
+  y?: number;
+  w?: number;
+  h?: number;
+  r?: number;
+  points?: Array<[number, number]>;
+}
+
+export interface DocRegion {
+  id: string;
+  svgId?: string;
+  shape?: RegionShape;
+  label?: string;
+}
+
+export interface DocPrompt {
+  kind: PromptKind;
+  text?: string;
+  mediaId?: string;
+  ttsVoice?: string;
+  durationMs?: number;
+}
+
+export interface DocInput {
+  kind: InputKind;
+  options?: DocOption[];
+  correctOptionId?: string;
+  correct?: boolean;
+  range?: { min: number; max: number; step?: number; unit?: string };
+  correctValue?: number;
+  correctPoint?: { lat: number; lng: number };
+  tolerance?: { abs?: number; pct?: number; km?: number };
+  emojiOptions?: string[];
+  correctEmoji?: string;
+}
+
+export interface DocAnswer {
+  canonical: string;
+  aliases?: string[];
+  display?: string;
+}
+
+export interface DocItem {
+  id: string;
+  prompt: DocPrompt;
+  input: DocInput;
+  answer?: DocAnswer;
+  hint?: string;
+  explanation?: string;
+  difficulty?: Difficulty;
+  extra?: boolean;
+  group?: string;
+  columns?: Record<string, string>;
+  poolOptionId?: string;
+  regionId?: string;
+  orderIndex?: number;
+  bucketId?: string;
+  /** GRID: the cells this answer fills, in order, as [row, col]. */
+  gridCells?: Array<[number, number]>;
+  mediaId?: string;
+}
+
+export interface GridCell {
+  row: number;
+  col: number;
+  block?: boolean;
+  number?: number;
+  answer?: string;
+}
+
+export interface GridClue {
+  number: number;
+  text: string;
+  itemId: string;
+}
+
+export interface DocSettings {
+  timeLimitSec?: number;
+  defaultInput: InputKind;
+  allowedInputs: InputKind[];
+  showHints?: boolean;
+  shuffleItems?: boolean;
+  shuffleOptions?: boolean;
+  typedMatching?: {
+    fuzzy?: boolean;
+    stripArticle?: boolean;
+    unifyHamza?: boolean;
+    foldTaaMarbuta?: boolean;
+    foldAlefMaqsura?: boolean;
+  };
+  layout?: 'list' | 'paged';
+}
+
+export interface QuizDoc {
+  version: 1;
+  format: QuizFormat;
+  settings: DocSettings;
+  columns?: Array<{ key: string; label: string; hidden?: boolean }>;
+  media?: MediaRef[];
+  items: DocItem[];
+  pool?: DocOption[];
+  image?: { mediaId: string; width: number; height: number };
+  regions?: DocRegion[];
+  mapAssetId?: string;
+  buckets?: DocOption[];
+  grid?: {
+    rows: number;
+    cols: number;
+    cells: GridCell[];
+    clues?: { across?: GridClue[]; down?: GridClue[] };
+  };
+}
+
+// ─── Moderation ─────────────────────────────────────────────────────────
+
+export type ReportTarget = 'QUIZ' | 'COMMENT' | 'USER' | 'ROOM' | 'MODE';
+export type ReportStatus = 'OPEN' | 'ACTIONED' | 'DISMISSED';
+export type ReportAction = 'dismiss' | 'unlist' | 'remove' | 'ban_user' | 'delete_comment';
+
+export interface Report {
+  id: string;
+  targetType: ReportTarget;
+  targetId: string;
+  reason: string;
+  details: string | null;
+  status: ReportStatus;
+  aiVerdict: unknown;
+  createdAt: string;
+  reporter?: { id: string; name: string; username: string | null } | null;
+}
+
+export interface AiPackItem {
+  order: number;
+  source: 'CATALOGUE' | 'GENERATED' | 'SHELF';
+  played: boolean;
+  reaction: string | null;
+  quiz: { id: string; title: string; format: string; status: string; isAiGenerated: boolean };
+}
+
+export interface AiPack {
+  id: string;
+  status: 'PENDING' | 'READY' | 'FAILED' | 'EXPIRED';
+  generator: 'AI' | 'RULES';
+  lang: string;
+  title: string;
+  theme: { subcategory: { nameEn: string } | null; category: { nameEn: string } | null };
+  items: AiPackItem[];
+  degradedReason: string | null;
+  failReason: string | null;
+  usage: { calls: number; inputTokens: number; outputTokens: number } | null;
+  user: { id: string; name: string; username: string | null };
+  generatedQuiz: { id: string; status: string; reviewNotes: unknown } | null;
+  createdAt: string;
+}

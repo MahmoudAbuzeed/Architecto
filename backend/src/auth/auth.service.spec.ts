@@ -814,6 +814,20 @@ describe('AuthService', () => {
       );
     });
 
+    it('refuses a token signed for Lamma admin', async () => {
+      jwtService.verifyAsync.mockResolvedValue({
+        sub: mockUser.id,
+        email: mockUser.email,
+        typ: 'lamma_admin',
+        aud: 'lamma-admin',
+      });
+
+      await expect(service.refreshToken('lamma-token')).rejects.toThrow(
+        UnauthorizedException,
+      );
+      expect(prisma.user.findUnique).not.toHaveBeenCalled();
+    });
+
     it('should throw UnauthorizedException if user no longer exists', async () => {
       jwtService.verifyAsync.mockResolvedValue({
         sub: 'deleted-user',
