@@ -500,3 +500,62 @@ export interface AiPack {
   generatedQuiz: { id: string; status: string; reviewNotes: unknown } | null;
   createdAt: string;
 }
+
+/** A catalogue question's level filter (EXPERT counts as HARD). */
+export type QuestionLevel = 'EASY' | 'MEDIUM' | 'HARD';
+
+/** `GET /admin/questions?state=`: what players get, what admins rewrote, what they took out. */
+export type QuestionState = 'all' | 'edited' | 'removed';
+
+/** One finding of Lamma's content rules, as `CONTENT_POLICY` and `CONTENT_NEEDS_READING` list them. */
+export interface PolicyViolation {
+  rule: string;
+  code: string;
+  /** Where in the question: `prompt.text`, `input.options[2].text`… */
+  path: string;
+  term?: string;
+  message: string;
+}
+
+/** An admin's change to a catalogue question, kept by Lamma over the catalogue files. */
+export interface QuestionEdit {
+  removed: boolean;
+  reason: string | null;
+  /** Content-rule signs an admin read and let stand (`code:term`). */
+  policyKept: string[];
+  /** The question as the files have it; its pictures named by asset id. */
+  original: DocItem;
+  editedAt: string;
+  editedBy: { id: string; name: string } | null;
+  /** Kept but not applied: the files changed since and now ask the same thing elsewhere. */
+  setAside: boolean;
+}
+
+/** A question of a catalogue quiz (content/catalog), as `GET /admin/questions` lists it. */
+export interface CatalogQuestion {
+  quizId: string;
+  quizTitle: string;
+  slug: string;
+  format: QuizFormat;
+  /** A question bank (topic): players get rounds drawn from its pool. */
+  bank: boolean;
+  /** Its place in the published quiz; null once removed. */
+  index: number | null;
+  item: DocItem;
+  /** Every picture the question shows (`id` is the `mediaId` it names). */
+  pictures: Array<{ id: string; assetId: string; url: string | null }>;
+  edit: QuestionEdit | null;
+}
+
+export interface QuestionPage {
+  items: CatalogQuestion[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+/** What `PUT`, `DELETE` and `…/restore` answer: the question now, and the version published (null: none). */
+export interface QuestionChange {
+  question: CatalogQuestion;
+  publishedVersion: number | null;
+}
