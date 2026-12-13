@@ -5,6 +5,7 @@ import {
   BrainIcon,
   Building2Icon,
   CalendarDaysIcon,
+  ChartColumnIcon,
   ChartLineIcon,
   CreditCardIcon,
   DatabaseIcon,
@@ -205,6 +206,12 @@ export const ADMIN_SECTIONS: NavSection[] = [
             label: 'Quizzes & Packs',
             icon: LibraryIcon,
             keywords: 'lamma quiz pack create new house editor catalogue',
+          },
+          {
+            to: '/admin/lamma/statistics',
+            label: 'Statistics',
+            icon: ChartColumnIcon,
+            keywords: 'lamma content statistics stats count questions topics categories catalogue levels languages إحصائيات',
           },
           {
             to: '/admin/lamma/questions',

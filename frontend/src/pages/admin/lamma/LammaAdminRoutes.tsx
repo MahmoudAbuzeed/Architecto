@@ -12,6 +12,7 @@ import LammaAuditPage from './LammaAuditPage';
 import LammaQuizzesPage from './LammaQuizzesPage';
 import LammaQuizDetailPage from './LammaQuizDetailPage';
 import LammaQuestionsPage from './LammaQuestionsPage';
+import LammaContentStatsPage from './LammaContentStatsPage';
 import LammaCommentsPage from './LammaCommentsPage';
 import LammaCuratorsPage from './LammaCuratorsPage';
 import LammaDailyPage from './LammaDailyPage';
@@ -59,6 +60,7 @@ export default function LammaAdminRoutes() {
         }
       />
       <Route path="questions" element={<LammaQuestionsPage />} />
+      <Route path="statistics" element={<LammaContentStatsPage />} />
       <Route path="comments" element={<LammaCommentsPage />} />
       <Route path="curators" element={<LammaCuratorsPage />} />
       <Route path="daily" element={<LammaDailyPage />} />

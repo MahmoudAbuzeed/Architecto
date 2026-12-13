@@ -559,3 +559,83 @@ export interface QuestionChange {
   question: CatalogQuestion;
   publishedVersion: number | null;
 }
+
+// ─── Content statistics (`GET /admin/content/stats`) ─────────────────────
+
+export type LevelCounts = Record<QuestionLevel, number>;
+
+export interface ContentCount {
+  quizzes: number;
+  questions: number;
+}
+
+export interface ContentTally extends ContentCount {
+  /** Of the quizzes, the question banks («topics»). */
+  topics: number;
+  levels: LevelCounts;
+}
+
+/** One catalogue quiz players can get, counted. */
+export interface CatalogQuizStats {
+  id: string;
+  title: string;
+  slug: string;
+  lang: string;
+  format: QuizFormat;
+  status: QuizStatus;
+  /** A question bank: players get rounds of `drawCount` drawn from its pool. */
+  topic: boolean;
+  drawCount: number | null;
+  categoryId: string | null;
+  subcategoryId: string | null;
+  questions: number;
+  levels: LevelCounts;
+  /** Questions that show a picture. */
+  pictures: number;
+  /** Questions an admin rewrote. */
+  edited: number;
+  /** Questions an admin took out (not among `questions`). */
+  removed: number;
+  plays: number;
+}
+
+export interface SubcategoryStats extends ContentTally {
+  /** Null for the quizzes of the category filed under no subcategory. */
+  id: string | null;
+  slug: string;
+  nameAr: string;
+  nameEn: string;
+}
+
+export interface CategoryStats extends ContentTally {
+  /** Null for the quizzes filed under no category. */
+  id: string | null;
+  slug: string;
+  nameAr: string;
+  nameEn: string;
+  subcategories: SubcategoryStats[];
+}
+
+export type OutsideSource = 'house' | 'ai' | 'players';
+
+export interface ContentStats {
+  /** The launch catalogue as players get it (published versions, admins' changes included). */
+  catalog: ContentTally & {
+    topicBanks: ContentCount;
+    fixedQuizzes: ContentCount;
+    pictures: number;
+    edited: number;
+    removed: number;
+    byLanguage: Array<ContentCount & { lang: string }>;
+    byFormat: Array<ContentCount & { format: QuizFormat }>;
+    byAnswerType: Array<{ kind: string; questions: number }>;
+    byCategory: CategoryStats[];
+    byQuiz: CatalogQuizStats[];
+  };
+  /** Published quizzes outside the catalogue: house packs, AI packs, players' quizzes. */
+  outsideCatalog: ContentCount & {
+    aiMade: ContentCount;
+    bySource: Array<ContentCount & { source: OutsideSource }>;
+    byStatus: Array<ContentCount & { status: QuizStatus }>;
+  };
+}

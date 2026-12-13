@@ -4,6 +4,7 @@ import type {
   AiUsage,
   AnalyticsSummary,
   AuditRow,
+  ContentStats,
   LammaFlag,
   LammaMe,
   LammaStats,
@@ -46,6 +47,8 @@ export const lammaService = {
   summary: (days: number, signal?: AbortSignal) =>
     get<AnalyticsSummary>('/admin/analytics/summary', { days }, signal),
   aiUsage: (signal?: AbortSignal) => get<AiUsage>('/admin/ai-usage', undefined, signal),
+  /** Questions in the catalogue by category, topic, level, language, format and answer type; and the rest. */
+  contentStats: (signal?: AbortSignal) => get<ContentStats>('/admin/content/stats', undefined, signal),
 
   // ─── Users ────────────────────────────────────────────────────────────
   users: (params: { search?: string; cursor?: string }, signal?: AbortSignal) =>
