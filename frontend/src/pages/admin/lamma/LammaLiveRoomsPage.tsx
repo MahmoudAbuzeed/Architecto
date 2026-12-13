@@ -12,6 +12,7 @@ import { useCursorList } from '@/components/admin/lamma/useCursorList';
 import { ListFooter, UserLink } from '@/components/admin/lamma/ui';
 import { fmtDate } from '@/components/admin/lamma/format';
 import { formatRelativeTerse } from '@/lib/admin-theme';
+import { lammaKey } from '@/services/lamma/client';
 
 type Status = '' | LiveRoom['status'];
 const REFRESH_MS = 20_000;
@@ -23,6 +24,7 @@ export default function LammaLiveRoomsPage() {
   const list = useCursorList<LiveRoom>(
     (cursor, signal) => lammaOpsService.rooms({ status, cursor }, signal),
     [status, tick],
+    { cacheKey: lammaKey('rooms', status) },
   );
   const { ask, dialog } = useAction();
 

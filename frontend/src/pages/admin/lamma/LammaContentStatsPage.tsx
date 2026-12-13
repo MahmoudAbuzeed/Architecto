@@ -31,6 +31,7 @@ import { useAsyncData } from '@/hooks/useAsyncData';
 import { cn } from '@/lib/utils';
 import { lammaService } from '@/services/lamma/lamma.service';
 import type { CategoryStats, ContentStats, ContentTally } from '@/types/lamma';
+import { lammaKey } from '@/services/lamma/client';
 
 const SORT_LABEL: Record<QuizSort, string> = {
   questions: 'Most questions',
@@ -261,7 +262,7 @@ function QuizzesTable({ stats, filter }: { stats: ContentStats['catalog']; filte
  * published quizzes outside it. Counted live from what players get.
  */
 export default function LammaContentStatsPage() {
-  const stats = useAsyncData((s) => lammaService.contentStats(s), []);
+  const stats = useAsyncData((s) => lammaService.contentStats(s), [], { cacheKey: lammaKey('content-stats') });
   const [params, setParams] = useSearchParams();
   const tableRef = useRef<HTMLDivElement>(null);
 

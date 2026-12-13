@@ -9,7 +9,9 @@ import { useAction } from '@/components/admin/lamma/useAction';
 import { QuestionCard } from '@/components/admin/lamma/questions/QuestionCard';
 import { QuestionEditDialog } from '@/components/admin/lamma/questions/QuestionEditDialog';
 import { refusalOf } from '@/components/admin/lamma/questions/question-form';
-import { lammaQuestionService } from '@/services/lamma/question.service';
+import { lammaQuestionService, type QuestionQuery } from '@/services/lamma/question.service';
+import { LAMMA_CACHE } from '@/services/lamma/client';
+import { readCache, writeCache } from '@/lib/request-cache';
 import { lammaQuizService } from '@/services/lamma/quiz.service';
 import { toast } from '@/lib/toast';
 import { isCancelledRequest } from '@/lib/api-error';
@@ -24,12 +26,15 @@ import type {
 
 const keyOf = (q: Pick<CatalogQuestion, 'quizId'> & { item: { id: string } }) => `${q.quizId}/${q.item.id}`;
 
-/** Every catalogue quiz, for the quiz filter: a few pages of 30. */
+const QUIZZES_KEY = `${LAMMA_CACHE}questions:quizzes`;
+const resultKey = (query: QuestionQuery) => `${LAMMA_CACHE}questions:${JSON.stringify(query)}`;
+
+/** Every catalogue quiz, for the quiz filter: one page of up to 200 (the catalogue is about 120). */
 async function loadCatalogQuizzes(signal: AbortSignal): Promise<QuizRow[]> {
   const out: QuizRow[] = [];
   let cursor: string | undefined;
-  for (let i = 0; i < 20; i++) {
-    const page = await lammaQuizService.list({ source: 'catalog', sort: 'new', cursor }, signal);
+  for (let i = 0; i < 5; i++) {
+    const page = await lammaQuizService.list({ source: 'catalog', sort: 'new', limit: 200, cursor }, signal);
     out.push(...page.items);
     if (!page.nextCursor) break;
     cursor = page.nextCursor;
@@ -64,8 +69,22 @@ export default function LammaQuestionsPage() {
   const page = Math.max(0, Number(params.get('page') ?? 0) || 0);
   const [search, setSearch] = useState(q);
 
-  const [quizzes, setQuizzes] = useState<QuizRow[]>([]);
-  const [result, setResult] = useState<QuestionPage | null>(null);
+  const query: QuestionQuery = useMemo(
+    () => ({
+      q: q || undefined,
+      quizId: quizId || undefined,
+      difficulty: difficulty || undefined,
+      state: state === 'all' ? undefined : state,
+      page: page || undefined,
+    }),
+    [q, quizId, difficulty, state, page],
+  );
+  const key = resultKey(query);
+
+  const [quizzes, setQuizzes] = useState<QuizRow[]>(() => readCache<QuizRow[]>(QUIZZES_KEY) ?? []);
+  const [result, setResult] = useState<QuestionPage | null>(() => readCache<QuestionPage>(key) ?? null);
+  /** The search the questions on screen answer: dimmed while another one loads. */
+  const [resultFor, setResultFor] = useState<string | null>(() => (readCache(key) ? key : null));
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [reload, setReload] = useState(0);
@@ -93,28 +112,28 @@ export default function LammaQuestionsPage() {
   useEffect(() => {
     const ctrl = new AbortController();
     loadCatalogQuizzes(ctrl.signal)
-      .then(setQuizzes)
+      .then((list) => {
+        writeCache(QUIZZES_KEY, list);
+        setQuizzes(list);
+      })
       .catch(() => undefined);
     return () => ctrl.abort();
   }, []);
 
   useEffect(() => {
     const ctrl = new AbortController();
+    const cached = readCache<QuestionPage>(key);
+    if (cached) {
+      setResult(cached);
+      setResultFor(key);
+    }
     setLoading(true);
     setError(false);
     lammaQuestionService
-      .search(
-        {
-          q: q || undefined,
-          quizId: quizId || undefined,
-          difficulty: difficulty || undefined,
-          state: state === 'all' ? undefined : state,
-          page: page || undefined,
-        },
-        ctrl.signal,
-      )
+      .search(query, ctrl.signal)
       .then((res) => {
         setResult(res);
+        setResultFor(key);
         setLoading(false);
       })
       .catch((e: unknown) => {
@@ -123,7 +142,12 @@ export default function LammaQuestionsPage() {
         setLoading(false);
       });
     return () => ctrl.abort();
-  }, [q, quizId, difficulty, state, page, reload]);
+  }, [key, query, reload]);
+
+  // What is on screen, the admin's own changes included, is what comes back next time.
+  useEffect(() => {
+    if (result && resultFor) writeCache(resultFor, result);
+  }, [result, resultFor]);
 
   /** Puts the question Lamma answered in place of the one on screen. */
   const apply = (change: QuestionChange) =>
@@ -239,7 +263,7 @@ export default function LammaQuestionsPage() {
           </Button>
         </Card>
       ) : (
-        <div className={`space-y-3 ${loading ? 'opacity-60' : ''}`}>
+        <div className={`space-y-3 ${loading && resultFor !== key ? 'opacity-60' : ''}`}>
           <div className="text-sm text-muted-foreground">
             {total ? `${from.toLocaleString()}–${to.toLocaleString()} of ${total.toLocaleString()}` : null}
           </div>

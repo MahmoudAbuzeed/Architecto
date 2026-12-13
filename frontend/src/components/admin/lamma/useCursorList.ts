@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type DependencyList } from 'react';
+import { readCache, writeCache } from '@/lib/request-cache';
 import type { Page } from '@/types/lamma';
 
 export interface CursorList<T> {
@@ -13,16 +14,26 @@ export interface CursorList<T> {
   update: (id: string, patch: Partial<T>) => void;
 }
 
+interface Cached<T> {
+  items: T[];
+  cursor: string | null;
+}
+
 /**
  * A list Lamma serves in cursor pages (`{items, nextCursor}`). Changing `deps`
- * starts over; an answer for an older request is dropped.
+ * starts over; an answer for an older request is dropped. With a `cacheKey`
+ * (which should name the deps), the rows last shown under it come back at
+ * once and the first page is fetched again behind them.
  */
 export function useCursorList<T extends { id: string }>(
   fetchPage: (cursor: string | undefined, signal: AbortSignal) => Promise<Page<T>>,
   deps: DependencyList,
+  opts: { cacheKey?: string } = {},
 ): CursorList<T> {
-  const [items, setItems] = useState<T[]>([]);
-  const [cursor, setCursor] = useState<string | null>(null);
+  const { cacheKey } = opts;
+  const cachedAt = (key: string | undefined) => (key === undefined ? undefined : readCache<Cached<T>>(key));
+  const [items, setItems] = useState<T[]>(() => cachedAt(cacheKey)?.items ?? []);
+  const [cursor, setCursor] = useState<string | null>(() => cachedAt(cacheKey)?.cursor ?? null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
   const fetchRef = useRef(fetchPage);
@@ -58,12 +69,18 @@ export function useCursorList<T extends { id: string }>(
   }, []);
 
   useEffect(() => {
-    setItems([]);
-    setCursor(null);
+    const cached = cachedAt(cacheKey);
+    setItems(cached?.items ?? []);
+    setCursor(cached?.cursor ?? null);
     load(undefined, false);
     return () => controller.current?.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
+
+  // What is on screen, the admin's own changes to it included, is what comes back next time.
+  useEffect(() => {
+    if (cacheKey !== undefined && !isLoading && !error) writeCache<Cached<T>>(cacheKey, { items, cursor });
+  }, [cacheKey, items, cursor, isLoading, error]);
 
   return {
     items,

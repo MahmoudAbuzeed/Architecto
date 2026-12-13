@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type DependencyList } from 'react';
+import { readCache, writeCache } from '@/lib/request-cache';
 
 export interface AsyncDataState<T> {
   data: T | null;
@@ -14,6 +15,12 @@ export interface UseAsyncDataOptions<T> {
    * Useful when the request depends on data that isn't ready yet.
    */
   skip?: boolean;
+  /**
+   * Keeps the last answer under this key: the next mount (or a return to the
+   * same key) shows it at once while the request runs again. `isLoading` is
+   * still true meanwhile; pages show a spinner only when there is no data.
+   */
+  cacheKey?: string;
 }
 
 /**
@@ -29,9 +36,13 @@ export function useAsyncData<T>(
   deps: DependencyList,
   opts: UseAsyncDataOptions<T> = {},
 ): AsyncDataState<T> {
-  const { initialData = null, skip = false } = opts;
+  const { initialData = null, skip = false, cacheKey } = opts;
 
-  const [data, setData] = useState<T | null>(initialData);
+  const [data, setData] = useState<T | null>(() =>
+    cacheKey !== undefined ? (readCache<T>(cacheKey) ?? initialData) : initialData,
+  );
+  const cacheKeyRef = useRef(cacheKey);
+  cacheKeyRef.current = cacheKey;
   const [isLoading, setIsLoading] = useState<boolean>(!skip);
   const [error, setError] = useState<Error | null>(null);
 
@@ -39,11 +50,17 @@ export function useAsyncData<T>(
   fetcherRef.current = fetcher;
 
   const run = useCallback(async (signal: AbortSignal) => {
+    const key = cacheKeyRef.current;
+    if (key !== undefined) {
+      const cached = readCache<T>(key);
+      if (cached !== undefined) setData(cached);
+    }
     setIsLoading(true);
     setError(null);
     try {
       const result = await fetcherRef.current(signal);
       if (signal.aborted) return;
+      if (key !== undefined) writeCache(key, result);
       setData(result);
     } catch (e) {
       if (signal.aborted) return;

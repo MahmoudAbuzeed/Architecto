@@ -11,6 +11,7 @@ import { useCursorList } from '@/components/admin/lamma/useCursorList';
 import { useAction } from '@/components/admin/lamma/useAction';
 import { ListFooter, UserLink } from '@/components/admin/lamma/ui';
 import { fmtDate } from '@/components/admin/lamma/format';
+import { lammaKey } from '@/services/lamma/client';
 
 export default function LammaCommentsPage() {
   const [params, setParams] = useSearchParams();
@@ -29,6 +30,7 @@ export default function LammaCommentsPage() {
   const list = useCursorList<AdminComment>(
     (cursor, signal) => lammaOpsService.comments({ quizId, userId, q, deleted, cursor }, signal),
     [quizId, userId, q, deleted],
+    { cacheKey: lammaKey('comments', quizId, userId, q, deleted) },
   );
 
   const clear = (key: string) => {

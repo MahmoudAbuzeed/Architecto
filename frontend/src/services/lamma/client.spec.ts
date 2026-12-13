@@ -5,7 +5,8 @@ const toastMock = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), info: vi
 vi.mock('../../lib/toast', () => ({ toast: toastMock }));
 
 import api from '../api';
-import lamma, { resetLammaClient } from './client';
+import lamma, { architectoUser, LAMMA_CACHE, resetLammaClient } from './client';
+import { readCache, writeCache } from '../../lib/request-cache';
 import { tokenStorage } from '../../lib/tokenStorage';
 
 function respond(config: InternalAxiosRequestConfig, status: number, data: unknown) {
@@ -56,6 +57,46 @@ describe('Lamma admin client', () => {
     expect(results.map((r) => r.data.auth)).toEqual(['Bearer t1', 'Bearer t1', 'Bearer t1']);
     await lamma.get('/d');
     expect(mints).toBe(1);
+  });
+
+  it('keeps the token for this tab, so a reloaded page does not mint again', async () => {
+    await lamma.get('/a');
+    const held = JSON.parse(sessionStorage.getItem('lamma-admin-token') ?? '{}');
+    expect(held.token).toBe('t1');
+
+    vi.resetModules();
+    const reloaded = await import('./client');
+    const freshApi = (await import('../api')).default;
+    freshApi.defaults.adapter = (config) => architecto(config);
+    reloaded.default.defaults.adapter = (config) => lammaServer(config);
+    const res = await reloaded.default.get('/b');
+    expect(res.data.auth).toBe('Bearer t1');
+    expect(mints).toBe(1);
+  });
+
+  it('forgets the token and the cached pages when the Architecto user signs out or changes', async () => {
+    const jwt = (sub: string) => `h.${btoa(JSON.stringify({ sub }))}.s`;
+    tokenStorage.setTokens(jwt('admin-1'), 'r1');
+    await lamma.get('/a');
+    writeCache(`${LAMMA_CACHE}stats`, { n: 1 });
+
+    tokenStorage.setTokens(jwt('admin-1'), 'r2');
+    expect(sessionStorage.getItem('lamma-admin-token')).not.toBeNull();
+
+    tokenStorage.setTokens(jwt('admin-2'), 'r3');
+    expect(sessionStorage.getItem('lamma-admin-token')).toBeNull();
+    expect(readCache(`${LAMMA_CACHE}stats`)).toBeUndefined();
+    await lamma.get('/b');
+    expect(mints).toBe(2);
+
+    tokenStorage.clear();
+    expect(sessionStorage.getItem('lamma-admin-token')).toBeNull();
+  });
+
+  it('reads who an Architecto token is for', () => {
+    expect(architectoUser(null)).toBeNull();
+    expect(architectoUser(`h.${btoa(JSON.stringify({ sub: 42 }))}.s`)).toBe('42');
+    expect(architectoUser('not-a-jwt')).toBe('not-a-jwt');
   });
 
   it('mints again when the token is about to expire', async () => {

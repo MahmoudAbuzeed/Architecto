@@ -23,6 +23,7 @@ import { useAction } from '@/components/admin/lamma/useAction';
 import { UserBadges } from '@/components/admin/lamma/UserBadges';
 import { QuizStatusChip, Spinner } from '@/components/admin/lamma/ui';
 import { fmtDate, formatLabel } from '@/components/admin/lamma/format';
+import { lammaKey } from '@/services/lamma/client';
 
 const TRUST_LEVELS: Array<[number, string]> = [
   [0, 'New: the lowest publish and AI limits'],
@@ -34,8 +35,10 @@ const TRUST_LEVELS: Array<[number, string]> = [
 export default function LammaUserDetailPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
-  const user = useAsyncData((s) => lammaService.user(id, s), [id]);
-  const quizzes = useAsyncData((s) => lammaQuizService.list({ authorId: id }, s), [id]);
+  const user = useAsyncData((s) => lammaService.user(id, s), [id], { cacheKey: lammaKey('user', id) });
+  const quizzes = useAsyncData((s) => lammaQuizService.list({ authorId: id }, s), [id], {
+    cacheKey: lammaKey('user-quizzes', id),
+  });
   const { ask, dialog } = useAction();
   const [granting, setGranting] = useState(false);
 

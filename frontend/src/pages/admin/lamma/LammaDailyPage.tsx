@@ -15,6 +15,7 @@ import type { DailyDay } from '@/types/lamma-ops';
 import { useAction } from '@/components/admin/lamma/useAction';
 import { Spinner } from '@/components/admin/lamma/ui';
 import { formatLabel } from '@/components/admin/lamma/format';
+import { lammaKey } from '@/services/lamma/client';
 
 const LANGS: Array<[string, string]> = [
   ['ar-EG', 'Egyptian Arabic'],
@@ -31,7 +32,7 @@ const addDays = (day: string, n: number) =>
  * chosen by the server when the first player opens it.
  */
 export default function LammaDailyPage() {
-  const range = useAsyncData((s) => lammaOpsService.daily({}, s), []);
+  const range = useAsyncData((s) => lammaOpsService.daily({}, s), [], { cacheKey: lammaKey('daily') });
   const [picking, setPicking] = useState<{ day: string; lang: string } | null>(null);
   const { ask, dialog } = useAction();
 

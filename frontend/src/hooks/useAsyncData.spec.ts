@@ -1,10 +1,42 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { useAsyncData } from './useAsyncData';
+import { clearCache, readCache } from '@/lib/request-cache';
 
 const flush = (): Promise<void> =>
   new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 describe('useAsyncData', () => {
+  it('with a cache key, shows the last answer at once and refreshes it', async () => {
+    clearCache();
+    const first = renderHook(() => useAsyncData(() => Promise.resolve('old'), [], { cacheKey: 'k' }));
+    await waitFor(() => expect(first.result.current.data).toBe('old'));
+    first.unmount();
+    expect(readCache('k')).toBe('old');
+
+    let answer: (v: string) => void = () => undefined;
+    const next = renderHook(() =>
+      useAsyncData(() => new Promise<string>((resolve) => (answer = resolve)), [], { cacheKey: 'k' }),
+    );
+    expect(next.result.current.data).toBe('old');
+    expect(next.result.current.isLoading).toBe(true);
+    act(() => answer('new'));
+    await waitFor(() => expect(next.result.current.data).toBe('new'));
+    expect(readCache('k')).toBe('new');
+  });
+
+  it('with a key that changes, shows what that key had', async () => {
+    clearCache();
+    const { result, rerender } = renderHook(
+      ({ id }) => useAsyncData(() => Promise.resolve(`v${id}`), [id], { cacheKey: `k${id}` }),
+      { initialProps: { id: 1 } },
+    );
+    await waitFor(() => expect(result.current.data).toBe('v1'));
+    rerender({ id: 2 });
+    await waitFor(() => expect(result.current.data).toBe('v2'));
+    rerender({ id: 1 });
+    expect(result.current.data).toBe('v1');
+  });
+
   it('starts in loading state and resolves with data', async () => {
     const fetcher = vi.fn().mockResolvedValue({ id: 1, name: 'ok' });
     const { result } = renderHook(() => useAsyncData(fetcher, []));

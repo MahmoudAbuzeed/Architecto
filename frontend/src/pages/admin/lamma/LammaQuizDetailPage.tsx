@@ -15,6 +15,7 @@ import { QuizDocView } from '@/components/admin/lamma/QuizDocView';
 import { ReviewNotesView } from '@/components/admin/lamma/QuizReviewDialog';
 import { QuizStatusChip, SourceChip, Spinner, UserLink } from '@/components/admin/lamma/ui';
 import { coverUrl, fmtDate, formatLabel } from '@/components/admin/lamma/format';
+import { lammaKey } from '@/services/lamma/client';
 
 const PICKS: Array<[PickType, string]> = [
   ['CURATOR', 'Curator pick'],
@@ -25,7 +26,7 @@ const PICKS: Array<[PickType, string]> = [
 export default function LammaQuizDetailPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
-  const detail = useAsyncData((s) => lammaQuizService.detail(id, s), [id]);
+  const detail = useAsyncData((s) => lammaQuizService.detail(id, s), [id], { cacheKey: lammaKey('quiz', id) });
   const { ask, dialog } = useAction();
   const [viewing, setViewing] = useState<{ version: number; doc: QuizDoc } | null>(null);
 

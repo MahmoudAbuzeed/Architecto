@@ -10,6 +10,7 @@ import { useCursorList } from '@/components/admin/lamma/useCursorList';
 import { useAction } from '@/components/admin/lamma/useAction';
 import { ListFooter, UserLink } from '@/components/admin/lamma/ui';
 import { fmtDate, formatLabel } from '@/components/admin/lamma/format';
+import { lammaKey } from '@/services/lamma/client';
 
 type Status = '' | AiPack['status'];
 
@@ -26,6 +27,7 @@ export default function LammaAiPacksPage() {
   const list = useCursorList<AiPack>(
     (cursor, signal) => lammaService.aiPacks({ status, cursor }, signal),
     [status],
+    { cacheKey: lammaKey('ai-packs', status) },
   );
   const { ask, dialog } = useAction();
 

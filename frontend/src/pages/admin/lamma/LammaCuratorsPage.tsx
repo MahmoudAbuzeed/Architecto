@@ -16,6 +16,7 @@ import { useCursorList } from '@/components/admin/lamma/useCursorList';
 import { PlayerPicker } from '@/components/admin/lamma/PlayerPicker';
 import { ListFooter, Spinner, UserLink } from '@/components/admin/lamma/ui';
 import { fmtDate } from '@/components/admin/lamma/format';
+import { lammaKey } from '@/services/lamma/client';
 
 type Assigning = { kind: 'curator' | 'editor' } | null;
 
@@ -24,11 +25,12 @@ type Assigning = { kind: 'curator' | 'editor' } | null;
  * whole category. Admins hold both rights everywhere.
  */
 export default function LammaCuratorsPage() {
-  const assignments = useAsyncData((s) => lammaOpsService.assignments(s), []);
-  const categories = useAsyncData((s) => lammaQuizService.categories(s), []);
+  const assignments = useAsyncData((s) => lammaOpsService.assignments(s), [], { cacheKey: lammaKey('assignments') });
+  const categories = useAsyncData((s) => lammaQuizService.categories(s), [], { cacheKey: lammaKey('categories') });
   const applications = useCursorList<CuratorApplication>(
     (cursor, signal) => lammaOpsService.applications(cursor, signal),
     [],
+    { cacheKey: lammaKey('curator-applications') },
   );
   const { ask, dialog } = useAction();
   const [assigning, setAssigning] = useState<Assigning>(null);

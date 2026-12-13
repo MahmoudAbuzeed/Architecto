@@ -20,6 +20,7 @@ import { useAction } from '@/components/admin/lamma/useAction';
 import { QuizReviewDialog, ReviewNotesView } from '@/components/admin/lamma/QuizReviewDialog';
 import { ListFooter, UserLink } from '@/components/admin/lamma/ui';
 import { coverUrl, fmtDate, formatLabel } from '@/components/admin/lamma/format';
+import { lammaKey } from '@/services/lamma/client';
 
 const PICK_LABEL: Record<PickType, string> = {
   CURATOR: 'Curator pick',
@@ -35,6 +36,7 @@ export default function LammaReviewPage() {
   const list = useCursorList<ReviewQueueItem>(
     (cursor, signal) => lammaService.reviewQueue(cursor, signal),
     [],
+    { cacheKey: lammaKey('review-queue') },
   );
   const [reading, setReading] = useState<ReviewQueueItem | null>(null);
   const { ask, dialog } = useAction();

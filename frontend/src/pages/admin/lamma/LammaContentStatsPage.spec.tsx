@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import type { ContentStats } from '@/types/lamma';
+import { clearCache } from '@/lib/request-cache';
 
 const contentStats = vi.fn();
 vi.mock('@/services/lamma/lamma.service', () => ({
@@ -157,6 +158,7 @@ const quizTable = () => screen.getByRole('heading', { name: 'Topics and quizzes'
 describe('LammaContentStatsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    clearCache();
     Element.prototype.scrollIntoView = vi.fn();
     contentStats.mockResolvedValue(stats);
   });
@@ -203,6 +205,18 @@ describe('LammaContentStatsPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Sports bar' }));
     expect(within(quizTable()).getByText('1 of 3 catalogue quizzes · 24 questions')).toBeInTheDocument();
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+  });
+
+  it('shows the last answer at once when the page is opened again, while it refreshes', async () => {
+    const first = renderAt();
+    expect(await screen.findByText('in 3 quizzes')).toBeInTheDocument();
+    first.unmount();
+    let answer: (s: ContentStats) => void = () => undefined;
+    contentStats.mockReturnValue(new Promise<ContentStats>((resolve) => (answer = resolve)));
+    renderAt();
+    expect(screen.getByText('in 3 quizzes')).toBeInTheDocument();
+    answer({ ...stats, catalog: { ...stats.catalog, quizzes: 4 } });
+    expect(await screen.findByText('in 4 quizzes')).toBeInTheDocument();
   });
 
   it('says so when Lamma does not answer', async () => {

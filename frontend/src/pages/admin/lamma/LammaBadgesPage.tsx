@@ -10,6 +10,7 @@ import { lammaOpsService } from '@/services/lamma/ops.service';
 import type { AdminBadge } from '@/types/lamma-ops';
 import { useAction } from '@/components/admin/lamma/useAction';
 import { Spinner } from '@/components/admin/lamma/ui';
+import { lammaKey } from '@/services/lamma/client';
 
 export default function LammaBadgesPage() {
   return (
@@ -36,7 +37,7 @@ export default function LammaBadgesPage() {
 }
 
 function Badges() {
-  const badges = useAsyncData((s) => lammaOpsService.badges(s), []);
+  const badges = useAsyncData((s) => lammaOpsService.badges(s), [], { cacheKey: lammaKey('badges') });
   const [rows, setRows] = useState<AdminBadge[] | null>(null);
   const { ask, dialog } = useAction();
   const list = useMemo(() => rows ?? badges.data ?? [], [rows, badges.data]);
@@ -100,7 +101,9 @@ function Badges() {
 
 function Missions() {
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const missions = useAsyncData((s) => lammaOpsService.missions({ date }, s), [date]);
+  const missions = useAsyncData((s) => lammaOpsService.missions({ date }, s), [date], {
+    cacheKey: lammaKey('missions', date),
+  });
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">

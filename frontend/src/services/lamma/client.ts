@@ -2,6 +2,8 @@ import axios, { type InternalAxiosRequestConfig } from 'axios';
 import api from '../api';
 import { toast } from '../../lib/toast';
 import { getApiErrorMessage, isCancelledRequest } from '../../lib/api-error';
+import { clearCache } from '../../lib/request-cache';
+import { tokenStorage } from '../../lib/tokenStorage';
 
 /**
  * Lamma's API. In development Vite proxies `/lamma-api` to a local Lamma
@@ -18,7 +20,37 @@ interface MintedToken {
   expiresAt: string;
 }
 
-let current: { token: string; expiresAt: number } | null = null;
+/**
+ * The token outlives a reload in this tab (sessionStorage), so a reloaded page
+ * does not wait on Architecto before its first Lamma call. It is short-lived
+ * (15 minutes) and opens Lamma's admin routes only; Architecto's own tokens
+ * already live in localStorage.
+ */
+const STORAGE_KEY = 'lamma-admin-token';
+
+type Held = { token: string; expiresAt: number };
+
+function stored(): Held | null {
+  try {
+    const raw = sessionStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const held = JSON.parse(raw) as Held;
+    return typeof held?.token === 'string' && typeof held.expiresAt === 'number' ? held : null;
+  } catch {
+    return null;
+  }
+}
+
+function store(held: Held | null): void {
+  try {
+    if (held) sessionStorage.setItem(STORAGE_KEY, JSON.stringify(held));
+    else sessionStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Storage unavailable (private mode, quota): the token stays in memory only.
+  }
+}
+
+let current: Held | null = stored();
 let minting: Promise<string> | null = null;
 
 /** Raised when Architecto will not hand out a Lamma token (not an admin, offline). */
@@ -46,6 +78,7 @@ export function lammaToken(): Promise<string> {
       })
       .then(({ data }) => {
         current = { token: data.token, expiresAt: Date.parse(data.expiresAt) };
+        store(current);
         return data.token;
       })
       .catch((error: unknown) => {
@@ -61,7 +94,41 @@ export function lammaToken(): Promise<string> {
 
 export function forgetLammaToken(): void {
   current = null;
+  store(null);
 }
+
+/** Every cached answer from Lamma is kept under this prefix (`useAsyncData`, `useCursorList`). */
+export const LAMMA_CACHE = 'lamma:';
+
+/** A cache key for a Lamma request: its name and every filter it depends on. */
+export const lammaKey = (...parts: Array<string | number | boolean | null | undefined>) =>
+  LAMMA_CACHE + parts.map((p) => p ?? '').join('|');
+
+/**
+ * Who an Architecto access token is for (its `sub`; read, not verified): a
+ * refreshed token keeps it, signing out or in as someone else changes it.
+ */
+export function architectoUser(accessToken: string | null): string | null {
+  if (!accessToken) return null;
+  try {
+    const payload = accessToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const sub = (JSON.parse(atob(payload)) as { sub?: unknown }).sub;
+    return typeof sub === 'string' || typeof sub === 'number' ? String(sub) : accessToken;
+  } catch {
+    return accessToken;
+  }
+}
+
+// Signing out of Architecto, or in as someone else, ends the Lamma session
+// too: the token and the pages' cached answers belong to the admin who had them.
+let architectoSession = architectoUser(tokenStorage.getAccessToken());
+tokenStorage.subscribe(({ accessToken }) => {
+  const user = architectoUser(accessToken);
+  if (user === architectoSession) return;
+  architectoSession = user;
+  forgetLammaToken();
+  clearCache(LAMMA_CACHE);
+});
 
 type RetriableConfig = InternalAxiosRequestConfig & { _lammaRetried?: boolean };
 
@@ -110,4 +177,5 @@ export default lamma;
 export function resetLammaClient(): void {
   current = null;
   minting = null;
+  store(null);
 }

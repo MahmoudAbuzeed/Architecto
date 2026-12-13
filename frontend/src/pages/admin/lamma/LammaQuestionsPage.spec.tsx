@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import type { CatalogQuestion, QuestionPage } from '@/types/lamma';
+import { clearCache } from '@/lib/request-cache';
 
 const search = vi.fn();
 const edit = vi.fn();
@@ -15,13 +16,9 @@ vi.mock('@/services/lamma/question.service', () => ({
     restore: (...a: unknown[]) => restore(...a),
   },
 }));
+const listQuizzes = vi.fn();
 vi.mock('@/services/lamma/quiz.service', () => ({
-  lammaQuizService: {
-    list: vi.fn().mockResolvedValue({
-      items: [{ id: 'quiz-1', title: 'معلومات عامة', status: 'FEATURED', itemCount: 3000 }],
-      nextCursor: null,
-    }),
-  },
+  lammaQuizService: { list: (...a: unknown[]) => listQuizzes(...a) },
 }));
 vi.mock('@/lib/toast', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
@@ -64,7 +61,12 @@ const renderAt = (path = '/admin/lamma/questions') =>
 describe('LammaQuestionsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    clearCache();
     search.mockResolvedValue(page([question()]));
+    listQuizzes.mockResolvedValue({
+      items: [{ id: 'quiz-1', title: 'معلومات عامة', status: 'FEATURED', itemCount: 3000 }],
+      nextCursor: null,
+    });
   });
 
   it('lists questions with the right choice marked, filtered from the address', async () => {
@@ -152,6 +154,21 @@ describe('LammaQuestionsPage', () => {
     await waitFor(() => expect(remove).toHaveBeenCalledWith('quiz-1', 'q1', 'سؤال سخيف'));
     expect(await screen.findByRole('button', { name: /Bring back/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
+  });
+
+  it('fills the quiz filter in one call, and shows the last results at once on return', async () => {
+    const first = renderAt('/admin/lamma/questions?q=محيط');
+    expect(await screen.findByText('نيوزيلندا موجودة في أنهي محيط؟')).toBeInTheDocument();
+    expect(listQuizzes).toHaveBeenCalledTimes(1);
+    expect(listQuizzes).toHaveBeenCalledWith(
+      expect.objectContaining({ source: 'catalog', limit: 200 }),
+      expect.any(AbortSignal),
+    );
+    first.unmount();
+    search.mockReturnValue(new Promise(() => undefined));
+    renderAt('/admin/lamma/questions?q=محيط');
+    expect(screen.getByText('نيوزيلندا موجودة في أنهي محيط؟')).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /معلومات عامة/ })).toBeInTheDocument();
   });
 
   it('says when nothing matches', async () => {

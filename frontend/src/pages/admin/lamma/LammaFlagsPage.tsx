@@ -8,6 +8,7 @@ import { lammaService } from '@/services/lamma/lamma.service';
 import type { LammaFlag } from '@/types/lamma';
 import { useAction } from '@/components/admin/lamma/useAction';
 import { Spinner } from '@/components/admin/lamma/ui';
+import { lammaKey } from '@/services/lamma/client';
 
 /** Flags that charge money or call a paid provider stay off unless set on (fail-closed). */
 const FAIL_CLOSED = new Set([
@@ -20,7 +21,7 @@ const FAIL_CLOSED = new Set([
 ]);
 
 export default function LammaFlagsPage() {
-  const flags = useAsyncData((s) => lammaService.flags(s), []);
+  const flags = useAsyncData((s) => lammaService.flags(s), [], { cacheKey: lammaKey('flags') });
   const [rows, setRows] = useState<LammaFlag[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const { ask, dialog } = useAction();

@@ -26,14 +26,15 @@ import { lammaService } from '@/services/lamma/lamma.service';
 import { QUIZ_STATUSES } from '@/types/lamma';
 import { Spinner } from '@/components/admin/lamma/ui';
 import { quizStatusLabel } from '@/components/admin/lamma/format';
+import { lammaKey } from '@/services/lamma/client';
 
 const DAYS = 28;
 
 export default function LammaOverviewPage() {
-  const me = useAsyncData((s) => lammaService.me(s), []);
-  const stats = useAsyncData((s) => lammaService.stats(s), []);
-  const summary = useAsyncData((s) => lammaService.summary(DAYS, s), []);
-  const ai = useAsyncData((s) => lammaService.aiUsage(s), []);
+  const me = useAsyncData((s) => lammaService.me(s), [], { cacheKey: lammaKey('me') });
+  const stats = useAsyncData((s) => lammaService.stats(s), [], { cacheKey: lammaKey('stats') });
+  const summary = useAsyncData((s) => lammaService.summary(DAYS, s), [], { cacheKey: lammaKey('summary', DAYS) });
+  const ai = useAsyncData((s) => lammaService.aiUsage(s), [], { cacheKey: lammaKey('ai-usage') });
 
   const activePlayers = useMemo(
     () => [...(summary.data?.dailyActivePlayers ?? [])].reverse(),

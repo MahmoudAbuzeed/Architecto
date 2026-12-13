@@ -11,6 +11,7 @@ import { useAction } from '@/components/admin/lamma/useAction';
 import { useCursorList } from '@/components/admin/lamma/useCursorList';
 import { ListFooter, Spinner, UserLink } from '@/components/admin/lamma/ui';
 import { fmtDate } from '@/components/admin/lamma/format';
+import { lammaKey } from '@/services/lamma/client';
 
 /**
  * Plans are the server's and the store only takes the payment: this is where
@@ -49,7 +50,7 @@ export default function LammaBillingPage() {
 }
 
 function Capabilities() {
-  const matrix = useAsyncData((s) => lammaOpsService.capabilities(s), []);
+  const matrix = useAsyncData((s) => lammaOpsService.capabilities(s), [], { cacheKey: lammaKey('capabilities') });
   const { ask, dialog } = useAction();
   const m = matrix.data;
   if (!m) return <Spinner />;
@@ -124,6 +125,7 @@ function Subscriptions() {
   const list = useCursorList<AdminSubscription>(
     (cursor, signal) => lammaOpsService.subscriptions({ status, cursor }, signal),
     [status],
+    { cacheKey: lammaKey('subscriptions', status) },
   );
   return (
     <div className="space-y-3">
@@ -180,7 +182,9 @@ function Subscriptions() {
 }
 
 function Events() {
-  const events = useAsyncData((s) => lammaOpsService.paymentEvents({ limit: 100 }, s), []);
+  const events = useAsyncData((s) => lammaOpsService.paymentEvents({ limit: 100 }, s), [], {
+    cacheKey: lammaKey('payment-events'),
+  });
   if (!events.data) return <Spinner />;
   if (events.data.length === 0) return <p className="text-sm text-muted-foreground">No store events yet.</p>;
   return (
@@ -238,7 +242,9 @@ function Events() {
 
 function Monetization() {
   const [days, setDays] = useState('28');
-  const report = useAsyncData((s) => lammaOpsService.monetization(Number(days), s), [days]);
+  const report = useAsyncData((s) => lammaOpsService.monetization(Number(days), s), [days], {
+    cacheKey: lammaKey('monetization', days),
+  });
   return (
     <div className="space-y-3">
       <FilterPills

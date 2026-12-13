@@ -9,6 +9,7 @@ import type { AuditRow } from '@/types/lamma';
 import { useCursorList } from '@/components/admin/lamma/useCursorList';
 import { ListFooter } from '@/components/admin/lamma/ui';
 import { fmtDate } from '@/components/admin/lamma/format';
+import { lammaKey } from '@/services/lamma/client';
 
 /** Groups the action list by its prefix (`admin.`, `curation.`…) for the filter. */
 function groups(actions: string[]) {
@@ -24,10 +25,11 @@ export default function LammaAuditPage() {
   const [params, setParams] = useSearchParams();
   const action = params.get('action') ?? '';
   const userId = params.get('userId') ?? '';
-  const actions = useAsyncData((s) => lammaService.auditActions(s), []);
+  const actions = useAsyncData((s) => lammaService.auditActions(s), [], { cacheKey: lammaKey('audit-actions') });
   const list = useCursorList<AuditRow>(
     (cursor, signal) => lammaService.audit({ action, userId, cursor }, signal),
     [action, userId],
+    { cacheKey: lammaKey('audit', action, userId) },
   );
 
   const set = (key: string, value: string) => {

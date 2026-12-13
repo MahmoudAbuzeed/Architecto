@@ -25,6 +25,8 @@ export interface QuizListQuery {
   q?: string;
   sort?: 'new' | 'updated' | 'plays';
   cursor?: string;
+  /** Rows a page: 30 when absent, at most 200. */
+  limit?: number;
 }
 
 export type PublishStatus = Extract<

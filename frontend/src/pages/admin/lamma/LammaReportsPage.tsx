@@ -11,6 +11,7 @@ import { useAction, type ActionOptions } from '@/components/admin/lamma/useActio
 import { QuizReviewDialog } from '@/components/admin/lamma/QuizReviewDialog';
 import { ListFooter, UserLink } from '@/components/admin/lamma/ui';
 import { fmtDate } from '@/components/admin/lamma/format';
+import { lammaKey } from '@/services/lamma/client';
 
 const NOTE_MAX = 300;
 
@@ -40,6 +41,7 @@ export default function LammaReportsPage() {
   const list = useCursorList<ReportWithTarget>(
     (cursor, signal) => lammaService.reports({ status, cursor }, signal),
     [status],
+    { cacheKey: lammaKey('reports', status) },
   );
   const [reading, setReading] = useState<ReportWithTarget | null>(null);
   const { ask, dialog } = useAction();

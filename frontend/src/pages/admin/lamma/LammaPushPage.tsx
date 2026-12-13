@@ -12,6 +12,7 @@ import { lammaOpsService } from '@/services/lamma/ops.service';
 import type { BroadcastLang, BroadcastResult } from '@/types/lamma-ops';
 import { useAction } from '@/components/admin/lamma/useAction';
 import { fmtDate } from '@/components/admin/lamma/format';
+import { lammaKey } from '@/services/lamma/client';
 
 const TITLE_MAX = 65;
 const BODY_MAX = 240;
@@ -26,7 +27,7 @@ export default function LammaPushPage() {
   const [lang, setLang] = useState<BroadcastLang>('ar');
   const [count, setCount] = useState<BroadcastResult | null>(null);
   const [counting, setCounting] = useState(false);
-  const history = useAsyncData((s) => lammaOpsService.broadcasts(s), []);
+  const history = useAsyncData((s) => lammaOpsService.broadcasts(s), [], { cacheKey: lammaKey('broadcasts') });
   const { ask, dialog } = useAction();
 
   const valid = title.trim().length >= 2 && body.trim().length >= 2;

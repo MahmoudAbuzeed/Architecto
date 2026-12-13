@@ -8,6 +8,7 @@ import { useCursorList } from '@/components/admin/lamma/useCursorList';
 import { ListFooter } from '@/components/admin/lamma/ui';
 import { fmtDate } from '@/components/admin/lamma/format';
 import { UserBadges } from '@/components/admin/lamma/UserBadges';
+import { lammaKey } from '@/services/lamma/client';
 
 export default function LammaUsersPage() {
   const [search, setSearch] = useState('');
@@ -22,6 +23,7 @@ export default function LammaUsersPage() {
   const list = useCursorList<LammaUser>(
     (cursor, signal) => lammaService.users({ search: q, cursor }, signal),
     [q],
+    { cacheKey: lammaKey('users', q) },
   );
 
   return (

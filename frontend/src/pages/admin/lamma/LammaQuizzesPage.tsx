@@ -16,6 +16,7 @@ import {
 import { useCursorList } from '@/components/admin/lamma/useCursorList';
 import { ListFooter, QuizStatusChip, SourceChip, UserLink } from '@/components/admin/lamma/ui';
 import { coverUrl, fmtDate, formatLabel, quizStatusLabel } from '@/components/admin/lamma/format';
+import { lammaKey } from '@/services/lamma/client';
 
 type SourceFilter = '' | QuizSource;
 
@@ -59,6 +60,7 @@ export default function LammaQuizzesPage() {
         signal,
       ),
     [status, format, source, q, sort],
+    { cacheKey: lammaKey('quizzes', status, format, source, q, sort) },
   );
 
   const select = 'h-9 rounded-md border border-input bg-background px-2 text-sm';
