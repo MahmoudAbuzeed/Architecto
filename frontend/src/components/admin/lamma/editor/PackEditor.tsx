@@ -1,13 +1,13 @@
-import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Check, CloudOff, Loader2, Send } from 'lucide-react';
+import { ArrowLeft, ArrowRightLeft, Check, CloudOff, ListPlus, Loader2, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAsyncData } from '@/hooks/useAsyncData';
 import { toast } from '@/lib/toast';
 import { lammaQuizService, type PublishStatus } from '@/services/lamma/quiz.service';
-import type { MediaRef, QuizDoc, QuizDraft } from '@/types/lamma';
+import { TRANSFERABLE_FORMATS, type MediaRef, type QuizDoc, type QuizDraft, type TransferResult } from '@/types/lamma';
 import { QuizDocView } from '../QuizDocView';
 import { QuizStatusChip, Spinner, UserLink } from '../ui';
 import { formatLabel } from '../format';
@@ -23,6 +23,9 @@ import { MediaLibrary } from './MediaLibrary';
 import { ProblemsPanel } from './ProblemsPanel';
 import { PublishDialog } from './PublishDialog';
 import { initialPublishStatus } from './publish';
+import { QuestionPickerDialog } from '../transfer/QuestionPickerDialog';
+import { TransferDialog } from '../transfer/TransferDialog';
+import { questionLabel, transferSummary } from '../transfer/transfer';
 
 const JsonEditor = lazy(() => import('./JsonEditor'));
 
@@ -70,9 +73,13 @@ function Editor({ draft }: { draft: QuizDraft }) {
   const navigate = useNavigate();
   const readOnly = draft.readOnly;
   const [doc, setDoc] = useState<QuizDoc>(() => normalizeDoc(starterDoc(draft)));
+  /** The document as it was last taken from the server: while it is still this one, nothing in it is unsaved. */
+  const taken = useRef(doc);
   const [meta, setMeta] = useState<EditableMeta>(() => metaOf(draft));
   const [tab, setTab] = useState('questions');
   const [publishing, setPublishing] = useState(false);
+  /** Questions coming in from the catalogue, or going out to another pack. */
+  const [transfer, setTransfer] = useState<'in' | 'out' | null>(null);
   const detail = useAsyncData((s) => lammaQuizService.detail(draft.id, s).catch(() => null), [draft.id]);
 
   const save = useAutosave({
@@ -128,6 +135,36 @@ function Editor({ draft }: { draft: QuizDraft }) {
 
   const author = detail.data?.author;
   const source = detail.data?.source;
+  // Questions go between Lamma's own packs, in the formats whose questions stand alone.
+  const canTransfer = !readOnly && source === 'house' && TRANSFERABLE_FORMATS.includes(draft.format);
+
+  /**
+   * Before the server changes the draft itself, it must hold what is on
+   * screen. A document nobody touched since it was opened has nothing to
+   * save, even when it cannot be saved (a new pack's blank first question).
+   */
+  const saveFirst = async () => (await save.flush()) || doc === taken.current;
+
+  /** The server changed the draft: its document replaces the one on screen. */
+  const transferred = async (result: TransferResult, draftChanged: boolean) => {
+    setTransfer(null);
+    toast.success(transferSummary(result));
+    if (!draftChanged) return;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const fresh = await lammaQuizService.draft(draft.id);
+        const next = normalizeDoc(fresh.doc);
+        taken.current = next;
+        setDoc(next);
+        return;
+      } catch {
+        // tried again below
+      }
+    }
+    // Saving what is on screen now would undo the change: leave the editor instead.
+    toast.error('The pack changed, but its draft could not be read again. Open the editor again to go on.');
+    navigate(`/admin/lamma/quizzes/${encodeURIComponent(draft.id)}`);
+  };
 
   return (
     <EditorContext.Provider value={api}>
@@ -190,7 +227,17 @@ function Editor({ draft }: { draft: QuizDraft }) {
             <TabsTrigger value="json">JSON</TabsTrigger>
             <TabsTrigger value="preview">Preview</TabsTrigger>
           </TabsList>
-          <TabsContent value="questions" className="pt-2">
+          <TabsContent value="questions" className="pt-2 space-y-3">
+            {canTransfer && (
+              <div className="flex flex-wrap items-center gap-2">
+                <Button size="sm" variant="outline" onClick={() => setTransfer('in')}>
+                  <ListPlus className="h-3.5 w-3.5" /> Add from the catalogue…
+                </Button>
+                <Button size="sm" variant="outline" disabled={!doc.items.length} onClick={() => setTransfer('out')}>
+                  <ArrowRightLeft className="h-3.5 w-3.5" /> Send to another pack…
+                </Button>
+              </div>
+            )}
             <QuestionsTab />
           </TabsContent>
           <TabsContent value="details" className="pt-2">
@@ -213,6 +260,29 @@ function Editor({ draft }: { draft: QuizDraft }) {
             </Card>
           </TabsContent>
         </Tabs>
+
+        {transfer === 'in' && (
+          <QuestionPickerDialog
+            toQuizId={draft.id}
+            toTitle={meta.title || 'this pack'}
+            before={saveFirst}
+            onClose={() => setTransfer(null)}
+            onDone={(result) => transferred(result, true)}
+          />
+        )}
+        {transfer === 'out' && (
+          <TransferDialog
+            choose
+            questions={doc.items.map((item) => ({
+              quizId: draft.id,
+              itemId: item.id,
+              text: questionLabel(item),
+            }))}
+            before={saveFirst}
+            onClose={() => setTransfer(null)}
+            onDone={(result) => transferred(result, result.mode === 'move')}
+          />
+        )}
 
         {publishing && (
           <PublishDialog

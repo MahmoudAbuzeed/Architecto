@@ -118,9 +118,15 @@ export type Refusal =
 
 /** Why Lamma refused a change, from the error it answered. */
 export function refusalOf(error: unknown): Refusal {
-  const data = (error as { response?: { data?: { code?: string; message?: string; errors?: unknown[] } } })
-    ?.response?.data;
-  const message = data?.message ?? (error as Error)?.message ?? 'Lamma refused the change.';
+  const data = (
+    error as {
+      response?: { data?: { code?: string; message?: string; errors?: unknown[]; details?: unknown[] } };
+    }
+  )?.response?.data;
+  // `details` names the questions a refusal is about (not found, an input the pack cannot ask).
+  const named = Array.isArray(data?.details) && data?.code !== 'VALIDATION' ? data.details.map(String) : [];
+  const said = data?.message ?? (error as Error)?.message ?? 'Lamma refused the change.';
+  const message = named.length ? `${said} (${named.join(', ')})` : said;
   const errors = Array.isArray(data?.errors) ? data.errors : [];
   switch (data?.code) {
     case 'CONTENT_NEEDS_READING':
@@ -132,6 +138,26 @@ export function refusalOf(error: unknown): Refusal {
     default:
       return { kind: 'other', message };
   }
+}
+
+/**
+ * Whether two versions of a question say the same, whatever the order of
+ * their keys. Pictures are left out: an edit cannot change them, and one
+ * version may name them by asset id.
+ */
+export function sameWords(a: DocItem, b: DocItem): boolean {
+  const flat = (value: unknown): unknown =>
+    Array.isArray(value)
+      ? value.map(flat)
+      : value && typeof value === 'object'
+        ? Object.fromEntries(
+            Object.entries(value as Record<string, unknown>)
+              .filter(([key, v]) => key !== 'mediaId' && v !== undefined)
+              .sort(([x], [y]) => (x < y ? -1 : 1))
+              .map(([key, v]) => [key, flat(v)]),
+          )
+        : value;
+  return JSON.stringify(flat(a)) === JSON.stringify(flat(b));
 }
 
 /** The question as a card shows it: words, choices with the right one, or the answer. */

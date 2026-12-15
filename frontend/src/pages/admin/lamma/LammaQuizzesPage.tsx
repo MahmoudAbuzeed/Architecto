@@ -14,7 +14,7 @@ import {
   type QuizStatus,
 } from '@/types/lamma';
 import { useCursorList } from '@/components/admin/lamma/useCursorList';
-import { ListFooter, QuizStatusChip, SourceChip, UserLink } from '@/components/admin/lamma/ui';
+import { ListFooter, PremiumChip, QuizStatusChip, SourceChip, UserLink } from '@/components/admin/lamma/ui';
 import { coverUrl, fmtDate, formatLabel, quizStatusLabel } from '@/components/admin/lamma/format';
 import { lammaKey } from '@/services/lamma/client';
 
@@ -27,6 +27,7 @@ export default function LammaQuizzesPage() {
   const status = (params.get('status') ?? '') as '' | QuizStatus;
   const format = (params.get('format') ?? '') as '' | QuizFormat;
   const source = (params.get('source') ?? '') as SourceFilter;
+  const premium = (params.get('premium') ?? '') as '' | 'true' | 'false';
   const sort = (params.get('sort') ?? 'updated') as NonNullable<QuizListQuery['sort']>;
   const [search, setSearch] = useState(params.get('q') ?? '');
   const q = params.get('q') ?? '';
@@ -53,14 +54,15 @@ export default function LammaQuizzesPage() {
           status: status ? [status] : undefined,
           format: format ? [format] : undefined,
           source: source || undefined,
+          premium: premium ? premium === 'true' : undefined,
           q: q || undefined,
           sort,
           cursor,
         },
         signal,
       ),
-    [status, format, source, q, sort],
-    { cacheKey: lammaKey('quizzes', status, format, source, q, sort) },
+    [status, format, source, premium, q, sort],
+    { cacheKey: lammaKey('quizzes', status, format, source, premium, q, sort) },
   );
 
   const select = 'h-9 rounded-md border border-input bg-background px-2 text-sm';
@@ -95,6 +97,16 @@ export default function LammaQuizzesPage() {
               {formatLabel(f)}
             </option>
           ))}
+        </select>
+        <select
+          className={select}
+          value={premium}
+          onChange={(e) => set('premium', e.target.value)}
+          aria-label="Premium"
+        >
+          <option value="">Premium or not</option>
+          <option value="true">Premium only</option>
+          <option value="false">Not premium</option>
         </select>
         <select className={select} value={sort} onChange={(e) => set('sort', e.target.value)} aria-label="Sort">
           <option value="updated">Recently changed</option>
@@ -155,6 +167,7 @@ export default function LammaQuizzesPage() {
                     <div className="flex flex-wrap gap-1">
                       <QuizStatusChip status={quiz.status} />
                       <SourceChip source={quiz.source} />
+                      {quiz.isPremium && <PremiumChip />}
                     </div>
                   </td>
                   <td className="px-4 py-2">

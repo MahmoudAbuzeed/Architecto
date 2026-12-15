@@ -22,6 +22,8 @@ export interface QuizListQuery {
   categoryId?: string;
   source?: QuizSource;
   authorId?: string;
+  /** `true`: only premium packs; `false`: only the others. */
+  premium?: boolean;
   q?: string;
   sort?: 'new' | 'updated' | 'plays';
   cursor?: string;
@@ -159,6 +161,11 @@ export const lammaQuizService = {
     lamma.post(`/admin/quizzes/${id(quizId)}/picks`, { type }).then((r) => r.data),
   removePick: (quizId: string, type: PickType) =>
     lamma.delete(`/admin/quizzes/${id(quizId)}/picks/${type}`).then((r) => r.data),
+  /** Premium: listed for everyone, played with a plan that holds premium packs. */
+  setPremium: (quizId: string, premium: boolean) =>
+    lamma
+      .put<{ id: string; isPremium: boolean }>(`/admin/quizzes/${id(quizId)}/premium`, { premium })
+      .then((r) => r.data),
 
   // ─── Studio helpers, run as the house user ───────────────────────────
   parseImport: (body: { text: string; kind?: 'paste' | 'csv' }) =>

@@ -1,5 +1,13 @@
 import lamma from './client';
-import type { DocItem, QuestionChange, QuestionLevel, QuestionPage, QuestionState } from '@/types/lamma';
+import type {
+  DocItem,
+  QuestionChange,
+  QuestionLevel,
+  QuestionPage,
+  QuestionState,
+  TransferRequest,
+  TransferResult,
+} from '@/types/lamma';
 
 const id = encodeURIComponent;
 const path = (quizId: string, itemId: string) => `/admin/questions/${id(quizId)}/${id(itemId)}`;
@@ -33,5 +41,13 @@ export const lammaQuestionService = {
   restore: (quizId: string, itemId: string) =>
     lamma
       .post<QuestionChange>(`${path(quizId, itemId)}/restore`, undefined, { suppressErrorToast: true })
+      .then((r) => r.data),
+  /**
+   * Copies or moves questions into another of Lamma's own packs. A catalogue
+   * quiz publishes at once; a pack made as «لمّة» takes them in its draft.
+   */
+  transfer: (body: TransferRequest) =>
+    lamma
+      .post<TransferResult>('/admin/questions/transfer', body, { suppressErrorToast: true })
       .then((r) => r.data),
 };

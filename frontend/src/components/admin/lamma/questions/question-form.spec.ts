@@ -7,6 +7,7 @@ import {
   parseItemJson,
   questionLines,
   refusalOf,
+  sameWords,
   toForm,
 } from './question-form';
 
@@ -126,6 +127,26 @@ describe('question form', () => {
       message: 'no',
     });
     expect(refusalOf(new Error('offline'))).toEqual({ kind: 'other', message: 'offline' });
+    // A refusal about some of several questions names them.
+    expect(
+      refusalOf({
+        response: { data: { code: 'QUESTION_NOT_FOUND', message: 'Not found', details: ['q7', 'q9'] } },
+      }),
+    ).toEqual({ kind: 'other', message: 'Not found (q7, q9)' });
+  });
+
+  it('tells a rewritten question from the same one stored another way', () => {
+    const picture: DocItem = { ...mcq, prompt: { kind: 'image', mediaId: 'x1a2b3', text: 'علم أي دولة؟' } };
+    const stored: DocItem = {
+      difficulty: 'EASY',
+      explanation: 'جزيرتين كبيرتين.',
+      input: picture.input,
+      prompt: { text: 'علم أي دولة؟', mediaId: 'cat-commons-flag', kind: 'image' },
+      id: 'q1',
+    };
+    expect(sameWords(picture, stored)).toBe(true);
+    expect(sameWords(picture, { ...stored, explanation: 'شرح آخر.' })).toBe(false);
+    expect(sameWords(mcq, { ...mcq, input: { ...mcq.input, correctOptionId: 'q1a' } })).toBe(false);
   });
 
   it('shows a question’s choices with the right one, or its answer', () => {

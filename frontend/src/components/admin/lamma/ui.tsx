@@ -43,6 +43,15 @@ export function SourceChip({ source }: { source: QuizSource }) {
   );
 }
 
+/** Marks a pack only a plan with premium packs can play. */
+export function PremiumChip() {
+  return (
+    <StatusChip tone="amber" className="normal-case">
+      Premium
+    </StatusChip>
+  );
+}
+
 /** A name that links to the Lamma user page. */
 export function UserLink({
   user,

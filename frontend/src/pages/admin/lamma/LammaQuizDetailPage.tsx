@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Eye, MessageSquare, Pencil, RotateCcw, Star, X } from 'lucide-react';
+import { ArrowLeft, Crown, Eye, MessageSquare, Pencil, RotateCcw, Star, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -13,7 +13,7 @@ import type { PickType, QuizDoc } from '@/types/lamma';
 import { useAction } from '@/components/admin/lamma/useAction';
 import { QuizDocView } from '@/components/admin/lamma/QuizDocView';
 import { ReviewNotesView } from '@/components/admin/lamma/QuizReviewDialog';
-import { QuizStatusChip, SourceChip, Spinner, UserLink } from '@/components/admin/lamma/ui';
+import { PremiumChip, QuizStatusChip, SourceChip, Spinner, UserLink } from '@/components/admin/lamma/ui';
 import { coverUrl, fmtDate, formatLabel } from '@/components/admin/lamma/format';
 import { lammaKey } from '@/services/lamma/client';
 
@@ -85,6 +85,20 @@ export default function LammaQuizDetailPage() {
     reload();
   };
 
+  const setPremium = (premium: boolean) =>
+    ask({
+      title: premium ? 'Make this pack premium?' : 'Open this pack to everyone?',
+      description: premium
+        ? 'Everyone still sees it, marked premium. Only a plan with premium packs plays it alone; in a room, the host’s plan opens it for everyone there. It is never the Daily quiz or a random pick.'
+        : 'Every player can play it again, whatever their plan.',
+      confirmLabel: premium ? 'Make premium' : 'Open to everyone',
+      run: async () => {
+        await lammaQuizService.setPremium(q.id, premium);
+        toast.success(premium ? 'The pack is premium' : 'The pack is open to everyone');
+        reload();
+      },
+    });
+
   const view = async (version: number) => {
     const v = await lammaQuizService.version(q.id, version);
     setViewing({ version, doc: v.doc });
@@ -124,6 +138,7 @@ export default function LammaQuizDetailPage() {
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <QuizStatusChip status={q.status} />
         <SourceChip source={q.source} />
+        {q.isPremium && <PremiumChip />}
         <span className="text-muted-foreground">
           by <UserLink user={q.author} /> · created {fmtDate(q.createdAt)} · changed {fmtDate(q.updatedAt)}
         </span>
@@ -131,8 +146,13 @@ export default function LammaQuizDetailPage() {
       {q.readOnly && (
         <Card className="p-4 text-sm">
           This quiz comes from <span className="font-mono">content/catalog/{q.catalogSlug}/quiz.json</span> in
-          lamma-backend. Edit that file: changes made here would be overwritten on the next deploy. Its status and picks
-          can still be changed here.
+          lamma-backend. Edit that file: changes made here would be overwritten on the next deploy. Its status, picks
+          and premium mark can still be changed here, and its questions are fixed, taken out or sent to another pack
+          on the{' '}
+          <Link className="underline" to={`/admin/lamma/questions?quizId=${encodeURIComponent(q.id)}`}>
+            Questions page
+          </Link>
+          .
         </Card>
       )}
 
@@ -185,6 +205,23 @@ export default function LammaQuizDetailPage() {
             ))}
           </div>
           {!listed && <p className="text-xs text-muted-foreground">A quiz is picked once it is listed.</p>}
+          <h4 className="text-sm font-medium pt-2">Premium</h4>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={q.status === 'REMOVED'}
+              onClick={() => setPremium(!q.isPremium)}
+            >
+              <Crown className="h-3.5 w-3.5" />
+              {q.isPremium ? 'Open to everyone…' : 'Make premium…'}
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {q.isPremium
+              ? 'Played with a plan that has premium packs. Everyone sees it listed, with a lock.'
+              : 'Every player can play it.'}
+          </p>
           {q.picks.length > 0 && (
             <ul className="text-xs text-muted-foreground space-y-0.5">
               {q.picks.map((p, i) => (

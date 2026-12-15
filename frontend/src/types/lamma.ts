@@ -228,6 +228,8 @@ export interface QuizRow {
   author: Author;
   source: QuizSource;
   catalogSlug: string | null;
+  /** Played only with a plan that holds the `premiumPacks` capability; listed for everyone. */
+  isPremium: boolean;
 }
 
 export type QuizSource = 'house' | 'catalog' | 'community' | 'ai';
@@ -505,7 +507,7 @@ export interface AiPack {
 export type QuestionLevel = 'EASY' | 'MEDIUM' | 'HARD';
 
 /** `GET /admin/questions?state=`: what players get, what admins rewrote, what they took out. */
-export type QuestionState = 'all' | 'edited' | 'removed';
+export type QuestionState = 'all' | 'edited' | 'added' | 'removed';
 
 /** One finding of Lamma's content rules, as `CONTENT_POLICY` and `CONTENT_NEEDS_READING` list them. */
 export interface PolicyViolation {
@@ -515,6 +517,8 @@ export interface PolicyViolation {
   path: string;
   term?: string;
   message: string;
+  /** In a transfer of several questions, the one it is about (its id where it comes from). */
+  itemId?: string;
 }
 
 /** An admin's change to a catalogue question, kept by Lamma over the catalogue files. */
@@ -529,6 +533,10 @@ export interface QuestionEdit {
   editedBy: { id: string; name: string } | null;
   /** Kept but not applied: the files changed since and now ask the same thing elsewhere. */
   setAside: boolean;
+  /** Put in this quiz from another pack: the files have no such question, `original` is how it arrived. */
+  added?: boolean;
+  /** For an added question, the pack and question it was copied or moved from. */
+  source?: { quizId: string; itemId: string } | null;
 }
 
 /** A question of a catalogue quiz (content/catalog), as `GET /admin/questions` lists it. */
@@ -554,10 +562,57 @@ export interface QuestionPage {
   pageSize: number;
 }
 
-/** What `PUT`, `DELETE` and `…/restore` answer: the question now, and the version published (null: none). */
+/**
+ * What `PUT`, `DELETE` and `…/restore` answer: the question now, and the version published (null: none).
+ * `question` is null when an added question was removed: it is gone for good.
+ */
 export interface QuestionChange {
-  question: CatalogQuestion;
+  question: CatalogQuestion | null;
   publishedVersion: number | null;
+}
+
+// ─── Questions between packs (`POST /admin/questions/transfer`) ──────────
+
+export type TransferMode = 'copy' | 'move';
+
+/** The formats whose questions stand alone, so they can go to another pack. */
+export const TRANSFERABLE_FORMATS: QuizFormat[] = ['CLASSIC', 'MULTIPLE_CHOICE', 'SLIDESHOW', 'PICTURE_BOX'];
+
+/** At most this many questions go in one transfer. */
+export const TRANSFER_MAX = 50;
+
+export interface QuestionRef {
+  quizId: string;
+  itemId: string;
+}
+
+export interface TransferRequest {
+  toQuizId: string;
+  mode: TransferMode;
+  questions: QuestionRef[];
+  reason?: string;
+  /** Doubtful words were read and may stand. */
+  keep?: boolean;
+}
+
+/** One pack a transfer changed. */
+export interface TransferredPack {
+  quizId: string;
+  title: string;
+  catalogSlug: string | null;
+  /** The version this change published; null when nothing was published. */
+  publishedVersion: number | null;
+  /** The change waits in the pack's draft, to be published from its editor. */
+  draft: boolean;
+}
+
+export interface TransferResult {
+  mode: TransferMode;
+  to: TransferredPack;
+  /** The packs a move took questions out of; empty for a copy. */
+  from: TransferredPack[];
+  /** Each question, with the id it has where it went. */
+  questions: Array<{ from: QuestionRef; itemId: string }>;
 }
 
 // ─── Content statistics (`GET /admin/content/stats`) ─────────────────────
