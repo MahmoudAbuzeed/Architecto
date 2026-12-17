@@ -8,6 +8,7 @@ import {
   ChartColumnIcon,
   ChartLineIcon,
   CreditCardIcon,
+  CrownIcon,
   DatabaseIcon,
   FileQuestionIcon,
   FileTextIcon,
@@ -206,6 +207,12 @@ export const ADMIN_SECTIONS: NavSection[] = [
             label: 'Quizzes & Packs',
             icon: LibraryIcon,
             keywords: 'lamma quiz pack create new house editor catalogue',
+          },
+          {
+            to: '/admin/lamma/premium',
+            label: 'Premium Packs',
+            icon: CrownIcon,
+            keywords: 'lamma premium packs paid pro locked subscription مميز',
           },
           {
             to: '/admin/lamma/statistics',

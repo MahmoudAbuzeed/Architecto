@@ -22,6 +22,8 @@ describe('admin nav', () => {
     expect(player?.label).toBe('Players');
     expect(player?.group.key).toBe('players');
     expect(activeNavEntry('/admin/lamma/quizzes/new')?.label).toBe('Quizzes & Packs');
+    expect(activeNavEntry('/admin/lamma/premium')?.label).toBe('Premium Packs');
+    expect(activeNavEntry('/admin/lamma/premium')?.group.key).toBe('content');
     expect(activeNavEntry('/admin/lamma/questions')?.group.key).toBe('content');
     expect(activeNavEntry('/admin/lamma/statistics')?.label).toBe('Statistics');
     expect(activeNavEntry('/admin/lamma/statistics')?.group.key).toBe('content');

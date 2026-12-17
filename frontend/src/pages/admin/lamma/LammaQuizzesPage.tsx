@@ -20,14 +20,17 @@ import { lammaKey } from '@/services/lamma/client';
 
 type SourceFilter = '' | QuizSource;
 
-/** Every Lamma quiz, any status: the catalogue, players' packs, AI packs and the admins' own. */
-export default function LammaQuizzesPage() {
+/**
+ * Every Lamma quiz, any status: the catalogue, players' packs, AI packs and the admins' own.
+ * With `premiumOnly`, the premium packs alone, under a page of their own.
+ */
+export default function LammaQuizzesPage({ premiumOnly = false }: { premiumOnly?: boolean }) {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const status = (params.get('status') ?? '') as '' | QuizStatus;
   const format = (params.get('format') ?? '') as '' | QuizFormat;
   const source = (params.get('source') ?? '') as SourceFilter;
-  const premium = (params.get('premium') ?? '') as '' | 'true' | 'false';
+  const premium = premiumOnly ? 'true' : ((params.get('premium') ?? '') as '' | 'true' | 'false');
   const sort = (params.get('sort') ?? 'updated') as NonNullable<QuizListQuery['sort']>;
   const [search, setSearch] = useState(params.get('q') ?? '');
   const q = params.get('q') ?? '';
@@ -69,18 +72,26 @@ export default function LammaQuizzesPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        eyebrow="Lamma"
-        title="Quizzes"
-        description="Every quiz in Lamma. Packs you make here are published as «لمّة»."
-        actions={
-          <Button asChild>
-            <Link to="/admin/lamma/quizzes/new">
-              <Plus className="h-4 w-4" /> New pack
-            </Link>
-          </Button>
-        }
-      />
+      {premiumOnly ? (
+        <PageHeader
+          eyebrow="Lamma"
+          title="Premium Packs"
+          description="Played only with a plan that opens premium packs; every player sees them listed, with a lock. Open a pack to make it premium or open it to everyone."
+        />
+      ) : (
+        <PageHeader
+          eyebrow="Lamma"
+          title="Quizzes"
+          description="Every quiz in Lamma. Packs you make here are published as «لمّة»."
+          actions={
+            <Button asChild>
+              <Link to="/admin/lamma/quizzes/new">
+                <Plus className="h-4 w-4" /> New pack
+              </Link>
+            </Button>
+          }
+        />
+      )}
       <FilterBar search={search} onSearchChange={setSearch} searchPlaceholder="Search titles">
         <select className={select} value={status} onChange={(e) => set('status', e.target.value)} aria-label="Status">
           <option value="">Any status</option>
@@ -98,16 +109,18 @@ export default function LammaQuizzesPage() {
             </option>
           ))}
         </select>
-        <select
-          className={select}
-          value={premium}
-          onChange={(e) => set('premium', e.target.value)}
-          aria-label="Premium"
-        >
-          <option value="">Premium or not</option>
-          <option value="true">Premium only</option>
-          <option value="false">Not premium</option>
-        </select>
+        {!premiumOnly && (
+          <select
+            className={select}
+            value={premium}
+            onChange={(e) => set('premium', e.target.value)}
+            aria-label="Premium"
+          >
+            <option value="">Premium or not</option>
+            <option value="true">Premium only</option>
+            <option value="false">Not premium</option>
+          </select>
+        )}
         <select className={select} value={sort} onChange={(e) => set('sort', e.target.value)} aria-label="Sort">
           <option value="updated">Recently changed</option>
           <option value="new">Newest</option>
@@ -181,7 +194,14 @@ export default function LammaQuizzesPage() {
             </tbody>
           </table>
         </div>
-        <ListFooter list={list} empty="No quiz matches these filters." />
+        <ListFooter
+          list={list}
+          empty={
+            premiumOnly && !status && !format && !source && !q
+              ? 'No pack is premium yet. Open a pack and choose “Make premium…”.'
+              : 'No quiz matches these filters.'
+          }
+        />
       </Card>
     </div>
   );

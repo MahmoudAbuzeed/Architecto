@@ -42,6 +42,7 @@ export default function LammaAdminRoutes() {
       <Route path="ai-packs" element={<LammaAiPacksPage />} />
       <Route path="audit" element={<LammaAuditPage />} />
       <Route path="quizzes" element={<LammaQuizzesPage />} />
+      <Route path="premium" element={<LammaQuizzesPage premiumOnly />} />
       <Route
         path="quizzes/new"
         element={
