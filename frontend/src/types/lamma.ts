@@ -58,9 +58,13 @@ export interface LammaUser {
   country: string | null;
   locale: string;
   isAdmin: boolean;
+  /** Has the moderator tools in the app; only an Architecto admin sets it. */
+  isSuperAdmin?: boolean;
   isGuest: boolean;
   isBanned: boolean;
   banReason: string | null;
+  bannedAt?: string | null;
+  warningCount?: number;
   trustLevel: number;
   xp: number;
   coins: number;
@@ -76,6 +80,7 @@ export type UserKind = 'player' | 'guest' | 'staff' | 'house';
 export interface LammaUserDetail extends LammaUser {
   bio: string | null;
   bannedAt: string | null;
+  bannedBy?: { id: string; name: string } | null;
   lastSeenAt: string | null;
   paymentsPreview?: boolean;
   subscription:
@@ -105,6 +110,7 @@ export interface LammaUserDetail extends LammaUser {
 
 export interface UserPatch {
   isAdmin?: boolean;
+  isSuperAdmin?: boolean;
   trustLevel?: number;
   isBanned?: boolean;
   banReason?: string;
@@ -465,7 +471,7 @@ export interface QuizDoc {
 
 export type ReportTarget = 'QUIZ' | 'COMMENT' | 'USER' | 'ROOM' | 'MODE';
 export type ReportStatus = 'OPEN' | 'ACTIONED' | 'DISMISSED';
-export type ReportAction = 'dismiss' | 'unlist' | 'remove' | 'ban_user' | 'delete_comment';
+export type ReportAction = 'dismiss' | 'unlist' | 'remove' | 'warn_user' | 'ban_user' | 'delete_comment';
 
 export interface Report {
   id: string;

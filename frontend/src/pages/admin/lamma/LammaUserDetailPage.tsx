@@ -1,6 +1,16 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Gift, LogOut, ShieldCheck, ShieldOff, Trash2, UserX, UserCheck } from 'lucide-react';
+import {
+  ArrowLeft,
+  Gift,
+  LogOut,
+  MessageSquareWarning,
+  ShieldCheck,
+  ShieldOff,
+  Trash2,
+  UserX,
+  UserCheck,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -18,8 +28,11 @@ import { useAsyncData } from '@/hooks/useAsyncData';
 import { toast } from '@/lib/toast';
 import { lammaService } from '@/services/lamma/lamma.service';
 import { lammaQuizService } from '@/services/lamma/quiz.service';
+import { lammaModerationService } from '@/services/lamma/moderation.service';
 import type { LammaUserDetail } from '@/types/lamma';
+import type { ModerationCard } from '@/types/lamma-moderation';
 import { useAction } from '@/components/admin/lamma/useAction';
+import { useModeration } from '@/components/admin/lamma/moderation/useModeration';
 import { UserBadges } from '@/components/admin/lamma/UserBadges';
 import { QuizStatusChip, Spinner } from '@/components/admin/lamma/ui';
 import { fmtDate, formatLabel } from '@/components/admin/lamma/format';
@@ -39,7 +52,16 @@ export default function LammaUserDetailPage() {
   const quizzes = useAsyncData((s) => lammaQuizService.list({ authorId: id }, s), [id], {
     cacheKey: lammaKey('user-quizzes', id),
   });
+  const card = useAsyncData((s) => lammaModerationService.card(id, s), [id], {
+    cacheKey: lammaKey('moderation-card', id),
+  });
   const { ask, dialog } = useAction();
+  const moderation = useModeration({
+    onChange: () => {
+      void user.refetch();
+      void card.refetch();
+    },
+  });
   const [granting, setGranting] = useState(false);
 
   const u = user.data;
@@ -55,29 +77,18 @@ export default function LammaUserDetailPage() {
 
   const protectedAccount = u.kind === 'house' || u.kind === 'staff';
   const reload = () => void user.refetch();
+  const target = { id: u.id, name: u.name, warningCount: card.data?.warningCount ?? u.warningCount ?? 0 };
 
-  const ban = () =>
+  const toggleSuperAdmin = () =>
     ask({
-      title: `Ban ${u.name}?`,
-      description: 'Every request from this account is refused until an admin unbans it. The reason is shown to the player.',
-      reason: 'required',
-      reasonLabel: 'Ban reason',
-      confirmLabel: 'Ban',
-      destructive: true,
-      run: async (reason) => {
-        await lammaService.updateUser(u.id, { isBanned: true, banReason: reason });
-        toast.success('Banned');
-        reload();
-      },
-    });
-
-  const unban = () =>
-    ask({
-      title: `Unban ${u.name}?`,
-      confirmLabel: 'Unban',
+      title: u.isSuperAdmin ? `Take super admin away from ${u.name}?` : `Make ${u.name} a super admin?`,
+      description: u.isSuperAdmin
+        ? 'They lose the moderator tools in the app.'
+        : 'They get the moderator tools in the app: every room, private ones included, watched without anyone seeing them, and Warn and Block on any player. Every watch is in the audit log.',
+      confirmLabel: u.isSuperAdmin ? 'Remove super admin' : 'Make super admin',
+      destructive: !u.isSuperAdmin,
       run: async () => {
-        await lammaService.updateUser(u.id, { isBanned: false });
-        toast.success('Unbanned');
+        await lammaService.updateUser(u.id, { isSuperAdmin: !u.isSuperAdmin });
         reload();
       },
     });
@@ -152,9 +163,15 @@ export default function LammaUserDetailPage() {
       />
       <div className="flex flex-wrap items-center gap-2">
         <UserBadges user={u} />
-        {u.banReason && u.isBanned && (
-          <span className="text-xs text-muted-foreground" dir="auto">
-            Ban reason: {u.banReason}
+        {u.isBanned && (
+          <span className="text-xs text-muted-foreground">
+            Blocked {fmtDate(u.bannedAt)}
+            {u.bannedBy && <> by <bdi>{u.bannedBy.name}</bdi></>}
+            {u.banReason && (
+              <>
+                : <bdi>{u.banReason}</bdi>
+              </>
+            )}
           </span>
         )}
       </div>
@@ -163,13 +180,18 @@ export default function LammaUserDetailPage() {
         <Card className="p-4">
           <div className="flex flex-wrap items-center gap-2">
             {u.isBanned ? (
-              <Button size="sm" variant="outline" onClick={unban}>
-                <UserCheck className="h-3.5 w-3.5" /> Unban
+              <Button size="sm" variant="outline" onClick={() => moderation.unblock(target)}>
+                <UserCheck className="h-3.5 w-3.5" /> Unblock
               </Button>
             ) : (
-              <Button size="sm" variant="destructive" onClick={ban}>
-                <UserX className="h-3.5 w-3.5" /> Ban…
-              </Button>
+              <>
+                <Button size="sm" variant="outline" onClick={() => moderation.warn(target)}>
+                  <MessageSquareWarning className="h-3.5 w-3.5" /> Warn…
+                </Button>
+                <Button size="sm" variant="destructive" onClick={() => moderation.block(target)}>
+                  <UserX className="h-3.5 w-3.5" /> Block…
+                </Button>
+              </>
             )}
             <Button size="sm" variant="outline" onClick={() => setGranting(true)} disabled={u.isGuest}>
               <Gift className="h-3.5 w-3.5" /> Grant Pro days…
@@ -180,6 +202,10 @@ export default function LammaUserDetailPage() {
             <Button size="sm" variant="outline" onClick={toggleAdmin}>
               {u.isAdmin ? <ShieldOff className="h-3.5 w-3.5" /> : <ShieldCheck className="h-3.5 w-3.5" />}
               {u.isAdmin ? 'Remove Lamma admin' : 'Make Lamma admin'}
+            </Button>
+            <Button size="sm" variant="outline" onClick={toggleSuperAdmin} disabled={u.isGuest}>
+              {u.isSuperAdmin ? <ShieldOff className="h-3.5 w-3.5" /> : <ShieldCheck className="h-3.5 w-3.5" />}
+              {u.isSuperAdmin ? 'Remove super admin' : 'Make super admin'}
             </Button>
             <Button size="sm" variant="outline" onClick={signOut}>
               <LogOut className="h-3.5 w-3.5" /> Sign out everywhere
@@ -251,6 +277,8 @@ export default function LammaUserDetailPage() {
         </Card>
       </div>
 
+      <WarningsCard card={card.data} loading={card.isLoading && !card.data} />
+
       <Card className="p-5 space-y-3">
         <h3 className="text-base font-semibold">Their quizzes</h3>
         {quizzes.isLoading && !quizzes.data && <Spinner />}
@@ -299,7 +327,37 @@ export default function LammaUserDetailPage() {
         }}
       />
       {dialog}
+      {moderation.dialogs}
     </div>
+  );
+}
+
+function WarningsCard({ card, loading }: { card: ModerationCard | null | undefined; loading: boolean }) {
+  return (
+    <Card className="p-5 space-y-3">
+      <div className="flex items-center justify-between">
+        <h3 className="text-base font-semibold">Warnings</h3>
+        <Link to="/admin/lamma/moderation" className="text-xs text-muted-foreground hover:underline">
+          Moderation
+        </Link>
+      </div>
+      {loading && <Spinner />}
+      {card && card.warnings.length === 0 && <p className="text-sm text-muted-foreground">Never warned.</p>}
+      <ul className="divide-y divide-border">
+        {card?.warnings.map((w) => (
+          <li key={w.id} className="py-2 text-sm space-y-0.5">
+            <div dir="auto">{w.reason}</div>
+            <div className="text-xs text-muted-foreground">
+              {fmtDate(w.createdAt)}
+              {w.issuedBy && <> · by <bdi>{w.issuedBy.name}</bdi></>}
+              {w.roomId && <> · in a room</>}
+              {' · '}
+              {w.acknowledgedAt ? `read ${fmtDate(w.acknowledgedAt)}` : 'not read yet'}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 

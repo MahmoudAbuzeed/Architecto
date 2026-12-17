@@ -20,10 +20,13 @@ import LammaBadgesPage from './LammaBadgesPage';
 import LammaBillingPage from './LammaBillingPage';
 import LammaLiveRoomsPage from './LammaLiveRoomsPage';
 import LammaPushPage from './LammaPushPage';
+import LammaModerationPage from './LammaModerationPage';
 import { Spinner } from '@/components/admin/lamma/ui';
 
 // The editor carries Monaco and the format forms: its own chunk.
 const LammaPackEditorPage = lazy(() => import('./LammaPackEditorPage'));
+// The watch page carries the LiveKit client: its own chunk too.
+const LammaRoomWatchPage = lazy(() => import('./LammaRoomWatchPage'));
 
 function EditorSuspense({ children }: { children: React.ReactNode }) {
   return <Suspense fallback={<Spinner />}>{children}</Suspense>;
@@ -68,6 +71,15 @@ export default function LammaAdminRoutes() {
       <Route path="badges" element={<LammaBadgesPage />} />
       <Route path="billing" element={<LammaBillingPage />} />
       <Route path="live" element={<LammaLiveRoomsPage />} />
+      <Route
+        path="live/:id/watch"
+        element={
+          <EditorSuspense>
+            <LammaRoomWatchPage />
+          </EditorSuspense>
+        }
+      />
+      <Route path="moderation" element={<LammaModerationPage />} />
       <Route path="push" element={<LammaPushPage />} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>

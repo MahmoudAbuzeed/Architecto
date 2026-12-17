@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { RefreshCw } from 'lucide-react';
+import { Eye, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { FilterPills, PageHeader, StatusChip } from '@/components/admin/primitives';
 import { toast } from '@/lib/toast';
 import { lammaOpsService } from '@/services/lamma/ops.service';
+import { lammaModerationService } from '@/services/lamma/moderation.service';
 import type { LiveRoom } from '@/types/lamma-ops';
 import { useAction } from '@/components/admin/lamma/useAction';
 import { useCursorList } from '@/components/admin/lamma/useCursorList';
@@ -17,12 +18,12 @@ import { lammaKey } from '@/services/lamma/client';
 type Status = '' | LiveRoom['status'];
 const REFRESH_MS = 20_000;
 
-/** Rooms open now and the match each one is playing. */
+/** Rooms open now, private ones included, the match each one is playing, and a way in unseen. */
 export default function LammaLiveRoomsPage() {
   const [status, setStatus] = useState<Status>('');
   const [tick, setTick] = useState(0);
   const list = useCursorList<LiveRoom>(
-    (cursor, signal) => lammaOpsService.rooms({ status, cursor }, signal),
+    (cursor, signal) => lammaModerationService.rooms({ status, cursor }, signal),
     [status, tick],
     { cacheKey: lammaKey('rooms', status) },
   );
@@ -54,7 +55,7 @@ export default function LammaLiveRoomsPage() {
       <PageHeader
         eyebrow="Lamma"
         title="Live rooms"
-        description="Rooms people are in right now. The list refreshes every 20 seconds."
+        description="Rooms people are in right now, private ones included. Watch opens a room without anyone in it seeing you. The list refreshes every 20 seconds."
         actions={
           <Button size="sm" variant="outline" onClick={() => setTick((n) => n + 1)}>
             <RefreshCw className="h-3.5 w-3.5" /> Refresh
@@ -94,6 +95,14 @@ export default function LammaLiveRoomsPage() {
                       )}
                       <span className="font-mono">{r.code}</span>
                       <StatusChip className="normal-case">{r.visibility.toLowerCase()}</StatusChip>
+                      {r.visibility === 'PRIVATE' && r.listed === false && (
+                        <StatusChip className="normal-case">not on home</StatusChip>
+                      )}
+                      {r.callActive && (
+                        <StatusChip tone="blue" className="normal-case">
+                          call
+                        </StatusChip>
+                      )}
                     </div>
                     {r.title && (
                       <div className="text-xs text-muted-foreground" dir="auto">
@@ -106,10 +115,12 @@ export default function LammaLiveRoomsPage() {
                   </td>
                   <td className="px-4 py-2 text-end tabular-nums">{r.members}</td>
                   <td className="px-4 py-2">
-                    {r.match ? (
+                    {r.match?.quiz ? (
                       <Link to={`/admin/lamma/quizzes/${encodeURIComponent(r.match.quiz.id)}`} className="hover:underline" dir="auto">
                         {r.match.quiz.title}
                       </Link>
+                    ) : r.match ? (
+                      <span dir="auto">{r.match.mode?.name ?? 'A game with no quiz'}</span>
                     ) : (
                       <span className="text-muted-foreground">—</span>
                     )}
@@ -117,11 +128,18 @@ export default function LammaLiveRoomsPage() {
                   <td className="px-4 py-2 text-muted-foreground" title={fmtDate(r.lastActivityAt)}>
                     {formatRelativeTerse(r.lastActivityAt)} ago
                   </td>
-                  <td className="px-4 py-2 text-end">
+                  <td className="px-4 py-2 text-end whitespace-nowrap space-x-2">
                     {r.status !== 'CLOSED' && (
-                      <Button size="sm" variant="outline" onClick={() => close(r)}>
-                        Close…
-                      </Button>
+                      <>
+                        <Button size="sm" variant="outline" asChild>
+                          <Link to={`/admin/lamma/live/${encodeURIComponent(r.id)}/watch`}>
+                            <Eye className="h-3.5 w-3.5" /> Watch
+                          </Link>
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={() => close(r)}>
+                          Close…
+                        </Button>
+                      </>
                     )}
                   </td>
                 </tr>

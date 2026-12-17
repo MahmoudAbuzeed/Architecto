@@ -247,6 +247,12 @@ export const ADMIN_SECTIONS: NavSection[] = [
             keywords: 'lamma users ban trust pro days',
           },
           {
+            to: '/admin/lamma/moderation',
+            label: 'Moderation',
+            icon: ShieldAlertIcon,
+            keywords: 'lamma moderation block blocked ban banned warn warning unblock abuse حظر تحذير',
+          },
+          {
             to: '/admin/lamma/push',
             label: 'Push to Players',
             icon: BellRingIcon,
@@ -275,7 +281,7 @@ export const ADMIN_SECTIONS: NavSection[] = [
             to: '/admin/lamma/live',
             label: 'Live Rooms',
             icon: RadioIcon,
-            keywords: 'lamma rooms matches live close',
+            keywords: 'lamma rooms matches live close watch hidden listen moderation',
           },
         ],
       },

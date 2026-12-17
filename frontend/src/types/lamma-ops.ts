@@ -146,8 +146,14 @@ export interface LiveRoom {
     id: string;
     kind: string;
     startedAt: string | null;
-    quiz: { id: string; title: string };
+    /** Null for a match with no quiz (Aflam). */
+    quiz: { id: string; title: string } | null;
+    mode?: { id: string; slug: string; name: string } | null;
   } | null;
+  /** A private room on the players' home list (moderation routes only). */
+  listed?: boolean;
+  /** A LiveKit call is open for the room (moderation routes only). */
+  callActive?: boolean;
 }
 
 export type BroadcastLang = 'all' | 'ar' | 'en';

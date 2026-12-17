@@ -27,6 +27,9 @@ describe('admin nav', () => {
     expect(activeNavEntry('/admin/lamma/questions')?.group.key).toBe('content');
     expect(activeNavEntry('/admin/lamma/statistics')?.label).toBe('Statistics');
     expect(activeNavEntry('/admin/lamma/statistics')?.group.key).toBe('content');
+    expect(activeNavEntry('/admin/lamma/moderation')?.label).toBe('Moderation');
+    expect(activeNavEntry('/admin/lamma/moderation')?.group.key).toBe('players');
+    expect(activeNavEntry('/admin/lamma/live/r1/watch')?.label).toBe('Live Rooms');
     expect(activeNavEntry('/dashboard')).toBeUndefined();
   });
 

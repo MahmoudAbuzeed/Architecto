@@ -15,11 +15,11 @@ import { lammaKey } from '@/services/lamma/client';
 
 const NOTE_MAX = 300;
 
-/** Whose account `ban_user` bans; the server bans nobody for a room or a mode. */
-const BAN_LABEL: Partial<Record<Report['targetType'], string>> = {
-  QUIZ: 'Ban author',
-  COMMENT: 'Ban commenter',
-  USER: 'Ban user',
+/** Whose account `warn_user` and `ban_user` act on; the server acts on nobody for a room or a mode. */
+const OWNER_LABEL: Partial<Record<Report['targetType'], string>> = {
+  QUIZ: 'author',
+  COMMENT: 'commenter',
+  USER: 'player',
 };
 
 const banPrefill = (r: Report) => {
@@ -80,14 +80,24 @@ export default function LammaReportsPage() {
         destructive: true,
         ...auditNote,
       },
-      ban_user: {
-        title: `${BAN_LABEL[r.targetType] ?? 'Ban'}?`,
+      warn_user: {
+        title: `Warn the ${OWNER_LABEL[r.targetType] ?? 'player'}?`,
         description:
-          'Every request from that account is refused until an admin unbans it on the Users page. The reason is shown to the player.',
-        confirmLabel: 'Ban',
+          'The app shows the warning until they tap “I understand”, and it stays on their record (Moderation page). Nothing else changes.',
+        confirmLabel: 'Warn',
+        reason: 'required',
+        reasonLabel: 'What they did (shown to the player)',
+        defaultReason: banPrefill(r),
+        maxLength: NOTE_MAX,
+      },
+      ban_user: {
+        title: `Block the ${OWNER_LABEL[r.targetType] ?? 'player'}?`,
+        description:
+          'They are signed out on every phone at once and cannot sign in, or make a new account with the same email, phone, Google or Apple account, until an admin unblocks them on the Moderation page. The reason is shown to the player.',
+        confirmLabel: 'Block',
         destructive: true,
         reason: 'required',
-        reasonLabel: 'Ban reason',
+        reasonLabel: 'Why (shown to the player)',
         defaultReason: banPrefill(r),
         maxLength: NOTE_MAX,
       },
@@ -116,10 +126,15 @@ export default function LammaReportsPage() {
             Delete comment…
           </Button>
         )}
-        {BAN_LABEL[r.targetType] && (
-          <Button size="sm" variant="destructive" onClick={() => confirm(r, 'ban_user')}>
-            {BAN_LABEL[r.targetType]}…
-          </Button>
+        {OWNER_LABEL[r.targetType] && (
+          <>
+            <Button size="sm" variant="outline" onClick={() => confirm(r, 'warn_user')}>
+              Warn {OWNER_LABEL[r.targetType]}…
+            </Button>
+            <Button size="sm" variant="destructive" onClick={() => confirm(r, 'ban_user')}>
+              Block {OWNER_LABEL[r.targetType]}…
+            </Button>
+          </>
         )}
       </>
     );
