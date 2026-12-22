@@ -102,6 +102,9 @@ Prefix all env vars with `VITE_` for Vite access.
   `tokenStorage` or redirect: a Lamma error never signs anyone out of Architecto.
 - Lamma content is Arabic: give text cells and inputs `dir="auto"`. Sidebar entries are the
   `group: 'Lamma'` rows of `ADMIN_NAV` (`AdminCommandPalette.tsx`).
+- Lamma's admin lists are paged by number (`?page=` from 0, answer `{ items, total, page,
+  pageSize }`): a list page uses `usePagedList` with `ListFooter` under it (`Pager` alone where
+  the page number lives in the address, as on the questions page).
 
 ## Adding New Pages
 1. Create component in `src/pages/`

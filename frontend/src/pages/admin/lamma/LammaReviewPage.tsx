@@ -15,7 +15,7 @@ import { toast } from '@/lib/toast';
 import { lammaService } from '@/services/lamma/lamma.service';
 import { lammaQuizService } from '@/services/lamma/quiz.service';
 import type { PickType, ReviewQueueItem } from '@/types/lamma';
-import { useCursorList } from '@/components/admin/lamma/useCursorList';
+import { usePagedList } from '@/components/admin/lamma/usePagedList';
 import { useAction } from '@/components/admin/lamma/useAction';
 import { QuizReviewDialog, ReviewNotesView } from '@/components/admin/lamma/QuizReviewDialog';
 import { ListFooter, UserLink } from '@/components/admin/lamma/ui';
@@ -33,8 +33,8 @@ const PICK_LABEL: Record<PickType, string> = {
  * the pack (LAB); declining sends it back to its author with the reason.
  */
 export default function LammaReviewPage() {
-  const list = useCursorList<ReviewQueueItem>(
-    (cursor, signal) => lammaService.reviewQueue(cursor, signal),
+  const list = usePagedList<ReviewQueueItem>(
+    (page, signal) => lammaService.reviewQueue({ page }, signal),
     [],
     { cacheKey: lammaKey('review-queue') },
   );
@@ -193,7 +193,7 @@ export default function LammaReviewPage() {
             <div className="mt-3 flex flex-wrap justify-end gap-2">{actions(q)}</div>
           </Card>
         ))}
-        <ListFooter list={list} empty="No packs are waiting. Players' public packs will show up here." />
+        <ListFooter list={list} empty="No packs are waiting. Players' public packs will show up here." placement="stack" />
       </div>
       <QuizReviewDialog
         quizId={reading?.id ?? null}

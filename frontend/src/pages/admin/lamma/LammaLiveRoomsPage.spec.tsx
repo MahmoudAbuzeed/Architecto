@@ -47,7 +47,9 @@ describe('LammaLiveRoomsPage', () => {
           match: { id: 'm2', kind: 'ROOM', startedAt: null, quiz: null, mode: { id: 'x', slug: 'aflam', name: 'أفلام' } },
         }),
       ],
-      nextCursor: null,
+      total: 2,
+      page: 0,
+      pageSize: 30,
     });
     render(
       <MemoryRouter>

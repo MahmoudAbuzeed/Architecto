@@ -13,7 +13,7 @@ import {
   type QuizSource,
   type QuizStatus,
 } from '@/types/lamma';
-import { useCursorList } from '@/components/admin/lamma/useCursorList';
+import { usePagedList } from '@/components/admin/lamma/usePagedList';
 import { ListFooter, PremiumChip, QuizStatusChip, SourceChip, UserLink } from '@/components/admin/lamma/ui';
 import { coverUrl, fmtDate, formatLabel, quizStatusLabel } from '@/components/admin/lamma/format';
 import { lammaKey } from '@/services/lamma/client';
@@ -50,8 +50,8 @@ export default function LammaQuizzesPage({ premiumOnly = false }: { premiumOnly?
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search]);
 
-  const list = useCursorList<QuizRow>(
-    (cursor, signal) =>
+  const list = usePagedList<QuizRow>(
+    (page, signal) =>
       lammaQuizService.list(
         {
           status: status ? [status] : undefined,
@@ -60,7 +60,7 @@ export default function LammaQuizzesPage({ premiumOnly = false }: { premiumOnly?
           premium: premium ? premium === 'true' : undefined,
           q: q || undefined,
           sort,
-          cursor,
+          page,
         },
         signal,
       ),

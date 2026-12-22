@@ -6,16 +6,18 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { FilterPills, PageHeader } from '@/components/admin/primitives';
-import { useAsyncData } from '@/hooks/useAsyncData';
 import { toast } from '@/lib/toast';
 import { lammaOpsService } from '@/services/lamma/ops.service';
-import type { BroadcastLang, BroadcastResult } from '@/types/lamma-ops';
+import type { BroadcastLang, BroadcastRecord, BroadcastResult } from '@/types/lamma-ops';
 import { useAction } from '@/components/admin/lamma/useAction';
+import { usePagedList } from '@/components/admin/lamma/usePagedList';
+import { ListFooter } from '@/components/admin/lamma/ui';
 import { fmtDate } from '@/components/admin/lamma/format';
 import { lammaKey } from '@/services/lamma/client';
 
 const TITLE_MAX = 65;
 const BODY_MAX = 240;
+const HISTORY_PAGE = 10;
 
 /**
  * A notification on every player's phone. It goes out for real, so the
@@ -27,7 +29,11 @@ export default function LammaPushPage() {
   const [lang, setLang] = useState<BroadcastLang>('ar');
   const [count, setCount] = useState<BroadcastResult | null>(null);
   const [counting, setCounting] = useState(false);
-  const history = useAsyncData((s) => lammaOpsService.broadcasts(s), [], { cacheKey: lammaKey('broadcasts') });
+  const history = usePagedList<BroadcastRecord>(
+    (page, signal) => lammaOpsService.broadcasts({ page, pageSize: HISTORY_PAGE }, signal),
+    [],
+    { cacheKey: lammaKey('broadcasts') },
+  );
   const { ask, dialog } = useAction();
 
   const valid = title.trim().length >= 2 && body.trim().length >= 2;
@@ -60,7 +66,8 @@ export default function LammaPushPage() {
         setTitle('');
         setBody('');
         setCount(null);
-        void history.refetch();
+        if (history.page === 0) history.reload();
+        else history.setPage(0);
       },
     });
 
@@ -153,9 +160,8 @@ export default function LammaPushPage() {
             </div>
           </div>
           <h3 className="text-base font-semibold pt-2">Sent before</h3>
-          {history.data?.length === 0 && <p className="text-sm text-muted-foreground">Nothing yet.</p>}
           <ul className="space-y-2 text-sm">
-            {history.data?.map((h) => (
+            {history.items.map((h) => (
               <li key={h.id} className="border-b border-border pb-2">
                 <div className="font-medium" dir="auto">
                   {h.metadata?.title}
@@ -170,6 +176,7 @@ export default function LammaPushPage() {
               </li>
             ))}
           </ul>
+          <ListFooter list={history} empty="Nothing yet." placement="stack" />
         </Card>
       </div>
       {dialog}

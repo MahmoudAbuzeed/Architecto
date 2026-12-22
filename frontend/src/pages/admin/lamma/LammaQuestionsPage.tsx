@@ -1,20 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowRightLeft, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowRightLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { FilterBar, FilterPills, PageHeader } from '@/components/admin/primitives';
-import { Spinner } from '@/components/admin/lamma/ui';
+import { Pager, Spinner } from '@/components/admin/lamma/ui';
 import { useAction } from '@/components/admin/lamma/useAction';
 import { QuestionCard } from '@/components/admin/lamma/questions/QuestionCard';
 import { QuestionEditDialog } from '@/components/admin/lamma/questions/QuestionEditDialog';
 import { refusalOf } from '@/components/admin/lamma/questions/question-form';
 import { TransferDialog, type TransferQuestion } from '@/components/admin/lamma/transfer/TransferDialog';
 import { isTransferable, questionLabel, transferSummary } from '@/components/admin/lamma/transfer/transfer';
+import { listEveryQuiz } from '@/components/admin/lamma/transfer/own-packs';
 import { lammaQuestionService, type QuestionQuery } from '@/services/lamma/question.service';
 import { LAMMA_CACHE } from '@/services/lamma/client';
 import { clearCache, readCache, writeCache } from '@/lib/request-cache';
-import { lammaQuizService } from '@/services/lamma/quiz.service';
 import { toast } from '@/lib/toast';
 import { isCancelledRequest } from '@/lib/api-error';
 import type {
@@ -32,17 +32,10 @@ const keyOf = (q: Pick<CatalogQuestion, 'quizId'> & { item: { id: string } }) =>
 const QUIZZES_KEY = `${LAMMA_CACHE}questions:quizzes`;
 const resultKey = (query: QuestionQuery) => `${LAMMA_CACHE}questions:${JSON.stringify(query)}`;
 
-/** Every catalogue quiz, for the quiz filter: one page of up to 200 (the catalogue is about 120). */
+/** Every catalogue quiz, for the quiz filter. */
 async function loadCatalogQuizzes(signal: AbortSignal): Promise<QuizRow[]> {
-  const out: QuizRow[] = [];
-  let cursor: string | undefined;
-  for (let i = 0; i < 5; i++) {
-    const page = await lammaQuizService.list({ source: 'catalog', sort: 'new', limit: 200, cursor }, signal);
-    out.push(...page.items);
-    if (!page.nextCursor) break;
-    cursor = page.nextCursor;
-  }
-  return out.filter((q) => q.status !== 'REMOVED').sort((a, b) => a.title.localeCompare(b.title, 'ar'));
+  const all = await listEveryQuiz({ source: 'catalog', sort: 'new' }, signal);
+  return all.filter((q) => q.status !== 'REMOVED').sort((a, b) => a.title.localeCompare(b.title, 'ar'));
 }
 
 const announce = (verb: string, change: QuestionChange) =>
@@ -252,9 +245,6 @@ export default function LammaQuestionsPage() {
   const titles = useMemo(() => new Map(quizzes.map((quiz) => [quiz.id, quiz.title])), [quizzes]);
   const total = result?.total ?? 0;
   const pageSize = result?.pageSize ?? 30;
-  const from = total ? page * pageSize + 1 : 0;
-  const to = Math.min(total, (page + 1) * pageSize);
-  const lastPage = Math.max(0, Math.ceil(total / pageSize) - 1);
   const quizOptions = useMemo(
     () =>
       quizzes.map((quiz) => (
@@ -330,9 +320,6 @@ export default function LammaQuestionsPage() {
         </Card>
       ) : (
         <div className={`space-y-3 ${loading && resultFor !== key ? 'opacity-60' : ''}`}>
-          <div className="text-sm text-muted-foreground">
-            {total ? `${from.toLocaleString()}–${to.toLocaleString()} of ${total.toLocaleString()}` : null}
-          </div>
           {result?.items.length === 0 && (
             <Card className="py-10 text-center text-sm text-muted-foreground">{EMPTY[state] ?? EMPTY.all}</Card>
           )}
@@ -352,28 +339,15 @@ export default function LammaQuestionsPage() {
               onRestore={() => restore(question)}
             />
           ))}
-          {total > pageSize && (
-            <div className="flex items-center justify-center gap-2 pt-2">
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={page === 0}
-                onClick={() => set({ page: String(page - 1) })}
-              >
-                <ChevronLeft className="h-4 w-4" /> Previous
-              </Button>
-              <span className="text-sm text-muted-foreground tabular-nums">
-                Page {page + 1} of {lastPage + 1}
-              </span>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={page >= lastPage}
-                onClick={() => set({ page: String(page + 1) })}
-              >
-                Next <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
+          {total > 0 && (
+            <Pager
+              page={page}
+              pageSize={pageSize}
+              total={total}
+              shown={result?.items.length}
+              isLoading={loading}
+              onPage={(next) => set({ page: String(next) })}
+            />
           )}
         </div>
       )}

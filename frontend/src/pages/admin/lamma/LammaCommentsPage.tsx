@@ -7,7 +7,7 @@ import { FilterBar, PageHeader, StatusChip } from '@/components/admin/primitives
 import { toast } from '@/lib/toast';
 import { lammaOpsService } from '@/services/lamma/ops.service';
 import type { AdminComment } from '@/types/lamma-ops';
-import { useCursorList } from '@/components/admin/lamma/useCursorList';
+import { usePagedList } from '@/components/admin/lamma/usePagedList';
 import { useAction } from '@/components/admin/lamma/useAction';
 import { ListFooter, UserLink } from '@/components/admin/lamma/ui';
 import { fmtDate } from '@/components/admin/lamma/format';
@@ -27,8 +27,8 @@ export default function LammaCommentsPage() {
     return () => clearTimeout(t);
   }, [search]);
 
-  const list = useCursorList<AdminComment>(
-    (cursor, signal) => lammaOpsService.comments({ quizId, userId, q, deleted, cursor }, signal),
+  const list = usePagedList<AdminComment>(
+    (page, signal) => lammaOpsService.comments({ quizId, userId, q, deleted, page }, signal),
     [quizId, userId, q, deleted],
     { cacheKey: lammaKey('comments', quizId, userId, q, deleted) },
   );
@@ -103,7 +103,7 @@ export default function LammaCommentsPage() {
             )}
           </Card>
         ))}
-        <ListFooter list={list} empty="No comments match." />
+        <ListFooter list={list} empty="No comments match." placement="stack" />
       </div>
       {dialog}
     </div>

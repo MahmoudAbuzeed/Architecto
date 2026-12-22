@@ -1,21 +1,25 @@
-import { lammaQuizService } from '@/services/lamma/quiz.service';
+import { lammaQuizService, type QuizListQuery } from '@/services/lamma/quiz.service';
 import type { QuizRow } from '@/types/lamma';
 
-/** Every pack of one source, a page of 200 at a time (the catalogue is about 120). */
-async function loadSource(source: 'house' | 'catalog', signal?: AbortSignal): Promise<QuizRow[]> {
+/** Every quiz a query matches, 200 a page (the catalogue, about 120, is one), at most 1,000. */
+export async function listEveryQuiz(
+  query: Omit<QuizListQuery, 'page' | 'pageSize'>,
+  signal?: AbortSignal,
+): Promise<QuizRow[]> {
   const out: QuizRow[] = [];
-  let cursor: string | undefined;
-  for (let i = 0; i < 5; i++) {
-    const page = await lammaQuizService.list({ source, sort: 'new', limit: 200, cursor }, signal);
-    out.push(...page.items);
-    if (!page.nextCursor) break;
-    cursor = page.nextCursor;
+  for (let page = 0; page < 5; page++) {
+    const res = await lammaQuizService.list({ ...query, page, pageSize: 200 }, signal);
+    out.push(...res.items);
+    if ((page + 1) * res.pageSize >= res.total) break;
   }
   return out;
 }
 
 /** Lamma's own packs: the ones made as «لمّة» and the catalogue. */
 export async function loadOwnPacks(signal?: AbortSignal): Promise<QuizRow[]> {
-  const [house, catalog] = await Promise.all([loadSource('house', signal), loadSource('catalog', signal)]);
+  const [house, catalog] = await Promise.all([
+    listEveryQuiz({ source: 'house', sort: 'new' }, signal),
+    listEveryQuiz({ source: 'catalog', sort: 'new' }, signal),
+  ]);
   return [...house, ...catalog];
 }

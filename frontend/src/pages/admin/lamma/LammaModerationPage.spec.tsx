@@ -59,8 +59,8 @@ describe('LammaModerationPage', () => {
   beforeEach(() => {
     clearCache();
     for (const f of [banned, warned, warn, ban, unban]) f.mockReset();
-    banned.mockResolvedValue({ items: [blockedRow()], nextCursor: null });
-    warned.mockResolvedValue({ items: [warnedRow()], nextCursor: null });
+    banned.mockResolvedValue({ items: [blockedRow()], total: 1, page: 0, pageSize: 30 });
+    warned.mockResolvedValue({ items: [warnedRow()], total: 1, page: 0, pageSize: 30 });
   });
 
   it('lists blocked players with why, when and by whom, and unblocks one', async () => {
@@ -107,8 +107,8 @@ describe('LammaModerationPage', () => {
   });
 
   it('offers no Block instead to someone never warned before', async () => {
-    warned.mockResolvedValue({ items: [], nextCursor: null });
-    banned.mockResolvedValue({ items: [], nextCursor: null });
+    warned.mockResolvedValue({ items: [], total: 0, page: 0, pageSize: 30 });
+    banned.mockResolvedValue({ items: [], total: 0, page: 0, pageSize: 30 });
     renderPage();
     expect(await screen.findByText('Nobody is blocked.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Warned' }));

@@ -29,12 +29,13 @@ import { toast } from '@/lib/toast';
 import { lammaService } from '@/services/lamma/lamma.service';
 import { lammaQuizService } from '@/services/lamma/quiz.service';
 import { lammaModerationService } from '@/services/lamma/moderation.service';
-import type { LammaUserDetail } from '@/types/lamma';
+import type { LammaUserDetail, QuizRow } from '@/types/lamma';
 import type { ModerationCard } from '@/types/lamma-moderation';
 import { useAction } from '@/components/admin/lamma/useAction';
 import { useModeration } from '@/components/admin/lamma/moderation/useModeration';
 import { UserBadges } from '@/components/admin/lamma/UserBadges';
-import { QuizStatusChip, Spinner } from '@/components/admin/lamma/ui';
+import { ListFooter, QuizStatusChip, Spinner } from '@/components/admin/lamma/ui';
+import { usePagedList } from '@/components/admin/lamma/usePagedList';
 import { fmtDate, formatLabel } from '@/components/admin/lamma/format';
 import { lammaKey } from '@/services/lamma/client';
 
@@ -49,9 +50,11 @@ export default function LammaUserDetailPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const user = useAsyncData((s) => lammaService.user(id, s), [id], { cacheKey: lammaKey('user', id) });
-  const quizzes = useAsyncData((s) => lammaQuizService.list({ authorId: id }, s), [id], {
-    cacheKey: lammaKey('user-quizzes', id),
-  });
+  const quizzes = usePagedList<QuizRow>(
+    (page, signal) => lammaQuizService.list({ authorId: id, page, pageSize: 10 }, signal),
+    [id],
+    { cacheKey: lammaKey('user-quizzes', id) },
+  );
   const card = useAsyncData((s) => lammaModerationService.card(id, s), [id], {
     cacheKey: lammaKey('moderation-card', id),
   });
@@ -281,12 +284,8 @@ export default function LammaUserDetailPage() {
 
       <Card className="p-5 space-y-3">
         <h3 className="text-base font-semibold">Their quizzes</h3>
-        {quizzes.isLoading && !quizzes.data && <Spinner />}
-        {quizzes.data && quizzes.data.items.length === 0 && (
-          <p className="text-sm text-muted-foreground">None.</p>
-        )}
         <ul className="divide-y divide-border">
-          {quizzes.data?.items.map((q) => (
+          {quizzes.items.map((q) => (
             <li key={q.id} className="py-2 flex items-center gap-3 text-sm">
               <Link to={`/admin/lamma/quizzes/${encodeURIComponent(q.id)}`} className="flex-1 min-w-0 truncate hover:underline" dir="auto">
                 {q.title}
@@ -296,6 +295,7 @@ export default function LammaUserDetailPage() {
             </li>
           ))}
         </ul>
+        <ListFooter list={quizzes} empty="None." placement="stack" />
       </Card>
 
       <Card className="p-5 space-y-3">

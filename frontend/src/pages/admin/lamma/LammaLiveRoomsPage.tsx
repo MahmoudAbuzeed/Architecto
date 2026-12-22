@@ -9,7 +9,7 @@ import { lammaOpsService } from '@/services/lamma/ops.service';
 import { lammaModerationService } from '@/services/lamma/moderation.service';
 import type { LiveRoom } from '@/types/lamma-ops';
 import { useAction } from '@/components/admin/lamma/useAction';
-import { useCursorList } from '@/components/admin/lamma/useCursorList';
+import { usePagedList } from '@/components/admin/lamma/usePagedList';
 import { ListFooter, UserLink } from '@/components/admin/lamma/ui';
 import { fmtDate } from '@/components/admin/lamma/format';
 import { formatRelativeTerse } from '@/lib/admin-theme';
@@ -22,8 +22,8 @@ const REFRESH_MS = 20_000;
 export default function LammaLiveRoomsPage() {
   const [status, setStatus] = useState<Status>('');
   const [tick, setTick] = useState(0);
-  const list = useCursorList<LiveRoom>(
-    (cursor, signal) => lammaModerationService.rooms({ status, cursor }, signal),
+  const list = usePagedList<LiveRoom>(
+    (page, signal) => lammaModerationService.rooms({ status, page }, signal),
     [status, tick],
     { cacheKey: lammaKey('rooms', status) },
   );

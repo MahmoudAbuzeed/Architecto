@@ -6,9 +6,9 @@ import { FilterPills, PageHeader, StatusChip } from '@/components/admin/primitiv
 import { useAsyncData } from '@/hooks/useAsyncData';
 import { toast } from '@/lib/toast';
 import { lammaOpsService } from '@/services/lamma/ops.service';
-import type { AdminSubscription } from '@/types/lamma-ops';
+import type { AdminSubscription, PaymentEvent } from '@/types/lamma-ops';
 import { useAction } from '@/components/admin/lamma/useAction';
-import { useCursorList } from '@/components/admin/lamma/useCursorList';
+import { usePagedList } from '@/components/admin/lamma/usePagedList';
 import { ListFooter, Spinner, UserLink } from '@/components/admin/lamma/ui';
 import { fmtDate } from '@/components/admin/lamma/format';
 import { lammaKey } from '@/services/lamma/client';
@@ -122,8 +122,8 @@ function Capabilities() {
 
 function Subscriptions() {
   const [status, setStatus] = useState('');
-  const list = useCursorList<AdminSubscription>(
-    (cursor, signal) => lammaOpsService.subscriptions({ status, cursor }, signal),
+  const list = usePagedList<AdminSubscription>(
+    (page, signal) => lammaOpsService.subscriptions({ status, page }, signal),
     [status],
     { cacheKey: lammaKey('subscriptions', status) },
   );
@@ -182,11 +182,9 @@ function Subscriptions() {
 }
 
 function Events() {
-  const events = useAsyncData((s) => lammaOpsService.paymentEvents({ limit: 100 }, s), [], {
+  const events = usePagedList<PaymentEvent>((page, signal) => lammaOpsService.paymentEvents({ page }, signal), [], {
     cacheKey: lammaKey('payment-events'),
   });
-  if (!events.data) return <Spinner />;
-  if (events.data.length === 0) return <p className="text-sm text-muted-foreground">No store events yet.</p>;
   return (
     <Card className="p-0 overflow-hidden">
       <div className="overflow-x-auto">
@@ -201,7 +199,7 @@ function Events() {
             </tr>
           </thead>
           <tbody>
-            {events.data.map((e) => (
+            {events.items.map((e) => (
               <tr key={e.id} className="border-t border-border align-top">
                 <td className="px-4 py-2 whitespace-nowrap text-muted-foreground">{fmtDate(e.createdAt)}</td>
                 <td className="px-4 py-2">
@@ -236,6 +234,7 @@ function Events() {
           </tbody>
         </table>
       </div>
+      <ListFooter list={events} empty="No store events yet." />
     </Card>
   );
 }

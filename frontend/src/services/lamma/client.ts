@@ -97,7 +97,7 @@ export function forgetLammaToken(): void {
   store(null);
 }
 
-/** Every cached answer from Lamma is kept under this prefix (`useAsyncData`, `useCursorList`). */
+/** Every cached answer from Lamma is kept under this prefix (`useAsyncData`, `usePagedList`). */
 export const LAMMA_CACHE = 'lamma:';
 
 /** A cache key for a Lamma request: its name and every filter it depends on. */

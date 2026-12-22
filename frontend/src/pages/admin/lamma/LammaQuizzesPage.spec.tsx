@@ -47,7 +47,7 @@ describe('LammaQuizzesPage', () => {
   });
 
   it('as the premium page, lists premium packs only, with no premium filter to undo it', async () => {
-    list.mockResolvedValue({ items: [row()], nextCursor: null });
+    list.mockResolvedValue({ items: [row()], total: 1, page: 0, pageSize: 30 });
     renderPage(true);
     expect(screen.getByRole('heading', { name: 'Premium Packs' })).toBeTruthy();
     await screen.findByText('عواصم العالم');
@@ -57,13 +57,13 @@ describe('LammaQuizzesPage', () => {
   });
 
   it('as the premium page, says how a pack becomes premium while there is none', async () => {
-    list.mockResolvedValue({ items: [], nextCursor: null });
+    list.mockResolvedValue({ items: [], total: 0, page: 0, pageSize: 30 });
     renderPage(true);
     await screen.findByText(/No pack is premium yet/);
   });
 
   it('as the quiz list, asks for every quiz and keeps the premium filter', async () => {
-    list.mockResolvedValue({ items: [row({ isPremium: false })], nextCursor: null });
+    list.mockResolvedValue({ items: [row({ isPremium: false })], total: 1, page: 0, pageSize: 30 });
     renderPage(false);
     await waitFor(() => expect(list).toHaveBeenCalled());
     expect(list.mock.calls[0][0].premium).toBeUndefined();

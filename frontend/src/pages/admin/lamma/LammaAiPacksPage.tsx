@@ -6,7 +6,7 @@ import { FilterPills, PageHeader, StatusChip, type ChipTone } from '@/components
 import { toast } from '@/lib/toast';
 import { lammaService } from '@/services/lamma/lamma.service';
 import type { AiPack } from '@/types/lamma';
-import { useCursorList } from '@/components/admin/lamma/useCursorList';
+import { usePagedList } from '@/components/admin/lamma/usePagedList';
 import { useAction } from '@/components/admin/lamma/useAction';
 import { ListFooter, UserLink } from '@/components/admin/lamma/ui';
 import { fmtDate, formatLabel } from '@/components/admin/lamma/format';
@@ -24,8 +24,8 @@ const TONE: Record<AiPack['status'], ChipTone> = {
 /** Packs the AI (or the rules fallback) put together for one player. */
 export default function LammaAiPacksPage() {
   const [status, setStatus] = useState<Status>('');
-  const list = useCursorList<AiPack>(
-    (cursor, signal) => lammaService.aiPacks({ status, cursor }, signal),
+  const list = usePagedList<AiPack>(
+    (page, signal) => lammaService.aiPacks({ status, page }, signal),
     [status],
     { cacheKey: lammaKey('ai-packs', status) },
   );
@@ -112,7 +112,7 @@ export default function LammaAiPacksPage() {
             )}
           </Card>
         ))}
-        <ListFooter list={list} empty="No packs." />
+        <ListFooter list={list} empty="No packs." placement="stack" />
       </div>
       {dialog}
     </div>

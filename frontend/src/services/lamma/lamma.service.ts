@@ -11,6 +11,7 @@ import type {
   LammaUser,
   LammaUserDetail,
   Page,
+  PageParams,
   QuizStatus,
   Report,
   ReportAction,
@@ -51,7 +52,7 @@ export const lammaService = {
   contentStats: (signal?: AbortSignal) => get<ContentStats>('/admin/content/stats', undefined, signal),
 
   // ─── Users ────────────────────────────────────────────────────────────
-  users: (params: { search?: string; cursor?: string }, signal?: AbortSignal) =>
+  users: (params: { search?: string } & PageParams, signal?: AbortSignal) =>
     get<Page<LammaUser>>('/admin/users', params, signal),
   user: (userId: string, signal?: AbortSignal) =>
     get<LammaUserDetail>(`/admin/users/${id(userId)}`, undefined, signal),
@@ -69,8 +70,8 @@ export const lammaService = {
     put<LammaFlag>(`/admin/feature-flags/${id(key)}`, { enabled }),
 
   // ─── Review queue and quiz status ─────────────────────────────────────
-  reviewQueue: (cursor?: string, signal?: AbortSignal) =>
-    get<Page<ReviewQueueItem>>('/admin/review-queue', { cursor }, signal),
+  reviewQueue: (params: PageParams, signal?: AbortSignal) =>
+    get<Page<ReviewQueueItem>>('/admin/review-queue', { ...params }, signal),
   reviewItem: (quizId: string, signal?: AbortSignal) =>
     get<ReviewDetail>(`/admin/review-queue/${id(quizId)}`, undefined, signal),
   setQuizStatus: (
@@ -80,21 +81,19 @@ export const lammaService = {
   ) => post(`/admin/curation/quizzes/${id(quizId)}/status`, { status, ...(reason && { reason }) }),
 
   // ─── Reports ──────────────────────────────────────────────────────────
-  reports: (params: { status: ReportStatus; cursor?: string }, signal?: AbortSignal) =>
+  reports: (params: { status: ReportStatus } & PageParams, signal?: AbortSignal) =>
     get<Page<Report>>('/admin/curation/reports', params, signal),
   resolveReport: (reportId: string, action: ReportAction, note?: string) =>
     post(`/admin/curation/reports/${id(reportId)}/resolve`, { action, ...(note && { note }) }),
 
   // ─── AI packs ─────────────────────────────────────────────────────────
-  aiPacks: (params: { status?: string; cursor?: string }, signal?: AbortSignal) =>
+  aiPacks: (params: { status?: string } & PageParams, signal?: AbortSignal) =>
     get<Page<AiPack>>('/admin/ai-packs', params, signal),
   retractPack: (packId: string) => post(`/admin/ai-packs/${id(packId)}/retract`),
 
   // ─── Audit ────────────────────────────────────────────────────────────
-  audit: (
-    params: { action?: string; userId?: string; cursor?: string },
-    signal?: AbortSignal,
-  ) => get<Page<AuditRow>>('/admin/audit', params, signal),
+  audit: (params: { action?: string; userId?: string } & PageParams, signal?: AbortSignal) =>
+    get<Page<AuditRow>>('/admin/audit', params, signal),
   auditActions: (signal?: AbortSignal) => get<string[]>('/admin/audit/actions', undefined, signal),
 
   // ─── Media ────────────────────────────────────────────────────────────

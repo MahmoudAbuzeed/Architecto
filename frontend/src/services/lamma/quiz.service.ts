@@ -26,9 +26,10 @@ export interface QuizListQuery {
   premium?: boolean;
   q?: string;
   sort?: 'new' | 'updated' | 'plays';
-  cursor?: string;
+  /** From 0. */
+  page?: number;
   /** Rows a page: 30 when absent, at most 200. */
-  limit?: number;
+  pageSize?: number;
 }
 
 export type PublishStatus = Extract<

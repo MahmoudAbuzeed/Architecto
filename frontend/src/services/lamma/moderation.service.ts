@@ -1,5 +1,5 @@
 import lamma from './client';
-import type { Page } from '@/types/lamma';
+import type { Page, PageParams } from '@/types/lamma';
 import type { LiveRoom } from '@/types/lamma-ops';
 import type {
   BannedRow,
@@ -10,7 +10,7 @@ import type {
   WatchStart,
 } from '@/types/lamma-moderation';
 
-type Params = Record<string, string | undefined>;
+type Params = Record<string, string | number | undefined>;
 
 const clean = (params: Params = {}): Params =>
   Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== ''));
@@ -22,9 +22,9 @@ const id = encodeURIComponent;
 
 /** Warnings, bans and the unseen room watch (`/admin/moderation/*`). */
 export const lammaModerationService = {
-  banned: (params: { search?: string; cursor?: string }, signal?: AbortSignal) =>
+  banned: (params: { search?: string } & PageParams, signal?: AbortSignal) =>
     get<Page<BannedRow>>('/admin/moderation/banned', params, signal),
-  warned: (params: { search?: string; cursor?: string }, signal?: AbortSignal) =>
+  warned: (params: { search?: string } & PageParams, signal?: AbortSignal) =>
     get<Page<WarnedRow>>('/admin/moderation/warned', params, signal),
   card: (userId: string, signal?: AbortSignal) =>
     get<ModerationCard>(`/admin/moderation/users/${id(userId)}`, undefined, signal),
@@ -36,7 +36,7 @@ export const lammaModerationService = {
 
   /** Every room, private and unlisted ones too. */
   rooms: (
-    params: { status?: string; visibility?: string; search?: string; cursor?: string },
+    params: { status?: string; visibility?: string; search?: string } & PageParams,
     signal?: AbortSignal,
   ) => get<Page<LiveRoom>>('/admin/moderation/rooms', params, signal),
   /** The room as a watcher sees it, without a call seat: what the watch page polls. */

@@ -6,7 +6,7 @@ import { FilterPills, PageHeader, StatusChip } from '@/components/admin/primitiv
 import { toast } from '@/lib/toast';
 import { lammaService } from '@/services/lamma/lamma.service';
 import type { Report, ReportAction, ReportStatus } from '@/types/lamma';
-import { useCursorList } from '@/components/admin/lamma/useCursorList';
+import { usePagedList } from '@/components/admin/lamma/usePagedList';
 import { useAction, type ActionOptions } from '@/components/admin/lamma/useAction';
 import { QuizReviewDialog } from '@/components/admin/lamma/QuizReviewDialog';
 import { ListFooter, UserLink } from '@/components/admin/lamma/ui';
@@ -38,8 +38,8 @@ type ReportWithTarget = Report & {
 
 export default function LammaReportsPage() {
   const [status, setStatus] = useState<ReportStatus>('OPEN');
-  const list = useCursorList<ReportWithTarget>(
-    (cursor, signal) => lammaService.reports({ status, cursor }, signal),
+  const list = usePagedList<ReportWithTarget>(
+    (page, signal) => lammaService.reports({ status, page }, signal),
     [status],
     { cacheKey: lammaKey('reports', status) },
   );
@@ -216,7 +216,7 @@ export default function LammaReportsPage() {
             </div>
           </Card>
         ))}
-        <ListFooter list={list} empty={status === 'OPEN' ? 'No open reports.' : 'None.'} />
+        <ListFooter list={list} empty={status === 'OPEN' ? 'No open reports.' : 'None.'} placement="stack" />
       </div>
       <QuizReviewDialog
         quizId={reading?.targetId ?? null}

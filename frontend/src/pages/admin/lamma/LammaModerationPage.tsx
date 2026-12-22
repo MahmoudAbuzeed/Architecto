@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/card';
 import { FilterBar, FilterPills, PageHeader, StatusChip } from '@/components/admin/primitives';
 import { lammaModerationService } from '@/services/lamma/moderation.service';
 import type { BannedRow, WarnedRow } from '@/types/lamma-moderation';
-import { useCursorList } from '@/components/admin/lamma/useCursorList';
+import { usePagedList } from '@/components/admin/lamma/usePagedList';
 import { ListFooter, UserLink } from '@/components/admin/lamma/ui';
 import { fmtDate } from '@/components/admin/lamma/format';
 import { useModeration } from '@/components/admin/lamma/moderation/useModeration';
@@ -28,13 +28,13 @@ export default function LammaModerationPage() {
     return () => clearTimeout(t);
   }, [search]);
 
-  const blocked = useCursorList<BannedRow>(
-    (cursor, signal) => lammaModerationService.banned({ search: q, cursor }, signal),
+  const blocked = usePagedList<BannedRow>(
+    (page, signal) => lammaModerationService.banned({ search: q, page }, signal),
     [q, tick],
     { cacheKey: lammaKey('moderation-banned', q) },
   );
-  const warned = useCursorList<WarnedRow>(
-    (cursor, signal) => lammaModerationService.warned({ search: q, cursor }, signal),
+  const warned = usePagedList<WarnedRow>(
+    (page, signal) => lammaModerationService.warned({ search: q, page }, signal),
     [q, tick],
     { cacheKey: lammaKey('moderation-warned', q) },
   );

@@ -101,7 +101,9 @@ describe('LammaQuestionsPage', () => {
                   catalogSlug: 'topic-geography',
                 },
               ],
-        nextCursor: null,
+        total: source === 'catalog' ? 2 : 1,
+        page: 0,
+        pageSize: 200,
       }),
     );
   });
@@ -198,7 +200,7 @@ describe('LammaQuestionsPage', () => {
     expect(await screen.findByText('نيوزيلندا موجودة في أنهي محيط؟')).toBeInTheDocument();
     expect(listQuizzes).toHaveBeenCalledTimes(1);
     expect(listQuizzes).toHaveBeenCalledWith(
-      expect.objectContaining({ source: 'catalog', limit: 200 }),
+      expect.objectContaining({ source: 'catalog', page: 0, pageSize: 200 }),
       expect.any(AbortSignal),
     );
     first.unmount();

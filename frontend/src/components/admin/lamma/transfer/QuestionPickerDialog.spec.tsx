@@ -68,7 +68,9 @@ describe('QuestionPickerDialog', () => {
           source === 'catalog'
             ? [{ id: 'quiz-1', title: 'معلومات عامة', status: 'FEATURED', itemCount: 3000, source: 'catalog' }]
             : [],
-        nextCursor: null,
+        total: source === 'catalog' ? 1 : 0,
+        page: 0,
+        pageSize: 200,
       }),
     );
   });

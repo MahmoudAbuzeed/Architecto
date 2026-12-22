@@ -3,10 +3,19 @@
  * Lamma pages of the admin area use them.
  */
 
+/** One page of an admin list (`?page=` from 0, `?pageSize=`) and how many rows match its filters. */
 export interface Page<T> {
   items: T[];
-  nextCursor: string | null;
+  total: number;
+  page: number;
+  pageSize: number;
 }
+
+/** Which page of an admin list to fetch; the list's own size when `pageSize` is absent. */
+export type PageParams = {
+  page?: number;
+  pageSize?: number;
+};
 
 export interface LammaMe {
   id: string;

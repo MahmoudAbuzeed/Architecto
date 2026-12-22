@@ -6,7 +6,7 @@ import { PageHeader } from '@/components/admin/primitives';
 import { useAsyncData } from '@/hooks/useAsyncData';
 import { lammaService } from '@/services/lamma/lamma.service';
 import type { AuditRow } from '@/types/lamma';
-import { useCursorList } from '@/components/admin/lamma/useCursorList';
+import { usePagedList } from '@/components/admin/lamma/usePagedList';
 import { ListFooter } from '@/components/admin/lamma/ui';
 import { fmtDate } from '@/components/admin/lamma/format';
 import { lammaKey } from '@/services/lamma/client';
@@ -26,8 +26,8 @@ export default function LammaAuditPage() {
   const action = params.get('action') ?? '';
   const userId = params.get('userId') ?? '';
   const actions = useAsyncData((s) => lammaService.auditActions(s), [], { cacheKey: lammaKey('audit-actions') });
-  const list = useCursorList<AuditRow>(
-    (cursor, signal) => lammaService.audit({ action, userId, cursor }, signal),
+  const list = usePagedList<AuditRow>(
+    (page, signal) => lammaService.audit({ action, userId, page }, signal),
     [action, userId],
     { cacheKey: lammaKey('audit', action, userId) },
   );

@@ -4,7 +4,7 @@ import { Card } from '@/components/ui/card';
 import { FilterBar, PageHeader, StatusChip } from '@/components/admin/primitives';
 import { lammaService } from '@/services/lamma/lamma.service';
 import type { LammaUser } from '@/types/lamma';
-import { useCursorList } from '@/components/admin/lamma/useCursorList';
+import { usePagedList } from '@/components/admin/lamma/usePagedList';
 import { ListFooter } from '@/components/admin/lamma/ui';
 import { fmtDate } from '@/components/admin/lamma/format';
 import { UserBadges } from '@/components/admin/lamma/UserBadges';
@@ -20,8 +20,8 @@ export default function LammaUsersPage() {
     return () => clearTimeout(t);
   }, [search]);
 
-  const list = useCursorList<LammaUser>(
-    (cursor, signal) => lammaService.users({ search: q, cursor }, signal),
+  const list = usePagedList<LammaUser>(
+    (page, signal) => lammaService.users({ search: q, page }, signal),
     [q],
     { cacheKey: lammaKey('users', q) },
   );

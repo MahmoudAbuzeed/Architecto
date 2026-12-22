@@ -12,7 +12,7 @@ import { lammaQuizService } from '@/services/lamma/quiz.service';
 import type { LammaUser } from '@/types/lamma';
 import type { CuratorApplication } from '@/types/lamma-ops';
 import { useAction } from '@/components/admin/lamma/useAction';
-import { useCursorList } from '@/components/admin/lamma/useCursorList';
+import { usePagedList } from '@/components/admin/lamma/usePagedList';
 import { PlayerPicker } from '@/components/admin/lamma/PlayerPicker';
 import { ListFooter, Spinner, UserLink } from '@/components/admin/lamma/ui';
 import { fmtDate } from '@/components/admin/lamma/format';
@@ -27,8 +27,8 @@ type Assigning = { kind: 'curator' | 'editor' } | null;
 export default function LammaCuratorsPage() {
   const assignments = useAsyncData((s) => lammaOpsService.assignments(s), [], { cacheKey: lammaKey('assignments') });
   const categories = useAsyncData((s) => lammaQuizService.categories(s), [], { cacheKey: lammaKey('categories') });
-  const applications = useCursorList<CuratorApplication>(
-    (cursor, signal) => lammaOpsService.applications(cursor, signal),
+  const applications = usePagedList<CuratorApplication>(
+    (page, signal) => lammaOpsService.applications({ page }, signal),
     [],
     { cacheKey: lammaKey('curator-applications') },
   );
@@ -163,7 +163,7 @@ export default function LammaCuratorsPage() {
             </li>
           ))}
         </ul>
-        <ListFooter list={applications} empty="No applications." />
+        <ListFooter list={applications} empty="No applications." placement="stack" />
       </Card>
 
       <Dialog open={!!assigning} onOpenChange={(o) => !o && !busy && setAssigning(null)}>

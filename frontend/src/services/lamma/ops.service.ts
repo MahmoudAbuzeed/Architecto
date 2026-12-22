@@ -1,5 +1,5 @@
 import lamma from './client';
-import type { Page } from '@/types/lamma';
+import type { Page, PageParams } from '@/types/lamma';
 import type {
   AdminBadge,
   AdminComment,
@@ -31,7 +31,7 @@ const id = encodeURIComponent;
 export const lammaOpsService = {
   // ─── Comments ─────────────────────────────────────────────────────────
   comments: (
-    params: { quizId?: string; userId?: string; q?: string; deleted?: boolean; cursor?: string },
+    params: { quizId?: string; userId?: string; q?: string; deleted?: boolean } & PageParams,
     signal?: AbortSignal,
   ) =>
     get<Page<AdminComment>>(
@@ -45,8 +45,8 @@ export const lammaOpsService = {
   // ─── Curators and editors ─────────────────────────────────────────────
   assignments: (signal?: AbortSignal) =>
     get<CurationAssignments>('/admin/curation/assignments', undefined, signal),
-  applications: (cursor?: string, signal?: AbortSignal) =>
-    get<Page<CuratorApplication>>('/admin/curation/applications', { cursor }, signal),
+  applications: (params: PageParams, signal?: AbortSignal) =>
+    get<Page<CuratorApplication>>('/admin/curation/applications', { ...params }, signal),
   assignCurator: (userId: string, subcategoryId: string) =>
     lamma.post('/admin/curation/curators', { userId, subcategoryId }).then((r) => r.data),
   removeCurator: (subcategoryId: string) =>
@@ -79,16 +79,16 @@ export const lammaOpsService = {
       .put(`/admin/billing/capabilities/${id(planSlug)}/${id(key)}`, { enabled })
       .then((r) => r.data),
   subscriptions: (
-    params: { status?: string; provider?: string; planSlug?: string; cursor?: string },
+    params: { status?: string; provider?: string; planSlug?: string } & PageParams,
     signal?: AbortSignal,
   ) => get<Page<AdminSubscription>>('/admin/billing/subscriptions', params, signal),
-  paymentEvents: (params: { userId?: string; limit?: number }, signal?: AbortSignal) =>
-    get<PaymentEvent[]>('/admin/billing/events', params, signal),
+  paymentEvents: (params: { userId?: string } & PageParams, signal?: AbortSignal) =>
+    get<Page<PaymentEvent>>('/admin/billing/events', params, signal),
   monetization: (days: number, signal?: AbortSignal) =>
     get<Record<string, unknown>>('/admin/analytics/monetization', { days }, signal),
 
   // ─── Live rooms ───────────────────────────────────────────────────────
-  rooms: (params: { status?: string; cursor?: string }, signal?: AbortSignal) =>
+  rooms: (params: { status?: string } & PageParams, signal?: AbortSignal) =>
     get<Page<LiveRoom>>('/admin/rooms', params, signal),
   closeRoom: (roomId: string, reason: string) =>
     lamma.post(`/admin/rooms/${id(roomId)}/close`, { reason }).then((r) => r.data),
@@ -96,6 +96,6 @@ export const lammaOpsService = {
   // ─── Push ─────────────────────────────────────────────────────────────
   broadcast: (body: { title: string; body: string; lang: BroadcastLang; dryRun?: boolean }) =>
     lamma.post<BroadcastResult>('/admin/push/broadcast', body).then((r) => r.data),
-  broadcasts: (signal?: AbortSignal) =>
-    get<BroadcastRecord[]>('/admin/push/broadcasts', undefined, signal),
+  broadcasts: (params: PageParams, signal?: AbortSignal) =>
+    get<Page<BroadcastRecord>>('/admin/push/broadcasts', { ...params }, signal),
 };
