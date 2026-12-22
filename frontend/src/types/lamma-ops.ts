@@ -132,7 +132,8 @@ export interface CapabilityMatrix {
 
 export interface LiveRoom {
   id: string;
-  code: string;
+  /** Null for a private room: its code would let its reader in. */
+  code: string | null;
   title: string | null;
   lang: string;
   visibility: 'PRIVATE' | 'PUBLIC';
@@ -154,6 +155,11 @@ export interface LiveRoom {
   listed?: boolean;
   /** A LiveKit call is open for the room (moderation routes only). */
   callActive?: boolean;
+  /**
+   * Set while a player's report opens the room to a super admin; `until` is
+   * null until somebody has watched it (moderation routes only).
+   */
+  watch?: { reports: number; until: string | null } | null;
 }
 
 export type BroadcastLang = 'all' | 'ar' | 'en';

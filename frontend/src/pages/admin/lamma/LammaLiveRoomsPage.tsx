@@ -37,7 +37,7 @@ export default function LammaLiveRoomsPage() {
 
   const close = (r: LiveRoom) =>
     ask({
-      title: `Close room ${r.code}?`,
+      title: `Close room ${r.code ?? r.title ?? ''}`.trim() + '?',
       description: `Everyone in it (${r.members}) is sent out and its call ends.`,
       reason: 'required',
       reasonLabel: 'Why (kept in the audit log)',
@@ -55,7 +55,7 @@ export default function LammaLiveRoomsPage() {
       <PageHeader
         eyebrow="Lamma"
         title="Live rooms"
-        description="Rooms people are in right now, private ones included. Watch opens a room without anyone in it seeing you. The list refreshes every 20 seconds."
+        description="Rooms people are in right now. Nobody can see or hear a room unless a player has reported it: then a super admin can watch it for 30 minutes. The list refreshes every 20 seconds."
         actions={
           <Button size="sm" variant="outline" onClick={() => setTick((n) => n + 1)}>
             <RefreshCw className="h-3.5 w-3.5" /> Refresh
@@ -93,10 +93,15 @@ export default function LammaLiveRoomsPage() {
                       {r.status === 'IN_MATCH' && (
                         <span className="h-2 w-2 rounded-full bg-emerald-500" title="Playing now" />
                       )}
-                      <span className="font-mono">{r.code}</span>
+                      {r.code && <span className="font-mono">{r.code}</span>}
                       <StatusChip className="normal-case">{r.visibility.toLowerCase()}</StatusChip>
                       {r.visibility === 'PRIVATE' && r.listed === false && (
                         <StatusChip className="normal-case">not on home</StatusChip>
+                      )}
+                      {r.watch && (
+                        <StatusChip tone="red" className="normal-case">
+                          {r.watch.reports === 1 ? 'reported' : `${r.watch.reports} reports`}
+                        </StatusChip>
                       )}
                       {r.callActive && (
                         <StatusChip tone="blue" className="normal-case">
@@ -131,11 +136,13 @@ export default function LammaLiveRoomsPage() {
                   <td className="px-4 py-2 text-end whitespace-nowrap space-x-2">
                     {r.status !== 'CLOSED' && (
                       <>
-                        <Button size="sm" variant="outline" asChild>
-                          <Link to={`/admin/lamma/live/${encodeURIComponent(r.id)}/watch`}>
-                            <Eye className="h-3.5 w-3.5" /> Watch
-                          </Link>
-                        </Button>
+                        {r.watch && (
+                          <Button size="sm" variant="outline" asChild>
+                            <Link to={`/admin/lamma/live/${encodeURIComponent(r.id)}/watch`}>
+                              <Eye className="h-3.5 w-3.5" /> Watch
+                            </Link>
+                          </Button>
+                        )}
                         <Button size="sm" variant="outline" onClick={() => close(r)}>
                           Close…
                         </Button>

@@ -21,8 +21,9 @@ const ROLE_LABEL: Record<RoomPerson['role'], string> = {
 };
 
 /**
- * A room watched unseen: its people, the running match and its call, heard
- * through a hidden seat that never publishes. Starting the watch is audited.
+ * A reported room watched unseen: its people, the running match and its call,
+ * heard through a hidden seat that never publishes. Starting the watch is
+ * audited, and it ends with the window the report gave.
  */
 export default function LammaRoomWatchPage() {
   const { id = '' } = useParams();
@@ -31,6 +32,8 @@ export default function LammaRoomWatchPage() {
   const [seat, setSeat] = useState<WatchCallSeat | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [closed, setClosed] = useState(false);
+  const [until, setUntil] = useState<string | null>(null);
+  const [ended, setEnded] = useState(false);
   const call = useWatchCall();
   const moderation = useModeration({ roomId: id });
   const started = useRef<string | null>(null);
@@ -42,6 +45,7 @@ export default function LammaRoomWatchPage() {
         (res: WatchStart) => {
           setView({ room: res.room, match: res.match });
           setSeat(res.livekit);
+          setUntil(res.until);
           setFailure(null);
           return res;
         },
@@ -61,7 +65,7 @@ export default function LammaRoomWatchPage() {
 
   const loaded = view !== null;
   useEffect(() => {
-    if (!loaded || closed) return;
+    if (!loaded || closed || ended) return;
     const ctrl = new AbortController();
     const t = setInterval(() => {
       lammaModerationService
@@ -72,18 +76,19 @@ export default function LammaRoomWatchPage() {
         })
         .catch((e: { response?: { status?: number } }) => {
           if (e?.response?.status === 404) setClosed(true);
+          if (e?.response?.status === 403) setEnded(true);
         });
     }, WATCH_POLL_MS);
     return () => {
       clearInterval(t);
       ctrl.abort();
     };
-  }, [id, loaded, closed]);
+  }, [id, loaded, closed, ended]);
 
   const leaveCall = call.leave;
   useEffect(() => {
-    if (closed) leaveCall();
-  }, [closed, leaveCall]);
+    if (closed || ended) leaveCall();
+  }, [closed, ended, leaveCall]);
 
   const people = useMemo(
     () => (view ? [...view.room.players, ...view.room.spectators] : []),
@@ -126,13 +131,13 @@ export default function LammaRoomWatchPage() {
         <EyeOff className="h-4 w-4 text-violet-600" />
         <span>
           <strong>Hidden.</strong> Nobody in the room can see or hear you, and the room is not told you are here.
-          This watch is in the audit log.
+          This watch is in the audit log{until && ` and ends at ${new Date(until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}.
         </span>
       </div>
       <PageHeader
         eyebrow={`Lamma room · ${room.visibility.toLowerCase()}`}
         title={room.title || `Room ${room.code ?? ''}`.trim()}
-        description={`Code ${room.code ?? '—'} · ${room.lang}${closed ? ' · closed' : ''}`}
+        description={`${room.code ? `Code ${room.code} · ` : ''}${room.lang}${closed ? ' · closed' : ''}`}
         actions={
           <Button size="sm" variant="outline" onClick={leave}>
             <LogOut className="h-3.5 w-3.5" /> Leave
@@ -140,6 +145,11 @@ export default function LammaRoomWatchPage() {
         }
       />
       {closed && <p className="text-sm text-muted-foreground">The room has closed.</p>}
+      {ended && !closed && (
+        <p className="text-sm text-muted-foreground">
+          The watch is over: its 30 minutes ran out or the report was closed. A new report opens the room again.
+        </p>
+      )}
 
       <Card className="p-5 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -158,7 +168,7 @@ export default function LammaRoomWatchPage() {
             <Button
               size="sm"
               onClick={() => void listen()}
-              disabled={!seat || closed || call.status === 'connecting'}
+              disabled={!seat || closed || ended || call.status === 'connecting'}
             >
               <Headphones className="h-3.5 w-3.5" />
               {call.status === 'connecting' ? 'Joining…' : 'Listen unseen'}

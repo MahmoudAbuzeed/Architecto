@@ -36,13 +36,14 @@ describe('LammaLiveRoomsPage', () => {
     rooms.mockReset();
   });
 
-  it('lists private rooms with a Watch link, and an Aflam match by its mode', async () => {
+  it('offers Watch on a reported room only, and shows no code of a private one', async () => {
     rooms.mockResolvedValue({
       items: [
-        room(),
+        room({ code: null, watch: { reports: 2, until: null } }),
         room({
           id: 'r2',
-          code: '654321',
+          code: null,
+          watch: null,
           listed: false,
           match: { id: 'm2', kind: 'ROOM', startedAt: null, quiz: null, mode: { id: 'x', slug: 'aflam', name: 'أفلام' } },
         }),
@@ -60,6 +61,8 @@ describe('LammaLiveRoomsPage', () => {
     expect(screen.getByText('أفلام')).toBeTruthy();
     expect(screen.getByText('not on home')).toBeTruthy();
     const links = screen.getAllByRole('link', { name: /Watch/ }).map((a) => a.getAttribute('href'));
-    expect(links).toEqual(['/admin/lamma/live/r1/watch', '/admin/lamma/live/r2/watch']);
+    expect(links).toEqual(['/admin/lamma/live/r1/watch']);
+    expect(screen.getByText('2 reports')).toBeTruthy();
+    expect(screen.queryByText('null')).toBeNull();
   });
 });

@@ -126,6 +126,8 @@ export interface RoomView {
 }
 
 export interface WatchStart extends RoomView {
+  /** When the window the report gave closes. */
+  until: string;
   /** Null when Lamma has no LiveKit server configured. */
   livekit: WatchCallSeat | null;
 }

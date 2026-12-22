@@ -84,6 +84,7 @@ const view = (patch: Partial<RoomView['room']['room']> = {}): RoomView => ({
 
 const started = (patch: Partial<WatchStart> = {}): WatchStart => ({
   ...view(),
+  until: '2026-12-22T20:30:00Z',
   livekit: { url: 'ws://lk', token: 'tok', roomName: 'room-r1', identity: 'watch-a-1' },
   ...patch,
 });
@@ -155,6 +156,20 @@ describe('LammaRoomWatchPage', () => {
     });
     expect(room).toHaveBeenCalledWith('r1', expect.any(AbortSignal));
     expect(await screen.findByText('The room has closed.')).toBeTruthy();
+  });
+
+  it('hangs up and says so when the report no longer opens the room', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    watch.mockResolvedValue(started());
+    room.mockRejectedValue({ response: { status: 403 } });
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Listen unseen/ }));
+    await waitFor(() => expect(connect).toHaveBeenCalled());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(WATCH_POLL_MS);
+    });
+    expect(await screen.findByText(/The watch is over/)).toBeTruthy();
+    expect(disconnect).toHaveBeenCalled();
   });
 
   it('shows the room alone when Lamma has no call server', async () => {

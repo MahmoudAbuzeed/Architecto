@@ -39,9 +39,9 @@ export const lammaModerationService = {
     params: { status?: string; visibility?: string; search?: string } & PageParams,
     signal?: AbortSignal,
   ) => get<Page<LiveRoom>>('/admin/moderation/rooms', params, signal),
-  /** The room as a watcher sees it, without a call seat: what the watch page polls. */
+  /** A reported room as a watcher sees it, without a call seat: what the watch page polls. */
   room: (roomId: string, signal?: AbortSignal) =>
     get<RoomView>(`/admin/moderation/rooms/${id(roomId)}`, undefined, signal),
-  /** Starts a watch (audited) and hands out the hidden, listen-only call seat. */
+  /** Starts a watch of a reported room (super admins, audited) and hands out the hidden, listen-only call seat. */
   watch: (roomId: string) => post<WatchStart>(`/admin/moderation/rooms/${id(roomId)}/watch`),
 };
