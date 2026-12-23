@@ -24,6 +24,7 @@ const room = (patch: Partial<LiveRoom> = {}): LiveRoom => ({
   closedAt: null,
   host: { id: 'h', name: 'Host', username: null },
   members: 4,
+  connected: 3,
   match: { id: 'm', kind: 'ROOM', startedAt: null, quiz: { id: 'q1', title: 'عواصم' } },
   listed: true,
   callActive: true,
@@ -64,5 +65,26 @@ describe('LammaLiveRoomsPage', () => {
     expect(links).toEqual(['/admin/lamma/live/r1/watch']);
     expect(screen.getByText('2 reports')).toBeTruthy();
     expect(screen.queryByText('null')).toBeNull();
+  });
+
+  it('shows who is connected out of the seats held, and the seats alone from an older API', async () => {
+    rooms.mockResolvedValue({
+      items: [
+        room({ connected: 0, members: 2 }),
+        room({ id: 'r2', code: '654321', connected: 3, members: 4 }),
+        room({ id: 'r3', code: '111111', connected: undefined, members: 5 }),
+      ],
+      total: 3,
+      page: 0,
+      pageSize: 30,
+    });
+    render(
+      <MemoryRouter>
+        <LammaLiveRoomsPage />
+      </MemoryRouter>,
+    );
+    expect((await screen.findByTitle('0 connected now, 2 seats held')).textContent).toBe('0 / 2');
+    expect(screen.getByTitle('3 connected now, 4 seats held').textContent).toBe('3 / 4');
+    expect(screen.getByTitle('5 seats held').textContent).toBe('5');
   });
 });

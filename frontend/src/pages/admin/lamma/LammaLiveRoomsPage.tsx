@@ -18,7 +18,7 @@ import { lammaKey } from '@/services/lamma/client';
 type Status = '' | LiveRoom['status'];
 const REFRESH_MS = 20_000;
 
-/** Rooms open now, private ones included, the match each one is playing, and a way in unseen. */
+/** Rooms open now, private ones included, who is connected to each, the match it is playing, and a way in unseen. */
 export default function LammaLiveRoomsPage() {
   const [status, setStatus] = useState<Status>('');
   const [tick, setTick] = useState(0);
@@ -79,7 +79,12 @@ export default function LammaLiveRoomsPage() {
               <tr>
                 <th className="text-start font-medium px-4 py-2">Room</th>
                 <th className="text-start font-medium px-4 py-2">Host</th>
-                <th className="text-end font-medium px-4 py-2">In it</th>
+                <th
+                  className="text-end font-medium px-4 py-2"
+                  title="Who is in the room now, out of the seats held. A player whose app dropped keeps a seat, and a room nobody is connected to closes by itself after 30 minutes."
+                >
+                  Connected
+                </th>
                 <th className="text-start font-medium px-4 py-2">Playing</th>
                 <th className="text-start font-medium px-4 py-2">Last activity</th>
                 <th className="px-4 py-2" />
@@ -118,7 +123,23 @@ export default function LammaLiveRoomsPage() {
                   <td className="px-4 py-2">
                     <UserLink user={r.host} />
                   </td>
-                  <td className="px-4 py-2 text-end tabular-nums">{r.members}</td>
+                  <td
+                    className="px-4 py-2 text-end tabular-nums whitespace-nowrap"
+                    title={
+                      r.connected === undefined
+                        ? `${r.members} seats held`
+                        : `${r.connected} connected now, ${r.members} seats held`
+                    }
+                  >
+                    {r.connected === undefined ? (
+                      r.members
+                    ) : (
+                      <>
+                        <span className={r.connected === 0 ? 'text-muted-foreground' : undefined}>{r.connected}</span>
+                        <span className="text-muted-foreground"> / {r.members}</span>
+                      </>
+                    )}
+                  </td>
                   <td className="px-4 py-2">
                     {r.match?.quiz ? (
                       <Link to={`/admin/lamma/quizzes/${encodeURIComponent(r.match.quiz.id)}`} className="hover:underline" dir="auto">
@@ -154,7 +175,7 @@ export default function LammaLiveRoomsPage() {
             </tbody>
           </table>
         </div>
-        <ListFooter list={list} empty={status === 'CLOSED' ? 'No closed rooms.' : 'Nobody is in a room right now.'} />
+        <ListFooter list={list} empty={status === 'CLOSED' ? 'No closed rooms.' : 'No room is open right now.'} />
       </Card>
       {dialog}
     </div>

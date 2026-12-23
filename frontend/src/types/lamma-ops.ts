@@ -142,7 +142,10 @@ export interface LiveRoom {
   lastActivityAt: string;
   closedAt: string | null;
   host: PersonRef;
+  /** Seats held: a player whose app dropped keeps theirs, so this is not who is in it now. */
   members: number;
+  /** Members connected now. A room at 0 is closed by Lamma after 30 minutes like that. */
+  connected?: number;
   match: {
     id: string;
     kind: string;
